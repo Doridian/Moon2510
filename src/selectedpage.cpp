@@ -998,8 +998,8 @@ void Class_00733ce4::FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order,
         return;
     }
     case 5: {
-        unsigned id = order->field_1c;
-        if (id != -1 && id >> 16 < (unsigned)DAT_00767ac0.field_4.field_8
+        int id = order->field_1c;
+        if (id != -1 && id >> 16 < DAT_00767ac0.field_4.field_8
             && (id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
             LSDAT_007a25a0.ref(text);
             name_of(order->field_1c, DAT_007813b4);

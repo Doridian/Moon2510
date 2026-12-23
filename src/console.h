@@ -93,7 +93,7 @@ public:
     // values 0 and 1), what stands for a missing argument
     Type_006f0090 *FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest);
     Type_006f0090 *FUN_006f1430(Type_006f0080 bits);
-    Type_006f0090 *FUN_006f1460(Type_006f1910 value);
+    Type_006f0090 *FUN_006f1460(Type_006f0080 value);
 
     void FUN_004630c0();                // the destructor, out of line (src/setup.cpp)
 
@@ -311,7 +311,8 @@ public:
     // 0x6f29a0 inline
     __forceinline int find(const char *name)
     {
-        for (int i = field_8 - 1; i >= 0; i--) {
+        int i;
+        for (i = field_8 - 1; i >= 0; i--) {
             Type_006f0090 *command = field_4[i];
             if (_stricmp(command->field_0.field_0->field_c, name) == 0)
                 break;

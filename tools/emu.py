@@ -85,6 +85,16 @@ class Hint:
     values: list[str]       # numbers in hex; |BITS: with those set; @PATH: what's in another cell
 
 
+@dataclass
+class Hints:
+    """What config/equivcheck.tsv says of one function."""
+    cells: list[Hint] = field(default_factory=list)
+    # by call target: (argument, -1 ecx, None an address; + this; values)
+    outputs: dict[int, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
+    unread: dict[int, set[tuple[int | None, int]]] = field(default_factory=dict)
+    run: set[int] = field(default_factory=set)      # callees to run themselves
+
+
 class Layout:
     """What's known of a function's cells, over all its inputs."""
 
@@ -103,6 +113,8 @@ class Layout:
         self.stub_names: dict[int, str] = {}  # the imports' stubs
         # by call target: (argument, -1 ecx, None an address; + this; values)
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
+        # of those, by call target, the ones the callee is said not to read before it writes them
+        self.unread: dict[int, set[tuple[int | None, int]]] = {}
         self.hinted: dict[Kind, Hint | None] = {}
 
     def hint(self, kind: Kind) -> Hint | None:
@@ -233,9 +245,11 @@ class World:
         return v
 
     def advised(self, key: Key, path: Kind, v: int) -> int:
-        """v, or what a hint says instead, but for one seed in five."""
+        """v, or what a hint says instead, but for one seed in five
+        (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0:
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+                and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
         if choice.startswith("@"):
@@ -331,6 +345,7 @@ class Call:
     args: tuple[int, ...]               # the 16 dwords above the return address
     points: dict[int, list[tuple[int, int]]]    # argument (-1: ecx) into the frame: (dword, mask written)
     takes: int
+    read: int = 0                       # how many reads there were before it
 
 
 @dataclass
@@ -344,7 +359,7 @@ class Trace:
     st0: int = 0
     reads: list[Key] = field(default_factory=list)
     paths: dict[Key, Kind] = field(default_factory=dict)
-    when: dict[Key, int] = field(default_factory=dict)      # how many calls it had made when it first read it
+    bytes: dict[int, int] = field(default_factory=dict)     # which bytes of a dword it read, by address
     blocks: set[int] = field(default_factory=set)
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
@@ -376,6 +391,7 @@ class Callee:
     more: bool = False                  # it may read more arguments than its masks say (...)
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
+    sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
 
 
 class Side:
@@ -525,7 +541,6 @@ class Side:
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind
-            self.trace.when[key] = len(self.trace.calls)
             if len(self.trace.paths) > self.max_cells:
                 raise Limit("cells")
         return self.world.value(key, kind)
@@ -555,6 +570,8 @@ class Side:
                     self.synced[a] = self.trace.reads[n:]
                 elif old:
                     self.trace.reads += old
+                lo, hi = max(addr, a) - a, min(addr + size, a + 4) - a
+                self.trace.bytes[a] = self.trace.bytes.get(a, 0) | (1 << hi) - (1 << lo)
                 a += 4
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
@@ -645,14 +662,22 @@ class Side:
         self.uc.emu_stop()
 
     def _on_block(self, uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
-        # each step of a REP is a block again: a big memset isn't a loop without an end
-        self.weight = 1 if size > 3 or addr != self.last_block else 1 / 64
+        # each step of a REP is a block again: a big memset isn't a loop without an end (one of
+        # its own, however short, is)
+        self.weight = 1 / 64 if addr == self.last_block and size <= 4 and self._repeats(addr) else 1
         self.nblocks += self.weight
         self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
         if self.nblocks > self.max_blocks:
             self._stop(Limit("blocks"))
+
+    def _repeats(self, addr: int) -> bool:
+        got = self.reps.get(addr)
+        if got is None:
+            code = bytes(self.uc.mem_read(addr, 2))
+            got = self.reps[addr] = (code[1] if code[0] == 0x66 else code[0]) in (0xF2, 0xF3)
+        return got
 
     def _on_bad(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> bool:
         fetch = access in (unicorn.UC_MEM_FETCH_UNMAPPED, unicorn.UC_MEM_FETCH_PROT)
@@ -723,6 +748,7 @@ class Side:
         self.weight: float = 1
         self.last_block = 0
         self.sizes: dict[int, int] = {}
+        self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
         self.helping = False
@@ -829,7 +855,7 @@ class Side:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
                     # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time
@@ -849,7 +875,7 @@ class Side:
                 self.when[to] = n
                 if in_frame(to):
                     self.fmask[to] = M32
-        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes))
+        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes, len(self.trace.reads)))
         self.trace.stores.append({})
         self.synced.clear()
         kind = (RETS, target * 16)
@@ -871,6 +897,8 @@ class Side:
                 eax = eax & 0xFFFF | mix(self.inp.junk, 6, n) & 0xFFFF0000
             elif info.result == "X":
                 eax = mix(self.inp.junk, 6, n)
+        if self.image.stub_names.get(target) in ("LoadStringA", "LoadStringW") and args[3]:
+            eax %= args[3]              # never more than its room, the 0 at the end included
         if info.result in ("M", "N") or not info.result and site and site.is_float:
             f = FLOATS[mix(self.inp.seed, 4, n) % len(FLOATS)]
             uc.mem_write(SCRATCH, struct.pack("<d", struct.unpack("<f", struct.pack("<I", f))[0]))

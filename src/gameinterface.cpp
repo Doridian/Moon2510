@@ -21,6 +21,7 @@
 #include "terrain.h"
 #include "ai.h"
 #include "console.h"
+#include "port.h"
 
 extern "C" int DAT_00745420;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" Type_00752078 DAT_00752078;
@@ -132,21 +133,21 @@ extern "C" void __stdcall FUN_004b8d40(int race);
 extern "C" int FUN_0040b030();
 extern "C" void __stdcall FUN_0056c120(int a);
 extern "C" void FUN_005ff7e0();         // a picture of the screen saved
-extern "C" int __stdcall FUN_006687c0(int key, int keys);
-extern "C" int __stdcall FUN_006688a0(int key, int keys);
-extern "C" int __stdcall FUN_00668340(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668400(int x, int y, int keys);
-extern "C" int __stdcall FUN_006684c0(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668580(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668640(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668700(int x, int y, int keys);
-extern "C" int __stdcall LS_0067ba20(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bad0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bce0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bd90(int x, int y, int keys);
-extern "C" int __stdcall LS_0067be40(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bef0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys);
+extern "C" int __stdcall FUN_006687c0(int key, BYTE keys);
+extern "C" int __stdcall FUN_006688a0(int key, BYTE keys);
+extern "C" int __stdcall FUN_00668340(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668400(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_006684c0(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668580(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668640(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668700(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067ba20(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bad0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bce0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bd90(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067be40(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bef0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, BYTE keys);
 extern "C" WORD DAT_00a3d190;           // the players a line for the others goes to, a bit each
 extern "C" LSType_00715ff0 DAT_00a3d194;    // whom they are, before the line: a static, its bit
 extern "C" BYTE DAT_00a3d198;           // and its destructor
@@ -784,7 +785,7 @@ extern "C" int FUN_006517c0()
     DAT_00a3d25c->FUN_00629420(FUN_00654da0, 0, 0, 0);
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     tabs = tabs ? tabs->FUN_00639410() : 0;
-    tabs->FUN_00639560(0x90000000, &DAT_00a3d25c->FUN_006676d0(), DAT_00a3d25c, 0x210d, 0);
+    tabs->FUN_00639560(0x90000000, TEMPORARY(DAT_00a3d25c->FUN_006676d0()), DAT_00a3d25c, 0x210d, 0);
     FUN_00668cd0(DAT_00a3d25c, DAT_00a3d254);
     return FUN_00654da0(DAT_00a3d25c, 0x110, 0, 1);
 }
@@ -1473,9 +1474,10 @@ extern "C" void __stdcall FUN_006589d0(Class_0073a940 *level)
         if (!DAT_00a3d22c[i]) {
             Class_0073c824 *cameras[3][4];
             memset(cameras, 0, sizeof cameras);
-            for (int view = 0; view < 3; view++) {
+            // All three made at once, and i with them: none is left to do after
+            for (i = 0; i < 3; i++) {
                 Class_0073c824 *camera = new_camera(level);
-                cameras[view][level_index(level)] = camera;
+                cameras[i][level_index(level)] = camera;
             }
             Class_0073c828 *made = new_view();
             DAT_00a3d22c[0]
@@ -1488,8 +1490,8 @@ extern "C" void __stdcall FUN_006589d0(Class_0073a940 *level)
             DAT_00a3d22c[2] = made ? made->FUN_0065b080(2, cameras[2], level_index(level),
                                                         DAT_00752078.bits >> 7 & 1, 0)
                                    : 0;
-            for (view = 0; view < 3; view++)
-                cameras[view][level_index(level)]->less();
+            for (i = 0; i < 3; i++)
+                cameras[i][level_index(level)]->less();
         } else {
             Class_0073c824 *camera = new_camera(level);
             DAT_00a3d22c[i]->FUN_0065b1f0(camera, 0, -1);
@@ -1562,7 +1564,8 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
         DAT_009dcd60 = 1;
         Class_0073c824 *cameras[3][4];
         memset(cameras, 0, sizeof cameras);
-        for (int level = 0; level < 4; level++)
+        int level;
+        for (level = 0; level < 4; level++)
             for (int view = 0; view < 3; view++)
                 cameras[view][level] = DAT_00767aac[level] ? new_camera(DAT_00767aac[level]) : 0;
         if (DAT_00767a68 && DAT_00767a68->FUN_0047e0a0()
@@ -1585,7 +1588,8 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
                 first = level_index(DAT_00767abc);
             else {
                 int count = 0;
-                for (int i = 0; i < 4; i++)
+                int i;
+                for (i = 0; i < 4; i++)
                     if (DAT_00767aac[i])
                         count++;
                 if (!count)
@@ -2068,7 +2072,7 @@ struct LSType_00667b70 {
     int field_8;
 };
 
-extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, int keys)
+extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, BYTE keys)
 {
     if (!(~DAT_00752078.bits & 0x800000))
         return 0;
@@ -2312,12 +2316,14 @@ static __forceinline void choose_told(int forward)
     made.destroy();
 }
 
-// Whom the line goes to, left in the window; and the place that's left
-static __forceinline void show_told(Class_0073b1bc *window, RECT &rect)
+// Whom the line goes to, left in the window; and the place that's left,
+// in rect. ask: rect isn't the window's own yet
+static __forceinline void show_told(Class_0073b1bc *window, RECT &rect, int ask)
 {
     SIZE size = FUN_00665980(DAT_00a3d194.field_0->field_c, 0x40,
                              first_font(DAT_00a3d2ec[50]), -1, 0);
-    rect = window->FUN_006676d0();
+    if (ask)
+        rect = window->FUN_006676d0();
     rect.right = size.cx + rect.left;
     Class_0073bcb0 *label = new_line();
     label->FUN_0062baf0(DAT_00a3d194.field_0->field_c, 0x9080000c, &rect, window,
@@ -2364,7 +2370,7 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
                 text.release();
                 return 0;
             }
-            show_told(window, rect);
+            show_told(window, rect, 0);
         }
         show_typed(window, rect);
         break;
@@ -2384,7 +2390,7 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
             } else if (before != DAT_00a3d1b4) {
                 ((Class_0073badc *)window->FUN_0062a140(0x56b))->FUN_0062b190();
                 ((Class_0073badc *)window->FUN_0062a140(0x2120))->FUN_0062b190();
-                show_told(window, rect);
+                show_told(window, rect, 1);
                 show_typed(window, rect);
             }
         }

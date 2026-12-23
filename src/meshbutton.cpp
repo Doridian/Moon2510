@@ -21,6 +21,7 @@ extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float a, float b, fl
 extern "C" void __stdcall FUN_005d6f30(const RECT *place);
 
 extern "C" int DAT_00751230;
+extern "C" int DAT_009dc90c;           // the current view, below 0 for the interface's
 extern "C" float DAT_009dd0dc[2];       // what's added to a left and a top, and to a right and a
 extern "C" float DAT_009dd0e4[2];       // bottom, by the filter (src/looks.cpp)
 extern "C" unsigned DAT_00767a50;       // the game's tick
@@ -144,6 +145,28 @@ __forceinline void Class_0073be04::remove_all()
     field_10 = 0;
     field_14->FUN_006ffe50();
     field_14 = 0;
+}
+
+Class_0073be04 *Class_0073be04::LS_0064a780(int block)
+{
+    field_4 = 0;
+    field_c = 0;
+    field_10 = 0;
+    field_14 = 0;
+    set_vftable(this, &vftable);
+    field_8 = 17;
+    field_18 = block;
+    return this;
+}
+
+Class_0073be04 *Class_0073be04::FUN_0063b080(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    remove_all();
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }
 
 // MFC's RemoveKey
@@ -498,6 +521,13 @@ void Class_0073bd58::FUN_0062e5b0(int how)
             LS_0063be50(0);
         }
     } __except (1) {
+        // a view that was begun is ended
+        if (DAT_009dc90c < 0) {
+            RECT whole = FUN_006676d0();
+            FUN_005d6f30(&whole);
+            if (field_64 & 0x200000)
+                DAT_009dd114(1);
+        }
     }
     if (more.field_0)
         more.field_0->less();

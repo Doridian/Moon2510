@@ -16,6 +16,9 @@
 #include "console.h"
 #include "builder.h"
 #include "vehicle.h"
+#include "vehicle731b44.h"
+#include "carrier.h"
+#include "transporter.h"
 #include "spans.h"
 #include "arrays.h"
 #include "marks.h"
@@ -698,8 +701,8 @@ static __forceinline int can_be(int x, int y, int layer, int asks, int kinds)
 {
     int can = 0;
     if (!asks)
-        can = 1;
-    else if (kinds & 8) {
+        return 1;
+    if (kinds & 8) {
         DWORD cell = DAT_008dc8a0[y][x];
         if (!(DAT_0073a894 & 1 << ground(cell, layer)) && occupant(x, y, layer) == 0 &&
             (layer || (DAT_008dc8a0[y][x] & 15) != 5) && (DAT_008780a0[y][x] & 7) != 1 &&
@@ -739,10 +742,15 @@ void Type_005381f0::FUN_0053bad0(RECT edges, int border, Class_0072cd10 *tiles, 
         Type_004127b0 where(tile);
         int x = where.field_0;
         int y = where.field_2;
-        if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom)
-            tile->field_4 = can_be(x, y, layer, a, kinds);
-        else
+        if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
+            // (0x20: only near a friend's starting place)
+            int can = can_be(x, y, layer, a, kinds);
+            if (a && can && (kinds & 0x20) && !field_20->LS_004d1090(x, y, layer))
+                can = 0;
+            tile->field_4 = can;
+        } else {
             tile->field_4 = 0;
+        }
     }
 }
 
@@ -1592,6 +1600,197 @@ int Type_005381f0::FUN_00542b10(Class_00735bc4 *layer, Class_00736760 *mark, BYT
     return 0;
 }
 
+// Whether a mark's target is there, and in the level of the part shown
+static __forceinline int is_in_level(Class_00730aec *const &target, Class_00733b90 *const &shown)
+{
+    if (!target || !(target->field_4 & 2) || !(target->field_4 & 4))
+        return 0;
+    if (target->FUN_00477690()) {
+        Class_00733b90 *part = shown;
+        Class_0073a940 *level = target->FUN_00477690()->FUN_004c82b0();
+        if (level != part->FUN_004c82b0())
+            return 0;
+    }
+    return 1;
+}
+
+// The same for a unit that carries
+int Type_005381f0::FUN_00542ca0(Class_00732688 *unit, Class_00736760 *mark, BYTE *gone)
+{
+    if (mark->field_4 == 9) {
+        if (!mark->field_8)
+            hold(mark->field_68, (Class_00730aec *)unit->FUN_004b58f0());
+        if (is_in_level(mark->field_68, field_20) &&
+            (mark->field_8 || unit->FUN_004b58f0())) {
+            Type_004127b0 tile(&mark->field_68->field_24);
+            tile.field_0 = high_byte(tile.field_0);
+            tile.field_2 = high_byte(tile.field_2);
+            tile.field_4 >>= 13;
+            Type_004127b0 at(Type_004127b0::unset);
+            at.FUN_0042cb30(&tile);
+            if (at.field_0 != mark->field_60.field_0 || at.field_2 != mark->field_60.field_2 ||
+                at.field_4 != mark->field_60.field_4)
+                *gone |= 3;
+            return 1;
+        }
+        FUN_0053d140(mark->field_68, &mark->field_60, mark->field_28, 0);
+        *gone |= 2;
+        return 0;
+    }
+    if (mark->field_8)
+        return 1;
+    Type_004127b0 at(Type_004127b0::unset);
+    if ((unit->FUN_00404110() & 0x10c00101) == 0x10c00101) {
+        Class_0072de08 *carrier = (Class_0072de08 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->FUN_0045b620())
+                goto none;
+            at.clear();
+            carrier->FUN_0045b630(&at);
+        } else {
+            if (!carrier->FUN_0045b660())
+                goto none;
+            at.clear();
+            carrier->FUN_0045b670(&at);
+        }
+    } else if ((unit->FUN_00404110() & 0x4c00101) == 0x4c00101) {
+        Class_00731b44 *carrier = (Class_00731b44 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->FUN_0049b0a0())
+                goto none;
+            at.clear();
+            carrier->FUN_0049b0b0(&at);
+        } else {
+            if (!carrier->FUN_0049b0e0())
+                goto none;
+            at.clear();
+            carrier->FUN_0049b0f0(&at);
+        }
+    } else if ((unit->FUN_00404110() & 0x40c00101) == 0x40c00101) {
+        LSClass_00754f10 *carrier = (LSClass_00754f10 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->LS_005522c0())
+                goto none;
+            at.clear();
+            carrier->LS_005522d0(&at);
+        } else {
+            if (!carrier->LS_00552300())
+                goto none;
+            at.clear();
+            carrier->LS_00552310(&at);
+        }
+    } else
+        return 1;
+    if (at.field_0 != mark->field_60.field_0 || at.field_2 != mark->field_60.field_2 ||
+        at.field_4 != mark->field_60.field_4) {
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, 0);
+        mark->field_60.copy(at);
+        *gone |= 3;
+    }
+    return 1;
+
+none:
+    set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, 0);
+    *gone |= 2;
+    return 0;
+}
+
+// One of an order's marks shown, or taken away: by its kind
+void Type_005381f0::FUN_005432c0(Class_00736760 *mark, int on)
+{
+    switch (mark->field_4) {
+    case 0: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        Class_00730aec *building = mark->field_10;
+        const RECT *edges = &field_20->FUN_004c82b0()->field_8;
+        FUN_0053ca20(edges, building, &tile, mark->field_20, mark->field_24, on);
+        break;
+    }
+    case 1: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        set_mark(tile.field_0, tile.field_2, tile.field_4,
+                 on ? gather_mark(mark->field_24) : 0);
+        break;
+    }
+    case 2: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        int shown;
+        if (on) {
+            if (mark->field_24 &&
+                !(DAT_00767f70[tile.field_4][tile.field_2 >> 2][tile.field_0 >> 2] &
+                  field_20->field_8->field_30))
+                shown = 0x14;
+            else
+                shown = 0x15;
+        } else
+            shown = 0;
+        set_mark(tile.field_0, tile.field_2, tile.field_4, shown);
+        break;
+    }
+    case 3:
+        FUN_0053bd80(&mark->field_30, mark->field_1c, mark->field_28, mark->field_2c, on);
+        break;
+    case 4:
+        FUN_0053c190(&mark->field_30, mark->field_1c, on);
+        break;
+    case 5:
+        FUN_0053c300(&mark->field_30, mark->field_1c, on);
+        break;
+    case 6: {
+        int border = field_20->FUN_004c82b0()->field_34;
+        FUN_0053be70(field_20->FUN_004c82b0()->field_8, border, &mark->field_30, mark->field_44,
+                     mark->field_48, mark->field_28, mark->field_2c, on);
+        break;
+    }
+    case 7:
+        if (mark->field_5c == -1) {
+            int border = field_20->FUN_004c82b0()->field_34;
+            FUN_0053c430(field_20->FUN_004c82b0()->field_8, border, &mark->field_4a,
+                         &mark->field_50, mark->field_4a.field_4, mark->field_44, mark->field_48,
+                         mark->field_2c, mark->field_28, on);
+        } else {
+            int border = field_20->FUN_004c82b0()->field_34;
+            FUN_0053c770(field_20->FUN_004c82b0()->field_8, border, &mark->field_4a,
+                         &mark->field_50, mark->field_4a.field_4, &mark->field_56, mark->field_5c,
+                         mark->field_44, mark->field_48, mark->field_2c, mark->field_28, on);
+        }
+        break;
+    case 8: {
+        int placing = field_8 == 0 && field_24 == 1;
+        int shown;
+        if (on) {
+            if (placing)
+                return;
+            shown = 0xf;
+        } else
+            shown = 0;
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, shown);
+        break;
+    }
+    case 9: {
+        Class_00730aec *target;
+        if (!mark->field_8)
+            target = mark->field_68;
+        else {
+            if (!mark->field_c)
+                return;
+            target = (Class_00730aec *)mark->field_c->field_24;
+        }
+        if (!target)
+            return;
+        if (on && !is_in_level(target, field_20))
+            return;
+        FUN_0053d140(target, &mark->field_60, mark->field_28, on);
+        break;
+    }
+    case 10:
+    case 11:
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4,
+                 on ? mark->field_28 : 0);
+        break;
+    }
+}
+
 // A building ordered: its tile, and what's to be said of it
 void Type_005381f0::FUN_0053f480(Class_00736760 *mark, const Type_0046b560 *ordered, int own)
 {
@@ -1915,6 +2114,23 @@ extern "C" Class_0073d078 *__stdcall FUN_00538790(Class_0073d078 *stream, Type_0
     STREAM_PART(marks->field_94, FUN_00544300);
     read_value(stream, marks->field_a8);
     return stream;
+}
+
+// A position's words, and its height without its layer
+
+WORD Type_004127b0::FUN_00544f20()
+{
+    return field_0;
+}
+
+WORD Type_004127b0::FUN_00544f30()
+{
+    return field_2;
+}
+
+WORD Type_004127b0::FUN_00544f40()
+{
+    return field_4 & 0x1fff;
 }
 
 // Whether an object is of a part in the level
@@ -2922,4 +3138,807 @@ void Type_005381f0::FUN_0053f690(Class_0072b6fc *unit, Class_00736764 *orders)
         }
     if (field_90)
         FUN_0053f9f0(unit, orders);
+}
+
+// --- the orders found, brought up to date --------------------------------
+
+// One put first
+static __forceinline void put_first(Class_00736768 *marks, const Class_00736760 *mark)
+{
+    int size = marks->field_8;
+    if (size <= 0)
+        array_set_size(marks, 1);
+    else {
+        array_set_size(marks, size + 1);
+        destruct_elements(&marks->field_4[size], 1);
+        FUN_0071eb10(&marks->field_4[1], marks->field_4, size * sizeof *marks->field_4);
+        construct_elements(marks->field_4, 1);
+    }
+    marks->field_4[0].FUN_005377f0(mark);
+}
+
+// The function's own list of what's ordered
+extern "C" Class_00730a68 DAT_00781488;
+extern "C" BYTE DAT_0078149c;           // bit 0 once it's made
+
+extern "C" void __cdecl FUN_00541480()
+{
+    set_vftable(&DAT_00781488, &Class_00730a88::vftable);
+    if (DAT_00781488.field_4) {
+        Type_0046b560 *gone = DAT_00781488.field_4;
+        for (int count = DAT_00781488.field_8; count; count--, gone++)
+            gone->FUN_0046b4e0(0);
+        FUN_0071e2bc(DAT_00781488.field_4);
+        DAT_00781488.field_4 = 0;
+    }
+    set_vftable(&DAT_00781488, &Class_0072b394::vftable);
+}
+
+// Whether a mark is of what a command orders: the building, its tile and its
+// direction
+static __forceinline int is_ordered(const Class_00736760 *mark, const Class_0072dd94 *command)
+{
+    return command->field_1c == (int)mark->field_10->field_c
+        && command->field_10[0] == mark->field_14 && command->field_10[1] == mark->field_18
+        && command->field_10[2] == mark->field_1c && command->field_10[3] == mark->field_20;
+}
+
+BYTE Type_005381f0::FUN_00540f60(Class_00736764 *orders)
+{
+    if (!(DAT_0078149c & 1)) {
+        DAT_0078149c |= 1;
+        construct_array(&DAT_00781488);
+        atexit(FUN_00541480);
+    }
+    remove_all(&DAT_00781488);
+    BYTE changed = 0;
+    const Class_00730a68 *from = &field_20->field_8->field_d8;
+    DAT_00781488.FUN_00474350(from->field_8, -1, 1);
+    copy_ordered(DAT_00781488.field_4, from->field_4, from->field_8);
+    int waiting = DAT_00781488.field_8;
+    from = &field_20->field_8->field_ec;
+    DAT_00781488.FUN_00474350(waiting + from->field_8, -1, 1);
+    copy_ordered(&DAT_00781488.field_4[waiting], from->field_4, from->field_8);
+    int count = DAT_00781488.field_8;
+    if (count == field_a8) {
+        remove_all(&DAT_00781488);
+        return 0;
+    }
+    field_a8 = count;
+    int marks = orders->field_1c.field_8;
+    for (int n = 0; n < marks;) {
+        Class_00736760 *mark = &orders->field_1c.field_4[n];
+        int i;
+        for (i = 0; i < count; i++) {
+            const Type_0046b560 *ordered = &DAT_00781488.field_4[i];
+            if (ordered->field_4 && ordered->field_8 == field_20
+                && is_ordered(mark, ordered->field_4))
+                break;
+        }
+        if (i == count) {
+            changed |= 2;
+            FUN_005432c0(mark, 0);
+            orders->field_1c.remove_at(n);
+            marks--;
+        } else
+            n++;
+    }
+    for (int i = 0; i < count; i++) {
+        const Type_0046b560 *ordered = &DAT_00781488.field_4[i];
+        const Class_0072dd94 *command = ordered->field_4;
+        if (!command || ordered->field_8 != field_20)
+            continue;
+        int k;
+        int known = orders->field_1c.field_8;
+        for (k = 0; k < known; k++)
+            if (is_ordered(&orders->field_1c.field_4[k], command))
+                break;
+        if (k == known) {
+            MADE_MARK(mark);
+            FUN_0053f480(&mark, ordered, waiting <= i);
+            add(&orders->field_1c, &mark);
+            changed |= 1;
+            mark.destroy();
+        }
+    }
+    remove_all(&DAT_00781488);
+    return changed;
+}
+
+BYTE Type_005381f0::FUN_005414e0(Class_00736764 *orders)
+{
+    Class_0072b6fc *unit = orders->field_c;
+    BYTE changed = 0;
+    if (!unit)
+        return 2;
+    Class_0072dd94 *command = 0;
+    if (is_of_kind(unit, 0xc00101))
+        command = (Class_0072dd94 *)((Class_0073619c *)unit)->field_fc.field_0;
+    else if (is_of_kind(unit, 0x20101))
+        command = ((Class_00733594 *)unit)->field_150;
+    int count = unit->field_dc.field_8;
+    int first = unit->field_f0;
+    int repeats = unit->field_d8 & 1;
+    int kept = 0;
+    int is_new;
+    if (orders->field_1c.field_8 > 0 && orders->field_1c.field_4[0].field_8 == 1) {
+        Class_00736760 *mark = &orders->field_1c.field_4[0];
+        if (mark->field_c == command) {
+            int kind = mark->field_4;
+            int left = 0;
+            kept = 1;
+            is_new = 0;
+            if (kind >= 0 && kind <= 5) {
+                if (is_of_kind(unit, 0x2c00101))
+                    left = FUN_005429d0((Class_0072d2e4 *)unit, &orders->field_1c.field_4[0],
+                                        &changed);
+            } else if (kind >= 6 && kind <= 7) {
+                if (is_of_kind(unit, 0x8c00101))
+                    left = FUN_00542b10((Class_00735bc4 *)unit, &orders->field_1c.field_4[0],
+                                        &changed);
+            } else
+                left = FUN_00542ca0((Class_00732688 *)unit, mark, &changed);
+            if (!left)
+                orders->field_1c.remove_at(0);
+        } else {
+            FUN_005432c0(mark, 0);
+            orders->field_1c.remove_at(0);
+            changed |= 2;
+            is_new = command != 0;
+        }
+    } else
+        is_new = command != 0;
+    if (field_90) {
+        int marks = orders->field_1c.field_8;
+        for (int i = kept != 0; i < marks;) {
+            Class_00736760 *mark = &orders->field_1c.field_4[i];
+            if (mark->field_4 >= 9 && !FUN_00542ca0((Class_00732688 *)unit, mark, &changed)) {
+                mark = &orders->field_1c.field_4[i];
+                if (!mark->field_8) {
+                    if (mark->field_4 == 9)
+                        orders->field_8 &= ~1;
+                    else if (mark->field_4 == 10)
+                        orders->field_8 &= ~2;
+                    else
+                        orders->field_8 &= ~4;
+                }
+                orders->field_1c.remove_at(i);
+                marks--;
+            } else
+                i++;
+        }
+        FUN_00542430(orders, &changed);
+    }
+    if (orders->field_10 != first || orders->field_14 != count || orders->field_18 != repeats) {
+        orders->field_10 = first;
+        orders->field_14 = count;
+        orders->field_18 = repeats;
+        if (first < 0) {
+            if (repeats || first == -2)
+                first = 0;
+        } else if (command)
+            first++;
+        if (first < 0) {
+            int marks = orders->field_1c.field_8;
+            for (int i = 0; i < marks;) {
+                Class_00736760 *mark = &orders->field_1c.field_4[i];
+                if (mark->field_8 == 2) {
+                    FUN_005432c0(mark, 0);
+                    orders->field_1c.remove_at(i);
+                    changed |= 2;
+                    marks--;
+                } else
+                    i++;
+            }
+        } else {
+            int i = 0;
+            int marks = orders->field_1c.field_8;
+            if (marks > 0 && orders->field_1c.field_4[0].field_8 == 1)
+                i = 1;
+            while (i < marks) {
+                int k;
+                for (k = first; k < count; k++)
+                    if (orders->field_1c.field_4[i].field_c == unit->field_dc.field_4[k])
+                        break;
+                if (k == count && orders->field_1c.field_4[i].field_8) {
+                    FUN_005432c0(&orders->field_1c.field_4[i], 0);
+                    orders->field_1c.remove_at(i);
+                    changed |= 2;
+                    marks--;
+                } else
+                    i++;
+            }
+        }
+        if (first >= 0)
+            for (int i = first; i < count; i++) {
+                int marks = orders->field_1c.field_8;
+                int k;
+                for (k = 0; k < marks; k++)
+                    if (orders->field_1c.field_4[k].field_c == unit->field_dc.field_4[i])
+                        break;
+                if (k == marks) {
+                    MADE_MARK(mark);
+                    if (FUN_0053ff90(unit, (Class_0072dd94 *)unit->field_dc.field_4[i], 0,
+                                     &mark)) {
+                        add(&orders->field_1c, &mark);
+                        changed |= 1;
+                    }
+                    mark.destroy();
+                }
+            }
+    }
+    if (is_new && command) {
+        int marks = orders->field_1c.field_8;
+        int i;
+        for (i = 0; i < marks; i++)
+            if (orders->field_1c.field_4[i].field_c == command)
+                break;
+        if (i < marks) {
+            Class_00736760 *mark = &orders->field_1c.field_4[i];
+            int kind = mark->field_4;
+            mark->field_8 = 1;
+            if (kind >= 6 && kind <= 7 && orders->field_c
+                && is_of_kind(orders->field_c, 0x8c00101))
+                ((Class_00735bc4 *)orders->field_c)->FUN_005340a0(&mark->field_56,
+                                                                  &mark->field_5c);
+            for (; i > 0; i--) {
+                FUN_005432c0(&orders->field_1c.field_4[0], 0);
+                orders->field_1c.remove_at(0);
+                changed |= 2;
+            }
+        } else {
+            MADE_MARK(mark);
+            if (FUN_0053ff90(unit, command, 1, &mark)) {
+                put_first(&orders->field_1c, &mark);
+                changed |= 1;
+            }
+            mark.destroy();
+        }
+    }
+    return changed;
+}
+
+BYTE Type_005381f0::FUN_00540cf0()
+{
+    BYTE changed = 0;
+    if (field_8c && field_20->field_8->field_2c == 3
+        && (field_94.field_8 == 0 || field_94.field_4[0].field_4 != 0)) {
+        MADE_ORDERS(made);
+        put_first(&field_94, &made);
+        destroy(made);
+        FUN_0053f0b0(&field_94.field_4[0]);
+        changed = 1;
+    }
+    int count = field_94.field_8;
+    for (int i = 0; i < count; i++) {
+        BYTE done = 0;
+        Class_00736764 *orders = &field_94.field_4[i];
+        switch (orders->field_4) {
+        case 0:
+            done = FUN_00540f60(orders);
+            break;
+        case 1:
+            done = FUN_005414e0(orders);
+            break;
+        case 2:
+            done = FUN_00543110(orders);
+            break;
+        }
+        changed |= done;
+    }
+    return changed;
+}
+
+// What a unit that carries has of its own, marked where it isn't yet
+// (field_8's bits: 1 its target, 2 where it takes from, 4 where it brings to)
+#define CARRIER_MARK(KIND, SHOWN, BIT, WHERE)                                               \
+    {                                                                                       \
+        MADE_MARK(mark);                                                                    \
+        mark.field_8 = 0;                                                                   \
+        mark.field_4 = KIND;                                                                \
+        mark.field_28 = SHOWN;                                                              \
+        WHERE;                                                                              \
+        add(&orders->field_1c, &mark);                                                      \
+        orders->field_8 |= BIT;                                                             \
+        *found |= 1;                                                                        \
+        mark.destroy();                                                                     \
+    }
+
+void Type_005381f0::FUN_00542430(Class_00736764 *orders, BYTE *found)
+{
+    Class_0072b6fc *unit = orders->field_c;
+    if (!unit)
+        return;
+    if (is_of_kind(unit, 0x10c00101)) {
+        Class_0072de08 *carrier = (Class_0072de08 *)unit;
+        if (carrier->FUN_0045b620() && !(orders->field_8 & 2))
+            CARRIER_MARK(10, 10, 2, carrier->FUN_0045b630(&mark.field_60))
+        if (carrier->FUN_0045b660() && !(orders->field_8 & 4))
+            CARRIER_MARK(11, 10, 4, carrier->FUN_0045b670(&mark.field_60))
+    } else if (is_of_kind(unit, 0x4c00101)) {
+        Class_00731b44 *carrier = (Class_00731b44 *)unit;
+        if (carrier->FUN_0049b0a0() && !(orders->field_8 & 2)) {
+            MADE_MARK(mark);
+            carrier->FUN_0049b0b0(&mark.field_60);
+            if (DAT_009bc8b8[mark.field_60.field_2][mark.field_60.field_0]) {
+                mark.field_8 = 0;
+                mark.field_4 = 10;
+                mark.field_28 = 0x1f;
+                add(&orders->field_1c, &mark);
+                orders->field_8 |= 2;
+                *found |= 1;
+            }
+            mark.destroy();
+        }
+        if (carrier->FUN_0049b0e0() && !(orders->field_8 & 4))
+            CARRIER_MARK(11, 10, 4, carrier->FUN_0049b0f0(&mark.field_60))
+    } else if (is_of_kind(unit, 0x40c00101)) {
+        LSClass_00754f10 *carrier = (LSClass_00754f10 *)unit;
+        if (carrier->LS_005522c0() && !(orders->field_8 & 2))
+            CARRIER_MARK(10, 0x1f, 2, carrier->LS_005522d0(&mark.field_60))
+        if (carrier->LS_00552300() && !(orders->field_8 & 4))
+            CARRIER_MARK(11, 10, 4, carrier->LS_00552310(&mark.field_60))
+        Class_00730aec *target = (Class_00730aec *)carrier->FUN_004b58f0();
+        if (target && !(orders->field_8 & 1))
+            CARRIER_MARK(9, 0x1f, 1, hold(mark.field_68, target))
+    } else if (is_of_kind(unit, 0xc00101)) {
+        Class_00730aec *target = (Class_00730aec *)((Class_00732688 *)unit)->FUN_004b58f0();
+        if (target && !(orders->field_8 & 1))
+            CARRIER_MARK(9, 0x1e, 1, hold(mark.field_68, target);
+                         if (is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101))
+                             mark.field_28 = 0x1f)
+    }
+}
+
+// --- what a unit's orders mark ------------------------------------------------------------
+
+extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
+
+// A command's marks begun: carried out now or waiting
+static __forceinline void begin(Class_00736760 *mark, int what, Class_0072dd94 *command, int now)
+{
+    mark->field_4 = what;
+    mark->field_8 = now ? 1 : 2;
+    hold(mark->field_c, command);
+}
+
+// One that asks for a tile, or a building, of a unit that carries
+#define MARK_POINT(what, picture, call, bit)                                    \
+    {                                                                           \
+        MADE_MARK(mark);                                                        \
+        call(&mark.field_60);                                                   \
+        mark.field_4 = what;                                                    \
+        mark.field_8 = 0;                                                       \
+        mark.field_28 = picture;                                                \
+        add(&orders->field_1c, &mark);                                          \
+        orders->field_8 |= bit;                                                 \
+        mark.destroy();                                                         \
+    }
+
+// Its target's
+#define MARK_TARGET(target, picture)                                            \
+    {                                                                           \
+        MADE_MARK(mark);                                                        \
+        mark.field_4 = 9;                                                       \
+        mark.field_8 = 0;                                                       \
+        hold(mark.field_68, (Class_00730aec *)target);                          \
+        mark.field_28 = picture;                                                \
+        add(&orders->field_1c, &mark);                                          \
+        orders->field_8 |= 1;                                                   \
+        mark.destroy();                                                         \
+    }
+
+// Whether what a unit is after can be shown: it's on the map, in the level
+// shown if it's a player's
+static __forceinline int can_be_shown(Class_0073d150 *target, const Type_005381f0 *marks)
+{
+    if (!target || !(target->field_4 & 2) || !(target->field_4 & 4))
+        return 0;
+    Class_00730aec *object = (Class_00730aec *)target;
+    if (!object->FUN_00477690())
+        return 1;
+    Class_00733b90 *shown = marks->field_20;
+    return object->FUN_00477690()->FUN_004c82b0() == shown->FUN_004c82b0();
+}
+
+// What a unit does of itself: the tiles a carrier takes from and brings to,
+// and what the others are after
+void Type_005381f0::FUN_0053f9f0(Class_0072b6fc *unit, Class_00736764 *orders)
+{
+    if (is_of_kind(unit, 0x10c00101)) {
+        Class_0072de08 *carrier = (Class_0072de08 *)unit;
+        if (carrier->FUN_0045b620())
+            MARK_POINT(10, 10, carrier->FUN_0045b630, 2)
+        if (carrier->FUN_0045b660())
+            MARK_POINT(11, 10, carrier->FUN_0045b670, 4)
+    } else if (is_of_kind(unit, 0x4c00101)) {
+        Class_00731b44 *carrier = (Class_00731b44 *)unit;
+        if (carrier->FUN_0049b0a0()) {
+            MADE_MARK(mark);
+            carrier->FUN_0049b0b0(&mark.field_60);
+            if (DAT_009bc8b8[mark.field_60.field_2][mark.field_60.field_0]) {
+                mark.field_4 = 10;
+                mark.field_8 = 0;
+                mark.field_28 = 0x1f;
+                add(&orders->field_1c, &mark);
+                orders->field_8 |= 2;
+            }
+            mark.destroy();
+        }
+        if (carrier->FUN_0049b0e0())
+            MARK_POINT(11, 10, carrier->FUN_0049b0f0, 4)
+    } else if (is_of_kind(unit, 0x40c00101)) {
+        LSClass_00754f10 *carrier = (LSClass_00754f10 *)unit;
+        if (carrier->LS_005522c0())
+            MARK_POINT(10, 0x1f, carrier->LS_005522d0, 2)
+        if (carrier->LS_00552300())
+            MARK_POINT(11, 10, carrier->LS_00552310, 4)
+        Class_0073d150 *target = carrier->FUN_004b58f0();
+        if (can_be_shown(target, this))
+            MARK_TARGET(target, 0x1f)
+    } else if (is_of_kind(unit, 0xc00101)) {
+        Class_0073d150 *target = ((Class_00732688 *)unit)->FUN_004b58f0();
+        if (can_be_shown(target, this))
+            MARK_TARGET(target, is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101)
+                                    ? 0x1f : 0x1e)
+    }
+}
+
+// A unit's command marked, being carried out or waiting: 0 where it marks nothing
+int Type_005381f0::FUN_0053ff90(Class_00730aec *unit, Class_0072dd94 *command, int now,
+                                Class_00736760 *mark)
+{
+    switch (command->field_c) {
+    case 0x20:
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x27:
+    case 0x28:
+        if (unit && is_of_kind(unit, 0x2c00101))
+            return FUN_005401a0((Class_0072d2e4 *)unit, command, now, mark);
+        return 0;
+    case 0x29:
+    case 0x2a:
+    case 0x2b:
+    case 0x2c:
+        if (unit && is_of_kind(unit, 0x8c00101))
+            return FUN_00540820((Class_00735bc4 *)unit, command, now, mark);
+        return 0;
+    }
+    if (!field_90)
+        return 0;
+    const Type_004589d0 *type = FUN_00458a60(command->field_c);
+    if (!type)
+        return 0;
+    switch (type->field_6) {
+    case 3:
+        if (!command->field_24)
+            return 0;
+        break;
+    case 4:
+        break;
+    default:
+        return 0;
+    }
+    mark->field_8 = now ? 1 : 2;
+    hold(mark->field_c, command);
+    if (type->field_6 == 3) {
+        mark->field_4 = 9;
+        hold(mark->field_68, (Class_00730aec *)command->field_24);
+    } else {
+        mark->field_4 = 10;
+        mark->field_60.field_0 = command->field_10[0];
+        mark->field_60.field_2 = command->field_10[1];
+        mark->field_60.field_4 = command->field_10[2];
+    }
+    switch (command->field_c) {
+    case 7:
+    case 0x1d:
+    case 0x31:
+    case 0x33:
+        mark->field_28 = 10;
+        return 1;
+    case 8:
+    case 9:
+        mark->field_28 = 0x1e;
+        return 1;
+    default:
+        mark->field_28 = 0x1f;
+        return 1;
+    }
+}
+
+// A command's two tiles
+#define TILES(from, to, command)                                                \
+    Type_004127b0 to(command->field_10[3], command->field_10[4], command->field_10[5]); \
+    Type_004127b0 from(command->field_10[0], command->field_10[1], command->field_10[2])
+
+// A builder's: the points left of a work being done, or all a waiting one's
+int Type_005381f0::FUN_005401a0(Class_0072d2e4 *builder, Class_0072dd94 *command, int now,
+                                Class_00736760 *mark)
+{
+    int asks;
+    BYTE kinds;
+    int height;
+    switch (command->field_c) {
+    case 0x20: {
+        if (now && builder->FUN_00449f50())
+            return 0;
+        begin(mark, 0, command, now);
+        clear(mark->field_10, FUN_00475550(command->field_1c, field_20, 1));
+        mark->field_14 = command->field_10[0];
+        mark->field_18 = command->field_10[1];
+        mark->field_1c = command->field_10[2];
+        mark->field_20 = command->field_10[3];
+        if (DAT_00767f70[mark->field_1c][mark->field_18 >> 2][mark->field_14 >> 2]
+            & field_20->field_8->field_30) {
+            mark->field_24 = 0;
+            return 1;
+        }
+        Type_004127b0 from(builder->field_24.tile_x(), builder->field_24.tile_y(),
+                           builder->field_24.layer());
+        Type_004127b0 at(mark->field_14, mark->field_18, mark->field_1c);
+        mark->field_24 = ((Class_0072c744 *)mark->field_10)
+                             ->FUN_00428630(&at, mark->field_20, 0, 1, &from);
+        return 1;
+    }
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x24:
+        if (now) {
+            if (!builder->FUN_00449f80(&mark->field_30))
+                return 0;
+            begin(mark, 3, command, 1);
+            mark->field_1c = 0;
+            FUN_005396c0(command->field_c, &asks, &kinds, &mark->field_28, &mark->field_2c, 0);
+            return 1;
+        }
+        begin(mark, 3, command, 0);
+        mark->field_1c = 0;
+        {
+            TILES(from, to, command);
+            FUN_00411ea0(by_value(from), by_value(to), command->field_c == 0x24 ? 2 : 1,
+                         &mark->field_30);
+        }
+        FUN_005396c0(command->field_c, &asks, &kinds, &mark->field_28, &mark->field_2c, 0);
+        FUN_0053bad0(field_20->FUN_004c82b0()->field_8, field_20->FUN_004c82b0()->field_34,
+                     &mark->field_30, mark->field_1c, asks, kinds);
+        return 1;
+    case 0x25:
+    case 0x26: {
+        if (now) {
+            if (!builder->FUN_00449f80(&mark->field_30))
+                return 0;
+            begin(mark, 4, command, 1);
+            mark->field_1c = 0;
+            return 1;
+        }
+        begin(mark, 4, command, 0);
+        mark->field_1c = 0;
+        TILES(from, to, command);
+        if (command->field_c == 0x25)
+            FUN_00440820(by_value(from), by_value(to), &mark->field_30, &height);
+        else
+            FUN_00441370(by_value(from), by_value(to), &mark->field_30, &height);
+        return 1;
+    }
+    case 0x27:
+    case 0x28: {
+        if (now) {
+            if (!builder->FUN_00449f80(&mark->field_30))
+                return 0;
+            begin(mark, 5, command, 1);
+            mark->field_1c = 1;
+            return 1;
+        }
+        begin(mark, 5, command, 0);
+        mark->field_1c = 1;
+        TILES(from, to, command);
+        // A bridge's number, which it never is here: every tunnel is marked
+        // as one of 0x28's
+        if (command->field_c == 0x25)
+            FUN_00443d40(by_value(from), by_value(to), &mark->field_30);
+        else
+            FUN_00444080(by_value(from), by_value(to), &mark->field_30);
+        return 1;
+    }
+    }
+    return 0;
+}
+
+// The same for one that lays: an area's, or a line's
+int Type_005381f0::FUN_00540820(Class_00735bc4 *layer, Class_0072dd94 *command, int now,
+                                Class_00736760 *mark)
+{
+    switch (command->field_c) {
+    case 0x29:
+    case 0x2a:
+    case 0x2b:
+        mark->field_4a.field_0 = command->field_10[0];
+        mark->field_4a.field_2 = command->field_10[1];
+        mark->field_4a.field_4 = command->field_10[2];
+        mark->field_50.field_0 = command->field_10[3];
+        mark->field_50.field_2 = command->field_10[4];
+        mark->field_50.field_4 = command->field_10[5];
+        if (mark->field_4a.field_0 > mark->field_50.field_0) {
+            WORD swapped = mark->field_4a.field_0;
+            mark->field_4a.field_0 = mark->field_50.field_0;
+            mark->field_50.field_0 = swapped;
+        }
+        if (mark->field_4a.field_2 > mark->field_50.field_2) {
+            WORD swapped = mark->field_4a.field_2;
+            mark->field_4a.field_2 = mark->field_50.field_2;
+            mark->field_50.field_2 = swapped;
+        }
+        if (now) {
+            if (!layer->FUN_005340a0(&mark->field_56, &mark->field_5c))
+                return 0;
+            mark->field_4 = 7;
+            mark->field_8 = 1;
+        } else {
+            mark->field_4 = 7;
+            mark->field_8 = 2;
+            mark->field_5c = -1;
+        }
+        FUN_005396c0(command->field_c, &mark->field_44, &mark->field_48, &mark->field_28,
+                     &mark->field_2c, 0);
+        return 1;
+    case 0x2c:
+        if (now) {
+            if (!layer->FUN_00533e00(&mark->field_30))
+                return 0;
+            begin(mark, 6, command, 1);
+        } else {
+            begin(mark, 6, command, 0);
+            TILES(from, to, command);
+            FUN_00411ea0(by_value(from), by_value(to), 1, &mark->field_30);
+        }
+        FUN_005396c0(command->field_c, &mark->field_44, &mark->field_48, &mark->field_28,
+                     &mark->field_2c, 0);
+        return 1;
+    }
+    return 0;
+}
+// The arrays, saved and read: how many, the step they grow by, and each element
+
+void Class_0072cd10::FUN_00544610()
+{
+    destroy_array(this, &Class_0072cd20::vftable);
+}
+
+void Class_00736768::FUN_005449b0()
+{
+    destroy_array(this, &Class_00736778::vftable);
+}
+
+void Class_00736768::FUN_00544640(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+void Class_0073679c::FUN_00544a00(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+void Class_0073678c::FUN_00544be0(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+int Class_00736768::FUN_00543ec0(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        MADE_MARK(mark);
+        FUN_00537b40(stream, &mark);
+        int index = field_8;
+        FUN_00544640(index + 1, -1, 1);
+        field_4[index].FUN_005377f0(&mark);
+        set_vftable(&mark, &Class_00736760::vftable);
+        let_go(mark.field_68);
+        mark.field_30.FUN_00544610();
+        let_go(mark.field_10);
+        let_go(mark.field_c);
+    }
+    return 1;
+}
+
+int Class_00736768::FUN_00544090(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++)
+        FUN_005379a0(stream, &field_4[i]);
+    return 1;
+}
+
+int Class_0073679c::FUN_00544110(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        Type_00544a00 reach;
+        reach.field_0.clear();
+        read_position(stream, reach.field_0);
+        read_value(stream, reach.field_8);
+        read_value(stream, reach.field_c);
+        int index = field_8;
+        FUN_00544a00(index + 1, -1, 1);
+        field_4[index] = reach;
+    }
+    return 1;
+}
+
+int Class_0073679c::FUN_00544230(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++) {
+        Type_00544a00 &reach = field_4[i];
+        write_position(stream, reach.field_0);
+        write_value(stream, reach.field_8);
+        write_value(stream, reach.field_c);
+    }
+    return 1;
+}
+
+int Class_0073678c::FUN_00544300(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        int room[sizeof(Class_00736764) / sizeof(int)];
+        Class_00736764 &orders = *(Class_00736764 *)room;
+        orders.field_c = 0;
+        construct_array(&orders.field_1c);
+        set_vftable(&orders, &Class_00736764::vftable);
+        orders.field_8 = 0;
+        read_value(stream, orders.field_4);
+        read_value(stream, orders.field_8);
+        read_object(stream, orders.field_c);
+        read_value(stream, orders.field_10);
+        read_value(stream, orders.field_14);
+        read_value(stream, orders.field_18);
+        STREAM_PART(orders.field_1c, FUN_00543ec0);
+        int index = field_8;
+        FUN_00544be0(index + 1, -1, 1);
+        field_4[index].FUN_00537e60(&orders);
+        set_vftable(&orders, &Class_00736764::vftable);
+        orders.field_1c.FUN_005449b0();
+        let_go(orders.field_c);
+    }
+    return 1;
+}
+
+int Class_0073678c::FUN_005444f0(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++) {
+        Class_00736764 &orders = field_4[i];
+        write_value(stream, orders.field_4);
+        write_value(stream, orders.field_8);
+        stream->FUN_006ef0b0(orders.field_c);
+        write_value(stream, orders.field_10);
+        write_value(stream, orders.field_14);
+        write_value(stream, orders.field_18);
+        STREAM_PART(orders.field_1c, FUN_00544090);
+    }
+    return 1;
 }

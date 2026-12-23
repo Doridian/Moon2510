@@ -12,8 +12,15 @@
               where a --notes line has one: address or name, ..., equiv,
               reason), and the fixes already in it. Left out: what
               config/lostsouls/hooks-out.tsv names, with why, what uses a name
-              without a pair, and what equivcheck reached little of, if no
-              --notes line gives a reason. Prints how many of each
+              without a pair, and what equivcheck reached little of. Prints how
+              many of each
+
+config/lostsouls/proven.tsv is the way in for the others: address, name, what
+proves it, what that covered. Either a check of its own (then equivcheck's
+verdict doesn't matter) or "read by" somebody who didn't write it (then
+equivcheck has to agree as far as it gets). A family is one line, "-" and a
+pattern as the name (RegisterGoal_*). The table's note says it. It's true of the
+code as it was then: check or read it again when it changes.
 
 After make hook-objects. The first game's table is written by hand.
 """
@@ -21,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import fnmatch
 import hashlib
 import os
 import re
@@ -37,8 +45,9 @@ import hook  # noqa: E402
 
 ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
+PROVEN = game.CONFIG / "proven.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
-LEAST = 60          # per cent of the blocks equivcheck has to reach, if nobody noted a reading
+LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
 AGREES = ("agrees", "agrees, part", "agrees, but")
 SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of \d+ runs ended: (.*)")
 
@@ -146,10 +155,31 @@ def reasons(files: list[str]) -> dict[str, str]:
     return out
 
 
+def proven(ours: list[Ours]) -> dict[str, tuple[str, str]]:
+    """{name: (what proves it, what that covered)}; a line for nothing of ours is refused."""
+    out: dict[str, tuple[str, str]] = {}
+    if not PROVEN.exists():
+        return out
+    for line in PROVEN.read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        c = [x.strip() for x in line.split("\t")]
+        if len(c) != 4 or not all(c) or not re.fullmatch(r"[0-9a-f]{8}|-", c[0]):
+            raise SystemExit(f"hooktable: {PROVEN.name}: not address, name, check, what it covered: {line!r}")
+        named = [o.name for o in ours if (fnmatch.fnmatchcase(o.name, c[1]) if c[0] == "-" else
+                                          (f"{o.addr:08x}", o.name) == (c[0], c[1]))]
+        if not named:
+            raise SystemExit(f"hooktable: {PROVEN.name}: not ours at that address: {c[0]} {c[1]}")
+        for name in named:
+            out.setdefault(name, (c[2], c[3]))
+    return out
+
+
 def cmd_write(args: argparse.Namespace) -> int:
     ours = all_ours()
     known = verdicts()
     why = reasons(args.notes)
+    other = proven(ours)
     out_of = {line.split("\t")[0] for line in OUT.read_text().splitlines()
               if line.strip() and not line.startswith("#")} if OUT.exists() else set[str]()
     fixes = {r[1]: line for line in hook.TABLE.read_text().splitlines()
@@ -172,15 +202,18 @@ def cmd_write(args: argparse.Namespace) -> int:
     for o in ours:
         size = exe.sizes.get(o.addr, 5)
         verdict, ran = known.get((o.name, o.code), ("not checked", ""))
+        by = None if o.match else other.get(o.name)
+        if by and by[0].startswith("read") and verdict not in AGREES:
+            by = None                   # a reading doesn't outweigh a difference that was seen
         if o.name in fixes:
             rows.append(fixes[o.name])
             count["fix"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
-        elif not o.match and verdict not in AGREES:
+        elif not o.match and not by and verdict not in AGREES:
             count[f"left out: {verdict}"] += 1
-        elif not o.match and o.name not in why and int(ran.split(", ")[1].split("%")[0]) < LEAST:
-            count[f"left out: under {LEAST}% of the blocks run, and no reason noted"] += 1
+        elif not o.match and not by and int(ran.split(", ")[1].split("%")[0]) < LEAST:
+            count[f"left out: under {LEAST}% of the blocks run"] += 1
         elif o.name in listed:
             count["left out: the same name twice"] += 1
         elif size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(o.addr + size, 5 - size)):
@@ -190,9 +223,9 @@ def cmd_write(args: argparse.Namespace) -> int:
             lacking[fcompare.plain(stuck[symbol[o.name]])] += 1
         else:
             status = "match" if o.match else "equiv"
-            count[status] += 1
+            count["equiv by proven.tsv" if by else status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (why.get(o.name, ""), f"{verdict}: {ran.removesuffix(' of the blocks')}")))
+                filter(None, (why.get(o.name, ""), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]

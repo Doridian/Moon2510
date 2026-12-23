@@ -36,12 +36,11 @@ static __forceinline void end_alliances(Class_00730a1c *player, WORD bits)
 }
 
 // The orders of the part taken out
-static __forceinline void remove_orders(Class_00730a68 *orders, const Class_00730a1c *player,
-                                        int index)
+static __forceinline void remove_orders(Class_00730a68 *orders, Class_00733b90 *part)
 {
     int count = orders->field_8;
     for (int k = 0; k < count; )
-        if (orders->field_4[k].field_8 == player->field_8[index]) {
+        if (orders->field_4[k].field_8 == part) {
             orders->remove_at(k);
             count--;
         } else {
@@ -63,12 +62,11 @@ static __forceinline void remove_objects(Class_0072b384 &objects, Class_00733b90
 }
 
 // The elements of the part taken out, and the array once it's empty
-static __forceinline void remove_of_part(Class_0072bcd4 *&list, const Class_00730a1c *player,
-                                         int index)
+static __forceinline void remove_of_part(Class_0072bcd4 *&list, Class_00733b90 *part)
 {
     int i = -1;
     while (List<ByDestructor>::next_live(list, i))
-        if (is_of(list->field_4[i], player->field_8[index])) {
+        if (is_of(list->field_4[i], part)) {
             ((Type_00455890 *)&list)->FUN_0056cbf0(i);
             i--;
         }
@@ -98,13 +96,13 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
         if (field_98 && is_of(field_98, gone))
             clear(field_98, DAT_00730a14);
         // the transport between the base and the mission goes to the base
-        if (field_170 && (is_of(field_170, field_8[index])
-                          || field_170->field_128 == field_8[index])) {
-            if (!base_part || base_part == field_8[index]) {
+        if (field_170 && (is_of(field_170, gone)
+                          || field_170->field_128 == gone)) {
+            if (!base_part || base_part == gone) {
                 clear(field_170, DAT_00730a14);
                 empty(field_174);
             } else {
-                if (field_170->field_4 & 0x80 && is_of(field_170, field_8[index]))
+                if (field_170->field_4 & 0x80 && is_of(field_170, gone))
                     field_170->field_4 &= ~0x80;
                 field_170->FUN_0055a0a0(base_part);
                 if (!field_170->FUN_00558b70()) {
@@ -114,14 +112,14 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
                     empty(field_174);
             }
         }
-        remove_of_part(field_9c, this, index);
-        remove_of_part(field_a0, this, index);
-        remove_orders(&field_d8, this, index);
-        remove_orders(&field_ec, this, index);
-        remove_orders(&field_100, this, index);
+        remove_of_part(field_9c, gone);
+        remove_of_part(field_a0, gone);
+        remove_orders(&field_d8, gone);
+        remove_orders(&field_ec, gone);
+        remove_orders(&field_100, gone);
         i = -1;
         while (List<ByDestructor>::next_live(field_144, i))
-            if (is_of(field_144->field_4[i], field_8[index])) {
+            if (is_of(field_144->field_4[i], gone)) {
                 List<ByDeleting>::remove_at(field_144, i);
                 if (field_144->field_8 == 0)
                     FUN_0056d130(&field_144);
@@ -131,8 +129,8 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
             }
         i = -1;
         while (List<ByDestructor>::next_live(field_174, i))
-            if (is_of(field_174->field_4[i], field_8[index])
-                || ((Class_007398f0 *)field_174->field_4[i])->field_128 == field_8[index]) {
+            if (is_of(field_174->field_4[i], gone)
+                || ((Class_007398f0 *)field_174->field_4[i])->field_128 == gone) {
                 List<ByDeleting>::remove_at(field_174, i);
                 if (field_174->field_8 == 0)
                     FUN_0056d130((Class_0072bcd4 **)&field_174);
@@ -148,7 +146,7 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
                     field_12c.field_4[i].field_c[index] = 0;
                 }
             }
-        remove_objects(field_29c, field_8[index]);
+        remove_objects(field_29c, gone);
         FUN_0046ef20();
         field_a4 -= field_a8[index];
         field_a8[index] = 0;

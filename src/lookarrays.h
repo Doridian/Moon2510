@@ -7,10 +7,6 @@
 #include "array.h"
 #include "looks.h"
 
-// Set while the game keeps its fonts' files (0x65cf90): the arrays then don't
-// own the fonts
-extern "C" int DAT_00752418;
-
 // --- the arrays' elements -------------------------------------------------------
 
 __forceinline void destroy_elements(Class_0073c898 **elements, int count)
@@ -35,20 +31,19 @@ __forceinline void destroy_elements(LineCharacters *elements, int count)
 
 __forceinline void destroy_elements(Type_0065de70 **elements, int count)
 {
-    if (!DAT_00752418)
-        for (int i = count - 1; i >= 0; i--)
-            if (elements[i]) {
-                Type_0065de70 *font = elements[i];
-                font->field_52074.LS_0067dcf0();
-                FUN_0071e2bc(font);
-            }
+    for (int i = count - 1; i >= 0; i--)
+        if (elements[i]) {
+            Type_0065de70 *font = elements[i];
+            font->field_52074.LS_0067dcf0();
+            FUN_0071e2bc(font);
+        }
 }
 
 __forceinline void destroy_elements(Sound **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
-            (*elements)->slot_4();
+            (*elements)->FUN_00676180();
 }
 
 __forceinline void destroy_elements(Class_0073ae70 **elements, int count)

@@ -169,3 +169,33 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
     all.release();
     return count;
 }
+
+// A line without its marks: the icons', and those of a paragraph from the one
+// that starts it to the one that ends it
+extern "C" LSType_00715ff0 *__stdcall LS_0065c820(LSType_00715ff0 *out, const WCHAR *text)
+{
+    LSType_00715ff0 plain;
+    plain.field_0 = 0;
+    plain.init();
+    int icon = 0;
+    int paragraph = 0;
+    WCHAR c;
+    while ((c = *text) != 0) {
+        if (c == '<' && text[1] == 'i' && text[2] == 'c' && text[3] == 'o') {
+            icon = 1;
+        } else if (c == '>' && icon) {
+            icon = 0;
+        } else if (c == '<' && text[1] == 'p'
+                   && (text[2] == 'a' || text[2] == 'l' || text[2] == 'r') && text[3] == ',') {
+            paragraph = 1;
+        } else if (c == '<' && text[1] == 'p' && text[2] == '/' && text[3] == '>') {
+            paragraph = 0;
+            text += 4;
+            continue;
+        } else if (!icon && !paragraph) {
+            plain.append(c);
+        }
+        text++;
+    }
+    return plain.give(out);
+}

@@ -297,7 +297,7 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
         }
         break;
     case 0:
-        switch (a) {
+        switch ((unsigned)a) {
         case IDOK:
             dialog->FUN_006278e0(-1);
             DAT_00a3c958 &= ~BRIEFING_OPEN;

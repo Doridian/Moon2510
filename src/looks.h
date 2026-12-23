@@ -5,6 +5,7 @@
 #define E2150_LOOKS_H
 
 #include <string.h>
+#include "sound.h"
 #include "collection.h"
 #include "building.h"
 #include "widgets.h"
@@ -12,16 +13,6 @@
 // The room for a rectangle's 0x34 bytes, given back to where 0x461250 has it
 // from
 extern "C" void __stdcall FUN_00461390(void *block);
-
-// What a rectangle has while it's shown: its slot 4 lets go of it
-class LSClass_0066eb40_50 {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-};
 
 // A rectangle of a texture on the screen (0x5c bytes; vtable 0x73c8ac, one
 // slot). Its moments are ticks (DAT_00759f2c).
@@ -71,7 +62,7 @@ public:
     DWORD field_48;                     // the moment they began
     BYTE field_4c;                      // the step to the next
     BYTE unknown_4d[0x50 - 0x4d];
-    LSClass_0066eb40_50 *field_50;      // or 0
+    Sound *field_50;                    // played once it's drawn, or 0
     int field_54;                       // its top and its bottom, as they're drawn in a window
     int field_58;                       // that scrolls
 };
@@ -110,18 +101,6 @@ public:
     void FUN_006696f0(int size, int grow, int release);     // MFC's SetSize
 
     static const Vftable vftable;
-};
-
-// A sound as this has it: its slot 4 gives up a reference
-class Sound {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-
-    int field_4;                        // the references
 };
 
 // The sounds'
@@ -274,28 +253,30 @@ public:
 
 class Class_0073c860 : public NameMap<Class_0073c860, Class_0073c840> {
 public:
-    Class_0073c860 *FUN_00669420(unsigned flags);   // slot 3: the deleting destructor
     Entry *FUN_00669920();              // a new entry, of no bucket yet (MFC's NewAssoc)
     __forceinline Entry *new_entry() { return FUN_00669920(); }
 
     static const Vftable vftable;
 };
 
-class Class_0073c870 : public NameMap<Class_0073c870, Class_0073ae40> {
-public:
-    Class_0073c870 *FUN_006694b0(unsigned flags);   // slot 3: the deleting destructor
-    __forceinline Entry *new_entry() { return make_entry(); }
-
-    static const Vftable vftable;
-};
-
 // The numbers of a line's characters in their array
-class LineCharacters {
+class __declspec(novtable) LineCharacters {
 public:
+    __forceinline LineCharacters()
+    {
+        set_vftable(this, &Class_0072b6b0::vftable);
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+    }
+
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual LineCharacters *FUN_00438a10(unsigned flags);   // the deleting destructor
+
+    void FUN_00496090(int size, int grow, int release);     // Class_00731084's
 
     int *field_4;                       // the elements
     int field_8;                        // how many
@@ -304,8 +285,17 @@ public:
 };
 
 // Those of each line, for a text that scrolls
-class LSClass_0075a2d4 {
+class __declspec(novtable) LSClass_0075a2d4 {
 public:
+    __forceinline LSClass_0075a2d4()
+    {
+        set_vftable(this, &vftable);
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+    }
+
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
@@ -314,6 +304,8 @@ public:
     static const Vftable vftable;
 
     typedef LineCharacters Element;
+
+    void LS_0067df40(int size, int grow, int release);      // MFC's SetSize
 
     LineCharacters *field_4;            // the elements
     int field_8;                        // how many
@@ -328,6 +320,12 @@ public:
     Class_0073c8bc *FUN_0065ee00();     // the constructor
     Class_0073c8bc *FUN_0065ee70(unsigned flags);   // slot 0: the deleting destructor
     void LS_00670d20();                 // the destructor
+
+    __forceinline void give_up()
+    {
+        if (--field_4 == 0 && this)
+            FUN_006ffca0(1);
+    }
 
     static const Vftable vftable;
 
@@ -346,6 +344,17 @@ public:
     Class_0073c8c0 field_70;            // its characters
     Class_0073ae40 field_84;            // the textures its marks name
 };
+
+// An image put in a window's array, the one there let go of
+static __forceinline void assign_window(Class_0073c8bc *&slot, Class_0073c8bc *image)
+{
+    Class_0073c8bc *old = slot;
+    slot = image;
+    if (image)
+        ++image->field_4;
+    if (old && --old->field_4 == 0)
+        old->FUN_006ffca0(1);
+}
 
 // The windows shown, the last the topmost, and the one with the keys: held,
 // or 0
@@ -366,9 +375,6 @@ extern "C" Class_0073c830 DAT_00a3d2e8;     // the looks
 extern "C" Class_0073c840 DAT_00a3d300;     // the fonts
 extern "C" Class_0073c850 DAT_00a3d318;     // the sounds
 extern "C" Class_0073ae40 DAT_00a3d330;     // the looks' textures
-extern "C" Class_0073ae40 DAT_00a3d2c8;     // the fonts'
-extern "C" Class_0073c860 DAT_00a3d288;     // the fonts kept by their file
-extern "C" Class_0073c870 DAT_00a3d268;     // and their textures
 
 // An array's destructor, inline
 template <class A>

@@ -381,6 +381,7 @@ public:
     int FUN_005356c0() const;               // its length
     LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
+    LSType_00715ff0 *LS_00640fe0(const WCHAR *text);    // the constructor of a text
     const WCHAR *FUN_005354d0();
     int LS_00538100(const char *key);   // the text a key names: whether there's one
 
@@ -394,7 +395,7 @@ public:
     void LS_00716b00();                     // the spaces before it taken off,
     void LS_00716b70();                     // and after it
 
-    void LS_00716140(const WCHAR *format, char *arguments);     // formatted (FormatV)
+    void LS_00716140(const WCHAR *format, va_list arguments);   // formatted (FormatV)
 
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out

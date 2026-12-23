@@ -1,0 +1,25 @@
+# The compiler's flags for src/, one a line: port/CMakeLists.txt and
+# tools/port.py both read this file. A line for one compiler starts with its
+# name and a colon.
+-fms-extensions
+-fshort-wchar
+# What VC6 guaranteed the original's code and these compilers don't
+-fno-strict-aliasing
+-fwrapv
+-fno-delete-null-pointer-checks
+-ffp-contract=off
+gnu: -fno-lifetime-dse
+-fno-exceptions
+-fno-rtti
+# No pointer is cut to an int in silence: gcc refuses the cast itself
+clang: -Werror=pointer-to-int-cast
+clang: -Werror=void-pointer-to-int-cast
+clang: -Werror=int-to-pointer-cast
+gnu: -Werror=int-to-pointer-cast
+-Wall
+# VC6's own pragmas (auto_inline, optimize), and a & b | c without
+# parentheses, which is how src/ is written
+-Wno-unknown-pragmas
+-Wno-parentheses
+clang: -Wno-bitwise-op-parentheses
+clang: -Wno-logical-op-parentheses

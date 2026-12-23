@@ -509,46 +509,6 @@ int Class_0073ab3c::FUN_0057d390(int kind, int number, int c, int d, int priorit
     return 1;
 }
 
-static __forceinline void mark(Class_0073ab3c *ai, Class_0072c744 *building, int a)
-{
-    ai->FUN_0057b940(building, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
-                     a);
-}
-
-void Class_0073ab3c::FUN_0057cbd0(int a)
-{
-    Class_0072bcd4 **list = field_44->FUN_004cb610();
-    int i = -1;
-    while (List<ByDeleting>::next_live_at(*list, i)) {
-        Class_0072c744 *building = building_at(list, i);
-        mark(this, building, a);
-        int kind = building->field_fc;
-        if (kind == 1 || kind == 2 || kind == 0xe || kind == 0xf)
-            for (int n = 0; n < building->FUN_0042efe0(); n++)
-                mark(this, (Class_0072c744 *)building->field_158.field_4[n], a);
-    }
-    Class_0072bcd4 **others = field_44->FUN_004cb630();
-    i = -1;
-    while (List<ByDeleting>::next_live_at(*others, i)) {
-        Class_0072c744 *building = building_at(others, i);
-        Class_0072c744 *other = (Class_0072c744 *)building->field_238;
-        if (other)
-            FUN_0057b940(other, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
-                         a);
-    }
-    Class_00730a68 *orders = field_44->FUN_004cb650();
-    for (int n = 0; n < orders->field_8; n++)
-        if (orders->field_4[n].field_8 == field_44) {
-            Class_0072dd94 *command = orders->field_4[n].field_4;
-            Class_0072c744 *building
-                = (Class_0072c744 *)FUN_00475550(command->field_1c, field_44, 1);
-            command = orders->field_4[n].field_4;
-            FUN_0057b940(building, command->field_10[0], command->field_10[1], a);
-            release(building);
-        }
-    field_44->FUN_004c82b0();
-}
-
 // --- its tick ---------------------------------------------------------------------------
 
 // The number of the part's buildings of a kind, by the AI's numbers for them
@@ -1410,7 +1370,8 @@ void Class_0073ab3c::FUN_0057c510(int a)
                 if ((*groups)->field_4[n]->field_154 & 0x40000000)
                     (*groups)->field_4[n]->FUN_004c2820(command);
         } else if (field_188.field_8) {
-            for (int n = 0; n < field_188.field_8; n++)
+            int n;
+            for (n = 0; n < field_188.field_8; n++)
                 field_188.field_4[n]->FUN_004c2820(command);
             if (a)
                 for (n = 0; n < field_14c.field_8; n++)
@@ -1602,6 +1563,62 @@ static __forceinline int start_y(Class_0073a940 *level, int number)
         ? level->field_48.field_24[number].field_1 + level->field_8.top : -1;
 }
 
+static __forceinline void mark(Class_0073ab3c *ai, Class_0072c744 *building, int a)
+{
+    ai->FUN_0057b940(building, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
+                     a);
+}
+
+// The tiles taken by its buildings, those of others that it leads to and those
+// ordered; the starting point too, if asked
+void Class_0073ab3c::FUN_0057cbd0(int a)
+{
+    Class_0073a940 *level = field_44->FUN_004c82b0();
+    Type_00568a30::Start *start = &level->field_48.field_24[field_44->field_1c];
+    int x = start->field_4 & 1 ? start->field_0 : -1;
+    if (x >= 0)
+        x += level->field_8.left;
+    int y = start->field_4 & 1 ? start->field_1 : -1;
+    if (y >= 0)
+        y += level->field_8.top;
+    if (field_1c8 & 0x400)
+        for (int dx = -2; dx < 2; dx++)
+            for (int dy = -2; dy < 2; dy++)
+                TAKE_TILE(x + dx, y + dy)
+    Class_0072bcd4 **list = field_44->FUN_004cb610();
+    int i = -1;
+    while (List<ByDeleting>::next_live_at(*list, i)) {
+        Class_0072c744 *building = building_at(list, i);
+        mark(this, building, a);
+        int kind = building->field_fc;
+        if (kind == 1 || kind == 2 || kind == 0xe || kind == 0xf)
+            for (int n = 0; n < building->FUN_0042efe0(); n++)
+                mark(this, (Class_0072c744 *)building->field_158.field_4[n], a);
+    }
+    Class_0072bcd4 **others = field_44->FUN_004cb630();
+    i = -1;
+    while (List<ByDeleting>::next_live_at(*others, i)) {
+        Class_0072c744 *building = building_at(others, i);
+        Class_0072c744 *other = (Class_0072c744 *)building->field_238;
+        int building_x = high_byte(building->field_24.field_0);
+        int building_y = high_byte(building->field_24.field_2);
+        if (other)
+            FUN_0057b940(other, building_x, building_y, a);
+        else
+            FUN_0057b940(building, building_x, building_y, a);
+    }
+    Class_00730a68 *orders = field_44->FUN_004cb650();
+    for (int n = 0; n < orders->field_8; n++)
+        if (orders->field_4[n].field_8 == field_44 && orders->field_4[n].field_4) {
+            Class_0072dd94 *command = orders->field_4[n].field_4;
+            Class_0072c744 *building
+                = (Class_0072c744 *)FUN_00475550(command->field_1c, field_44, 1);
+            command = orders->field_4[n].field_4;
+            FUN_0057b940(building, command->field_10[0], command->field_10[1], a);
+            release(building);
+        }
+}
+
 void Class_0073ab3c::LS_00580870(int *x, int *y)
 {
     Class_0073a940 *level = field_44->FUN_004c82b0();
@@ -1764,9 +1781,10 @@ static __forceinline void take_all(Class_0073ab3c *ai, int kind)
 {
     memset(DAT_009d4978, 0, sizeof DAT_009d4978);
     for (int i = 0; i < 16; i++) {
-        if (!DAT_00767a6c[i])
+        Class_00730a1c *player = DAT_00767a6c[i];
+        if (!player)
             continue;
-        Class_00733b90 *part = DAT_00767a6c[i]->FUN_0046ded0(ai->field_44->FUN_004c82c0());
+        Class_00733b90 *part = player->FUN_0046ded0(ai->field_44->FUN_004c82c0());
         if (part)
             part->FUN_004c8ff0()->FUN_0057cbd0(kind);
     }
