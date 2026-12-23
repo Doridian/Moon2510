@@ -2040,13 +2040,19 @@ extern "C" int FUN_00651d20()
     int wide = inside.top - DAT_00a3d2ec[35]->field_8 - inside.bottom + DAT_00a3d238;
     int tall = first_font(DAT_00a3d2ec[2])->line();
     rect.bottom -= 5;
-    if ((DAT_00752078.bits & 3) == 1 && DAT_00752078.bits & 0x40 && !(DAT_00752078.bits & 4))
-        rect.bottom = min(DAT_00a3d250->FUN_00629fb0().top, DAT_00a3d25c->FUN_00629fb0().top) - 5;
+    if ((DAT_00752078.bits & 3) == 1 && DAT_00752078.bits & 0x40 && !(DAT_00752078.bits & 4)) {
+        const RECT &first = DAT_00a3d25c->FUN_00629fb0();
+        rect.bottom = (DAT_00a3d250->FUN_00629fb0().top > first.top ? DAT_00a3d25c->FUN_00629fb0().top
+                       : DAT_00a3d250->FUN_00629fb0().top) - 5;
+    }
     rect.top = rect.bottom - tall;
     rect.right = wide * 2 / 3 - 5 + rect.left;
     rect.left += 5;
-    if ((DAT_00752078.bits & 3) == 2 && DAT_00752078.bits & 0x40 && DAT_00752078.bits & 4)
-        rect.left = max(DAT_00a3d25c->FUN_00629fb0().right, DAT_00a3d250->FUN_00629fb0().right) + 5;
+    if ((DAT_00752078.bits & 3) == 2 && DAT_00752078.bits & 0x40 && DAT_00752078.bits & 4) {
+        const RECT &first = DAT_00a3d25c->FUN_00629fb0();
+        rect.left = (DAT_00a3d250->FUN_00629fb0().right > first.right ? DAT_00a3d250->FUN_00629fb0().right
+                     : DAT_00a3d25c->FUN_00629fb0().right) + 5;
+    }
     if (DAT_00a3d224)
         messages = DAT_00a3d224->field_20;
     // Off the messages

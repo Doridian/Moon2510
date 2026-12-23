@@ -174,12 +174,12 @@ Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f0080 lowest, Type_006f0080 h
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1430(int bits)
+Type_006f0090 *Type_006f0090::FUN_006f1430(Type_006f0080 bits)
 {
     field_c.field_0 = 0;
     field_10.field_0 = 1;
     field_8 |= COMMAND_BIT;
-    field_18 = bits;
+    field_18 = bits.field_0.field_0;
     return this;
 }
 
