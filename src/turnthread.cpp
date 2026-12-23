@@ -204,17 +204,25 @@ static __forceinline BYTE own_number()
 // player's colour, for here
 extern "C" LSType_00715ff0 *__stdcall FUN_006985e0(LSType_00715ff0 *out, const WCHAR *text, int own)
 {
-    LSType_00715ff0 made, name, line;
+    LSType_00715ff0 made, name, line, wide;
     Type_006fe590 bytes, coded;
-    made.init();
-    if (DAT_00a3ea10 & TURNS_LOBBY)
+    name.init();
+    line.init();
+    if (DAT_00a3ea10 & TURNS_LOBBY) {
         bytes.copy(&DAT_00789da8);
-    else
-        DAT_00789db4.LS_00717cd0(&bytes);
-    FUN_00698820(&coded, bytes.field_0->field_c, 2)->LS_00717dd0(&name);
+        name.ref(FUN_00698820(&coded, bytes.field_0->field_c, 2)->LS_00717dd0(&wide));
+    } else {
+        LSType_00715ff0 own;
+        own.copy(&DAT_00789db4);
+        own.LS_00717cd0(&bytes);
+        name.ref(FUN_00698820(&coded, bytes.field_0->field_c, 2)->LS_00717dd0(&wide));
+        own.release();
+    }
+    wide.destroy();
     coded.destroy();
     bytes.destroy();
-    LS_006b0230(&line, text, 2);
+    line.ref(LS_006b0230(&wide, text, 2));
+    wide.destroy();
     if (!own) {
         LS_00408f00(&made, LSDAT_00772c78, name.field_0->field_c, line.field_0->field_c);
     } else {
