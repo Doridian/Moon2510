@@ -779,7 +779,7 @@ int Class_00732688::FUN_004b57f0(Class_0073d150 *weapon)
     return 0;
 }
 
-void Class_00732688::FUN_004b5870(int a)
+void Class_00732688::FUN_004b5870(Class_00730aec *weapon)
 {
     if (!flies())
         FUN_00477690()->FUN_004ce360(this, 0);

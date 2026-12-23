@@ -196,7 +196,7 @@ public:
     void FUN_004b7bd0(Class_0073d150 *weapon, int a);
     void FUN_004b7c00(Class_0073d150 *weapon, int a);
     void FUN_004b7c30(int a);
-    void FUN_004b5870(int a);           // 343
+    void FUN_004b5870(Class_00730aec *weapon);  // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
     int LS_004b3d40();                  // 363: a tick of its fall, 1 if it isn't falling; the
