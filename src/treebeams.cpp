@@ -15,7 +15,7 @@ extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
 extern "C" float DAT_00751248;          // how bright textures that aren't lit are
 extern "C" __int64 FUN_006f3060();      // the clock
 
-enum { POINTS = 31 };                   // along a lightning, on each of its sides
+enum { ALONG = 31 };                   // along a lightning, on each of its sides
 
 // How far through its pictures a tree is, by its effect's ticks or by the
 // clock: the picture, and the part done and left
@@ -248,8 +248,8 @@ int Class_0073acf0::FUN_005c7a70(const Class_0072eabc *effect)
 // step more to one side than to the other, across it. Its second half goes
 // back over the same
 struct Aside {
-    float x[POINTS / 2 + 1];
-    float y[POINTS / 2 + 1];
+    float x[ALONG / 2 + 1];
+    float y[ALONG / 2 + 1];
 };
 static __forceinline void go_aside(Aside &aside, int i, float along_x, float along_y)
 {
@@ -287,31 +287,31 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
     Place at;
     take_place(at, end);
     float sky = at.z + 12.0f;
-    Type_005f12e0 right[POINTS], left[POINTS];
+    Type_005f12e0 right[ALONG], left[ALONG];
     set_point(right[0], at.x + across, at.y - down, sky);
     set_point(left[0], at.x - across, at.y + down, sky);
-    set_point(right[POINTS - 1], at.x + across, at.y - down, at.z);
-    set_point(left[POINTS - 1], at.x - across, at.y + down, at.z);
+    set_point(right[ALONG - 1], at.x + across, at.y - down, at.z);
+    set_point(left[ALONG - 1], at.x - across, at.y + down, at.z);
     srand((unsigned)FUN_006f3060());
     float fall = at.z - sky;
     Aside aside;
     aside.x[0] = 0.0f;
     aside.y[0] = 0.0f;
     int i;
-    for (i = 1; i <= POINTS / 2; i++) {
+    for (i = 1; i <= ALONG / 2; i++) {
         float z = (float)(fall * i * (1 / 31.0f) + sky);
         go_aside(aside, i, across, down);
         put_sides(right[i], left[i], at.x, at.y, z, aside.x[i], aside.y[i], across, down);
     }
-    for (; i < POINTS - 1; i++) {
+    for (; i < ALONG - 1; i++) {
         float z = (float)(i * fall * (1 / 31.0f) + sky);
-        put_sides(right[i], left[i], at.x, at.y, z, aside.x[POINTS - 1 - i], aside.y[POINTS - 1 - i],
+        put_sides(right[i], left[i], at.x, at.y, z, aside.x[ALONG - 1 - i], aside.y[ALONG - 1 - i],
                   across, down);
     }
     project(right[0]);
     project(left[0]);
-    project(right[POINTS - 1]);
-    project(left[POINTS - 1]);
+    project(right[ALONG - 1]);
+    project(left[ALONG - 1]);
 
     field_414->FUN_005ed240(0, 0x1000);
     Type_005f0a20 color;
@@ -322,7 +322,7 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
         DAT_009dd100();
     }
     DAT_009dd110(0);
-    for (i = 0; i < POINTS - 1; i++)
+    for (i = 0; i < ALONG - 1; i++)
         draw_piece(&right[i], &left[i], color, picture, fog);
     if (field_3c0)
         DAT_009dd104();
@@ -350,9 +350,9 @@ int Class_0073acf0::FUN_005c6e10(const Class_0072eabc *effect)
     take_place(to, end);
     int count = abs(effect->field_24.field_2 - end.field_2) / 64
         + abs(effect->field_24.field_0 - end.field_0) / 64;
-    count = count < 5 ? 5 : count > POINTS / 2 ? POINTS / 2 : count;
+    count = count < 5 ? 5 : count > ALONG / 2 ? ALONG / 2 : count;
     count = count * 2 + 1;
-    Type_005f12e0 right[POINTS], left[POINTS];
+    Type_005f12e0 right[ALONG], left[ALONG];
     set_point(right[0], from.x + across, from.y - down, from.z);
     set_point(left[0], from.x - across, from.y + down, from.z);
     set_point(right[count - 1], to.x + across, to.y - down, to.z);
