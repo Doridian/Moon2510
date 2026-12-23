@@ -432,7 +432,7 @@ static __forceinline Class_0073ceec *script_of(HeldScript *scripts, const GUID *
     return scripts[index].field_0;
 }
 
-int Type_00644e90::FUN_006405d0(Class_0073b1bc *page, int own, int network, int chosen,
+int Type_00644e90::FUN_006405d0(Class_0073b1bc *page, int own, BYTE network, BYTE chosen,
                                 const GUID *map, LSClass_0074faa4 *names)
 {
     LSType_00715ff0 name;
