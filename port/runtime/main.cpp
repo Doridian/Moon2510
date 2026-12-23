@@ -4,6 +4,7 @@
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include <execinfo.h>
+#include <signal.h>
 #include <unistd.h>
 #include <windows.h>
 #include "runtime.h"
@@ -64,6 +65,27 @@ void moon_run_starts()
     }
     if (skipped)
         fprintf(stderr, "moon2510: %d start-up functions aren't written\n", skipped);
+}
+
+// A fault says where, then ends the program as it would have
+static void say_fault(int number, siginfo_t *about, void *)
+{
+    void *callers[32];
+    int count = backtrace(callers, 32);
+    fprintf(stderr, "moon2510: signal %d at address %p\n", number, about->si_addr);
+    backtrace_symbols_fd(callers + 1, count - 1, STDERR_FILENO);
+    raise(number);
+}
+
+static void watch_faults()
+{
+    void *once[1];
+    backtrace(once, 1);                 // loads what it needs, which a handler shouldn't
+    struct sigaction action = {};
+    action.sa_sigaction = say_fault;
+    action.sa_flags = SA_SIGINFO | SA_RESETHAND;
+    for (int number : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
+        sigaction(number, &action, 0);
 }
 
 // The arguments as WinMain gets them: one line
@@ -146,6 +168,7 @@ int main(int count, char **arguments)
         arguments += 2;
         count -= 2;
     }
+    watch_faults();
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
     moon_install = directory ? directory : ".";

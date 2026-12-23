@@ -59,9 +59,21 @@ struct AddressWord<const T> {
 
 // A list's link written to a save, where only whether there's one is read
 #ifdef PORT
-#define SAVED_LINK(link) ((link) != 0)
+#define SAVED_LINK(link) ((link) != 0 ? 1 : 0)
 #else
 #define SAVED_LINK(link) ((int)(link))
+#endif
+
+// The room of an object that's allocated by a number: the port's classes can
+// be larger, by their addresses and their pointers to member functions
+#ifdef PORT
+template <class T, unsigned SIZE>
+struct RoomOf {
+    enum { size = sizeof(T) > SIZE ? sizeof(T) : SIZE };
+};
+#define ROOM_OF(T, size_) (RoomOf<T, size_>::size)
+#else
+#define ROOM_OF(T, size_) size_
 #endif
 
 #endif
