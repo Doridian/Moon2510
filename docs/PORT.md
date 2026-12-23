@@ -11,9 +11,11 @@ end give them again.
   x86-64, with clang 23 and gcc 16 alike. Three are DirectX's own side and
   stay out for good; 26 cut an address to 32 bits somewhere and are left out
   of the 64-bit build until they don't.
-- **It doesn't link**, and nothing of it has run. Missing: 182 of the game's
-  functions, the contents of 436 vtables, 2672 of the original's globals and
-  what 117 functions of Windows did.
+- **It links and starts for i386**, with gcc and with clang. What isn't
+  written is a stub that says its name and stops. All that comes before
+  `WinMain` runs, then `WinMain` up to the renderer's start, over the
+  platform layer without a window. `FUN_005cf050` (0x5da360) stops it.
+- The x86-64 program links as well and crashes in the start-up functions.
 - The 32-bit build is the first to bring up: what's wrong there is the port's,
   what's wrong only in the other is 64 bits'.
 
@@ -99,6 +101,51 @@ The other 26 are left out of the 64-bit build only:
 number. Whoever reads it back has to be read first: `scriptload.cpp` says of
 its own that only zero or not is used.
 
+## Linking
+
+`make port` (`tools/port.py link`) makes
+`build/lostsouls/port/g++-32/moon2510`:
+
+```
+MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsouls
+```
+
+It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
+undefined, writes that as assembly (`tools/port_link.py`) and links again
+until nothing is. The tables are derived from the player's executable, so they
+stay in `build/`:
+
+| File in `tables/` | What |
+| --- | --- |
+| `vtables.s` | the original's tables with our functions, under both our name for them (`X::vftable`) and the compiler's |
+| `data.s` | the globals, all zero: 2793 names, 69 of them inside another |
+| `load.s` | what to copy from the player's executable (names, addresses, sizes, no contents), and which words are addresses of what |
+| `startup.s` | the functions the C runtime calls before `WinMain`, in its order |
+| `stubs.s` | the rest: each says its name and who called it, and stops |
+| `notes.txt`, `stubs.txt` | what had to be assumed, and the stubs |
+
+`port/runtime/` is the other half: it checks the executable's sha1, copies
+the data, runs the start-up functions and calls `WinMain`. It also has VC6's
+`rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
+port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
+`unwritten.cpp` stands in for functions `src/` hasn't got yet.
+
+Of the start-up functions, those nobody wrote mostly store constants, share an
+empty text or call a constructor of ours. The generator reads that out of the
+machine code and does the same. 7 are left out, and the program says so.
+
+Written wrong, these fail without a word:
+
+- a C function that fills a member's slot gets a small step before it that
+  drops the object; one declared `__fastcall` takes it as a member does.
+- 79 functions of classes stand in tables of data or among the start-up
+  functions, or are called by a C name. A symbol doesn't tell a static member
+  from one with an object, so these go in as they are, and `notes.txt` lists
+  them ("called without its object"). They've been looked through by name
+  only, not each at its callers.
+- the executable's sections are larger in memory than in the file. What's
+  past the file's end is zero, not an error.
+
 ## What's missing to link
 
 From `tools/port.py missing`, over the 32-bit objects:
@@ -144,8 +191,18 @@ with one would run the base's function.
    function in it finds 911 slots, 52 distinct pairs, where one side has a
    number and the other an address. 2632 more hold functions with C names,
    whose parameters the object files don't tell, and results aren't compared
-   at all. The generator has to do this check from the declarations and
-   refuse a mismatch.
+   at all.
+
+   *Done since*: `make port-slots` does the check for the arguments, from
+   clang's layout of each class and our functions' own names. Functions that
+   look at nothing they're given pass. The slots' types were corrected in
+   `src/`, and none of 16772 is left. It lists 278 more as `class`: bodies the
+   original's linker shared between classes, right as long as both layouts
+   agree. That holds on 32 bits; on 64 each needs a look. Slots with C
+   functions (2695) aren't checked, nor are results.
+   `make port-types` finds the same kind of fault between files: 129 names
+   that two files declare with different types, 48 of them in an argument and
+   17 in the result.
 3. **Later, real overrides.** Derived functions renamed to the slot they fill
    and `set_vftable` replaced by constructors. That touches most of `src/`,
    VC6 would write its own vtable stores, and matches would move. It buys
@@ -354,13 +411,14 @@ keeps widths in files (`FontsCache`); the port turns that off
 
 1. `make` the CMake build where there's a CMake, and put both widths in CI.
 2. The generators: data definitions with their aliases and the loader's list,
-   then vtables with the type check. After it the 32-bit build links but for
-   functions.
+   then vtables with the type check. *Done.*
 3. The unwritten functions that no seam replaces, and the names without a
    Lost Souls address.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
    32-bit build without window or sound, loading the archives and the
-   parameters.
+   parameters. *Begun*: it runs up to `FUN_005cf050`, the renderer's start.
+   Some 30 functions of the drawing (0x5c0f60 to 0x5efe90) come after it and
+   aren't written either.
 5. The scripts' runtime. First test: a level loaded and ticked without
    drawing, its hashes against the original's replays.
 6. The window, the input and the original's OpenGL backend. First pictures,
@@ -405,6 +463,9 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
+make port            # the i386 program, as far as it goes
+make port-slots      # the slots' declarations against the functions there
+make port-types      # names two files of src/ declare differently
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far
