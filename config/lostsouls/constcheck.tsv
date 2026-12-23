@@ -166,6 +166,8 @@
 0066ee90	bits:+44&40000000	equivcheck agrees, every block run
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
+00671830	bits:+4&30	fourteen places in both, counted in the listings (shifted by 4, two bits): the tool follows one less in ours
+00671830	bits:+4&c0	fourteen places in both, counted in the listings (shifted by 6, two bits): the tool follows one less in ours
 0067d3a0	told:+24=72	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
 0067d3a0	told:?=63	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
 0067d3a0	told:?=6c	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
@@ -173,6 +175,9 @@
 006874d0	field:+30	equivcheck agrees, every block run
 00688280	field:+34	read by calls: the channel by a pointer in ours, by its place in the array there
 0068b970	told:?=4b5057	the pack's mark compared as the same dword, 4b5057, from another slot; equivcheck agrees, 95%
+0068db50	bits:007719b8&10	the page's closing is one piece of code in ours, reached from both ways
+0068db50	bits:007719b8&40	the page's closing is one piece of code in ours, reached from both ways
+0068db50	bits:007719b8&8	the page's closing is one piece of code in ours, reached from both ways
 0068e980	float:192	the compiler takes -(int)(-192 x) for (int)(192 x): rounded to nought, the same
 0068e980	float:-192	the compiler takes -(int)(-192 x) for (int)(192 x): rounded to nought, the same
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
