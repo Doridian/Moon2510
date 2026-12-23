@@ -788,6 +788,18 @@ DAT_00a69900	g_sines	global	00a8c938	by 256ths of a turn
 DAT_00a69d00	g_direction_cosines	global	00a8cd38	by a direction, 0 to 255
 DAT_00a6a104	g_instance	global	00a8d140	the program's HINSTANCE
 LSDAT_0077ae2c	g_empty_wide_text	global	0077ae2c	the same in UTF-16
+Class_0064d910::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0064d910::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0064d910::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0064d910::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Class_0068fbf0::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0068fbf0::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0068fbf0::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0068fbf0::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Class_006a0cc0::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_006a0cc0::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_006a0cc0::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_006a0cc0::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Class_0072b384::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0072b384::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0072b384::field_8	count	field	+8	how many elements
@@ -800,6 +812,10 @@ Class_0072b6a0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of
 Class_0072b6a0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0072b6a0::field_8	count	field	+8	how many elements
 Class_0072b6a0::field_c	room	field	+c	for how many elements there is memory
+Class_0072b6c4::field_10	grow_by	field	+10	a template or macro uses it as Class_007309a0's
+Class_0072b6c4::field_4	elements	field	+4	a template or macro uses it as Class_007309a0's
+Class_0072b6c4::field_8	count	field	+8	a template or macro uses it as Class_007309a0's
+Class_0072b6c4::field_c	room	field	+c	a template or macro uses it as Class_007309a0's
 Class_0072b6ec::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0072b6ec::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0072b6ec::field_8	count	field	+8	how many elements
@@ -899,10 +915,18 @@ Class_00730990::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of
 Class_00730990::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_00730990::field_8	count	field	+8	how many elements
 Class_00730990::field_c	room	field	+c	for how many elements there is memory
+Class_007309a0::field_10	grow_by	field	+10	a template or macro uses it as Class_00730a78's
+Class_007309a0::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Class_007309a0::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+Class_007309a0::field_c	room	field	+c	a template or macro uses it as Class_00730a78's
 Class_007309b0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_007309b0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_007309b0::field_8	count	field	+8	how many elements
 Class_007309b0::field_c	room	field	+c	for how many elements there is memory
+Class_007309c0::field_10	grow_by	field	+10	a template or macro uses it as Class_007309a0's
+Class_007309c0::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Class_007309c0::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+Class_007309c0::field_c	room	field	+c	a template or macro uses it as Class_007309a0's
 Class_007309d0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_007309d0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_007309d0::field_8	count	field	+8	how many elements
@@ -911,6 +935,12 @@ Class_007309e0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of
 Class_007309e0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_007309e0::field_8	count	field	+8	how many elements
 Class_007309e0::field_c	room	field	+c	for how many elements there is memory
+Class_007309f0::field_10	grow_by	field	+10	a template or macro uses it as Class_007309a0's
+Class_007309f0::field_4	elements	field	+4	a template or macro uses it as Class_007309a0's
+Class_007309f0::field_8	count	field	+8	a template or macro uses it as Class_007309a0's
+Class_007309f0::field_c	room	field	+c	a template or macro uses it as Class_007309a0's
+Class_00730a00::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Class_00730a00::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
 Class_00730a1c::field_12c	research_queue	field	+12c	the items to research, in turn
 Class_00730a1c::field_140	research_index	field	+140	the queue's entry being researched, or -1
 Class_00730a1c::field_144	labs	field	+144	its buildings that research
@@ -1395,6 +1425,14 @@ Class_0073b8b0::field_e0	first_line	field	+e0	the first of the lines on the scre
 Class_0073b97c::field_78	caret	field	+78	the character it's before, or -1 for none
 Class_0073b97c::field_8c	text	field	+8c	what's edited
 Class_0073badc::field_64	control_flags	field	+64	bits; 0: disabled, 1: focused, 14: hidden, 15: open; the others by the class
+Class_0073c704::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0073c704::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0073c704::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0073c704::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Class_0073c714::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0073c714::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0073c714::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0073c714::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Class_0073c748::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0073c748::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0073c748::field_8	count	field	+8	how many elements
@@ -1410,11 +1448,22 @@ Class_0073c8d0::field_20	screen_place	field	+20	where it is on the screen
 Class_0073c8d0::field_30	window_flags	field	+30	bits; 0: placed, 6: with a look, 7: hidden; -1: not made
 Class_0073c8d0::field_48	text_scroll	field	+48	how far its text has scrolled
 Class_0073c8d0::field_8	images	field	+8	its images, at most 4 kept
+Class_0073c974::field_4	elements	field	+4	a template or macro uses it as Class_00731084's
 Class_0073ca8c::field_68	items	field	+68	the menu's
+Class_0073cc3c::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0073cc3c::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0073cc3c::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0073cc3c::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Class_0073cc7c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0073cc7c::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0073cc7c::field_8	count	field	+8	how many elements
 Class_0073cc7c::field_c	room	field	+c	for how many elements there is memory
+Class_0073cc94::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Class_0073cc94::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+Class_0073d024::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Class_0073d024::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Class_0073d024::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Class_0073d024::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Class_0073d034::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0073d034::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0073d034::field_8	count	field	+8	how many elements
@@ -1473,6 +1522,10 @@ Class_00751d00::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of
 Class_00751d00::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_00751d00::field_8	count	field	+8	how many elements
 Class_00751d00::field_c	room	field	+c	for how many elements there is memory
+DeletingArray::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+DeletingArray::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+DeletingArray::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+DeletingArray::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Held::field_0	object	field	+0	the object held
 HeldObject::field_0	object	field	+0	the object held
 HeldObjects::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
@@ -1483,6 +1536,12 @@ LSClass_0074c954::field_10	grow_by	field	+10	the step it grows by; 0: an eighth 
 LSClass_0074c954::field_4	elements	field	+4	the elements, as MFC's CArray has them
 LSClass_0074c954::field_8	count	field	+8	how many elements
 LSClass_0074c954::field_c	room	field	+c	for how many elements there is memory
+LSClass_0074faa4::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b384's
+LSClass_0074faa4::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+LSClass_0074faa4::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+LSClass_0074faa4::field_c	room	field	+c	a template or macro uses it as Class_0072b384's
+LSClass_0074fc38::field_4	elements	field	+4	a template or macro uses it as Class_0072b690's
+LSClass_0074fc38::field_8	count	field	+8	a template or macro uses it as Class_0072b690's
 LSClass_00751158::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LSClass_00751158::field_4	elements	field	+4	the elements, as MFC's CArray has them
 LSClass_00751158::field_8	count	field	+8	how many elements
@@ -1493,6 +1552,7 @@ LSClass_00759ce0::field_8	count	field	+8	how many elements
 LSClass_00759ce0::field_c	room	field	+c	for how many elements there is memory
 LSClass_00759cf0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LSClass_00759cf0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_00759cf0::field_8	count	field	+8	how many elements
 LSClass_00759cf0::field_c	room	field	+c	for how many elements there is memory
 LSClass_0075a2d4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LSClass_0075a2d4::field_4	elements	field	+4	the elements, as MFC's CArray has them
@@ -1531,6 +1591,10 @@ NamedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the
 NamedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 NamedArray::field_8	count	field	+8	how many elements
 NamedArray::field_c	room	field	+c	for how many elements there is memory
+NativeTable::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+NativeTable::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+NativeTable::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+NativeTable::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 OwnedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 OwnedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 OwnedArray::field_8	count	field	+8	how many elements
@@ -1539,15 +1603,29 @@ PageArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the 
 PageArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 PageArray::field_8	count	field	+8	how many elements
 PageArray::field_c	room	field	+c	for how many elements there is memory
+PlayersArray::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+PlayersArray::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+PlayersArray::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+PlayersArray::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+SessionsArray::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+SessionsArray::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+SessionsArray::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+SessionsArray::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Type_004127b0::field_0	x	field	+0	in 256ths of a tile; the high byte is the tile
 Type_004127b0::field_2	y	field	+2	in 256ths of a tile; the high byte is the tile
 Type_004127b0::field_4	z	field	+4	the layer in its high byte, or the height
+Type_00438a80::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Type_00438a80::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
 Type_00455890::field_0	array	field	+0	the array the slot points at, or 0
 Type_00537590::field_0	object	field	+0	the counted object held
 Type_005f0a20::field_0	parts	field	+0	red, green, blue, alpha, each up to g_colour_scale
 Type_005f12e0::field_0	parts	field	+0	x, y and the depth
 Type_00608380::field_0	rows	field	+0	four rows of four
 Type_00617880::field_0	parts	field	+0	red, green, blue
+Type_0064d910::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Type_0064d910::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Type_0064d910::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Type_0064d910::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Type_006ce670::field_8	script	field	+8	what it's a copy of
 Type_006ce730::field_0	loaded	field	+0	the script it's a copy of, held
 Type_006fe590::Buffer::field_0	references	field	+0	copies that share it
@@ -1555,6 +1633,15 @@ Type_006fe590::Buffer::field_4	room	field	+4	in characters
 Type_006fe590::Buffer::field_8	length	field	+8	in characters
 Type_006fe590::Buffer::field_c	text	field	+c	the characters and a 0
 Type_006fe590::field_0	buffer	field	+0	the counted buffer
+Type_009dc3b8::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
+Type_009dc3b8::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
+Type_009dc3b8::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
+Type_009dc3b8::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Type_009dcfd0::field_10	grow_by	field	+10	a template or macro uses it as Class_00731084's
+Type_009dcfd0::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
+Type_009dcfd0::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+Type_009dcfd0::field_c	room	field	+c	a template or macro uses it as Class_00731084's
 WindowArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 WindowArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
+WindowArray::field_8	count	field	+8	how many elements
 WindowArray::field_c	room	field	+c	for how many elements there is memory

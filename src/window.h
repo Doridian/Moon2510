@@ -290,7 +290,7 @@ public:
     {
         return index < field_8 ? field_4[index] : 0;
     }
-    __forceinline int count() const { return field_8; }
+    __forceinline int size() const { return field_8; }
     __forceinline T *at(int index) const { return field_4[index]; }
 
     // MFC's RemoveAt with a count of one, inline; the first with the

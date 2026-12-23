@@ -517,6 +517,14 @@ class Code:
                 self.virtual.add((owner, name))
             elif r.at != "-":
                 self.offsets[owner, name] = int(r.at)
+        # members that a template or a macro names in one place, of several classes
+        spots: dict[tuple[str, int, str], set[str]] = defaultdict(set)
+        for r in refs:
+            if r.kind in ("field", "method") and r.what != "pasted" and r.owner != "-":
+                owner, token = known.old(f"{r.owner}::{r.name}").rsplit("::", 1)
+                if ADDRESS.fullmatch(token) or MEMBER.fullmatch(token):
+                    spots[r.file, r.offset, token].add(owner)
+        self.together = {(token, frozenset(owners)) for (_, _, token), owners in spots.items() if len(owners) > 1}
         self.derived: dict[str, set[str]] = defaultdict(set)
         for c, bases in self.bases.items():
             for b in bases:
@@ -647,6 +655,19 @@ def take(paths: list[Path], code: Code) -> list[str]:
                     said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis})")
                     break
                 rows[key] = one
+    # what a template or a macro calls by one name has one
+    spreading = True
+    while spreading:
+        spreading = False
+        for token, owners in sorted(code.together, key=lambda t: (t[0], sorted(t[1]))):
+            here = {o: rows[f"{o}::{token}"] for o in sorted(owners) if f"{o}::{token}" in rows}
+            if token in rows or not here or len({r.name for r in here.values()}) > 1:
+                continue        # two names: apply says where
+            like = next(iter(here.values()))
+            for o in sorted(owners - here.keys()):
+                basis = f"a template or macro uses it as {like.owner}'s"
+                rows[f"{o}::{token}"] = Row(f"{o}::{token}", like.name, like.kind, place(like.kind, o, token, code), basis)
+                spreading = True
     # one name for several functions: each says for which classes it is
     by_name: dict[str, set[str]] = defaultdict(set)
     for r in rows.values():
@@ -812,7 +833,12 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
     at: dict[tuple[str, int], dict[str, str]] = defaultdict(dict)   # place -> owner -> name after
     for r in refs:
         if others and r.kind not in ("local", "none") and (known.old(r.owner), r.name) in others and r.what != "pasted":
-            at[r.file, r.offset][r.owner] = others[known.old(r.owner), r.name]
+            ours = others[known.old(r.owner), r.name]
+            if r.kind == "type":        # its constructors and destructor too, which clang names otherwise
+                for m in re.finditer(rf"\b{r.name}\b", _text(r.file)):
+                    edits[r.file].add(Edit(m.start(), m.end(), ours))
+            else:
+                at[r.file, r.offset][r.owner] = ours
         elif r.name in several and r.kind in ("field", "method", "global") and r.owner != "-":
             owner = known.old(r.owner)
             after = qualified.get(f"{owner}::{r.name}", r.name)
@@ -821,12 +847,16 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
                     raise NamesError(f"{r.file}: {owner}::{r.name} is put together by a macro's ##: write it out")
                 continue
             at[r.file, r.offset][owner] = after
-    wrong: list[str] = []
+    wrong: dict[str, list[str]] = {}
     for (file, offset), found in sorted(at.items()):
         if len(set(found.values())) > 1:
             text = (ROOT / file).read_text(encoding="utf-8")
-            wrong.append(f"{file}:{text.count(chr(10), 0, offset) + 1}: one place for several classes, "
-                         f"named otherwise: " + ", ".join(f"{o} {n}" for o, n in sorted(found.items())))
+            by_name: dict[str, list[str]] = defaultdict(list)
+            for o, n in sorted(found.items()):
+                by_name[n].append(o)
+            said = "; ".join(f"{n} in {', '.join(o[:12])}{f' and {len(o) - 12} more' if len(o) > 12 else ''}"
+                             for n, o in sorted(by_name.items(), key=lambda x: len(x[1])))
+            wrong.setdefault(said, []).append(f"{file}:{text.count(chr(10), 0, offset) + 1}")
         elif (ours := next(iter(found.values()))) and (ROOT / file).exists():
             text = _text(file)
             m = re.compile(r"\w+").match(text, offset)
@@ -834,7 +864,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
                 edits[file].add(Edit(offset, m.end(), ours))
     if wrong:
         raise NamesError("a macro or a template says one name for all the classes it's used with:\n  "
-                         + "\n  ".join(wrong))
+                         + "\n  ".join(f"{said} ({', '.join(places[:3])})" for said, places in wrong.items()))
     return {f: sorted(e) for f, e in edits.items() if e}
 
 

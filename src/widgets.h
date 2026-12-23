@@ -418,7 +418,7 @@ public:
     virtual void FUN_00404120_s2();
     virtual LSClass_00759cf0 *LS_0064a950(unsigned flags);  // the deleting destructor
 
-    __forceinline int count() const { return field_8; }
+    __forceinline int size() const { return field_8; }
     __forceinline LSType_00715ff0 &at(int index) const { return field_4[index]; }
     void FUN_004095a0(int size, int step, int free);    // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
@@ -490,7 +490,7 @@ public:
     // Whether a line's marked, when several can be, or -1
     __forceinline int marked(int line) const
     {
-        return line >= 0 && line < field_78.count() ? field_a0.field_4[line] : -1;
+        return line >= 0 && line < field_78.size() ? field_a0.field_4[line] : -1;
     }
     int FUN_00634b80(int focus);                    // slot 26
     int FUN_00634ca0(int line, int last);           // slot 44: scrolled to a line
