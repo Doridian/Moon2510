@@ -110,6 +110,18 @@ static __forceinline void set_kind(int x, int y, int kind)
     tell_map(8, x, y, 0);
 }
 
+// A point of the ground at another height, and what stands on it with it
+static __forceinline void set_ground(int x, int y, int height)
+{
+    int old = DAT_0099c8b8[y][x];
+    DAT_0099c8b8[y][x] = height;
+    tell_map(2, x, y, 0);
+    DAT_0095c8b8[0][y][x] += height - old;
+}
+
+const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
+const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
+
 // The game object while the map is edited (0x1504 bytes; constructor
 // 0x6a18d0)
 class Class_0073cd9c : public Class_00730f90 {
@@ -147,7 +159,8 @@ public:
     int FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // slot 24: its windows' procedure
     int FUN_006b27e0(const Type_004127b0 *position, BYTE keys);    // slot 15: the mouse over a tile
-    void FUN_006b2c40();
+    int FUN_006b6ca0(Class_0073b1bc **windows);    // the panel's pages made
+    void FUN_006b2c40();                // and what they show set
     void FUN_006aa750(RECT tiles);
     void FUN_006a8820(RECT tiles, int keys);    // the heights changed by the brush
     void FUN_006b1670(RECT tiles);
@@ -210,7 +223,8 @@ public:
     int field_8d8;                      // whether what's at the mouse may be put there
     BYTE unknown_8dc[4];
     int field_8e0;
-    BYTE unknown_8e4[8];
+    int field_8e4;                      // the health to put with: 25, 50, 100 or another
+    int field_8e8;
     Class_0073d150 *field_8ec;          // held
     int field_8f0;                      // the brush's force, for the resources
     int field_8f4;                      // the resources in the level
@@ -219,7 +233,8 @@ public:
     BYTE unknown_b80[0xe00 - 0xb80];
     int field_e00;
     Class_0073d150 *field_e04;          // held
-    BYTE unknown_e08[0xf80 - 0xe08];
+    BYTE unknown_e08[0xf7c - 0xe08];
+    int field_f7c;
     int field_f80;                      // the tunnels' looks: which sixteen,
     unsigned field_f84;                 // and which of those, by bit: one of them at random
     int field_f88;

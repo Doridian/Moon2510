@@ -301,18 +301,6 @@ void Class_0073cd9c::FUN_006be6f0()
 
 // --- the heights ------------------------------------------------------------
 
-// A point of the ground at another height, and what stands on it with it
-static __forceinline void set_ground(int x, int y, int height)
-{
-    int old = DAT_0099c8b8[y][x];
-    DAT_0099c8b8[y][x] = height;
-    tell_map(2, x, y, 0);
-    DAT_0095c8b8[0][y][x] += height - old;
-}
-
-const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
-const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
-
 extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
 
 int Class_0073cd9c::FUN_006ab5f0(int how)
