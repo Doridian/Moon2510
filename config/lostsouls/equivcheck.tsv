@@ -372,10 +372,18 @@
 00479430	[[ecx+30]+30]	0,0,|0	and what carries that
 00479430	[[[ecx+30]+30]+30]	0	
 00479430	00477220()	@[ecx+10]	the unit it makes
-0047c810	[ecx+344]	0,|0	what's open
-0047c810	[ecx+4bc]	0,1,2	
 00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
 00491610	[[00788*]+4c]	0,1,2	the kind of ground
 004973b0	[0070c020().out0+0]	0,1,2	how many, and each's fields
 00496ee0	[0070c020().out0+0]	0,1,2	how many, and each's fields
 004a3370	run	4a3580	it keeps ecx, which its caller goes on with
+00639730	00639730>arg2 size	10	a rectangle
+00639810	00639810>arg2 size	10	a rectangle
+004b8d10	004b8d10>arg3 size	3	three angles
+004b47b0	004ab1b0>arg1 size	4	one way for one place
+004b4d90	004ab1b0>arg1 size	4	one way for one place
+004b6820	[[arg0+10]+7c]	10,19,1e,1	the kind of building
+004b6820	[[arg0+0]+0]()	10101,10101,4040101,1	its kind
+004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
+004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
+004ca420	[ecx+114]	0,1,2	
