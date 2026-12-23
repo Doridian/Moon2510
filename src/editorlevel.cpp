@@ -7,6 +7,7 @@
 #include "lists.h"
 #include "levels.h"
 #include "views.h"
+#include "region.h"
 
 extern "C" const char DAT_00754870[];   // "translateEditorWrongObjects"
 extern "C" const char DAT_007547cc[];   // "translateEditorStartingPointRequired"
@@ -149,6 +150,91 @@ __forceinline void Class_0073cd9c::drop_held()
         clear(field_8ec, DAT_0073cd98);
         FUN_006afac0();
     }
+}
+
+// Whether a tile isn't a cliff and has a way out
+static __forceinline int can_start(int x, int y)
+{
+    if ((int)(DAT_008dc8a0[y][x] & 0xf) >= 8)
+        return 0;
+    for (int way = 0; way <= 7; way++)
+        if (is_open(x, y, 0, way))
+            return 1;
+    return 0;
+}
+
+// A starting point under water or on a slope put on the nearest tile it can
+// be on, around it ring by ring. With none in the level it's taken away, and 0
+int Class_0073cd9c::FUN_006c5360(int player)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    int x = player, y = player;             // the original's own, if it isn't set
+    if (start.field_4 & 1) {
+        x = level->field_8.left + start.field_0;
+        y = level->field_8.top + start.field_1;
+    }
+    if (DAT_0099c8b8[y][x] > (DAT_008180a0[y][x] & 0x1fff)) {
+        int slope = DAT_008dc8a0[y][x] & 0xf;
+        if (slope != 0xb && slope != 0xc)
+            return 1;
+    }
+    int inside;
+    int side = 2;
+    do {
+        x--;
+        y--;
+        inside = 0;
+        int i = 0;
+        if (y >= DAT_00767abc->field_8.top) {
+            inside = 1;
+            for (; i < side; i++, x++)
+                if (x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right && can_start(x, y))
+                    goto found;
+        } else {
+            x += side;
+            i += side;
+        }
+        if (x < DAT_00767abc->field_8.right) {
+            inside = 1;
+            for (; i < 2 * side; i++, y++)
+                if (y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom && can_start(x, y))
+                    goto found;
+        } else {
+            y += side;
+            i += side;
+        }
+        if (y < DAT_00767abc->field_8.bottom) {
+            inside = 1;
+            for (; i < 3 * side; i++, x--)
+                if (x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right && can_start(x, y))
+                    goto found;
+        } else {
+            x -= side;
+            i += side;
+        }
+        if (x >= DAT_00767abc->field_8.left) {
+            inside = 1;
+            for (; i < 4 * side; i++, y--)
+                if (y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom && can_start(x, y))
+                    goto found;
+        } else {
+            y -= side;
+        }
+        side += 2;
+    } while (inside);
+    ((Class_00730aec *)field_10c0[player])->FUN_00476a20(0);
+    level->field_48.FUN_00568b00(player, -1, -1);
+    return 0;
+found:
+    int kept = field_8e0;
+    unsigned mode = DAT_00a66a1c;
+    field_8e0 = player;
+    DAT_00a66a1c |= 1;
+    FUN_006c33d0(Type_004127b0(x, y, 0));
+    field_8e0 = kept;
+    DAT_00a66a1c = mode;
+    return 1;
 }
 
 // Players without a unit taken away, another one's part shown if it was

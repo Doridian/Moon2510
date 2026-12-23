@@ -156,6 +156,7 @@ public:
     __forceinline void count_resources();
     __forceinline void drop_held();
     void FUN_006af330(RECT *tiles);
+    void FUN_006c33d0(Type_004127b0 at);       // what an entry is put with, at a tile
     int FUN_006c5360(int player);
     void FUN_006b5610(Class_0073a940 *level);  // slot 8: a level shown
     int FUN_006bf630(int a);

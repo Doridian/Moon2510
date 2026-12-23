@@ -3050,11 +3050,10 @@
 006c9620	[ecx+87c]	1,3,5,18	the brush's size
 006c9620	[ecx+8a4]	1f8,0	near what has the slopes mended
 006d65b0	arg0	1,0	with the message, or not
-006d65b0	[00788c30]	900000	the level: its edges are given
-006d65b0	[00900008]	0	left
-006d65b0	[0090000c]	0	top
-006d65b0	[00900010]	8	right
-006d65b0	[00900014]	8	bottom
+006d65b0	[[00788c30]+8]	0	left
+006d65b0	[[00788c30]+c]	0	top
+006d65b0	[[00788c30]+10]	8	right
+006d65b0	[[00788c30]+14]	8	bottom
 006d7dc0	arg0	9d84,9da0,9da1,9da3,9da7	the menu's commands
 006d7dc0	006d65b0()	1,1,0	the level may be saved
 006d7dc0	006db950()	1,1,0	and this too
@@ -3064,11 +3063,24 @@
 006d7dc0	[[00a699fc]+c]	21,61	a name that begins with !
 006db950	[00a89a44]	0	not asked yet
 006db950	arg0	0,1	asked, or taken away
-006db950	[00788c30]	900000	the level: its edges are given
-006db950	[00900008]	0	left
-006db950	[0090000c]	0	top
-006db950	[00900010]	8	right
-006db950	[00900014]	8	bottom
+006db950	[[00788c30]+8]	0	left
+006db950	[[00788c30]+c]	0	top
+006db950	[[00788c30]+10]	8	right
+006db950	[[00788c30]+14]	8	bottom
+006dbf80	arg0	1,2	the player
+006dbf80	[[00788c30]+8]	10	left
+006dbf80	[[00788c30]+c]	10	top
+006dbf80	[[00788c30]+10]	14,18	right
+006dbf80	[[00788c30]+14]	14,18	bottom
+006dbf80	[[00788c30]+78]	101,200	the first player's point
+006dbf80	[[00788c30]+7c]	1,1,0	it's set
+006dbf80	[[00788c30]+80]	3	the second's
+006dbf80	[[00788c30]+84]	1	it's set
+006dbf80	[0083b*]	1fff,0	the water's over it, or not
+006dbf80	[0083c*]	1fff,0	the water's over it, or not
+006dbf80	[00901*]	b,0,8,10,f	what's on the tiles
+006dbf80	[00902*]	b,0,8,10,f	what's on the tiles
+006dbf80	[00903*]	b,0,8,10,f	what's on the tiles
 0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
 0070c410	[ecx+8]	0	no error yet
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
