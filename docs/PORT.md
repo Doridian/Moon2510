@@ -7,13 +7,17 @@ end give them again.
 
 ## In short
 
-- **`src/` compiles.** Of its 279 files, 276 compile for i386 and for x86-64,
-  with clang 23 and gcc 16 alike. Three are DirectX's own side and stay out
-  for good.
-- **It links and starts for i386**, with gcc and with clang. What isn't
-  written is a stub that says its name and stops. All that comes before
-  `WinMain` runs, then `WinMain` up to the renderer's start, over the
-  platform layer without a window. `FUN_005cf050` (0x5da360) stops it.
+- **`src/` compiles**: 302 of its 309 files. The 7 others are DirectX's own
+  side, the crash's report and the processor's features, and stay out for good
+  (`port/blocked.tsv`).
+- **A skirmish is played for i386**, built by gcc: the menus, the map loaded,
+  its scripts run, 2,440 ticks the same as the original's in every object,
+  player and random state ("The replay"). It's drawn by the original's OpenGL
+  backend, on a window of X11's. The menu's picture is the original's but for
+  the edges of its images and the turning cursor; a match's hasn't been
+  compared yet. What isn't written is a stub that says its name and stops.
+- **Not yet**: sound in that window, films, the network, JPEG pictures. A
+  32-bit SDL3 wasn't there to build with.
 - The x86-64 program links as well and crashes in the start-up functions.
 - The 32-bit build is the first to bring up: what's wrong there is the port's,
   what's wrong only in the other is 64 bits'.
@@ -76,11 +80,12 @@ changes.
 
 ## What's left out
 
-`port/blocked.tsv` is the list. `input.cpp`, `sound.cpp` and
-`trackreader.cpp` are DirectInput, DirectSound, ACM and DirectShow. They're
-replaced, not ported: docs/PLATFORM.md says at which functions. `opengl.cpp`
-and `winmain.cpp` compile, though their halves that talk to `wgl` and make the
-window go the same way.
+`port/blocked.tsv` is the list. `input.cpp`, `sound.cpp`, `trackreader.cpp`,
+`film.cpp` and `displaymode.cpp` are DirectInput, DirectSound, ACM, DirectShow
+and DirectDraw. They're replaced, not ported: docs/PLATFORM.md says at which
+functions. `crash.cpp` and `processor.cpp` have nothing to do here. `opengl.cpp`
+and `winmain.cpp` compile; the `wgl` and window calls they make are answered by
+the platform layer.
 
 Nothing else is left out, at either width. The 26 files that cut an address
 to 32 bits were done in three ways: a slot or a function that took an object
@@ -370,7 +375,8 @@ neither SDL nor Windows in them:
 | `error.h` | message boxes, the log |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
-The program is built from `port/platform/*.cpp` and one of two directories:
+The program is built from `port/platform/*.cpp` and one of three directories
+(`tools/port.py link --window`):
 
 - `headless/`, at any width, without a library: no window, events only by
   `push_event`, and as many samples made each frame as the clock has gone on.
@@ -379,6 +385,14 @@ The program is built from `port/platform/*.cpp` and one of two directories:
   that show and play nothing. Under Xvfb its window, a compatibility context,
   the keys and the mouse worked; full screen and a real sound device are
   untried.
+
+- `x11/`, with Xlib and GLX, for the 32-bit build where there's no SDL3 of that
+  width: one window, a compatibility context, the keys and the mouse. No
+  sound, and no full screen. Its settings, players and saves are in
+  `MOON_USER`.
+
+A player's first settings, which the original's own setup program leaves, are
+written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
 
 Over them come `game_input.cpp` and `game_sound.cpp`, which define the
 functions of the three files left out, and `windows_*.cpp`, the functions of
@@ -489,9 +503,7 @@ instead of stopping.
    Lost Souls address.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
    32-bit build without window or sound, loading the archives and the
-   parameters. *Begun*: it runs up to `FUN_005cf050`, the renderer's start.
-   Some 30 functions of the drawing (0x5c0f60 to 0x5efe90) come after it and
-   aren't written either.
+   parameters. *Done.*
 5. The scripts' runtime. First test: a level loaded and ticked, its hashes
    against the original's replays. *Done* for the skirmish ("The replay").
 6. The window, the input and the original's OpenGL backend. First pictures,
