@@ -3940,6 +3940,7 @@
 0052a2d0	Class_00735134::FUN_00528a90	equiv	other registers; the arguments agree, ecx at the arrays' ...; agrees, but: 589 of 600 runs, 96%
 0052aac0	Class_00735134::FUN_00529640	match
 0052ab50	Class_00735134::FUN_005296d0	equiv	the same work in other instructions (only there: cmp ...; agrees: 514 runs, 96%
+0052afc0	Class_00735134::FUN_00529b80	equiv	registers, and ours has the insertion inline that the original calls (004d2d80); agrees, but: 563 of 600 runs, 66%
 0052b360	Class_00735134::FUN_00529f70	equiv	other registers; the arguments agree, ecx at the arrays' ...; agrees, but: 80 of 82 runs, 100%
 0052b930	Class_00735134::FUN_0052a570	equiv	the same work in other instructions (only there: ld ...; agrees, part: 926 runs, 89%
 0052bbb0	Class_00735134::FUN_0052a7e0	equiv	the same work in other instructions (only there: call ...; agrees, part: 783 runs, 60%
@@ -5246,7 +5247,7 @@
 00588130	Class_0073ab3c::FUN_00585ed0	equiv	registers or order only; agrees: 480 runs, 100%
 005882f0	Class_0073ab3c::FUN_00586120	equiv	registers or order only; agrees: 519 runs, 100%
 005883f0	Class_0073ab3c::FUN_00586250	match
-00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise (LS cmp 0x1; ld ...; agrees, part: 1087 runs, 82%
+00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise; agrees, part: 1246 of 1337 runs, 84%
 005889f0	AddMoney	match
 00588a20	SetMoney	match
 00588a50	GetMoney	match
