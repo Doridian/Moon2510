@@ -5942,6 +5942,12 @@
 005be4d0	FUN_005be4d0	match
 005c2730	UnloadOpenGL	match
 005c2750	LoadOpenGL	match
+005c4070	Class_0073acf0::FUN_005c4070	equiv	the corners are doubles, rounded where the original rounds them; other registers and stack slots
+005d0600	FUN_005d0600	equiv	the box's points come from one macro, rounded where the original rounds them; other registers and stack slots
+005d1c90	FUN_005d1c90	equiv	the corners are computed in another order, rounded as the original's; other registers and stack slots
+005d38d0	FUN_005d38d0	equiv	other registers and stack slots, and ecx isn't the mesh at its slot 6, which takes this on the stack
+005d5690	FUN_005d5690	equiv	the positions and rotations come from inline functions; other registers and stack slots
+005d6050	FUN_005d6050	equiv	other registers and stack slots, and the rotation's products in another order
 005e4480	Class_0073c8d0::FUN_005e4480	match
 005ec650	FUN_005ec650	match
 005ec690	FUN_005ec690	match
