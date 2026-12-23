@@ -503,3 +503,16 @@
 00586510	[[ecx+34]+0]	@arg1	the first is this one
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
 00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
+005f88e0	[009fd598]	1,2,3,4	how many textures are kept
+005f88e0	[[[009fd594]+*]+4]	1,1,1,2	nothing else holds one
+005f88e0	[009fd59c]	1,2,4,8	room for how many
+005f9d10	0070d460()	1,0	a file opened
+005f9d10	0070f530()	1,0	the index has it
+00544910	0070c020>arg0+0	0,1,2,3	how many are read, and the step
+005f9d10	0070d460>ecx+4	1,1,1,0	the file's status, as it's opened
+005f9d10	0070d460>ecx+8	0	and its error
+005f9d10	00736a70()	0,1	a tree or not
+005f9d10	[0076fde4]	1,1,0	a level's meshes are held
+005f9d10	[009fd6bc]	0,1,2	how many are held
+005f9d10	[009fd6c0]	2,3,4	room for how many
+005f9d10	[[009fd6b8]+*]	0	none is where the next goes
