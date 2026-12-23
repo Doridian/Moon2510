@@ -3629,6 +3629,7 @@
 00511500	Class_00734a04::FUN_00511500	match
 00511660	Class_00734a04::FUN_00511660	match
 00511690	Class_00734a04::FUN_00511690	equiv	the same work in other instructions (only there: test x2; xor; add r, r; only ours: cmp x2; add r, 32:[r+0x164]); equivcheck: agrees, 100%, match 52%
+00511940	Class_00734a04::FUN_00511940	equiv	other registers and order; equivcheck: 65%, disagrees only in what two virtual calls take off the stack: the argument is pushed before a branch there, in both its arms here; played, match 70%
 00512dd0	FUN_00512dd0	match
 00512e00	FUN_00512e00	match
 00512e30	FUN_00512e30	match
@@ -4362,7 +4363,7 @@
 00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
 00541480	FUN_00541480	equiv	registers
 005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
-00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; equivcheck with the constructor and destructor run themselves (--real) reaches all but the release of a pointer just set to 0
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
 00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
@@ -5934,8 +5935,67 @@
 005be4d0	FUN_005be4d0	match
 005c2730	UnloadOpenGL	match
 005c2750	LoadOpenGL	match
+005ec650	FUN_005ec650	match
+005ec690	FUN_005ec690	match
+005ec6e0	Class_0073ae20::FUN_005ec6e0	match
+005ec720	FUN_005ec720	match
+005ec750	FUN_005ec750	equiv	the same operations, in other registers
+005ec8b0	FUN_005ec8b0	match
+005ec990	Class_0073ae20::FUN_005ec990	equiv	the same operations; the jumps and loops are laid out in another order
+005eca20	Class_0073ae70::FUN_005eca20	equiv	the same operations, in other registers
+005ecb00	FUN_005ecb00	equiv	the same operations; a new array's elements are walked where the original only clears them, and the stack's places differ
+005ece90	FUN_005ece90	equiv	the same operations; a new array's elements are walked where the original only clears them, and the stack's places differ
+005ed240	Class_0073ae70::FUN_005ed240	match
+005ed2c0	Class_0073ae70::FUN_005ed2c0	equiv	the same operations; the jumps and loops are laid out in another order
 005ed3a0	Class_0073ae70::FUN_005ed3a0	match
+005ed3d0	Class_0073ae70::FUN_005ed3d0	match
+005ed440	FUN_005ed440	equiv	the same operations, in other registers
+005ed550	FUN_005ed550	equiv	the same operations, in other registers
+005ed670	Class_0073ae70::FUN_005ed670	equiv	the same operations; the jumps and loops are laid out in another order
+005ed700	FUN_005ed700	equiv	the same operations; the array's shrinking is laid out in another order
+005eda90	Class_0073ae20::FUN_005eda90	equiv	the same operations, in other registers
+005edb30	FUN_005edb30	equiv	the same operations; the jumps and loops are laid out in another order
+005edb60	Class_0073ae50::FUN_005edb60	match
+005edbb0	Class_0073ae50::FUN_005edbb0	match
+005edc20	Class_0073ae60::FUN_005edc20	equiv	the same operations, in other registers
+005edd30	Class_0073ae40::FUN_005edd30	equiv	the same operations, in other registers
+005ede80	Type_00608380::FUN_005ede80	equiv	the same sums rounded at the same places, their products in another order
+005edf20	Type_00608380::FUN_005edf20	equiv	the same sums rounded at the same places, their products in another order
+005edfc0	Type_00608380::FUN_005edfc0	equiv	the same sums rounded at the same places, their products in another order
+005ee050	Type_00608380::FUN_005ee050	equiv	the same sums, the matrix copied by another loop
+005ee1c0	FUN_005ee1c0	match
+005ee1e0	FUN_005ee1e0	match
+005ee210	FUN_005ee210	match
+005ee230	FUN_005ee230	match
+005ee260	FUN_005ee260	match
+005ee280	FUN_005ee280	match
+005ee2b0	FUN_005ee2b0	match
+005ee2d0	FUN_005ee2d0	match
+005ee300	FUN_005ee300	match
+005ee320	FUN_005ee320	match
+005ee350	FUN_005ee350	match
+005ee5e0	FUN_005ee5e0	match
+005ee620	FUN_005ee620	match
+005ee6d0	FUN_005ee6d0	match
+005ee700	FUN_005ee700	equiv	the same operations, in other registers
+005ee8b0	Class_0073ae94::FUN_005ee8b0	equiv	the same stores in another order
+005ee9a0	Class_0073ae94::FUN_005ee9a0	equiv	the same operations, in other registers
+005ee9f0	Class_0073ae94::FUN_005ee9f0	equiv	the same operations, in other registers
+005eea20	FUN_005eea20	equiv	the same operations; the jumps and loops are laid out in another order
+005eeb40	FUN_005eeb40	match
+005eebd0	FUN_005eebd0	equiv	the same calls and stores; the strings' releases and the held meshes' growing are laid out in another order
+005ef7a0	FUN_005ef7a0	equiv	the same operations, in other registers
+005ef9a0	FUN_005ef9a0	match
+005efa20	Class_0073ae94::FUN_005efa20	equiv	the same operations; the jumps and loops are laid out in another order
 005efb40	Class_0073ae94::ReadMeshHeader	match
+005efdc0	Class_0073ae94::FUN_005efdc0	equiv	the same writes; the status tested by other jumps
+005f0030	Class_0073ae94::FUN_005f0030	equiv	the same operations, the coordinates loaded in another order
+005f0100	Class_0073ae94::FUN_005f0100	equiv	the same operations; the jumps and loops are laid out in another order
+005f01c0	FUN_005f01c0	match
+005f0220	Class_0073ae84::FUN_005f0220	match
+005f02b0	Class_0073ae84::FUN_005f02b0	match
+005f0340	FUN_005f0340	match
+005f0350	FUN_005f0350	match
 005f03c0	FUN_005f03c0	match
 005f0530	FUN_005f0530	equiv	VC6 keeps width and height in edi and esi from the first use after wglMakeCurrent on; ours reads them again from the stack at glOrtho. The same calls, stores and table
 005f0960	FUN_005f0960	match
@@ -5967,6 +6027,7 @@
 005f3b20	FUN_005f3b20	match
 005f3cd0	FUN_005f3cd0	match
 005f3e20	FUN_005f3e20	equiv	the settings' values are read with their size in a register, the lists of formats are in other stack slots, and the software devices' array is resized by a call where the original has the same function inline; the same devices, modes and calls
+005f4b50	Class_0073aec0::FUN_005f4b50	equiv	the same operations, in other registers
 005f4bf0	FUN_005f4bf0	equiv	the value's and its size's stack slots are swapped; the instructions are the same otherwise
 005f4d50	FUN_005f4d50	equiv	the mode's bits a pixel are read once, the original reads them twice, and zero is in another register; the same calls with the same arguments
 005f4e90	FUN_005f4e90	match
@@ -6140,6 +6201,7 @@
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
 0061ae50	Type_0061a5b0::FUN_0061ae50	equiv	other registers; equivcheck agrees, all blocks
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
+0061b330	Type_0061b330::FUN_0061b330	match
 0061b350	Type_0061a5b0::FUN_0061b350	match
 0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
 0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
@@ -6776,26 +6838,29 @@
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
 0068e3c0	FUN_0068e3c0	equiv	the same text and seconds; the calls equivcheck compares get a buffer that its stand-ins have changed; equivcheck: agrees, but, 96% of the blocks; match 39%
-00697de0	FUN_00697de0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: ?_7LSClass_00751158 and more; equivcheck: agrees, part, 65% of the blocks; match 90%
-00699610	FUN_00699610	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 83%
+00697de0	FUN_00697de0	equiv	the same work, its registers and order otherwise; equivcheck: agrees, part, 65% of the blocks; queue-check: begun so in 300 games
+00699610	FUN_00699610	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 25 of 29 blocks
 00699880	FUN_00699880	match
 00699970	FUN_00699970	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 90% of the blocks; match 98%
-00699a20	FUN_00699a20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 57%
-00699b70	FUN_00699b70	equiv	the same; the high half of the data's time is stored after the next GetSystemTime instead of before it; equivcheck: disagrees, 89% of the blocks; match 43%
-0069a0d0	FUN_0069a0d0	equiv	only there: 0077ad10 DAT_0077ad10; only there: 0077ad14 DAT_0077ad14; only there: 00a619c0 DAT_00a619c0 and more; equivcheck: agrees, part, 73% of the blocks; match 49%
-0069a900	FUN_0069a900	equiv	only ours: Class_0072b6a0::add_sized; only ours: Class_0072b6a0::remove_at; equivcheck: agrees, 95% of the blocks; match 58%
-0069b030	FUN_0069b030	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 96% of the blocks; match 82%
-0069b280	FUN_0069b280	equiv	the same; equivcheck's stand-in for SystemTimeToFileTime leaves the time's high half unset, and only that differs; equivcheck: disagrees, 100% of the blocks; match 84%
-0069b450	FUN_0069b450	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
-0069b640	FUN_0069b640	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 62% of the blocks; match 66%
-0069cff0	FUN_0069cff0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 52%
-0069d320	FUN_0069d320	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 67% of the blocks; match 54%
-0069d590	FUN_0069d590	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 97%
-0069d7e0	FUN_0069d7e0	equiv	only ours: DAT_00a3e854+0x40; equivcheck: agrees, 97% of the blocks; match 46%
-0069dca0	FUN_0069dca0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 38%
-0069e210	FUN_0069e210	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 47%
+00699a20	FUN_00699a20	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 18 of 18 blocks
+00699b70	FUN_00699b70	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 69 of 129 blocks
+0069a0d0	FUN_0069a0d0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 102 of 122 blocks
+0069a900	FUN_0069a900	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 121 of 129 blocks
+0069b030	FUN_0069b030	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 27 of 27 blocks
+0069b280	FUN_0069b280	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 28 of 30 blocks
+0069b450	FUN_0069b450	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 32 of 34 blocks
+0069b640	FUN_0069b640	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 77 of 145 blocks
+0069be20	FUN_0069be20	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 109 of 143 blocks
+0069c8b0	FUN_0069c8b0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 124 of 133 blocks
+0069cff0	FUN_0069cff0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 43 of 48 blocks
+0069d320	FUN_0069d320	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 44 of 50 blocks
+0069d590	FUN_0069d590	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 41 of 44 blocks
+0069d7e0	FUN_0069d7e0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 75 of 82 blocks
+0069dca0	FUN_0069dca0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 73 of 87 blocks
+0069e210	FUN_0069e210	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 81 of 87 blocks
+0069e7f0	FUN_0069e7f0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 43 of 50 blocks
 0069ec00	FUN_0069ec00	match
-0069ed10	FUN_0069ed10	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 97%
+0069ed10	FUN_0069ed10	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 6 of 7 blocks
 0069edd0	FUN_0069edd0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 88%
 006a12d0	FUN_006a12d0	match
 006a1340	FUN_006a1340	match	

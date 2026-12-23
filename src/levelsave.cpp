@@ -231,7 +231,8 @@ void Class_0073a940::FUN_0055cdb0()
             }
         }
     }
-    for (int layer = 0; layer < 2; layer++)
+    int layer;
+    for (layer = 0; layer < 2; layer++)
         for (x = field_8.left / 16; x <= (field_8.right - 1) / 16; x++)
             for (y = field_8.top / 16; y <= (field_8.bottom - 1) / 16; y++) {
                 Class_00732c54 *regions = &DAT_0089a0a0[y + layer * 16][x];

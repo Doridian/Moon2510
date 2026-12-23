@@ -15,6 +15,7 @@
 #include "pages.h"
 #include "pagetools.h"
 #include "interface.h"
+#include "port.h"
 
 extern "C" int __stdcall FUN_00459260(int code);
 extern "C" const char *__stdcall FUN_004592c0(int code);
@@ -69,7 +70,8 @@ extern "C" void FUN_004086b0()
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...)
 {
-    out->LS_00716140(format, (char *)(&format + 1));
+    TAKE_ARGUMENTS(format)
+    out->LS_00716140(format, ARGUMENTS_AFTER(format));
 }
 
 // A command's keys as a text: the key held with it before it, and the

@@ -957,10 +957,8 @@ void Class_007377f4::FUN_0054e490()
     }
     if (field_1ac && field_1ac->field_4 & 2)
         field_1ac->FUN_00431650(this, to->field_0);
-    if (!part && to->field_c.field_8 > 0) {
-        FUN_0071e2bc(to->field_c.field_4);
+    if (!part && to->field_c.field_8 > 0)
         to->field_c.field_8 = 0;
-    }
     clear(field_1b0.field_4[field_1c4].field_0, DAT_007377e0);
 }
 

@@ -9,6 +9,7 @@
 #include "unit.h"
 #include "unitbase.h"
 #include "pagetools.h"
+#include "port.h"
 
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the interface's scale
@@ -1060,7 +1061,7 @@ extern "C" int __stdcall FUN_004f83d0(Class_0073b1bc *window, unsigned message, 
             return 1;
         }
         if (dialog->field_2b0 && dialog->field_2b0->current()
-            && is_at(&dialog->field_2b0->FUN_006676d0(), b))
+            && is_at(TEMPORARY(dialog->field_2b0->FUN_006676d0()), b))
             ((Class_00733da8 *)dialog->field_2b0->current())->FUN_004e5c90(0x205, a, b);
         return 1;
     }
