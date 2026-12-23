@@ -16,8 +16,10 @@ comes in gets an entry in NOTICES.md.
 **The main target is Lost Souls** (since 22 December 2026): the same
 source tree four years on, from its own import, project, map and config
 (`MOON_GAME=lostsouls`, tools/game.py, docs/LOSTSOULS.md). Escape from the
-Blue Planet, which everything below was done on, is the baseline: it stays
-buildable and testable, and no new functions are written for it.
+Blue Planet, which everything below was done on, is the baseline: `src/`
+is Lost Souls' now, the first game's last version is the tag
+`e2150-baseline`, buildable and testable there, and no new functions are
+written for it.
 
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
 checks, and the repository is guarded. Phase 1 is done: the Ghidra
@@ -36,7 +38,9 @@ pass is in: the script natives (docs/SCRIPTS.md), 401 classes
 (`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
 seam (docs/SUBSYSTEMS.md). Phase 2 is under way: the game's functions
 decompiled into `src/` and played through the hook DLL (`make progress` says
-how far). The map keeps growing, which is work for many hands
+how far). Names in `src/` carry the first game's addresses (`FUN_`, `DAT_`,
+`Class_`), and Lost Souls' own where only it has the thing (`LS_`, `LSDAT_`,
+`LSClass_`); `config/lostsouls/pairs*.tsv` say which is which. The map keeps growing, which is work for many hands
 (docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
@@ -97,9 +101,11 @@ make subsystems     # functions tagged by API family, build/map/subsystems.tsv
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
+MOON_GAME=lostsouls make hook   # what `src/` is for: the same targets below take it too (docs/LOSTSOULS.md)
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
+make pairs          # which function and global of Lost Souls is which of the first game's: config/lostsouls/pairs*.tsv (docs/LOSTSOULS.md); pairs-symbols, shifts
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 tools/recording.py start  # play the original yourself, recorded into scratch/recordings/; `check` plays it again with ours and without (docs/HOOK.md)

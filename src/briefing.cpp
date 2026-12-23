@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include "console.h"
+#include "credits.h"
 #include "dialog.h"
 #include "dialogtext.h"
 #include "globals.h"
@@ -91,7 +92,7 @@ extern "C" void FUN_00624350()
 // Which briefing of how many
 static __forceinline void show_number(Class_0073b1bc *dialog, LSType_00715ff0 &text, int count)
 {
-    FUN_00408c50(&text, DAT_00747eac, DAT_00a3c954 + 1, count);
+    LS_00408f00(&text, DAT_00747eac, DAT_00a3c954 + 1, count);
     dialog->FUN_0062afc0(0x55b, &text);
 }
 
@@ -209,11 +210,11 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
                                                       0x55b, 0);
     rect.left = rect.right + size;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x559, DAT_00a3d2ec[LOOK_BEFORE]);
     rect.left = rect.right + half;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x558, DAT_00a3d2ec[LOOK_NEXT]);
     // The buttons that scroll it, from the right
     rect.right = tab.right - size;
@@ -226,11 +227,11 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     const RECT *piece = state_piece(up, 0, 0);
     int wide = beside + (piece->right - piece->left) * 3;
     rect.left = rect.right - wide;
-    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x59b, DAT_00a3d2ec[LOOK_UP]);
     rect.right -= wide;
     rect.left -= wide;
-    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x59c, DAT_00a3d2ec[LOOK_DOWN]);
     if ((unsigned)text > 1) {
         LSType_00715ff0 own;
@@ -441,21 +442,8 @@ extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
 
 // --- the credits ------------------------------------------------------------
 
-extern "C" BYTE DAT_00a3c960;           // bit 0: the window behind is let go of
-extern "C" Class_0073b1bc *DAT_00a3c964;    // the window
-extern "C" Class_0073b1bc *DAT_00a3c968;    // the one behind it
-extern "C" int DAT_00a3c96c;            // bit 0: they're shown
-extern "C" LSType_00715ff0 *DAT_00a3c97c; // the text
 static Class_0073b1bc *const DAT_0073b0e4 = 0;  // none
 
-
-// The credits' text on their window
-class Class_0073b100 : public Class_0073b97c {
-public:
-    Class_0073b100 *FUN_00626560(unsigned flags);   // slot 0: the deleting destructor
-
-    static const Vftable vftable;
-};
 
 extern "C" void FUN_006255a0()
 {

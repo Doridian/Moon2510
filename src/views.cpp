@@ -38,10 +38,10 @@ extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the w
 
 // The level's map
 extern "C" int __stdcall FUN_00569ab0(Class_0073c760 *map);     // it's gone
-extern "C" int __stdcall FUN_00569650(Class_0073c760 *map);     // it's this one: its surfaces made
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int a, int b);
-extern "C" int __stdcall FUN_0056bce0(int x, int y);            // scrolled there
-extern "C" int __stdcall FUN_0056c000(int x, int y, int keys);  // its buttons released
+
+
+
+#include "mapview.h"
 extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and

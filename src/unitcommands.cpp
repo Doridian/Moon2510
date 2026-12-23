@@ -69,11 +69,6 @@ void Class_0073619c::FUN_00535630()
     }
 }
 
-void Class_0073619c::LS_00536480(int event, int a, int b)
-{
-    FUN_006ce470(field_f4, event, a, b);
-}
-
 int Class_0073619c::LS_00537010(int command)
 {
     if (command >= 5 && command <= 0x8a) {

@@ -371,12 +371,12 @@ extern "C" int __stdcall FUN_006b5040(Class_0073b1bc *dialog, unsigned message, 
         return FUN_00629760(dialog, message, id, param);
     LSType_00715ff0 name;
     name.init();
-    dialog->FUN_0062aec0(0x46c, &name);
+    dialog->LS_006374c0(0x46c, &name);
     if (!DAT_00a66a2c && name.own_char(0) == '!') {
         LSType_00715ff0 invalid;
         invalid.init();
         look_up_text(&invalid, DAT_007544e4);
-        FUN_00408c50(&name, DAT_007544e0, invalid.field_0->field_c);
+        LS_00408f00(&name, DAT_007544e0, invalid.field_0->field_c);
         dialog->FUN_0062afc0(0x46c, &name);
         invalid.release();
     }

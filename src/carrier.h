@@ -83,7 +83,7 @@ public:
             || field_f8 == 0x28;
     }
     __forceinline void unreserve();     // no building reserved any more
-    __forceinline void reserve(Class_0072c744 *building);
+    __forceinline void reserve(Class_0072c744 *const &building);
     __forceinline void turn_back();
 
     Class_0072e3d8 *field_198;          // the mount it carries with (kind 0x402), held

@@ -63,7 +63,6 @@ static __forceinline void drop_meshes(Class_0073ae94 **end)
 // --- the texts let go of at exit ---------------------------------------------------
 //
 // The strings of functions that aren't ours yet; the others are beside theirs
-STATIC_TEXT(DAT_00780de4, FUN_004f9390)
 STATIC_TEXT(DAT_00780d94, FUN_004fdc50)
 STATIC_TEXT(DAT_00780d9c, FUN_004fdc80)
 STATIC_TEXT(DAT_00780da0, FUN_004fdcb0)
@@ -836,16 +835,16 @@ void Class_00734658::FUN_00508d70(int shown, int time)
         if (seconds < 60) {
             START_STATIC(DAT_00780c68, DAT_00780c70, 2, FUN_00509030)
             look_up(DAT_00780c68, "translateConstructorTimeSec");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c68.field_0->field_c, seconds);
+            LS_00408f00(&DAT_00780c6c, DAT_00780c68.field_0->field_c, seconds);
         } else if (seconds % 60) {
             START_STATIC(DAT_00780c64, DAT_00780c70, 4, FUN_00509000)
             look_up(DAT_00780c64, "translateConstructorTimeMinSec");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c64.field_0->field_c, seconds / 60,
+            LS_00408f00(&DAT_00780c6c, DAT_00780c64.field_0->field_c, seconds / 60,
                          seconds % 60);
         } else {
             START_STATIC(DAT_00780c60, DAT_00780c70, 8, FUN_00508fd0)
             look_up(DAT_00780c60, "translateConstructorTimeMin");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c60.field_0->field_c, seconds / 60);
+            LS_00408f00(&DAT_00780c6c, DAT_00780c60.field_0->field_c, seconds / 60);
         }
     }
     field_2cc->FUN_0062b8c0(&DAT_00780c6c);

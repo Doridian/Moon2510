@@ -9,6 +9,11 @@
 #include "array.h"
 #include "meshtext.h"
 #include "stream.h"
+#include "globals.h"
+#include "widgets.h"
+#include "resize.h"
+
+extern "C" HINSTANCE DAT_00a6a104;     // the strings' module
 
 #define ARRAY_DESTRUCTOR(type, destructor) \
     void type::destructor() \
@@ -605,7 +610,7 @@ __forceinline Type_0073afb4 vertex_place(const Class_0073af84 *node, int vertex)
 }
 
 int Class_0073af5c::FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node,
-                                 Class_0073ae20 *textures, DWORD *closed)
+                                 Class_0073ae40 *textures, DWORD *closed)
 {
     Local<Class_0073afb4> positions;
     Local<Class_0073b010> coordinates;
@@ -741,4 +746,103 @@ int Class_0073af5c::FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node,
     }
     ++*closed;
     return 1;
+}
+
+// --- the whole source -----------------------------------------------------------------------
+
+static __forceinline void destruct_elements(Type_005ca120 *elements, int count)
+{
+    for (; count; count--, elements++)
+        elements->FUN_005ca120(0);
+}
+
+// A function's own textures, let go of at its end
+struct LocalTextures : public Class_0073ae40 {
+    __forceinline LocalTextures()
+    {
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+        set_vftable(this, &Class_0073ae40::vftable);
+    }
+    __forceinline ~LocalTextures()
+    {
+        set_vftable(this, &Class_0073ae40::vftable);
+        if (field_4) {
+            destruct_elements((Type_005ca120 *)field_4, field_8);
+            FUN_0071e2bc(field_4);
+        }
+    }
+};
+
+int Class_0073af5c::FUN_00600c60(Class_0073d078 *stream)
+{
+    LocalTextures textures;
+    if (!_stricmp(DAT_009dc4d8, "Globals") || !_stricmp(DAT_009dc4d8, "Static")) {
+        if (!FUN_005ef9a0(stream))
+            return 0;
+        if (_stricmp(DAT_009dc4d8, "{"))
+            return 0;
+        do
+            FUN_005ef9a0(stream);
+        while (_stricmp(DAT_009dc4d8, "}"));
+        FUN_005ef9a0(stream);
+    }
+    if (_strnicmp(DAT_009dc4d8, "Materials", 9))
+        return 0;
+    if (!FUN_00600f10(stream, &textures))
+        return 0;
+    FUN_005ef9a0(stream);
+    field_5d4 = 0;
+    if (!FUN_00603300(stream, &field_5d8, &textures, &field_5d4))
+        return 0;
+    for (Class_0073af84 *node = &field_5d8; node; node = node->field_24)
+        for (int i = 0; (unsigned)i < node->field_14; i++) {
+            int lane = i & 3, block = i >> 2;
+            float w = node->field_4[block].field_80[lane];
+            float v = node->field_4[block].field_70[lane];
+            float u = node->field_4[block].field_60[lane];
+            v *= DAT_009dd0c0;
+            u *= DAT_009dd0c0;
+            node->field_4[block].field_60[lane] = u;
+            node->field_4[block].field_70[lane] = v;
+            node->field_4[block].field_80[lane] = w;
+        }
+    return 1;
+}
+
+int Class_0073af5c::FUN_00600f10(Class_0073d078 *stream, Class_0073ae40 *textures)
+{
+    if (_strnicmp(DAT_009dc4d8, "Materials", 9))
+        return 1;
+    int count = atol(DAT_009dc4d8 + 10);
+    resize(textures, (Type_005ca120 *&)textures->field_4, count, -1, 1);
+    FUN_005ef9a0(stream);
+    if (_stricmp(DAT_009dc4d8, "{"))
+        return 0;
+    for (int i = 0; i < count; i++) {
+        FUN_005ef9a0(stream);
+        if (_strnicmp(DAT_009dc4d8, "Texture", 7))
+            return 0;
+        char text[256];
+        unsigned length = LoadStringA(DAT_00a6a104, 0x1000, text, 255);
+        Type_006fe590 directory;
+        directory.make(text, length);
+        char name[MAX_PATH];
+        sprintf(name, "%s\\%s", directory.chars(), DAT_009dc4d8 + 8);
+        directory.destroy();
+        Class_0073ae70 *texture = FUN_005ece90(name);
+        Class_0073ae70 *&slot = textures->field_4[i];
+        Class_0073ae70 *old = slot;
+        slot = texture;
+        if (texture)
+            texture->field_4++;
+        if (old)
+            old->FUN_005ed2c0();
+        if (texture)
+            texture->FUN_005ed2c0();
+    }
+    FUN_005ef9a0(stream);
+    return !_stricmp(DAT_009dc4d8, "}");
 }

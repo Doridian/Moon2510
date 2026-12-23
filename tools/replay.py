@@ -18,6 +18,10 @@ our functions and without, tick for tick.
                     (default all), each a run.py instance of its own
                     (E2150_RUN, tools/run.py). --window: drawn by the graphics
                     card, unseen (run.py start --window), not on Xvfb
+  replay.py crossed [--game G] [--ticks N] [--jobs N] [--window]
+                    after a check: the games it saved (save, savelc), ours
+                    loaded by the original and the original's by ours; each
+                    must go on as the original's own did
   replay.py record TRACE ORDERS
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
@@ -430,11 +434,11 @@ def first_setup(path: Path) -> str:
 
 def play(game: str, path: Path, ticks: int, hooks_off: str | None,
          orders: list[Order] | None = None, record: Path | None = None,
-         calls: Path | None = None) -> None:
+         calls: Path | None = None, save: Path | None = None) -> None:
     """play_once, again while the menus set up another game."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            play_once(game, path, ticks, hooks_off, orders, record, calls)
+            play_once(game, path, ticks, hooks_off, orders, record, calls, save)
             return
         except SetupError as e:
             screen = scratch(f"attempt{attempt}.png")
@@ -495,12 +499,15 @@ def input_args(game: str) -> list[str]:
 
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
-              calls: Path | None = None) -> None:
+              calls: Path | None = None, save: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
     _counters.pop(path, None)
     saved_game().unlink(missing_ok=True)
+    if save:                    # what a load order loads, if no save order writes it
+        saved_game().parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(save, saved_game())
     start = ["start", "--hook", "--trace", str(path)]
     if SPEED[0] > 1:
         start += ["--speed", str(SPEED[0])]
@@ -808,6 +815,40 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_crossed(args: argparse.Namespace) -> int:
+    """The games saved by the last check (save, savelc), each loaded by the
+    other side: ours loads the original's and the original's ours. From the
+    load on both must agree with the original's own load in that check.
+    Doesn't work yet: the game can't open the save put there before it starts,
+    with the original's loading as with ours."""
+    off_list = originals_list()
+    jobs = [(game, ours) for game in ([args.game] if args.game else ["save", "savelc"]) for ours in (True, False)]
+
+    def one(job: tuple[str, bool]) -> str:
+        game, ours = job
+        _local.name = f"{game}-crossed-{'ours' if ours else 'original'}"
+        orders = [o for o in game_orders(game) if o.type == LOAD_ORDER]
+        path = OUT / f"{_local.name}.trace"
+        save = saved(game, "original" if ours else "ours") / "replay.sav"
+        play(game, path, args.ticks, None if ours else off_list, orders,
+             calls=OUT / f"{_local.name}.calls.tsv" if ours else None, save=save)
+        a, b = trace.games(trace.load(path)), trace.games(trace.load(OUT / f"{game}.original.trace"))
+        what = "ours loads the original's save" if ours else "the original loads ours"
+        if len(a) < 2 or len(b) < 2:
+            return f"FAILED: {game}: {what}: no game after the load"
+        n = min(len(a[-1]), len(b[-1]))
+        d = trace.first_difference(a[-1][:n], b[-1][:n])
+        if d:
+            return f"FAILED: {game}: {what}: differ {d[0]} ticks after the load: {'; '.join(d[1][:6])}"
+        return f"{game}: {what}: agree over {n} ticks after it"
+
+    with ThreadPoolExecutor(max_workers=args.jobs or len(jobs)) as pool:
+        lines = [f.result() for f in [pool.submit(one, job) for job in jobs]]
+    for line in lines:
+        print(f"replay: {line}")
+    return 1 if any(line.startswith("FAILED") for line in lines) else 0
+
+
 def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     """A game's two traces, with ours and with the original's; 1 if they
     differ. The functions it called are added to RAN."""
@@ -864,6 +905,12 @@ def main() -> int:
     s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--window", action="store_true")
     s.add_argument("--ticks", type=int, default=TICKS)
+    s = sub.add_parser("crossed")
+    s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
+    s.add_argument("--game", choices=("save", "savelc"))
+    s.add_argument("--jobs", type=int, default=0, metavar="N")
+    s.add_argument("--window", action="store_true")
+    s.add_argument("--ticks", type=int, default=TICKS)
     s = sub.add_parser("record")
     s.add_argument("trace")
     s.add_argument("orders")
@@ -875,7 +922,7 @@ def main() -> int:
     if getattr(args, "window", False):
         START_ARGS.append("--window")
     try:
-        return {"play": cmd_play, "check": cmd_check, "record": cmd_record,
+        return {"play": cmd_play, "check": cmd_check, "crossed": cmd_crossed, "record": cmd_record,
                 "orders": cmd_orders}[args.cmd](args)
     except ReplayError as e:
         print(f"replay: {e}", file=sys.stderr)

@@ -197,7 +197,7 @@ static __forceinline void show_worth(Class_0073b1bc *const &window, int id, int 
 {
     LSType_00715ff0 text;
     text.init();
-    FUN_00408c50(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
+    LS_00408f00(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
     window->FUN_0062af90(id, text.field_0->field_c);
     text.release();
 }
@@ -313,7 +313,7 @@ void Class_0073cd9c::FUN_006be6f0()
         resources = 0;
     LSType_00715ff0 text;
     text.init();
-    FUN_00408c50(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
+    LS_00408f00(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
     field_14d4[3]->FUN_0062af90(0x52e, text.field_0->field_c);
     text.release();
 }

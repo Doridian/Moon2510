@@ -237,9 +237,9 @@ extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
 
 // --- the editor -------------------------------------------------------------
 
-extern "C" int __stdcall FUN_00552f10(const char *name, int a);     // a parameter file by its
-extern "C" int __stdcall FUN_005526f0(const char *name, int a);     // name, read and written
-extern "C" const char DAT_007454c8[];   // "Editor"
+extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind); // a player by name, read,
+extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind); // and made (src/profiles.cpp)
+extern "C" const WCHAR DAT_007454c8[];  // "Editor"
 
 // The editor started, on a flat level of 96 by 96 tiles
 extern "C" int FUN_004648e0()

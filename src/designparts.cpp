@@ -199,7 +199,7 @@ void Class_00734658::FUN_00505000(int keep)
     if (controls.field_8 > 0)                                                   \
         controls.field_8 = 0;
 
-void Class_00734658::LS_00507eb0()
+void Class_00734658::FUN_005076a0()
 {
     int i, count;
     CLOSE_CONTROLS(field_370)
@@ -224,7 +224,7 @@ void Class_00734658::FUN_005058d0(int model)
     Class_0073ae94 *meshes[9];
     memset(meshes, 0, sizeof meshes);
     field_260 = model;
-    LS_00507eb0();
+    FUN_005076a0();
     int last = DAT_00780e18.field_8 - 1;
     if (field_274 + field_260 <= last) {
         last = field_274 + field_260 - 1;
@@ -419,7 +419,7 @@ void Class_00734658::FUN_00505db0(int column)
                 look = FUN_004e4bd0(field_220.field_4[i], meshes, 1);
             }
             if (field_234.field_4[i] >= 0)
-                FUN_00408c50(&DAT_00780cf8, L"%d", field_234.field_4[i]);
+                LS_00408f00(&DAT_00780cf8, L"%d", field_234.field_4[i]);
             else
                 empty_text(DAT_00780cf8);
             FUN_00500ce0(at, row, &DAT_00780cfc, &DAT_00780cf8, meshes, look);
@@ -494,7 +494,7 @@ void Class_00734658::FUN_00506b10(const Type_004b9770 *design)
         else {
             START_STATIC(DAT_00780ccc, DAT_00780cdc, 8, FUN_005075e0)
             look_up(DAT_00780ccc, "translateConstructorEmptySlot");
-            FUN_00408c50(&DAT_00780cd8, DAT_00780ccc.chars(), i + 1);
+            LS_00408f00(&DAT_00780cd8, DAT_00780ccc.chars(), i + 1);
         }
         FUN_00501470(shown++, &DAT_00780cd8, i);
         if (place->field_0 & 2) {
@@ -503,7 +503,7 @@ void Class_00734658::FUN_00506b10(const Type_004b9770 *design)
             else {
                 START_STATIC(DAT_00780cc8, DAT_00780cdc, 0x10, FUN_005075b0)
                 look_up(DAT_00780cc8, "translateConstructorEmptySubSlot");
-                FUN_00408c50(&DAT_00780cd8, DAT_00780cc8.chars(), i + 1);
+                LS_00408f00(&DAT_00780cd8, DAT_00780cc8.chars(), i + 1);
             }
             FUN_00501470(shown++, &DAT_00780cd8, i + 4);
         }
@@ -559,14 +559,14 @@ void Class_00734658::FUN_00501c40(int kind, int places, int dropped)
             START_STATIC(DAT_00780d4c, DAT_00780d58, 4, FUN_00502ca0)
             START_STATIC(DAT_00780d48, DAT_00780d58, 8, FUN_00502c70)
             look_up(DAT_00780d48, "translateConstructorEmptySlot");
-            FUN_00408c50(&DAT_00780d4c, DAT_00780d48.chars(), kind + 1);
+            LS_00408f00(&DAT_00780d4c, DAT_00780d48.chars(), kind + 1);
             field_2e4.field_4[field_18c]->FUN_0062b8c0(&DAT_00780d4c);
         }
         if (dropped) {
             START_STATIC(DAT_00780d44, DAT_00780d58, 0x10, FUN_00502c40)
             START_STATIC(DAT_00780d40, DAT_00780d58, 0x20, FUN_00502c10)
             look_up(DAT_00780d40, "translateConstructorEmptySubSlot");
-            FUN_00408c50(&DAT_00780d44, DAT_00780d40.chars(), kind + 1);
+            LS_00408f00(&DAT_00780d44, DAT_00780d40.chars(), kind + 1);
             field_2e4.field_4[field_18c + 1]->FUN_0062b8c0(&DAT_00780d44);
         }
     } else {
@@ -577,7 +577,7 @@ void Class_00734658::FUN_00501c40(int kind, int places, int dropped)
             START_STATIC(DAT_00780d3c, DAT_00780d58, 0x40, FUN_00502be0)
             START_STATIC(DAT_00780d38, DAT_00780d58, 0x80, FUN_00502bb0)
             look_up(DAT_00780d38, "translateConstructorEmptySubSlot");
-            FUN_00408c50(&DAT_00780d3c, DAT_00780d38.chars(), kind - 3);
+            LS_00408f00(&DAT_00780d3c, DAT_00780d38.chars(), kind - 3);
             field_2e4.field_4[field_18c]->FUN_0062b8c0(&DAT_00780d3c);
         }
     }
@@ -817,9 +817,9 @@ void Class_00734658::FUN_004ff840(int index, LSType_00715ff0 *name, int number, 
         if (base) {
             START_STATIC(DAT_00780d74, DAT_00780d90, 0x40, FUN_00500820)
             look_up(DAT_00780d74, "translateInterfaceOurBasePrefix");
-            FUN_00408c50(&DAT_00780d8c, L"%s%d", DAT_00780d74.chars(), number);
+            LS_00408f00(&DAT_00780d8c, L"%s%d", DAT_00780d74.chars(), number);
         } else
-            FUN_00408c50(&DAT_00780d8c, L"%d", number);
+            LS_00408f00(&DAT_00780d8c, L"%d", number);
     } else
         empty_text(DAT_00780d8c);
     add_control(field_384, (Class_0073badc *)put_text(DAT_00780d8c.chars(), 0x90000002, &text,
@@ -1186,7 +1186,7 @@ extern "C" BYTE DAT_00780cc4;
         first = 0;                                                              \
         START_STATIC(form, guard, bit, destroyed)                               \
         look_up(form, key);                                                     \
-        FUN_00408c50(&line, form.field_0->field_c, value);                      \
+        LS_00408f00(&line, form.field_0->field_c, value);                      \
         whole.append(line.field_0->field_c);                                    \
     }
 
@@ -1255,7 +1255,7 @@ void Class_00734658::FUN_00508300(int shown, int a, int b, int c, int d, int e)
         }
         START_STATIC(DAT_00780c88, DAT_00780ca8, 0x80, FUN_00508a30)
         look_up(DAT_00780c88, "translateConstructorToAir");
-        FUN_00408c50(&DAT_00780ca0, DAT_00780c88.field_0->field_c, DAT_00780c9c.field_0->field_c);
+        LS_00408f00(&DAT_00780ca0, DAT_00780c88.field_0->field_c, DAT_00780c9c.field_0->field_c);
         DAT_00780ca4.append(DAT_00780ca0.field_0->field_c);
     }
     if (d != -1 && e != -1) {
@@ -1263,14 +1263,14 @@ void Class_00734658::FUN_00508300(int shown, int a, int b, int c, int d, int e)
             DAT_00780ca4.append(L'\n');
         START_STATIC(LSDAT_007a1e24, DAT_00780c84, 1, LS_00509340)
         look_up(LSDAT_007a1e24, "translateConstructorAmmoMiner");
-        FUN_00408c50(&DAT_00780ca0, LSDAT_007a1e24.field_0->field_c, d, e);
+        LS_00408f00(&DAT_00780ca0, LSDAT_007a1e24.field_0->field_c, d, e);
         DAT_00780ca4.append(DAT_00780ca0.field_0->field_c);
     } else if (d != -1 || e != -1) {
         if (!first)
             DAT_00780ca4.append(L'\n');
         START_STATIC(DAT_00780c80, DAT_00780c84, 2, FUN_00508a00)
         look_up(DAT_00780c80, "translateConstructorAmmo");
-        FUN_00408c50(&DAT_00780ca0, DAT_00780c80.field_0->field_c, d != -1 ? d : e);
+        LS_00408f00(&DAT_00780ca0, DAT_00780c80.field_0->field_c, d != -1 ? d : e);
         DAT_00780ca4.append(DAT_00780ca0.field_0->field_c);
     }
     field_2c4->FUN_0062b8c0(&DAT_00780ca4);

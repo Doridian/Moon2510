@@ -44,9 +44,9 @@ public:
     __forceinline void append(const char *text, unsigned length)
     {
         if (!field_0)
-            LS_007170d0(length);
+            FUN_006fe5c0(length);
         else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
-            LS_007170d0(field_0->field_8 + length);
+            FUN_006fe5c0(field_0->field_8 + length);
         Buffer *buffer = field_0;
         unsigned &end = buffer->field_8;
         memcpy(buffer->field_c + end, text, length);
@@ -55,7 +55,7 @@ public:
     }
     __forceinline void append(const char *text) { append(text, strlen(text)); }
     __forceinline void append(char c) { append(&c, 1); }
-    void LS_007170d0(unsigned room);       // a buffer with this room, the characters kept
+    void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
     int FUN_006ff540(char c, int start);    // the first c after start: its index, or -1
     int FUN_006ff580(char c, int start);    // the last c after start: its index, or -1
@@ -132,7 +132,7 @@ public:
     char *own()
     {
         if (field_0->field_0 > 1)
-            LS_007170d0(field_0->field_8);
+            FUN_006fe5c0(field_0->field_8);
         return field_0->field_c;
     }
 
@@ -140,7 +140,7 @@ public:
     __forceinline char &own_char(int index)
     {
         if (field_0->field_0 > 1)
-            LS_007170d0(field_0->field_8);
+            FUN_006fe5c0(field_0->field_8);
         return field_0->field_c[index];
     }
 
@@ -271,9 +271,9 @@ public:
     __forceinline void append(const WCHAR *text, unsigned length)
     {
         if (!field_0)
-            FUN_006fe5c0(length);
+            LS_00716020(length);
         else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
-            FUN_006fe5c0(field_0->field_8 + length);
+            LS_00716020(field_0->field_8 + length);
         Buffer *buffer = field_0;
         unsigned &end = buffer->field_8;
         memcpy(buffer->field_c + end, text, length * sizeof(WCHAR));
@@ -282,7 +282,7 @@ public:
     }
     __forceinline void append(const WCHAR *text) { append(text, lstrlenW(text)); }
     __forceinline void append(WCHAR c) { append(&c, 1); }
-    void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
+    void LS_00716020(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
 
 
@@ -339,7 +339,7 @@ public:
     WCHAR *own()
     {
         if (field_0->field_0 > 1)
-            FUN_006fe5c0(field_0->field_8);
+            LS_00716020(field_0->field_8);
         return field_0->field_c;
     }
 
@@ -347,7 +347,7 @@ public:
     __forceinline WCHAR &own_char(int index)
     {
         if (field_0->field_0 > 1)
-            FUN_006fe5c0(field_0->field_8);
+            LS_00716020(field_0->field_8);
         return field_0->field_c[index];
     }
 
@@ -378,6 +378,9 @@ public:
     int LS_00716da0(WCHAR c, int start);
     void LS_00716b00();                     // the spaces before it taken off,
     void LS_00716b70();                     // and after it
+
+    void LS_00716140(const WCHAR *format, char *arguments);     // formatted (FormatV)
+
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
@@ -495,7 +498,7 @@ static __forceinline int look_up_text(LSType_00715ff0 *out, const char *key)
 // The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
 // before: the text is the key
 extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(Type_006fe590 *out, const char *key));
-extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key);
+extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
 extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_006fe590 *a, const char *b);
@@ -505,9 +508,10 @@ extern "C" LSType_00715ff0 *__stdcall LS_00716de0(LSType_00715ff0 *out, const LS
                                                   const LSType_00715ff0 *b);
 extern "C" LSType_00715ff0 *__stdcall LS_00716ea0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
                                                   const WCHAR *b);
+extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a,
+                                                const Type_006fe590 *b);
 extern "C" LSType_00715ff0 *__stdcall LS_00716f50(LSType_00715ff0 *out, const WCHAR *a,
                                                   const LSType_00715ff0 *b);
-extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b);
 
 // The text kept for a key (the language table's, or the key itself)
 extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
@@ -517,10 +521,10 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
 
 // A string formatted (the string's Format: printf's)
-extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...);
+extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
 
 // The same for a string of bytes
-extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...);
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
 
 // A string made of a text by the constructor out of line (0x633190), where it
 // is handed over by value: who takes it lets it go

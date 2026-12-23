@@ -545,7 +545,7 @@ extern "C" BYTE DAT_0076bff0;
     player->FUN_0046de40(&name);                                                \
     FUN_00518410(&name, player->field_2c);                                      \
     FUN_005186e0(&name, colour);                                                \
-    FUN_00408c50(&text, format.field_0->field_c, name.field_0->field_c);        \
+    LS_00408f00(&text, format.field_0->field_c, name.field_0->field_c);        \
     FUN_006595b0(text.field_0->field_c);
 
 void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,

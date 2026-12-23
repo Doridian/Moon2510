@@ -31,8 +31,9 @@ with vtables (docs/CLASSES.md):
    Vtables stored at [this+d], d > 0, in a constructor are parts: a second
    base or a member object with its own vtable.
 
-config/classes.tsv is this tool's output, but its name and evidence columns
-are ours: they're kept when it's regenerated. Every class is named
+config/classes.tsv (config/lostsouls/classes.tsv for that game, tools/game.py)
+is this tool's output, but its name and evidence columns are ours: they're
+kept when it's regenerated. Every class is named
 `Class_<vtable>` until evidence names it (docs/CLASSES.md, "Naming").
 
   tools/classes.py            write config/classes.tsv (names kept)
@@ -57,7 +58,7 @@ if TYPE_CHECKING:
     from ghidra.program.model.listing import Instruction, Program
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "config" / "classes.tsv"
+OUT = genv.CONFIG / "classes.tsv"
 COLUMNS = ["vtable", "name", "base", "slots", "new", "size", "ctors", "dtor", "deleting", "parts", "evidence"]
 HEADER = """# The game's classes, from their vtables (tools/classes.py; docs/CLASSES.md).
 # Generated: every column but name and evidence, which are ours and kept when
@@ -633,7 +634,7 @@ def main() -> int:
     text = render(rows, keep)
     if args.check:
         if not OUT.exists() or OUT.read_text() != text:
-            print("classes: config/classes.tsv doesn't agree with the project: run make classes", file=sys.stderr)
+            print(f"classes: {OUT.relative_to(ROOT)} doesn't agree with the project: run make classes", file=sys.stderr)
             return 1
         print("classes: ok")
         return 0

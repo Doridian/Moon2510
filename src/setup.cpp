@@ -37,7 +37,6 @@
         string.field_0 = 0;                                                     \
     }
 
-STRING(DAT_00759e80, FUN_00408c70)
 STRING(DAT_007679c8, FUN_00464d10)
 STRING(DAT_007679cc, FUN_00464d40)
 STRING(DAT_007679d0, FUN_00464d70)
@@ -363,7 +362,6 @@ extern "C" int FUN_00465910()
 // --- WinMain's object -------------------------------------------------------
 
 extern "C" int FUN_00617070();
-extern "C" void __stdcall FUN_00569070(int a, int b);
 extern "C" int FUN_00546500();
 extern "C" void FUN_004b5430();
 extern "C" void ScriptNatives_RegisterAll();
