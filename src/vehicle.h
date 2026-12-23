@@ -187,16 +187,16 @@ public:
     int FUN_004b58d0();                 // 317: its height with twice that
     void FUN_004a9230(int a);           // 318
     void FUN_004b2de0(Type_004127b0 *position, BYTE *facing, int down); // 327: put at a point
-    void FUN_004b3290(int a, int in);   // 329
+    void FUN_004b3290(Class_0073d150 *building, int in); // 329
     void FUN_004b2c90(Type_004127b0 *position, BYTE *facing);   // 336: the middle of the
                                         // tile it's in, or steps to
     void FUN_004b7b80();                // 337 to 342: its script's events 0 to 5
     void FUN_004b7b90(Class_0073d150 *weapon);
     void FUN_004b7bb0(Class_0073d150 *weapon);
-    void FUN_004b7bd0(Class_0073d150 *weapon, int a);
+    void FUN_004b7bd0(Class_0073d150 *weapon, Class_0073d150 *target);
     void FUN_004b7c00(Class_0073d150 *weapon, int a);
     void FUN_004b7c30(int a);
-    void FUN_004b5870(int a);           // 343
+    void FUN_004b5870(Class_00730aec *weapon);  // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
     int LS_004b3d40();                  // 363: a tick of its fall, 1 if it isn't falling; the
