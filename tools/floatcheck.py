@@ -24,6 +24,8 @@ the innermost value that's of the same terms on both sides, but by another tree:
   round   a rounding that one side hasn't
   only    (--all) a value that the other side hasn't at all: other terms, or in
           a function that one side calls
+  untold  (--all) a sum of three whose terms can't be told apart, so its order
+          isn't known to be the same (it's counted without --all too)
 
 What makes no difference is set aside: which of two is added to the other, a
 sign taken in or out of a product, a division by a power of two, a double
@@ -246,13 +248,22 @@ def may_be(a: Tree, b: Tree) -> bool:
     """Whether two trees may be the same, by what isn't known: a variable, or the object that it's in."""
     if a == b:
         return True
-    if a[0] in ("v", "i") and b[0] in ("v", "i"):
+    if a[0] in ("v", "i") and a[0] == b[0]:
         return "?" in (a[1], b[1]) or a[1][0] in "+?" and b[1][0] in "+?"
     if a[0] != b[0] or len(a) != len(b):
         return False
     if a[0] in "+*":
         return may_be(a[1], b[1]) and may_be(a[2], b[2]) or may_be(a[1], b[2]) and may_be(a[2], b[1])
     return all(may_be(x, y) if isinstance(x, tuple) else x == y for x, y in zip(a[1:], b[1:]))
+
+
+def untold(t: Tree) -> bool:
+    """Whether another order of a sum (or product) of three and more would look the same: its last term may be
+    one of the others."""
+    if t[0] not in ("+", "*"):
+        return False
+    sides = [(x, y) for x, y in ((t[1], t[2]), (t[2], t[1])) if x[0] == t[0] and y[0] != t[0]]
+    return any(may_be(y, z) for x, y in sides for z in x[1:] if y[0] != "c")
 
 
 # --- one side ---------------------------------------------------------------------
@@ -684,9 +695,12 @@ def compared(addr: int, name: str, where: str, a: Side, b: Side) -> list[Differe
             elif any(isinstance(x, tuple) and x in lacks for x in t[1:]):
                 continue                    # (what it's made of is listed)
             out.append(Difference(addr, name, where, kind if other is not None else "only", side, one.trees[t], t, other))
+    for t in a.trees:
+        if untold(t):
+            out.append(Difference(addr, name, where, "untold", "the original", a.trees[t], t, None))
     # what's within such a pair is explained by it
     within_one = {x for d in out if d.other is not None for t in (d.tree, d.other) for x in parts(t)}
-    return [d for d in out if d.other is not None or d.tree not in within_one]
+    return [d for d in out if d.other is not None or d.kind == "untold" or d.tree not in within_one]
 
 
 @functools.lru_cache(maxsize=None)
@@ -777,12 +791,15 @@ def main() -> int:
             found += ds
     read_before = known()
     left = sorted({(d.addr, d.name, d.at, str(d)): d for d in found
-                   if (args.all or d.kind != "only") and d.addr not in read_before}.items())
+                   if (args.all or d.kind in ("order", "round")) and d.addr not in read_before}.items())
     for _, d in left:
         print(d)
     counts = Counter(d.kind for _, d in left)
     print("floatcheck: " + (", ".join(f"{n} {k}" for k, n in sorted(counts.items())) or "nothing")
           + f", in {len({d.addr for _, d in left})} functions; {len(read_before)} read before")
+    if not args.all:
+        print(f"floatcheck: {len({d.addr for d in found if d.kind == 'untold'})} functions with sums whose terms "
+              "can't be told apart (--all)")
     return 1 if left else 0
 
 

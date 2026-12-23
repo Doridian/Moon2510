@@ -46,6 +46,7 @@ def fdiv(at: int) -> str:
 FADDP, FXCH, FCHS, POP = "dec1", "d9c9", "d9e0", "ddd8"
 SPILL = "d95dfc" + "d945fc"             # fstp dword [ebp - 4]; fld dword [ebp - 4]
 SPILL_WIDE = "dd5df8" + "dd45f8"        # the same as a double
+MEMBER = "d84004"                       # fadd dword [eax + 4], of who knows what object
 STORE = "d91d" + d(OUT)
 RET = "c3"
 IF_ELSE = "7408"                        # je over 8 bytes
@@ -67,6 +68,7 @@ CASES: list[tuple[str, str, str, set[str]]] = [
     ("another order", fld(A) + fadd(B) + fadd(C) + STORE + RET, fld(A) + fadd(C) + fadd(B) + STORE + RET, {"order"}),
     ("by the stack, the same", fld(A) + fadd(B) + fadd(C) + STORE + RET,
      fld(C) + fld(A) + fadd(B) + FADDP + STORE + RET, set()),
+    ("terms that can't be told apart", fld(A) + MEMBER + MEMBER + STORE + RET, fld(A) + MEMBER + MEMBER + STORE + RET, {"untold"}),
     ("a product's order", fld(A) + fmul(B) + fmul(C) + STORE + RET, fld(B) + fmul(C) + fmul(A) + STORE + RET, {"order"}),
     ("rounded on its way", fld(A) + fadd(B) + fadd(C) + STORE + RET, fld(A) + fadd(B) + SPILL + fadd(C) + STORE + RET, {"round"}),
     ("put away as a double", fld(A) + fadd(B) + fadd(C) + STORE + RET,
