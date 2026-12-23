@@ -185,7 +185,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
             at.left = at.right - across;                                                  \
             new_button()->LS_00639810(text.chars(), 0x90000000, &at, this, stop_id,       \
                                       DAT_00a3d2ec[3]);                                   \
-            used += across - (int)(DAT_00a3d2e0 + DAT_00a3d2e0);                          \
+            used += across - scaled(-2.0f);                                               \
             drop_text(text);                                                              \
         } else {                                                                          \
             int across = DAT_00a3d2ec[37]->field_8;                                       \
@@ -194,7 +194,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
             new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &at, this, stop_id,      \
                                        DAT_00a3d2ec[stopped ? 39 : 37]);                  \
             if (!DAT_00781460)                                                            \
-                used += scaled(-2.0f) + across;                                           \
+                used += (int)(DAT_00a3d2e0 + DAT_00a3d2e0) + across;                      \
             else                                                                          \
                 used += across;                                                           \
         }                                                                                 \
