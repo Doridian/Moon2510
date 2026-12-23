@@ -2351,6 +2351,7 @@ between two calls, and what's left in the frame, don't count.
   filled; one it writes on some paths is, in some runs.
 - What Windows fills in is filled whole (`FILLS` in the tool): that the call may
   fail isn't tried.
+  So is the dword that `sscanf` reads to and that `strtol` puts the end in.
 - `ecx` and `edx` hold something else after each call, but where the function
   goes on with what it had there and the callee never touches it (VC6 knows
   what the functions of its own file use), or where the result has 64 bits.
@@ -2373,6 +2374,16 @@ that ended; more in `build/equivcheck/ADDRESS.txt`, everything in
 | `disagrees` | a difference: ours is wrong, or the tool is. The `.txt` has the shortest run that shows it |
 | `differs: fix` | the same for a `fix` row, which is meant to differ |
 | `not run` | with the reason |
+
+A number that differs from the original's only in its last bits is never passed:
+it's an `agrees, but`, marked `(rounding)`, and the line says in how many runs.
+What a function returns in the FPU has to be the same to the last bit. That shows
+a sum added up in another order only where a run's numbers bring it out.
+
+Two compilers can take a value that is no number (a NaN) different ways at one
+comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
+`--numbers` makes up no such value (nor -1, whose bits are one). A function that
+disagrees and agrees with `--numbers` differs only there, or for a -1: read which.
 
 A disagreement is only the tool's fault once the original's code shows why.
 0x602090 was taken for a false alarm, two copies of one string, and was a
