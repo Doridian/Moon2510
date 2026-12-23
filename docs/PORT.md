@@ -275,6 +275,7 @@ neither SDL nor Windows in them:
 | `window.h` | the one window, what's pressed in it, OpenGL's context, the clipboard |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `error.h` | message boxes, the log |
+| `font.h` | characters as pictures of one bit a pixel, and their widths |
 
 The program is built from `port/platform/*.cpp` and one of two directories:
 
@@ -305,12 +306,49 @@ How the original behaves is kept, but for these:
 
 `main` calls `files_start` and `settings_start`, and writes the machine's
 settings (`DataPath`, `OutputDir`), before anything of the game's runs.
-Resources, GDI's text and bitmaps, libraries and processes aren't in this
-layer.
+Resources, menus, libraries and processes are in `port/runtime/executable.cpp`,
+whose reads end where the file does: the tests give it an executable made up
+there, cut short everywhere and with each byte changed.
 
 `make platform-check` builds the layer with its tests (`port/platform/tests/`)
 at 64 and 32 bits and runs them, without the game. `game_sound.cpp` needs
 the game to link, so it's only compiled so far.
+
+### The text
+
+The game has Windows draw each character once, one bit a pixel, and makes its
+textures from that (`src/fontfile.cpp`, `src/text.cpp`). Nothing of that
+changes: `windows_gdi.cpp` is the few GDI functions it calls, over `font.h`.
+
+What it asks for: Arial, regular and bold, at 10, 12, 14 and 16 pixels to the
+em square, times the screen's height over 480; and FIXEDSYS, 8 by 16, for the
+console (`src/screen.cpp`). What the layout follows: `GetCharWidthW` of each
+character, plus one, and the metrics' height, ascent and descent.
+
+**Which library.** FreeType, linked as the system has it (FreeType License, a
+BSD-like one with a credit in the documentation, or GPL 2). stb_truetype is
+smaller, but has no hinting, and characters of 10 to 16 pixels in one bit are
+ragged without it.
+
+**Which font.** The player's own Arial (`arial.ttf`, `arialbd.ttf`) if it's
+there. Else Liberation Sans (SIL Open Font License 1.1), made with Arial's
+widths, which is also what Wine takes. FIXEDSYS gets Liberation Mono, at the
+size that is 8 wide. They're looked for by file name: in `fonts` in the
+user's directory, then in the user's and the system's font directories.
+Without any the player is told, and the characters are boxes. Nothing is
+shipped yet; packages can depend on the fonts or carry them with their
+licence, and then they get an entry in NOTICES.md.
+
+**How close.** Compared with what Wine's GDI gives for Liberation Sans, at 12
+sizes from 10 to 32, regular and bold: the height, ascent and descent are
+the same, so are the widths of characters 0 to 0x4ff but one (0x7f), and so
+is every dot of 319 characters. Seven texts of the original's menus, in
+pictures taken under Wine at 1024x768, are the same dots at the same
+distances. The real Arial, and Windows itself, haven't been compared.
+
+A width is the outline's, rounded, not what the hinting makes of it. The game
+keeps widths in files (`FontsCache`); the port turns that off
+(`UseFontsCache`), since they'd be wrong once another font is found.
 
 ## The order
 

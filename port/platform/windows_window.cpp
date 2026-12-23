@@ -3,6 +3,7 @@
 // how large it is inside.
 #include "windows_objects.h"
 #include "clock.h"
+#include "error.h"
 #include "window.h"
 #include <random>
 #include <stdlib.h>
