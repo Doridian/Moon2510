@@ -178,14 +178,15 @@ def nm(obj: Path) -> list[tuple[str, str]]:
     return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
 
 
-def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, int]:
-    """The size of each of the original's globals as a file declares it: an
-    array of that size defined beside it, for nm to tell."""
+def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "sizeof") -> dict[str, int]:
+    """The size of each of the original's globals as a file declares it (or
+    with __alignof__ its alignment): an array of that size defined beside it,
+    for nm to tell."""
     out = objects(cxx, bits)
     probe, obj = out / f"{source.stem}.sizes.cpp", out / f"{source.stem}.sizes.o"
     while names:
         text = [f'#include "{source}"']
-        text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
+        text += [f'extern "C" char size_of_{n}[{of}({n})]; char size_of_{n}[{of}({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
         r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-c", str(probe), "-o", str(obj)],
                            capture_output=True, text=True)
@@ -355,7 +356,16 @@ def cmd_link(args: argparse.Namespace) -> int:
     # where its bytes could be a short text
     pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers)
+    # No address is in one whose fields are all bytes and halves, or that is
+    # declared as numbers, whatever its bytes look like
+    numbers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+               for name in re.findall(r'^extern (?:"C" )?(?:const )?(?:int|unsigned|DWORD|float|double|__int64|unsigned __int64|GUID)'
+                                      r" ((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+    with ThreadPoolExecutor(16) as pool:
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1], "__alignof__"),
+                              wanted.items()):
+            numbers |= {name for name, alignment in found.items() if alignment < 4}
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers, numbers)
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in PROBED] if args.harness else []
     try:
