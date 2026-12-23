@@ -381,8 +381,11 @@ def named() -> bool:
 
 def type_name() -> None:
     """The box clicked, which gives it the focus, and the name typed: a click
-    that was lost leaves nothing to see but that the name doesn't come."""
+    that was lost leaves nothing to see but that the name doesn't come. On a
+    slow machine the menu's key, pressed again, has got into the box: another
+    name makes the saves another length."""
     at(*NEW_PLAYER)
+    run("key", *["BackSpace"] * 24)
     run("type", "replay")
 
 
@@ -743,6 +746,21 @@ def never_set(a: bytes, b: bytes) -> set[int]:
             for k in range(at + 0x21, at + 0x2d)}
 
 
+HEADER = 0x100                  # bytes: a saved game's header has its time within these
+
+
+def saved_at(a: bytes, b: bytes) -> set[int]:
+    """Where two saved games' headers have the time they were saved at, a
+    SYSTEMTIME up to its seconds: by chance two runs have some of it in common."""
+    def time(data: bytes, at: int) -> bool:
+        year, month, day, date, hour, minute, second = struct.unpack_from("<7H", data, at)
+        return (1999 < year < 2100 and 0 < month < 13 and day < 7 and 0 < date < 32
+                and hour < 24 and minute < 60 and second < 60)
+
+    return {k for at in range(min(len(a), len(b), HEADER) - 16) if time(a, at) and time(b, at)
+            for k in range(at, at + 16)}
+
+
 def compare_saves(game: str) -> int:
     """A game's saved games with ours and without; 1 if there are others, if
     one is longer, or if one differs where two runs of the original's agree.
@@ -750,7 +768,8 @@ def compare_saves(game: str) -> int:
     to it, and with the numbers of the last frames it was drawn in; the
     header has the time and an id made for the file. So the bytes differ from
     run to run, the original's too: BASELINE is the original's run of the
-    check before. What the original never sets (never_set) doesn't count."""
+    check before. What the original never sets (never_set) and the
+    time in the header (saved_at) don't count."""
     ours, orig, base = (saved(game, side) for side in ("ours", "original", "baseline"))
     names = [sorted(f.name for f in d.glob("*.sav")) for d in (ours, orig)]
     if names[0] != names[1] or not names[0]:
@@ -765,7 +784,7 @@ def compare_saves(game: str) -> int:
             failed = 1
             continue
         count, other = differing(a, b)
-        other -= never_set(a, b)
+        other -= never_set(a, b) | saved_at(a, b)
         line = (f"replay: {game}: {name} is {len(a)} bytes with ours and without; {count} differ,"
                 f" {len(other)} of them not in an address")
         c = inflated(base / name) if (base / name).exists() else b""

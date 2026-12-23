@@ -70,7 +70,18 @@ void platform::set_code_page(int page)
         page_used = page - 1250;
 }
 
-char16_t platform::wide_of(unsigned char c) { return c < 0x80 ? c : PAGES[page_used][c - 0x80]; }
+char16_t platform::wide_of(unsigned char c, int page)
+{
+    return c < 0x80 ? c : PAGES[page ? page - 1250 : page_used][c - 0x80];
+}
+
+std::string platform::utf8_of_bytes(const char *text)
+{
+    std::u16string wide;
+    for (; text && *text; text++)
+        wide += wide_of((unsigned char)*text);
+    return utf8_of((const WCHAR *)wide.c_str());
+}
 
 int platform::byte_of(char16_t c)
 {
@@ -80,6 +91,32 @@ int platform::byte_of(char16_t c)
         if (PAGES[page_used][i] == c)
             return i + 0x80;
     return -1;
+}
+
+std::string platform::utf8_of(const WCHAR *text)
+{
+    std::string made;
+    for (; *text; text++) {
+        uint32_t c = (char16_t)*text;
+        if (c >= 0xd800 && c < 0xdc00 && (char16_t)text[1] >= 0xdc00 && (char16_t)text[1] < 0xe000)
+            c = 0x10000 + ((c - 0xd800) << 10) + ((char16_t)*++text - 0xdc00);
+        if (c < 0x80) {
+            made += (char)c;
+        } else if (c < 0x800) {
+            made += (char)(0xc0 | c >> 6);
+            made += (char)(0x80 | (c & 0x3f));
+        } else {
+            if (c < 0x10000) {
+                made += (char)(0xe0 | c >> 12);
+            } else {
+                made += (char)(0xf0 | c >> 18);
+                made += (char)(0x80 | (c >> 12 & 0x3f));
+            }
+            made += (char)(0x80 | (c >> 6 & 0x3f));
+            made += (char)(0x80 | (c & 0x3f));
+        }
+    }
+    return made;
 }
 
 extern "C" {

@@ -33,6 +33,7 @@
 #include "../src/production.h"
 #include "../src/saved.h"
 #include "../src/state.h"
+#include "../src/widgets.h"
 #include "../src/window.h"
 
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);         // a saved game loaded
@@ -241,6 +242,25 @@ extern "C" int __fastcall probe_console(Class_0073d024 *console, int, const char
     if (g_on && g_out != INVALID_HANDLE_VALUE)
         write(EVENT_CONSOLE, 0, 0, line, lstrlenA(line) + 1);
     return console->FUN_006f1f00(line);
+}
+
+// Lost Souls: a movie opened. Its films are AVIs, and Wine's quartz reads
+// through a null pointer as it looks for what decodes one (11.23): not opened
+// at all they're passed over, as when there's no DirectShow.
+extern "C" int __fastcall probe_film(Type_00677620 *player, int, const char *file)
+{
+    DWORD head[3] = { 0, 0, 0 };
+    DWORD n;
+    HANDLE f = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (f != INVALID_HANDLE_VALUE) {
+        ReadFile(f, head, sizeof head, &n, NULL);
+        CloseHandle(f);
+    }
+    if (head[0] == 0x46464952 && head[2] == 0x20495641) {       // "RIFF", "AVI "
+        say("recording: a film passed over\r\n");
+        return 0;
+    }
+    return player->FUN_00677800(file);
 }
 
 // --- playing -------------------------------------------------------------------

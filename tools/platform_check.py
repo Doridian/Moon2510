@@ -37,7 +37,7 @@ def build(cxx: str, bits: int, sources: list[Path], extra: list[str], libraries:
     flags = [*port.flags(cxx, bits), "-O1", "-g", "-ffunction-sections", "-fdata-sections", *extra]
 
     def one(source: Path) -> Path | None:
-        obj = objects / (str(source.relative_to(LAYER)).replace("/", "_") + ".o")
+        obj = objects / (str(source.relative_to(port.PORT)).replace("/", "_") + ".o")
         return obj if run([cxx, *flags, "-c", source, "-o", obj]) else None
 
     with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
@@ -47,13 +47,13 @@ def build(cxx: str, bits: int, sources: list[Path], extra: list[str], libraries:
         [cxx, f"-m{bits}", "-Wl,--gc-sections", *done, *libraries, "-pthread", "-o", out])
 
 
-def sdl_flags() -> tuple[list[str], list[str]] | None:
-    """What compiling and linking with SDL3 needs; None without it."""
+def package(name: str) -> tuple[list[str], list[str]] | None:
+    """What compiling and linking with a library needs; None without it."""
     if not shutil.which("pkg-config"):
         return None
     found = []
     for what in ("--cflags", "--libs"):
-        asked = subprocess.run(["pkg-config", what, "sdl3"], capture_output=True, text=True, check=False)
+        asked = subprocess.run(["pkg-config", what, name], capture_output=True, text=True, check=False)
         if asked.returncode:
             return None
         found.append(asked.stdout.split())
@@ -66,21 +66,26 @@ def main() -> int:
     parser.add_argument("--bits", type=int, action="append", choices=(32, 64))
     arguments = parser.parse_args()
     good = True
+    freetype = package("freetype2")
+    if freetype is None:
+        print("platform: no FreeType here (pkg-config freetype2), which the texts need")
+        return 1
     # the game's sound needs the game: compiled with src/, not here
     layer = [path for path in sorted(LAYER.glob("*.cpp")) if not path.name.startswith("game_")]
     for bits in arguments.bits or [64]:
         out = port.ROOT / "build" / "platform" / f"{Path(arguments.cxx).name}-{bits}"
         out.mkdir(parents=True, exist_ok=True)
         print(f"{arguments.cxx}, {bits} bits")
-        headless = [*layer, *sorted(LAYER.glob("headless/*.cpp")), *sorted(LAYER.glob("tests/*.cpp"))]
-        good = (build(arguments.cxx, bits, headless, [], [], out / "tests")
+        headless = [*layer, *sorted(LAYER.glob("headless/*.cpp")), *sorted(LAYER.glob("tests/*.cpp")),
+                    port.PORT / "runtime" / "executable.cpp"]
+        good = (build(arguments.cxx, bits, headless, *freetype, out / "tests")
                 and run([out / "tests", out])) and good
-        sdl = sdl_flags() if bits == 64 else None
+        sdl = package("sdl3") if bits == 64 else None
         if sdl is None:
             print("sdl      not built" + (": no SDL3 here" if bits == 64 else " at 32 bits"))
             continue
         sources = [*layer, *sorted(LAYER.glob("sdl/*.cpp")), *sorted(LAYER.glob("tests/sdl/*.cpp"))]
-        good = (build(arguments.cxx, bits, sources, sdl[0], sdl[1], out / "sdl")
+        good = (build(arguments.cxx, bits, sources, sdl[0] + freetype[0], sdl[1] + freetype[1], out / "sdl")
                 and run([out / "sdl"])) and good
     return 0 if good else 1
 

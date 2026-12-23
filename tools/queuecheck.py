@@ -4,8 +4,8 @@ machines in an emulator, by our functions and by the original's, compared
 (make queue-check).
 
 Each machine is the whole executable in an emulator of its own, with a clock
-that all share. The original's thread that receives (0x6aee30) and its sender
-(0x6af190) run under the queue; DirectPlay is answered here, slot by slot, by
+that all share. The thread that receives (0x6aee30) and its sender (0x6af190)
+run under the queue; DirectPlay is answered here, slot by slot, by
 a network that loses, delays and reorders what needn't arrive. Orders are given
 on all machines, games paused, and machines leave, the one that decides too.
 
@@ -38,6 +38,7 @@ QUEUE = ["FUN_0069a0d0", "FUN_0069a900", "FUN_0069b030", "FUN_0069b280", "FUN_00
          "FUN_0069d7e0", "FUN_0069dca0", "FUN_0069e210", "FUN_0069e7f0"]
 TURNS = ["FUN_00697de0", "FUN_00699610", "FUN_00699880", "FUN_00699970", "FUN_00699a20", "FUN_0069ec00",
          "FUN_0069ed10", "FUN_0069edd0"]
+THREAD = ["FUN_00697fd0", "FUN_00698330"]       # that receives, and what sends
 
 # Lost Souls' addresses
 RECEIVE = 0x6AEE30              # the thread
@@ -68,7 +69,7 @@ Trace = list[tuple[object, ...]]
 class Player(indexcheck.Machine):
     """One machine of the game."""
 
-    table = {n: "turnqueue" for n in QUEUE} | {n: "turns" for n in TURNS}
+    table = {n: "turnqueue" for n in QUEUE} | {n: "turns" for n in TURNS} | {n: "turnthread" for n in THREAD}
     prefix = ""
     step = 0x100000
 

@@ -5,7 +5,7 @@
 #include <windows.h>
 #undef min
 #undef max
-#include <memory>
+#include <string>
 #include "threads.h"
 
 namespace platform {
@@ -30,7 +30,9 @@ void set_windows_error(DWORD error);    // for GetLastError
 // is at first
 void set_code_page(int page);
 int byte_of(char16_t c);                // -1: the page hasn't got it
-char16_t wide_of(unsigned char c);
+char16_t wide_of(unsigned char c, int page = 0);      // 0: the one set
+std::string utf8_of(const WCHAR *text);
+std::string utf8_of_bytes(const char *text);
 
 }
 
