@@ -288,6 +288,8 @@ def cmd_write(args: argparse.Namespace) -> int:
         if o.name in fixes:
             rows.append(fixes[o.name])
             count["fix"] += 1
+        elif o.name not in symbol:
+            count["left out: static in its file, so no hook finds it"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
         elif not o.match and not by and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
