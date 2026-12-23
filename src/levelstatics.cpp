@@ -58,12 +58,15 @@ static __forceinline void give_up(Class_0073d168 *element)
 static __forceinline void destruct_elements(DWORD *, int) {}
 static __forceinline void destruct_elements(DWORD **, int) {}
 
+// VC6 takes this one over src/resize.h's, which does the same
+#ifndef PORT
 static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             give_up(*elements);
 }
+#endif
 
 extern "C" BYTE DAT_0076cc94;       // whether they've ended
 

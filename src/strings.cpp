@@ -7,6 +7,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "serial.h"
+#include "port.h"
 
 // --- buffers ----------------------------------------------------------------
 
@@ -172,7 +173,7 @@ enum {
 // from the format, then the text printed into a buffer of that size
 void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
 {
-    va_list first = arguments;
+    COPY_ARGUMENTS(first, arguments);
     int longest = 0;
     for (const char *c = format; *c; c++) {
         if (*c != '%' || *++c == '%') {

@@ -15,6 +15,7 @@
 #include "serial.h"
 #include "lists.h"
 #include "shot.h"
+#include "port.h"
 
 // The game's debug output's texts, by address
 extern "C" const char DAT_00740ff8[];
@@ -528,9 +529,9 @@ void Class_0072b6fc::FUN_0040d750()
             field_70[i]->FUN_00477960();
 }
 
-int Class_0072b6fc::FUN_0040d780(int a, int b)
+Class_00730aec *Class_0072b6fc::FUN_0040d780(int a, int b)
 {
-    int result = Class_00730aec::FUN_00477b80(a, b);
+    Class_00730aec *result = Class_00730aec::FUN_00477b80(a, b);
     for (int i = 0; i < 4; i++)
         if (field_70[i])
             field_70[i]->FUN_00477b80(0, 0);
@@ -1281,7 +1282,7 @@ void Class_0072b6fc::FUN_00410890(int x, int y)
     for (int i = 0; i < 16; i++)
         if ((allies & (1 << i)) && DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(level)) {
             DAT_00767a6c[i]->FUN_0046ded0(level)->FUN_004cb510(
-                0x15, &Type_004127b0((WORD)x, (WORD)y, 0), 0);
+                0x15, TEMPORARY(Type_004127b0((WORD)x, (WORD)y, 0)), 0);
         }
 }
 
@@ -1887,12 +1888,12 @@ void Class_0072b6fc::FUN_00414210()
     }
 }
 
-int Class_0072b6fc::FUN_00414270(int a)
+Class_0072b6fc *Class_0072b6fc::FUN_00414270(int a)
 {
     return FUN_0049bd80_s67(15, 1, 1, 15, a);
 }
 
-int Class_0072b6fc::FUN_00414290(int a, int b)
+Class_0072b6fc *Class_0072b6fc::FUN_00414290(int a, int b)
 {
     return FUN_0049bd80_s67(a, 1, 1, 15, b);
 }

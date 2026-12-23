@@ -2187,7 +2187,10 @@ call's answer) and lists the places that one side treats as signed and the
 other as unsigned (`jl` for `jb`, `movsx` for `movzx`, `sar` for `shr`,
 `idiv` for `div`), the virtual slots and the strings that only one side uses,
 and the bytes of arguments taken off. `ALL=1` adds what the compilers often do
-differently themselves: calls (inline on one side), constants and fields' bytes.
+differently themselves: calls (inline on one side), constants and fields' bytes,
+and where a value is told apart (less than 5 here, than 4 there). What an
+inlined function, a folded constant or a pointer moved by a loop explains is
+left out of those.
 
 It finds what `equivcheck` misses: a comparison that needs a negative value, a
 command that needs a rare kind, a branch that Lost Souls added and no run got
@@ -2197,6 +2200,16 @@ int it's unsigned), so look at the field's or parameter's type first.
 
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
+
+Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
+random few of each of fourteen kinds, it lists 17 by itself and 32 with
+`ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
+only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
+wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+A sign shows
+only where the value is widened, shifted or compared, and what's kept in a
+local isn't followed far. So it goes beside `equivcheck` and reading, not
+instead of them.
 
 ## Running both
 

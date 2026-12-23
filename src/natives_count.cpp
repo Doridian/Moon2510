@@ -5,6 +5,7 @@
 #include "building.h"
 #include "lists.h"
 #include "scripterror.h"
+#include "port.h"
 
 extern "C" const char DAT_00749bcc[];   // GetNumberOfBuildings
 extern "C" const char DAT_00749be4[];   // GetNumberOfUnits
@@ -127,7 +128,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
             }                                                                           \
             return;                                                                     \
         }                                                                               \
-        ReportScriptError_X(string, player, (unsigned)other);                           \
+        ReportScriptError_X(string, player, SHOWN_ADDRESS(other));                           \
     }
 
 GIVE_ALL_NATIVE(GiveAllUnitsTo_466, DAT_00749ba0, 0xc00101)

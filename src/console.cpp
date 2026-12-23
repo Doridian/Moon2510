@@ -546,7 +546,8 @@ int Class_0073d024::FUN_006f1f00(const char *line)
     }
 
     int length;
-    for (int i = field_8 - 1; i >= 0; i--) {
+    int i;
+    for (i = field_8 - 1; i >= 0; i--) {
         Type_006fe590::Buffer *name = field_4[i]->field_0.field_0;
         length = name->field_8;
         if (_memicmp(name->field_c, text, length) == 0 && ends_name(text[length]))

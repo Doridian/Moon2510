@@ -158,10 +158,11 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["skirmish"]
-SKIRMISHES = ("skirmish", "save", "ui")     # the games on the skirmish's menus: no briefings
+    SETUP["ui"] = SETUP["ui2"] = SETUP["skirmish"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
-LONGER = {"ui": 6550} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+LONGER = {"ui": 6550, "ui2": 5000} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+PLAYED = {"ui2": 3}             # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
@@ -569,7 +570,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
                 run("key", "Return")        # a briefing: closed
                 closed += 1
                 last_change = now
-            if now > deadline or (n and now - last_change > 60):
+            if now > deadline or (n and now - last_change > (300 if game in PLAYED else 60)):
                 brightness(shot)
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
             time.sleep(2)
@@ -877,7 +878,7 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     if not a or not b:
         raise ReplayError("no game in a trace")
     # a load sets the counter back: a game of its own to trace.games
-    parts = 1 + sum(1 for o in orders if o.type == LOAD_ORDER)
+    parts = PLAYED.get(game, 1) + sum(1 for o in orders if o.type == LOAD_ORDER)
     if len(a) < parts or len(b) < parts:
         raise ReplayError(f"{game}: a trace without the loaded game: {len(a)} and {len(b)} parts,"
                           f" not {parts}")

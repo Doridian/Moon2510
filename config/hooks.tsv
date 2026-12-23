@@ -4363,7 +4363,7 @@
 00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
 00541480	FUN_00541480	equiv	registers
 005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
-00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; equivcheck with the constructor and destructor run themselves (--real) reaches all but the release of a pointer just set to 0
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
 00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
@@ -6201,6 +6201,7 @@
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
 0061ae50	Type_0061a5b0::FUN_0061ae50	equiv	other registers; equivcheck agrees, all blocks
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
+0061b330	Type_0061b330::FUN_0061b330	match
 0061b350	Type_0061a5b0::FUN_0061b350	match
 0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
 0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
@@ -6227,8 +6228,12 @@
 006255a0	FUN_006255a0	match
 006255c0	FUN_006255c0	match
 006255e0	FUN_006255e0	match
+00625620	FUN_00625620	equiv	other stack slots; the float constants are its own file's; equivcheck agrees, 90% of the blocks
 00625900	FUN_00625900	match
+006259f0	FUN_006259f0	equiv	the place is copied from the one returned, which the original has made in place; other registers; equivcheck agrees (96% of the blocks)
+00626090	FUN_00626090	equiv	other stack slots and registers; equivcheck agrees (95% of the blocks) but for what the last text's place holds before the call that makes it
 00626560	Class_0073b100::FUN_00626560	match
+00626590	FUN_00626590	equiv	other stack slots and registers; both ways out let go of the strings apart; equivcheck agrees, part (68% of the blocks; the rest, a line added to the text, read)
 00626cd0	FUN_00626cd0	match
 00626d60	Class_0073b1bc::FUN_00626d60	match
 00626db0	Class_0073b1bc::FUN_00626db0	match
@@ -6567,7 +6572,11 @@
 0063bc00	FUN_0063bc00	match
 0063bc20	FUN_0063bc20	match
 0063bc30	FUN_0063bc30	equiv	other registers, and the messages' cases in another order; equivcheck agrees (100% of the blocks)
+0063c100	FUN_0063c100	equiv	other registers and stack slots; equivcheck agrees, 90% of the blocks, but for the time's upper half, which the runs' GetSystemTime leaves unwritten
 0063c550	FUN_0063c550	equiv	other registers, and the messages' cases in another order; equivcheck agrees (98% of the blocks) but for what a string's place holds before a call makes it
+0063cc90	FUN_0063cc90	equiv	other registers and order of stores; equivcheck agrees (91% of the blocks)
+0063d070	Type_00644e90::FUN_0063d070	equiv	the arrays' destructors inline; no whole check by equivcheck (39%), played instead: the skirmish the same over 600 ticks and the ui game over 6550, and the setup page's lists (kinds, maps to the end and back, money, conditions, players, races) the same in 35 pictures
+0063e7f0	Type_00644e90::FUN_0063e7f0	equiv	other registers and stack slots; equivcheck agrees, part (77% of the blocks; the rest read)
 0063f480	Type_00644e90::FUN_0063f480	equiv	other registers and stack slots; equivcheck agrees, part (80% of the blocks; the rest, a new entry in the maps' table, read)
 0063f860	Type_00568a30::FUN_0063f860	equiv	saves a register before the name's zero, not after; equivcheck agrees (100% of the blocks)
 0063f8d0	Type_00644e90::FUN_0063f8d0	equiv	other registers and stack slots; equivcheck agrees (96% of the blocks)

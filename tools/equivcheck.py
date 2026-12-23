@@ -297,14 +297,22 @@ class Original:
     def methods(self, disp: int) -> frozenset[int]:
         """What the methods at this offset of the game's virtual tables take
         off the stack (none if the offset is past every table)."""
-        out: set[int] = set()
-        if disp >= 0 and disp % 4 == 0:
-            for table, slots in vtables():
-                if disp // 4 < slots:
-                    n = self.takes(struct.unpack("<I", self.read(table + disp, 4))[0])
-                    if n is not None:
-                        out.add(n)
-        return frozenset(out)
+        return frozenset(n for m in self.at_slot(disp) if (n := self.takes(m)) is not None)
+
+    @functools.cache
+    def at_slot(self, disp: int) -> tuple[int, ...]:
+        """The methods at this offset of the game's virtual tables."""
+        if disp < 0 or disp % 4:
+            return ()
+        return tuple(sorted({struct.unpack("<I", self.read(table + disp, 4))[0] for table, slots in vtables()
+                             if disp // 4 < slots}))
+
+    @functools.cache
+    def slot_returns(self, disp: int, takes: int, how: str) -> bool:
+        """Whether most methods at this offset that take as much give back
+        their first argument (hidden) or their ecx (this)."""
+        some = [m for m in self.at_slot(disp) if self.takes(m) == takes][:15]
+        return sum(self.returns(m, how) for m in some) * 2 > len(some)
 
     def chkstk(self, call: x86flow.Ins) -> bool:
         t = call.target()
@@ -1433,7 +1441,8 @@ class Case(Runner):
                         when = f"at call {k + 1} ({self.target(o.calls[k].target)})" if k < len(o.calls) \
                             else "at the end"
                         found = Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original,"
-                                           f" {self.shown(y, True)} in ours, {when}", k, soft=rounded(x, y))
+                                           f" {self.shown(y, True)} in ours, {when}", k,
+                                           soft=rounded(x, y) and a not in o.parts | u.parts)
                         if not found.soft:
                             return found
                         maybe = maybe or found
@@ -2157,15 +2166,39 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
         return orig.text[0] <= t < orig.text[1] and t not in case.run_real and t != case.addr \
             and orig.end(t) - t < 3000 and len(case.run_real) < 12 and orig.region(t) in ("game", "")
 
-    def hard(c: Case) -> int:
-        """How many disagreements over a short search, the inputs found first."""
+    def tried(c: Case) -> tuple[int, float, int]:
+        """A short search, the inputs found first: how many disagreements, how
+        much of its runs end, how many blocks they reach."""
         t = Search(c, max(60, runs // 5), until=s.until)
         for _, _, inp in list(s.found.values())[:8]:
             t.tryout(Input(inp.seed, small=inp.small, change=inp.change, clobber=inp.clobber))
         t.search()
-        return sum(v[1] for v in t.found.values() if not v[0].soft)
+        return sum(v[1] for v in t.found.values() if not v[0].soft), (t.n - t.skipped) / max(1, t.n), \
+            sum(map(len, t.reached))
 
-    now = None
+    now: tuple[int, float, int] | None = None
+
+    def better(c: Case) -> bool:
+        """Whether a guess leaves few of the disagreements, and not because
+        its runs stop before they come to them."""
+        nonlocal now
+        now = tried(case) if now is None else now
+        left, ended, blocks = tried(c)
+        return left * 4 < now[0] and ended >= 0.9 * now[1] and blocks >= now[2]
+
+    def confirmed(side: int, takes: dict[int, int]) -> bool:
+        """Whether the methods at those slots say so, and not what was assumed."""
+        f = (case.one.flow, case.two.flow)[side]
+        calls = {i.end: i for i in f.ins.values() if i.name == "call"}
+        other = [s for s, n in takes.items() if f.takes.get(s) != n]
+        for s in other:
+            i = calls.get(s)
+            can = orig.methods(i.ops[0].mem.disp) if i and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base \
+                else frozenset()
+            if takes[s] not in can or f.takes.get(s) in can:
+                return False
+        return bool(other)
+
     for (_, what, _), (d, _, inp) in sorted(s.found.items(), key=lambda kv: kv[1][0].call):
         for t in d.only if what == "calls" else ():
             if can_run(t):
@@ -2179,10 +2212,11 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 continue
             for how, v in (("hidden", c.args[0] if c.args else 0), ("this", c.ecx)):
                 if c.target >= CODES and how == "hidden" and in_frame(v) and case.target(c.target) not in case.results:
-                    # a virtual one: only what it makes better tells
+                    # a virtual one: the methods that may be there tell, and what it makes better
+                    if not orig.slot_returns(case.layout.code_kinds[(c.target - CODES) // 16][1], c.takes, how):
+                        continue
                     other = again(case.run_real, {**case.results, case.target(c.target): how}, case.takes)
-                    now = hard(case) if now is None else now
-                    if hard(other) * 4 < now:
+                    if better(other):
                         notes.append(f"{case.target(c.target)} returns its argument")
                         return other
                     other.close()
@@ -2193,8 +2227,7 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                         if other:
                             other.close()
                         continue
-                    now = hard(case) if now is None else now
-                    if hard(other) * 4 < now:
+                    if better(other):
                         notes.append(f"{c.target:08x} returns its {'this' if how == 'this' else 'argument'}")
                         return other
                     other.close()
@@ -2218,10 +2251,12 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 for alt in f.other_takes[:4]:
                     if all(case.takes[side].get(k) == v for k, v in alt.items()):
                         continue
+                    if not confirmed(side, alt):
+                        notes.append("other numbers of bytes that virtual calls may take weren't tried: no method there takes them")
+                        continue
                     t = (dict(alt), case.takes[1]) if side == 0 else (case.takes[0], dict(alt))
                     other = again(case.run_real, case.results, t)
-                    now = hard(case) if now is None else now
-                    if hard(other) * 4 < now:
+                    if better(other):
                         notes.append("what a virtual call takes off the stack, guessed again")
                         return other
                     other.close()

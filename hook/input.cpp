@@ -257,6 +257,13 @@ static void act(const InputRecord &r)
         FUN_0066ef40(&e);
         break;
     case INPUT_KEY:
+        // The game has Windows make the characters, by the thread's own keys
+        if (v[0] == 0x2a || v[0] == 0x36) {
+            BYTE keys[256];
+            GetKeyboardState(keys);
+            keys[VK_SHIFT] = v[1] ? 0x80 : 0;
+            SetKeyboardState(keys);
+        }
         FUN_0066f240(&e);
         break;
     case INPUT_CAMERA:
