@@ -5935,8 +5935,67 @@
 005be4d0	FUN_005be4d0	match
 005c2730	UnloadOpenGL	match
 005c2750	LoadOpenGL	match
+005ec650	FUN_005ec650	match
+005ec690	FUN_005ec690	match
+005ec6e0	Class_0073ae20::FUN_005ec6e0	match
+005ec720	FUN_005ec720	match
+005ec750	FUN_005ec750	equiv	the same operations, in other registers
+005ec8b0	FUN_005ec8b0	match
+005ec990	Class_0073ae20::FUN_005ec990	equiv	the same operations; the jumps and loops are laid out in another order
+005eca20	Class_0073ae70::FUN_005eca20	equiv	the same operations, in other registers
+005ecb00	FUN_005ecb00	equiv	the same operations; a new array's elements are walked where the original only clears them, and the stack's places differ
+005ece90	FUN_005ece90	equiv	the same operations; a new array's elements are walked where the original only clears them, and the stack's places differ
+005ed240	Class_0073ae70::FUN_005ed240	match
+005ed2c0	Class_0073ae70::FUN_005ed2c0	equiv	the same operations; the jumps and loops are laid out in another order
 005ed3a0	Class_0073ae70::FUN_005ed3a0	match
+005ed3d0	Class_0073ae70::FUN_005ed3d0	match
+005ed440	FUN_005ed440	equiv	the same operations, in other registers
+005ed550	FUN_005ed550	equiv	the same operations, in other registers
+005ed670	Class_0073ae70::FUN_005ed670	equiv	the same operations; the jumps and loops are laid out in another order
+005ed700	FUN_005ed700	equiv	the same operations; the array's shrinking is laid out in another order
+005eda90	Class_0073ae20::FUN_005eda90	equiv	the same operations, in other registers
+005edb30	FUN_005edb30	equiv	the same operations; the jumps and loops are laid out in another order
+005edb60	Class_0073ae50::FUN_005edb60	match
+005edbb0	Class_0073ae50::FUN_005edbb0	match
+005edc20	Class_0073ae60::FUN_005edc20	equiv	the same operations, in other registers
+005edd30	Class_0073ae40::FUN_005edd30	equiv	the same operations, in other registers
+005ede80	Type_00608380::FUN_005ede80	equiv	the same sums rounded at the same places, their products in another order
+005edf20	Type_00608380::FUN_005edf20	equiv	the same sums rounded at the same places, their products in another order
+005edfc0	Type_00608380::FUN_005edfc0	equiv	the same sums rounded at the same places, their products in another order
+005ee050	Type_00608380::FUN_005ee050	equiv	the same sums, the matrix copied by another loop
+005ee1c0	FUN_005ee1c0	match
+005ee1e0	FUN_005ee1e0	match
+005ee210	FUN_005ee210	match
+005ee230	FUN_005ee230	match
+005ee260	FUN_005ee260	match
+005ee280	FUN_005ee280	match
+005ee2b0	FUN_005ee2b0	match
+005ee2d0	FUN_005ee2d0	match
+005ee300	FUN_005ee300	match
+005ee320	FUN_005ee320	match
+005ee350	FUN_005ee350	match
+005ee5e0	FUN_005ee5e0	match
+005ee620	FUN_005ee620	match
+005ee6d0	FUN_005ee6d0	match
+005ee700	FUN_005ee700	equiv	the same operations, in other registers
+005ee8b0	Class_0073ae94::FUN_005ee8b0	equiv	the same stores in another order
+005ee9a0	Class_0073ae94::FUN_005ee9a0	equiv	the same operations, in other registers
+005ee9f0	Class_0073ae94::FUN_005ee9f0	equiv	the same operations, in other registers
+005eea20	FUN_005eea20	equiv	the same operations; the jumps and loops are laid out in another order
+005eeb40	FUN_005eeb40	match
+005eebd0	FUN_005eebd0	equiv	the same calls and stores; the strings' releases and the held meshes' growing are laid out in another order
+005ef7a0	FUN_005ef7a0	equiv	the same operations, in other registers
+005ef9a0	FUN_005ef9a0	match
+005efa20	Class_0073ae94::FUN_005efa20	equiv	the same operations; the jumps and loops are laid out in another order
 005efb40	Class_0073ae94::ReadMeshHeader	match
+005efdc0	Class_0073ae94::FUN_005efdc0	equiv	the same writes; the status tested by other jumps
+005f0030	Class_0073ae94::FUN_005f0030	equiv	the same operations, the coordinates loaded in another order
+005f0100	Class_0073ae94::FUN_005f0100	equiv	the same operations; the jumps and loops are laid out in another order
+005f01c0	FUN_005f01c0	match
+005f0220	Class_0073ae84::FUN_005f0220	match
+005f02b0	Class_0073ae84::FUN_005f02b0	match
+005f0340	FUN_005f0340	match
+005f0350	FUN_005f0350	match
 005f03c0	FUN_005f03c0	match
 005f0530	FUN_005f0530	equiv	VC6 keeps width and height in edi and esi from the first use after wglMakeCurrent on; ours reads them again from the stack at glOrtho. The same calls, stores and table
 005f0960	FUN_005f0960	match
@@ -5968,6 +6027,7 @@
 005f3b20	FUN_005f3b20	match
 005f3cd0	FUN_005f3cd0	match
 005f3e20	FUN_005f3e20	equiv	the settings' values are read with their size in a register, the lists of formats are in other stack slots, and the software devices' array is resized by a call where the original has the same function inline; the same devices, modes and calls
+005f4b50	Class_0073aec0::FUN_005f4b50	equiv	the same operations, in other registers
 005f4bf0	FUN_005f4bf0	equiv	the value's and its size's stack slots are swapped; the instructions are the same otherwise
 005f4d50	FUN_005f4d50	equiv	the mode's bits a pixel are read once, the original reads them twice, and zero is in another register; the same calls with the same arguments
 005f4e90	FUN_005f4e90	match
