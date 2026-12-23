@@ -6,7 +6,7 @@
 #include "index.h"
 #include "names.h"
 #include "script.h"
-#include "setsize.h"
+#include "array.h"
 
 // --- searches ---------------------------------------------------------------------
 
@@ -313,21 +313,25 @@ Type_0073d0ec *Type_0073d0ec::LS_007153b0(const Type_0073d0ec *other)
 
 inline void construct_elements(Type_0073d0ec *elements, int count)
 {
-    memset(elements, 0, count * sizeof *elements);
+    memset((void *)elements, 0, count * sizeof(Type_0073d0ec));
     for (; count; count--, elements++) {
-        elements->field_0.field_0 = 0;
-        elements->field_0.init();
+        if (elements) {
+            elements->field_0.field_0 = 0;
+            elements->field_0.init();
+        }
     }
 }
 inline void destruct_elements(Type_0073d0ec *elements, int count)
 {
-    for (; count; count--, elements++)
-        elements->field_0.destroy();
+    for (; count; count--, elements++) {
+        elements->field_0.release();
+        elements->field_0.field_0 = 0;
+    }
 }
 
 void Class_0073d0ec::LS_00715520(int size, int step, int free)
 {
-    array_set_size(this, size, step, free);
+    array_set_size_step(this, size, step, free);
 }
 
 // --- a name's id and stamp ----------------------------------------------------------
