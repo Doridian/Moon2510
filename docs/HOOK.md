@@ -2373,6 +2373,12 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
 
+Again in December 2026, on 130 of Lost Souls' functions (up to five breaks
+each, the ones both versions had), before the checker learned to try values
+together, to leave unread outputs out and to guess less, and after it: of the
+breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
+after; 13 were missed.
+
 The misses that were read mostly change nothing a caller can see (a store
 that's written over, a limit that gives the same either way), but not all of
 them were read. So an `agrees` is good evidence for the code it reached, and

@@ -865,8 +865,10 @@ class Side:
             if j in points:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
-                    # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    # an argument's own slot that nothing stored to, nor read, is mostly passed on as an output
+                    unused = v > TOP and not self.fmask.get(v) and v not in self.rewritten \
+                        and (CELL, v, 0) not in self.trace.paths
+                    if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time
