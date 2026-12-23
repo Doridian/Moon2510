@@ -622,9 +622,12 @@ void Class_00734f14::FUN_00522980()
     }
     if (!field_98) {
         FUN_004674a0(&field_d4);
-        Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
-        if (title)
+        Class_0073b97c *title = (Class_0073b97c *)FUN_0062a140(0x499);
+        if (title) {
+            title->FUN_00635b90(1);
+            title->field_88 = 40;
             title->FUN_0062b8c0(&field_d4);
+        }
     } else {
         FUN_00521530(&field_a8, &field_bc, &DAT_00780900);
         if (last != -1 && last < field_d0->field_78.field_8) {
