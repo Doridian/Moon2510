@@ -193,7 +193,7 @@ public:
     void FUN_004b7b80();                // 337 to 342: its script's events 0 to 5
     void FUN_004b7b90(Class_0073d150 *weapon);
     void FUN_004b7bb0(Class_0073d150 *weapon);
-    void FUN_004b7bd0(Class_0073d150 *weapon, int a);
+    void FUN_004b7bd0(Class_0073d150 *weapon, Class_0073d150 *target);
     void FUN_004b7c00(Class_0073d150 *weapon, int a);
     void FUN_004b7c30(int a);
     void FUN_004b5870(Class_00730aec *weapon);  // 343
