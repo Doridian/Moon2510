@@ -1,11 +1,12 @@
 # Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
-# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
+# one that was reached to another.
 # Columns: address	name	code	blocks	who	found
 004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
 004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
-00405650	FUN_00405520	45b6d79aa89880bb	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
-00408410	FUN_00408150	88830aef7fe48130	88,280,3b2|89,28a,3b4	low	the same: strings kept in room made elsewhere
+00405650	FUN_00405520	db0c1df2ae547b74	0-2ae3|0-2b12	agent ra	whole: every number, field, string, call and jump in order (1,600 of them), and each difference looked at; the same
+00408410	FUN_00408150	88830aef7fe48130	88,280,3b2,0-483|89,28a,3b4,0-483	low, agent ra	the same: strings kept in room made elsewhere; whole beside the original, low's mend in: the same
 00408ca0	FUN_00408990	09d8d46b37fe8574	a7>cd,fc>122,219>236|f1>117,14c>172,22f>24c	agent ra	the same, side by side; registers
 00408f50	FUN_00408ca0	58bf5e6033bab0b2	21b-230,237-23c|248-25d	agent ra	the same, side by side; registers
 00409550	FUN_00409330	1cbb846ec4cc679c	cb|cd	agent ra	the same, side by side; registers
@@ -57,14 +58,14 @@
 00427530	Class_0072c744::FUN_004272a0	82a9095b28232c78	-|af,b4>14e	agent ra	the same, side by side; registers
 004285d0	Class_0072c744::FUN_00428190	e6627c4cdeae1266	93,b8-c5,fc,1b1-1c7|3b,64-71,ad,158-19b,23f	low	the same: the last reference let go of, a worth's division and the door's frames
 0042a680	FUN_00429ca0	a5f66a3d2fdb7523	3b|3b	agent ra	the same, side by side; registers
-0042abd0	FUN_0042a240	14dbc35dacce5492	288,2ec-2f9,254>275,2ae>1da,2cc>2df,2df>302,343>362|294,2d1,353-360,260>281,309>328,333>346	agent ra	the same, side by side; registers
+0042abd0	FUN_0042a240	ab6aa1839e6240b7	288,2ec-2f9,254>275,2ae>1da,2cc>2df,2df>302,343>362|294,2d1,353-360,260>281,309>328,333>346	agent ra	the same, side by side; registers; only what a name in it resolves to is new in config, its bytes aren't
 0042b340	Class_0072c744::FUN_0042a9e0	4ba8883062f45c1a	1e4>2f6,28e>2f6|1ed>2ff,297>2ff	agent ra	the same, side by side; registers
 0042b650	Class_0072c744::FUN_0042ad00	0d801410da3b3a65	c3>c9,dc>e4|bc>c2	agent ra	the same, side by side; registers
 0042ba40	Class_0072c744::FUN_0042b000	b5b06df0a2ca34a2	6a|65	agent ra	the same, side by side; registers
 0042bac0	Class_0072c744::FUN_0042b080	35a2a8acbe8821c2	42|42	agent ra	the same, side by side; registers
 0042c590	Class_0072c744::FUN_0042bc20	7ba69a08a9c59de9	d6-ec,129-13f,186,1a9,18f>1b9|db-f1,131-147,1d7,1fa,1e0>20a	agent ra	the same, side by side; registers only
 0042c760	Class_0072c744::FUN_0042be60	1bb7f6ace23603df	92-94,13b-153,17f-187,230-246,e4>ee,11d>127,199>1f1,1e1>1eb,1eb>1e1|92-94,13e-156,182-18a,233-249,e4>ee,120>12a,19c>1f4,1e4>1ee,1ee>1e4	agent ra	the same, side by side; registers only
-0042c9c0	Class_0072c744::FUN_0042c0d0	b5c0ea5f3b3a439d	9b,a5-c1,1fa-4a7,6ac-6b9,93d|1d1-473,663-670,8cc-8ea	low	the same: buildings between looked at in another order of blocks, and last references let go of
+0042c9c0	Class_0072c744::FUN_0042c0d0	b5c0ea5f3b3a439d	9b,a5-c1,1fa-4a7,6ac-6b9,93d,0-986|1d1-473,663-670,8cc-8ea,0-986	low, agent ra	the same: buildings between looked at in another order of blocks, and last references let go of; whole beside the original, low's mend in: the same
 0042d390	Class_0072c744::FUN_0042cba0	30c7b36b285470a4	2e3,39f,3d2,295>2a1,2ac>2b6,343>3ec,389>397,3a2>3ac|2e9,388,3b9,292>2a9,2b4>2c0,346>3d0,36d>382,38b>395	agent ra	the same, side by side; registers
 0042dc10	Class_0072c744::FUN_0042d460	53731d7c2c95cf31	130-13a,146,15e-16c|13f-149,155,169-173	low	the same: the point looked for among the line's tiles
 0042e450	Class_0072c744::FUN_0042dcf0	ad588b074bb18961	eb>268,221>24e,286>2b1|e8>29b,21b>247,25f>28b	agent ra	the same, side by side; registers
