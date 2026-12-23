@@ -144,6 +144,16 @@ public:
         found.FUN_006cde90();
         return piece;
     }
+    __forceinline const RECT &found_piece_freed(WORD state, int index)  // let go by a call
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.find(state, found);
+        const RECT &piece = found.field_0->field_10[index];
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return piece;
+    }
     // What a state says of a kind
     __forceinline const int *values(WORD state, int kind)
     {

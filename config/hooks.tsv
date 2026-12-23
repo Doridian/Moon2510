@@ -3629,6 +3629,7 @@
 00511500	Class_00734a04::FUN_00511500	match
 00511660	Class_00734a04::FUN_00511660	match
 00511690	Class_00734a04::FUN_00511690	equiv	the same work in other instructions (only there: test x2; xor; add r, r; only ours: cmp x2; add r, 32:[r+0x164]); equivcheck: agrees, 100%, match 52%
+00511940	Class_00734a04::FUN_00511940	equiv	other registers and order; equivcheck: 65%, disagrees only in what two virtual calls take off the stack: the argument is pushed before a branch there, in both its arms here; played, match 70%
 00512dd0	FUN_00512dd0	match
 00512e00	FUN_00512e00	match
 00512e30	FUN_00512e30	match
