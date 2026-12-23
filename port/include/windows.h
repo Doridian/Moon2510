@@ -332,6 +332,13 @@ struct WNDCLASSA {
     HICON hIcon; HCURSOR hCursor; HBRUSH hbrBackground; LPCSTR lpszMenuName, lpszClassName;
 };
 
+// COM: an image holds one of Direct3D's, which the port never makes
+struct IUnknown {
+    virtual HRESULT QueryInterface(const GUID &wanted, void **made) = 0;
+    virtual DWORD AddRef() = 0;
+    virtual DWORD Release() = 0;
+};
+
 extern "C" {
 BOOL PtInRect(const RECT *rect, POINT point);
 BOOL OffsetRect(RECT *rect, int x, int y);

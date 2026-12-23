@@ -478,7 +478,8 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
             field_3cc.FUN_004914b0(numbers, message->field_26);
             remove_all_of(field_4a8, (ByDeletingToo *)0);
             const Type_00491420 *given = &field_3cc;
-            for (int i = 0; i < given->count(); i++) {
+            int i;
+            for (i = 0; i < given->count(); i++) {
                 Class_0073d150 *object = FUN_0054c2a0(given->field_8[i]);
                 if (object && is_unit(object)) {
                     if (!field_4a8.field_0)

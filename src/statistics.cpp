@@ -6,6 +6,7 @@
 #include "globals.h"
 #include "names.h"
 #include "progress.h"
+#include "port.h"
 
 extern "C" int DAT_00745420;            // the game's state: 4 in the menus
 extern "C" int DAT_00746398;            // the console's setting for 0x4b8930
@@ -37,7 +38,8 @@ extern "C" __int64 __cdecl FUN_00466910(int kind, const char *text, int number);
 extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *directory,
                                                const char *name, ...)
 {
-    FUN_006f5e50(out, directory, name, (va_list)(&name + 1));
+    TAKE_ARGUMENTS(name)
+    FUN_006f5e50(out, directory, name, ARGUMENTS_AFTER(name));
     return out;
 }
 

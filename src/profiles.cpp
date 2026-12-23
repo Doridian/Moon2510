@@ -419,12 +419,13 @@ extern "C" Type_006fe590 *__stdcall FUN_00551ec0(Type_006fe590 *out, const WCHAR
 // A string resource formatted
 extern "C" void __cdecl FUN_00552210(Type_006fe590 *out, unsigned id, ...)
 {
+    TAKE_ARGUMENTS(id)
     char text[256];
     Type_006fe590 format;
     format.init();
     unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
     assign(format, text, length);
-    out->FUN_006fe6e0(format.chars(), (va_list)(&id + 1));
+    out->FUN_006fe6e0(format.chars(), ARGUMENTS_AFTER(id));
     format.release();
 }
 

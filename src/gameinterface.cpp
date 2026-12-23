@@ -1588,7 +1588,8 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
                 first = level_index(DAT_00767abc);
             else {
                 int count = 0;
-                for (int i = 0; i < 4; i++)
+                int i;
+                for (i = 0; i < 4; i++)
                     if (DAT_00767aac[i])
                         count++;
                 if (!count)
