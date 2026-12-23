@@ -118,7 +118,7 @@ public:
     // Its own functions in the base's slots
     int FUN_004a5ca0(int entry);        // 6: made from a parameter entry
     void FUN_004a5ff0();                // 5: the base's
-    int FUN_004a6000(int a);            // 16
+    void FUN_004a6000(int a);           // 16
     void FUN_004a6ef0();                // 14 and 15: let go of by a level
     void FUN_004a6f70(Class_0073a940 *level);
     int FUN_004a5f90(int x, int y, int z, int facing);  // 290: off its tile, put at another
@@ -287,6 +287,8 @@ public:
     }
     // A step along a curve: where it is after a part of it
     void follow_curve();
+    __forceinline void roll_on(int before);
+    __forceinline void drop_waiting();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile

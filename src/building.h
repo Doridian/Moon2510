@@ -456,7 +456,7 @@ public:
     void FUN_0054cb60(Class_0073a940 *level);
     void FUN_0054cce0();                // 8
     void FUN_0054ccf0(int *cursors);    // 381: what a click on each kind of thing does
-    int FUN_0054cd20(int a);            // 16
+    void FUN_0054cd20(int a);            // 16
     void FUN_0054cd90(Class_00733b90 *part, int b);     // 394, ChangePlayer
     int FUN_0054ce00();                 // 399: a tick of its action
     void FUN_0054d350();                // 400: the action asked for taken up

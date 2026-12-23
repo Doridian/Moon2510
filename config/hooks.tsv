@@ -2004,6 +2004,7 @@
 004a5ce0	Class_00732688::FUN_004a5ce0	equiv	the fields' loads and stores in another order, and other registers; the same calls, tests and values
 004a5f90	Class_00732688::FUN_004a5f90	match
 004a5ff0	Class_00732688::FUN_004a5ff0	match
+004a6000	Class_00732688::FUN_004a6000	equiv	8168 has the inline releases and the tiles' arms with other registers; the same calls and stores (equivcheck: one run of 2,000 differs, where a callee gives a pointer to nothing, which both read)
 004a6ef0	Class_00732688::FUN_004a6ef0	match
 004a6f70	Class_00732688::FUN_004a6f70	match
 004a6ff0	Class_00732688::FUN_004a6ff0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
@@ -2026,6 +2027,7 @@
 004a9330	Class_00732688::FUN_004a9330	equiv	other registers and stack slots; the same calls and arithmetic
 004a96c0	Class_00732688::FUN_004a96c0	equiv	VC6 8168 keeps the next step in a slot where the original has it in a register, and other values in other registers and slots; the same operations
 004aa490	Class_00732688::FUN_004aa490	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 95% of the blocks reached; match 28%
+004acf50	Class_00732688::FUN_004acf50	equiv	8168 has the curve's arms and the roll's with other registers and joined ends; the same stores
 004ad420	Class_00732688::FUN_004ad420	equiv	other registers and stack slots, and heights kept where the original works them out again; an original bug kept: next and turn are read unset if +0x15a's low bits are none of 8 to 11; the same operations
 004b1b70	Class_00732688::FUN_004b1b70	equiv	VC6 8168 keeps a height less one in a slot where the original works it out again; other registers; the same operations
 004b1e30	Class_00732688::FUN_004b1e30	match
