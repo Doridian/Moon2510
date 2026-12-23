@@ -11,6 +11,15 @@ void Type_006cde90::FUN_006cde90()
         field_0->less();
 }
 
+Type_006cde90 *Type_006cde90::FUN_006cdeb0(unsigned flags)
+{
+    if (field_0)
+        field_0->less();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 Type_00568a30 *Type_00568a30::FUN_00568a30()
 {
     construct();
