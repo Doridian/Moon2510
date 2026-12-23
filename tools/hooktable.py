@@ -41,7 +41,9 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from collections import Counter
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -56,8 +58,13 @@ PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
+NOTE = 90           # characters of a noted reason: the guard refuses a table over 512 KB
 AGREES = ("agrees", "agrees, part", "agrees, but")
-SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of \d+ runs ended: (.*)")
+SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of (\d+) runs ended: (.*)")
+# Agreements that say too little: with what the virtual calls pop guessed again
+# (its runs may agree by not ending), and with most runs not ended
+GUESSED, UNENDED = "agrees, guessed", "agrees, unended"
+GUESS = "what a virtual call takes off the stack, guessed again"
 
 
 class Ours(NamedTuple):
@@ -144,6 +151,21 @@ def cmd_read(args: argparse.Namespace) -> int:
     return 0
 
 
+def shown(lines: Iterable[str]) -> Iterator[tuple[str, str, str]]:
+    """(name, verdict, how much was run) of each function in equivcheck's output."""
+    last: tuple[str, str, str] | None = None
+    for line in lines:
+        if m := SHOWN.match(line):
+            if last:
+                yield last
+            few = m[2] in AGREES and int(m[4]) * 2 < int(m[5])
+            last = m[6].strip(), UNENDED if few else m[2], f"{m[4]} of {m[5]} runs, {m[3]}% of the blocks"
+        elif last and line.strip() == GUESS and last[1] in AGREES:
+            last = last[0], GUESSED, last[2]
+    if last:
+        yield last
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     known = verdicts()
     todo = {o.name: o for o in all_ours()
@@ -157,13 +179,11 @@ def cmd_check(args: argparse.Namespace) -> int:
     assert p.stdout
     count: Counter[str] = Counter()
     with open(VERDICTS, "a") as f:
-        for line in p.stdout:
-            if (m := SHOWN.match(line)) and m[5] in todo:
-                f.write("\t".join((m[5], todo[m[5]].code, m[2], f"{m[4]} runs, {m[3]}% of the blocks")) + "\n")
+        for name, verdict, ran in shown(p.stdout):
+            if name in todo:
+                f.write("\t".join((name, todo[name].code, verdict, ran)) + "\n")
                 f.flush()
-                count[m[2]] += 1
-            elif args.verbose:
-                print(line.rstrip())
+                count[verdict] += 1
     p.wait()
     print("hooktable: " + ", ".join(f"{n} {v}" for v, n in count.most_common()))
     return 0
@@ -235,7 +255,8 @@ def cmd_write(args: argparse.Namespace) -> int:
         verdict, ran = known.get((o.name, o.code), ("not checked", ""))
         by = None if o.match else other.get(o.name)
         reached = verdict in AGREES and int(ran.split(", ")[1].split("%")[0]) >= LEAST
-        if by and by[0].startswith(("read by ", "equivcheck")) and (reached or verdict not in AGREES):
+        if by and by[0].startswith(("read by ", "equivcheck")) and (
+                reached or verdict not in (*AGREES, GUESSED, UNENDED)):
             by = None                   # not needed, or a difference was seen, which neither outweighs
         if o.name in fixes:
             rows.append(fixes[o.name])
@@ -262,7 +283,7 @@ def cmd_write(args: argparse.Namespace) -> int:
             status = "match" if o.match else "equiv"
             count["equiv by proven.tsv" if by else status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (why.get(o.name, ""), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
+                filter(None, (textwrap.shorten(why.get(o.name, ""), NOTE, placeholder=" ..."), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]
@@ -281,7 +302,6 @@ def main() -> int:
     s.add_argument("function", nargs="*")
     s.add_argument("-j", "--jobs", type=int, default=8)
     s.add_argument("--runs", type=int, default=600)
-    s.add_argument("-v", "--verbose", action="store_true")
     s = sub.add_parser("write")
     s.add_argument("--notes", nargs="*", default=[])
     s = sub.add_parser("read")
