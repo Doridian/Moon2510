@@ -2347,3 +2347,6 @@
 005555b0	[009a0010]	0,5c0041	
 005555b0	[009a0014]	0	
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	a slot of the script it has or not
+006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
+006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
+004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it
