@@ -2178,6 +2178,26 @@ return a value: written in place, the registers differ.
 Left: 0x66c470 (the lists and buttons), 0x66cc90 (the globe's meshes and
 marks) and 0x66d2a0 (the mission's text cut into lines).
 
+## What the instructions tell
+
+`make tellcheck` (`tools/tellcheck.py`, after the objects are built) compares
+each function that isn't a `match` with the original's by its instructions
+alone. It follows a value from where it was loaded (a field, a global, a
+call's answer) and lists the places that one side treats as signed and the
+other as unsigned (`jl` for `jb`, `movsx` for `movzx`, `sar` for `shr`,
+`idiv` for `div`), the virtual slots and the strings that only one side uses,
+and the bytes of arguments taken off. `ALL=1` adds what the compilers often do
+differently themselves: calls (inline on one side), constants and fields' bytes.
+
+It finds what `equivcheck` misses: a comparison that needs a negative value, a
+command that needs a rare kind, a branch that Lost Souls added and no run got
+to. A function that `equivcheck` agrees on can still be listed here, and be
+wrong. The usual cause is one type (`field_10[]` is DWORD: compared with an
+int it's unsigned), so look at the field's or parameter's type first.
+
+What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
+`config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our

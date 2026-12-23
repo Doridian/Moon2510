@@ -2,7 +2,7 @@
 """Compare what our non-matching functions' instructions say about types with
 what the original's say, without running either (make tellcheck).
 
-  tools/tellcheck.py                 every equiv and fix row of config/hooks.tsv
+  tools/tellcheck.py                 every row of hooks.tsv that compares as no match
   tools/tellcheck.py NAME|ADDRESS..  these functions only
   --all                              the kinds that are mostly the compiler's too
   --kind KIND                        this kind of difference only
@@ -141,8 +141,9 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
             elif op.type == x86.X86_OP_IMM and not ins.group(x86.X86_GRP_BRANCH_RELATIVE):
                 v = op.imm & 0xFFFFFFFF
                 sp = ops[0].type == x86.X86_OP_REG and ins.reg_name(ops[0].reg) in ("esp", "ebp")
-                if not sp and name not in ("ret", "sar", "shr", "shl") and not (
-                        ins.imm_size == 4 and address(off + ins.imm_offset, v, False) is not None):
+                # (masks are cut to bytes, sums folded, by either compiler as it likes)
+                if (ins.imm_size != 4 or address(off + ins.imm_offset, v, False) is None) \
+                        and not sp and name in ("mov", "push", "cmp", "imul"):
                     out.add("number", f"{v:#x}", "there")
         if name in ("cmp", "test"):
             same = name == "test" and ops[0].type == ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg
@@ -242,8 +243,8 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
             op = ops[0]
             if op.type == x86.X86_OP_MEM and op.mem.base and not op.mem.index:
                 out.add("slot", f"[{op.mem.disp:#x}]", "called")
-            elif op.type == x86.X86_OP_IMM and not base <= op.imm < base + len(code):
-                callee = address(off + 1, op.imm & 0xFFFFFFFF, True)
+            elif op.type == x86.X86_OP_IMM:
+                callee = address(off + ins.imm_offset, op.imm & 0xFFFFFFFF, True)
                 if callee:
                     out.add("call", callee, "called")
             for reg in ("eax", "ecx", "edx"):
@@ -310,7 +311,12 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
                 # a function that ends in a jump has none)
                 if set(x) - set(y) and y:
                     out.append((kind, place, shown(x), shown(y)))
-            elif kind in ("slot", "string", "call", "number", "field"):
+            elif kind == "number":
+                # x < 5 is x <= 4 too
+                near = {f"{int(place, 16) + by & 0xFFFFFFFF:#x}" for by in (-1, 1)}
+                if bool(x) != bool(y) and not near & set(b if x else a):
+                    out.append((kind, place, shown(x), shown(y)))
+            elif kind in ("slot", "string", "call", "field"):
                 if set(x) != set(y):
                     out.append((kind, place, shown(x), shown(y)))
             elif x and y and (not set(x) & set(y) or
@@ -329,7 +335,7 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
     sec = obj.sections[fn.sec - 1]
     code = sec.data[fn.start:fn.end]
     size = exe.sizes.get(addr) or len(code)
-    theirs: set[str] = set()
+    theirs: set[str] = set()                # the addresses it has
     # the original's strings, any that it points at (into the middle of one
     # too), and ours
     whole: set[str] = set()
@@ -375,8 +381,12 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
         places = {one} if one is not None else exe.addresses(sym.name)
         if places:
             known = {f"{p + add & 0xFFFFFFFF:08x}" for p in places}
-            mine_too.update(text(exe.data(p + add, 200)) for p in places if p >= exe.code_end)
+            if not add:         # (past its start it may be an end to count to)
+                mine_too.update(text(exe.data(p, 200)) for p in places if p >= exe.code_end)
             return min(known & theirs or known)
+        for a in theirs:        # an import, the C library's: by the name itself
+            if exe.names.get(int(a, 16), "").lstrip("_") == named.lstrip("_"):
+                return a
         return "?" + named
 
     a = told(exe.read(addr, size), addr, original)
@@ -384,7 +394,7 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
     for side, only in (a, whole - mine_too), (b, mine_too - pointed):
         for t in only - {""}:
             side.add("string", t, "there")
-    return [d for d in differences(a, b) if not d[1].startswith("?") or d[0] != "call"]
+    return differences(a, b)
 
 
 def in_object(path: str, wanted: dict[str, int]) -> list[Difference]:
@@ -409,16 +419,12 @@ def known() -> dict[tuple[int, str, str], str]:
 
 
 def rows() -> dict[str, int]:
-    """The functions not marked match, with their addresses in this game."""
+    """The functions this game's table has, with their addresses in it."""
     out: dict[str, int] = {}
-    for path in dict.fromkeys((fcompare.HOOKS, game.THIS.config / "hooks.tsv")):
-        for line in path.read_text().splitlines() if path.exists() else ():
-            c = line.split("\t")
-            if len(c) > 2 and not line.startswith("#"):
-                at = game.named(c[1])
-                at = int(c[0], 16) if at is None and path != fcompare.HOOKS else at
-                if at is not None:
-                    out[c[1]] = at
+    for line in (game.THIS.config / "hooks.tsv").read_text().splitlines():
+        c = line.split("\t")
+        if len(c) > 2 and not line.startswith("#"):
+            out[c[1]] = int(c[0], 16)
     return out
 
 

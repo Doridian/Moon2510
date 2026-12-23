@@ -1,0 +1,30 @@
+# What tools/tellcheck.py finds and is right: address, kind, place, why (docs/HOOK.md, "What the instructions tell")
+00427f80	jump	+0x16 and +0x35	both compare the byte +0x35, one more or less: small numbers
+00439e60	slot	[0x14]	the references are let go of inline, by a function in ours
+00439e60	slot	[0xc]	the references are let go of inline, by a function in ours
+00457210	shift	+0x6c>>1	the bit 1 of a byte, masked after it
+004a5d10	zero	this	the object's test and a distance's meet under one name; the same tests
+004b3bc0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+004b6110	zero	+0x8	a list's count, never below 0
+004c8f70	slot	[0x10]	the guarded block's handler, which the map's size of the original leaves out
+004cb520	slot	[0x14]	the references are let go of by a function in the original, inline in ours
+004cb520	slot	[0xc]	the references are let go of by a function in the original, inline in ours
+004d28d0	slot	[0x4]	two calls through the vtable are direct in ours, to the same functions
+004e0350	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+00500340	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+005059a0	slot	[0x14]	the references are let go of inline, by a function in ours
+005059a0	slot	[0xc]	the references are let go of inline, by a function in ours
+005682f0	jump	arg0x14	the route's steps, 0 to 19, counted down in the original and up in ours
+0056a110	slot	[0x0]	the references are let go of by a function in the original, inline in ours
+0056a110	slot	[0x14]	the references are let go of by a function in the original, inline in ours
+0056a110	slot	[0xc]	the references are let go of by a function in the original, inline in ours
+00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
+00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
+00635460	slot	[0xc4]	0x635430 inline, ours calls it
+0063ddf0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+0067f870	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+006e6470	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+006e66e0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+0070dc80	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+0070f390	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+007147c0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
