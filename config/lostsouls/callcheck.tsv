@@ -32,6 +32,7 @@
 004a8be0	004b2800	004b2800 only says whether a field is zero, and nothing uses the answer
 004b99e0	00715ff0	a text assigned at one place there, at each of the three cases in ours
 004d28d0	004d2b70	the orders' copy by 004d2b70 there, in line in ours; 004d2650 and 004ba280 are slot 0x4 of their vtables
+004d46b0	0067ec30	the release of the tips' windows inline there, 0x67ec30 called in ours
 004d6f40	004e2b80	hiding the bars, texts and orders is written in both branches there, joined in ours
 004d6f40	00735d24	hiding the bars, texts and orders is written in both branches there, joined in ours
 004d6f40	slot 0x0	hiding the bars, texts and orders is written in both branches there, joined in ours
@@ -71,6 +72,12 @@
 0052afc0	slot 0x20	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1c8	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1e0	the arrays' compare function called by its place in the array there, in the object in ours
+0053f330	005384b0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
+0053f330	0053f8e0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
+0053f330	00544dc0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
+0053f330	004048d0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
+0053f330	00538aa0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
+0053f330	00545110	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
 00540220	005382e0	a mark's constructor by 005382e0 at one place there, in line in ours
 00541680	005384b0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
 00541680	00538aa0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
@@ -117,7 +124,23 @@
 0067f800	00715ff0	the empty text of a window made by 0067ee70 there, in line in ours
 0067f800	007160c0	the empty text of a window made by 0067ee70 there, in line in ours
 0067f800	_imp__lstrlenW	the empty text of a window made by 0067ee70 there, in line in ours
+006af430	006af720	two arms ending in the same call, joined there
+006af430	00717dd0	two arms ending in the same call, joined there
+006af720	00715ff0	one place that makes the text's buffer joined with another there
+006b72d0	00735d24	two frees joined in ours
+006c3e30	?Painting::forget	our own names for its walk over the tiles, inline there
+006c3e30	?Painting::next	our own names for its walk over the tiles, inline there
+006cc100	00735d24	frees joined in ours
 006e5170	00735d24	the arrays' destructors in line on both sides, two more in ours
+006e55f0	006e5960	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
+006e55f0	slot 0x0	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
+006e55f0	00526200	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
+006e55f0	006e4e30	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
+006e5b20	0064a640	the script's constructor in line there, 0x6e4e30 called in ours
+006e5b20	006e5960	the script's constructor in line there, 0x6e4e30 called in ours
+006e5b20	006e5ed0	the script's constructor in line there, 0x6e4e30 called in ours
+006e5b20	006e6470	the script's constructor in line there, 0x6e4e30 called in ours
+006e5b20	006e4e30	the script's constructor in line there, 0x6e4e30 called in ours
 00705e60	00706270	the first level of the sort is in line there; the slot is its compare function, in the frame
 00705e60	00735d24	the first level of the sort is in line there; the slot is its compare function, in the frame
 0070aa60	_imp__QueryPerformanceCounter	the performance counter in the time stamp counter's place, on purpose (src/clock.cpp)
