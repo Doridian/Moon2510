@@ -34,8 +34,13 @@ extern "C" const float DAT_00a69d00[256];
 extern "C" int __stdcall FUN_004989d0(int x, int y, int layer, WORD players,
                                       Class_0073d150 **found);
 // The tiles of a line between two points, added to a list or in its place
+#ifdef PORT                             // as src/points.cpp has it: one with a copying of its own
+extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int a,
+                                       Class_0072cd10 *points);
+#else
 extern "C" void __stdcall FUN_00411ea0(Type_004127b0 from, Type_004127b0 to, int a,
                                        Class_0072cd10 *points);
+#endif
 
 // Random's step: 0 to 0x7fff
 static __forceinline int next_random()
@@ -969,7 +974,12 @@ int Class_00735bc4::FUN_005345e0(int x, int y, int z, int to_x, int to_y, int to
 // The line's points are given 0 as their layer, then its own
 static __forceinline void line(Class_0072cd10 *points, int x, int y, int z, int to_x, int to_y)
 {
+#ifdef PORT
+    Type_004127b0 from(x, y, 0), to(to_x, to_y, 0);
+    FUN_00411ea0(by_value(from), by_value(to), 1, points);
+#else
     FUN_00411ea0(Type_004127b0(x, y, 0), Type_004127b0(to_x, to_y, 0), 1, points);
+#endif
     for (int i = 0; i < points->field_8; i++)
         points->field_4[i].field_4 = z;
 }
