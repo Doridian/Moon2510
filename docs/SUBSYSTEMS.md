@@ -105,6 +105,13 @@ kind of game uses. What the game's side asks, and src/network.h declares:
 | a file awaited from a player, by the transfer's number | 0x6ae370 | 0x6974e0 |
 | a transfer given up | 0x6aeb70 | 0x697ce0 |
 | a transfer to a player stopped | 0x6ae170 | 0x6972a0 |
+| the next message, from anyone; 0 if the session is lost | 0x6ad8e0 | 0x696a70 |
+| the next message from one player, by its index | 0x6ad820 | 0x6969b0 |
+| a player put out, by its index | 0x6ade40 | 0x696f40 |
+| a file sent to a player, by its index: the transfer's number | 0x6adf00 | 0x697020 |
+| what the session says of itself, read and set | 0x6adb40, 0x6ad940 | 0x696c90, 0x696ad0 |
+| the same of a session that was found, from its text | 0x6addc0 | 0x696ea0 |
+| the matchmaker told a line; its place there given up | 0x699010, 0x6acae0 | 0x685330, 0x695d60 |
 
 - The pages that make, find and join a session (0x650be0, 0x654530,
   0x655040) call `CoCreateInstance` and DirectPlay's methods themselves and
@@ -121,6 +128,15 @@ kind of game uses. What the game's side asks, and src/network.h declares:
   8 nothing, 0x40 the ids of the files the player has. The host sends the
   whole state (0x6529e0) every 5 seconds and when something changed. A guest
   takes the host as lost after 45 seconds of silence.
+- The state is the game (0x64afb0, bits 2 it starts, 4 it's cancelled, 8 it's
+  about to start), the players' numbers and names up to a 0, then what's said
+  to each, a player's number and a kind up to a 0: 1 a file comes (the
+  transfer, its bits, its name), 2 a file is asked for (its id), 3 a transfer
+  isn't wanted, 4 as 1 with the id before the name, 5 its files are asked for.
+  When the game starts, the start's three numbers follow the names instead.
+- A session's own text begins with its state: `1` open, `2` starting, `3`
+  over; the matchmaker's kinds of session have letters of their own (0x656730,
+  0x6579d0). 0x651760 is called for each session found.
 
 docs/NETPLAY.md has the messages in full, and the turns of a game.
 

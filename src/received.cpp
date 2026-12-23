@@ -212,8 +212,10 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
             gone->FUN_00497490(0);
         DAT_0076c018.field_8 = 0;
     }
-    for (int i = 0, count = commands->field_8; i < count; i++) {
-        for (int j = 0; j < DAT_0076c018.field_8; j++)
+    int i, count;
+    for (i = 0, count = commands->field_8; i < count; i++) {
+        int j;
+        for (j = 0; j < DAT_0076c018.field_8; j++)
             if (((Type_00491cb0 *)DAT_0076c018.FUN_00496c40(j))
                     ->FUN_00491cb0(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
                 break;
@@ -476,7 +478,8 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
             field_3cc.FUN_004914b0(numbers, message->field_26);
             remove_all_of(field_4a8, (ByDeletingToo *)0);
             const Type_00491420 *given = &field_3cc;
-            for (int i = 0; i < given->count(); i++) {
+            int i;
+            for (i = 0; i < given->count(); i++) {
                 Class_0073d150 *object = FUN_0054c2a0(given->field_8[i]);
                 if (object && is_unit(object)) {
                     if (!field_4a8.field_0)
