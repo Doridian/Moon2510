@@ -516,7 +516,14 @@ struct Type_0058f7a0 {
         if (field_0)
             field_0->give_up();
     }
+    __forceinline Type_0058f7a0 &operator=(const Type_0058f7a0 &other)
+    {
+        assign_held(field_0, other.field_0);
+        assign_held(field_4, other.field_4);
+        return *this;
+    }
     void FUN_0058ff90();                // the destructor, out of line
+    Type_0058f7a0 *FUN_004393f0(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;
@@ -940,6 +947,8 @@ public:
                                         // for of a building, ordered; 0 if there was none
     void FUN_00581020();                // what brings money in, by its race: the buildings and
                                         // the units wanted, and those units sent to them
+    void FUN_0057f040();                // its groups sent at the enemy: something of it chosen,
+                                        // or out of a fight that goes on too far from home
     int LS_00580da0(Class_00730aec *unit);      // whether a unit is by its starting point
     int LS_00580e60(int player);        // its units of role 15 sent for the player's hero, or
                                         // back home: 0 if there's none to fetch

@@ -14,6 +14,10 @@
 #include "settings.h"
 #include "stream.h"
 
+// Set while the game keeps its fonts' files (0x65cf90): the first game's
+// arrays then don't own the fonts
+extern "C" int DAT_00752418;
+
 extern "C" HINSTANCE DAT_00a6a104;      // the game's module, for its resources
 extern "C" int DAT_00a3d238;            // the screen's size
 extern "C" int DAT_00a3d23c;
@@ -257,7 +261,6 @@ extern "C" int __stdcall FUN_0065d500(const char *file)
     return good;
 }
 
-extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a sound, a reference held
 
 // No sound
 static Sound *const DAT_0073c82c = 0;
@@ -282,6 +285,24 @@ __forceinline Class_0073c898 *make_look()
 
 // A file with looks read: 0 if it's bad or a texture isn't there. A sound
 // that isn't is none.
+// A font as it's before a file gives it anything: no character drawn yet
+static __forceinline Type_0065de70 *make_font(Type_0065de70 *font)
+{
+    if (!font)
+        return 0;
+    font->field_40 = 0;
+    font->field_50 = 0;
+    font->field_54 = 0;
+    font->field_0 = CreateCompatibleDC(0);
+    set_vftable(&font->field_52074, &Class_0073ae40::vftable);
+    font->field_52074.field_4 = 0;
+    font->field_52074.field_10 = 0;
+    font->field_52074.field_c = 0;
+    font->field_52074.field_8 = 0;
+    memset(font->field_50060, 0, sizeof font->field_50060);
+    return font;
+}
+
 extern "C" int __stdcall FUN_0065c660(const char *file)
 {
     Class_0073d0b4 stream;
@@ -295,8 +316,8 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
     stream.FUN_006f4590(&height, 2);
     stream.FUN_006f4590(&DAT_00a3d2e0, 4);
     stream.FUN_006f4590(&DAT_00a3d2dc, 4);
-    DAT_00a3d2e0 = (float)DAT_00a3d238 / width * DAT_00a3d2e0;
-    DAT_00a3d2dc = (float)DAT_00a3d23c / height * DAT_00a3d2dc;
+    DAT_00a3d2e0 = (float)(int)DAT_009dcfc8 / width * DAT_00a3d2e0;
+    DAT_00a3d2dc = (float)(int)DAT_009dcfc4 / height * DAT_00a3d2dc;
     stream.FUN_006f4590(&length, 1);
     while (length > 0) {
         stream.FUN_006f4590(name, length);
@@ -332,42 +353,33 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
             DAT_00a3d318.field_4[last] = sound;
             ++sound->field_4;
             if (old)
-                old->slot_4();
-            sound->slot_4();
+                old->FUN_00676180();
+            sound->FUN_00676180();
         } else {
             set_size(&DAT_00a3d318, last + 1, -1, 1, (SoundSlot *)0);
             Sound *none = DAT_0073c82c;
             Sound **slot = &DAT_00a3d318.field_4[DAT_00a3d318.field_8 - 1];
             if (*slot)
-                (*slot)->slot_4();
+                (*slot)->FUN_00676180();
             *slot = none;
         }
         stream.FUN_006f4590(&length, 1);
     }
     stream.FUN_006f4590(&length, 1);
-    const Class_0073c840 *fonts;
-    const Class_0073ae40 *textures;
-    if (DAT_00752418 && (fonts = DAT_00a3d288.lookup(file)) != 0
-        && (textures = DAT_00a3d268.lookup(file)) != 0) {
-        copy_fonts(&DAT_00a3d300, fonts);
-        copy_textures(&DAT_00a3d2c8, textures);
-        while (length != 0xff) {
-            if (!FUN_0065e790(&stream, length)) {
-                stream.FUN_006f5910();
-                return 0;
-            }
-            stream.FUN_006f4590(&length, 1);
+    while (length != 0xff) {
+        Type_0065de70 *font = make_font((Type_0065de70 *)FUN_006f32e0(sizeof(Type_0065de70)));
+        if (!font) {
+            stream.FUN_006f5910();
+            return 0;
         }
-    } else {
-        while (length != 0xff) {
-            Type_0065de70 *font = (Type_0065de70 *)FUN_006f32e0(sizeof(Type_0065de70));
-            if (!font || !font->FUN_0065de70(&stream, length)) {
-                stream.FUN_006f5910();
-                return 0;
-            }
-            add_font(&DAT_00a3d300, font);
-            stream.FUN_006f4590(&length, 1);
+        if (!font->FUN_0065de70(&stream, length)) {
+            font->field_52074.LS_0067dcf0();
+            FUN_0071e2bc(font);
+            stream.FUN_006f5910();
+            return 0;
         }
+        add_font(&DAT_00a3d300, font);
+        stream.FUN_006f4590(&length, 1);
     }
     for (;;) {
         stream.FUN_006f4590(&length, 1);

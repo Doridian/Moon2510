@@ -370,7 +370,15 @@ extern "C" int FUN_00667d00()
     return 1;
 }
 
-extern "C" void FUN_0062f3f0();
+extern "C" BYTE DAT_00a3c98d;           // the angle of the meshes in the buttons, on every frame
+extern "C" int DAT_009dcd9c;
+
+extern "C" void FUN_0062f3f0()
+{
+    DAT_00a3c98d += 0x16;
+    DAT_009dcd9c = DAT_00a3c98d;
+}
+
 extern "C" DWORD DAT_00a3d344;
 extern "C" DWORD DAT_009db8b4;
 extern "C" int DAT_009dd098;

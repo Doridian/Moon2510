@@ -272,3 +272,31 @@ extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 *
         give_none(out);
     let_go(object);
 }
+
+// The vehicle that has one of the ways' bits of a tile (0x7e80a0's), on the
+// surface: it's on the tile, and that place of its route is taken up. The slot
+// is left as it was if there's none
+extern "C" void __stdcall FUN_00549c30(int x, int y, int index, Class_0073d150 **out)
+{
+    Class_00732688 *object = 0, *old;
+    if (DAT_007e80a0[y][x] & 1 << index) {
+        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        int i = -1;
+        while (List<ByDestructor>::next_live_at(cell, i)) {
+            old = object;
+            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            let_go(old);
+            if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y)
+                && object->FUN_004b5210(index)) {
+                hold(*out, (Class_0073d150 *)object);
+                let_go(object);
+                return;
+            }
+        }
+    } else {
+        let_go(*out);
+        *out = 0;
+        return;
+    }
+    let_go(object);
+}

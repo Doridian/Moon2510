@@ -24,7 +24,8 @@ A recording is a directory: start.sav, the saved game it starts from; events.bin
 what reached the world (hook/recording.cpp); trace.gz, some numbers of each tick;
 about.json. It has no paths, and the player's name in start.sav is
 replaced. The games you save while you record stay in
-build/run-record/out/Players/NAME/: to go on from a saved game of another
+build/run-record/out/Players/NAME/ (Lost Souls': build/lostsouls/run-record/...):
+to go on from a saved game of another
 install, copy it there.
 """
 from __future__ import annotations
@@ -43,6 +44,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game  # noqa: E402
 import replay  # noqa: E402
 import run  # noqa: E402
 import trace  # noqa: E402
@@ -158,7 +160,7 @@ def nameless(data: bytes, names: list[str]) -> bytes:
 # --- recording --------------------------------------------------------------------
 
 def run_dir() -> Path:
-    return ROOT / "build" / f"run-{INSTANCE}"
+    return game.THIS.build / f"run-{INSTANCE}"
 
 
 def players() -> list[str]:
@@ -197,7 +199,7 @@ def pack(raw: Path) -> list[Path]:
             z.write(whole[:trace.HEADER.size] + ticks[first * size:last * size])
         campaign = trace.RECORD.unpack_from(ticks, first * size)[2] == CAMPAIGN
         about = {"ticks": last - first, "first": events[0].tick + 1, "events": len(events) - 1,
-                 "campaign": campaign}
+                 "campaign": campaign, "game": game.NAME}
         (to / "about.json").write_text(json.dumps(about, indent=1) + "\n")
         made.append(to)
         print(f"recording: {to}: {about['ticks']} ticks ({about['ticks'] / 1200:.1f} minutes),"
@@ -333,6 +335,9 @@ def same(a: list[trace.Tick], b: list[trace.Tick], names: str) -> int | None:
 
 def cmd_check(args: argparse.Namespace) -> int:
     recording = Path(args.recording).resolve()
+    about = json.loads((recording / "about.json").read_text())
+    if (of := about.get("game", "e2150")) != game.NAME:
+        raise replay.ReplayError(f"{recording.name} is a game of the other one: MOON_GAME={of}")
     recorded = read_trace(recording / "trace.gz")
     if args.detail:
         near = [t for t in recorded if abs(t.world - args.detail) <= NEAR]

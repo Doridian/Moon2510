@@ -11,14 +11,6 @@ const int SELECTED = 0x11;              // told its window: a line pressed or go
 extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
 
-// How far the mouse has moved from a point: the longer way and half the other
-static __forceinline int distance(int x, int y)
-{
-    int across = abs(x);
-    int down = abs(y);
-    return across < down ? across / 2 + down : down / 2 + across;
-}
-
 // Scrolled so that a line's the first shown, but not past the last. Whether
 // it wasn't already
 __forceinline int Class_0073b8b0::scroll(int line, int room)

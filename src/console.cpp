@@ -183,9 +183,9 @@ Type_006f0090 *Type_006f0090::FUN_006f1430(Type_006f0080 bits)
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f1910 value)
+Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f0080 value)
 {
-    field_14 = value;
+    field_14 = value.field_0;
     field_8 |= COMMAND_DEFAULT;
     return this;
 }
