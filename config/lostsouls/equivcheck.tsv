@@ -133,3 +133,4 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
