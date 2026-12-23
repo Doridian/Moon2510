@@ -159,8 +159,8 @@
 00625330	FUN_0061a960	read by mvui	whole, beside the original
 006254b0	Type_0061a5b0::FUN_0061aaf0	read by mvui	whole, beside the original
 006259e0	Class_0073ae50::FUN_0061b020	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
-00627ca0	FUN_0061d2e0	hand-check	sse: 99 of 106 blocks, 1500 runs the same to 1 in 1000
-0062c690	FUN_00621cd0	hand-check	sse: 102 of 105 blocks, 1500 runs the same to 1 in 1000
+00627ca0	FUN_0061d2e0	hand-check	sse: 99 of 106 blocks, 3000 runs the same to the last bit
+0062c690	FUN_00621cd0	hand-check	sse: 102 of 105 blocks, 3000 runs the same to the last bit
 0062f0f0	FUN_00624590	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign, tutorial
 00630980	LS_00630980	read by mvunit	whole, beside the original
 0063b790	Class_0073bd58::FUN_0062e5b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
