@@ -13,15 +13,17 @@
 class Class_0073ac34 {
 public:
     virtual void FUN_00404110();
-    virtual int FUN_005b55f0(int a);
-    virtual int FUN_005b5750(int a);
+    virtual int FUN_005b55f0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_005b5750(Class_0073d078 *stream);   // written to one
     virtual Class_0073ac34 *FUN_005b5ae0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     // The size; grow, unless -1, the step it grows by; with size 0 and
     // release set, frees the elements (133 callers)
     void FUN_005b5870(int size, int grow, int release);
 
-    struct {
+    struct Element {
         LSType_00715ff0 field_0;        // its text: RegisterGoal's
         int field_4;                    // a goal's state: SetGoalState's, 0 to 2
         int field_8;                    // EnableGoal's
@@ -30,6 +32,9 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step: 0 for an eighth of the size, 4 to 1024
 };
+
+// The base of the goals' array, by its vtable, which the destructors store
+class Class_0073ac44 { public: static const Vftable vftable; };
 
 // An array of strings of bytes (0x14 bytes, embedded; vtable 0x734fac),
 // which FUN_004095a0 resizes: the save dialog's files
@@ -141,8 +146,8 @@ public:
 class Class_0073ac24 {
 public:
     virtual int FUN_0045c9d0();
-    virtual int FUN_005904d0(int a);
-    virtual int FUN_005905b0(int a);
+    virtual int FUN_005904d0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_005905b0(Class_0073d078 *stream);   // written to one
     virtual Class_0073ac24 *FUN_005901d0(unsigned flags);  // the deleting destructor
 
     Class_0073ac24 *FUN_00590300(Class_0073a940 *level, Type_006ce670 *script); // the constructor
@@ -158,8 +163,11 @@ public:
         if (--field_4 == 0 && this)
             FUN_005901d0(1);
     }
-    int FUN_005903d0();
-    int FUN_005903b0();
+    static const Vftable vftable;
+
+    Class_0073ac24 *FUN_00590150();     // the constructors: empty, and of a level and
+    int FUN_005903d0();                 // the players' parts found again
+    int FUN_005903b0();                 // and forgotten
     // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
     // with an object (the player's AI), 10 with a number and a player's part
     void FUN_005b5550();
@@ -180,7 +188,7 @@ public:
     LSClass_00751158 field_64;           // the briefings: AddBriefing's
     int field_78;                       // EndMission's, EnableEndMissionButton_872's; 1 at first
     unsigned field_7c;                  // bit 0: EnableEndMissionButton's
-    BYTE unknown_80[0x94 - 0x80];
+    Class_0073ab50 field_80;
     int field_94[8];                    // the timers: SetTimer's, 0x7fffffff for none
 };
 

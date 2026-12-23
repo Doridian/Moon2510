@@ -40,7 +40,7 @@ extern "C" void FUN_005fca60();
 extern "C" int __stdcall FUN_006589d0(Class_0073a940 *level);
 extern "C" void __stdcall FUN_00658c30(Class_0073a940 *level);
 extern "C" int __stdcall FUN_00658e90(int state, int a);
-extern "C" int __stdcall FUN_00697de0(int state);
+extern "C" void __stdcall FUN_00697de0(int state);
 
 // A handle that closes itself
 struct Type_004639c0 {

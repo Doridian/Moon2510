@@ -225,7 +225,7 @@
 00411db0	Class_0072b6fc::FUN_00411e50	match
 00411dd0	Class_0072b6fc::FUN_00411e70	match
 00412330	FUN_004123e0	equiv	SetSize inline: our compiler calls the positions' constructor where the original has it inline, and halves in another order; agrees: 963 runs, 92%
-004126e0	Class_0072b6fc::FUN_004127c0	equiv	the compiler has the same otherwise (LS add 0xf x2; and 0x1 x2; and 0x7 x3; and 0xf x2; and 0xffff; and 0xfffffff1 x2; callv 32:[0x1d0]; callv 32:[0xbc]; cmp 0x1 x2; cmp 0x2; cmp 0x3; cmp 0x4; cmp ; ours and 0x38; call <JT>; cmp 0x10; ld 32:[0x4]; ld 32:[0x8] x2; ld 8:[0x4]; or 0x8000; ref <DAT_0077af48>; ref <JT>; test 0x1; test 0x80); agrees, part: 873 runs, 27%
+004126e0	Class_0072b6fc::FUN_004127c0	equiv	the search's walk with other registers and joined ends, and the kinds' conditions in another order; those read beside the original (Lost Souls has the ground under a half-amphibious unit and flyers that are down); agrees, part: 1587 runs, 33%
 00412f50	Class_0072b6fc::FUN_00412f80	equiv	the compiler has the same otherwise (LS st 32:[0x8] x2); agrees: 919 runs, 97%
 004131d0	Type_004127b0::FUN_00413220	match
 004135b0	Class_0072bcd4::FUN_00416340	equiv	registers or order only; agrees: 234 runs, 100%
@@ -1197,6 +1197,7 @@
 004666a0	FUN_00464d10	match
 004666d0	FUN_00464d40	match
 00466700	FUN_00464d70	match
+00466730	FUN_00464da0	equiv	agrees: 1250 runs, 100%
 00466e90	FUN_00465550	match
 00466ed0	FUN_004655d0	equiv	the same work in other instructions (only there: cmp 0x10; cmp 0x40; only ours: ld 32:[0] x2; ref <DAT_00788c20>; ref <DAT_00788c30>); agrees: 346 runs, 100%
 00467160	FUN_00465870	match
@@ -1207,12 +1208,14 @@
 00467630	FUN_00465d30	equiv	the same work in other instructions (only there: call <FUN_00717570>; only ours: call <FUN_00716a40>); agrees: 281 runs, 100%
 00467750	FUN_00465e80	equiv	the same work in other instructions (only there: call <FUN_00735d24>; only ours: and 0x0); agrees: 301 runs, 100%
 00467960	FUN_00466090	equiv	the same work in other instructions (only there: none; only ours: call <FUN_0070c410>; push 0x4); agrees: 893 runs, 95%
+00467b20	FUN_00466270	equiv	agrees, part: 1901 runs, 75%
 004682b0	FUN_00466ae0	match
 004682f0	FUN_00466b20	match
 00468340	FUN_00466bc0	equiv	registers and order; agrees: 849 runs, 100%
 004684a0	FUN_00466cf0	match
 004684e0	FUN_00466d30	equiv	registers and order; agrees: 260 runs, 100%
 004685c0	LS_004685c0	equiv	the file stream is 0x40 bytes there, 0x38 in ours; the same calls and stores; agrees: 236 runs, 100%
+00468650	FUN_00466e10	equiv	agrees: 1685 runs, 95%
 00468ab0	FUN_004672a0	match
 00468b70	FUN_00467360	equiv	the same work in other instructions (only there: cmp 0x4; only ours: add 0x4; cmp 0x0; ld 32:[0]; ref <DAT_00788c20>; ref <DAT_00788c30>); agrees: 576 runs, 100%
 00468ce0	FUN_004674a0	equiv	the same work in other instructions (only there: none; only ours: mov 0x66666667; sar 0x3; shr 0x1f); agrees: 293 runs, 100%
@@ -1969,7 +1972,7 @@
 004a0560	Class_00732114::FUN_0049f280	equiv	the same work in other instructions (only there: and 0xff; ld 16:[0x24]; ld 16:[0x26] x2; ld 16:[0x28]; ld 32:[0x4a0c38]; ld 32:[0xcc]; ld 32:[0xfc]; ld 8:[0xc6]; ld 8:[0xca]; lea 32:[0x24]; lea 32:[0x8] x2; push 0x1; ref <DAT_00800000> x3; st 32:[0xfc] x2; test 0x1; only ours: add 0x8 x2; call <JT>; agrees, but: 587 runs, 80%
 004a0c50	Class_00732114::FUN_0049f970	equiv	read block by block beside the original; same; agrees, but: 593 runs, 74%
 004a1370	Class_00732114::FUN_004a0090	equiv	read block by block beside the original; same; agrees, but: 589 runs, 68%
-004a1760	Class_00732114::FUN_004a0490	equiv	the same work in other instructions (only there: cmp 0x1f7f; ld 16:[0x26]; ld 16:[0x28]; ld 32:[0x4a1b5c]; ld 8:[0x29]; ld 8:[0xca]; mov 0x1f7f; test 0xe0; only ours: call <JT>; ld 16:[0x2]; ld 16:[0x4]; push 0x1 x4; sar 0x10; test 0x1 x3); agrees, but: 587 runs, 75%
+004a1760	Class_00732114::FUN_004a0490	equiv	the shots' shared flight inline, other registers; agrees, but: 1500 runs, 83%
 004a1b70	Class_00732114::FUN_004a08a0	equiv	the same work in other instructions (only there: and 0xffff x2; call <FUN_00546520>; callv 32:[0xb0]; ld 16:[0x26] x4; ld 16:[0x28] x4; ld 32:[0]; ld 32:[0x130]; lea 32:[0x24]; lea 32:[0x2a]; push 0x0; push 0x3; shr 0x8 x2; only ours: and 0xff x2; ld 16:[0x2] x4; ld 16:[0x4] x3; mov 0x0; shl 0x8); agrees, but: 1095 runs, 100%
 004a22f0	Class_00732114::FUN_004a1010	match
 004a2310	Class_00732114::FUN_004a1030	equiv	read block by block beside the original; the array inline; agrees, part: 859 runs, 66%
@@ -3326,7 +3329,7 @@
 004ff8b0	Class_00734658::FUN_004fed70	match
 004ff9c0	Class_00734658::FUN_004fee80	equiv	agrees: 878 runs, 91%
 004ffb80	Class_00734658::FUN_004ff070	equiv	the same work in other instructions (only there: none; only ours: add 0x4 x2; ref <DAT_007a1fb4>); agrees: 451 runs, 100%
-00500230	FUN_004ff730	equiv	the same work in other instructions (only there: none; only ours: shl 0x1); agrees: 212 runs, 100%
+00500230	Class_00734658::FUN_004ff730	equiv	the same work in other instructions (only there: none; only ours: shl 0x1); agrees: 212 runs, 100%
 00500340	Class_00734658::FUN_004ff840	equiv	the same work in other instructions; agrees, part: 3 runs, 65%
 00501420	FUN_005007f0	match
 00501450	FUN_00500820	match
@@ -4145,7 +4148,7 @@
 0053c380	Type_005381f0::FUN_0053b9a0	match
 0053c3b0	Type_005381f0::FUN_0053b9d0	equiv	registers and order; agrees: 268 runs, 100%
 0053c450	Type_005381f0::FUN_0053ba90	match
-0053c490	Type_005381f0::FUN_0053bad0	equiv	the same work in other instructions (only there: and 0xf1; call <FUN_004d1090>; ld 32:[0x20]; ld 32:[0x4]; mov 0x1 x2; ref <DAT_008fda80> x2; shl 0x8 x2; st 16:[-0x2]; test 0x1; test 0x20; only ours: add 0xf; and 0x1; and 0xfffffff1 x2; st 16:[0x4] x2); agrees: 1005 runs, 98%
+0053c490	Type_005381f0::FUN_0053bad0	equiv	the tile's tests in other registers, one of them after the others; agrees: 1954 runs, 100%
 0053c760	Type_005381f0::FUN_0053bd80	equiv	registers and order; agrees: 195 runs, 100%
 0053c850	Type_005381f0::FUN_0053be70	equiv	the same work in other instructions (only there: ref <DAT_008fda80> x3; shl 0x8 x2; shr 0x2 x2; only ours: add 0xf; and 0x1; and 0xfffffff1; ld 32:[0]; mov 0x0; mov 0x1; sar 0x2 x2); agrees: 986 runs, 100%
 0053cb70	Type_005381f0::FUN_0053c190	equiv	registers and order; agrees: 250 runs, 100%
@@ -4492,7 +4495,7 @@
 005547b0	FUN_005514d0	match
 00555260	FUN_00551ec0	equiv	agrees, part: 863 runs, 64%
 005554f0	FUN_00552210	equiv	other registers; agrees: 757 runs, 90%
-005555b0	FUN_005522d0	equiv	agrees, part: 22 runs, 69%
+005555b0	FUN_005522d0	equiv	registers and order; agrees, part: 221 runs, 69%
 005561c0	FUN_00552f10	equiv	other registers and shared ends, by equivcheck, which finds only the stack beside an argument different; agrees, but: 594 runs, 94%
 00556680	FUN_00553420	equiv	other registers; agrees: 428 runs, 100%
 005569b0	FUN_00553750	equiv	other registers, by equivcheck, which finds only the stack beside an argument different; agrees, but: 77 runs, 100%
@@ -6099,7 +6102,7 @@
 0063a630	Class_0073b264::FUN_0062d460	match
 0063a640	Class_0073b264::FUN_0062d470	equiv	the same work in other instructions (only there: test 0x4000 x2; only ours: none); agrees: 858 runs, 91%
 0063a750	Class_0073b264::FUN_0062d580	match
-0063a770	Class_0073b264::FUN_0062d5a0	equiv	agrees, part: 597 runs, 66%
+0063a770	Class_0073b264::FUN_0062d5a0	equiv	registers and order; agrees, part: 1225 runs, 66%
 0063a850	Class_0073b264::FUN_0062d690	match
 0063a910	FUN_0062d750	match
 0063a940	Class_0073b264::FUN_0062d780	match

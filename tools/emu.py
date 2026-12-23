@@ -345,6 +345,7 @@ class Call:
     args: tuple[int, ...]               # the 16 dwords above the return address
     points: dict[int, list[tuple[int, int]]]    # argument (-1: ecx) into the frame: (dword, mask written)
     takes: int
+    read: int = 0                       # how many reads there were before it
 
 
 @dataclass
@@ -870,7 +871,7 @@ class Side:
                 self.when[to] = n
                 if in_frame(to):
                     self.fmask[to] = M32
-        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes))
+        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes, len(self.trace.reads)))
         self.trace.stores.append({})
         self.synced.clear()
         kind = (RETS, target * 16)

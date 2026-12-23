@@ -701,8 +701,8 @@ static __forceinline int can_be(int x, int y, int layer, int asks, int kinds)
 {
     int can = 0;
     if (!asks)
-        can = 1;
-    else if (kinds & 8) {
+        return 1;
+    if (kinds & 8) {
         DWORD cell = DAT_008dc8a0[y][x];
         if (!(DAT_0073a894 & 1 << ground(cell, layer)) && occupant(x, y, layer) == 0 &&
             (layer || (DAT_008dc8a0[y][x] & 15) != 5) && (DAT_008780a0[y][x] & 7) != 1 &&
@@ -742,10 +742,15 @@ void Type_005381f0::FUN_0053bad0(RECT edges, int border, Class_0072cd10 *tiles, 
         Type_004127b0 where(tile);
         int x = where.field_0;
         int y = where.field_2;
-        if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom)
-            tile->field_4 = can_be(x, y, layer, a, kinds);
-        else
+        if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
+            // (0x20: only near a friend's starting place)
+            int can = can_be(x, y, layer, a, kinds);
+            if (a && can && (kinds & 0x20) && !field_20->LS_004d1090(x, y, layer))
+                can = 0;
+            tile->field_4 = can;
+        } else {
             tile->field_4 = 0;
+        }
     }
 }
 

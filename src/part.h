@@ -4,6 +4,7 @@
 #define E2150_PART_H
 
 #include <windows.h>
+#include "sound.h"
 #include "array.h"
 #include "production.h"
 
@@ -250,21 +251,6 @@ public:
     int *field_84;                      // values and the entry 0xe's)
 };
 
-// What a part's messages are said with (0x675a30 finds or makes one by its
-// entry): counted elsewhere, only passed on here
-class Type_00675a30 {
-public:
-    int FUN_00675910();                 // a reference given up: how many are left
-
-    BYTE unknown_00[0x14];
-    int field_14;                       // the references
-};
-
-extern "C" Type_00675a30 *__stdcall FUN_00675a30(int entry);
-// The message said by a unit's voice, and by a part's
-extern "C" int __stdcall FUN_00675530(int a, Type_00675a30 *voice, int message, int b);
-extern "C" int __stdcall FUN_006755b0(Type_00675a30 *voice, int message);
-
 // Four words a player keeps at +0x1c, copied whole (0x46de70, 0x46dea0)
 struct Type_0046de70 {
     int field_0[4];
@@ -358,10 +344,13 @@ public:
     virtual int FUN_0046a6a0(Class_0073d078 *stream);   // written to one
     virtual Class_007309d0 *FUN_00466aa0(unsigned flags);  // the deleting destructor
 
+    typedef GUID Element;
+
     static const Vftable vftable;
 
     void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
     void FUN_00496260();                // the destructor
+    GUID *FUN_00458ea0(int index);      // an element, out of line
 
     GUID *field_4;                      // the elements
     int field_8;                        // how many

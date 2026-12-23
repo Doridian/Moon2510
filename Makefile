@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check index-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test tellcheck register-check index-check goal-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -165,6 +165,11 @@ equivcheck: $(HOOK)
 		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
 		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
 
+# what our functions' instructions say about types, calls and strings against the original's, without a run
+# (docs/HOOK.md, "What the instructions tell"); FN=NAME|ADDRESS, ALL=1: the weak kinds too
+tellcheck: hook-objects
+	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
+
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:
 	$(PY) tools/registercheck.py
@@ -173,6 +178,10 @@ register-check:
 index-check:
 	$(PY) tools/indexcheck.py
 	$(PY) tools/indexcheck.py --install
+
+# the RegisterGoal_* natives by ours and the original's, compared
+goal-check:
+	$(PY) tools/goalcheck.py
 
 # equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
 equivcheck-test:
