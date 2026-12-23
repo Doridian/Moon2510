@@ -268,11 +268,15 @@ __forceinline void to_text(const WCHAR *from, char *to)
     WideCharToMultiByte(CP_ACP, 0, from, -1, to, MAX_PATH, 0, 0);
 }
 
-// Bytes as UTF-16
+// Bytes as UTF-16, in the one buffer for that
 struct WideText {
-    __forceinline WideText(const char *text) { MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, MAX_PATH); }
+    __forceinline WideText(const char *text)
+    {
+        field_0 = LS_006711e0(strlen(text) + 1);
+        MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, strlen(text) + 1);
+    }
 
-    WCHAR field_0[MAX_PATH];
+    WCHAR *field_0;
 };
 
 // A control of an extended template, before it's made: they're made once all
@@ -557,7 +561,10 @@ static __forceinline void look_up_wide(LSType_00715ff0 &words, const WCHAR *text
     Type_006fe590 key;
     wide.make(text);
     wide.LS_00717cd0(&key);
-    look_up_text(&words, key.chars());
+    Type_006fe590 passed;
+    passed.copy(&key);
+    look_up_text(&words, passed.chars());
+    passed.release();
     key.release();
     wide.release();
 }
@@ -612,16 +619,19 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
     case 4:
     {
         Class_0073b3c8 *movie = made<Class_0073b3c8>();
-        LSType_00715ff0 file;
-        Type_006fe590 bytes;
-        if (!text) {
+        if (text) {
+            LSType_00715ff0 file;
+            Type_006fe590 bytes;
+            file.make(text);
+            file.LS_00717cd0(&bytes);
+            Type_006fe590 passed;
+            passed.copy(&bytes);
+            movie->FUN_0062c320(passed.chars(), style, extended, rect, this, id);
+            passed.release();
+            bytes.release();
+            file.release();
+        } else
             movie->FUN_0062c320(0, style, extended, rect, this, id);
-            break;
-        }
-        file.make(text);
-        movie->FUN_0062c320(file.LS_00717cd0(&bytes)->chars(), style, extended, rect, this, id);
-        bytes.release();
-        file.release();
     }
         break;
     case 5: {
@@ -819,8 +829,8 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
         else
             button = 0;
         button->LS_00639840(labels.field_4[n].chars(),
-                             (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, 0, &place,
-                             window, ids.field_4[n], 0);
+                             (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, 0,
+                             &place, window, ids.field_4[n], 0);
         place.left = button_look->field_c + place.right;
     }
     if (slides)
