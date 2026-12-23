@@ -302,6 +302,7 @@ class Linker:
         self.stubs: dict[str, str] = {}     # symbol: what it says
         self.globals: dict[str, int] = {}
         self.unplaced: set[str] = set()
+        self.readers: dict[str, str] = {}   # functions that give a field, and how
         self.texts: dict[int, int] = {}     # texts only a table points at
         self.variables: set[int] = set()    # words only a table points at
         self.starts: list[Start] = []
@@ -345,6 +346,40 @@ class Linker:
         self.stubs[stub] = say or f"{address:08x}"
         return stub
 
+    def reader(self, symbol: str, address: int) -> str | None:
+        """For 64 bits, a function that only gives a field, read where the
+        class it's called for has it: the original's linker kept one for all
+        the classes that have one at that offset. Its name, or None for
+        another function."""
+        if self.bits == 32:
+            return None
+        code = self.original.read(address, 12)
+        for bytes_, size, signed in ((b"\x8b", 4, False), (b"\x66\x8b", 2, False), (b"\x8a", 1, False),
+                                     (b"\x0f\xb7", 2, False), (b"\x0f\xb6", 1, False),
+                                     (b"\x0f\xbf", 2, True), (b"\x0f\xbe", 1, True)):
+            rest = code.removeprefix(bytes_)
+            if rest == code:
+                continue
+            if rest[0] == 0x41 and rest[2] == 0xc3:
+                offset = rest[1]
+            elif rest[0] == 0x81 and rest[5] == 0xc3:
+                offset = struct.unpack_from("<I", rest, 1)[0]
+            else:
+                continue
+            name = bare(self.plain.get(symbol) or demangled([symbol])[symbol])
+            owner = name.removeprefix("vtable for ").rsplit("::", 1)[0]
+            layout = self.layouts.get(f"class {owner}")
+            place = port_layout.place(layout, offset) if layout else None
+            if layout is None or place is None:
+                self.note("fields read by a function of another class, not found", f"{owner}+{offset:#x} {address:08x}")
+                return None
+            whole = any(p.at32 == offset and p.address for p in layout.parts)
+            made = f"moon_read_{re.sub(r'[^A-Za-z0-9_]', '_', owner)}_{offset:x}"
+            self.readers[made] = (f"movq {place}(%rdi), %rax" if whole else f"movl {place}(%rdi), %eax" if size == 4 else
+                                  f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {place}(%rdi), %eax")
+            return made
+        return None
+
     def vtable_symbol(self, address: int) -> str:
         for symbol, a in self.vtables.items():
             if a == address and not symbol.startswith("_ZTV"):
@@ -381,7 +416,8 @@ class Linker:
                     self.stubs[symbol] = name
             elif self.original.is_code(address):
                 if address in self.ours:
-                    self.aliases[symbol] = self.function(address, self.member(symbol) or short in self.fastcall)
+                    self.aliases[symbol] = (self.reader(symbol, address) if self.member(symbol) else None) \
+                        or self.function(address, self.member(symbol) or short in self.fastcall)
                 else:
                     self.stubs[symbol] = f"{name} ({address:08x})"
             elif address >= self.original.exe.code_end:
@@ -412,7 +448,7 @@ class Linker:
                 lines += [self.section(symbol), ".balign 8", f".globl {symbol}"]
                 head = [f"{self.word} 0, 0"] if symbol.startswith("_ZTV") else []
                 lines += [f"{symbol}:", *head]
-                lines += [f"{self.word} {self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
+                lines += [f"{self.word} {self.reader(symbol, a) or self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
                           for i, a in enumerate(slots)]
                 if not slots:
                     self.note("vtables without a slot", f"{address:08x} {symbol}")
@@ -664,6 +700,8 @@ class Linker:
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items()):
             lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}: jmp {target}"]
+        for name, how in sorted(self.readers.items()):
+            lines += [self.section(name, "ax"), f".globl {name}", f"{name}: {how}", "ret"]
         for thunk, target in sorted(self.thunks.items()):
             lines += [self.section(thunk, "ax"), f".globl {thunk}", f"{thunk}:"]
             if self.bits == 32:     # eight words of arguments again, without the object

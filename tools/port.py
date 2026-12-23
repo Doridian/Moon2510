@@ -7,13 +7,15 @@
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list, or one it lists does.
   port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|x11|headless]
+               [--sanitize address]
         the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
         to assume). --again: only what changed is compiled. --window: what
         makes the window, moon2510-sdl or moon2510-x11 then; without it
-        there's none, and no picture.
+        there's none, and no picture. --sanitize: with the compiler's
+        checks, in a directory of its own.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -89,8 +91,15 @@ def blocked(bits: int) -> dict[str, str]:
     return {r[0]: r[2] for r in rows if r[1] in ("all", str(bits))}
 
 
+SANITIZE: list[str] = []                 # link's --sanitize
+
+
 def objects(cxx: str, bits: int) -> Path:
-    return OUT / f"{Path(cxx).name}-{bits}"
+    return OUT / "-".join([Path(cxx).name, str(bits), *SANITIZE])
+
+
+def sanitizing() -> list[str]:
+    return [f"-fsanitize={','.join(SANITIZE)}", "-fno-omit-frame-pointer"] if SANITIZE else []
 
 
 # The three ways to have a window: none, SDL3's, and Xlib's, which is for the
@@ -127,7 +136,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *sanitizing(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
@@ -327,10 +336,14 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int]) ->
         return sizes.get(name) or (min(after[a] - a, 0x40000) if a in after else 4)
 
     return port_layout.layouts({ROOT / "src" / f"{file}.cpp": names for file, names in wanted.items()},
-                               lambda source, names, bits: types_probe(cxx, bits, source, names), room)
+                               lambda source, names, bits: types_probe(cxx, bits, source, names), room,
+                               sorted({m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
+                                       re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{",
+                                                  f.read_text(), re.M)}))
 
 
 def cmd_link(args: argparse.Namespace) -> int:
+    SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_link
     done = compile_all(args.cxx, args.bits, args.again, args.window)
     known = blocked(args.bits)
@@ -379,7 +392,7 @@ def cmd_link(args: argparse.Namespace) -> int:
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}"))
     try:
-        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)
+        linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
@@ -442,6 +455,7 @@ def main() -> int:
         sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
         if name == "link":
             sub.add_argument("--again", action="store_true")
+            sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="headless")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()

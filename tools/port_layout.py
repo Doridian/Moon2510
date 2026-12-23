@@ -109,9 +109,10 @@ def place(layout: Layout, offset: int) -> int | None:
     return layout.size64 if offset == layout.size32 else None
 
 
-def trees(objects: dict[Path, list[str]]) -> dict[Path, dict[str, list[Any]]]:
-    """The types of objects' variables `type_of_NAME`, which point at them."""
-    asked = json.dumps({str(p): names for p, names in objects.items()})
+def trees(objects: dict[Path, list[str]], classes: list[str]) -> dict[Path, dict[str, list[Any]]]:
+    """The types of objects' variables `type_of_NAME`, which point at them,
+    and those of the classes, each from the first object that has it."""
+    asked = json.dumps([{str(p): names for p, names in objects.items()}, classes])
     r = subprocess.run(["gdb", "-nx", "-batch", "-x", __file__], input=asked, capture_output=True, text=True)
     line = next((line for line in r.stdout.splitlines() if line.startswith("{")), None)
     if line is None:
@@ -151,7 +152,8 @@ def inside_gdb() -> None:
         return result
 
     out: dict[str, dict[str, list[Any]]] = {}
-    for path, names in json.loads(sys.stdin.read()).items():
+    objects, classes = json.loads(sys.stdin.read())
+    for path, names in objects.items():
         made.clear()
         gdb.execute(f"file {path}", to_string=True)
         found = out[path] = {}
@@ -159,13 +161,21 @@ def inside_gdb() -> None:
             symbol = gdb.lookup_global_symbol(f"type_of_{name}")
             if symbol is not None:
                 found[name] = tree(symbol.type.target())
+        for name in list(classes):
+            try:
+                t = gdb.lookup_type(name).strip_typedefs()
+            except gdb.error:
+                continue
+            if t.sizeof > 1:
+                found["class " + name] = tree(t)
+                classes.remove(name)
     print(json.dumps(out))
 
 
 def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[str], int], Path | None],
-            room: Callable[[str], int]) -> dict[str, Layout]:
-    """Each global's, by the files that use it. Where they declare it
-    differently, the largest."""
+            room: Callable[[str], int], classes: list[str]) -> dict[str, Layout]:
+    """Each global's, by the files that use it, and each class's, as "class
+    NAME". Where files declare a global differently, the largest."""
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(16) as pool:
         pairs = list(pool.map(lambda f: (compile_probe(f, files[f], 32), compile_probe(f, files[f], 64)), files))
@@ -175,11 +185,13 @@ def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[st
             if obj is None:
                 raise RuntimeError(f"{source.name}: its globals' types don't compile")
             wanted[obj] = names
-    # gdb by parts: it reads one object after the other
-    each = [dict(list(wanted.items())[i::8]) for i in range(8)]
+    # gdb by parts: it reads one object after the other. Those for 32 bits
+    # and for 64 apart, for the classes
+    each = [{o: wanted[o] for o in objects[i::4] if o is not None} for objects in zip(*pairs, strict=True)
+            for i in range(4)]
     found: dict[Path, dict[str, list[Any]]] = {}
     with ThreadPoolExecutor(8) as pool:
-        for part in pool.map(trees, [e for e in each if e]):
+        for part in pool.map(lambda e: trees(e, classes), each):
             found |= part
     made: dict[str, Layout] = {}
     for names, (a, b) in zip(files.values(), pairs, strict=True):
@@ -189,6 +201,10 @@ def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[st
                 layout = lay_out(found[a][name], found[b][name], room(name))
                 if name not in made or layout.size32 > made[name].size32:
                     made[name] = layout
+    sides = [{name: t for o in objects if o in found for name, t in found[o].items() if name.startswith("class ")}
+             for objects in zip(*pairs, strict=True)]
+    for name in sides[0].keys() & sides[1].keys():
+        made[name] = lay_out(sides[0][name], sides[1][name], 0)
     return made
 
 
