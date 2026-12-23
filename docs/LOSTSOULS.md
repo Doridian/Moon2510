@@ -446,7 +446,7 @@ run beside the first game.
 ```
 MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
 MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
-MOON_GAME=lostsouls make replay-check               # five games, each played twice, tick for tick
+MOON_GAME=lostsouls make replay-check               # eight games, each played twice, tick for tick
 MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
 ```
 
@@ -482,7 +482,7 @@ game has, by the first game's addresses.
   Lost Souls' offsets. Texts are UTF-16 there: `LSType_00715ff0` is their
   string, and `Type_006fe590` the one of bytes, which files, keys and scripts
   still use. A function bound to the other kind's twin is the likeliest way
-  to break a game: two such pairs stopped three of the five below.
+  to break a game: two such pairs stopped three of the first five below.
 - **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL
   uses, with the evidence for each. `pairs.tsv` and `pairs-data.tsv` have them
   all, the same.
@@ -500,11 +500,9 @@ game has, by the first game's addresses.
   is 0x20 (0x1c in the first game), production 0x12e (0x105), and research
   0x152 (0x116).
 
-The input by frame (the first game's `ui`), the frames' captures and the
-recordings build but haven't been tried: the mouse's variables, for one, lie
-closer together here.
+The frames' captures and the recordings build but haven't been tried.
 
-### The five games
+### The eight games
 
 `skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
 `config/lostsouls/replay/`. The skirmish is on the menu's first map with its
@@ -519,3 +517,22 @@ With 6,848 functions ours and with the original's (all but the clock's
 fixes), the five agree in every tick, also after the loads, and the saves
 differ as two runs of the original's do. The games call 2,602 of the 6,848;
 the others have only been run by equivcheck, or match.
+
+Three more are played by input, frame by frame (docs/HOOK.md, "Input"):
+
+- `ui`: the skirmish through its interface.
+- `ui2`: the console, a defeat, the menus after it, a campaign's start.
+- `battle`: two armies of every race's units, weapons and buildings, set on
+  each other, with mines, aircraft, money into the transporter, and a save in
+  the fight loaded again. The console makes them out of `battle.ours.con` and
+  `battle.theirs.con`, which the harness puts in the run directory before the
+  game starts: the game only finds the files that were there by then.
+  `NewOne x, y, angle CHASSIS # WEAPON@SMALL_ONE` makes a unit for the player
+  whose turn it is (`SwitchToPlayer`), without ammunition until `IDKFA` fills
+  up what's selected.
+
+**A function's address.** 0x547f50 (`FUN_00547ba0`) gives the function that
+says how high the ground is, and its two callers compare that with one's
+address. With a copy of ours in the table and a caller that isn't, they're
+never equal, and what floats lies 32 too high. Those three are in the table
+together or not at all. It's the only such comparison with a function of ours.
