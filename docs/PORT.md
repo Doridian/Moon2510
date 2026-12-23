@@ -19,7 +19,8 @@ end give them again.
 - **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
   pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
   with.
-- For x86-64 it's begun to: see "64 bits".
+- **Built by gcc for x86-64** it plays the skirmish, the mission, the tutorial
+  and the two saved games tick for tick too ("64 bits").
 - What's wrong in the 32-bit build is the port's, what's wrong only in the
   other is 64 bits'.
 
@@ -542,6 +543,8 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 | save | 2400 | the same, before the save and after it's loaded |
 | savelc | 2409 | the same, before and after |
 | battle, battle2 | | not yet: see below |
+
+The first five are the same with `--bits 64`.
 
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
