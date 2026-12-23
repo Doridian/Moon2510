@@ -1,7 +1,92 @@
-# Functions of ours that another check than equivcheck proves (tools/hooktable.py):
-# they go into hooks.tsv by it. Run the check again when the function changes.
-# Columns: address	name	check	what it covered
-006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order; played in five games
-0070e3d0	Type_006f6940::FUN_006f6940	index-check	116 of 149 blocks, the same index; played in five games
-0070ff60	Type_006f6940::FUN_006f8570	index-check	682 of 855 blocks, the same index; played in five games
-00713b80	Type_006f6940::FUN_006fc3d0	index-check	102 of 115 blocks, the same index; no game calls it
+# Functions of ours that equivcheck reaches little of, and what else proves them
+# (tools/hooktable.py): they go into hooks.tsv by it. Check again when one changes.
+# "read by": the agent who read it whole, not the one who wrote it.
+# Columns: address	name	what proves it	what that covered
+-	RegisterGoal_*	goal-check	400 calls of each; 25 of 26 blocks
+00402cc0	FUN_00402860	read by mvui	whole, beside the original
+004040f0	FUN_00403da0	read by mvui	whole, beside the original
+004126e0	Class_0072b6fc::FUN_004127c0	equivcheck, 2055 runs	76% of the blocks
+004136f0	Class_0072b6fc::FUN_004136b0	read by wr4	whole, beside the original
+0041ec30	Class_0072c744::FUN_0041e870	read by mvunit	whole, beside the original
+00422860	Class_0072c744::FUN_004229e0	read by mvunit	whole, beside the original
+00424350	Class_0072c744::FUN_00424100	read by wr4	whole, beside the original
+00429280	Class_0072c744::FUN_00428630	read by wr4	whole, beside the original
+00429e80	Class_0072c744::FUN_004292d0	read by wr4	whole, beside the original
+00432280	Class_0072c744::FUN_00431d10	read by mvunit	whole, beside the original
+00434e80	Class_0072c744::LS_00434e80	read by mvunit	whole, beside the original
+00439b50	Class_0072c744::LS_00439b50	read by mvunit	whole, beside the original
+00439e60	Type_00437b30::FUN_00437b60	read by mvunit	whole, beside the original
+0043a8a0	Class_0072cd00::FUN_004381d0	read by mvunit	whole, beside the original
+0043aba0	Class_0072cd10::FUN_00438790	read by mvunit	whole, beside the original
+0045be20	Class_0072de08::FUN_00459c50	equivcheck, 2193 runs	68% of the blocks
+0046c2d0	Class_007309b0::FUN_0046aa50	read by mvunit	whole, beside the original
+0046cb60	Type_0046b560::FUN_0046b430	read by mvunit	whole, beside the original
+00475f50	Class_00730a48::FUN_00473dc0	read by mvunit	whole, beside the original
+00479430	Class_00730aec::FUN_00477b80	equivcheck, 1169 runs	73% of the blocks
+0047c810	Class_00730f90::FUN_0047b4b0	read by mvunit	whole, beside the original
+0047f7d0	Class_00730f90::FUN_0047e970	read by mvunit	whole, beside the original
+0047fd50	Class_00730f90::FUN_0047efc0	read by mvunit	whole, beside the original
+00493f70	Class_00730f90::FUN_00492340	equivcheck, 1754 runs	89% of the blocks
+00496ee0	Class_00731044::FUN_004957c0	read by mvunit	whole, beside the original
+004973b0	LSClass_0074c954::LS_004973b0	read by mvunit	whole, beside the original
+00499750	Class_00731624::FUN_00498170	read by mvunit	whole, beside the original
+0049ead0	Class_00732114::FUN_0049d8b0	equivcheck, 435 runs	100% of the blocks
+004a4c80	FUN_004a3aa0	read by mvunit	whole, beside the original
+004adf70	Class_00732688::FUN_004ad420	equivcheck, 1493 runs	68% of the blocks
+004b6820	Class_00732688::FUN_004b5ca0	read by mvunit	whole, beside the original
+004c0a60	FUN_004c00b0	read by mvunit	whole, beside the original
+004c0da0	Class_00733060::FUN_004c0400	read by mvunit	whole, beside the original
+004c6cd0	FUN_004c63f0	read by mvunit	whole, beside the original
+004ca030	Class_00733b90::FUN_004c96e0	read by mvunit	whole, beside the original
+004ca420	Class_00733b90::FUN_004c99a0	read by mvunit	whole, beside the original
+004ca770	Class_00733b90::FUN_004c9d00	read by mvunit	whole, beside the original
+004caa10	Class_00733b90::FUN_004c9fb0	read by mvunit	whole, beside the original
+004d28d0	Class_00733bb4::FUN_004d1d20	read by mvunit	whole, beside the original
+0050a530	Class_00734658::FUN_00509c50	read by mvunit	whole, beside the original
+0050e9b0	Class_007348b4::FUN_0050d9d0	equivcheck, 916 runs	100% of the blocks
+00517660	Class_00734a04::FUN_005160d0	read by mvunit	whole, beside the original
+00525ff0	LSClass_00751158::LS_00525ff0	read by mvunit	whole, beside the original
+0052f9f0	Class_007355e0::FUN_0052ee90	equivcheck, 2181 runs	67% of the blocks
+0055b450	Class_007398f0::FUN_00557ac0	equivcheck, 2052 runs	61% of the blocks
+00561980	Class_0073a940::ReadMisBody	read by wr4	whole, beside the original
+00564b90	LoadTerrainDat	read by wr4	whole, beside the original
+00565a80	FUN_00562fb0	read by mvunit	whole, beside the original
+005664d0	FUN_00563a60	read by mvunit	whole, beside the original
+005683e0	FUN_00565a50	read by mvunit	whole, beside the original
+0056a110	FUN_00567820	read by mvunit	whole, beside the original
+00582330	Class_0073ab3c::FUN_00580070	equivcheck, 1794 runs	85% of the blocks
+00583100	Class_0073ab3c::FUN_00581020	read by wr4	whole, beside the original
+00589660	GetNumberOfUnits_460	read by mvunit	whole, beside the original
+00590710	FUN_0058d690	read by mvunit	whole, beside the original
+00591670	Class_0073ab90::FUN_0058e530	equivcheck, 759 runs	90% of the blocks
+00600040	FUN_005f4fe0	read by mvui	whole, beside the original
+00609ed0	FUN_005fef40	read by mvui	whole, beside the original
+0060a660	FUN_005ff700	read by mvui	whole, beside the original
+0060cf70	Class_0073af5c::FUN_00602090	read by mvui	whole, beside the original
+006126d0	Class_0073af84::FUN_00607910	equivcheck, 1993 runs	80% of the blocks
+00615340	FUN_0060a630	read by mvui	whole, beside the original
+00623aa0	FUN_00619000	read by mvui	whole, beside the original
+00624860	FUN_00619e40	read by mvui	whole, beside the original
+00625330	FUN_0061a960	read by mvui	whole, beside the original
+006254b0	Type_0061a5b0::FUN_0061aaf0	read by mvui	whole, beside the original
+00630980	LS_00630980	read by mvunit	whole, beside the original
+0063e270	Class_0073c0b0::LS_0063e270	read by mvunit	whole, beside the original
+0065e670	FUN_0064e960	read by mvunit	whole, beside the original
+006665d0	FUN_006561a0	read by mvunit	whole, beside the original
+00670290	Type_0065de70::LS_00670290	read by mvunit	whole, beside the original
+00678e70	FUN_00665ed0	read by mvunit	whole, beside the original
+006845d0	FUN_0066ef40	read by wr4	whole, beside the original
+006875f0	FUN_00672580	read by wr4	whole, beside the original
+006e54c0	Class_0073ceec::FUN_006cef40	read by mvui	whole, beside the original
+006e6a20	Class_0073cf04::FUN_006d0520	read by mvui	whole, beside the original
+006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order
+0070c410	Class_0073d078::FUN_006f4990	read by mvunit	whole, beside the original
+0070e3d0	Type_006f6940::FUN_006f6940	index-check	the same index; 116 of 149 blocks
+0070f120	Type_006f6940::FUN_006f7530	read by mvui	whole, beside the original
+0070f390	Type_006f6940::FUN_006f77c0	read by mvui	whole, beside the original
+0070ff60	Type_006f6940::FUN_006f8570	index-check	the same index; 682 of 855 blocks
+00713b80	Type_006f6940::FUN_006fc3d0	index-check	the same index; 102 of 115 blocks
+00715050	Class_0073d0fc::FUN_006fdb10	read by mvui	whole, beside the original
+00716520	FUN_006fead0	read by mvui	whole, beside the original
+00716f50	LS_00716f50	read by mvui	whole, beside the original
+00718370	LSClass_00751158::LS_00718370	read by mvui	whole, beside the original

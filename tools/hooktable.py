@@ -17,8 +17,9 @@
 
 config/lostsouls/proven.tsv is the way in for the others: address, name, what
 proves it, what that covered. Either a check of its own (then equivcheck's
-verdict doesn't matter) or "read by" somebody who didn't write it (then
-equivcheck has to agree as far as it gets). A family is one line, "-" and a
+verdict doesn't matter), or "read by" somebody who didn't write it, or
+"equivcheck" itself with more runs or first values than cmd check gives it (for
+these two its verdict still has to agree as far as it gets). A family is one line, "-" and a
 pattern as the name (RegisterGoal_*). The table's note says it. It's true of the
 code as it was then: check or read it again when it changes.
 
@@ -203,8 +204,8 @@ def cmd_write(args: argparse.Namespace) -> int:
         size = exe.sizes.get(o.addr, 5)
         verdict, ran = known.get((o.name, o.code), ("not checked", ""))
         by = None if o.match else other.get(o.name)
-        if by and by[0].startswith("read") and verdict not in AGREES:
-            by = None                   # a reading doesn't outweigh a difference that was seen
+        if by and by[0].startswith(("read by ", "equivcheck")) and verdict not in AGREES:
+            by = None                   # neither outweighs a difference that was seen
         if o.name in fixes:
             rows.append(fixes[o.name])
             count["fix"] += 1
