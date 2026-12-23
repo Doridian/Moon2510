@@ -3064,6 +3064,29 @@
 006d65b0	[[00788c30]+c]	0	top
 006d65b0	[[00788c30]+10]	8	right
 006d65b0	[[00788c30]+14]	8	bottom
+006d65b0	[00788bec]	0	three players at most
+006d65b0	[00788bf0]	0	three players at most
+006d65b0	[00788bf4]	0	three players at most
+006d65b0	[00788bf8]	0	three players at most
+006d65b0	[00788bfc]	0	three players at most
+006d65b0	[00788c00]	0	three players at most
+006d65b0	[00788c04]	0	three players at most
+006d65b0	[00788c08]	0	three players at most
+006d65b0	[00788c0c]	0	three players at most
+006d65b0	[00788c10]	0	three players at most
+006d65b0	[00788c14]	0	three players at most
+006d65b0	[00788c18]	0	three players at most
+006d65b0	[00788c1c]	0	three players at most
+006d65b0	[009eda9c]	0	one cell with something
+006d65b0	[009edb98]	0	one cell with something
+006d65b0	[009edb9c]	0	one cell with something
+006d65b0	[[009eda98]+8]	0,1,2	how many it has
+006d65b0	[[[[009eda98]+4]+0]+4]	1,1,0	it lives, or not
+006d65b0	[[[[[009eda98]+4]+0]+0]+0]()	101,101,1	a unit, or not
+006d65b0	[[[[[009eda98]+4]+0]+0]+154]()	0,1,2	its player
+006d65b0	[[[[009eda98]+4]+4]+4]	1,1,0	it lives, or not
+006d65b0	[[[[[009eda98]+4]+4]+0]+0]()	101,101,1	a unit, or not
+006d65b0	[[[[[009eda98]+4]+4]+0]+154]()	0,1,2	its player
 006d7dc0	arg0	9d84,9da0,9da1,9da3,9da7	the menu's commands
 006d7dc0	006d65b0()	1,1,0	the level may be saved
 006d7dc0	006db950()	1,1,0	and this too

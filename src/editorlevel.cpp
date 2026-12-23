@@ -249,7 +249,7 @@ int Class_0073cd9c::FUN_006bf630(int a)
         for (int x = level->field_8.left >> 2; x < level->field_8.right >> 2; x++) {
             Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
             int index = -1;
-            while (List<ByDestructor>::next_live(cell, index)) {
+            while (List<ByDeleting>::next_live(cell, index)) {
                 Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
                 if (is_kind(object, 0x101))
                     units[object->FUN_0049bd90_s81()]++;
