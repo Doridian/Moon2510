@@ -203,7 +203,6 @@ extern "C" WORD DAT_0097c8b8[256][256];
 extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 
 // A tile of the map view drawn again (src/player.cpp)
-extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The grid emptied: its objects, the regions its ways are found through,
 // and what is kept by tile

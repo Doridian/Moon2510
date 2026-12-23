@@ -74,25 +74,25 @@ extern "C" void __stdcall FUN_0046a1c0(int a, int player)
 // What 0x6405d0 makes a window with: up to 16 buttons, and the window's own
 class Type_0046a2b0 {
 public:
-    void FUN_0046a2b0(int index, int a, int b, int c, const char *name, int d);
-    void FUN_0046a3a0(const RECT *edges, int a, int b, int c, int d);
+    void FUN_0046a2b0(int index, int a, int b, int c, const WCHAR *name, int d);
+    void FUN_0046a3a0(const RECT *edges, int a, int b, int c, int d, int e);
 
     int field_0[16];                    // each one's bits: b from bit 8, bit 5 for c, and a
     int field_40[16];
-    Type_006fe590 field_80[16];         // its name
+    LSType_00715ff0 field_80[16];         // its name
     int field_c0;
-    unsigned field_c4;                  // the window's bits: bit 30 for c, bit 31 for d, and b
+    unsigned field_c4;                  // the window's bits: bit 30 for c, 29 for e, 31 for d, and b
     RECT field_c8;
 };
 
-void Type_0046a2b0::FUN_0046a2b0(int index, int a, int b, int c, const char *name, int d)
+void Type_0046a2b0::FUN_0046a2b0(int index, int a, int b, int c, const WCHAR *name, int d)
 {
     field_40[index] = d;
     field_0[index] = (c ? 0x20 : 0) | b << 8 | a;
     if (name) {
         field_80[index].assign(name);
     } else {
-        Type_006fe590 none;
+        LSType_00715ff0 none;
         none.init();
         field_80[index].release();
         field_80[index].field_0 = none.field_0;
@@ -101,9 +101,9 @@ void Type_0046a2b0::FUN_0046a2b0(int index, int a, int b, int c, const char *nam
     }
 }
 
-void Type_0046a2b0::FUN_0046a3a0(const RECT *edges, int a, int b, int c, int d)
+void Type_0046a2b0::FUN_0046a3a0(const RECT *edges, int a, int b, int c, int d, int e)
 {
     field_c8 = *edges;
     field_c0 = a;
-    field_c4 = (c ? 0x40000000 : 0) | (d ? 0x80000000 : 0) | b;
+    field_c4 = (c ? 0x40000000 : 0) | (e ? 0x20000000 : 0) | (d ? 0x80000000 : 0) | b;
 }

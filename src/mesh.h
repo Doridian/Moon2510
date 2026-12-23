@@ -73,6 +73,20 @@ public:
     Type_006fe590 field_5c;             // its name
 };
 
+// A texture held: an element of the arrays of them (Class_0073ae40's)
+struct Type_005ca120 {
+    Type_005ca120() { field_0 = 0; }
+
+    Type_005ca120 *FUN_005ca120(unsigned flags);    // the deleting destructor
+    __forceinline void destroy()
+    {
+        if (field_0)
+            field_0->FUN_005ed2c0();
+    }
+
+    Class_0073ae70 *field_0;
+};
+
 // A slot that holds a texture given another (0 for none); the reference
 // passes to the slot
 inline void set_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
@@ -183,10 +197,10 @@ public:
     // The two kinds' own: drawn, for the object; its omni lights and its
     // spots put into the terrain's; its shadow drawn (0x5c8370's among the
     // trees')
-    virtual unsigned FUN_00604410(Class_00730aec *object) = 0;
+    virtual unsigned __stdcall FUN_00604410(Class_00730aec *object) = 0;
     virtual void FUN_00606fc0(const Class_00730aec *object) = 0;
     virtual void FUN_006060e0(const Class_00730aec *object) = 0;
-    virtual void FUN_00606290(int a) = 0;
+    virtual void FUN_00606290(const Class_00730aec *object) = 0;   // its spots' beams
 
     int FUN_005efa20();                 // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
@@ -468,10 +482,10 @@ public:
     Class_0073af5c *FUN_00600b80(unsigned flags);  // the deleting destructor
     int FUN_006080a0(Class_0073d078 *stream);  // its slot 4: reads it
     int FUN_006078b0(Class_0073d078 *stream);  // its slot 5: writes it
-    unsigned FUN_00604410(Class_00730aec *object);
+    unsigned __stdcall FUN_00604410(Class_00730aec *object);
     void FUN_00606fc0(const Class_00730aec *object);
     void FUN_006060e0(const Class_00730aec *object);
-    void FUN_00606290(int a);
+    void FUN_00606290(const Class_00730aec *object);
 
     static const Vftable vftable;
 
@@ -495,8 +509,12 @@ public:
     // An Object and the ones in it, and the nodes they make after node: one
     // for each texture its faces have. closed counts the levels closed
     // since the last node.
-    int FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node, Class_0073ae20 *textures,
+    int FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node, class Class_0073ae40 *textures,
                      DWORD *closed);
+    // Its text source read: 0 if it isn't one
+    int FUN_00600c60(Class_0073d078 *stream);
+    // and its materials: the textures, held
+    int FUN_00600f10(Class_0073d078 *stream, class Class_0073ae40 *textures);
     double FUN_006041c0();              // its top's height: the highest vertex
     void FUN_00607220();                // the footprint turned to each facing, and the extent
     // The shadow by the sun as it faces one way, made if it isn't yet or

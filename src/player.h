@@ -160,9 +160,9 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
-    int FUN_0046e880(int item, int *refused);   // the item queued, after the ones it needs:
+    int LS_004700b0(int item, int *refused);   // the item queued, after the ones it needs:
                                         // whether any was; refused: 1 if one it needs is held back
-    void LS_00470090(int item);         // the same (0x152)
+    void FUN_0046e880(int item);         // the same (0x152)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
     void FUN_0046ee30(int item);        // the items that need it out of the queue
@@ -407,6 +407,7 @@ public:
     void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
     void FUN_005686e0();
     void FUN_005687b0(Class_0073d150 *object);
+    int FUN_0055d5b0(const char *file);         // its .lnd's grids read again,
     int FUN_0055d9a0(Class_0073d078 *stream, const char *name);     // its .lnd's grids read
                                         // (by its name), and what changed in them,
     int FUN_0055e070(Class_0073d078 *stream, const char *name);     // and written
@@ -424,6 +425,7 @@ public:
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
     int FUN_00561180(const RECT *tiles, int layer);     // the tiles changed, to be shown
+    int FUN_00562dc0(const RECT *tiles, int layer);     // their regions made again
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 
     // The wind set, and another it turns to, by how it changes: inline in
@@ -599,7 +601,6 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void LS_004ce970(Class_0072b6fc *vehicle);
-    void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
     void LS_004c9a60(int amount);       // money found: its own, and its record's
     void LS_004c9dd0();                 // the better shield bought for each of its buildings that
                                         // hasn't it, once its player can

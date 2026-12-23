@@ -97,3 +97,57 @@
 00669400	[00763cf8]	0,1,2,3,3,4	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
+00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005554f0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005555b0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555a10	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005561c0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555040	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555040	[007069a0().out-1+8]	0,0,0,2	and good
+00555260	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555260	[007069a0().out-1+8]	0,0,0,2	and good
+00555a10	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555a10	[007069a0().out-1+8]	0,0,0,2	and good
+005561c0	[007069a0().out-1+4]	1,1,1,0	the stream is open
+005561c0	[007069a0().out-1+8]	0,0,0,2	and good
+005569b0	[007069a0().out-1+4]	1,1,1,0	the stream is open
+005569b0	[007069a0().out-1+8]	0,0,0,2	and good
+00555040	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
+00555260	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
+00555260	arg2	3,1,2	the kind
+00555260	[[00716a40().out1+0]+8]	4	the length of the file's name
+00555260	lstrlenW()	4	and of the one looked for
+00555260	00736b40()	0,0,1	the same
+005561c0	arg1	3,3,1	the kind
+005561c0	[[00555260()+0]+8]	5,5,5,0	the file's length
+005561c0	[[007aaf8c]+8]	9,0,11,9	the scheme's length
+005561c0	[[007aaf8c]+c]	65746e49,0	its text
+005561c0	[[007aaf8c]+10]	63616672	
+005561c0	[[007aaf8c]+14]	65,66	
+005561c0	[[007aaf8c]+0]	1,2	
+005569b0	[00767c28]	3,3,1,80000000	the kind
+005569b0	[[00555260()+0]+8]	5,5,5,0	the file's length
+00555a10	arg1	0,1,2,3,ffffffff	the kind
+00555a10	[[00555260()+0]+8]	0,0,0,5	the file's length
+00554810	arg1	0,0,0,1,113,203,501	the message
+00554810	arg2	556,22,41,42,4d8,4d9	the control or the page
+00554810	arg3	0,4d8,4d9,1	
+00554810	[00771050]	2000,4000,6000,8000,a000	the race
+00554810	[[[arg0+0]+bc]()+64]	0,0,0,100000	one line is chosen
+00554810	[[[arg0+0]+bc]()+c8]	0,3,ffffffff	the line
+00554810	006374c0()	0,1,1	a name is given
+00554810	[[006374c0().out1+0]+8]	5,5,0	its length
+00554810	[[006374c0().out1+0]+c]	41,41,41,23	its text
+00554810	[[006374c0().out1+0]+0]	1,2	
+00554810	00716da0()	ffffffff,ffffffff,2	
+00554810	[007aaee4]	6,6,ffffffff	the answer
+00554810	005561c0()	0,1	
+00554810	00555a10()	0,1	
+00554810	[[00555260()+0]+8]	0,5	a file's length
+00554810	[00555260()+0]	|0,|0,|0,0	
+00554810	[[00555260()+0]+0]	1,2	
+005555b0	lstrlenW()	5	the name's length
+005555b0	arg2	0,1,2,3,ffffffff	the kind
+005555b0	0070f390()	0,1	whether there is such a file
+005555b0	[[00717cd0().out0+0]+8]	4,4,0	

@@ -10,13 +10,6 @@
 
 extern "C" int LSDAT_00a60fb0;          // set, and the messages 9 to 11 aren't said
 
-void Class_00733b90::LS_004c8b80(Class_0073a940 *level, BYTE kind)
-{
-    field_c = level;
-    field_10 = level_index(level);
-    field_24 = kind;
-}
-
 void Class_00733b90::LS_004c9a60(int amount)
 {
     field_48 += amount;

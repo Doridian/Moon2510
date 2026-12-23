@@ -19,8 +19,6 @@ extern "C" int DAT_00745420;            // the game's kind: 4 and more in the ma
 // The windows shown, the last the topmost
 extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Type_00752078 DAT_00752078;
-extern "C" int DAT_00a3d238;            // the screen's size
-extern "C" int DAT_00a3d23c;
 
 // Where it stands, in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
@@ -105,8 +103,8 @@ int Class_0073b1bc::FUN_00626f20(unsigned style, const RECT *rect, Class_0073c89
     return 1;
 }
 
-// A size placed on the screen (src/views.cpp)
-extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen);
+// A size placed on the screen (src/windowbase.cpp)
+extern "C" RECT *__stdcall LS_0067c6a0(RECT *out, const SIZE *size, int);
 
 RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsigned style)
 {
@@ -114,8 +112,8 @@ RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsign
     if (style & 0x10000) {
         place.left = 0;
         place.top = 0;
-        place.right = DAT_00a3d238;
-        place.bottom = DAT_00a3d23c;
+        place.right = (int)DAT_009dcfc8;
+        place.bottom = (int)DAT_009dcfc4;
     } else if (style & WS_THICKFRAME) {
         place.left += GetSystemMetrics(SM_CXFRAME);
         place.right -= GetSystemMetrics(SM_CXFRAME);
@@ -142,8 +140,10 @@ RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsign
         place.bottom += height(look->piece(0, 2));
     }
     SIZE size = { place.right - place.left, place.bottom - place.top };
-    if (style & 0x800 || style & 0x400)
-        place = FUN_006547e0(&size, style & 0x800);
+    if (style & 0x800 || style & 0x400) {
+        RECT placed;
+        place = *LS_0067c6a0(&placed, &size, style & 0x800);
+    }
     return place;
 }
 
@@ -248,7 +248,9 @@ Class_0073c8d0 *Class_0073b1bc::FUN_0062a140(int id)
 {
     for (int i = 0; i < field_78.field_8; i++) {
         Class_0073c8d0 *found;
-        if ((found = ((Class_0073badc *)HeldWindow(field_78.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
+        HeldWindow held(field_78.field_4[i]);
+        if (held.field_0
+            && (found = ((Class_0073badc *)HeldWindow(field_78.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
             return found;
     }
     return 0;
@@ -271,18 +273,7 @@ Class_0073badc *Class_0073b1bc::FUN_0062adb0(Class_0073badc *control, int *index
 
 // --- its controls' texts -----------------------------------------------------------------
 
-int Class_0073b1bc::FUN_0062ae70(int id, WCHAR *out, unsigned size)
-{
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
-    *out = 0;
-    if (control) {
-        wcsncpy(out, control->FUN_0062b510(), size);
-        return lstrlenW(out);
-    }
-    return 0;
-}
-
-int Class_0073b1bc::FUN_0062aec0(int id, LSType_00715ff0 *out)
+int Class_0073b1bc::LS_006374c0(int id, LSType_00715ff0 *out)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)

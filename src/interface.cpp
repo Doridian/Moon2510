@@ -20,6 +20,7 @@
 #include "dialog.h"
 #include "spans.h"
 
+extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745420;            // 3 and up: no game is shown
 extern "C" int DAT_00759f2c;            // the tick
@@ -542,9 +543,9 @@ void Class_00730f90::FUN_0048f220(int hour, int minute, LSType_00715ff0 *out)
     if (hour >= 12) {
         if (hour > 12)
             hour -= 12;
-        FUN_00408c50(out, DAT_0076c09c.field_0->field_c, hour, minute);
+        LS_00408f00(out, DAT_0076c09c.field_0->field_c, hour, minute);
     } else
-        FUN_00408c50(out, DAT_0076c0a0.field_0->field_c, hour, minute);
+        LS_00408f00(out, DAT_0076c0a0.field_0->field_c, hour, minute);
 }
 
 void Class_00730f90::FUN_0048f360()
@@ -558,10 +559,10 @@ void Class_00730f90::FUN_0048f370()
     if (DAT_00745420 != 3 && child(DAT_00a3d254, 0x2110) && child(DAT_00a3d254, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
         field_36c = field_8->field_48;
-        FUN_00408c50(&DAT_0076c094, L"%d", field_36c);
+        LS_00408f00(&DAT_0076c094, L"%d", field_36c);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076c094);
         field_370 = field_8->FUN_004ce120();
-        FUN_00408c50(&DAT_0076c094, L"%d", field_370);
+        LS_00408f00(&DAT_0076c094, L"%d", field_370);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076c094);
     }
 }
@@ -1178,6 +1179,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
     other_name.init();
     int own = player_number(field_8);
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
+        FUN_00569c90();
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (DAT_00767aac[i])
@@ -1206,17 +1208,17 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
                     break;
                 NOTICE(DAT_0076c084, DAT_0076c088, 1, FUN_00490090,
                        "translateDialogPlayerBecomeAlly")
-                FUN_00408c50(&text, DAT_0076c084.field_0->field_c, other_name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c084.field_0->field_c, other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else if (own == other) {
                 NOTICE(DAT_0076c080, DAT_0076c088, 2, FUN_00490060,
                        "translateDialogPlayerBecomeAlly")
-                FUN_00408c50(&text, DAT_0076c080.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c080.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c07c, DAT_0076c088, 4, FUN_00490030,
                        "translateDialog2PlayersAllies")
-                FUN_00408c50(&text, DAT_0076c07c.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c07c.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1227,12 +1229,12 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c078, DAT_0076c088, 8, FUN_00490000,
                        "translateDialogPlayerBecomeNeutral")
-                FUN_00408c50(&text, DAT_0076c078.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c078.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c074, DAT_0076c088, 0x10, FUN_0048ffd0,
                        "translateDialog2PlayersNeutral")
-                FUN_00408c50(&text, DAT_0076c074.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c074.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1243,12 +1245,12 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c070, DAT_0076c088, 0x20, FUN_0048ffa0,
                        "translateDialogPlayerBecomeEnemy")
-                FUN_00408c50(&text, DAT_0076c070.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c070.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c06c, DAT_0076c088, 0x40, FUN_0048ff70,
                        "translateDialog2PlayersEnemies")
-                FUN_00408c50(&text, DAT_0076c06c.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c06c.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1257,7 +1259,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c068, DAT_0076c088, 0x80, FUN_0048ff40,
                        "translateDialogAllianceRequest")
-                FUN_00408c50(&text, DAT_0076c068.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c068.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
             break;
@@ -1265,7 +1267,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == number) {
                 NOTICE(DAT_0076c060, DAT_0076c064, 1, FUN_0048ff10,
                        "translateDialogAllianceRejected")
-                FUN_00408c50(&text, DAT_0076c060.field_0->field_c, other_name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c060.field_0->field_c, other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
             break;
@@ -1314,9 +1316,9 @@ void Class_00730f90::FUN_004900c0(LSType_00715ff0 *out)
     }
     if (base->FUN_004d0640(&money)) {
         if (base->FUN_004cffe0())
-            FUN_00408c50(out, DAT_0076c054.field_0->field_c, money);
+            LS_00408f00(out, DAT_0076c054.field_0->field_c, money);
         else
-            FUN_00408c50(out, DAT_0076c050.field_0->field_c, money);
+            LS_00408f00(out, DAT_0076c050.field_0->field_c, money);
     } else
         share_from(*out, DAT_0076c058);
 }
@@ -1328,9 +1330,9 @@ static __forceinline void append_again(LSType_00715ff0 &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
     if (!to.field_0)
-        to.FUN_006fe5c0(length);
+        to.LS_00716020(length);
     else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.FUN_006fe5c0(to.field_0->field_8 + length);
+        to.LS_00716020(to.field_0->field_8 + length);
     LSType_00715ff0::Buffer *buffer = to.field_0;
     memcpy(buffer->field_c + buffer->field_8, text, length * sizeof(WCHAR));
     buffer->field_c[buffer->field_8 + length] = 0;

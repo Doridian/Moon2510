@@ -353,7 +353,7 @@ void Class_00734db4::FUN_0051a5e0()
     close.left = inside.right - look->field_8;
     Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof(Class_0073b264));
     button = button ? button->FUN_0062c570() : 0;
-    button->LS_00639730(DAT_00759e7c, 0x90000000, &close, this, 0x6041, DAT_00a3d2ec[45]);
+    button->FUN_0062c660(DAT_00759e7c, 0x90000000, &close, this, 0x6041, DAT_00a3d2ec[45]);
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof(Class_0073b520));
     field_94 = tabs ? tabs->FUN_00639410() : 0;
     field_94->FUN_00639560(0x90000000, &inside, this, 0x6040, 0);
@@ -582,7 +582,7 @@ void Class_00734e68::FUN_005204b0(int percent)
             }
             if (field_9c.field_4[i].field_8 & 4) {
                 Class_0073badc *text = field_dc.field_4[control];
-                FUN_00408c50(&DAT_00780974, L"%d", now);
+                LS_00408f00(&DAT_00780974, L"%d", now);
                 if (text)
                     text->FUN_0062b8c0(&DAT_00780974);
             }

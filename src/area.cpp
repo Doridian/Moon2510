@@ -217,49 +217,6 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
     remove_all(&DAT_0076cf00);
 }
 
-// The cells of an area shown to players: their bits taken out, and the
-// cells' objects told where one's view is shown
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y, int layer,
-                                       int radius)
-{
-    WORD others = ~players;
-    RECT edges = level->field_8;
-    int reach = cells(radius);
-    int cell_x = x >> 2;
-    int left = cell_x - reach;
-    if (left < (edges.left >> 2))
-        left = edges.left >> 2;
-    int right = cell_x + reach;
-    if (right > ((edges.right - 1) >> 2))
-        right = (edges.right - 1) >> 2;
-    int cell_y = y >> 2;
-    int top = cell_y - reach;
-    if (top < (edges.top >> 2))
-        top = edges.top >> 2;
-    int bottom = cell_y + reach;
-    if (bottom > ((edges.bottom - 1) >> 2))
-        bottom = (edges.bottom - 1) >> 2;
-    int row, column;
-    if (DAT_0078b094 & players) {
-        for (row = top; row <= bottom; row++)
-            for (column = left; column <= right; column++)
-                if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
-                    WORD &cell = DAT_00767f70[layer][row][column];
-                    if (cell & players) {
-                        cell &= others;
-                        FUN_0046fa20(column, row, layer);
-                    } else {
-                        cell &= others;
-                    }
-                }
-    } else {
-        for (row = top; row <= bottom; row++)
-            for (column = left; column <= right; column++)
-                if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach)
-                    DAT_00767f70[layer][row][column] &= others;
-    }
-}
-
 // The same in Lost Souls, which can also tell the objects there, by their
 // kinds (1 0x201, 2 a building, 4 a wall): shown to the players, unless they
 // see them already
@@ -281,7 +238,7 @@ extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int 
         }                                                                      \
     }
 
-extern "C" void __stdcall LS_004d1d10(Class_0073a940 *level, int players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y, int layer,
                                       int radius, int kinds)
 {
     int others = ~players;

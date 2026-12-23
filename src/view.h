@@ -71,7 +71,10 @@ public:
 
 // A camera's record (0xcc bytes; 0x5fb9b0 fills one: the level, where it looks)
 struct Type_005fb9b0 {
-    __forceinline Type_005fb9b0()
+    __forceinline Type_005fb9b0() { empty(); }
+
+    // As it's made
+    __forceinline void empty()
     {
         field_c0 = 0;
         field_bc = 0;

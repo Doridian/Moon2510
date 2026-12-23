@@ -4,6 +4,12 @@ Our decompiled functions run inside the original game: the hook DLL
 points each one's original at ours, so the game keeps working while
 it's replaced function by function (docs/ROADMAP.md, phases 2 and 3).
 
+Since 22 December 2026 `src/` is Lost Souls', so these commands want
+`MOON_GAME=lostsouls` before them, and their output is under
+`build/lostsouls/` (docs/LOSTSOULS.md, "The hook DLL"). The first game's
+are run from the tag `e2150-baseline`. The addresses below, and what's said
+of single functions, are the first game's.
+
 ```
 make hook                       # build/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
 make compare OBJ=build/hook/obj/src/winmain.obj   # our functions against the original's
@@ -32,7 +38,10 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
   leaves those the original's, to bisect a regression one function at a
   time; `!NAME` keeps one ours even so (`*,!FUN_006f3060`). The DLL reads
   up to 1023 characters of it: a longer list turns nothing off, and
-  `hook.log` says so. `hook.log`, in the game's directory, lists what was
+  `hook.log` says so. `@FILE` reads the list from a file, of any length;
+  tools/run.py does that by itself for a long one. `E2150_HOOKS_ON` is how
+  many must stay ours: with another number the DLL refuses to load, and so
+  does a name that isn't in the table. `hook.log`, in the game's directory, lists what was
   done, and how many functions are ours. `E2150_SPEED=N` runs the game's
   time N times as fast ("Probes" below).
 - **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `Earth2150.exe`

@@ -455,7 +455,7 @@ STATIC_TEXT(DAT_00780a64, FUN_005187c0)
 extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour)
 {
     START_STATIC(DAT_00780a64, DAT_00780a68, 1, FUN_005187c0)
-    FUN_00408c50(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
+    LS_00408f00(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
     LSType_00715ff0 joined, coloured;
     Type_006fe590 bytes, closed;
     LS_00716de0(&joined, &DAT_00780a64, text)->LS_00717cd0(&bytes);
@@ -696,7 +696,7 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
                     DAT_00767a68->FUN_0047e0a0()->field_48 < amount))
                 DAT_00781464 = 0;
             START_STATIC(DAT_00780a10, DAT_00780a14, 1, FUN_00519dc0)
-            FUN_00408c50(&DAT_00780a10, L"%d", DAT_007466c0[DAT_00781464]);
+            LS_00408f00(&DAT_00780a10, L"%d", DAT_007466c0[DAT_00781464]);
             dialog->field_b4->FUN_0062b8c0(&DAT_00780a10);
             return 1;
         }
@@ -759,7 +759,7 @@ void Class_00734c84::FUN_00519690()
         share_text(title, DAT_00780a38);
         field_b4->FUN_0062b3e0(5);
         START_STATIC(DAT_00780a34, DAT_00780a3c, 2, FUN_005198e0)
-        FUN_00408c50(&DAT_00780a34, L"%d", DAT_007466c0[DAT_00781464]);
+        LS_00408f00(&DAT_00780a34, L"%d", DAT_007466c0[DAT_00781464]);
         field_b4->FUN_0062b8c0(&DAT_00780a34);
     } else {
         START_STATIC(DAT_00780a30, DAT_00780a3c, 4, FUN_005198b0)

@@ -1,0 +1,9 @@
+# Functions of ours kept out of config/lostsouls/hooks.tsv for now (tools/hooktable.py).
+# Columns: name	why
+FUN_00651d20	not confirmed
+FUN_00652020	not confirmed
+FUN_00654860	not confirmed
+FUN_006589d0	not confirmed
+FUN_00464da0	on trial: save and savelc called it and agree; equivcheck can't run it
+FUN_00466270	on trial: save and savelc called it and agree; equivcheck disagrees, not explained
+FUN_00466e10	on trial: save and savelc called it and agree; equivcheck disagrees, not explained

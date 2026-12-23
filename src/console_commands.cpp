@@ -17,6 +17,11 @@
 #include "console.h"
 #include "building.h"
 #include "lists.h"
+#include "objects.h"
+#include "production.h"
+#include "params.h"
+#include "spans.h"
+#include "messages.h"
 
 // --- the registrations ------------------------------------------------------
 
@@ -277,7 +282,6 @@ extern "C" int __stdcall FUN_00404130(int index)
 
 // The game's own player shown as another's part in the view's level, and
 // the interface told
-extern "C" void __stdcall FUN_0056b430(int a, int b, int c, int d, int e, int f);
 
 extern "C" int __stdcall FUN_004030e0(int number)
 {
@@ -577,8 +581,8 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                                        int layer, int radius);
 extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius);
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y,
+                                       int layer, int radius, int kinds);
 extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius);
 
@@ -693,7 +697,7 @@ extern "C" int __stdcall FUN_004042c0()
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
             WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
-            FUN_004d1560(level, players, at_x, at_y, 0, 8);
+            FUN_004d1560(level, players, at_x, at_y, 0, 8, 0);
             return 1;
         }
     }
@@ -745,6 +749,241 @@ extern "C" int __stdcall FUN_00404490()
         }
     }
     return 0;
+}
+
+// --- things looked for and made ----------------------------------------------
+
+extern "C" const WCHAR LSDAT_0075e994[];    // what's said when there's none
+
+// The first of some buildings that isn't joined to its other half shown and
+// selected
+extern "C" int __stdcall FUN_00402590()
+{
+    if (!DAT_00767abc)
+        return 0;
+    int left = DAT_00767abc->field_8.left >> 2;
+    int right = (DAT_00767abc->field_8.right - 1) >> 2;
+    int top = DAT_00767abc->field_8.top >> 2;
+    int bottom = (DAT_00767abc->field_8.bottom - 1) >> 2;
+    for (int y = top; y <= bottom; y++)
+        for (int x = left; x <= right; x++) {
+            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            int i = -1;
+            while (List<ByDeleting>::next_live(cell, i)) {
+                if ((cell->field_4[i]->FUN_00404110() & 0x10101) != 0x10101)
+                    continue;
+                Class_0072c744 *building = (Class_0072c744 *)cell->field_4[i];
+                int kind = building->values()->field_7c;
+                if (kind != 0x17 && kind != 0x14 && kind != 0x15 && kind != 0x16)
+                    continue;
+                Class_0072c744 *other = building->field_154;
+                if (other) {
+                    int found;
+                    for (found = 0; found < other->field_158.field_8; found++)
+                        if (other->field_158.field_4[found] == building)
+                            break;
+                    if (found != other->field_158.field_8)
+                        continue;
+                }
+                DAT_00767a68->FUN_0048b4b0(building->field_24.tile_x(), building->field_24.tile_y(),
+                                           building->field_24.layer());
+                FUN_004027b0()->FUN_00488d60(Held<Class_00730aec>(building));
+                return 1;
+            }
+        }
+    LSType_00715ff0 text;
+    text.make(LSDAT_0075e994);
+    FUN_006595b0(text.chars());
+    text.release();
+    return 1;
+}
+
+extern "C" const char DAT_00740bbc[];
+extern "C" const char DAT_00740ba0[];
+extern "C" const char DAT_00740bdc[];
+
+// An object made of a record, held; its part given unless that's 0
+extern "C" Class_00730aec *__stdcall FUN_00474d90(const Class_00732cc0 *record,
+                                                  Class_00733b90 *part);
+
+// Whether an entry has a place for equipment of its own there already
+static __forceinline bool has_own(int id, int place)
+{
+    const Type_00550230 *values = DAT_00767ac0.values(id);
+    if ((values[0].word & 0x10101) != 0x10101)
+        return false;
+    switch (place) {
+    case 0:
+        return values[0x8c / 4].word != -1;
+    case 1:
+        return values[0x94 / 4].word != -1;
+    case 2:
+        return values[0x9c / 4].word != -1;
+    case 3:
+        return values[0xa4 / 4].word != -1;
+    }
+    return true;
+}
+
+// Whether the current view's camera looks at the surface
+static __forceinline int surface_shown()
+{
+    Class_0073c828 *view = current_view();
+    if (view)
+        return camera(view)->field_84 == 0;
+    return 0;
+}
+
+// An object made at a tile for a player: its facing if it's given, its entry
+// and up to four of equipment, each with what goes in it after an @
+extern "C" int __stdcall FUN_00402860(const char *text)
+{
+    if (allowed()) {
+        int facing = 0;
+        Class_00732cc0 record;
+        record.FUN_004b9140();
+        char names[5][256];
+        for (int n = 0; n < 5; n++)
+            names[n][0] = 0;
+        int x;
+        int y;
+        int number;
+        if (sscanf(text, DAT_00740bbc, &x, &y, &number, &facing, names[0], names[1], names[2],
+                   names[3], names[4]) >= 5
+            || sscanf(text, DAT_00740ba0, &x, &y, &number, names[0], names[1], names[2], names[3],
+                      names[4]) >= 4) {
+            int id;
+            if (names[0][0] && (id = DAT_00767ac0.FUN_004ba660(names[0])) != -1 && number >= 0
+                && number <= 15) {
+                record.field_8 = id;
+                int owned = DAT_00767ac0.field_4.field_4[id >> 16].field_4;
+                record.field_18 = DAT_00767ac0.values(id)[0x68 / 4].word;
+                for (int i = 0; i + 1 < 5; i++) {
+                    char *name = names[i + 1];
+                    if (!*name)
+                        continue;
+                    char *second = strchr(name, '@');
+                    if (second) {
+                        *second++ = 0;
+                        int entry = DAT_00767ac0.FUN_004ba660(name);
+                        if (entry == -1 || has_own(record.field_8, i))
+                            break;
+                        record.field_2c[i].field_0 = entry;
+                        entry = DAT_00767ac0.FUN_004ba660(second);
+                        if (entry == -1)
+                            break;
+                        record.field_2c[i].field_4 = entry;
+                    } else {
+                        int entry = DAT_00767ac0.FUN_004ba660(name);
+                        if (entry == -1)
+                            break;
+                        if (!has_own(record.field_8, i))
+                            record.field_2c[i].field_0 = entry;
+                    }
+                }
+                Class_00730a1c *player = DAT_00767a6c[number];
+                if (player) {
+                    Class_00733b90 *part = player->FUN_0046ded0(level_index(DAT_00767abc));
+                    if (part && x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right
+                        && y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom) {
+                        Class_00730aec *object = FUN_00474d90(&record, owned ? part : 0);
+                        object->FUN_0049bd80(x, y, !surface_shown(), facing, 1);
+                        object->give_up();
+                        record.FUN_004b9460();
+                        return 1;
+                    }
+                }
+            }
+        }
+        record.FUN_004b9460();
+    }
+    return 0;
+}
+
+extern "C" BYTE DAT_008080a0[256][256];     // what's laid on the tiles, by layer
+
+// Mines laid all round the point
+extern "C" int __stdcall FUN_00402e40()
+{
+    if (allowed()) {
+        int x = (int)DAT_009dc854;
+        int y = (int)DAT_009dc858;
+        int left = within(x - 12, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
+        int right = within(x + 12, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
+        int top = within(y - 12, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
+        int bottom = within(y + 12, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
+        int entry = DAT_00767ac0.FUN_004ba660(DAT_00740bdc);
+        if (entry != -1) {
+            Class_00731624 *mine = 0;
+            int surface;
+            if (FUN_00403080(-1))
+                surface = camera(FUN_00403080(-1))->field_84 == 0;
+            else
+                surface = 0;
+            for (int at_y = top; at_y <= bottom; at_y++)
+                for (int at_x = left; at_x <= right; at_x++) {
+                    if (DAT_008080a0[at_y][at_x] & 8 << !surface)
+                        continue;
+                    Class_00731624 *made = (Class_00731624 *)FUN_00461700(sizeof(Class_00731624));
+                    made = made ? made->FUN_00497ec0() : 0;
+                    Class_00731624 *old = mine;
+                    mine = made;
+                    if (old)
+                        old->give_up();
+                    mine->FUN_004768f0(entry);
+                    mine->FUN_00498110(DAT_00767a68->FUN_0047e0a0());
+                    mine->FUN_0049bd80(at_x, at_y, !surface, 0, 1);
+                }
+            if (mine)
+                mine->give_up();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The enemies' units the view shows destroyed
+extern "C" int __stdcall FUN_00403da0()
+{
+    if (!allowed())
+        return 0;
+    Class_0072b384 found;
+    found.construct();
+    RECT cells;
+    int layer = FUN_00404130(-1) == 0;
+    DAT_00767a68->FUN_004814b0(&cells);
+    for (int y = cells.top; y <= cells.bottom; y++)
+        for (int x = cells.left; x <= cells.right; x++) {
+            if (!FUN_004819a0(x, y))
+                continue;
+            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            int i = -1;
+            while (List<ByDeleting>::next_live(cell, i)) {
+                Class_0072b6fc *unit = ((Class_00730aec *)cell->field_4[i])->FUN_004775a0();
+                if ((unit->FUN_00404110() & 0x101) != 0x101)
+                    continue;
+                if (!unit->FUN_0054b6c0(DAT_00767a68->FUN_0047e0a0()->field_8->field_30))
+                    continue;
+                Class_00730f90 *game = DAT_00767a68;
+                Class_00733b90 *part = unit->FUN_00477690();
+                Class_00733b90 *own = game->FUN_0047e0a0();
+                if (!part || !(own->field_8->field_48 & part->field_8->field_30))
+                    continue;
+                Type_004127b0 at = unit->field_24;
+                if (!corners(at.tile_x(), at.tile_y()) || at.layer() != layer)
+                    continue;
+                add(&found, unit);
+            }
+        }
+    for (int i = 0; i < found.field_8; i++)
+        if (found.field_4[i]->field_4 & 2)
+            ((Class_00730aec *)found.field_4[i])->FUN_004778d0(0, 0);
+    set_vftable(&found, &Class_0072b374::vftable);
+    if (found.field_4) {
+        destruct_held(found.field_4, found.field_8, (Inline *)0);
+        FUN_0071e2bc(found.field_4);
+    }
+    return 1;
 }
 
 extern "C" void __stdcall FUN_00404910()

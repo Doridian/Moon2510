@@ -368,7 +368,10 @@ class Original:
             return False
         ended = 0
         for k in range(30):
-            t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            try:
+                t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            except Limit:
+                return False
             if t.status == "ok":
                 ended += 1
                 at = (ARGS, 0) if how == "hidden" else (REGS, 0)
@@ -1123,6 +1126,9 @@ class Case(Runner):
         self.layout.kinds[(REGS, 0)] = POINTER
         self.layout.hints = load_hints()[0].get(self.addr, [])
         self.layout.outputs = load_hints()[1].get(self.addr, {})
+        self.layout.stub_names = self.orig.image.stub_names
+        self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
+                                  if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         self.total = (len(f1.leaders), len(f2.leaders))
 
     def _known(self, call: x86flow.Ins) -> int | None:
@@ -1414,7 +1420,10 @@ def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
     leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]. What a
-    virtual call returns is its pointer's path: [[ecx+0]+98]()."""
+    virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
+    its name: lstrlenW(). A dword
+    that .data starts with a value for, and that no store shows to change,
+    changes for the functions that have it here."""
     out: dict[int, list[Hint]] = {}
     outputs: dict[int, dict[int, list[tuple[int | None, int, list[int]]]]] = {}
     if not HINTS.exists():

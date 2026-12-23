@@ -138,8 +138,8 @@ struct Type_00438150 {
 class Class_0072ccf0 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00438510(int a);
-    virtual int FUN_00438710(int a);
+    virtual int FUN_00438510(Class_0073d078 *stream);   // read
+    virtual int FUN_00438710(Class_0073d078 *stream);   // written
     virtual Class_0072ccf0 *FUN_00417730(unsigned flags);  // the deleting destructor
 
     // The index of the pair with the object, and with the other if it isn't
@@ -211,8 +211,8 @@ struct Room {
 class Class_0072cd50 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written
     virtual Class_0072cd50 *FUN_00438930(unsigned flags);  // the deleting destructor
 
     Class_0072cd50 *FUN_004388f0();     // the constructor: empty
@@ -229,8 +229,8 @@ public:
 class Class_0072cd60 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written
     virtual Class_0072cd60 *FUN_00439280(unsigned flags);  // the deleting destructor
 
     Class_0072cd60 *FUN_00438910();     // the constructor: empty
@@ -310,8 +310,8 @@ public:
 class Class_0072cd00 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004381d0(int a);
-    virtual int FUN_00438420(int a);
+    virtual int FUN_004381d0(Class_0073d078 *stream);   // read
+    virtual int FUN_00438420(Class_0073d078 *stream);   // written
     virtual Class_0072cd00 *FUN_00417680(unsigned flags);  // the deleting destructor
 
     // The index of the object's, or -1: inline in 0x4313d0 and 0x4315d0
@@ -582,6 +582,8 @@ public:
     void FUN_00417ad0(int a);           // 7: with the weapons its entry names
     void FUN_0041a220();                // 350: gone from where it stood
     void FUN_0042cba0();                // what it was joined by gone too
+    int FUN_0041bba0(Class_0073d078 *stream);   // 1: read (src/buildingsaved.cpp)
+    int FUN_0041c560(Class_0073d078 *stream);   // 2: and written
     // What the kinds do in a tick (field_f4)
     int FUN_00546c50_s0();              // kinds 1 and 0xc: nothing; and
     int LS_00557310();                  // most others: nothing either
@@ -848,6 +850,7 @@ public:
     void LS_004353b0();
     void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
     BYTE LS_00435480();                 // themselves; whether they do
+    void FUN_00434b30(Class_00731024 *commands);    // 395: those it can be given now added
     int LS_00439b50(int command);       // whether it can be given a command
 
     // The base's (src/unit.h)
@@ -973,7 +976,7 @@ public:
     int field_218;                      // money to go
     int field_21c;                      // money it holds, in kinds 0xb and 0x1f: GetMoney's
                                         // 0x4c9280 adds it to the player's
-    BYTE unknown_220[4];
+    int field_220;
     int field_224;                      // an id: what it shoots (0x42f060)
     Class_0073d150 *field_228;          // held
     int field_22c;                      // whether it has a point to shoot at,

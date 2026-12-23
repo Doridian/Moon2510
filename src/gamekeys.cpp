@@ -211,7 +211,7 @@ void Class_00730f90::FUN_004834d0(int index, int pages)
 {
     int i;
     if (pages) {
-        field_3c.LS_00539650();
+        field_3c.FUN_00538a60();
         if (field_344)
             field_344->FUN_004e2a90();
         if (field_348)

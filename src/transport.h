@@ -107,6 +107,9 @@ public:
 
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
+// The pool of the lights (src/pool.cpp)
+extern "C" void *__stdcall FUN_00460b30(unsigned size);
+
 class Class_00738d7c : public Class_007387c8 {
 public:
     static const Vftable vftable;
@@ -128,7 +131,8 @@ public:
     int FUN_00555b30(int x, int y, int angle, int entry, Class_0073d150 *orderer,
                      int a, int b, int c, int d);
     void FUN_005561f0(const Type_004127b0 *position, const BYTE *angles,
-                      Class_0072c744 *building);    // to help another put one up
+                      Class_0072c744 *building, int how);   // to help another put one up,
+                                        // or (how is 2, its +0x10c) take one away
     void FUN_005562e0(const Type_004127b0 *position, const BYTE *angles);   // slot 363: moved
 
     // Its light let go of; none is the null object
@@ -164,6 +168,26 @@ public:
         int entry = field_124->field_c;
         FUN_00477690()->FUN_004ce330(stands, field_130, field_134, 0, field_138, entry, from);
     }
+    // Whether the one that was to be taken away is
+    __forceinline void told_taken(int taken)
+    {
+        Class_0072c744 *from = field_114;
+        FUN_00477690()->FUN_004ce330(taken, field_130, field_134, 0, field_138, -1, from);
+    }
+
+    // Whether it has the building it's to take away, still there
+    __forceinline int has_load() { return field_114 && (field_114->field_4 & 2); }
+
+    // Its light made anew, on a building
+    __forceinline void light_on(Class_0072c744 *const &building)
+    {
+        Class_0072c21c *light = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
+        light = light ? light->FUN_00416b80() : 0;
+        let_go(field_120);
+        field_120 = light;
+        field_120->FUN_004768f0(field_10[0x88 / 4]);
+        field_120->FUN_00416e90(this, building);
+    }
 
     // And the AI
     __forceinline void told_ai()
@@ -173,8 +197,9 @@ public:
         FUN_00477690()->FUN_004cc8e0(field_130, field_134, 0, field_138, entry, from);
     }
 
-    // Off, with another, after a time
-    __forceinline void leave(Class_00738d7c *other, int ticks)
+    // Off, with another, after a time, with a building to take away or 0
+    __forceinline void leave(Class_00738d7c *other, int ticks, Class_0072c744 *load,
+                             Class_0073d150 *const &none)
     {
         if (other)
             hold(field_118, other);
@@ -183,13 +208,16 @@ public:
         field_110 = 1;
         field_108 = 3;
         field_12c = ticks;
+        hold(field_114, load);
+        clear(field_124, none);
     }
 
     int field_108;                      // its state: 1 down, 2 there, 3 off, 4 helping
                                         // another (0x5561f0)
-    int field_10c;                      // whether it was ordered from a building
+    int field_10c;                      // whether it was ordered from a building: 1 to bring
+                                        // it another, 2 to take it away
     int field_110;                      // 1 the one that has the building's order
-    Class_0072c744 *field_114;          // the building it was ordered from, held
+    Class_0072c744 *field_114;          // that building, held
     Class_00738d7c *field_118;          // the two others, held
     Class_00738d7c *field_11c;
     Class_0072c21c *field_120;          // its light, held
@@ -236,6 +264,7 @@ public:
                                         // 0 if it's taken
     int FUN_00557ac0(int a);            // slot 40: a tick
     void FUN_00558ef0(Class_00731024 *menu);    // slot 361: its commands added to a menu
+    Type_0047ae00 LS_0055cd60(int level);       // the command that sends it to a level
     int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
     int FUN_0055a2b0();                 // and up and away
     int FUN_0055a4a0(Class_0073d150 **object);  // the next vehicle waiting for it, held:

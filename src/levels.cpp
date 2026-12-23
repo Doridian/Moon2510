@@ -219,8 +219,6 @@ extern "C" int FUN_00464b20();          // the game saved by itself (src/saved.c
 extern "C" int __stdcall FUN_005715a0();
 extern "C" int __stdcall FUN_00571440(int bits);
 extern "C" void FUN_004b55c0();
-extern "C" void __stdcall FUN_0056c120(int a);
-extern "C" void __stdcall FUN_0056b430(int left, int top, int right, int bottom, int a, int b);
 
 // The index in DAT_00767aac of the level a view's camera looks at
 static __forceinline int level_of(const Class_0073c828 *view)
