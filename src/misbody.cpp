@@ -147,8 +147,8 @@ int Class_0073a940::ReadMisBody(Class_0073d078 *stream, unsigned version)
             }
         stream->FUN_006f4590(&field_2c, sizeof field_2c);
         for (y = top; y < height + top; y++)
-            for (x = left; x < width + left; x++)
-                stream->FUN_006f4590(&DAT_008180a0[y][x], sizeof(WORD));
+            for (x = left; x < width + left; x++)   // (the original's: a row's all go to its first)
+                stream->FUN_006f4590(&DAT_008180a0[y][left], sizeof(WORD));
         if (!stream->good()) {
             unused.release();
             return 0;

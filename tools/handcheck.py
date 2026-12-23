@@ -12,12 +12,22 @@ functions under them, and compared (Lost Souls').
                                         texts: numbers in a line, an id from its text, a text with
                                         others in it, two in one, one cut into many
                                         script: a script's image read, linked and kept (src/scriptload.cpp)
+                                        tiles: a level's ground worked out from its corners, all of
+                                        it and parts, and corners painted (src/groundtiles.cpp)
+                                        sse: a node's vertices put on the screen and lit, the
+                                        original's with SSE, to a few bits (src/opengl.cpp)
+                                        cell: whether the mouse is in a cell of the ground on the
+                                        screen (src/opengl.cpp)
+                                        video: what's said in a film read from its text, and put
+                                        on it in as many lines as it needs (src/videopage.cpp)
 """
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import random
+import re
 import struct
 import sys
 from typing import TYPE_CHECKING
@@ -37,10 +47,16 @@ SYMBOLS, LINE = "FUN_006f3730", "FUN_006f3900"
 NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0", "LS_00716f50", \
     "LSClass_00751158::LS_00718370"
 READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
+GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
-         "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"}}
+         "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
+         "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
+                                "groundtiles"),
+         "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
+         "cell": {"FUN_005be520": "opengl"},
+         "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage")}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -54,6 +70,20 @@ ASKED, BY_KEY = 0x776324, 0x705A70                       # a text by its key, fr
 STREAM_OPENED, STREAM_ENDED, STREAM_READ = 0x70D220, 0x70D3A0, 0x70C020
 IMAGE_MADE = 0x6E5960
 SCRIPTS, NATIVES = 0xA89CE8, 0xA89D08
+CANDIDATES, TELL, OBJECTS, OBJECTS_THEN = 0x565130, 0x56CE70, 0x54B8D0, 0x54BB90
+LEVEL, SHOWN, TO_PAINT, RANDOM, SMOOTHED = 0x788C30, 0x9F1AA4, 0x772D20, 0x775EB4, 0xA89A48
+DIVIDED = "at 006c32ff"                 # where the original has no tile for a cell
+KIND_GRID, HEIGHTS, SHOWN_TILES, CELLS, WATER = 0x899280, 0x9BDA98, 0x93DA98, 0x8FDA80, 0x839280
+TO_MAP, TO_CAMERA, VERTICES, LIT_CELLS = 0x9FDEA0, 0x9FD9D0, 0x9FE134, 0x9FE148
+LIT_WIDTH, LIT_TOP, LIT_LEFT = 0x9FE144, 0x9FE150, 0x9FE158
+SCREEN, MOUSE, CENTRE, NEARNESS, DEPTH_OFFSET = 0x9FE188, 0x9FD9C4, 0x9FDEEC, 0x9FDF54, 0x9FD744
+SUNLIGHT, CLOCK, TEXTURE_SIZE = 0x9FE1B4, 0x9FE1A4, 0x9FE26C
+FILE_MADE, FILE_OPENED, FILE_ENDED, LINE_READ = 0x70CF90, 0x70D460, 0x70D3A0, 0x70BC40
+CHILD, CLOSED, MOVED, LABEL, LABEL_MADE, WORDS_SET, MEASURED = 0x635F10, 0x6379B0, 0x67AE30, 0x638730, 0x638770, \
+    0x637740, 0x6785D0
+SCANNED = 0x737787                      # swscanf: the emulator's start hasn't set up its floats
+LOOKS, FONTS, SUBTITLES = 0xA60130, 0xA60144, 0xA61080
+VIEW, VIEWS, LEVELS_SEEN = 0x9FDADC, 0x9FDF38, 0x9FD9B4
 
 
 class Ended(Exception):
@@ -73,9 +103,15 @@ class Machine(indexcheck.Machine):
         self.set(EMPTY_WIDE, self.given(100000, 0, 0, 0))
         hooks = {"files": {EXIT: 0, SIZE_OF: 4, FIND: 8}, "crash": {TIME: 0, LOCALTIME: 0, ASCTIME: 0},
                  "texts": {BY_KEY: 8},
-                 "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8}}.get(kind, {})
+                 "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8},
+                 "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
+                 "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
+                           MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
+        self.children: dict[int, int] = {}      # a window's controls by their numbers
+        self.each = 7                   # a letter's width
+        self.there = 1.0                # how many of the ground's corners have tiles
         self.pops = hooks
         for at in hooks:
             self.uc.hook_add(unicorn.UC_HOOK_CODE, self._answer, begin=at, end=at)
@@ -123,6 +159,68 @@ class Machine(indexcheck.Machine):
                     self._return(b, 8)
                 else:
                     self._return(0, 8)
+            elif at in (FILE_MADE, LABEL):
+                self._return(uc.reg_read(self.x.UC_X86_REG_ECX), 0)
+            elif at == FILE_OPENED:
+                self.at = 0
+                self.set(uc.reg_read(self.x.UC_X86_REG_ECX) + 4, 1, 0)
+                self.trace.append(("open", self.text(a), b))
+                self._return(1, 8)
+            elif at == FILE_ENDED:
+                self.trace.append("closed")
+                self._return(0, 0)
+            elif at == LINE_READ:
+                this = uc.reg_read(self.x.UC_X86_REG_ECX)
+                lines = self.words.split("\n")
+                if self.at < len(lines):
+                    uc.mem_write(a, lines[self.at].encode("utf-16-le") + b"\0\0")
+                self.at += 1
+                self.set(this + 8, int(self.at >= len(lines)) if self.at <= len(lines) else 1)
+                if self.at >= len(lines):
+                    self.set(this + 8, 1)
+                self._return(this, 12)
+            elif at == SCANNED:
+                raw = bytes(uc.mem_read(a, 80)).decode("utf-16-le", "replace").split("\0")[0]
+                number = re.match(r"\s*(\d*\.?\d+)", raw)
+                if number:
+                    uc.mem_write(self._args(3)[2], struct.pack("<f", float(number[1])))
+                self._return(1 if number else 0 if raw.strip() else M32, 0)
+            elif at == CHILD:
+                self._return(self.children.get(a, 0), 4)
+            elif at == CLOSED:
+                self.trace.append(("closed", self.named_child(uc.reg_read(self.x.UC_X86_REG_ECX))))
+                self._return(0, 0)
+            elif at == MOVED:
+                self.trace.append(("moved", self.named_child(uc.reg_read(self.x.UC_X86_REG_ECX)), a, b))
+                self._return(0, 8)
+            elif at == LABEL_MADE:
+                got = self._args(6)
+                self.trace.append(("label", got[1], struct.unpack("<4i", uc.mem_read(got[2], 16)), got[4], got[5]))
+                self._return(1, 24)
+            elif at == WORDS_SET:
+                held = self.dword(b)
+                self.trace.append(("words", a, bytes(uc.mem_read(held + 12, 2 * self.dword(held + 8)))))
+                self._return(0, 8)
+            elif at == MEASURED:
+                size = 0
+                while uc.mem_read(a + 2 * size, 2) != b"\0\0":
+                    size += 1
+                self._return(size * self.each, 20)
+                uc.reg_write(self.x.UC_X86_REG_EDX, 14)
+            elif at == CANDIDATES:
+                corners, second, out, way = self._args(4)
+                kinds = tuple(self.uc.mem_read(corners + 4 * i, 1)[0] for i in range(4))
+                chance = self.of("tiles", kinds, second)
+                count = chance.randint(1, 7) if len(set(kinds)) == 1 or chance.random() < self.there else 0
+                tiles = sorted(chance.sample(range(0x200), count))
+                self.uc.mem_write(out, struct.pack(f"<{count}H", *(t | way << 9 for t in tiles)))
+                self._return(count, 16)
+            elif at == TELL:
+                self.trace.append(("tell", *self._args(4)))
+                self._return(0, 16)
+            elif at in (OBJECTS, OBJECTS_THEN):
+                self.trace.append((hex(at), struct.unpack("<4i", uc.mem_read(a, 16)), b))
+                self._return(self.of("objects").randint(0, 1), 8)
             elif at == BY_KEY:
                 self._return(self.words_put(a), 8)
             elif at == STREAM_OPENED:
@@ -407,6 +505,194 @@ class Machine(indexcheck.Machine):
                                  else self.give(bytes([which]) * 16)))
         return got, [self.seen(at, 0x19C) for at in sorted({v for v in got if v})], len(self.live)
 
+    def tiles(self, r: random.Random) -> object:
+        """A small level's ground, all of it, then parts with something changed."""
+        self.there = r.choice((0.2, 0.6, 0.95))
+        left, top = r.randint(4, 200), r.randint(4, 200)
+        wide, high = r.randint(6, 26), r.randint(6, 26)
+        level = self.give(bytes(0x1C4))
+        self.set(level + 8, left, top, left + wide, top + high)
+        self.set(level + 0x34, r.randint(0, 3), r.choice((0, 3, 12, 40)), r.randint(0, 5))
+        self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))
+        self.set(LEVEL, level)
+        self.set(SHOWN, r.choice((0, level)))
+        self.set(SMOOTHED, r.randint(0, 1))
+        self.set(RANDOM, r.getrandbits(32))
+        self.set(TO_PAINT, *(int(r.random() < 0.85) for _ in range(8)))
+        rise = r.choice((8, 40, 90, 200, 600))
+        kinds = r.choice(((1,), (0, 1), (1, 2, 3), range(8)))
+        around, flat, sea = r.randint(0x300, 0x900), r.random(), r.randint(-300, 500)
+        for y in range(top - 4, top + high + 4):
+            for x in range(left - 4, left + wide + 4):
+                at = y * 256 + x
+                self.uc.mem_write(KIND_GRID + at, bytes([r.choice(kinds) | r.choice((0, 0, 8, 0x80))]))
+                up = 0 if r.random() < flat else r.randint(0, rise)
+                self.uc.mem_write(HEIGHTS + at * 2, struct.pack("<H", around + up))
+                self.uc.mem_write(WATER + at * 2, struct.pack("<H", max(0, around + sea) | r.getrandbits(3) << 13))
+                self.set(SHOWN_TILES + at * 4, r.getrandbits(16))
+                self.set(CELLS + at * 4, r.choice((0, 0, 0, 5, 11, 12)) | r.getrandbits(4) << 4
+                         | (0x4000 if r.random() < 0.05 else 0))
+        out: list[object] = []
+
+        def kept() -> None:
+            out.extend(hash(bytes(self.uc.mem_read(at + (top - 4) * 256 * size, (high + 8) * 256 * size)))
+                       for at, size in ((KIND_GRID, 1), (HEIGHTS, 2), (WATER, 2), (SHOWN_TILES, 4), (CELLS, 4)))
+            out.extend((self.dword(RANDOM), len(self.trace)))
+
+        for _ in range(8):
+            out.append(self.run(PAINT, 0, r.choice((M32, 0, 1, 2, 3, 4)), r.choice((0, 0, 1)),
+                                r.randint(left, left + wide - 1), r.randint(top, top + high - 1)))
+            kept()
+        for step in range(4):
+            area = left, top, left + wide, top + high
+            if step:
+                x, y = r.randint(left, left + wide - 1), r.randint(top, top + high - 1)
+                area = x, y, r.randint(x, left + wide), r.randint(y, top + high)
+            layer = int(step == 3)
+            try:
+                got = self.run(GROUND, 0, level, *area, layer)
+            except Stuck as e:
+                out.append(str(e))
+                return out
+            out.append(bool(got) if layer else got)     # it ors what it hasn't set
+            kept()
+        return out
+
+    def named_child(self, at: int) -> int:
+        return next((k for k, v in self.children.items() if v == at), -1)
+
+    def video(self, r: random.Random) -> object:
+        """A file with several films' texts, read for one, and each of them shown."""
+        words = "we the base attack enemies in formidable commander of ore".split()
+        names = [r.choice(("One", "Two", "Three", "FOUR")) for _ in range(r.randint(1, 4))]
+        lines = []
+        for name in names:
+            lines += [r.choice(("", "// more", "  ")), f"cutscene {name}", r.choice(("{", " {", "\t{ ", "x"))]
+            for _ in range(r.randint(0, 5)):
+                said = " ".join(r.choice(words) for _ in range(r.randint(1, 30)))
+                lines.append(r.choice((f' text {r.random():.4f} "{said}"',) * 6 + (f"PosY {r.random():.3f}", "PosY", "text",
+                                       "", "//x", f'text {r.random():.3f} {said}', f'text 0.5 "{said}')))
+            lines.append(r.choice(("}", "}", "}", "")))
+        self.words = "\n".join(lines)
+        out: list[object] = [self.run("FUN_0067a810", 0, self.held(r.choice(names + ["Five"])))]
+        count = self.dword(SUBTITLES + 8)
+        texts = []
+        for i in range(count):
+            held, at, down = struct.unpack("<Iff", self.uc.mem_read(self.dword(SUBTITLES + 4) + 12 * i, 12))
+            texts.append((bytes(self.uc.mem_read(held + 12, 2 * self.dword(held + 8))), at, down))
+        out.append(texts)
+        state = self.given(0, 1000, 0, self.given(0), 1)
+        entry = self.given(0, 0, 0, state)
+        look = self.given(0, 0, 0, 0, 0, self.given(entry), 1, 0)
+        self.set(LOOKS, self.given(*[look] * 60))
+        self.set(FONTS, self.given(0x1234))
+        table = self.given(*[CLOSED if i == 44 else CHILD if i == 47 else 0 for i in range(60)])
+        window = self.given(table, *[0] * 40)
+        left, top = r.randint(0, 300), r.randint(0, 200)
+        for number in (0x488, *(n for n in range(0x2429, 0x2433) if r.random() < 0.4)):
+            self.children[number] = self.given(table, *[0] * 7, left, top, left + r.choice((256, 384)),
+                                               top + r.choice((192, 288)), *[0] * 30)
+        self.each = r.choice((3, 5, 7))
+        for index in (M32, *range(min(count, 5))):
+            try:
+                self.run("FUN_0067b780", 0, window, index)
+            except Stuck:               # a text without a letter: both divide by its 0 lines
+                out.append("divided")
+                self.error = None
+        return out
+
+    def cell(self, r: random.Random) -> object:
+        """A point among four corners, sometimes on them, seen from either side."""
+        def bits(*values: float) -> tuple[int, ...]:
+            return struct.unpack(f"<{len(values)}I", struct.pack(f"<{len(values)}f", *values))
+
+        self.set(0xA51A44, r.random() < 0.95)
+        place = self.given(*bits(r.choice((-1.0, 0.0, 0.5, 2.0))))
+        out: list[object] = []
+        for _ in range(40):
+            step = r.choice((1.0, 0.37))
+            x, y = r.randint(0, 40) * step, r.randint(0, 40) * step
+            corners = [(x + r.randint(-3, 3) * step, y + r.randint(-3, 3) * step, r.random()) for _ in range(4)]
+            if r.random() < 0.6:
+                corners = [(x + dx * r.uniform(0, 3), y + dy * r.uniform(0, 3), r.random())
+                           for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+                if r.random() < 0.5:
+                    corners[1], corners[2] = corners[2], corners[1]
+                corners = [corners[0], corners[1], corners[2], corners[3]]
+            out.append(self.run("FUN_005be520", 0, *bits(x, y), place, *bits(*(v for c in corners for v in c)),
+                                r.randint(0, 1)))
+            out.append(self.dword(place))
+        return out
+
+    def sse(self, r: random.Random) -> object:
+        """A node somewhere before the camera, among cells with their own light."""
+        def floats(at: int, *values: float) -> None:
+            self.uc.mem_write(at, struct.pack(f"<{len(values)}f", *values))
+
+        def turned(at: int, *place: float) -> None:
+            a, b = r.uniform(-3.2, 3.2), r.uniform(-1.3, 1.3)
+            ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+            floats(at, ca, sa * cb, sa * sb, 0, -sa, ca * cb, ca * sb, 0, 0, -sb, cb, 0, *place, 1)
+
+        x, y = r.uniform(20, 200), r.uniform(20, 200)
+        turned(TO_MAP, x, y, r.uniform(0, 8))
+        turned(TO_CAMERA, 0, 0, 0)
+        m = struct.unpack("<16f", self.uc.mem_read(TO_CAMERA, 64))
+        away = r.choice((3, 12, 40, 200))
+        floats(TO_CAMERA + 48, *(r.uniform(-1, 1) - x * m[k] - y * m[4 + k] + (away if k == 2 else 0) for k in range(3)))
+        count = r.choice((1, 3, 8, 15, 16, 17, 23, 40))
+        fours = (count + 3) // 4
+        node, texture = self.give(bytes(0x60)), self.give(bytes(0x80))
+        data = b""
+        for _ in range(fours):
+            data += struct.pack("<40f", *(r.uniform(-3, 3) for _ in range(12)), *(r.uniform(-1, 1) for _ in range(12)),
+                                *(r.uniform(0, 1) for _ in range(12)), 0, 0, 0, 0)[:0x90]
+            data += struct.pack("<8H", *[0xFFFF] * 8)
+        vertices = bytearray(data)
+        for i in range(1, count):
+            for word in (0x90, 0x98):
+                if r.random() < 0.2:
+                    same = r.randrange(i)
+                    if vertices[same // 4 * 0xA0 + word + same % 4 * 2:][:2] != b"\xff\xff":
+                        continue
+                    struct.pack_into("<H", vertices, i // 4 * 0xA0 + word + i % 4 * 2, same)
+                    for row in range(3):
+                        of, to = ((v // 4 * 0xA0 + (0x30 if word == 0x90 else 0) + row * 16 + v % 4 * 4) for v in (same, i))
+                        vertices[to:to + 4] = vertices[of:of + 4]
+        self.set(node + 4, self.give(bytes(vertices)))
+        self.set(node + 0x14, count)
+        self.set(node + 0x2C, texture)
+        self.set(texture + 0x44, r.choice((0, 0, 8, 0x20, 0x40, 0x48)))
+        self.set(VERTICES, self.give(bytes(0x40 * fours * 4)))
+        wide, high = r.randint(4, 30), r.randint(4, 30)
+        cells = self.give(b"".join(
+            struct.pack("<4fI2f", *(r.uniform(0, 0.6) for _ in range(3)), r.choice((r.uniform(20, 254), 255.0)),
+                        r.randint(0, 3), 255, 1) for _ in range(wide * (high + 2) + 2)))
+        self.set(LIT_CELLS, self.given(0, cells, wide * high))
+        self.set(LIT_WIDTH, wide)
+        self.set(LIT_TOP, int(y) - high // 2)
+        self.set(LIT_LEFT, int(x) - wide // 2)
+        floats(SCREEN, 768, 1024)
+        floats(MOUSE, r.uniform(0, 768), r.uniform(0, 1024))
+        floats(CENTRE, 512, 384)
+        floats(NEARNESS, 800)
+        floats(DEPTH_OFFSET, 0)
+        floats(TEXTURE_SIZE, 1)
+        floats(SUNLIGHT, *(r.uniform(0, 1) for _ in range(12)), *(0.4, -0.5, 0.76))
+        self.uc.mem_write(SUNLIGHT + 0x40, struct.pack("<3f", 0.4, -0.5, 0.76))
+        self.set(CLOCK, r.getrandbits(16))
+        self.set(VIEW, 0)
+        self.set(VIEWS, self.give(bytes(0x48)))
+        self.set(LEVELS_SEEN, self.give(bytes(0x84) + struct.pack("<I", count < 16 and r.random() < 0.2) + bytes(0x50)))
+        for row in range(256):
+            self.uc.mem_write(WATER + row * 512, struct.pack("<H", r.randint(0, 0x900)) * 256)
+        got = self.run("FUN_00621cd0", 0, node)
+        out: list[object] = [got]
+        for i in range(count):
+            v = struct.unpack("<16f", self.uc.mem_read(self.dword(VERTICES) + 0x40 * i, 64))
+            out.append([*v[:6], v[8], v[9], self.dword(self.dword(VERTICES) + 0x40 * i + 0x28), *v[11:]])
+        return out
+
     def seen(self, at: int, size: int) -> object:
         """An object, and what it has in memory of its own."""
         held = bytes(self.uc.mem_read(at, size))
@@ -425,7 +711,16 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script}
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video}
+
+
+def as_near(a: object, b: object) -> bool:
+    """The same to 1 in 1000, or 0.005: what floats in another order come to."""
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(as_near(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) and isinstance(b, float):
+        return abs(a - b) <= max(0.005, abs(a) / 1000)
+    return a == b
 
 
 def main() -> int:
@@ -436,18 +731,26 @@ def main() -> int:
     orig = equivcheck.Original()
     failed = 0
     for kind in args.name or KINDS:
-        bad = 0
+        bad = skipped = 0
         seen: set[int] = set()
         for n in range(args.runs):
             sides = [Machine(orig, ours, kind, n) for ours in (False, True)]
             given = [(ONE[kind](m, random.Random(n)), m.trace) for m in sides]
             seen |= sides[0].blocks
-            if given[0] != given[1]:
+            one = given[0][0]
+            if kind == "tiles" and isinstance(one, list) and isinstance(one[-1], str) and DIVIDED in one[-1]:
+                skipped += 1            # the original has divided by 0: so far, then
+                before, ours_too = one[:-1], given[1][0]
+                given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
+            if kind == "tiles":         # what the map is told, in whichever order
+                given = [(got, sorted(trace, key=str)) for got, trace in given]
+            if given[0] != given[1] and not (kind == "sse" and as_near(given[0][0], given[1][0])):
                 bad += 1
                 if bad <= 3:
                     print(f"handcheck: {kind} {n}: the original's {given[0]}\n  ours {given[1]}")
         failed += bad
-        print(f"handcheck: {kind}: {args.runs} runs, {bad} differ; the original's blocks: " + ", ".join(
+        print(f"handcheck: {kind}: {args.runs} runs, {bad} differ"
+              + (f", {skipped} the original doesn't end" if skipped else "") + "; the original's blocks: " + ", ".join(
             f"{name} {len(starts & seen)} of {len(starts)}" for name in KINDS[kind]
             for starts in [set(orig.flow(sides[0].entry[name]).leaders)]))
     return 1 if failed else 0

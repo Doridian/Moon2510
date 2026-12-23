@@ -20,7 +20,7 @@ extern "C" int DAT_00746578;            // interface.: the commands' tips,
 extern "C" int DAT_00746580;            // the keys in them,
 extern "C" int DAT_00746590;            // the buildings' numbers
 extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
-extern "C" const WCHAR DAT_00745ccc[];  // a space
+extern "C" const WCHAR DAT_00745ccc[];  // the end of a line
 extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
 // --- what an object is called -----------------------------------------------
@@ -136,7 +136,7 @@ extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_00
                 x = wide;
             } else {
                 if (x > 0) {
-                    text->append(DAT_00745ccc);
+                    text->append(L" ");
                     x += space;
                 }
                 text->append(DAT_00781180.field_4[i].field_0->field_c);
@@ -152,7 +152,7 @@ extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_00
                     text->append(L"\n");
                 }
             } else if (x > 0)
-                text->append(DAT_00745ccc);
+                text->append(L" ");
             text->append(part.field_0->field_c);
             {
                 LSType_00715ff0 rest;

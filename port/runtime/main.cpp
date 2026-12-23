@@ -20,8 +20,20 @@ struct Start {
 };
 extern "C" const Start moon_starts[];
 
-extern "C" [[noreturn]] void moon_missing(const char *name)
+extern "C" void moon_missing(const char *name)
 {
+    static const bool go_on = getenv("MOON_GO_ON") != 0;
+    if (go_on) {
+        static const char *said[256];
+        static int count;
+        for (int i = 0; i < count; i++)
+            if (said[i] == name)
+                return;
+        if (count < 256)
+            said[count++] = name;
+        fprintf(stderr, "moon2510: gone on without %s\n", name);
+        return;
+    }
     fflush(stdout);
     fprintf(stderr, "moon2510: not there yet: %s\n", name);
     void *callers[16];

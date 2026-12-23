@@ -114,3 +114,60 @@ int Class_0073acf0::FUN_005c9470(Class_0073d078 *stream)
     }
     return 1;
 }
+
+#define WRITE(field)                                                                        \
+    if (!stream->FUN_006f4990(&(field), sizeof(field))->good())                             \
+        return 0
+
+int Class_0073acf0::FUN_005c9bf0(Class_0073d078 *stream)
+{
+    if (!Class_0073ae94::FUN_005efdc0(stream))
+        return 0;
+    WRITE(field_370);
+    WRITE(field_374);
+    WRITE(field_378);
+    WRITE(field_37c);
+    WRITE(field_380);
+    WRITE(field_384);
+    WRITE(field_388);
+    WRITE(field_38c);
+    WRITE(field_390);
+    WRITE(field_394);
+    WRITE(field_3a4);
+    WRITE(field_3b4);
+    WRITE(field_3b8);
+    WRITE(field_3bc);
+    WRITE(field_3c0);
+    WRITE(field_3c4);
+    WRITE(field_3d0);
+    WRITE(field_3dc);
+    WRITE(field_3e0);
+    WRITE(field_3e4);
+    WRITE(field_3e8);
+    WRITE(field_3ec);
+    WRITE(field_3f0);
+    WRITE(field_3f4);
+    WRITE(field_400);
+
+    unsigned length = strlen(field_410.chars());
+    WRITE(length);
+    if (!stream->FUN_006f4990(field_410.chars(), length)->good())
+        return 0;
+    if (field_414) {
+        const char *name = field_414->field_5c.chars();
+        unsigned size = strlen(name);
+        WRITE(size);
+        if (!stream->FUN_006f4990(name, size)->good())
+            return 0;
+    } else {
+        int none = 0;
+        WRITE(none);
+    }
+
+    unsigned count = field_418.field_8;
+    WRITE(count);
+    for (unsigned i = 0; i < count; i++)
+        if (!field_418.field_4[i]->FUN_005efdc0(stream))
+            return 0;
+    return 1;
+}

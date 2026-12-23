@@ -2,6 +2,7 @@
 #include "windows_objects.h"
 #include "clock.h"
 #include <limits.h>
+#include <stdio.h>
 
 using namespace platform;
 
@@ -51,6 +52,8 @@ void platform::set_windows_error(DWORD error) { windows_error = error; }
 extern "C" {
 
 DWORD GetLastError() { return windows_error; }
+
+void OutputDebugStringA(LPCSTR text) { fputs(text, stderr); }
 
 HANDLE CreateEventA(void *, BOOL manual, BOOL on, LPCSTR) { return new EventObject(on, !manual); }
 

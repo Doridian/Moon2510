@@ -446,7 +446,7 @@ run beside the first game.
 ```
 MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
 MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
-MOON_GAME=lostsouls make replay-check               # five games, each played twice, tick for tick
+MOON_GAME=lostsouls make replay-check               # nine games, each played twice, tick for tick
 MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
 ```
 
@@ -482,7 +482,7 @@ game has, by the first game's addresses.
   Lost Souls' offsets. Texts are UTF-16 there: `LSType_00715ff0` is their
   string, and `Type_006fe590` the one of bytes, which files, keys and scripts
   still use. A function bound to the other kind's twin is the likeliest way
-  to break a game: two such pairs stopped three of the five below.
+  to break a game: two such pairs stopped three of the first five below.
 - **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL
   uses, with the evidence for each. `pairs.tsv` and `pairs-data.tsv` have them
   all, the same.
@@ -529,7 +529,7 @@ A listed function of ours calls the probe that its original has on a call
 and the other way round, and each its own as a control: all agree for `save` and
 `savelc`, but for one random generator that no save holds.
 
-### The five games
+### The nine games
 
 `skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
 `config/lostsouls/replay/`. The skirmish is on the menu's first map with its
@@ -544,3 +544,32 @@ With 6,848 functions ours and with the original's (all but the clock's
 fixes), the five agree in every tick, also after the loads, and the saves
 differ as two runs of the original's do. The games call 2,602 of the 6,848;
 the others have only been run by equivcheck, or match.
+
+Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
+
+- `ui`: the skirmish through its interface (above).
+- `ui2`: the console, a defeat, the menus after it, a campaign's start.
+- `battle`: two armies of every race's units, weapons and buildings, set on
+  each other, with mines, aircraft, money into the transporter, and a save in
+  the fight loaded again. The console makes them out of `battle.ours.con` and
+  `battle.theirs.con`, which the harness puts in the run directory before the
+  game starts: the game only finds the files that were there by then.
+  `NewOne x, y, angle CHASSIS # WEAPON@SMALL_ONE` makes a unit for the player
+  whose turn it is (`SwitchToPlayer`), without ammunition until `IDKFA` fills
+  up what's selected.
+
+- `battle2`: what `battle` leaves out: the transporters that carry a vehicle, a
+  builder's bridge, artefacts, artillery, earthquakes, capture, and a save
+  loaded again.
+
+`battle` (5,000 ticks) and `battle2` (3,900) agree with the original's in every
+tick with 7,687 functions ours. The nine games call 4,180 of the 7,687
+between them.
+
+**A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
+function that says how high the ground is, and 0x548020 and 0x548200 compare
+that with one's address, 0x564ad0. With some of them ours and some not, it's
+never equal, and what floats lies 32 too high. `hooks-together.tsv` lists such
+groups, which are in the table together or not at all: `hooks-check` refuses
+half of one, and any other comparison with a listed function's address. A
+bisecting by `--hooks-off` mustn't cut one in two either.
