@@ -2,12 +2,14 @@
 // program's own id, which each stream starts with.
 #include <windows.h>
 #include "sessiongame.h"
+#include "gamesetup.h"
 #include "misheader.h"
 #include "names.h"
 #include "serial.h"
 
 extern "C" GUID DAT_00a3d160;           // the program's id: another one is another version
 extern "C" int DAT_00a3d158;            // sent with it
+extern "C" const GUID DAT_0073ded8;      // the null id
 
 extern "C" void FUN_0063b700()
 {
@@ -80,4 +82,101 @@ Type_00568a30 *Type_00568a30::FUN_0063f860(const Type_00568a30 *other)
     field_20 = other->field_20;
     memcpy(field_24, other->field_24, sizeof field_24);
     return this;
+}
+
+static __forceinline int is_id(GUID id)
+{
+    return id != DAT_0073ded8;
+}
+
+static __forceinline Type_006fe590 *path_of(Type_006fe590 *out, GUID id)
+{
+    DAT_00759f58.FUN_006f7a70(out, &id);
+    return out;
+}
+
+// Which of the game's files the index hasn't got here, and its id: 1, 2 or 4
+// the first three, 8 one of the field_4 next, 0x10 another; 0 when it has
+// them all. Which of the first three it has is said in the bits.
+int Type_00644e90::FUN_0063ff70(const Type_0063b7f0 *game, unsigned *found, GUID *missing)
+{
+    Type_006fe590 unused;
+    unused.init();
+    Type_006fe590 path;
+    path.init();
+    *missing = DAT_0073ded8;
+    if (is_id(game->field_10.field_4[0])) {
+        Type_006fe590 name;
+        path.ref(path_of(&name, game->field_10.field_4[0]));
+        name.release();
+        name.field_0 = 0;
+        if (!path.field_0->field_8) {
+            *missing = game->field_10.field_4[0];
+            path.release();
+            unused.release();
+            return 1;
+        }
+        *found |= 0x10;
+    }
+    if (is_id(game->field_10.field_4[1])) {
+        Type_006fe590 name;
+        path.ref(path_of(&name, game->field_10.field_4[1]));
+        name.release();
+        name.field_0 = 0;
+        if (!path.field_0->field_8) {
+            *missing = game->field_10.field_4[1];
+            path.release();
+            unused.release();
+            return 2;
+        }
+        *found |= 0x40;
+    }
+    if (is_id(game->field_10.field_4[2])) {
+        Type_006fe590 name;
+        path.ref(path_of(&name, game->field_10.field_4[2]));
+        name.release();
+        name.field_0 = 0;
+        if (!path.field_0->field_8) {
+            *missing = game->field_10.field_4[2];
+            path.release();
+            unused.release();
+            return 4;
+        }
+        *found |= 0x20;
+    }
+    int i;
+    for (i = 0; i < game->field_4; i++) {
+        // The game asks for the id three before the one it looks up
+        if (game->field_10.field_4[i] != DAT_0073ded8) {
+            Type_006fe590 name;
+            DAT_00759f58.FUN_006f7a70(&name, &game->field_10.field_4[i + 3]);
+            path.ref(&name);
+            name.release();
+            name.field_0 = 0;
+            if (!path.field_0->field_8) {
+                *missing = game->field_10.field_4[i + 3];
+                path.release();
+                unused.release();
+                return 8;
+            }
+        }
+    }
+    for (i += 3; i < game->field_10.field_8; i++) {
+        if (game->field_10.field_4[i] != DAT_0073ded8) {
+            Type_006fe590 name;
+            DAT_00759f58.FUN_006f7a70(&name, &game->field_10.field_4[i]);
+            path.ref(&name);
+            name.release();
+            name.field_0 = 0;
+            if (!path.field_0->field_8) {
+                *missing = game->field_10.field_4[i];
+                path.release();
+                unused.release();
+                return 0x10;
+            }
+        }
+    }
+    path.release();
+    unused.release();
+    return 0;
 }

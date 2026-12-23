@@ -71,6 +71,7 @@ public:
     }
     __forceinline void destruct_entries();      // MFC's DestructElements, of all of them
     __forceinline void remove_all();            // MFC's RemoveAll
+    __forceinline Type_0064db00 *at(const GUID *id);    // the same, made if there's none
     void FUN_0064c320();                // the destructor
     Class_0073c724 *FUN_0064c610(unsigned flags);   // slot 3: the deleting destructor
     Entry *LS_0065da80();               // an entry, from the free ones (MFC's NewAssoc)
@@ -285,7 +286,21 @@ public:
                      LSClass_0074faa4 *names);
     void FUN_0064bb60(unsigned resource);   // the ids a text file lists put in field_110
 
+    // The game's kinds, the maps and the players' lists read and shown, for a
+    // session or without a network: 0 if there's nothing to choose
+    int FUN_0063d070(Class_0073b1bc *page, int session);
+    void FUN_0063f8d0(Class_0073b1bc *page, int kind);      // a kind chosen,
+    void FUN_0063fd60(Class_0073b1bc *page, int which, int state);  // one of its choices
+
+    int FUN_0063ff70(const struct Type_0063b7f0 *game, unsigned *found, GUID *missing);
+                                        // whether a file the session's game needs isn't here
+
     __forceinline int ready(Class_0073b1bc *page);
+    __forceinline void show_races(Class_0073b1bc *page);
+    __forceinline void show_resources(Class_0073b1bc *page, LSType_00715ff0 *text);
+    __forceinline void drop_script();
+    __forceinline void leave_script();
+    __forceinline void empty();
 
     DWORD field_0;                      // bits: 0 at first; 2 and 3 files are awaited, 4 none
                                         // is, 6 it's closed, 9 the session is lost
