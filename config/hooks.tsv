@@ -2831,6 +2831,7 @@
 004d38e0	Class_00733ce4::FUN_004d38e0	equiv	registers and the order of the first stores
 004d3b20	FUN_004d3b20	match
 004d3b50	FUN_004d3b50	match
+004d3b80	Class_00733ce4::FUN_004d3b80	equiv	registers; where the locals are, one of them in the word past a RECT
 004d53b0	FUN_004d53b0	match
 004d53e0	FUN_004d53e0	equiv	registers, and the subtraction's order
 004d5490	Class_00733ce4::FUN_004d5490	equiv	registers and the walks' inline releases (0x495fc0's calls), read twice; equivcheck agrees where its calls keep memory
@@ -3056,10 +3057,12 @@
 004e8530	FUN_004e8530	match
 004e8560	Class_00733da8::FUN_004e8560	match
 004e86a0	Class_00733da8::FUN_004e86a0	match
+004e8a80	Class_00733da8::FUN_004e8a80	equiv	registers; where the locals are, one of them in the word past a RECT
 004ea140	FUN_004ea140	match
 004ea170	FUN_004ea170	match
 004ea1a0	FUN_004ea1a0	match
 004ea1d0	FUN_004ea1d0	match
+004ea200	Class_00733da8::FUN_004ea200	equiv	registers; where the locals are, one of them in the word past a RECT
 004eb830	FUN_004eb830	match
 004eb860	FUN_004eb860	match
 004eb890	FUN_004eb890	match
@@ -3315,6 +3318,7 @@
 004fed70	Class_00734658::FUN_004fed70	match
 004fee80	Class_00734658::FUN_004fee80	equiv	8168 writes the script's id through a pointer to the field, the original at its offset from the dialog; the rest is byte for byte but for the registers that follow
 004ff070	Class_00734658::FUN_004ff070	match
+004ff290	Class_00734658::FUN_004ff290	equiv	registers
 004ff730	FUN_004ff730	match
 004ff840	Class_00734658::FUN_004ff840	equiv	the same work in other instructions (only there: cmp x9; add r, r x8; call <name> x6; sub r, r x6 and more; only ours: shl r, 0x1 x4; and r, 0xf0000000 x3; add r, 0x90800000 x3; sub esp, 0x28 and more); equivcheck: not run, 0%, match 33%
 005007f0	FUN_005007f0	match
