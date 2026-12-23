@@ -4930,7 +4930,7 @@
 00568fd0	FUN_00566690	equiv	registers and order; agrees: 278 runs, 100%
 005690f0	FUN_005667b0	equiv	the same operations and offsets; registers and the order ...; agrees: 842 runs, 99%
 00569670	FUN_00566d40	equiv	the same operations and offsets; registers and the order ...; agrees, part: 943 runs, 80%
-00569920	FUN_00566ff0	equiv	the same operations and offsets; registers and the order of instructions; agrees, but: 562 of 712 runs, 72%
+00569920	FUN_00566ff0	equiv	registers and order; a step to a region that was next already leaves the mark of a changed route alone; agrees, but: 1292 of 1576 runs, 78%; a person's game of 117,955 ticks agrees
 00569e10	FUN_00567510	equiv	the same operations and offsets; registers and the order ...; agrees: 854 runs, 100%
 0056a090	FUN_005677a0	match
 0056a110	FUN_00567820	equiv	registers and order; read by mvunit: whole, beside the original

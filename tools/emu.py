@@ -440,6 +440,7 @@ class Side:
                             and after.ops[0].reg == x86.X86_REG_ESP and after.ops[1].type == x86.X86_OP_IMM:
                         self.args_at[i.end] = after.ops[1].imm
         self.probe_hook: int | None = None
+        self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         self._map()
         self.probe: x86flow.Ins | None = None
@@ -483,6 +484,19 @@ class Side:
                      for a, b in self.code]
         self.uc.mem_write(addr, code)
         self.uc.ctl_remove_cache(addr & ~0xFFF, (addr & ~0xFFF) + 0x2000)
+
+    def force(self, way: tuple[int, int] | None) -> None:
+        """Have the jump at way[0] always go to way[1], one of the two (or, by
+        a table, more) places it can go; None: as it was."""
+        if self.forced:
+            self.patch(*self.forced)
+            self.forced = None
+        if way:
+            ins = self.flow.ins[way[0]]
+            self.forced = ins.addr, ins.raw
+            to = b"" if way[1] == ins.end else b"\xEB" + struct.pack("b", way[1] - ins.addr - 2) if ins.size < 5 \
+                else b"\xE9" + struct.pack("<i", way[1] - ins.addr - 5)
+            self.patch(ins.addr, to.ljust(ins.size, b"\x90"))
 
     # --- memory ---------------------------------------------------------------
 
@@ -681,6 +695,7 @@ class Side:
         self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
+        self.since.setdefault(addr, self.ncalls)
         if self.nblocks > self.max_blocks:
             self._stop(Limit("blocks"))
 
@@ -760,6 +775,7 @@ class Side:
         self.weight: float = 1
         self.last_block = 0
         self.sizes: dict[int, int] = {}
+        self.since: dict[int, int] = {}         # a block: the calls there were when it was first come to
         self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
@@ -866,9 +882,10 @@ class Side:
             if j in points:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
-                    # an argument's own slot that nothing stored to, nor read, is mostly passed on as an output
+                    # an argument's own slot that nothing stored to is mostly passed on as an output; one that
+                    # was read before, only if the callee was seen to write there
                     unused = v > TOP and not self.fmask.get(v) and v not in self.rewritten \
-                        and (CELL, v, 0) not in self.trace.paths
+                        and ((CELL, v, 0) not in self.trace.paths or 0 in self.writes(target, j))
                     if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
@@ -951,13 +968,14 @@ class Side:
             m |= (self.fmask.get(lo + 4, 0) if lo + 4 <= TOP else M32) << 32
         return v >> sh & M32, m >> sh & M32
 
-    def reached(self) -> set[int]:
-        """The blocks (their leaders) the last run went through."""
+    def reached(self, before: int | None = None) -> set[int]:
+        """The blocks (their leaders) the last run went through; before a
+        call, those it came to before that one (from 1)."""
         out: set[int] = set()
         for f in self.flows[:1]:
             lead = f.leaders
             for a, size in self.sizes.items():
-                if a in f.ins:
+                if a in f.ins and (before is None or self.since[a] < before):
                     out.add(f.block(a))
                     out.update(x86flow.between(lead, a, a + size))
         return out
