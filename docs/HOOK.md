@@ -2206,6 +2206,7 @@ random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
 only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
 wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+Of 68 numbers put off by one in comparisons, `--kind bound` lists 54 (79%).
 A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not

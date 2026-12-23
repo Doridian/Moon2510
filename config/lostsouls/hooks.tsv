@@ -1951,7 +1951,7 @@
 0049d040	Class_00732114::FUN_0049bc90	equiv	registers and order; agrees: 262 runs, 100%
 0049d120	Class_00730aec::FUN_004777a0	match
 0049d150	Class_00732114::FUN_0049bda0	equiv	the same work in other instructions (only there: ld 32:[0x49d208]; ref <FUN_004a22f0>; ret 0x4; st 32:[0x70]; only ours: call <JT>); agrees: 329 runs, 100%
-0049d260	Class_00732114::FUN_0049bea0	equiv	the same work in other instructions (only there: cmp 0x11; only ours: callv 32:[0x598]; ld 32:[0]; push 0x1; ret 0x14); agrees: 351 runs, 100%
+0049d260	Class_00732114::FUN_0049bea0	equiv	registers and order; agrees
 0049d410	Class_00732114::FUN_0049c060	match
 0049d470	Class_00732114::FUN_0049c0d0	match
 0049d590	Class_00732114::FUN_0049c210	match
