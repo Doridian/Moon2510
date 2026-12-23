@@ -145,3 +145,11 @@ void Class_0072c744::FUN_004177f0()
     let_go(field_10c);
     Class_0072b6fc::FUN_0040beb0();
 }
+
+Class_0072c744 *Class_0072c744::FUN_00417610(unsigned flags)
+{
+    FUN_004177f0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
