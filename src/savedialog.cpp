@@ -34,8 +34,8 @@ struct Passed_text : public Type_006fe590 {
         field_0 = text.field_0;
         field_0->field_0++;
     }
-#ifdef PORT                             // handed over as src/saved.cpp's Path is: by its address
-    Passed_text(const Passed_text &text) : Type_006fe590(text) { field_0->field_0++; }
+#ifdef PORT                             // as the one it's given to has it (src/saved.cpp)
+    Passed_text(const Passed_text &other) { copy(&other); }
 #endif
 };
 extern "C" int __stdcall FUN_00467620(Passed_text file);

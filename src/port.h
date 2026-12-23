@@ -38,15 +38,6 @@ inline T *address_of_temporary(T &&value) { return &value; }
 #define SHOWN_ADDRESS(pointer) ((unsigned)pointer)
 #endif
 
-// How large an object of a class is: here for the original, whose size it is;
-// a pointer to a member function is larger elsewhere, and in 64 bits every
-// pointer.
-#ifdef PORT
-#define SIZE_OF(Class, size) sizeof(Class)
-#else
-#define SIZE_OF(Class, size) size
-#endif
-
 // A value VC6's code keeps in memory as a float where the port's compiler would
 // go on with all the bits the x87 has for it. Which ones is in the original's
 // code, not in the source: only where a difference was found.

@@ -9,7 +9,6 @@
 #include "turnlink.h"
 #include "setsize.h"
 #include "index.h"
-#include "port.h"
 
 extern "C" Class_0068fbf0 DAT_00a3e9e8;     // the machines
 extern "C" DWORD DAT_00a3ea14;              // this one
@@ -109,7 +108,7 @@ extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
     Type_006fe590 name;
     Type_006fe590 path;
     int made = 0;                   // which of the two there are
-    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(SIZE_OF(Class_0073d08c, 0x38));
+    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(sizeof(Class_0073d08c));
     if (file) {
         DAT_00759f58.FUN_006f7a70(&name, id);
         made = 3;
@@ -217,7 +216,7 @@ extern "C" int __stdcall FUN_006974e0(int number, int machine, const char *name)
         name = DAT_00759e7c;
     transfer->field_8.assign(name);
     transfer->field_c.assign(path);
-    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(SIZE_OF(Class_0073d08c, 0x38));
+    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(sizeof(Class_0073d08c));
     transfer->field_20 = file ? file->FUN_006f4bf0(path, MODE_WRITE, 0, -1) : 0;
     transfer->field_28 = machine;
     transfer->field_1c = -1;
