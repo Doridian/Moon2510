@@ -114,15 +114,16 @@ __forceinline void hit_at(int x, int y, int height, Class_0073d150 *&found)
     }
 }
 
-// Or told to fly away, five tiles on, unless it's going somewhere else
-// already
-__forceinline void drive_off(int x, int y, int height, Class_0073d150 *&found)
+// Or told to fly away, five tiles on, unless it's on its way already, to a
+// tile that isn't the building's
+__forceinline void drive_off(Class_0072c744 *building, int x, int y, int height,
+                             Class_0073d150 *&found)
 {
     FUN_00549c30(x, y, height, &found);
     if (found) {
         Class_00732688 *vehicle = (Class_00732688 *)found;
         if (!vehicle->IsMoving()
-            || vehicle->FUN_005487b0(vehicle->field_11c, vehicle->field_11d, 0)) {
+            || building->FUN_005487b0(vehicle->field_11c, vehicle->field_11d, 0)) {
             Class_0072dd94 *command = make_command(7);
             command->field_10[1] = (BYTE)y;
             command->field_10[0] = (BYTE)(x + 5);
@@ -161,7 +162,7 @@ void Class_0072c744::FUN_0041aef0(int a, int by)
                         for (height = base; height <= highest; height++)
                             hit_at(at_x, at_y, height, found);
                         for (; height <= 14; height++)
-                            drive_off(at_x, at_y, height, found);
+                            drive_off(this, at_x, at_y, height, found);
                     }
                 }
                 cell >>= 1;
@@ -204,7 +205,7 @@ void Class_0072c744::FUN_0041aef0(int a, int by)
                             hit_at(at_x, at_y, base - i, found);
                         if (a)
                             for (i = base - count; i >= 0; i--)
-                                drive_off(at_x, at_y, i, found);
+                                drive_off(this, at_x, at_y, i, found);
                     }
                 }
                 cell >>= 1;
