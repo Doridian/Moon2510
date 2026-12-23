@@ -157,7 +157,7 @@ class Player(indexcheck.Machine):
 
     # --- what's answered ---
 
-    def read(self, at: int, size: int) -> bytes:
+    def stretch(self, at: int, size: int) -> bytes:
         return bytes(self.uc.mem_read(at, size)) if size else b""
 
     def _long(self, value: int) -> None:
@@ -171,7 +171,7 @@ class Player(indexcheck.Machine):
         name, popped, result = GAME[at]
         a = self._args(popped // 4)
         if name == "carried out":
-            data = self.read(a[0], a[1])
+            data = self.stretch(a[0], a[1])
             self.trace.append((name, data, a[2]))
             self.orders.append(data)
         elif name == "text":
@@ -225,14 +225,14 @@ class Player(indexcheck.Machine):
         return 0
 
     def send(self, source: int, to: int, flags: int, data: int, size: int) -> int:
-        what = self.read(data, size)
+        what = self.stretch(data, size)
         self.trace.append(("sent", source, to, flags, what))
         self.net.send(self, to, what, bool(flags & 1))
         return 0
 
     def send_ex(self, source: int, to: int, flags: int, data: int, size: int, priority: int, wait: int,
                 context: int, number: int) -> int:
-        what = self.read(data, size)
+        what = self.stretch(data, size)
         self.trace.append(("sent by the thread's way", source, to, flags, wait, what))
         self.net.send(self, to, what, bool(flags & 1))
         return 0
@@ -244,7 +244,7 @@ class Player(indexcheck.Machine):
     def win_WideCharToMultiByte(self, page: int, flags: int, wide: int, n: int, out: int, room: int, default: int,
                                 used: int) -> int:
         text = b""
-        while (c := self.read(wide + 2 * len(text), 2)) != b"\0\0":
+        while (c := self.stretch(wide + 2 * len(text), 2)) != b"\0\0":
             text += c[:1]
         if room:
             self.uc.mem_write(out, text[:room - 1] + b"\0")
@@ -252,7 +252,7 @@ class Player(indexcheck.Machine):
 
     def win_lstrlenW(self, at: int) -> int:
         n = 0
-        while self.read(at + 2 * n, 2) != b"\0\0":
+        while self.stretch(at + 2 * n, 2) != b"\0\0":
             n += 1
         return n
 
@@ -273,14 +273,14 @@ class Player(indexcheck.Machine):
 
     def line(self, at: int) -> bytes:
         block = self.dword(at)
-        return self.read(block + 12, self.dword(block + 8) * 2)
+        return self.stretch(block + 12, self.dword(block + 8) * 2)
 
     def win_GetSystemTime(self, at: int) -> int:
         self.uc.mem_write(at, struct.pack("<QQ", int(self.net.now), 0))
         return 0
 
     def win_SystemTimeToFileTime(self, time: int, out: int) -> int:
-        ms = struct.unpack("<Q", self.read(time, 8))[0]
+        ms = struct.unpack("<Q", self.stretch(time, 8))[0]
         self.uc.mem_write(out, struct.pack("<Q", EPOCH + ms * 10000))
         return 1
 
@@ -326,7 +326,7 @@ class Player(indexcheck.Machine):
         if self.waits == 1:
             self.uc.mem_write(LAST_SURE, self.last_sure)    # (what the thread's start sets anew)
             return self.thread_result
-        self.last_sure = self.read(LAST_SURE, 8)
+        self.last_sure = self.stretch(LAST_SURE, 8)
         self.signalled[self.dword(END)] = True
         return 1
 
@@ -353,8 +353,8 @@ class Player(indexcheck.Machine):
         """The orders or turns there are."""
         out = []
         for i in range(self.dword(at + 8)):
-            number, _, whose, has, data, size = struct.unpack("<IIBxHII", self.read(self.dword(at + 4) + 0x14 * i, 0x14))
-            out.append((number, whose if at == ORDERS else 0, has, self.read(data, size)))
+            number, _, whose, has, data, size = struct.unpack("<IIBxHII", self.stretch(self.dword(at + 4) + 0x14 * i, 0x14))
+            out.append((number, whose if at == ORDERS else 0, has, self.stretch(data, size)))
         return out
 
     def end(self) -> dict[str, object]:
