@@ -1372,6 +1372,10 @@
 00631010	[00962060]	e,14	
 00631a60	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
 006313f0	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
+0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
+0067d3a0	[ecx+60]	2,1	its lines
+0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
+0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
@@ -1381,3 +1385,6 @@
 00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
 00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
 00664ca0	[00763cf8]	1,2,3	the kinds of game
+0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
+0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
+0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
