@@ -1473,9 +1473,10 @@ extern "C" void __stdcall FUN_006589d0(Class_0073a940 *level)
         if (!DAT_00a3d22c[i]) {
             Class_0073c824 *cameras[3][4];
             memset(cameras, 0, sizeof cameras);
-            for (int view = 0; view < 3; view++) {
+            // All three made at once, and i with them: none is left to do after
+            for (i = 0; i < 3; i++) {
                 Class_0073c824 *camera = new_camera(level);
-                cameras[view][level_index(level)] = camera;
+                cameras[i][level_index(level)] = camera;
             }
             Class_0073c828 *made = new_view();
             DAT_00a3d22c[0]
@@ -1488,8 +1489,8 @@ extern "C" void __stdcall FUN_006589d0(Class_0073a940 *level)
             DAT_00a3d22c[2] = made ? made->FUN_0065b080(2, cameras[2], level_index(level),
                                                         DAT_00752078.bits >> 7 & 1, 0)
                                    : 0;
-            for (view = 0; view < 3; view++)
-                cameras[view][level_index(level)]->less();
+            for (i = 0; i < 3; i++)
+                cameras[i][level_index(level)]->less();
         } else {
             Class_0073c824 *camera = new_camera(level);
             DAT_00a3d22c[i]->FUN_0065b1f0(camera, 0, -1);

@@ -169,3 +169,8 @@
 00656040	00496160>arg0+8	0,1,2,3	how many files there are
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
 0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
+0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
+0070c410	[ecx+8]	0	no error yet
+0070c410	[ecx+14]	1000	its buffer's size, more than any count
+0070c410	[ecx+18]	0,10	what it holds
+0070c410	arg1	0,1,2,4,8	a count of bytes

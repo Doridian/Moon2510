@@ -4860,6 +4860,7 @@
 0057eae0	FUN_0057eae0	match
 0057eb20	FUN_0057eb20	match
 0057ebb0	FUN_0057ebb0	equiv	register allocation: zeros kept in a register, and the region number zero-extended before its test rather than after; the same operations
+0057f040	Class_0073ab3c::FUN_0057f040	equiv	read: explained: the third number starts as 0 in both by the same instructions; the original's place for it held a list's index before, which the stand-in's value stays on
 0057fc50	Class_0073ab3c::FUN_0057fc50	equiv	VC6 8168 computes the address of the region number with a lea nothing uses; the same otherwise
 00580070	Class_0073ab3c::FUN_00580070	match
 00580320	Class_0073ab3c::FUN_00580320	match
@@ -4871,6 +4872,7 @@
 00581020	Class_0073ab3c::FUN_00581020	equiv	read: the same operations, read whole; the lists' walks in other registers
 00581a30	Class_0073ab3c::FUN_00581a30	equiv	VC6 8168 hoists the sum of the building's number out of the search loop, and registers; the same comparisons
 00581de0	Class_0073ab3c::FUN_00581de0	match
+00582160	Class_0073ab3c::FUN_00582160	equiv	the same calls through the same slots, each as often; the counts' loops in other registers
 00582f30	Class_0073ab3c::FUN_00582f30	equiv	read: explained: only ECX differs, at a call of a __stdcall function that doesn't take it
 00583620	Class_0073ab3c::FUN_00583620	match
 00583aa0	Class_0073ab3c::FUN_00583aa0	match
@@ -4878,6 +4880,7 @@
 00583bf0	Class_0073ab3c::FUN_00583bf0	match
 00583ca0	Class_0073ab3c::FUN_00583ca0	match
 00583e10	Class_0073ab3c::FUN_00583e10	match
+00583fd0	Class_0073ab3c::FUN_00583fd0	equiv	read: explained: where 0x585370 writes the point's x to, the original has an index before, and the stand-in doesn't write there
 005850f0	FUN_005850f0	match
 00585110	Class_0073ab3c::FUN_00585110	match
 00585140	Class_0073ab3c::FUN_00585140	equiv	the kept command in another stack slot, and operand order of one element's address; the same operations
