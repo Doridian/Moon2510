@@ -1356,7 +1356,7 @@ class Case(Runner):
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
                     c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
                 else:
-                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(c.name, ""), ""))
+                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(name, ""), ""))
             how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
             if how:
                 c = dataclasses.replace(c, result=how)
@@ -1690,6 +1690,7 @@ class Result:
     total: tuple[int, int] = (0, 0)
     runs: int = 0
     skipped: int = 0
+    stops: list[str] = field(default_factory=list)      # where the original's runs that didn't end stopped
     junk: int = 0
     found: list[tuple[str, Difference, int, str]] = field(default_factory=list)  # class, what, times, story
     notes: list[str] = field(default_factory=list)
@@ -1715,6 +1716,8 @@ class Search:
         self.stop_at_first = stop_at_first
         self.seed = seed or case.addr
         self.n = self.skipped = self.junk = 0
+        self.stops: Counter[str] = Counter()
+        self.taught: dict[Kind, list[int]] = {}     # values that led somewhere new, by where they're read
         self.always = False         # every input has the calls write their arguments
         self.full = False           # no room left for the objects its pointers point at
         self.reached: tuple[set[int], set[int]] = (set(), set())
@@ -1733,12 +1736,14 @@ class Search:
         self.n += 1
         try:
             got, o, u, d, inp = self.case.check(inp)
-        except Limit:
+        except Limit as e:
             self.full = True
             self.skipped += 1
+            self.stops[f"a limit: {e}"] += 1
             return False
         if got == "skip":
             self.skipped += 1
+            self.stops[f"{o.fault[0]:08x} {o.why}" if o.status == "fault" else o.why] += 1
             return False
         if got == "junk":
             self.junk += 1
@@ -1802,6 +1807,7 @@ class Search:
                     continue
                 if not self.steer(*f, dead.get(f, 0)):
                     dead[f] = dead.get(f, 0) + 1
+        self.together()
         self.edges()
         # what's left: more seeds over what was reached, and calls that change things
         left = max(40, min(200, self.limit // 3))
@@ -1812,6 +1818,44 @@ class Search:
             b = base[j % len(base)]
             self.tryout(b.but(seed=b.seed if j % 5 == 0 else mix(self.seed, 1000 + j), small=j % 3,
                               change=j % 4 == 1, clobber=self.always or j % 4 == 2))
+
+    def together(self) -> None:
+        """For the blocks still not reached: the values that led somewhere, or
+        the constants the code has, several at once, their bits together. A
+        flag tested on one way may have to be set beside another tested before."""
+        flags = sorted({op.imm for f in (self.case.one.flow, self.case.two.flow) for i in f.ins.values()
+                        if i.name in ("test", "and") for op in i.ops if op.type == x86.X86_OP_IMM
+                        and op.imm > 0 and op.imm & op.imm - 1 == 0})
+        for side, block, want in self.frontiers()[:24]:
+            starts = self.reach.get((side, block), [])
+            if want in self.reached[side] or not starts:
+                continue
+            for j in range(24):
+                # past the limit on runs, as the edges are
+                if self.full or time.time() > self.until or sum(f[1] for f in self.found.values()) > 60 \
+                        or self.stop_at_first and self.done():
+                    return
+                if want in self.reached[side]:
+                    break
+                try:
+                    t, w, inp = self.case.first(starts[j % len(starts)])
+                except Limit:
+                    self.full = True
+                    return
+                more: dict[Key, int] = {}
+                for n, (key, kind) in enumerate(t.paths.items()):
+                    known = self.taught.get(kind)
+                    if known and (r := mix(self.seed, block, want, j, n)) % 4:
+                        more[key] = known[r % len(known)]
+                        for other in set(known):
+                            if mix(r, other) % 2:
+                                more[key] |= other
+                    elif not known and flags and w.values.get(key, M32) < 0x10000 and mix(self.seed, block, j, n) % 2:
+                        more[key] = w.values[key]
+                        for k, flag in enumerate(flags):
+                            if mix(self.seed, block, want, j, n, k) % 2:
+                                more[key] |= flag
+                self.tryout(inp.but(set={**inp.set, **more}))
 
     def edges(self) -> None:
         """Each comparison's own edge: equal, one more, one less, on the
@@ -1887,6 +1931,8 @@ class Search:
                 break
             self.tryout(inp.but(set={**inp.set, change[0]: change[1]}))
             if want in self.reached[side]:
+                if (kind := t.paths.get(change[0])) is not None:
+                    self.taught.setdefault(kind, []).append(change[1])
                 return True
         # or another seed altogether, with the same choices
         for j in range(4):
@@ -2032,9 +2078,16 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes.append("its own statics are the original's: "
                              + ", ".join(f"{n} {v:08x}" for n, v in case.statics.items()))
         res.runs, res.skipped, res.junk = s.n, s.skipped, s.junk
+        res.stops = [f"{n} at {why}" for why, n in s.stops.most_common(4)]
         res.reached = (len(s.reached[0] & set(case.one.flow.leaders)), len(s.reached[1]))
         res.total = case.total
         res.missing = sorted(set(case.one.flow.leaders) - s.reached[0])
+        # what only a run could show, however few the blocks are: a call or a store none came to
+        does = [b for b in res.missing if any(i.name == "call" or i.ops and i.ops[0].type == x86.X86_OP_MEM
+                                              and i.name.startswith("mov") for i in case.one.flow.body(b))]
+        if does:
+            res.notes.append("a call or a store in blocks not reached: " + " ".join(f"{b:08x}" for b in does[:12])
+                             + (f" and {len(does) - 12} more" if len(does) > 12 else ""))
         plain = [v for k, v in s.found.items() if not k[0] and not v[0].soft]
         soft = [v for k, v in s.found.items() if k[0] or v[0].soft]
         if s.n == s.skipped + s.junk:
@@ -2384,6 +2437,7 @@ def write(results: list[Result]) -> None:
             log.write_text(f"{r.name} ({r.status}): {r.verdict}, {r.percent()}% of the blocks, {r.runs} runs,"
                            f" {r.skipped} didn't end, {r.junk} rested on what nothing wrote\n"
                            + "".join(f"note: {n}\n" for n in r.notes)
+                           + (f"not ended: {'; '.join(r.stops)}\n" if r.stops else "")
                            + (f"the original's blocks not reached: {' '.join(f'{m:08x}' for m in r.missing)}\n"
                               if r.missing else "")
                            + "".join(f"\n{d.what}{f' ({k})' if k else ''}, {c} times: {st}\n"
