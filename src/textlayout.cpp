@@ -397,6 +397,12 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
     if (LS_004082b0() && !layout->field_20)
         array_set_size(&image->field_5c, image->field_5c.field_8 + 1);
     WCHAR before = ' ';                 // the character before
+    // What a mark's text was read into stays for the next: a tab's looks at it
+    // whether it was read or not
+    WCHAR kind = 0;
+    WCHAR next = 0;
+    WCHAR last = 0;
+    int second = 0;
     if (tab < 0)
         x += (*own)->field_5c[' '].field_2 >> 1;
 
@@ -413,9 +419,6 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 continue;
             }
             const WCHAR *rest = &text[mark + 2];
-            WCHAR kind = 0;
-            WCHAR next = 0;
-            int second = 0;
             int third = 0;
             switch (towlower(text[mark + 1])) {
             case '*':
@@ -709,13 +712,13 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     // Its side; how much further its first line starts; how far
                     // it is from the text's edges; the room between its lines,
                     // in hundredths of one
-                    WCHAR f, r, s, end;
+                    WCHAR end;
                     int apart;
-                    if (swscanf(rest, L"%c,%c=%i,%c=%i,%c=%i%c", &character, &f, &second, &r, &third,
-                                &s, &apart, &end) != 8
+                    if (swscanf(rest, L"%c,%c=%i,%c=%i,%c=%i%c", &character, &kind, &second, &next, &third,
+                                &last, &apart, &end) != 8
                         || !(character == 'l' || character == 'r' || character == 'a'
                              || character == 'c')
-                        || f != 'f' || r != 'r' || s != 'i' || end != '>')
+                        || kind != 'f' || next != 'r' || last != 'i' || end != '>')
                         break;
                     if (!LS_004082b0() && !layout->field_20)
                         array_set_size(&image->field_5c, image->field_5c.field_8 + 1);
@@ -768,7 +771,6 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 }
                 // One gone to by its number, or put at a point, in pixels or
                 // hundredths of the window
-                WCHAR last;
                 int read = swscanf(rest, L"%i%c%i%c%c%c", &number, &character, &second, &kind, &next,
                                    &last);
                 if (kind == '>' || (next == '>' && is_side(kind)))
@@ -787,13 +789,13 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     }
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
-                        const RECT &inside = FUN_006676d0();
+                        RECT inside = FUN_006676d0();
                         second = (inside.right - inside.left) * (second % 100) / 100;
                         kind = next;
                     }
                     number--;
                     if (number <= tabs->field_8 && second >= 0) {
-                        const RECT &inside = FUN_006676d0();
+                        RECT inside = FUN_006676d0();
                         if (second <= inside.right - inside.left) {
                             if (number < tabs->field_8) {
                                 tabs->field_4[number].field_0 = second;
@@ -931,7 +933,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    const RECT &inside = FUN_006676d0();
+                    RECT inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
@@ -946,7 +948,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    const RECT &inside = FUN_006676d0();
+                    RECT inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
@@ -984,7 +986,11 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
     int state = FUN_0049bd90_s10();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
+#ifdef PORT
+    RECT place = FUN_006676d0();
+#else
     RECT &place = FUN_006676d0();
+#endif
     Type_0065de70 *font = field_1c->called_font_first((WORD)state);
     static LocalLines lines;
     static LSClass_0075a3dc tabs;

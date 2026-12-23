@@ -785,7 +785,7 @@ template <class M>
 static __forceinline typename M::Entry *map_find(M &map, unsigned key)
 {
     if (map.field_4) {
-        for (M::Entry *entry = map.field_4[(key >> 4) % map.field_8]; entry;
+        for (typename M::Entry *entry = map.field_4[(key >> 4) % map.field_8]; entry;
              entry = entry->field_0) {
             if (entry->field_8 == key)
                 return entry;
@@ -799,14 +799,14 @@ template <class M>
 static __forceinline typename M::Entry *map_new(M &map)
 {
     if (!map.field_10) {
-        Type_006ffe20 *block = FUN_006ffe20(&map.field_14, map.field_18, sizeof(M::Entry));
-        M::Entry *entry = (M::Entry *)(block + 1) + map.field_18 - 1;
+        Type_006ffe20 *block = FUN_006ffe20(&map.field_14, map.field_18, sizeof(typename M::Entry));
+        typename M::Entry *entry = (typename M::Entry *)(block + 1) + map.field_18 - 1;
         for (int i = map.field_18 - 1; i >= 0; i--, entry--) {
             entry->field_0 = map.field_10;
             map.field_10 = entry;
         }
     }
-    M::Entry *entry = map.field_10;
+    typename M::Entry *entry = map.field_10;
     map.field_10 = entry->field_0;
     map.field_c++;
     entry->field_8 = 0;
@@ -821,7 +821,7 @@ static __forceinline typename M::Entry *map_at(M &map, unsigned key, int called)
 {
     unsigned size = map.field_8;
     unsigned hash = (key >> 4) % size;
-    M::Entry *entry = 0;
+    typename M::Entry *entry = 0;
     if (map.field_4) {
         for (entry = map.field_4[hash]; entry; entry = entry->field_0) {
             if (entry->field_8 == key)
@@ -830,8 +830,8 @@ static __forceinline typename M::Entry *map_at(M &map, unsigned key, int called)
     }
     if (!entry) {
         if (!map.field_4) {
-            map.field_4 = (M::Entry **)FUN_006f32e0(size * sizeof(M::Entry *));
-            memset(map.field_4, 0, size * sizeof(M::Entry *));
+            map.field_4 = (typename M::Entry **)FUN_006f32e0(size * sizeof(typename M::Entry *));
+            memset(map.field_4, 0, size * sizeof(typename M::Entry *));
             map.field_8 = size;
         }
         entry = called ? map.FUN_0056d440() : map_new(map);
@@ -849,7 +849,7 @@ static __forceinline void map_empty(M &map)
 {
     if (map.field_4) {
         for (unsigned i = 0; i < map.field_8; i++) {
-            for (M::Entry *entry = map.field_4[i]; entry; entry = entry->field_0)
+            for (typename M::Entry *entry = map.field_4[i]; entry; entry = entry->field_0)
                 ;
         }
         FUN_0071e2bc(map.field_4);
@@ -867,8 +867,8 @@ static __forceinline void map_remove(M &map, unsigned key)
 {
     if (!map.field_4)
         return;
-    M::Entry **previous = &map.field_4[(key >> 4) % map.field_8];
-    for (M::Entry *entry = *previous; entry; entry = entry->field_0) {
+    typename M::Entry **previous = &map.field_4[(key >> 4) % map.field_8];
+    for (typename M::Entry *entry = *previous; entry; entry = entry->field_0) {
         if (entry->field_8 == key) {
             *previous = entry->field_0;
             entry->field_0 = map.field_10;

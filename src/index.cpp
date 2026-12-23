@@ -22,7 +22,7 @@ extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID 
 
 extern "C" GUID __stdcall FUN_006fcc20(const char *name)
 {
-    unsigned long data1;
+    DWORD data1;
     int data2, data3;
     int b0, b1, b2, b3, b4, b5, b6, b7;
     Type_006fe590 text;
@@ -1165,4 +1165,10 @@ Class_0073d078 *Class_0073d078::FUN_006f5d30(const GUID *id, const char *name, i
     if (restart)
         FUN_006f4a60();
     return this;
+}
+
+void Type_006f67d0::FUN_00408670()
+{
+    release();
+    field_c.field_0 = 0;
 }

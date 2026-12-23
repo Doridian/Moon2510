@@ -11,6 +11,7 @@
 #include "pagestrings.h"
 #include "command.h"
 #include "keys.h"
+#include "port.h"
 
 extern "C" Class_0073d150 *DAT_00781414;    // the one shown, counted
 extern "C" int DAT_00781454;            // 1 while the statistics are open
@@ -553,7 +554,7 @@ int Class_00733ce4::FUN_004e2b60(unsigned message, unsigned id, unsigned positio
         }
         if (DAT_007465b4 && outermost()) {
             POINT point = { LOWORD(position), HIWORD(position) };
-            if (PtInRect(&outermost()->FUN_006676d0(), point)) {
+            if (PtInRect(TEMPORARY(outermost()->FUN_006676d0()), point)) {
                 FUN_004e64d0();
                 return 1;
             }
@@ -636,7 +637,7 @@ static __forceinline Class_0073b264 *new_button()
     return button ? button->FUN_0062c570() : 0;
 }
 
-static __forceinline int elsewhere(int command)
+static __forceinline int elsewhere(WORD command)
 {
     for (const WORD *other = DAT_00746684; other < DAT_00746684 + 8; other++)
         if (*other == command)

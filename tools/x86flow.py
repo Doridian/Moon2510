@@ -401,6 +401,11 @@ class Flow:
                 self.other_takes = [first, *self.other_takes]
             else:
                 self.other_takes = others
+        # not one by which a single slot takes this here and that there, if there's a way without
+        def unlike(takes: dict[int, int]) -> int:
+            return sum(len({takes.get(s, 0) for s in sites}) - 1 for sites in by_slot.values())
+        usual = unlike(self.takes)
+        self.other_takes = [o for o in self.other_takes if unlike(o) <= usual]
         for addr, oi, e in refs:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d

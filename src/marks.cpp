@@ -3484,9 +3484,9 @@ void Type_005381f0::FUN_00542430(Class_00736764 *orders, BYTE *found)
     } else if (is_of_kind(unit, 0xc00101)) {
         Class_00730aec *target = (Class_00730aec *)((Class_00732688 *)unit)->FUN_004b58f0();
         if (target && !(orders->field_8 & 1))
-            CARRIER_MARK(9, is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101) ? 0x1f
-                                                                                       : 0x1e,
-                         1, hold(mark.field_68, target))
+            CARRIER_MARK(9, 0x1e, 1, hold(mark.field_68, target);
+                         if (is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101))
+                             mark.field_28 = 0x1f)
     }
 }
 

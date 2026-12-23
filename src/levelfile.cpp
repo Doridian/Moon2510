@@ -13,6 +13,7 @@
 #include "resize.h"
 #include "region.h"
 #include "serial.h"
+#include "port.h"
 
 enum {
     NAME_TERRAIN = 0x1104,
@@ -277,7 +278,7 @@ int Class_0073a940::SaveLnd(const char *name, const GUID *id, unsigned version)
     Class_0073d0b4 *file = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
     Class_0073cfb0 land;
     land.FUN_006eee00(file ? file->FUN_006f5730(
-        FUN_00462c40(&Name_maps(), NAME_LND, DAT_00759e7c, name)->chars(),
+        FUN_00462c40(TEMPORARY(Name_maps()), NAME_LND, DAT_00759e7c, name)->chars(),
         MODE_WRITE | 0x6000) : 0);
     GUID made;
     if (*id == DAT_0073ded8) {

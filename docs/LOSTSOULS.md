@@ -501,9 +501,23 @@ game has, by the first game's addresses.
   0x152 (0x116).
 
 The frames' captures work, with scenes of Lost Souls' own (docs/HOOK.md,
-"Frames"). The input by frame (the first game's `ui`) and the recordings build
-but haven't been tried: the mouse's variables, for one, lie
-closer together here.
+"Frames"). The input by frame (`ui`, below) and the recordings (docs/HOOK.md,
+"Recordings") work here too.
+
+### The game `ui`
+
+The skirmish by mouse and keyboard (`config/lostsouls/replay/ui.input.tsv`),
+6,550 ticks: the design, research, alliance, save, load and options dialogs,
+building, producing, groups, a platoon and the statistics. With 6,849
+functions ours and with the original's it agrees in every tick; it calls 2,592
+of them.
+
+A listed function of ours calls the probe that its original has on a call
+(tools/hook.py, `probed_calls`): the original's own call doesn't run any more.
+
+`replay.py crossed` loads the save that the original wrote in a game with ours,
+and the other way round, and each its own as a control: all agree for `save` and
+`savelc`, but for one random generator that no save holds.
 
 ### The five games
 

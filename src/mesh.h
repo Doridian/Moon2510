@@ -19,10 +19,43 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ae50 *FUN_005edbb0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    void FUN_005edb60();                // the destructor
+
     typedef Type_0061a5b0 Element;
     void FUN_0061b020(int size, int step, int free);    // the size, as Class_0073af94's
 
     Type_0061a5b0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// What a texture has besides, never filled in: elements with a block and
+// images of their own
+struct Type_0061b330 {
+    void FUN_0061b330();                // the destructor
+
+    BYTE *field_0;
+};
+struct Type_0073ae60 {
+    BYTE unknown_00[0xc];
+    Type_0061b330 field_c;
+    Class_0073ae50 field_10;
+};
+class __declspec(novtable) Class_0073ae60 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ae60 *FUN_005edc20(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Type_0073ae60 Element;
+
+    Type_0073ae60 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
@@ -36,7 +69,10 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ae70 *FUN_005eca20(unsigned flags);  // the deleting destructor
 
-    void FUN_005ed2c0();                // a reference given up
+    static const Vftable vftable;
+
+    __forceinline void construct();     // src/textures.cpp
+    int FUN_005ed2c0();                 // a reference given up: how many are left
     void FUN_005ed3a0();                // each of its images let go of by the renderer (0x61aaf0)
     // Which image a number asks for: its bits 0 to 11 and 12 to 23 as the
     // texture is wide and high, 24 to 27 the side
@@ -53,6 +89,9 @@ public:
     // One of its images taken for what's drawn next (0: none), with the
     // detail it's wanted at, 0x1000 all of it
     void FUN_005ed240(int image, unsigned detail);
+    void FUN_005ed3d0();                // field_44 from its first image's flags
+    void FUN_005ed670(unsigned a, unsigned b, unsigned c);      // field_c to field_1b, for
+                                        // so many images
     const char *name() const { return field_5c.field_0->field_c; }
 
     int field_4;                        // the references
@@ -66,10 +105,12 @@ public:
     BYTE field_1a;
     BYTE field_1b;
     Class_0073ae50 field_1c;            // its images
-    BYTE unknown_30[0x44 - 0x30];
+    Class_0073ae60 field_30;
     DWORD field_44;                     // the .tex's flags: 8 and 0x20 its u moves by DAT_009dcfe4;
                                         // 0x40 not lit; 0x80 its faces drawn last
-    BYTE unknown_48[0x5c - 0x48];
+    BYTE unknown_48[0x54 - 0x48];
+    int field_54;                       // 0
+    int field_58;                       // 0
     Type_006fe590 field_5c;             // its name
 };
 
@@ -107,11 +148,24 @@ class Class_0073ae20 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_005eda90(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_00474150(class Class_0073d078 *stream);
     virtual Class_0073ae20 *FUN_005ec6e0(unsigned flags);  // the deleting destructor
 
-    Class_0073ae70 **field_4;           // the elements
+    static const Vftable vftable;
+
+    int FUN_005ec990(const char *name);     // a name's index, or -1
+    __forceinline int find(const char *name);
+    __forceinline void add(Class_0073ae70 *texture);
+    void FUN_00496090(int size, int grow, int release);     // MFC's SetSize
+
+    typedef Class_0073ae70 *Element;
+
+    Class_0073ae70 **field_4;           // the elements, by their names
     int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+    int (__stdcall *field_14)(Class_0073ae70 **element, Class_0073ae70 *texture);   // whether the
+                                        // element comes before the texture
 };
 extern "C" Class_0073ae20 DAT_009dc3a0;
 
@@ -202,6 +256,9 @@ public:
     virtual void FUN_006060e0(const Class_00730aec *object) = 0;
     virtual void FUN_00606290(const Class_00730aec *object) = 0;   // its spots' beams
 
+    static const Vftable vftable;
+
+    int FUN_004a7da0();                 // gives 0, and nobody asks
     int FUN_005efa20();                 // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
     int FUN_005f0100(int slot, int direction, Type_004127b0 *point);
@@ -236,6 +293,67 @@ public:
                                         // first cell's on top; 0xf outside the footprint
     Type_00602090 field_1e0[49];        // the slots, 1 to 49 (the game's +0x1d8 + 8n)
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
+};
+
+// A tree's children (vtable 0x73ad18)
+class Class_0073ad18 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ad18 *FUN_005ca0e0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef class Class_0073acf0 *Element;
+
+    Class_0073acf0 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A tree: an effect, or several, its children (0x430 bytes; docs/FORMATS.md,
+// "Trees")
+class Class_0073acf0 : public Class_0073ae94 {
+public:
+    static const Vftable vftable;
+
+    Class_0073acf0 *FUN_005c2920(unsigned flags);  // the deleting destructor
+    int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
+    Class_0073acf0 *FUN_005c28c0();     // the constructor
+    int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+
+    int field_370;                      // which effect, 1 to 14; 0 none
+    int field_374;                      // LightType
+    int field_378;                      // Frames: the first,
+    int field_37c;                      // how many,
+    int field_380;                      // and its fourth, fifth and third values
+    int field_384;
+    int field_388;
+    float field_38c;                    // 1 over the fourth
+    float field_390;                    // and the fifth
+    float field_394[4];                 // Size: x0, y0, x1, y1
+    float field_3a4[4];                 // Size2
+    float field_3b4;                    // Size's fifth value,
+    float field_3b8;                    // and half its width
+    float field_3bc;
+    int field_3c0;                      // Additive
+    float field_3c4[3];                 // Light, by the fourth value
+    float field_3d0[3];                 // Color
+    float field_3dc;                    // and its alpha
+    int field_3e0;                      // Alpha
+    float field_3e4;
+    float field_3e8;
+    float field_3ec;                    // Scale
+    float field_3f0;
+    float field_3f4[3];                 // Position
+    float field_400[3];                 // Position2
+    Class_0073ae94 *field_40c;          // its Mesh,
+    Type_006fe590 field_410;            // by this name
+    Class_0073ae70 *field_414;          // its Texture
+    Class_0073ad18 field_418;           // its children
+    BYTE unknown_42c[4];
 };
 
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there

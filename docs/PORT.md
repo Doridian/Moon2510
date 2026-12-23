@@ -1,0 +1,470 @@
+# The native port
+
+What it takes to build `src/` for Linux and Windows without VC6, how far that
+is, and in what order the rest goes (docs/ROADMAP.md, phases 4 and 5). The
+numbers are Lost Souls', on the branch this page came with; the tools at the
+end give them again.
+
+## In short
+
+- **`src/` compiles.** Of its 282 files, 279 compile for i386 and 266 for
+  x86-64, with clang 23 and gcc 16 alike. Three are DirectX's own side and
+  stay out for good; 13 cut an address to 32 bits somewhere and are left out
+  of the 64-bit build until they don't.
+- **It links and starts for i386**, with gcc and with clang. What isn't
+  written is a stub that says its name and stops. All that comes before
+  `WinMain` runs, then `WinMain` up to the renderer's start, over the
+  platform layer without a window. `FUN_005cf050` (0x5da360) stops it.
+- The x86-64 program links as well and crashes in the start-up functions.
+- The 32-bit build is the first to bring up: what's wrong there is the port's,
+  what's wrong only in the other is 64 bits'.
+
+## The build
+
+`port/CMakeLists.txt` makes an object library of `src/`, for x86-64, or for
+i386 with `-DMOON_32BIT=ON`. **It hasn't been run yet**: the machine it was
+written on has no CMake. What was run is `tools/port.py compile`, which takes
+the same flags from the same file:
+
+| File | What it is |
+| --- | --- |
+| `port/flags.txt` | the compiler's flags, each with its reason |
+| `port/blocked.tsv` | the files left out, for which width, and why |
+| `port/include/msvc.h` | VC6's dialect and its C runtime's names, included before every file |
+| `port/include/*.h` | `windows.h` and the others, declaring only what `src/` uses |
+| `src/port.h` | the few things `src/` has to say differently for the port |
+
+The headers are ours. 172 constants and the 20 records of `windows.h` were
+compared with VC6's headers by compiling the comparisons: all agree.
+`windows.h` declares Windows' functions and defines none. That's deliberate:
+an unresolved name is a list of work, a stub that returns 0 is a bug to find.
+
+The flags that matter for how the code runs, not for whether it compiles:
+`-fno-strict-aliasing`, `-fwrapv`, `-fno-delete-null-pointer-checks` (the
+original tests `this` against 0), `-fno-lifetime-dse` (gcc's; the objects are
+cleared by the allocator, before any constructor), `-fshort-wchar` (the
+texts are UTF-16) and `-ffp-contract=off`. An address cast to a narrower
+integer is an error, so none can be cut in silence by a cast.
+
+`-Wall` is on. Turned off by name are `-Wunknown-pragmas` (VC6's own) and the
+warnings about missing parentheses in `a & b | c`. What's left is about 110
+places with clang and 180 with gcc, `-Wsign-compare` first among gcc's. Three
+deserve reading soon: `-Wsometimes-uninitialized` (3),
+`-Wtautological-constant-out-of-range-compare` (4) and `-Warray-bounds` (1).
+
+## What stood in the way of compiling
+
+Counted from clang's errors, each place once, as the headers grew:
+
+| Cause | How much | What was done |
+| --- | --- | --- |
+| Windows' types, constants and functions | about 1000 places, 380 names | `port/include/` |
+| a function's address given as `const void *` | 1350 | all in the natives' registration: a template in `src/scripttypes.h` |
+| `__stdcall`, `__fastcall`, `__forceinline`, `__declspec`, `__int64` | 8000 uses | macros; the conventions mean nothing in the port |
+| `typename` left out in templates | 15 | written |
+| a temporary's address, or a reference to one | 70 | `TEMPORARY()` in `src/port.h`; an overload |
+| a loop's variable used after it (VC6's `for` scope) | 13 | declared before the loop |
+| `__try` | 20 | the block without its handler: "Faults caught" |
+| `__asm` | 8 | all `fistp`: `lrintf` |
+| the arguments found by the last named one's address | 11 | `ARGUMENTS_AFTER()`: `va_start`. It compiled and would have read garbage |
+| `long`, 64 bits wide on Linux | 32 | `LONG` and `DWORD` |
+| addresses in 32-bit integers | about 100, 37 of them only printed | the printed ones: `SHOWN_ADDRESS()`; the others are below |
+
+There's no `naked`, no implicit `int` and no other inline assembly. For VC6
+every change is the code it saw before: a census of all 7864 compared
+functions loses none of its 4777 matches, and no other function's score
+changes.
+
+## What's left out
+
+`port/blocked.tsv` is the list. `input.cpp`, `sound.cpp` and
+`trackreader.cpp` are DirectInput, DirectSound, ACM and DirectShow. They're
+replaced, not ported: docs/PLATFORM.md says at which functions. `opengl.cpp`
+and `winmain.cpp` compile, though their halves that talk to `wgl` and make the
+window go the same way.
+
+The other 13 (26 at first, which the counts below are of) are left out of the 64-bit build only:
+
+- **Objects in slots that say `int`** (12 files). A slot's argument is `int`
+  until it's known, and the caller casts. Each needs its type found, in
+  `src/unit.h` mostly. This is decompiling work that VC6 can check: a pointer
+  for an `int` changes no code.
+- **Texts in parameter records** (4). A record's values are 32-bit words, and
+  where one is a text the word is its address. The port's records hold an
+  index into the texts, or values of their own type.
+- **An address kept in an `int`** (8): menus, dialogs' parameters, a map's
+  position. `INT_PTR`-like fields, one by one.
+- **The scripts' machine code** (2, `script.cpp` and `scriptload.cpp`): goes
+  with "Scripts".
+
+`effects.cpp` and `objectstream.cpp` also write an address to a save as a
+number. Whoever reads it back has to be read first: `scriptload.cpp` says of
+its own that only zero or not is used.
+
+## Linking
+
+`make port` (`tools/port.py link`) makes
+`build/lostsouls/port/g++-32/moon2510`:
+
+```
+MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsouls
+```
+
+It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
+undefined, writes that as assembly (`tools/port_link.py`) and links again
+until nothing is. The tables are derived from the player's executable, so they
+stay in `build/`:
+
+| File in `tables/` | What |
+| --- | --- |
+| `vtables.s` | the original's tables with our functions, under both our name for them (`X::vftable`) and the compiler's |
+| `data.s` | the globals, all zero: 2793 names, 69 of them inside another |
+| `load.s` | what to copy from the player's executable (names, addresses, sizes, no contents), and which words are addresses of what |
+| `startup.s` | the functions the C runtime calls before `WinMain`, in its order |
+| `stubs.s` | the rest: each says its name and who called it, and stops |
+| `notes.txt`, `stubs.txt` | what had to be assumed, and the stubs |
+
+`port/runtime/` is the other half: it checks the executable's sha1, copies
+the data, runs the start-up functions and calls `WinMain`. It also has VC6's
+`rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
+port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
+`unwritten.cpp` stands in for functions `src/` hasn't got yet.
+
+Of the start-up functions, those nobody wrote mostly store constants, share an
+empty text or call a constructor of ours. The generator reads that out of the
+machine code and does the same. 7 are left out, and the program says so.
+
+Written wrong, these fail without a word:
+
+- a C function that fills a member's slot gets a small step before it that
+  drops the object; one declared `__fastcall` takes it as a member does.
+- 79 functions of classes stand in tables of data or among the start-up
+  functions, or are called by a C name. A symbol doesn't tell a static member
+  from one with an object, so these go in as they are, and `notes.txt` lists
+  them ("called without its object"). They've been looked through by name
+  only, not each at its callers.
+- the executable's sections are larger in memory than in the file. What's
+  past the file's end is zero, not an error.
+
+## What's missing to link
+
+From `tools/port.py missing`, over the 32-bit objects:
+
+| | Names | |
+| --- | --- | --- |
+| functions nobody has written | 156 | 124 addresses |
+| written under another name | 555 | 151 addresses: a stub that fills many slots has a name in each |
+| names with no Lost Souls address | 63 | the first game's, still named in shared code |
+| vtables | 442 | generated |
+| the original's data | 2730 | generated |
+
+The lists go to `build/lostsouls/port/`. The unwritten ones include the
+drawing's (0x5b5b60 to 0x5f0340 in the first game), DirectPlay's side and the
+films', so not all of them need writing.
+
+## Decisions
+
+### Vtables
+
+A class in `src/` declares its slots once, in the class that adds them. A
+derived class's own function for a base's slot has its own name and doesn't
+override anything as far as C++ knows. The object gets the right table because
+`set_vftable` (872 uses in 163 files) stores the address of the original's.
+So **the compilers' own vtables are wrong**, and calling a slot of an object
+with one would run the base's function.
+
+1. **First, the original's tables, generated.** clang and gcc call a slot as
+   VC6 does: the object's first word points at an array of code addresses.
+   A tool writes that array for each of the 436 `X::vftable`, naming for each
+   slot our function at the address the executable has there. No source
+   changes, `set_vftable` stays, and the table can be checked against the
+   executable slot by slot. Of 19827 slots in 431 tables, 1158 are filled by
+   only 20 functions we don't have. Nothing here uses RTTI, `virtual`
+   destructors or virtual bases. Classes with a second vtable inside
+   (`parts` in config/lostsouls/classes.tsv) get theirs the same way.
+2. **Before 64 bits, the slots' types.** A call goes by the declaration, the
+   callee by its own. On x86-64 an `int` argument leaves the upper half of
+   the register undefined, so a function expecting an address there crashes,
+   and no compiler says so. Comparing each slot's declaration with the
+   function in it finds 911 slots, 52 distinct pairs, where one side has a
+   number and the other an address. 2632 more hold functions with C names,
+   whose parameters the object files don't tell, and results aren't compared
+   at all.
+
+   *Done since*: `make port-slots` does the check for the arguments, from
+   clang's layout of each class and our functions' own names. Functions that
+   look at nothing they're given pass. The slots' types were corrected in
+   `src/`, and none of 16772 is left. It lists 278 more as `class`: bodies the
+   original's linker shared between classes, right as long as both layouts
+   agree. That holds on 32 bits; on 64 each needs a look. Slots with C
+   functions (2695) aren't checked, nor are results.
+   `make port-types` finds the same kind of fault between files: 129 names
+   that two files declare with different types, 48 of them in an argument and
+   17 in the result.
+3. **Later, real overrides.** Derived functions renamed to the slot they fill
+   and `set_vftable` replaced by constructors. That touches most of `src/`,
+   VC6 would write its own vtable stores, and matches would move. It buys
+   readability, not function. Not before the port plays.
+
+The compilers may also call a slot directly when they think they know an
+object's class (gcc has `-fno-devirtualize`, clang has no such switch). Local
+objects of a class with slots are where to look.
+
+### The original's data
+
+By what the executable starts them with:
+
+| | Names | Bytes | |
+| --- | --- | --- | --- |
+| zeros | 1835 | 3037930 | only need defining |
+| texts | 548 | 8982 | |
+| numbers | 233 | 3486 | constants and small tables |
+| holding addresses | 37 | 9620 | tables of texts, functions or other data |
+| size not declared | 19 | | arrays without a length, to be read |
+
+The values are the game's, so they can't be in the repository. **They're read
+from the player's own executable when the port starts**, checked by its sha1:
+22 KB copied by a list of names, addresses, sizes and kinds that `config/` and
+`src/`'s declarations give. The list is ours and can be shipped. The 37 with
+addresses are converted entry by entry, by their type: an address in the
+table becomes our object's or function's, found by the same list. Those
+tables need real element types, where `src/` hasn't given them.
+
+The definitions are generated as well, each name with the size its
+declaration has for the width being built. 61 names lie inside 30 others (a
+field or a row of an array with a name of its own). The original's code
+relies on both being the same bytes, so these must be aliases, at the offset
+the field has in the new layout. In 64 bits that's only safe if `src/` says
+which field it is.
+
+Before `WinMain` the C runtime calls 376 functions from a table to make the
+static objects; 261 are in `src/`. The port calls them itself, in the
+table's order, after the data is loaded. C++ must not construct those objects
+again.
+
+### 64-bit layouts and saves
+
+601 of 851 records that `src/` defines change size with the pointers' width.
+Nearly none matters: objects are saved field by field, through `read_value`
+and `write_value` or the stream's two functions under them, and refer to each
+other by number. All instances of those calls were listed with the type they
+move. The exceptions:
+
+- the handlers' slots of a script (`Type_00751cf0`, 20 bytes that become 24),
+  its functions' addresses, and `Type_004ce070 *` and `Class_0073af84 *`,
+  read or written as if they were numbers. Each needs a 32-bit form for the
+  file;
+- blocks given as `void *` with a size, which the listing can't see through:
+  8 calls outside `src/serial.h`, and its helpers' callers.
+
+Then `read_value` and `write_value` refuse pointers with a `static_assert`,
+so it stays so. The goal is the original's saves, byte for byte, both ways:
+it makes the replay harness's saved games usable as tests.
+
+### Numbers
+
+The original computes on the x87 at 53 bits: a `float` expression keeps
+`double` precision until it's stored. SSE rounds each step to `float`, so the
+same source gives other last bits, and a tick that differs in one bit is a
+different game (docs/PLATFORM.md, "Numbers").
+
+- The 32-bit build uses the x87 (`-mno-sse`), with the control word set to
+  0x027f in each thread: Linux starts at 64 bits. It's the reference.
+- For x86-64, gcc can do the same (`-mfpmath=387`; tried on one file, it
+  compiles to x87 code). clang can't, and other processors don't have it.
+  The lasting way is `double` intermediates in the source of what a tick
+  reaches, checked by the replay hashes. Start with gcc's x87 and move file
+  by file.
+- `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
+  32-bit reference uses those, and x86-64 can too.
+
+### Faults caught
+
+20 `__try` blocks, 6 of them in `sound.cpp`, let the original go on after a
+bad pointer: it reads freed objects and survives. The port's `__try` runs the
+block and catches nothing. The 14 others are in `cameras`, `meshbutton`,
+`mounts`, `partorders` (2), `scrolled`, `transport`, `unitlist` (3),
+`unitsearch`, `vehiclegone`, `vehicletick` and `windowstack`. For each, find
+what faults and test for it. Catching the signal instead would hide the
+port's own bugs, and jumping out of it isn't defined.
+
+### Scripts
+
+`make eco-c` translates every script to C from the player's files, and
+`eco_word` is as wide as a pointer, so 64 bits are covered. The runtime to
+write is `eco.h`'s other side: `eco_native(index, argc, argv)`, the variables,
+the states. The registration already goes through a template that knows each
+native's full type (`src/scripttypes.h`, `#ifdef PORT`). It's where a wrapper
+that unpacks `argv` is made, for all of them at once and checked by the
+compiler. `Class_0073cf04`'s loading and calling of machine code is replaced
+under `#ifdef PORT`.
+
+The translation can't be shipped, and compiling it needs a compiler on the
+player's machine. See the first of the owner's decisions.
+
+### Behind the two seams
+
+- docs/RENDERER.md: the renderer's table of functions. The original's OpenGL
+  backend (`src/opengl.cpp`) is written and compiles. Running it on a
+  compatibility context gives pictures to compare before the OpenGL 3.3 one
+  exists.
+- docs/PLATFORM.md (written on the branch `platform`): window, clock, input,
+  sound, files, settings, text, clipboard, films. The port replaces whole
+  functions of the game's there. It shouldn't imitate Windows, except for
+  the few calls spread through the code (`PtInRect`, `OffsetRect`,
+  `lstrlenW`, events and semaphores), which get small versions of ours.
+- The C runtime: VC6's `rand`, `qsort`, `_vsnprintf` and the 16-bit character
+  functions that `port/include/msvc.h` declares, written by us.
+
+### The platform layer
+
+`port/platform/` stands between the game and the system. Its headers have
+neither SDL nor Windows in them:
+
+| Header | What |
+| --- | --- |
+| `clock.h` | ticks at 10 MHz, sleep, dates; it can stand still and be stepped by hand |
+| `threads.h` | semaphores, signals (Windows' events), threads, waiting for any of several |
+| `files.h` | the game's paths: `G:` is the player's install, never written, `U:` the user's own directory; case ignored |
+| `settings.h` | the registry's keys and values, the player's in an .ini file |
+| `window.h` | the one window, what's pressed in it, OpenGL's context, the clipboard |
+| `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
+| `error.h` | message boxes, the log |
+| `font.h` | characters as pictures of one bit a pixel, and their widths |
+
+The program is built from `port/platform/*.cpp` and one of two directories:
+
+- `headless/`, at any width, without a library: no window, events only by
+  `push_event`, and as many samples made each frame as the clock has gone on.
+- `sdl/`, with SDL3. So far only at 64 bits, for want of a 32-bit SDL3
+  where it was written. `make platform-check` tries it with SDL's drivers
+  that show and play nothing. Under Xvfb its window, a compatibility context,
+  the keys and the mouse worked; full screen and a real sound device are
+  untried.
+
+Over them come `game_input.cpp` and `game_sound.cpp`, which define the
+functions of the three files left out, and `windows_*.cpp`, the functions of
+`windows.h` that belong here. A handle there is an object of ours.
+
+How the original behaves is kept, but for these:
+
+- The device asks for samples from its own thread. The original's own wrote
+  some 280 ms ahead, so a sound is heard sooner here. A sound's memory is let
+  go of only by the game's threads.
+- Sums too large for 16 bits are limited, not wrapped.
+- A track that can't be read is logged once, not tried again each time.
+- Closing the window quits, as the game's own way out does; the original
+  ignores it. The window doesn't take the front back by force.
+- Keys are told their characters by the player's layout and the code page
+  `set_code_page` chose (1252 at first; 1250 and 1251 are there), one byte
+  each, as the original has them.
+
+`main` calls `files_start` and `settings_start`, and writes the machine's
+settings (`DataPath`, `OutputDir`), before anything of the game's runs.
+Resources, menus, libraries and processes are in `port/runtime/executable.cpp`,
+whose reads end where the file does: the tests give it an executable made up
+there, cut short everywhere and with each byte changed.
+
+`make platform-check` builds the layer with its tests (`port/platform/tests/`)
+at 64 and 32 bits and runs them, without the game. `game_sound.cpp` needs
+the game to link, so it's only compiled so far.
+
+### The text
+
+The game has Windows draw each character once, one bit a pixel, and makes its
+textures from that (`src/fontfile.cpp`, `src/text.cpp`). Nothing of that
+changes: `windows_gdi.cpp` is the few GDI functions it calls, over `font.h`.
+
+What it asks for: Arial, regular and bold, at 10, 12, 14 and 16 pixels to the
+em square, times the screen's height over 480; and FIXEDSYS, 8 by 16, for the
+console (`src/screen.cpp`). What the layout follows: `GetCharWidthW` of each
+character, plus one, and the metrics' height, ascent and descent.
+
+**Which library.** FreeType, linked as the system has it (FreeType License, a
+BSD-like one with a credit in the documentation, or GPL 2). stb_truetype is
+smaller, but has no hinting, and characters of 10 to 16 pixels in one bit are
+ragged without it.
+
+**Which font.** The player's own Arial (`arial.ttf`, `arialbd.ttf`) if it's
+there. Else Liberation Sans (SIL Open Font License 1.1), made with Arial's
+widths, which is also what Wine takes. FIXEDSYS gets Liberation Mono, at the
+size that is 8 wide. They're looked for by file name: in `fonts` in the
+user's directory, then in the user's and the system's font directories.
+Without any the player is told, and the characters are boxes. Nothing is
+shipped yet; packages can depend on the fonts or carry them with their
+licence, and then they get an entry in NOTICES.md.
+
+**How close.** Compared with what Wine's GDI gives for Liberation Sans, at 12
+sizes from 10 to 32, regular and bold: the height, ascent and descent are
+the same, so are the widths of characters 0 to 0x4ff but one (0x7f), and so
+is every dot of 319 characters. Seven texts of the original's menus, in
+pictures taken under Wine at 1024x768, are the same dots at the same
+distances. The real Arial, and Windows itself, haven't been compared.
+
+A width is the outline's, rounded, not what the hinting makes of it. The game
+keeps widths in files (`FontsCache`); the port turns that off
+(`UseFontsCache`), since they'd be wrong once another font is found.
+
+## The order
+
+1. `make` the CMake build where there's a CMake, and put both widths in CI.
+2. The generators: data definitions with their aliases and the loader's list,
+   then vtables with the type check. *Done.*
+3. The unwritten functions that no seam replaces, and the names without a
+   Lost Souls address.
+4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
+   32-bit build without window or sound, loading the archives and the
+   parameters. *Begun*: it runs up to `FUN_005cf050`, the renderer's start.
+   Some 30 functions of the drawing (0x5c0f60 to 0x5efe90) come after it and
+   aren't written either.
+5. The scripts' runtime. First test: a level loaded and ticked without
+   drawing, its hashes against the original's replays.
+6. The window, the input and the original's OpenGL backend. First pictures,
+   against `make frames-check`'s.
+7. 64 bits: the slots' types, the 13 files, the save's exceptions, the
+   numbers. The same replays.
+8. Sound, films, the OpenGL 3.3 renderer, settings, packages.
+
+## For a quiet moment
+
+Edits too wide to make while many work on `src/`:
+
+- the slots' types (the 52 pairs), in `src/unit.h`, `src/building.h` and
+  `src/window.h`;
+- the `extern` globals declared in several `.cpp` files, each into one
+  header, so the generators read one declaration;
+- the arrays without a length that aren't texts (19);
+- `static_assert`s in `src/serial.h`.
+
+New code can help now: no address in an `int`, no `&last + 1` for the
+arguments, `DWORD` and `LONG` for `long`, `typename` where a template needs
+it, no loop variable used after its loop. `tools/port.py compile` tells.
+
+## For the owner to decide
+
+1. **How the scripts run.** (a) A compiler on the player's machine turns
+   `eco-c`'s output into a library at first run; (b) the port reads the
+   scripts' 25 instructions and interprets them; (c) the C is generated and
+   built into the packages, which would distribute the game's scripts.
+   Recommended: (b) for what's shipped, sharing `eco_c.py`'s decoding and
+   tested against (a), which developers use. (c) breaks "nothing of the game".
+2. **How long the 32-bit build lives.** Recommended: until 64 bits pass the
+   replays, then only in CI as the numbers' reference.
+3. **The numbers on x86-64.** gcc's x87 for the ticks, which rules out clang
+   and arm64, or `double` intermediates from the start, which is slow work.
+   Recommended: the first until the replays pass, then the second.
+4. **Whether old saves must load.** Recommended: yes, both ways, as above.
+5. **Which executable the data comes from.** Recommended: only the one in
+   `lostsouls.sha1`; another version is refused with a message that says so.
+
+## The tools
+
+```
+make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
+make port            # the i386 program, as far as it goes
+make port-slots      # the slots' declarations against the functions there
+make port-types      # names two files of src/ declare differently
+make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
+make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
+cmake -S port -B build/port && cmake --build build/port      # untested so far
+```

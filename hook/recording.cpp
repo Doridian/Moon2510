@@ -33,13 +33,14 @@
 #include "../src/production.h"
 #include "../src/saved.h"
 #include "../src/state.h"
+#include "../src/widgets.h"
 #include "../src/window.h"
 
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);         // a saved game loaded
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, Type_006fe590 *missing);    // whether it can
 extern "C" int __stdcall FUN_00463580(const char *name);                // a campaign started
-struct Type_00464530;
-extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings);   // a game started
+class Type_0046a2b0;
+extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings);   // a game started
 extern "C" void __stdcall FUN_005d7010(int a);                          // a frame drawn
 extern "C" int __stdcall FUN_005526f0(const char *name, int a);         // a player's settings written,
 extern "C" int __stdcall FUN_00552f10(const char *name, int a);         // and read
@@ -139,7 +140,7 @@ extern "C" int __stdcall probe_campaign(const char *name)
     return started;
 }
 
-extern "C" int __stdcall probe_game(const Type_00464530 *settings)
+extern "C" int __stdcall probe_game(const Type_0046a2b0 *settings)
 {
     end_recording();
     int started = FUN_00464530(settings);
@@ -241,6 +242,25 @@ extern "C" int __fastcall probe_console(Class_0073d024 *console, int, const char
     if (g_on && g_out != INVALID_HANDLE_VALUE)
         write(EVENT_CONSOLE, 0, 0, line, lstrlenA(line) + 1);
     return console->FUN_006f1f00(line);
+}
+
+// Lost Souls: a movie opened. Its films are AVIs, and Wine's quartz reads
+// through a null pointer as it looks for what decodes one (11.23): not opened
+// at all they're passed over, as when there's no DirectShow.
+extern "C" int __fastcall probe_film(Type_00677620 *player, int, const char *file)
+{
+    DWORD head[3] = { 0, 0, 0 };
+    DWORD n;
+    HANDLE f = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (f != INVALID_HANDLE_VALUE) {
+        ReadFile(f, head, sizeof head, &n, NULL);
+        CloseHandle(f);
+    }
+    if (head[0] == 0x46464952 && head[2] == 0x20495641) {       // "RIFF", "AVI "
+        say("recording: a film passed over\r\n");
+        return 0;
+    }
+    return player->FUN_00677800(file);
 }
 
 // --- playing -------------------------------------------------------------------

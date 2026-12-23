@@ -9,6 +9,7 @@
 #include "player.h"
 #include "unit.h"
 #include "unitbase.h"
+#include "port.h"
 
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
@@ -97,7 +98,7 @@ int Class_00734658::FUN_004f93c0(int x, int y, unsigned keys)
     if (field_90 == 1 && is_in(&field_29c, x, y))
         return FUN_004f94c0(x, y, keys, 0);
     if (field_90 == 0 && field_2b0 && field_2b0->current()) {
-        if (is_in(&field_2b0->FUN_006676d0(), x, y))
+        if (is_in(TEMPORARY(field_2b0->FUN_006676d0()), x, y))
             return field_2b0->current()->FUN_00667c90(x, y, keys);
     }
     return FUN_0062a9f0(x, y, keys);

@@ -531,7 +531,7 @@ Class_00730aec *Class_00733060::FUN_004bf000(int amount, int kinds)
 {
     const DWORD *values = field_10;
     if (!(values[0x54 / 4] & (BRIDGE | BROKEN_BRIDGE)))
-        return (Class_00730aec *)Class_00730aec::FUN_00477b80(amount, kinds);
+        return Class_00730aec::FUN_00477b80(amount, kinds);
     if (values[0x34 / 4] != -1) {
         Class_00730aec *left = FUN_00475550(values[0x34 / 4], FUN_00477690(), 1);
         ((Class_007372b8 *)left)->FUN_0054b6f0(FUN_00477df0());
