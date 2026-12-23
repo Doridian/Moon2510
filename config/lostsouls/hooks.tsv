@@ -1181,7 +1181,6 @@
 00464400	Class_0073d168::FUN_00462c20	equiv	registers and order; agrees: 216 runs, 100%
 00464420	FUN_00462c40	equiv	the same work in other instructions (only there: none; only ours: and 0x0; call <FUN_00735d24>; ld 32:[0] x2; st 32:[0]); agrees: 199 runs, 100%
 00464560	FUN_00462da0	equiv	the listing stops at a jump; both halves read against the original; agrees, part: 335 runs, 28%; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
-00464560	FUN_00462da0	equiv	registers or order only; agrees: 271 runs, 100%
 00464660	FUN_00462df0	match
 00464690	FUN_00462e20	match
 004646b0	FUN_00462e40	match
@@ -5828,6 +5827,12 @@
 005c9be0	FUN_005be4d0	equiv	registers and order; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
+005dd1d0	FUN_005d1f70	equiv	registers and order; agrees, but
+005de060	FUN_005d2df0	equiv	registers and order; agrees, but
+005e1920	FUN_005d6220	equiv	registers and order; agrees, but
+005e3c60	FUN_005d85a0	equiv	registers and order; agrees, but
+005e3f60	FUN_005d88a0	equiv	registers and order; agrees, but
+005e43f0	FUN_005d8ba0	equiv	registers and order; agrees, but
 005f8590	Class_0073ae70::FUN_005ed3a0	match
 005fac40	Class_0073ae94::ReadMeshHeader	equiv	registers and order; agrees: 696 runs, 100%
 005fb4b0	FUN_005f03c0	match
@@ -6293,7 +6298,6 @@
 0063b4c0	Class_0073bd58::FUN_0062e2f0	equiv	tests the tip for 0 again before its deleting destructor, and lets go of it inline; agrees: 890 runs, 93%
 0063b660	Class_0073bd58::FUN_0062e490	equiv	keeps the flags in another register; the same calls and stores; agrees: 317 runs, 100%
 0063b790	Class_0073bd58::FUN_0062e5b0	equiv	copies the places its slot returns, and its locals are in other slots; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
-0063b790	Class_0073bd58::FUN_0062e5b0	equiv	registers and order; the handler ends a view that was begun; agrees, but: 65 runs, 85%
 0063bbe0	LSType_0063bbe0::LS_0063bbe0	match
 0063bbf0	LSType_0063bbe0::LS_0063bbf0	match
 0063bc00	LS_0063bc00	match

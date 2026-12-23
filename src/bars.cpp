@@ -158,8 +158,12 @@ extern "C" void __stdcall FUN_005d1f70(Class_00730aec *object, int selected, int
     }
     const float (*node)[4] = DAT_009dccd0.field_0;
     float map_x = rounded(node[1][0] * across + node[2][0] * up + node[0][0] * along + node[3][0]);
-    float map_y = rounded(node[0][1] * along + node[1][1] * across + node[2][1] * up + node[3][1]);
-    double map_z = node[0][2] * along + node[1][2] * across + node[2][2] * up + node[3][2];
+    double sum = node[0][1] * along + node[1][1] * across;
+    sum += node[2][1] * up;
+    float map_y = rounded(sum + node[3][1]);
+    double map_z = node[0][2] * along + node[1][2] * across;
+    map_z += node[2][2] * up;
+    map_z += node[3][2];
     const float (*camera)[4] = DAT_009dc800.field_0;
     double scale = DAT_009dcd88 / (camera[1][2] * map_y + camera[0][2] * map_x + camera[2][2] * map_z
                                    + camera[3][2]);
@@ -173,7 +177,7 @@ extern "C" void __stdcall FUN_005d1f70(Class_00730aec *object, int selected, int
     double away_z = positive(camera_z - DAT_009dccd0.field_0[3][2]);
     double away_y = positive(camera_y - DAT_009dccd0.field_0[3][1]);
     double away_x = positive(camera_x - DAT_009dccd0.field_0[3][0]);
-    float away = rounded(length_of(away_x, away_y, away_z) * (1 / 7.0f));
+    float away = rounded(length_of(away_x, away_y, away_z) * 0.142857149f);
     DAT_009db448->FUN_005ed240(0, 0x1000);
     DAT_009dd108();
     DAT_009dd150(1, 1);
@@ -187,7 +191,8 @@ extern "C" void __stdcall FUN_005d1f70(Class_00730aec *object, int selected, int
     color.field_0[1] = DAT_009dd0bc;
     color.field_0[2] = DAT_009dd0bc;
     double high = near_by * DAT_009dd034;
-    y = rounded(high * 0.05f + y + high * 0.1f);
+    double lower = high * 0.05f + y;
+    y = rounded(high * 0.1f + lower);
 
     int most = DAT_009db890 ? object->FUN_005463b0_s49() : 0;
     int now = object->GetHP();
