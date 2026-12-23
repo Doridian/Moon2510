@@ -132,7 +132,7 @@ int Class_00730aec::FUN_00476a50(Class_0073d078 *stream)
         field_14->FUN_005efa20();
     field_14 = mesh;
     if (field_10[7] != 0xffffffff) {
-        Type_00675a30 *voice = FUN_00675a30(field_10[7]);
+        Class_0073cc3c *voice = FUN_00675a30(field_10[7]);
         if (!voice)
             return 0;
         if (field_18)

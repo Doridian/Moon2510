@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
-from emu import OURS, Hint, Image, Input  # noqa: E402
+from emu import OURS, Hint, Hints, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
 FIXED = 0x0072B000
@@ -36,7 +36,9 @@ SETS = TEXT + 0x1A0         # writes 7 where its argument points
 NEARLY = TEXT + 0x1C0       # add eax, 1; mov edi, EMPTY: read out of step, a store to it
 SELDOM = TEXT + 0x200       # reads what its argument points at if a global is 0x12345
 CALLER = TEXT + 0x1E0       # calls FUNCTION, where a test puts it
-END = TEXT + 0x220
+HALF = TEXT + 0x220         # writes 7 where its argument points, or not, and has code no run comes to
+CHECKS = TEXT + 0x260       # like it, but reads what's there before
+END = TEXT + 0x2A0
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
 STATIC = OURS[0] + 0x3000   # ours: its own static, two dwords; the original's is COUNT
@@ -52,6 +54,11 @@ class MadeUpExe:
                 READS: b"\x8B\x44\x24\x04\xC3", STORE: b"\xA3" + d(COUNT) + b"\xC3",
                 KEEPS: b"\x83\xC9\xFF\xC3", SETS: b"\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                 PASSES: call(PASSES, TAKES) + b"\xC3", CALLER: b"\xC3", SELDOM: b"\x81\x3D" + d(COUNT) + d(0x12345) + b"\x75\x06\x8B\x44\x24\x04\x8B\x00\xC3", NEARLY: b"\x83\xC0\x01\xBF" + d(EMPTY) + b"\xC3"}
+        # cmp [COUNT], 5; jne over; mov eax, [esp+4]; (cmp [eax], 9;) mov [eax], 7; over: xor eax, eax; test eax, eax;
+        # je out; hlt; out: ret
+        for at, look in ((HALF, b""), (CHECKS, b"\x83\x38\x09")):
+            then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
+            code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
         self.mem = bytearray(b"\xCC" * 0x1000 + b"\0" * (DATA + 0x100 - TEXT - 0x1000))
         for a, b in [*code.items(), (WORD, b"<l4>"), (OTHER, b"tran"), (COUNT, d(5)), (MADE, d(KEEPS)),
                      (TABLE, d(1) + d(2))]:
@@ -198,6 +205,38 @@ CASES: list[tuple[str, list[bytes | int], list[bytes | int], bool, bytes]] = [
 ]
 
 
+def local(callee: int, before: int) -> list[bytes | int]:
+    """int local = before; callee(&local); return 0"""
+    return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP, POP, ZERO, RET]
+
+
+def output(callee: int, hint: bool) -> str:
+    """The verdict on a local that has another value before a call, with
+    a hint that the callee only writes there, or without it."""
+    real = equivcheck.load_hints
+    given = Hints(outputs={callee: [(0, 0, [7])]}, unread={callee: {(0, 0)}} if hint else {})
+    equivcheck.load_hints = lambda: {FUNCTION: given}  # type: ignore
+    try:
+        return verdict(local(callee, 3), local(callee, 4))[0]
+    finally:
+        equivcheck.load_hints = real
+
+
+def cleared(result: int) -> list[bytes | int]:
+    """int local[0x5000]; memset(local, 0, sizeof local), by a REP; return result"""
+    return [b"\x57\x81\xEC" + d(0x14000) + b"\x8B\xFC\xB9" + d(0x5000) + ZERO + b"\xF3\xAB\x81\xC4" + d(0x14000)
+            + b"\x5F\xB8" + d(result), RET]
+
+
+# for (int i = 0x9000; --i;); return 0: its loop is three bytes long, no REP
+SPINS: list[bytes | int] = [b"\xB9" + d(0x9000) + b"\x49\x75\xFD", ZERO, RET]
+
+
+def through_calls(callee: int) -> MadeUp:
+    """int f(int *p) { callee(p); return *p; }"""
+    return MadeUp(build([b"\x8B\x44\x24\x04\x50", callee, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], FUNCTION))
+
+
 def callers(after: bytes) -> int | None:
     """What's said of FUNCTION's result with a caller that does this after the call."""
     made = MadeUp(RET)
@@ -209,9 +248,16 @@ def callers(after: bytes) -> int | None:
 
 
 def hinted(value: int) -> int:
-    """In how many of 50 runs the argument is value, once a hint asks for it."""
-    run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
-    run.layout.hints = [Hint(re.compile("arg0"), [f"{value:x}"])]
+    """In how many of 50 runs of a callee by itself the argument is value,
+    once a hint asks for it: without its hints the write of a stream isn't
+    seen to stop at the size it's given, and what lies beside a byte written
+    was compared with it."""
+    real = equivcheck.load_hints
+    equivcheck.load_hints = lambda: {FUNCTION: Hints([Hint(re.compile("arg0"), [f"{value:x}"])])}  # type: ignore
+    try:
+        run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
+    finally:
+        equivcheck.load_hints = real
     return sum(run.first(Input(k))[1].by_path["arg0"] == value for k in range(50))
 
 
@@ -228,7 +274,15 @@ def main() -> int:
              == {0: False}),
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
-            ("a hint's value is used", 30 < hinted(0x1234567) < 50)]
+            ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("what another callee has written there for it isn't what was there",
+             [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
+            ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
+            ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
+            ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),
+            ("a REP over 0x5000 dwords ends", verdict(cleared(0), cleared(0))[0] == "agrees"),
+            ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
+            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run")]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

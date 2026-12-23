@@ -147,8 +147,8 @@ BYTE Type_00644e90::FUN_006461c0(Class_0073b1bc *page)
             if (field_0 & 0x100) {
                 Sound *sound = FUN_006762a0(DAT_00751f6c);
                 if (sound) {
-                    FUN_006756a0((Type_006756a0 *)sound);
-                    sound->slot_4();
+                    FUN_006756a0(sound);
+                    sound->FUN_00676180();
                 }
             }
         }
