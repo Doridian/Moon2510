@@ -215,7 +215,7 @@ void Class_0072c744::FUN_0041aef0(int a, int by)
 
 // The tiles around where it stands shown again, by the footprint of it or of
 // another it has there
-static __forceinline void show_around(Class_0072c744 *building, Class_0072c744 *print, int layer)
+static __forceinline void show_around(Class_0072c744 *building, Class_007372b8 *print, int layer)
 {
     unsigned cells = print->FUN_00546c20(building->field_2a);
     int left = building->field_24.tile_x() - (cells >> 30);
@@ -339,7 +339,7 @@ void Class_0072c744::FUN_00420860(int a)
     if (field_fc == 0x1a) {
         FUN_00477690()->FUN_004cc440(this);
         if (field_1a0 > 0 && field_238)
-            show_around(this, field_238, field_24.layer());
+            show_around(this, (Class_007372b8 *)field_238, field_24.layer());
     }
     ++field_8;
     if (field_fc == 0x24) {
