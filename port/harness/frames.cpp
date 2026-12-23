@@ -1,7 +1,8 @@
 // Pictures of chosen ticks' frames, with hook/frames.cpp's settings: as the
 // hook DLL has E2150_FRAMES, E2150_FRAMES_DIR and E2150_CAMERA, with both of
 // its pins (the game's clock by the tick, and a frame for every tick). Only the
-// .bmp of each: the calls aren't recorded here.
+// .bmp of each: the calls aren't recorded here. E2150_FRAMES_PIN: the clock
+// pinned without pictures.
 #include "windows_more.h"
 #include <string.h>
 #include "../../hook/frames.h"
@@ -25,6 +26,7 @@ void __real_glXSwapBuffers(void *display, unsigned long window);
 
 static const DWORD FRAME_COUNTER = 0x100000;    // hook/frames.cpp's
 static const char *g_frames = getenv("E2150_FRAMES");
+static const bool g_pinned = g_frames || getenv("E2150_FRAMES_PIN");  // the clock (the pictures: both)
 static DWORD g_ticks;
 static volatile bool g_clockPinned;
 static volatile unsigned __int64 g_clock;
@@ -37,7 +39,7 @@ extern "C" unsigned __int64 __wrap_FUN_006f3060()
 
 void clock_step()
 {
-    if (!g_frames)
+    if (!g_pinned)
         return;
     bool first = !g_clockPinned;
     if (first)

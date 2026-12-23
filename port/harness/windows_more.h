@@ -33,6 +33,10 @@ inline DWORD GetFileSize(HANDLE file, DWORD *)
     SetFilePointer(file, 0, 0, FILE_BEGIN);
     return size;
 }
+#define FILE_SHARE_WRITE 2
+#define VK_SHIFT 0x10
+// Whoever tells a key here says what it gives (port/harness/input.cpp)
+inline BOOL SetKeyboardState(BYTE *) { return TRUE; }
 #define MEM_COMMIT 0x1000
 #define PAGE_READWRITE 4
 inline void *VirtualAlloc(void *, size_t size, DWORD, DWORD) { return calloc(size, 1); }

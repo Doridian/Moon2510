@@ -26,20 +26,13 @@
 #include "orders.h"
 #include "recording.h"
 #include "trace.h"
+#include "world.h"
 #include "../src/game.h"
 #include "../src/part.h"
 #include "../src/terrain.h"
 #include "../src/unit.h"
 #include "../src/view.h"
 #include "../src/window.h"
-
-// DirectInput's DIDEVICEOBJECTDATA
-struct InputEvent {
-    DWORD what;         // the mouse: 0xc a button, by its number; the keyboard: the key
-    DWORD data;         // 0x80: down
-    DWORD time;         // milliseconds
-    DWORD sequence;
-};
 
 extern "C" int __stdcall FUN_0066ec40(int a);           // the devices read
 extern "C" void __stdcall FUN_0066ef40(InputEvent *event);      // an event of the mouse's
@@ -95,7 +88,7 @@ static DWORD hash_object(DWORD hash, const Class_00730aec *object)
 {
     if (!object)
         return fnv_int(hash, 0);
-    hash = fnv_int(hash, *(const int *)object);         // its class
+    hash = fnv_int(hash, class_of(object));
     return fnv(hash, &object->field_24, sizeof object->field_24);
 }
 
@@ -103,7 +96,7 @@ static DWORD hash_object(DWORD hash, const Class_00730aec *object)
 static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &count)
 {
     count++;
-    hash = fnv_int(hash, *(const int *)window);
+    hash = fnv_int(hash, class_of(window));
     hash = fnv(hash, &window->field_20, sizeof window->field_20);
     hash = fnv_int(hash, window->field_30);
     hash = fnv_int(hash, window->FUN_0049bd90_s10());
@@ -201,7 +194,7 @@ static void see()
                     " mouse %d,%d %02x over %08lx tile %d,%d doing %d command %d dialog %d\r\n",
               g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
               s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
-              DAT_009dcd10 ? *(const DWORD *)DAT_009dcd10 : 0, DAT_009dcd8c, DAT_009dcd90,
+              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, DAT_009dcd8c, DAT_009dcd90,
               g ? g->field_204 : 0, g ? g->field_214 : 0,
               g && g->field_33c ? g->field_33c->FUN_00404110() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);

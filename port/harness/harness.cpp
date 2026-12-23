@@ -49,9 +49,15 @@ void trace_write(const void *data, DWORD size)
 }
 
 // Into the file E2150_HOOK_LOG names, as the hook DLL's hook.log
-void say(const char *text)
+static FILE *log_file()
 {
     static FILE *log = getenv("E2150_HOOK_LOG") ? fopen(getenv("E2150_HOOK_LOG"), "wb") : 0;
+    return log;
+}
+
+void say(const char *text)
+{
+    FILE *log = log_file();
     fprintf(stderr, "harness: %s", text);
     if (log) {
         fputs(text, log);
@@ -82,10 +88,6 @@ BOOL KillTimer(HWND, UINT)
     return TRUE;
 }
 void calls_tick() {}
-void input_after_tick() {}
-void recording_before_tick() {}
-void recording_after_tick() {}
-DWORD recording_hash() { return orders_hash(); }
 
 extern "C" {
 
@@ -128,6 +130,19 @@ static void install()
     const char *orders = orders_install();
     if (orders)
         say(orders);
+    const char *recording = recording_install();
+    if (recording)
+        say(recording);
+    const char *input = input_install();
+    if (input)
+        say(input);
+}
+
+// By the first frame or the first tick, whichever thread is there first
+static void installed_once()
+{
+    static bool installed = (install(), true);
+    (void)installed;
 }
 
 // The interface, for a frame, on the main thread
@@ -136,7 +151,21 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
 {
     if (g_timed)
         g_timer.call(g_timer.window, 0x113, g_timer.id, 0);
+    installed_once();
     __real_FUN_00657ec0(ticks);
+}
+
+// A frame drawn. In a recording played, only one a second is
+extern "C" void probe_draw(int still);
+extern "C" void __real_FUN_005d7010(int still);
+extern "C" void __wrap_FUN_005d7010(int still)
+{
+    static __thread bool inside;        // the probe calls it by the same name
+    if (inside)
+        return __real_FUN_005d7010(still);
+    inside = true;
+    probe_draw(still);
+    inside = false;
 }
 
 extern "C" int probe_world_tick(unsigned flags);
@@ -146,11 +175,7 @@ extern "C" int __wrap_FUN_00469610(unsigned flags)
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
         return __real_FUN_00469610(flags);
-    static bool installed;
-    if (!installed) {
-        installed = true;
-        install();
-    }
+    installed_once();
     inside = true;
     int result = probe_world_tick(flags);
     inside = false;
@@ -161,6 +186,7 @@ extern "C" int __wrap_FUN_00469610(unsigned flags)
 // (hook/hook.cpp)
 extern "C" void moon_harness_start()
 {
+    log_file();                         // there from the start: tools/replay.py reads it
     const char *text = getenv("E2150_SPEED");
     int times = text ? atoi(text) : 1;
     if (times < 2)
