@@ -936,6 +936,10 @@ public:
     void FUN_00582160();
     void LS_00580870(int *x, int *y);           // the tile nearest its starting point that can
                                         // be driven on
+    int FUN_0057d6b0();                 // the first it can of what's to be built, or asked
+                                        // for of a building, ordered; 0 if there was none
+    void FUN_00581020();                // what brings money in, by its race: the buildings and
+                                        // the units wanted, and those units sent to them
     int LS_00580da0(Class_00730aec *unit);      // whether a unit is by its starting point
     int LS_00580e60(int player);        // its units of role 15 sent for the player's hero, or
                                         // back home: 0 if there's none to fetch

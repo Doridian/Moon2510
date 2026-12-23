@@ -4511,13 +4511,13 @@
 0055d9a0	Class_0073a940::FUN_0055d9a0	equiv	the same operations and offsets; registers and the order of instructions
 0055dc00	Class_0073a940::FUN_0055dc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0055dde0	Class_0073a940::FUN_0055dde0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
-0055e070	Class_0073a940::FUN_0055e070	equiv	read: the same calls; the name's slot is used again for a result; the faults are the stand-ins' results
+0055e070	Class_0073a940::FUN_0055e070	equiv	the slot 0x70f610 writes a name to starts with another value (its parameter's slot used again), and in 5 runs ours stops at an address read from a stand-in's result, not explained
 0055e520	Class_0073a940::FUN_0055e520	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0055e7b0	Class_0073a940::FUN_0055e7b0	equiv	the same operations and offsets; registers and the order of instructions
 0055eb20	Class_0073a940::ReadMisBody	equiv	the same calls in the same order; the lists' walks and the stack's places differ
 0055f710	FUN_0055f710	match
 0055f750	FUN_0055f750	match
-0055f7d0	Class_0073a940::WriteMisBody	equiv	the same calls; in runs where the points' map is broken a number written differs, not explained
+0055f7d0	Class_0073a940::WriteMisBody	equiv	read: explained: the byte whether there's a cell is written the same, what lies beside it on the stack is compared too; the name's slot is only written by 0x70f610 and that code is the same; compared by the byte, 83% of the blocks in 1430 runs
 005602e0	FUN_005602e0	equiv	the same operations; the lists' walks in other registers
 00560c60	Class_0073a940::FUN_00560c60	equiv	the same operations and offsets; registers and the order of instructions
 00561180	Class_0073a940::FUN_00561180	equiv	the same operations and offsets; registers and the order of instructions
@@ -4561,7 +4561,7 @@
 00567510	FUN_00567510	equiv	the same operations and offsets; registers and the order of instructions
 005677a0	FUN_005677a0	equiv	VC6 8168 copies the count with mov where the original has lea; the same loop
 00567820	FUN_00567820	equiv	the map ends the original at its first return, at 0x56783f, and has the rest as 0x567840; against both, VC6 8168 enters by another jump and stores the last 1 as a constant; the same operations; run beside the original (docs/HOOK.md)
-00567990	FUN_00567990	equiv	read: the same search block by block; no run of it ends (the tiles' heights are all of the memory)
+00567990	FUN_00567990	equiv	not run: no run of the original ends; only read against it
 00567d00	FUN_00567d00	equiv	the same operations; the least and its place in other slots
 00567ee0	Class_0073a940::FUN_00567ee0	match
 00567f10	Class_0073a940::FUN_00567f10	match
@@ -4594,7 +4594,7 @@
 00568b70	Type_00568a30::ReadMisHeader	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
 00568e10	Type_00568a30::WriteMisHeader	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
 00568f70	Type_00568f70::FUN_00568f70	match
-00569070	FUN_00569070	equiv	read: the same calls; the differing memory is one string's end where the stand-ins give both names one buffer
+00569070	FUN_00569070	equiv	read: explained: the two texts' buffers are in the other order on the stack; the difference starts past 0x100 characters, where a stand-in for LoadStringA leaves no end
 00569460	FUN_00569460	equiv	the same operations; the division of the image's number not repeated
 00569510	FUN_00569510	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 005695a0	FUN_005695a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
@@ -4614,11 +4614,11 @@
 0056a730	FUN_0056a730	equiv	the same operations; the sum's parts in other slots, the branches in another order
 0056ace0	FUN_0056ace0	match
 0056aec0	FUN_0056aec0	match
-0056af50	FUN_0056af50	equiv	read: with the rectangle written through a parameter it agrees; as declared, the result's address is read, which a stand-in doesn't give
+0056af50	FUN_0056af50	equiv	read: explained: a rectangle's result address, which a stand-in doesn't give; with it written through a parameter ours agrees (69% of the blocks)
 0056b300	FUN_0056b300	equiv	the same operations; registers
 0056b430	FUN_0056b430	equiv	the same operations; the fills as loops, registers
 0056bce0	FUN_0056bce0	equiv	the same operations; the level's rectangle copied whole
-0056bdb0	FUN_0056bdb0	equiv	read: with the rectangle written through a parameter it agrees; as declared, the result's address is read, which a stand-in doesn't give
+0056bdb0	FUN_0056bdb0	equiv	read: explained: a rectangle's result address, which a stand-in doesn't give; with it written through a parameter ours agrees (all blocks)
 0056bf40	FUN_0056bf40	match
 0056c000	FUN_0056c000	equiv	the same operations; the view looked up the same way, registers
 0056c0a0	FUN_0056c0a0	match
@@ -4793,6 +4793,7 @@
 005762b0	Class_0073aa64::FUN_005762b0	equiv	registers and stack slots only, as 0x5760e0's
 00576480	Class_0073aa64::FUN_00576480	equiv	registers only: a scratch register's turn in the call of 0x52c2c0 and after, the arguments pushed from others, and the outer loop's index reloaded before the branch, not at its target
 00576620	Class_0073aa64::FUN_00576620	equiv	operand order and registers in the inlined kept rate (value 23 loaded before the +1 rather than after) and in the worth's sum; the same operations
+00576920	Class_0073aa64::FUN_00576920	equiv	the same operations; the values' walks in other registers
 00576e90	Class_0073aa64::FUN_00576e90	match
 00576eb0	Class_0073aa64::FUN_00576eb0	match
 00576ee0	Class_0073aa64::FUN_00576ee0	match
@@ -4851,6 +4852,7 @@
 0057ceb0	Class_0073ab3c::FUN_0057ceb0	equiv	operand order of one address sum; the same address
 0057d380	Type_0058f470::FUN_0057d380	match
 0057d390	Class_0073ab3c::FUN_0057d390	match
+0057d6b0	Class_0073ab3c::FUN_0057d6b0	equiv	read: the same operations, read whole; where a plan's building stands is passed on in other slots
 0057e240	FUN_0057e240	match
 0057e380	FUN_0057e380	match
 0057e3b0	FUN_0057e3b0	match
@@ -4866,9 +4868,10 @@
 005806b0	Class_0073ab3c::FUN_005806b0	match
 00580830	Class_0073ab3c::FUN_00580830	match
 00580b30	Class_0073ab3c::FUN_00580b30	equiv	register allocation: this in ebx and the building's number in edi, where the original keeps both on the stack in the loop, and the wanted kind in ebx; the same calls in the same order
+00581020	Class_0073ab3c::FUN_00581020	equiv	read: the same operations, read whole; the lists' walks in other registers
 00581a30	Class_0073ab3c::FUN_00581a30	equiv	VC6 8168 hoists the sum of the building's number out of the search loop, and registers; the same comparisons
 00581de0	Class_0073ab3c::FUN_00581de0	match
-00582f30	Class_0073ab3c::FUN_00582f30	equiv	read: the same search; the only difference is ECX at a call of a __stdcall function, which it doesn't take
+00582f30	Class_0073ab3c::FUN_00582f30	equiv	read: explained: only ECX differs, at a call of a __stdcall function that doesn't take it
 00583620	Class_0073ab3c::FUN_00583620	match
 00583aa0	Class_0073ab3c::FUN_00583aa0	match
 00583b40	Class_0073ab3c::FUN_00583b40	match

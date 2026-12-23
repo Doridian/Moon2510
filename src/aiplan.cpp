@@ -1742,3 +1742,341 @@ int Class_0073ab3c::LS_00586400(Class_0072b6fc *vehicle, Class_00733c60 *first,
         }
     return 0;
 }
+
+// --- what's to be built --------------------------------------------------------------------------
+
+// One plan let go of and the rest moved down
+template <class Release>
+static __forceinline void remove_plan(Class_0073ab80 *array, int index, Release *)
+{
+    int move = array->field_8 - index - 1;
+    Class_0073d150 **gone = &array->field_4[index].field_c;
+    for (int count = 1; count; count--, gone++)
+        Release::let_go(gone);
+    if (move)
+        memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);
+    array->field_8--;
+}
+
+// Every player's buildings in the level, and what it has ordered, taken
+static __forceinline void take_all(Class_0073ab3c *ai, int kind)
+{
+    memset(DAT_009d4978, 0, sizeof DAT_009d4978);
+    for (int i = 0; i < 16; i++) {
+        if (!DAT_00767a6c[i])
+            continue;
+        Class_00733b90 *part = DAT_00767a6c[i]->FUN_0046ded0(ai->field_44->FUN_004c82c0());
+        if (part)
+            part->FUN_004c8ff0()->FUN_0057cbd0(kind);
+    }
+    ai->FUN_0057cbd0(kind);
+}
+
+// A kind's place not found: it isn't looked for again for 16 times
+static __forceinline void count_failure(int &left)
+{
+    if (left < 1)
+        left = 16;
+    else
+        left--;
+}
+
+typedef int (__stdcall *Right)(Class_0072c744 *object, const int *x, const int *y);
+
+int Class_0073ab3c::FUN_0057d6b0()
+{
+    int plans = field_1d0.field_8;
+    for (int i = 0; i < plans; i++) {
+        Type_0058f470 *plan = &field_1d0.field_4[i];
+        if (plan->field_0 == 1) {
+            Class_0072c744 *building = numbered_by_call(field_44, plan->field_8);
+            if (!building) {
+                remove_plan(&field_1d0, i, (Inline *)0);
+                return 1;
+            }
+            int entry = building->field_10[0xdc / 4];
+            if (entry == -1) {
+                remove_plan(&field_1d0, i, (Inline *)0);
+                return 1;
+            }
+            Class_0072c744 *made = (Class_0072c744 *)FUN_00475550(entry, field_44, 1);
+            if (!FUN_0057afd0(made)) {
+                release(made);
+                return 1;
+            }
+            if (building->FUN_0042efe0() >= plan->field_18) {
+                remove_plan(&field_1d0, i, (Inline *)0);
+                release(made);
+                return 1;
+            }
+            int wanted = plan->field_18 - building->FUN_0042efe0();
+            int asked = 0;
+            for (int n = 0; n < field_1c.field_8; n++)
+                if (field_1c.field_4[n].field_c == plan->field_8 && --wanted == 0) {
+                    asked = 1;
+                    break;
+                }
+            if (asked) {
+                release(made);
+                continue;
+            }
+            Type_0057e380 pair;
+            pair.field_0 = building;
+            pair.field_4 = made;
+            int x = high_byte(building->field_24.field_0);
+            int y = high_byte(building->field_24.field_2);
+            take_all(this, plan->field_8 >> 16);
+            int out_x, out_y;
+            if (field_220[plan->field_4] == 0
+                && FUN_00582f30((Class_0072c744 *)&pair, x, y, &out_x, &out_y, (Right)FUN_0057e380, 1)) {
+                FUN_0057ae90(plan->field_8, (WORD)out_x, (WORD)out_y);
+                release(made);
+                continue;
+            }
+            count_failure(field_220[plan->field_4]);
+            remove_plan(&field_1d0, i, (Inline *)0);
+            release(made);
+            return 1;
+        } else if (plan->field_0 == 0) {
+            int entry = DAT_00767ac0.FUN_004ba660(FUN_0057b290(plan->field_4));
+            if (numbered_by_call(field_44, plan->field_8)) {
+                remove_plan(&field_1d0, i, (ByDestructor *)0);
+                return 1;
+            }
+            int ordered = 0;
+            for (int n = 0; n < field_8.field_8; n++)
+                if (field_8.field_4[n].field_c == plan->field_8) {
+                    ordered = 1;
+                    break;
+                }
+            if (ordered)
+                continue;
+            Class_0072c744 *made = (Class_0072c744 *)FUN_00475550(entry, field_44, 1);
+            if (!FUN_0057afd0(made)) {
+                release(made);
+                return 1;
+            }
+            Inline_004127b0 point;
+            if (plan->field_10 != -1 && plan->field_14 != -1) {
+                point.field_0 = plan->field_10;
+                point.field_2 = plan->field_14;
+                // The second race's kind 1 stands on its tile either way
+                if (plan->field_4 == 1 && field_44->field_8->field_2c == 2) {
+                    point.field_0--;
+                    point.field_4 = 0;
+                    DAT_009da990 = 0;
+                    if (can_stand(made, (Type_004127b0 *)&point, 0)) {
+                        FUN_0057b1c0(point.field_0, point.field_2, entry, plan->field_8);
+                        release(made);
+                        return 1;
+                    }
+                    point.field_0 = plan->field_10;
+                    point.field_2 = plan->field_14 + 1;
+                    DAT_009da990 = 1;
+                    if (can_stand(made, (Type_004127b0 *)&point, 1)) {
+                        FUN_0057b1c0(point.field_0, point.field_2, entry, plan->field_8);
+                        release(made);
+                        return 1;
+                    }
+                }
+            } else if (plan->field_8 >> 16 == 7 && plan->field_8 - 0x70000 > 0) {
+                // The kind 7 by the kind 6 of its number
+                Class_0072c744 *building = numbered_by_call(field_44, plan->field_8 - 0x10000);
+                if (building) {
+                    point.field_0 = high_byte(building->field_24.field_0);
+                    point.field_2 = high_byte(building->field_24.field_2);
+                } else
+                    FUN_00578850((Type_004127b0 *)&point);
+            } else if (field_1c8 & 4) {
+                Class_0073a940 *level = field_44->FUN_004c82b0();
+                int number = field_44->field_1c;
+                if (level->field_48.field_24[number].field_4 & 1) {
+                    point.field_0 = level->field_48.field_24[number].field_0 + level->field_8.left;
+                    point.field_2 = level->field_48.field_24[number].field_1 + level->field_8.top;
+                } else {
+                    point.field_0 = (level->field_8.right + level->field_8.left) / 2;
+                    point.field_2 = (level->field_8.bottom + level->field_8.top) / 2;
+                }
+                point.field_4 = 0;
+            } else
+                FUN_00578850((Type_004127b0 *)&point);
+            if (DAT_009da988) {
+                for (int x = 0; x < 256; x++)
+                    for (int y = 0; y < 256; y++)
+                        DAT_008dc8a0[y][x] &= 0xf83fffff;
+            }
+            take_all(this, plan->field_8 >> 16);
+            if (field_220[plan->field_4] == 0) {
+                Right right;
+                if (made->field_fc == 9 || made->field_fc == 0x1f || made->field_fc == 0x20)
+                    right = (Right)FUN_0057e3b0;
+                else
+                    right = (Right)FUN_0057e240;
+                int out_x, out_y;
+                if (FUN_00582f30(made, point.field_0, point.field_2, &out_x, &out_y, right, 1)) {
+                    FUN_0057b1c0(out_x, out_y, entry, plan->field_8);
+                    release(made);
+                    return 1;
+                }
+            }
+            count_failure(field_220[plan->field_4]);
+            remove_plan(&field_1d0, i, (Inline *)0);
+            release(made);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// --- what brings money in ------------------------------------------------------------------------
+
+static __forceinline int count_of_kind(Class_00733b90 *part, int kind)
+{
+    int count = 0;
+    Type_00455890 *list = (Type_00455890 *)part->FUN_004cb610();
+    int i = -1;
+    while (list->FUN_00455890(&i))
+        if (building_at(&list->field_0, i)->field_2f0 >> 16 == kind)
+            count++;
+    return count;
+}
+
+// The same of those that say so (0x423600)
+static __forceinline int working_of_kind(Class_00733b90 *part, int kind)
+{
+    int count = 0;
+    Type_00455890 *list = (Type_00455890 *)part->FUN_004cb610();
+    int i = -1;
+    while (list->FUN_00455890(&i))
+        if (building_at(&list->field_0, i)->field_2f0 >> 16 == kind
+            && building_at(&list->field_0, i)->FUN_00423600())
+            count++;
+    return count;
+}
+
+// As many as its enemy has of the kinds 8 and 7, two at least and three for
+// the third race; one without a unit for the others
+static __forceinline int wanted_mines(Class_0073ab3c *ai)
+{
+    int wanted;
+    Class_00733b90 *enemy = ai->FUN_00580650();
+    if (!enemy)
+        wanted = 2;
+    else {
+        wanted = enemy->FUN_004c8ff0()->FUN_005785a0(8);
+        wanted += enemy->FUN_004c8ff0()->FUN_005785a0(7);
+        if (wanted < 2)
+            wanted = 2;
+    }
+    if (wanted < 3 && ai->field_44->field_8->field_2c == 3)
+        wanted = 3;
+    if (ai->field_44->field_8->field_2c != 3 && ai->field_5c.field_8 == 0)
+        wanted = 1;
+    return wanted;
+}
+
+// A command to a unit about a building, at no place
+static __forceinline void send_to(Class_0073d150 *unit, int type, Class_0072c744 *building)
+{
+    Class_0072dd94 *command = make_command(type);
+    command->field_10[0] = 0;
+    command->field_10[1] = 0;
+    command->field_10[2] = 0;
+    hold(command->field_24, (Class_0073d150 *)building);
+    ((Class_0072b6fc *)unit)->FUN_005463a0_s346(command);
+    release(command);
+}
+
+void Class_0073ab3c::FUN_00581020()
+{
+    int i;
+    switch (field_44->field_8->field_2c) {
+    case 3:
+        if (field_1c4 & 0x10) {
+            if (working_of_kind(field_44, 8) < wanted_mines(this)) {
+                FUN_0057d390(8, -1, 0xff, -1, 0);
+                field_1cc = field_1cc & ~1 | 2;
+                return;
+            }
+        }
+        field_1cc |= 3;
+        return;
+    case 2: {
+        int mines = working_of_kind(field_44, 6);
+        int refineries = count_of_kind(field_44, 7);
+        if (field_1c4 & 0x10) {
+            if (mines < wanted_mines(this)) {
+                FUN_0057d390(6, -1, -1, -1, 0xff);
+                field_1cc &= ~1;
+            }
+            if (mines && refineries)
+                field_1cc |= 1;
+            int ordered = 0;
+            for (i = 0; i < field_8.field_8; i++)
+                if (field_8.field_4[i].field_c >> 16 == 7)
+                    ordered++;
+            if (ordered + refineries < mines) {
+                FUN_0057d390(7, -1, -1, -1, 0xff);
+                field_1cc &= ~1;
+            }
+        }
+        // (the original's: the one moved down to a removed one's place isn't
+        // looked at)
+        for (i = 0; i < field_5c.field_8; i++)
+            if (!(field_5c.field_4[i]->field_4 & 2))
+                List<ByDestructor>::remove_at(&field_5c, i);
+        if (field_1c4 & 0x20) {
+            if (ordered_count(this, 0) + field_5c.field_8 < refineries * 2) {
+                add_unit(this, 0, 7);
+                field_1cc &= ~2;
+            } else if (field_5c.field_8 > 0)
+                field_1cc |= 2;
+        } else
+            field_1cc |= 2;
+        if (!(field_1c4 & 0x40) || mines < 1 || refineries < 1)
+            return;
+        int mine = 0;
+        int refinery = 0;
+        for (i = 0; i < field_5c.field_8; i++) {
+            Class_0072c744 *from = numbered_by_call(field_44, mine + 0x60000);
+            Class_0072c744 *to = numbered_by_call(field_44, refinery + 0x70000);
+            mine = (mine + 1) % mines;
+            refinery = (refinery + 1) % refineries;
+            if (((Class_0072b6fc *)field_5c.field_4[i])->FUN_0049bd90_s209() != to)
+                send_to(field_5c.field_4[i], 0x1c, to);
+            if (((Class_0072b6fc *)field_5c.field_4[i])->FUN_0049bd90_s204() != from)
+                send_to(field_5c.field_4[i], 0x1a, from);
+        }
+        return;
+    }
+    case 1: {
+        int refineries = count_of_kind(field_44, 7);
+        if (field_1c4 & 0x10 && refineries < wanted_mines(this)) {
+            FUN_0057d390(7, -1, 0xff, -1, 0);
+            field_1cc &= ~1;
+        } else
+            field_1cc |= 1;
+        for (i = 0; i < field_5c.field_8; i++)
+            if (!(field_5c.field_4[i]->field_4 & 2))
+                List<ByDeleting>::remove_at(&field_5c, i);
+        if (field_1c4 & 0x20) {
+            if (ordered_count(this, 1) + field_5c.field_8 < refineries * 4) {
+                add_unit(this, 1, 7);
+                field_1cc &= ~2;
+            } else if (field_5c.field_8 > 0)
+                field_1cc |= 2;
+        } else
+            field_1cc |= 2;
+        if (!(field_1c4 & 0x40) || refineries < 1)
+            return;
+        int refinery = 0;
+        for (i = 0; i < field_5c.field_8; i++) {
+            Class_0072c744 *to = numbered_by_call(field_44, refinery + 0x70000);
+            refinery = (refinery + 1) % refineries;
+            if (((Class_0072b6fc *)field_5c.field_4[i])->FUN_0049bd90_s183() != to)
+                send_to(field_5c.field_4[i], 0x1c, to);
+        }
+        return;
+    }
+    }
+}
