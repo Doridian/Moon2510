@@ -80,6 +80,25 @@
 00591670	Class_0073ab90::FUN_0058e530	equivcheck, 759 runs	90% of the blocks
 005c9be0	FUN_005be4d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005c9c30	FUN_005be520	hand-check	cell: 28 of 28 blocks, 200 runs of 40 points the same
+005cf600	Class_0073acf0::FUN_005c4070	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, site
+005d5aa0	FUN_005ca6c0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005d95f0	FUN_005ce270	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005da360	FUN_005cf050	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db2b0	FUN_005cff70	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db930	FUN_005d0600	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcac0	FUN_005d17b0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcef0	FUN_005d1c90	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, effects, bars, site
+005de290	FUN_005d3020	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005de930	FUN_005d36d0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005deb20	FUN_005d38d0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005df420	FUN_005d41e0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e0bf0	FUN_005d5690	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e1750	FUN_005d6050	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e22b0	Type_005d6b60::FUN_005d6b60	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e26d0	FUN_005d6f80	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e2760	FUN_005d7010	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e48f0	FUN_005d9090	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e4cd0	FUN_005d94d0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005fbb10	FUN_005f0a20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005fbbf0	FUN_005f0b00	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005fc3b0	FUN_005f12e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
