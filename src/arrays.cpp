@@ -631,3 +631,25 @@ void Class_0072b6a0::FUN_006c5cd0(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
+
+int Class_0072b6a0::FUN_00409530(Class_0073d078 *stream)
+{
+    write_sizes(stream, this);
+    for (int i = 0; i < field_8; i++)
+        write_value(stream, field_4[i]);
+    return 1;
+}
+
+// --- constructors where they weren't inlined --------------------------------------------
+
+Class_0072b384 *Class_0072b384::FUN_00486b20()
+{
+    construct_array(this);
+    return this;
+}
+
+Class_00730aa8 *Class_00730aa8::LS_004761e0()
+{
+    construct_array(this);
+    return this;
+}
