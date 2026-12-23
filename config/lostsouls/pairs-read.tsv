@@ -591,4 +591,5 @@
 00a3e9a0	00a619c0	data	yes	its one reader, 0068e3c0, loads it four times and 006a39d0 this one in the same places; the seven that write it store the same time in 00a3e828 (00a61850) beside it, in either order
 00a40260	00a63288	data	yes	its two users are pairs
 00a40278	00a6329c	data	yes	its two users are pairs
+00a469d8	00a69a00	data	yes	the bits that say which texts have been made, in 006b8c00 and 006b8c30 (006a1720, 006a1760)
 00a66d74	00a89d94	data	yes	31 uses of it in paired functions

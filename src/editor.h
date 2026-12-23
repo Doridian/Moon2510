@@ -127,7 +127,7 @@ public:
     void FUN_006a7110(unsigned mode);   // another mode
     void FUN_006a76b0(int change);      // the brush's force greater (0), less (1) or shown (2)
     __forceinline void set_force(unsigned bit, int heights, int resources);
-    void FUN_006a77c0(int key);         // the terrain's kind before (0x13a) or after (0x139)
+    void FUN_006a77c0(int key);         // the terrain's kind before (0x17b) or after (0x17a)
     void FUN_006a7970(int shape);       // the way the heights are changed: 0 to 8, or 9 and 10
     void FUN_006a7890(int kind);        // a terrain's kind to paint with
     void FUN_006a8180();                // the brush shown
@@ -152,6 +152,12 @@ public:
     void FUN_006a8820(RECT tiles, int keys);    // the heights changed by the brush
     void FUN_006b1670(RECT tiles);
     void FUN_006b9480(RECT tiles, int keys);    // tunnels dug and filled
+    __forceinline void put_start(Class_0073a940 *level, Class_00730a1c *player, int number, int x, int y);
+    __forceinline void count_resources();
+    __forceinline void drop_held();
+    void FUN_006af330(RECT *tiles);
+    int FUN_006c5360(int player);
+    void FUN_006b5610(Class_0073a940 *level);  // slot 8: a level shown
     int FUN_006bf630(int a);
     int FUN_006c4cb0(int a);
     void FUN_006c5070(int a);

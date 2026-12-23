@@ -174,6 +174,23 @@ compares the 16-byte ids it gets back with a table at 0x7574d8.
 docs/FORMATS.md has the stream classes and the archive format. Nothing in
 the layer is named, because the evidence doesn't yet support a name.
 
+### The map editor
+
+One class, `Class_0073cd9c` (`src/editor.h`), a game object like the others
+(docs/HOOK.md, "The map editor"). Its parts, by first-game address, each with
+what says so:
+
+- **made**: 0x6a18d0, 0x6a1c30, and slot 33 (0x6a1f80), which makes its nine windows (+0x14d4).
+- **the mode**: the bits of 0xa66a1c. 0x6a6e30 and 0x6a7110 change it, 0x6c1190 shows the tab a mode belongs to.
+- **input**: slots 13 (keys, 0x6a56b0), 15 (0x6b27e0, the mouse over a tile), 24 (0x6b22c0, its windows' messages) and 28 (0x6a5fe0, the left button).
+- **panel**: 0x6b6ca0, 0x6bb600, 0x6bd650, 0x6c0620, 0x6c16e0, 0x6c33d0: `translateEditorBrushSize`, `…BrushForce`, `…Buildings`, `…Trees`, `…StartingPoints`, `…MarkPoint`.
+- **ground**: heights under the brush 0x6a8820 and noise 0x6b5ff0, kinds painted 0x6a9ee0 (the `teren%d` pictures), water and lava filled 0x6b08a0, tunnels 0x6b9480.
+- **objects**: put on a tile 0x6ad5f0, picked up or taken away 0x6a6680, a building with those it carries 0x6bfee0, what's held made again 0x6afac0.
+- **players**: 0x6beaa0, their window's procedure (`translateRaceUCS`, `…ED`, `…LC`), and 0x6bfc50, one taken away with all it has.
+- **dialogs**: the menu's commands 0x6c0e80 open the resources 0x80 (0x6b32f0), 0x7f (0x6b37e0), 0x81 (0x6b4ab0) and 0x3c9d (0x6b5040, the name to save under).
+- **console**: `Editor.` commands at 0x6a12d0 to 0x6a1530; 0x6a7d10 takes the ground from a .bmp, 0x6b9be0 reads `%d,%f,%f`.
+- **saved**: 0x6bf630 (`translateEditorStartingPointRequired`) and 0x6c4cb0 (`translateEditorWrongObjects`) check the level, then 0x6c0e80 calls `SaveLnd` and `SaveMisAndLnd`. No script is set in the functions read so far.
+
 ## Objects
 
 `config/objects.tsv` lists the game's object (source file) boundaries in

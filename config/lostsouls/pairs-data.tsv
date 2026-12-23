@@ -6448,6 +6448,7 @@
 00a469cc	00a699f0	data	operands	84
 00a469d0	00a699f4	data	operands	81
 00a469d4	00a699f8	data	operands	80
+00a469d8	00a69a00	data	read	100
 00a469dc	00a699fc	data	operands	83
 00a469e0	00a69a04	data	operands	70
 00a469e4	00a69a08	data	operands	100

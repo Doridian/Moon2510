@@ -47,7 +47,7 @@ static __forceinline void mend(int cell_x, int cell_y, int x, int y, int before)
 // A tile within the brush, at random
 static __forceinline int within(int size)
 {
-    return (int)((size + 1) * land_random() * 3.0518509e-05f);
+    return (int)((float)(size + 1) * land_random() * 3.0518509e-05f);
 }
 
 // Some tiles painted: with the left button (keys' bit 0) the kind chosen, with

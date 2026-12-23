@@ -227,12 +227,12 @@ void Class_0073cd9c::FUN_006a6680(Held<Class_00730aec> clicked)
                 // Two of the player's that belong together, one after the other
                 if (building_type(building) == 0x1b && held && is_kind(held, 0x10101)
                     && building_type(held) == 0x1b
-                    && building->FUN_00477690() == held->FUN_00477690()) {
+                    && held->FUN_00477690() == building->FUN_00477690()) {
                     building->FUN_0042d6a0(held);
                     hold(field_e04, (Class_0073d150 *)building);
                 } else if (building_type(building) == 0x10 && held && is_kind(held, 0x10101)
                            && building_type(held) == 0x10
-                           && building->FUN_00477690() == held->FUN_00477690())
+                           && held->FUN_00477690() == building->FUN_00477690())
                     held->FUN_00430ba0(building);
             }
             FUN_0047fe90(object, 1);
