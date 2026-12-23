@@ -212,8 +212,10 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
             gone->FUN_00497490(0);
         DAT_0076c018.field_8 = 0;
     }
-    for (int i = 0, count = commands->field_8; i < count; i++) {
-        for (int j = 0; j < DAT_0076c018.field_8; j++)
+    int i, count;
+    for (i = 0, count = commands->field_8; i < count; i++) {
+        int j;
+        for (j = 0; j < DAT_0076c018.field_8; j++)
             if (((Type_00491cb0 *)DAT_0076c018.FUN_00496c40(j))
                     ->FUN_00491cb0(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
                 break;
@@ -476,7 +478,8 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
             field_3cc.FUN_004914b0(numbers, message->field_26);
             remove_all_of(field_4a8, (ByDeletingToo *)0);
             const Type_00491420 *given = &field_3cc;
-            for (int i = 0; i < given->count(); i++) {
+            int i;
+            for (i = 0; i < given->count(); i++) {
                 Class_0073d150 *object = FUN_0054c2a0(given->field_8[i]);
                 if (object && is_unit(object)) {
                     if (!field_4a8.field_0)
@@ -665,18 +668,19 @@ static __forceinline void add_id(Class_007309d0 *ids, const GUID &id)
 // A player given its files (as in src/update.cpp)
 static __forceinline void give_first(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && !is_none(id)) {
+    Class_00730a1c *whose = DAT_00767a6c[player];
+    if (whose && !is_none(id)) {
         Type_006fe590 name;
-        DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
+        FUN_005d94d0(DAT_00759f58.FUN_006f7a70(&name, id), whose->field_38);
         name.release();
     }
 }
 
 static __forceinline void give_second(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && !is_none(id))
-        DAT_00767a6c[player]->FUN_0046de70((const Type_0046de70 *)id);
+    Class_00730a1c *whose = DAT_00767a6c[player];
+    if (whose && !is_none(id))
+        whose->FUN_0046de70((const Type_0046de70 *)id);
 }
 
 // Its files' ids kept, and the two it's given that this machine has too;

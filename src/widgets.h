@@ -34,6 +34,7 @@ public:
     typedef Class_0073ae70 *Element;
 
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    Class_0073ae40 *FUN_005edd30(unsigned flags);   // the deleting destructor
     void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;

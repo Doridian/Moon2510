@@ -11,6 +11,7 @@
 #include "state.h"
 #include "stream.h"
 #include "string.h"
+#include "port.h"
 
 extern "C" int DAT_00767a2c;            // the number of the level read or written, and
 extern "C" int DAT_00767b28;            // whether one is
@@ -162,7 +163,7 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     Class_0073cfb0 stream;
     Class_0073d0b4 *file = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
     stream.FUN_006eee00(file ? file->FUN_006f5730(
-        FUN_00462c40(&Name_maps(), NAME_MIS, DAT_00759e7c, name)->chars(),
+        FUN_00462c40(TEMPORARY(Name_maps()), NAME_MIS, DAT_00759e7c, name)->chars(),
         MODE_WRITE | 0x6000) : 0);
     GUID made;
     if (*id == DAT_0073ded8) {

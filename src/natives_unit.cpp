@@ -9,6 +9,7 @@
 #include "game.h"
 #include "scripterror.h"
 #include "names.h"
+#include "port.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
 {
@@ -1508,7 +1509,7 @@ extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *pla
             unit->ChangePlayer(player, 1);
         return;
     }
-    ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
+    ReportScriptError_X(DAT_00749d3c, unit, SHOWN_ADDRESS(player));
 }
 
 // Slot 76 with its argument and what slot 39 returns
@@ -2123,7 +2124,7 @@ extern "C" void __stdcall Repaint(Class_0073d150 *object, Class_00733b90 *player
         static_cast<Class_0072b6fc *>(object)->FUN_0040deb0(player->field_1c);
         return;
     }
-    ReportScriptError_X(DAT_00749d4c, object, (unsigned)player);
+    ReportScriptError_X(DAT_00749d4c, object, SHOWN_ADDRESS(player));
 }
 
 // Natives the game leaves empty: 0 for anything (also slots of the units')
