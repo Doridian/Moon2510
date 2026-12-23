@@ -257,7 +257,6 @@ extern "C" int __stdcall FUN_0065d500(const char *file)
     return good;
 }
 
-extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a sound, a reference held
 
 // No sound
 static Sound *const DAT_0073c82c = 0;
@@ -332,14 +331,14 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
             DAT_00a3d318.field_4[last] = sound;
             ++sound->field_4;
             if (old)
-                old->slot_4();
-            sound->slot_4();
+                old->FUN_00676180();
+            sound->FUN_00676180();
         } else {
             set_size(&DAT_00a3d318, last + 1, -1, 1, (SoundSlot *)0);
             Sound *none = DAT_0073c82c;
             Sound **slot = &DAT_00a3d318.field_4[DAT_00a3d318.field_8 - 1];
             if (*slot)
-                (*slot)->slot_4();
+                (*slot)->FUN_00676180();
             *slot = none;
         }
         stream.FUN_006f4590(&length, 1);

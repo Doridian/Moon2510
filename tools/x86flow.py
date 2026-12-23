@@ -158,6 +158,7 @@ class Flow:
         self._discover()
         self.block_of_end = {self.last(b): b for b in self.leaders}
         self.takes: dict[int, int] = {}              # indirect call's return address: bytes it takes
+        self.call_before = {i.end: i for i in self.ins.values() if i.name == "call"}
         self.other_takes: list[dict[int, int]] = []  # other solutions, likeliest first
         self.pushed: dict[int, int] = {}             # a call's return address: bytes pushed for it, at most
         self.arg_depth: dict[tuple[int, int], int] = {}     # (instruction, operand): the depth it reaches
@@ -352,6 +353,12 @@ class Flow:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d
 
+    def _slot(self, after: int) -> int | None:
+        """The slot's offset, if the call returning there is a virtual one."""
+        i = self.call_before.get(after)
+        m = i.ops[0].mem if i and i.ops and i.ops[0].type == x86.X86_OP_MEM else None
+        return m.disp if m and m.base and not m.index else None
+
     def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int]) -> None:
         # each equation: const = sum(count * taken)
         rows: list[tuple[dict[int, int], int]] = []
@@ -396,6 +403,16 @@ class Flow:
         for o in options:
             best.update(o[0])
         self.takes = best
+        # another way: a slot takes the same everywhere, the least pushed for it (more
+        # is the next call's, pushed early). By the slot's place alone, so only if asked
+        least: dict[int, int] = {}
+        for s in guess:
+            d = self._slot(s)
+            if d is not None:
+                least[d] = min(least.get(d, guess[s]), guess[s])
+        alike = {s: least[d] for s in guess if s not in done and (d := self._slot(s)) is not None}
+        if any(best.get(s) != n for s, n in alike.items()):
+            self.other_takes.append({**best, **alike})
         for o in options:
             for alt in o[1:6]:
                 self.other_takes.append({**best, **alt})

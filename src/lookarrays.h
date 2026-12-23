@@ -48,7 +48,7 @@ __forceinline void destroy_elements(Sound **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
-            (*elements)->slot_4();
+            (*elements)->FUN_00676180();
 }
 
 __forceinline void destroy_elements(Class_0073ae70 **elements, int count)

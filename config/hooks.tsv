@@ -31,7 +31,7 @@
 00401920	FUN_00401920	match
 00401940	FUN_00401940	match
 004019b0	FUN_004019b0	equiv	the two limits go through locals, where the original builds them on the stack; equivcheck: agrees, 100%, match 71%
-00401a40	FUN_00401a40	equiv	the two limits go through locals, where the original builds them on the stack; equivcheck: agrees, 100%, match 71%
+00401a40	FUN_00401a40	match
 00401ad0	FUN_00401ad0	equiv	the two limits go through locals, where the original builds them on the stack; equivcheck: agrees, 100%, match 71%
 00401b60	FUN_00401b60	match
 00401bd0	FUN_00401bd0	match
@@ -111,7 +111,9 @@
 00409260	FUN_00409260	equiv	registers and order; equivcheck: agrees, 100%, match 97%
 00409330	FUN_00409330	equiv	the same work in other instructions (only there: none; only ours: mov 0x0); equivcheck: agrees, 95%, match 75%
 00409530	Class_0072b6a0::FUN_00409530	match
+00409910	FUN_00409910	match
 0040a520	Class_0072b6c4::FUN_0040a520	match
+0040a560	FUN_0040a560	match
 0040a570	FUN_0040a570	match
 0040a590	FUN_0040a590	match
 0040a5d0	FUN_0040a5d0	match
@@ -121,7 +123,14 @@
 0040a690	FUN_0040a690	match
 0040a6c0	FUN_0040a6c0	match
 0040a6f0	FUN_0040a6f0	match
+0040a810	FUN_0040a810	match
+0040a880	FUN_0040a880	match
+0040a910	FUN_0040a910	match
 0040a950	FUN_0040a950	match
+0040ab40	FUN_0040ab40	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 81% of the blocks; match 68%
+0040ae50	FUN_0040ae50	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
+0040af20	FUN_0040af20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 81%
+0040afc0	FUN_0040afc0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 58%
 0040b030	FUN_0040b030	match
 0040b060	FUN_0040b060	match
 0040b0b0	WindowProc	match
@@ -132,6 +141,17 @@
 0040b4e0	FUN_0040b4e0	match
 0040b520	FUN_0040b520	match
 0040b530	FUN_0040b530	match
+0040b560	FUN_0040b560	match
+0040b630	FUN_0040b630	match
+0040b660	FUN_0040b660	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 91%
+0040b7b0	FUN_0040b7b0	match
+0040b810	FUN_0040b810	match
+0040b870	FUN_0040b870	match
+0040b8b0	FUN_0040b8b0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 87%
+0040ba50	FUN_0040ba50	match
+0040ba60	FUN_0040ba60	match
+0040ba70	FUN_0040ba70	match
+0040ba90	FUN_0040ba90	match
 0040baa0	FUN_0040baa0	match
 0040bae0	FUN_0040bae0	match
 0040bb50	Class_0073d150::FUN_0040bb50	match
@@ -2911,6 +2931,7 @@
 004d38e0	Class_00733ce4::FUN_004d38e0	equiv	registers and the order of the first stores
 004d3b20	FUN_004d3b20	match
 004d3b50	FUN_004d3b50	match
+004d3b80	Class_00733ce4::FUN_004d3b80	equiv	registers; where the locals are, one of them in the word past a RECT
 004d53b0	FUN_004d53b0	match
 004d53e0	FUN_004d53e0	equiv	registers, and the subtraction's order
 004d5490	Class_00733ce4::FUN_004d5490	equiv	registers and the walks' inline releases (0x495fc0's calls), read twice; equivcheck agrees where its calls keep memory
@@ -3136,10 +3157,12 @@
 004e8530	FUN_004e8530	match
 004e8560	Class_00733da8::FUN_004e8560	match
 004e86a0	Class_00733da8::FUN_004e86a0	match
+004e8a80	Class_00733da8::FUN_004e8a80	equiv	registers; where the locals are, one of them in the word past a RECT
 004ea140	FUN_004ea140	match
 004ea170	FUN_004ea170	match
 004ea1a0	FUN_004ea1a0	match
 004ea1d0	FUN_004ea1d0	match
+004ea200	Class_00733da8::FUN_004ea200	equiv	registers; where the locals are, one of them in the word past a RECT
 004eb830	FUN_004eb830	match
 004eb860	FUN_004eb860	match
 004eb890	FUN_004eb890	match
@@ -3395,7 +3418,8 @@
 004fed70	Class_00734658::FUN_004fed70	match
 004fee80	Class_00734658::FUN_004fee80	equiv	8168 writes the script's id through a pointer to the field, the original at its offset from the dialog; the rest is byte for byte but for the registers that follow
 004ff070	Class_00734658::FUN_004ff070	match
-004ff730	FUN_004ff730	match
+004ff290	Class_00734658::FUN_004ff290	equiv	registers
+004ff730	Class_00734658::FUN_004ff730	match
 004ff840	Class_00734658::FUN_004ff840	equiv	the same work in other instructions; equivcheck agrees but for what calls write over a local, 86% of the blocks
 005007f0	FUN_005007f0	match
 00500820	FUN_00500820	match
@@ -4330,15 +4354,36 @@
 0053f690	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 79% of the blocks reached; match 7%
 0053ff70	Class_0072cd10::FUN_0053ff70	match
 00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
+00540cf0	Type_005381f0::FUN_00540cf0	equiv	registers, and MFC's SetSize called where the original has it inline
+00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
+00541480	FUN_00541480	equiv	registers
+005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
+00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
 00543110	Type_005381f0::FUN_00543110	equiv	the five branches share fewer copies of the call to 0x4346e0, which each makes with the same arguments. run beside the original in an emulator, the same results
 00543220	Type_005381f0::FUN_00543220	match
 00543280	Type_005381f0::FUN_00543280	match
+005432c0	Type_005381f0::FUN_005432c0	equiv	registers
 005437a0	Type_005381f0::FUN_005437a0	match
 005439c0	Type_005381f0::FUN_005439c0	equiv	the arguments of 0x4292d0 are pushed through other registers and two counters are in each other's slot. run beside the original in an emulator, the same results
 00543cf0	Type_005381f0::FUN_00543cf0	match
+00543ec0	Class_00736768::FUN_00543ec0	equiv	registers
+00544090	Class_00736768::FUN_00544090	equiv	registers
+00544110	Class_0073679c::FUN_00544110	equiv	registers
+00544230	Class_0073679c::FUN_00544230	equiv	registers
+00544300	Class_0073678c::FUN_00544300	equiv	registers
+005444f0	Class_0073678c::FUN_005444f0	equiv	registers
+00544610	Class_0072cd10::FUN_00544610	match
+00544640	Class_00736768::FUN_00544640	equiv	the elements' constructor called where the original has it inline
+005449b0	Class_00736768::FUN_005449b0	match
+00544a00	Class_0073679c::FUN_00544a00	equiv	registers
+00544be0	Class_0073678c::FUN_00544be0	equiv	registers
 00544ee0	Class_0073679c::FUN_00544ee0	match
+00544f20	Type_004127b0::FUN_00544f20	match
+00544f30	Type_004127b0::FUN_00544f30	match
+00544f40	Type_004127b0::FUN_00544f40	match
 00544f50	Class_007367d0::FUN_00544f50	match
 00544fc0	Class_007367d0::FUN_00544fc0	match
 00545070	Class_007367d0::FUN_00545070	equiv	register choice in the loop that loads the meshes, and +0x88 stored first
@@ -4366,6 +4411,7 @@
 00546330	Class_00736cf8::FUN_00546330	match
 00546370	Class_00736cf8::FUN_00546370	match
 005463a0	Class_00730aec::FUN_005463a0	match
+005463b0	Class_00730aec::FUN_005463b0	match
 005463c0	FUN_005463c0	match
 00546400	FUN_00546400	match
 00546500	FUN_00546500	match
@@ -4378,19 +4424,23 @@
 005467b0	Class_007372b8::FUN_005467b0	match
 005469b0	Class_007372b8::FUN_005469b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores; and other registers
 00546ac0	Class_007372b8::FUN_00546ac0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+00546bc0	Class_007372b8::FUN_00546bc0	match
 00546bd0	Class_007372b8::FUN_00546bd0	match
 00546be0	Class_007372b8::FUN_00546be0	match
 00546c20	Class_007372b8::FUN_00546c20	match
+00546c40	Class_00730aec::FUN_00546c40	match
 00546c60	Class_007372b8::FUN_00546c60	equiv	the player's number, a shift's count, in eax and then ecx where the original has it in ecx; other registers and stack slots
 00547360	Class_007372b8::FUN_00547360	match
 00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places
 005474c0	Class_007372b8::FUN_005474c0	equiv	register choice: the player's number, which is a shift's count, in ecx in the original and in eax in ours, with the cell's place moved over by that
+00547570	Class_007372b8::FUN_00547570	equiv	registers, and the tiles kept in the ways' order
 00547a70	Class_007372b8::FUN_00547a70	match
 00547ac0	FUN_00547ac0	match
 00547ad0	Class_007372b8::FUN_00547ad0	match
 00547ba0	Class_007372b8::FUN_00547ba0	match
 00547c50	Class_007372b8::FUN_00547c50	match
 00547d50	FUN_00547d50	equiv	the same instructions, the two arms' blocks in the other order
+00547e30	Class_007372b8::FUN_00547e30	equiv	registers and where the locals are
 00548450	FUN_00548450	match
 005484b0	Class_007372b8::FUN_005484b0	equiv	registers in the release of what the place held, and in the last call's arguments
 00548560	Class_007372b8::FUN_00548560	match
@@ -4405,6 +4455,7 @@
 00549510	FUN_00549510	equiv	the layer is tested before the tile is read, the original after; other registers
 00549750	FUN_00549750	match
 005499b0	FUN_005499b0	match
+00549c30	FUN_00549c30	equiv	registers
 00549e80	Class_007372b8::FUN_00549e80	match
 00549ef0	Class_007372b8::FUN_00549ef0	match
 00549f20	Class_007372b8::FUN_00549f20	match
@@ -4421,6 +4472,8 @@
 0054a420	Class_007372b8::FUN_0054a420	match
 0054a5c0	Class_007372b8::FUN_0054a5c0	match
 0054a610	Class_007372b8::FUN_0054a610	match
+0054a660	Class_007372b8::FUN_0054a660	equiv	registers
+0054ad70	Class_007372b8::FUN_0054ad70	equiv	registers
 0054b2a0	Class_007372b8::FUN_0054b2a0	match
 0054b690	Class_007372b8::FUN_0054b690	match
 0054b6a0	Class_007372b8::FUN_0054b6a0	match
@@ -4551,6 +4604,38 @@
 00550f50	Class_0073832c::FUN_00550f50	match
 00551060	Class_0073832c::FUN_00551060	match
 00551080	Class_0073832c::FUN_00551080	match
+005510a0	FUN_005510a0	match
+005510c0	FUN_005510c0	match
+00551100	FUN_00551100	match
+00551120	FUN_00551120	match
+00551160	FUN_00551160	match
+00551180	FUN_00551180	match
+005511c0	FUN_005511c0	match
+005511e0	FUN_005511e0	match
+00551220	FUN_00551220	match
+00551240	FUN_00551240	match
+00551280	FUN_00551280	match
+005512a0	FUN_005512a0	match
+00551300	FUN_00551300	match
+00551320	FUN_00551320	match
+00551380	FUN_00551380	match
+005513a0	FUN_005513a0	match
+005513e0	FUN_005513e0	equiv	the array counted by its end instead of down from 3
+00551420	FUN_00551420	match
+005514a0	FUN_005514a0	match
+005514d0	FUN_005514d0	match
+00551530	FUN_00551530	equiv	other registers and shared ends, by equivcheck, which finds only the stack beside an argument different
+00551cf0	FUN_00551cf0	equiv	other registers
+00551ec0	FUN_00551ec0	equiv	other registers; the end where a file is found stands elsewhere
+00552210	FUN_00552210	equiv	other registers
+005522d0	FUN_005522d0	equiv	other registers
+005526f0	FUN_005526f0	equiv	other registers and shared ends
+00552f10	FUN_00552f10	equiv	other registers and shared ends, by equivcheck, which finds only the stack beside an argument different
+00553420	FUN_00553420	equiv	other registers
+00553750	FUN_00553750	equiv	other registers, by equivcheck, which finds only the stack beside an argument different
+00553ae0	FUN_00553ae0	equiv	an address kept in a register over the loop
+00553c60	FUN_00553c60	equiv	an address kept in a register over the loop
+00553de0	FUN_00553de0	equiv	other registers
 00553f00	Class_007387c8::FUN_00553f00	equiv	VC6 8168 stores the vtable before the fields, the original after them
 00553f50	Class_007387c8::FUN_00553f50	match
 00553f80	Class_007387c8::FUN_00553f80	match
@@ -4636,6 +4721,7 @@
 0055b3f0	Class_0073a350::FUN_0055b3f0	match
 0055b400	Class_0073a350::FUN_0055b400	match
 0055b450	FUN_0055b450	equiv	three identical copies of the return end the function; VC6 8168 sends three of the five tests to another copy than the original does (the same tests in the same order, the same value returned)
+0055b550	FUN_0055b550	match
 0055b640	FUN_0055b640	match
 0055b660	FUN_0055b660	match
 0055b6a0	FUN_0055b6a0	match
@@ -4654,7 +4740,11 @@
 0055ba50	FUN_0055ba50	match
 0055baa0	FUN_0055baa0	match
 0055bac0	FUN_0055bac0	match
+0055bae0	Class_0073a940::FUN_0055bae0	match
 0055bdd0	Class_0073a940::FUN_0055bdd0	match
+0055bf50	Class_0073a940::ReadLnd	equiv	other registers
+0055c5d0	Class_0073a940::FUN_0055c5d0	equiv	other registers
+0055c8c0	Class_0073a940::SaveLnd	equiv	other registers; the end where the land can't be written stands elsewhere
 0055cdb0	Class_0073a940::FUN_0055cdb0	equiv	registers and stack slots, and in the walk over the cells the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
 0055d300	Class_0073a940::FUN_0055d300	match
 0055d320	Class_0073a940::FUN_0055d320	match
@@ -6445,10 +6535,12 @@
 0064c850	Class_0073c714::FUN_0064c850	match
 0064c890	Class_0073c704::FUN_0064c890	match
 0064c990	PlayersArray::FUN_0064c990	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 96%, match 54%
+0064cec0	Type_0068fbf0::FUN_0064cec0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 33%
 0064cee0	SessionsArray::FUN_0064cee0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 98%, match 52%
 0064d4c0	Class_0073c714::FUN_0064d4c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
 0064d630	Class_0073c704::FUN_0064d630	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 95%, match 80%
 0064d910	Type_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
+0064da80	Type_0068fbf0::FUN_0064da80	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 98%
 0064db00	Type_0064db00::FUN_0064db00	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 96%
 0064db90	Type_0064db90::FUN_0064db90	match
 0064dbe0	FUN_0064dbe0	match
@@ -6679,6 +6771,28 @@
 0066c290	FUN_0066c290	match
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
+0068e3c0	FUN_0068e3c0	equiv	the same text and seconds; the calls equivcheck compares get a buffer that its stand-ins have changed; equivcheck: agrees, but, 96% of the blocks; match 39%
+00697de0	FUN_00697de0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: ?_7LSClass_00751158 and more; equivcheck: agrees, part, 65% of the blocks; match 90%
+00699610	FUN_00699610	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 83%
+00699880	FUN_00699880	match
+00699970	FUN_00699970	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 90% of the blocks; match 98%
+00699a20	FUN_00699a20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 57%
+00699b70	FUN_00699b70	equiv	the same; the high half of the data's time is stored after the next GetSystemTime instead of before it; equivcheck: disagrees, 89% of the blocks; match 43%
+0069a0d0	FUN_0069a0d0	equiv	only there: 0077ad10 DAT_0077ad10; only there: 0077ad14 DAT_0077ad14; only there: 00a619c0 DAT_00a619c0 and more; equivcheck: agrees, part, 73% of the blocks; match 49%
+0069a900	FUN_0069a900	equiv	only ours: Class_0072b6a0::add_sized; only ours: Class_0072b6a0::remove_at; equivcheck: agrees, 95% of the blocks; match 58%
+0069b030	FUN_0069b030	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 96% of the blocks; match 82%
+0069b280	FUN_0069b280	equiv	the same; equivcheck's stand-in for SystemTimeToFileTime leaves the time's high half unset, and only that differs; equivcheck: disagrees, 100% of the blocks; match 84%
+0069b450	FUN_0069b450	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
+0069b640	FUN_0069b640	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 62% of the blocks; match 66%
+0069cff0	FUN_0069cff0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 52%
+0069d320	FUN_0069d320	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 67% of the blocks; match 54%
+0069d590	FUN_0069d590	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 97%
+0069d7e0	FUN_0069d7e0	equiv	only ours: DAT_00a3e854+0x40; equivcheck: agrees, 97% of the blocks; match 46%
+0069dca0	FUN_0069dca0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 38%
+0069e210	FUN_0069e210	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 47%
+0069ec00	FUN_0069ec00	match
+0069ed10	FUN_0069ed10	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 97%
+0069edd0	FUN_0069edd0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 88%
 006a12d0	FUN_006a12d0	match
 006a1340	FUN_006a1340	match	
 006a13d0	FUN_006a13d0	match
