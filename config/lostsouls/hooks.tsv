@@ -5047,6 +5047,10 @@
 0058aa10	FUN_00588630	equiv	the reference taken and given back at once folded in ours; agrees: 296 runs, 100%
 0058ab10	FUN_00588740	equiv	the reference taken and given back at once folded in ours; agrees: 278 runs, 100%
 0058abd0	FUN_00588800	equiv	the compiler has the same otherwise (ours cmp -0x1); agrees: 468 runs, 100%
+0058af20	SetPointToAssemble	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 449 runs, 87%
+0058b170	SetPointToGuard	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 676 runs, 87%
+0058b3c0	SetPointToQuarter	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 1110 runs, 87%
+0058b610	SetPointToAvoid	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 364 runs, 87%
 0058b860	GetIFF	match
 0058b890	GetNumber	match
 0058b8c0	GetSideColor	match
@@ -5063,6 +5067,7 @@
 0058bb00	GetDefaultUnitsRecyclePercent	match
 0058bb30	SetObjectRecyclePercent	match
 0058bb80	GetObjectRecyclePercent	match
+0058bbc0	AddUnitToSpecialTab	equiv	the same work, its instructions, registers or order otherwise; agrees: 240 runs, 100%
 0058bc30	CreateDefaultUnit	match
 0058bcf0	GetRace	match
 0058bd20	ChooseEnemy	match
@@ -5787,6 +5792,7 @@
 005c0e50	FUN_005b55a0	match
 005c0eb0	EnableUnitSounds	match
 005c0ef0	EnableBuildingSounds	match
+005c0f30	GetTerrainType	equiv	the same work, its instructions, registers or order otherwise; agrees: 220 runs, 100%
 005c1400	Type_006fe590::FUN_006fe1f0	match
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
@@ -6666,6 +6672,7 @@
 006e80a0	ScriptHelper_SerializeCounted	match
 006e8100	ScriptHelper_SerializeInt	equiv	one push before a branch, on both sides in ours; agrees: 220 runs, 100%
 006e8140	Random	equiv	the upper word loaded, the whole shifted in ours; agrees: 220 runs, 100%
+006e8190	ScriptNatives_RegisterAll	equiv	register-check: the same 5,144 calls and 20 writes in order; played in five games
 007050b0	Class_0073cf38::LS_007050b0	match
 007050e0	Class_0073cf38::FUN_006ed670	match
 007051c0	Class_0073cf38::LS_007051c0	match

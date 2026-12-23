@@ -2438,9 +2438,10 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
                     want.add(first[a])
         chosen = [r for r in rows if r[1] in want or r[1].split("::")[-1] in want or r[0] in numbers]
         listed = {r[1] for r in chosen}
-        # a function of ours that isn't in the table yet: the address is in its name
+        # a function of ours that isn't in the table yet: the address is in its name, or in symbols.tsv
+        addresses = symbols.addresses("func")
         for name in where:
-            at = game.named(name) if ADDRESS_NAME.search(name) else None
+            at = game.named(name) if ADDRESS_NAME.search(name) else addresses.get(name)
             if at is not None and name not in listed and ({name, name.split("::")[-1]} & want or at in numbers):
                 chosen.append((at, name, "?"))
         got = {k for r in chosen for k in (r[1], r[1].split("::")[-1], f"{r[0]:08x}")}
