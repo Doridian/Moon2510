@@ -13,6 +13,7 @@
 #include "renderer.h"
 #include "settings.h"
 #include "stream.h"
+#include "wide.h"
 
 // Set while the game keeps its fonts' files (0x65cf90): the first game's
 // arrays then don't own the fonts
@@ -316,7 +317,11 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
     stream.FUN_006f4590(&height, 2);
     stream.FUN_006f4590(&DAT_00a3d2e0, 4);
     stream.FUN_006f4590(&DAT_00a3d2dc, 4);
+#ifdef PORT
+    DAT_00a3d2e0 = (float)(int)interface_width(DAT_009dcfc8, DAT_009dcfc4) / width * DAT_00a3d2e0;
+#else
     DAT_00a3d2e0 = (float)(int)DAT_009dcfc8 / width * DAT_00a3d2e0;
+#endif
     DAT_00a3d2dc = (float)(int)DAT_009dcfc4 / height * DAT_00a3d2dc;
     stream.FUN_006f4590(&length, 1);
     while (length > 0) {

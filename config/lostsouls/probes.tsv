@@ -13,3 +13,4 @@
 00665e15	FUN_00463580	probe_campaign	a campaign started, from 0x664ca0 (0x65597e)
 00666726	FUN_006f1f00	probe_console	the console's window giving it a line (0x6562e3)
 0066888b	FUN_0066ec40	probe_input	the main thread reading the mouse and the keyboard as a frame begins, 0x668880 (0x657ecd)
+0067b2c6	FUN_0065c660	probe_looks	the looks read, with their scales (0x667f2f): on only with E2150_WIDE (hook/wide.cpp)

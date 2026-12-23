@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A person's game, recorded to be played again (docs/HOOK.md, "Recordings").
 
-  recording.py start [NAME] [--size WxH] [--fullscreen] [--no-music]
+  recording.py start [NAME] [--size WxH] [--fullscreen] [--no-music] [--wide]
                     the original in a window (--size: its resolution, 1920x1200
                     unless given; --fullscreen: filling your main monitor), with its music and sound if GStreamer has the
                     plugins for them (gst-plugins-good), to play as you like: load a saved game, or start one. Once you leave
@@ -230,6 +230,8 @@ def cmd_start(args: argparse.Namespace) -> int:
              "--size", args.size or ("{}x{}".format(*run.monitor()) if args.fullscreen else WINDOW)]
     if not args.hidden:
         start.append("--visible")
+    if args.wide:
+        start.append("--wide")
     start.append("--fullscreen" if args.fullscreen else "--window")
     if args.no_music:
         pass
@@ -386,6 +388,7 @@ def main() -> int:
     s.add_argument("--size", metavar="WxH")
     s.add_argument("--fullscreen", action="store_true")
     s.add_argument("--no-music", action="store_true")
+    s.add_argument("--wide", action="store_true", help="the interface fitted to a screen wider than 4:3")
     s.add_argument("--hidden", action="store_true", help="on a hidden display, for tests")
     s = sub.add_parser("check")
     s.add_argument("recording")
