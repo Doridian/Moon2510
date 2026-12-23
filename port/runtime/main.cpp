@@ -1,6 +1,7 @@
 // The port's start: the original's data, what its C runtime calls before
 // WinMain, then WinMain.
 #include "../platform/files.h"
+#include "../platform/font.h"
 #include "../platform/settings.h"
 #include <execinfo.h>
 #include <unistd.h>
@@ -76,6 +77,11 @@ static void write_machine_settings()
     platform::write_text(platform::Root::Machine, key.c_str(), name, "G:\\/>;U:\\/>");
     LoadStringA(0, 0x1f11, name, sizeof name);
     platform::write_text(platform::Root::Machine, key.c_str(), name, "U:\\");
+    // The widths the game keeps in files are another font's once the player
+    // has another: always measured
+    LoadStringA(0, 0x1f37, part, sizeof part);
+    platform::write_number(platform::Root::Player, (std::string(root) + "\\" + part).c_str(),
+                           "UseFontsCache", 0);
 }
 
 int main(int count, char **arguments)
@@ -96,6 +102,7 @@ int main(int count, char **arguments)
         fprintf(stderr, "moon2510: can't use %s and %s\n", moon_install, user.c_str());
         return 2;
     }
+    platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     moon_start_fpu();
     moon_run_starts();
