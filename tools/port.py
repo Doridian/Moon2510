@@ -115,8 +115,8 @@ SIDES = {
 # The replay harness in the native build (link --harness): the hook DLL's own
 # files, and what stands for the rest of it. What the linker sends to a probe
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
-                                                             "scene"))]
-PROBED = ["FUN_00469610"]
+                                                             "saves", "scene"))]
+PROBED = ["FUN_00469610", "FUN_00657ec0"]
 
 
 def sources(side: str = "headless", harness: bool = False) -> list[Path]:

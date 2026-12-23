@@ -19,6 +19,11 @@ void LeaveCriticalSection(CRITICAL_SECTION *section);
 DWORD GetEnvironmentVariableA(const char *name, char *text, DWORD size);
 }
 
+// A timer calls once a frame here, on the main thread, until it's killed
+typedef void (CALLBACK *TIMERPROC)(HWND, UINT, UINT, DWORD);
+UINT SetTimer(HWND window, UINT id, UINT milliseconds, TIMERPROC call);
+BOOL KillTimer(HWND window, UINT id);
+
 inline LONG InterlockedIncrement(LONG *number) { return __sync_add_and_fetch(number, 1); }
 #define wsprintfA sprintf
 

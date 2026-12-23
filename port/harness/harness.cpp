@@ -9,7 +9,6 @@
 #include "../../hook/input.h"
 #include "../../hook/orders.h"
 #include "../../hook/recording.h"
-#include "../../hook/saves.h"
 #include "../../hook/trace.h"
 
 struct Table {
@@ -49,11 +48,39 @@ void trace_write(const void *data, DWORD size)
     }
 }
 
-// A game saved and loaded by an order needs the game's window's timer: not here
-void save_game(int) { say("no saves by order\n"); }
-void load_game() { say("no loads by order\n"); }
+// Into the file E2150_HOOK_LOG names, as the hook DLL's hook.log
+void say(const char *text)
+{
+    static FILE *log = getenv("E2150_HOOK_LOG") ? fopen(getenv("E2150_HOOK_LOG"), "wb") : 0;
+    fprintf(stderr, "harness: %s", text);
+    if (log) {
+        fputs(text, log);
+        fflush(log);
+    }
+}
 
-void say(const char *text) { fprintf(stderr, "harness: %s", text); }
+static struct {
+    HWND window;
+    UINT id;
+    TIMERPROC call;
+} g_timer;                              // the only one: hook/saves.cpp's
+static volatile bool g_timed;
+
+UINT SetTimer(HWND window, UINT id, UINT, TIMERPROC call)
+{
+    g_timer.window = window;
+    g_timer.id = id;
+    g_timer.call = call;
+    __sync_synchronize();
+    g_timed = true;
+    return id;
+}
+
+BOOL KillTimer(HWND, UINT)
+{
+    g_timed = false;
+    return TRUE;
+}
 void calls_tick() {}
 void frames_before_tick() {}
 void frames_after_tick() {}
@@ -103,6 +130,15 @@ static void install()
     const char *orders = orders_install();
     if (orders)
         say(orders);
+}
+
+// The interface, for a frame, on the main thread
+extern "C" void __real_FUN_00657ec0(int ticks);
+extern "C" void __wrap_FUN_00657ec0(int ticks)
+{
+    if (g_timed)
+        g_timer.call(g_timer.window, 0x113, g_timer.id, 0);
+    __real_FUN_00657ec0(ticks);
 }
 
 extern "C" int probe_world_tick(unsigned flags);
