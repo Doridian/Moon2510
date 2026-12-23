@@ -12,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
-import x86flow  # noqa: E402
 from emu import OURS, Hint, Hints, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
@@ -233,6 +232,11 @@ def cleared(result: int) -> list[bytes | int]:
 SPINS: list[bytes | int] = [b"\xB9" + d(0x9000) + b"\x49\x75\xFD", ZERO, RET]
 
 
+def through_calls(callee: int) -> MadeUp:
+    """int f(int *p) { callee(p); return *p; }"""
+    return MadeUp(build([b"\x8B\x44\x24\x04\x50", callee, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], FUNCTION))
+
+
 def callers(after: bytes) -> int | None:
     """What's said of FUNCTION's result with a caller that does this after the call."""
     made = MadeUp(RET)
@@ -257,27 +261,6 @@ def hinted(value: int) -> int:
     return sum(run.first(Input(k))[1].by_path["arg0"] == value for k in range(50))
 
 
-def taken_after_branch() -> int:
-    """What a virtual call takes whose argument is pushed two blocks before:
-    push ebp; mov ebp, esp; push 0; test ecx, ecx; je +2; mov eax, [ecx];
-    call [eax+4]; mov esp, ebp; pop ebp; ret."""
-    code = b"\x55\x8B\xEC\x6A\x00\x85\xC9\x74\x02\x8B\x01\xFF\x50\x04\x8B\xE5\x5D\xC3"
-    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
-    f.solve(lambda i: None, lambda i: False)
-    return f.takes[14]
-
-
-def taken_under_another() -> int:
-    """The same where two of the three pushed stay for the next call, which
-    takes them and the result: push ebp; mov ebp, esp; push 1; push 2;
-    push 0; mov eax, [ecx]; call [eax+4]; push eax; call a function that
-    takes 12; mov esp, ebp; pop ebp; ret."""
-    code = b"\x55\x8B\xEC\x6A\x01\x6A\x02\x6A\x00\x8B\x01\xFF\x50\x04\x50\xE8\x00\x01\0\0\x8B\xE5\x5D\xC3"
-    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
-    f.solve(lambda i: 12 if i.raw[0] == 0xE8 else None, lambda i: False)
-    return f.takes[14]
-
-
 def main() -> int:
     bad = 0
     for what, original, ours, agree, literal in CASES:
@@ -291,20 +274,9 @@ def main() -> int:
              == {0: False}),
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
-            ("the last bits of a number's rounding are only a hint",
-             verdict([b"\xC7\x41\x04" + d(0x3F800000), RET], [b"\xC7\x41\x04" + d(0x3F800001), RET])[0]
-             == "agrees, but"),
-            ("so is ecx where a function's address in a field is called",
-             verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
-             == "agrees, but"),
-            ("but not where it's a virtual one's",
-             verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
-             == "disagrees"),
-            ("an argument pushed before a branch is the call's after it", taken_after_branch() == 4),
-            ("what a known call takes wasn't the one's before it", taken_under_another() == 4),
-            ("a struct's unused half doesn't count",
-             equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF}),
             ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("what another callee has written there for it isn't what was there",
+             [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
             ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
             ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),

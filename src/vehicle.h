@@ -118,7 +118,7 @@ public:
     // Its own functions in the base's slots
     int FUN_004a5ca0(int entry);        // 6: made from a parameter entry
     void FUN_004a5ff0();                // 5: the base's
-    int FUN_004a6000(int a);            // 16
+    void FUN_004a6000(int a);           // 16
     void FUN_004a6ef0();                // 14 and 15: let go of by a level
     void FUN_004a6f70(Class_0073a940 *level);
     int FUN_004a5f90(int x, int y, int z, int facing);  // 290: off its tile, put at another
@@ -280,6 +280,8 @@ public:
     int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
     // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
     // if it can't
+    __forceinline int stands_at(int x, int y);
+    __forceinline void leave_route(int x, int y, int size);
     int FUN_004b3c20(int steps, unsigned __int64 route, int up);
     int FUN_004b4190(int ticks, int way);   // and it does
     int FUN_004aa490(int count, int *ways); // the ticks till it's free to go, and those that the
@@ -298,6 +300,8 @@ public:
     }
     // A step along a curve: where it is after a part of it
     void follow_curve();
+    __forceinline void roll_on(int before);
+    __forceinline void drop_waiting();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
@@ -442,5 +446,22 @@ public:
                                         // or up, or to the right or the left
     Class_0072cd10 field_1c0;           // the list
 };
+
+// The heights its route has taken, from a tile, but for the first
+__forceinline void Class_00732688::leave_route(int x, int y, int size)
+{
+    int left = 8;
+    int ways = 0;
+    unsigned __int64 route = field_138 >> 8;
+    while (route) {
+        step(x, y, (int)((unsigned __int64)field_128 >> ways) & 7);
+        FUN_004b22f0(0, x, y, ((int)route & 15) - 1, ((int)(field_138 >> (left + 4)) & 15) - 1,
+                     size);
+        ways += 3;
+        left += 8;
+        route = field_138 >> left;
+    }
+    field_138 &= 0xff;
+}
 
 #endif
