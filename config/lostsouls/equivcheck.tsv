@@ -133,3 +133,8 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
+0070c410	[ecx+8]	0	no error yet
+0070c410	[ecx+14]	1000	its buffer's size, more than any count
+0070c410	[ecx+18]	0,10	what it holds
+0070c410	arg1	0,1,2,4,8	a count of bytes

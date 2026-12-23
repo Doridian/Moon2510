@@ -958,6 +958,7 @@ class CalleeRun(Runner):
         self.ecx = f.reads_first(x86.X86_REG_ECX)
         self.edx = f.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
+        self.layout.hints = load_hints()[0].get(target, [])     # what its own check starts from, too
 
     def _go(self, side: Side, w: World) -> Trace:
         self.runs += 1
