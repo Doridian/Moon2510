@@ -152,6 +152,24 @@ Class_0072cd00 *Class_0072cd00::FUN_00439010(unsigned flags)
     return delete_array(this, &Class_0072cd30::vftable, (LetGo_00437b30 *)0, flags);
 }
 
+Class_0072cd00 *Class_0072cd00::FUN_00417680(unsigned flags)
+{
+    set_vftable(this, &Class_0072cd30::vftable);
+    if (field_4) {
+        Type_00437b30 *element = field_4;
+        for (int count = field_8; count; count--, element++) {
+            element->field_10.FUN_00438a50();
+            ::let_go(element->field_0);
+        }
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 Class_0072ccf0 *Class_0072ccf0::FUN_00417730(unsigned flags)
 {
     return delete_array(this, &Class_0072cd40::vftable, field_4, flags);

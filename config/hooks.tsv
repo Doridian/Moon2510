@@ -56,11 +56,14 @@
 00402420	FUN_00402420	match
 00402440	FUN_00402440	match
 00402520	FUN_00402520	match
+00402590	FUN_00402590	equiv	the same work in other instructions (only there: add 0x100; add 0x4; st 32:[0x8]; only ours: add 0x40); equivcheck: agrees, 100%, match 58%
 004027b0	FUN_004027b0	match
 004027c0	FUN_004027c0	match
 004027d0	FUN_004027d0	match
 00402820	FUN_00402820	match
+00402860	FUN_00402860	equiv	the same work in other instructions (only there: add 0x100; add 0x8; cmp -0x1 x3; cmp 0x0 and more; only ours: add 0x4; call <JT> x2; ld 32:[0]; lea 32:[0x1] and more); equivcheck: agrees, part, 79%, match 46%
 00402ca0	FUN_00402ca0	equiv	registers and order; equivcheck: agrees, 100%, match 72%
+00402e40	FUN_00402e40	equiv	the same work in other instructions (only there: call <FUN_004034e0>; push -0x1; only ours: ld 32:[0x1c]; ld 32:[0x20]; lea 32:[-0x1]); equivcheck: agrees, 97%, match 57%
 00403080	FUN_00403080	match
 004030c0	Class_0073c828::FUN_004030c0	match
 004030e0	FUN_004030e0	match
@@ -85,6 +88,7 @@
 00403ad0	FUN_00403ad0	match
 00403b90	FUN_00403b90	match
 00403c30	FUN_00403c30	equiv	the same work in other instructions (only there: none; only ours: ld 32:[0]; ld 32:[0x4]); equivcheck: agrees, 100%, match 77%
+00403da0	FUN_00403da0	equiv	the same work in other instructions (only there: and 0xffff x2; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x28] and more; only ours: and 0xff x2; ld 16:[0x4]; ld 32:[0x24]; lea 32:[0x24]); equivcheck: agrees, part, 51%, match 59%
 00404130	FUN_00404130	match
 00404200	FUN_00404200	equiv	the same instructions; a flag's bit set and an argument pushed in the other order
 004042c0	FUN_004042c0	match
@@ -96,7 +100,15 @@
 004045a0	FUN_004045a0	match
 004048a0	FUN_004048a0	match
 00404910	FUN_00404910	match
+00408730	FUN_00408730	equiv	the same work in other instructions (only there: none; only ours: cmp 0x0 x2; mov 0x0); equivcheck: agrees, 96%, match 73%
+004088b0	FUN_004088b0	equiv	registers and order; equivcheck: agrees, 100%, match 94%
+00408990	FUN_00408990	equiv	the same work in other instructions (only there: ref <DAT_0075ec18>; ref <DAT_0075ec24>; ref <DAT_0075ec34>; only ours: add 0xc; ref <const> x3); equivcheck: agrees, 97%, match 60%
 00408c70	FUN_00408c70	match
+00408ca0	FUN_00408ca0	equiv	the same work in other instructions (only there: mov 0x1; only ours: cmp 0xd2; mov 0x0; or 0xffffffff; ref <DAT_0075eae4> and more); equivcheck: agrees, but, 90%, match 74%
+004090d0	FUN_004090d0	equiv	registers and order; equivcheck: agrees, 100%, match 88%
+00409190	FUN_00409190	equiv	registers and order; equivcheck: agrees, 100%, match 96%
+00409260	FUN_00409260	equiv	registers and order; equivcheck: agrees, 100%, match 97%
+00409330	FUN_00409330	equiv	the same work in other instructions (only there: none; only ours: mov 0x0); equivcheck: agrees, 95%, match 75%
 00409530	Class_0072b6a0::FUN_00409530	match
 0040a520	Class_0072b6c4::FUN_0040a520	match
 0040a570	FUN_0040a570	match
@@ -223,9 +235,11 @@
 00410c40	Class_0072b6fc::FUN_00410c40	equiv	the facing's low five bits taken from a byte of it, where the original reads it whole
 00410c90	Class_0072b6fc::FUN_00410c90	match
 00410cf0	Class_0072b6fc::FUN_00410cf0	match
+00410d60	Class_0072b6fc::FUN_00410d60	equiv	the calls, their order and arguments are the same; equivcheck takes the argument pushed early for slot 27 as slot 27's own not taken, and calls that a difference; equivcheck: disagrees, 78%, match 87%
 00411280	Class_0072b6fc::FUN_00411280	match
 00411330	Class_0072b6fc::FUN_00411330	match
 00411370	Class_0072b6fc::FUN_00411370	match
+004113b0	Class_0072b6fc::FUN_004113b0	equiv	what's paid is a function inline, its jumps laid out in another order; equivcheck guesses other argument counts for the same virtual calls; equivcheck: not run, , match 61%
 00411b00	Class_0072b6fc::FUN_00411b00	match
 00411b10	Class_0072b6fc::FUN_00411b10	match
 00411b30	Class_0072b6fc::FUN_00411b30	equiv	the original joins the ends of all three branches from the part's lookup or its call on; VC6 8168 joins two of them, and so uses other registers
@@ -239,6 +253,8 @@
 00413220	Type_004127b0::FUN_00413220	match
 00413240	Class_0072b6fc::FUN_00413240	equiv	the same calls and compares with other registers; the first loop's count is in ebx, not edi
 00413630	FUN_00413630	match
+004136b0	Class_0072b6fc::FUN_004136b0	equiv	the array's growing is laid out in another order; equivcheck reaches 21% of its blocks and agrees there, the rest is read against the original; equivcheck: agrees, part, 19%, match 47%
+00413fa0	Class_0072b6fc::FUN_00413fa0	match
 00413fb0	FUN_00413fb0	equiv	the loop's end compares through eax where the original loads edi first
 004141b0	Class_0072b6fc::FUN_004141b0	match
 004141c0	Class_0072b6fc::FUN_004141c0	match
@@ -301,11 +317,22 @@
 00416e90	Class_0072c21c::FUN_00416e90	match
 004171a0	Class_0072c21c::FUN_004171a0	match
 00417250	Class_0072c21c::FUN_00417250	match
+004172e0	Class_0072c744::FUN_004172e0	equiv	two instructions in another order; equivcheck: agrees, part, 50%, match 98%
+00417610	Class_0072c744::FUN_00417610	match
 00417640	Class_0072cd10::FUN_00417640	match
+00417680	Class_0072cd00::FUN_00417680	equiv	the same work in other instructions (only there: none; only ours: add 0x28); equivcheck: agrees, 100%, match 54%
 00417730	Class_0072ccf0::FUN_00417730	equiv	one instruction of the walk in another order
+004177f0	Class_0072c744::FUN_004177f0	equiv	the same work in other instructions (only there: ld 32:[-0x4]; lea 32:[0x270]; only ours: cmp 0x0; ld 32:[0]; lea 32:[0x26c]); equivcheck: agrees, 100%, match 41%
+00417ad0	Class_0072c744::FUN_00417ad0	equiv	the same work in other instructions (only there: push 0x0; push 0x1; only ours: none); equivcheck: agrees, but, 97%, match 95%
 00417cb0	Class_0072c744::FUN_00417cb0	match
+00417d00	Class_0072c744::FUN_00417d00	equiv	registers and order; equivcheck: agrees, 100%, match 75%
+004180b0	Class_0072c744::FUN_004180b0	equiv	the same work in other instructions (only there: ref <FUN_004ede90> x3; ref <thunk_FUN_00425a10> x2; st 32:[0xf4] x2; only ours: ref <Class_0072c744::FUN_00546c50_s0> x3); equivcheck: agrees, 100%, match 64%
+00418310	Class_0072c744::FUN_00418310	equiv	the search for water in front of the door is one function inline, where the original has it four times; equivcheck: agrees, but, 66%, match 33%
 00418d30	Type_004127b0::FUN_00418d30	match
+00418d50	Class_0072c744::FUN_00418d50	equiv	the search for water in front of the door is one function inline, and what's dug by the door is indexed anew for each tile; equivcheck: agrees, but, 63%, match 21%
 00419e10	Class_0072c744::FUN_00419e10	match
+00419e80	Class_0072c744::FUN_00419e80	equiv	the same work in other instructions (only there: and 0xffff x2; cmp 0x4 x2; mov 0x182 x2; mov 0x194 x2 and more; only ours: add 0x194; add 0x2 x2; add 0x4 x2; add 0x8 x2 and more); equivcheck: agrees, 93%, match 30%
+0041a220	Class_0072c744::FUN_0041a220	equiv	the same work in other instructions (only there: and 0xffff x4; ld 32:[0x41a66c]; shr 0x8 x4; only ours: and 0xff x4; call <JT>); equivcheck: agrees, 91%, match 58%
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
 0041a410	Class_0072c744::FUN_0041a410	match
 0041a4c0	Class_0072c744::FUN_0041a4c0	match
@@ -316,6 +343,7 @@
 0041a9a0	Class_0072c744::FUN_0041a9a0	equiv	the same work in other instructions (only there: add 0x100; only ours: shl 0x8 x2); equivcheck: agrees, but, 96%, match 34%
 0041ab70	Class_0072c744::FUN_0041ab70	equiv	the same work in other instructions (only there: mov 0xc0; only ours: cmp 0x1; cmp 0x2; shl 0xd x2); equivcheck: agrees, 95%, match 42%
 0041ad80	Class_0072c744::FUN_0041ad80	equiv	the same work in other instructions (only there: add 0x100; and 0x7f; and 0xe000; lea 32:[0] x2 and more; only ours: and 0x7fff; cmp 0x4; ld 32:[0xc]; mov 0x0 x2 and more); equivcheck: agrees, 100%, match 52%
+0041aef0	Class_0072c744::FUN_0041aef0	equiv	the same work in other instructions (only there: add 0x2 x2; and 0xff x4; and 0xffff x4; cmp 0x17a x2 and more; only ours: add 0x194; add 0x4 x2; add 0x8 x2; cmp 0x1 and more); equivcheck: agrees, but, 70%, match 35%
 0041b270	Class_0072c744::FUN_0041b270	match
 0041b2a0	Class_0072c744::FUN_0041b2a0	match
 0041b370	Class_0072c744::FUN_0041b370	match
@@ -325,6 +353,8 @@
 0041b8b0	Class_0072c744::FUN_0041b8b0	equiv	the order of its last two blocks only
 0041b990	Class_0072c744::FUN_0041b990	match
 0041baa0	Class_0072c744::FUN_0041baa0	match
+0041bba0	Class_0072c744::FUN_0041bba0	equiv	the byte read for whether an array follows has another place in the frame, which the stand-in for the stream's read leaves unwritten; equivcheck: disagrees, 94%, match 96%
+0041c560	Class_0072c744::FUN_0041c560	equiv	registers and order; equivcheck: agrees, 100%, match 100%
 0041ce60	Class_0072c744::FUN_0041ce60	equiv	the wall's tiles' place summed in another order ((y - up) * 256 - left + column + x), 0 kept in ebx from the start, and registers
 0041d0b0	Class_0072c744::FUN_0041d0b0	match
 0041d0c0	Class_0072c744::FUN_0041d0c0	match
@@ -338,7 +368,8 @@
 0041d6a0	Class_0072c744::FUN_0041d6a0	equiv	one address in the list's removal computed in two steps instead of one
 0041dee0	Type_0041dee0::FUN_0041dee0	match
 0041df00	Class_0072c744::FUN_0041df00	equiv	the same work in other instructions (only there: ld 16:[0xe]; ld 32:[0x4]; ld 32:[0x8]; st 32:[0x8] x2; only ours: and 0xffff; callv 32:[0x34]; ld 32:[0]; ld 32:[0x134] x2 and more); equivcheck: agrees, 100%, match 57%
-0041e4c0	Class_0072c744::FUN_0041e4c0	equiv	the ground's switch and the edges' comparisons are laid out in another order; equivcheck: disagrees only by an out parameter's memory, set by nobody beforehand, 100%, match 38%
+0041e210	Class_0072c744::FUN_0041e210	equiv	the same work in other instructions (only there: and 0xf0; and 0xff x6; lea 32:[0]; mov 0x40 and more; only ours: and 0x10; mov 0x0 x3; or 0x20; shl 0x4 and more); equivcheck: agrees, 100%, match 35%
+0041e4c0	Class_0072c744::FUN_0041e4c0	equiv	the ground's switch and the edges' comparisons are laid out in another order; equivcheck: agrees, part, 73%, match 38%
 0041e6e0	Class_0072c744::FUN_0041e6e0	equiv	the same work in other instructions (only there: ld 16:[0x2]; lea 32:[0]; only ours: none); equivcheck: agrees, 100%, match 76%
 0041e870	Class_0072c744::FUN_0041e870	equiv	the same work in other instructions (only there: add 0x8; ld 32:[0]; ld 32:[0x4]; lea 32:[0xc]; only ours: add 0x4; ld 32:[0x10]; ld 32:[0x14]); equivcheck: agrees, part, 53%, match 46%
 0041ea40	Class_0072c744::FUN_0041ea40	match
@@ -358,7 +389,10 @@
 00420420	Class_0072c744::FUN_00420420	match
 004204b0	Class_0072c744::FUN_004204b0	match
 00420680	Class_0072c744::FUN_00420680	match
+00420860	Class_0072c744::FUN_00420860	equiv	the same work in other instructions (only there: add 0x100; and 0x7f; and 0xfb; and 0xffff x5 and more; only ours: and 0x3; and 0x4; and 0x7fff; and 0xff x4 and more); equivcheck: agrees, but, 89%, match 51%
+004211b0	Class_0072c744::FUN_004211b0	match
 00421990	Class_0072c744::FUN_00421990	equiv	the place of one pop edi among the last call's arguments
+00421a60	Class_0072c744::FUN_00421a60	equiv	the same work in other instructions (only there: cmp 0x1a; mov 0x0; st 32:[0x174]; only ours: add 0x174 x2; add 0x17c; call <FUN_0040d850>; call <FUN_00479180> and more); equivcheck: agrees, 94%, match 23%
 00422170	Class_0072c744::FUN_00422170	equiv	registers, and the walk's index kept as an offset between its two uses
 00422480	Class_0072c744::FUN_00422480	match
 004225f0	Class_0072c744::FUN_004225f0	match
@@ -398,30 +432,58 @@
 00423f10	Class_0072c744::FUN_00423f10	match
 00423f50	Class_0072c744::FUN_00423f50	equiv	registers around the call of the transport's slot 308
 004240e0	Class_0072c744::FUN_004240e0	match
+00424100	Class_0072c744::FUN_00424100	equiv	the switch is one where the original has four, by the command's hundred; the same cases; equivcheck: agrees, part, 31%, match 65%
+00424f10	Class_0072c744::FUN_00424f10	equiv	the same work in other instructions (only there: and 0xffff; and 0xffffe000; ld 16:[0x24]; ld 16:[0x26] and more; only ours: and 0xe000; and 0xff x2; cmp 0x1; ld 16:[0x264] and more); equivcheck: agrees, 92%, match 28%
 00425590	Class_0072c744::FUN_00425590	match
 004255d0	Class_0072c744::FUN_004255d0	match
+00425750	Class_0072c744::FUN_00425750	equiv	the same work in other instructions (only there: and 0xff x4; ld 32:[0x1b0]; ld 32:[0x42605c]; only ours: call <JT>; ld 32:[0] x2; ld 32:[0x1d0]); equivcheck: agrees, part, 71%, match 66%
+00425da0	Class_0072c744::FUN_00425da0	match
 00425db0	Class_0072c744::FUN_00425db0	equiv	registers: this in edi, the original's in esi, and what follows from it
+004260a0	Class_0072c744::FUN_004260a0	equiv	the same work in other instructions (only there: and 0xff x3; only ours: ld 16:[0]; ld 16:[0x2]; ld 32:[0x10]; mov 0x0 and more); equivcheck: agrees, 100%, match 38%
+004262c0	Class_0072c744::FUN_004262c0	equiv	the same work in other instructions (only there: ld 16:[0x200]; push 0x0; only ours: cmp 0x1; ld 16:[0] x2; ld 16:[0x202]; ref <DAT_0075efd4>); equivcheck: agrees, 100%, match 36%
+00426580	Class_0072c744::FUN_00426580	equiv	the same work in other instructions (only there: and 0xff x3; ld 8:[0x35]; lea 32:[-0x1]; mov 0x1 and more; only ours: st 32:[0x150]); equivcheck: agrees, 100%, match 57%
+00426750	Class_0072c744::FUN_00426750	equiv	the same work in other instructions (only there: and 0xff x3; ld 8:[0x35]; lea 32:[-0x1]; lea 32:[0x1] and more; only ours: add 0x134; st 32:[0]; st 32:[0x150]); equivcheck: agrees, 100%, match 73%
+004268c0	Class_0072c744::FUN_004268c0	equiv	the same work in other instructions (only there: ld 16:[0x200]; st 32:[0x134]; only ours: add 0x134; cmp 0x1; ld 16:[0] x2; ld 16:[0x202] and more); equivcheck: agrees, 100%, match 54%
+00426ac0	Class_0072c744::FUN_00426ac0	equiv	the same work in other instructions (only there: and 0xff x4; ld 16:[0x230]; ld 16:[0x2]; ld 32:[0x10] and more; only ours: call <JT>; ld 32:[0]; ld 32:[0x14]; lea 32:[0x230] and more); equivcheck: agrees, part, 73%, match 60%
+00426f50	Class_0072c744::FUN_00426f50	equiv	the same work in other instructions (only there: ld 16:[0x230]; ld 16:[0x2]; ld 32:[0x10]; ld 32:[0x124] and more; only ours: call <JT>; ld 32:[0]; lea 32:[0x230]; push 0xff and more); equivcheck: agrees, but, 92%, match 50%
+004272a0	Class_0072c744::FUN_004272a0	equiv	the same work in other instructions (only there: lea 32:[-0x1]; lea 32:[0x1]; only ours: and 0xff; mov 0x1; st 8:[0x36]); equivcheck: agrees, 97%, match 49%
 004273f0	Class_0072c744::FUN_004273f0	match
+004274d0	Class_0072c744::FUN_004274d0	match
+004274e0	Class_0072c744::FUN_004274e0	equiv	the vehicle's test is one function inline; equivcheck differs in 1 of 264 runs, by a local neither writes; equivcheck: disagrees, 45%, match 51%
+00427d80	Class_0072c744::FUN_00427d80	equiv	the same work in other instructions (only there: and 0xff x7; and 0xffff; callv 32:[0x5fc]; callv 32:[0xc8] and more; only ours: call <JT>; ld 8:[0x14] x5); equivcheck: agrees, part, 78%, match 32%
 004280d0	Class_0072c744::FUN_004280d0	match
+00428190	Class_0072c744::FUN_00428190	equiv	the same work in other instructions (only there: and 0xff x4; ld 32:[0x10]; ld 32:[0x124]; ld 32:[0x428804]; only ours: call <JT>; mov 0x0 x2; mov 0x1 x3; st 32:[0x150] x2 and more); equivcheck: agrees, part, 51%, match 51%
 00428430	Class_0072c744::FUN_00428430	match
 004285a0	Class_0072c744::FUN_004285a0	match
 00428600	Class_0072c744::FUN_00428600	equiv	registers and order; equivcheck: agrees, 100%, match 90%
+00428630	Class_0072c744::FUN_00428630	equiv	the tests of each tile are inline functions, their jumps laid out in another order; equivcheck reaches 41% of its blocks and agrees there; equivcheck: agrees, but, 41%, match 32%
+004292d0	Class_0072c744::FUN_004292d0	equiv	the tests of each tile are inline functions, their jumps laid out in another order; equivcheck reaches 28% of its blocks and agrees there; equivcheck: agrees, part, 28%, match 37%
 00429c40	Class_0072c744::FUN_00429c40	match
 00429ca0	FUN_00429ca0	match
 00429e00	Class_0072c744::FUN_00429e00	equiv	the same work in other instructions (only there: none; only ours: and 0xffff; ret 0x1c; shr 0x8; st 32:[0]); equivcheck: agrees, 100%, match 23%
 0042a030	Class_0072c744::FUN_0042a030	equiv	a reference is given up by a call where the original has it inline; equivcheck: agrees, but, 100%, match 60%
+0042a240	FUN_0042a240	equiv	the same work in other instructions (only there: lea 32:[-0x1]; ref <DAT_0077f0e4> x5; ref <DAT_0077f0e8> x6; ref <DAT_0077f0ec> x11 and more; only ours: lea 32:[0]; lea 32:[0x1] x3; mov 0x1; or 0xffffffff and more); equivcheck: agrees, but, 70%, match 43%
 0042a640	Class_0072c744::FUN_0042a640	equiv	the same work in other instructions (only there: ret 0xc; only ours: none); equivcheck: agrees, 100%, match 35%
-0042a790	Class_0072c744::FUN_0042a790	equiv	the same work in other instructions (only there: and 0xffff x5; call <FUN_005fb200> x3; cmp 0x8000 x3; ld 16:[0] x3 and more; only ours: mov 0x15; mov 0x2f; mov 0x30); equivcheck: agrees, 100%, match 37%
+0042a790	Class_0072c744::FUN_0042a790	equiv	the same work in other instructions (only there: and 0xffff x5; call <FUN_005fb200> x3; cmp 0x8000 x3; ld 16:[0] x3 and more; only ours: mov 0x15; mov 0x2f; mov 0x30); equivcheck: agrees, 97%, match 37%
+0042a9e0	Class_0072c744::FUN_0042a9e0	equiv	the same work in other instructions (only there: ld 32:[0x42b640]; only ours: call <JT>; shl 0x8); equivcheck: agrees, 95%, match 67%
+0042ad00	Class_0072c744::FUN_0042ad00	equiv	the same work in other instructions (only there: add 0x294 x2; and 0xff; ld 32:[0] x2; ld 32:[0x134] and more; only ours: ld 32:[0x294] x2; ld 8:[0x134]; st 32:[0x294] x2); equivcheck: agrees, part, 46%, match 59%
 0042aff0	Class_0072c744::FUN_0042aff0	match
 0042b000	Class_0072c744::FUN_0042b000	equiv	ours leaves out an AND of the complemented byte with 0xff before the bit is taken
 0042b080	Class_0072c744::FUN_0042b080	equiv	ours leaves out an AND of the complemented byte with 0xff before the bit is taken
+0042b0e0	Class_0072c744::FUN_0042b0e0	equiv	the same work in other instructions (only there: add 0x25; add 0x2c; add 0x2d; add 0x2e and more; only ours: cmp 0x5; lea 32:[-0x8]; mov 0x35; sub 0x10 and more); equivcheck: agrees, 100%, match 34%
+0042b470	Class_0072c744::FUN_0042b470	equiv	the same work in other instructions (only there: and 0xf; and 0xff; call <FUN_0056ce70>; cmp 0x1b and more; only ours: add 0x7; and 0xfe; ld 32:[0] x2; ld 32:[0x10] and more); equivcheck: agrees, 93%, match 45%
 0042bc20	Class_0072c744::FUN_0042bc20	match
 0042be60	Class_0072c744::FUN_0042be60	equiv	the same work in other instructions (only there: none; only ours: st 32:[0xc]); equivcheck: agrees, part, 69%, match 88%
+0042c0d0	Class_0072c744::FUN_0042c0d0	equiv	the early exit's emptying of the static is merged with the end's, so the static is referenced 7 times and not 8 and equivcheck can't pair it; read against the original; equivcheck: not run, 0%, match 45%
 0042cb30	Type_004127b0::FUN_0042cb30	match
+0042cba0	Class_0072c744::FUN_0042cba0	equiv	the same work in other instructions (only there: add 0x24; add 0x5 x2; and 0xffff x2; call <FUN_0042d320> and more; only ours: add 0x6 x3; call <Type_0042cb30::Type_0042cb30> x2; ld 16:[-0x2]; ld 16:[-0x6] and more); equivcheck: agrees, part, 58%, match 22%
+0042d020	Class_0072c744::FUN_0042d020	equiv	the same work in other instructions (only there: add 0x24; and 0xffff x2; call <FUN_004131d0>; call <FUN_0042d320> and more; only ours: call <Type_0042cb30::Type_0042cb30> x2; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x2] and more); equivcheck: agrees, part, 49%, match 63%
+0042d460	Class_0072c744::FUN_0042d460	equiv	the positions handed over are both copied by a call, where the original builds one in place; the frame is 8 bytes larger; equivcheck: disagrees, 83%, match 55%
 0042d630	Class_0072c744::FUN_0042d630	match
 0042d6a0	Class_0072c744::FUN_0042d6a0	match
 0042d920	Class_0072c744::FUN_0042d920	match
 0042dab0	Class_0072c744::FUN_0042dab0	equiv	the positions handed over are both copied by a call, where the original builds one in place; equivcheck: agrees, but, 100%, match 51%
+0042dcf0	Class_0072c744::FUN_0042dcf0	equiv	the same work in other instructions (only there: add 0x24; and 0xffff x2; call <FUN_004131d0>; call <FUN_0042d320> and more; only ours: call <Type_0042cb30::Type_0042cb30> x2; ld 16:[0x24]; ld 16:[0x26]; ld 8:[0x25] x2 and more); equivcheck: agrees, part, 39%, match 44%
 0042e010	Class_0072c744::FUN_0042e010	equiv	registers after the units' part: the kind 0x1a kept in edi and the sides in esi, the original's the other way round
 0042e7a0	Class_0072c744::FUN_0042e7a0	match
 0042e850	Class_0072c744::FUN_0042e850	equiv	the same work in other instructions (only there: and 0xf1; only ours: and 0xfffffff1); equivcheck: agrees, 100%, match 67%
@@ -6267,11 +6329,45 @@
 0063b000	Class_0073b254::FUN_0063b000	match
 0063b1c0	Class_0073b5d8::FUN_0063b1c0	match
 0063b240	Class_0073b5c8::FUN_0063b240	match
+006405d0	Type_00644e90::FUN_006405d0	equiv	what differs is what the stack had where equivcheck's calls write nothing; equivcheck: disagrees, 90%, match 39%
+00640f10	FUN_00640f10	match
+00644e90	Type_00644e90::FUN_00644e90	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 97%
+00644ff0	Type_00644e90::FUN_00644ff0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 71%
+00645350	Type_00644e90::FUN_00645350	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 86%
+00645440	Type_00644e90::FUN_00645440	equiv	equivcheck says that calls change the memory compared; equivcheck: agrees, but, 96%, match 24%
+006456c0	Type_00644e90::FUN_006456c0	equiv	a string is made by the call it is handed to, and what it had before differs; equivcheck: disagrees, 100%, match 46%
+006461c0	Type_00644e90::FUN_006461c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 54%
+00646310	Type_00644e90::FUN_00646310	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 97%
+00646460	Type_00644e90::FUN_00646460	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 86%
+00646570	Type_00644e90::FUN_00646570	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 48%
+00646770	Type_00644e90::FUN_00646770	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 76%
+00646850	Type_00644e90::FUN_00646850	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 53%
+00646eb0	Type_00644e90::FUN_00646eb0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 42%
+00647800	Type_00644e90::FUN_00647800	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 80%
+00647900	Type_00644e90::FUN_00647900	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 59%
+00649c70	Type_00644e90::FUN_00649c70	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 93%
+0064a1c0	Type_00644e90::FUN_0064a1c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 52%
+0064a2b0	Type_00644e90::FUN_0064a2b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 67%
+0064b080	Type_00644e90::FUN_0064b080	equiv	a string is made by the call it is handed to, and what it had before differs; equivcheck: disagrees, 94%, match 61%
+0064bb60	Type_00644e90::FUN_0064bb60	equiv	equivcheck's sscanf writes nothing, so the ids are what the stack had: read side by side, the same; equivcheck: disagrees, 86%, match 53%
+0064c320	Class_0073c724::FUN_0064c320	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 98%
+0064c610	Class_0073c724::FUN_0064c610	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 98%
+0064c730	Type_0064db00::FUN_0064c730	match
+0064c850	Class_0073c714::FUN_0064c850	match
+0064c890	Class_0073c704::FUN_0064c890	match
+0064c990	PlayersArray::FUN_0064c990	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 96%, match 54%
+0064cee0	SessionsArray::FUN_0064cee0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 98%, match 52%
+0064d4c0	Class_0073c714::FUN_0064d4c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
+0064d630	Class_0073c704::FUN_0064d630	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 95%, match 80%
+0064d910	Type_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
+0064db00	Type_0064db00::FUN_0064db00	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 96%
+0064db90	Type_0064db90::FUN_0064db90	match
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
+0064dc30	FUN_0064dc30	equiv	the temporaries share a place in the frame, so the bytes a command leaves unset differ in its copy; equivcheck: disagrees, 95%, match 63%
 0064e820	LSClass_0075a15c::FUN_0064e820	match
-0064e860	FUN_0064e860	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 72%, match 74%
-0064e960	FUN_0064e960	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 57%, match 59%
+0064e860	FUN_0064e860	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has; equivcheck: agrees, part, 72%, match 74%
+0064e960	FUN_0064e960	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has, and a camera of a level read side by side, the same; equivcheck: agrees, part, 57%, match 59%
 0064eaa0	FUN_0064eaa0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 89%
 0064eb40	FUN_0064eb40	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 75%
 0064edb0	FUN_0064edb0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 91%, match 73%
@@ -6285,9 +6381,9 @@
 006517c0	FUN_006517c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 83%
 00651900	FUN_00651900	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, but, 100%, match 82%
 00651a10	FUN_00651a10	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, but, 100%, match 55%
-00651d20	FUN_00651d20	equiv	only 3 of 154 runs ended; equivcheck: agrees, part, 50%, match 31%
+00651d20	FUN_00651d20	equiv	the blocks equivcheck leaves (no font, no window, operator new giving 0) read side by side, the same; equivcheck: agrees, but, 91%, match 29%
 00651fe0	FUN_00651fe0	match
-00652020	FUN_00652020	equiv	only 3 of 154 runs ended; equivcheck: agrees, part, 82%, match 74%
+00652020	FUN_00652020	equiv	the blocks equivcheck leaves (no font, operator new giving 0) read side by side, the same; equivcheck: agrees, part, 88%, match 74%
 00652310	FUN_00652310	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 88%, match 33%
 00652810	FUN_00652810	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 77%
 00652910	FUN_00652910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 41%
@@ -6304,18 +6400,16 @@
 006536a0	FUN_006536a0	equiv	one argument is pushed ahead of a branch both ways share, which equivcheck counts as another stack; equivcheck: disagrees, 100%, match 62%
 00653ba0	FUN_00653ba0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 50%
 00653c40	FUN_00653c40	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 35%
-00653ea0	FUN_00653ea0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, but, 80%, match 49%
+00653ea0	FUN_00653ea0	equiv	the blocks equivcheck leaves are for the view -1, read side by side, the same; equivcheck: agrees, but, 80%, match 49%
 00654070	FUN_00654070	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 94%, match 55%
 00654250	FUN_00654250	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 89%, match 39%
 00654380	FUN_00654380	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 60%
 006544c0	FUN_006544c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 88%, match 44%
 006545c0	FUN_006545c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 91%, match 62%
 006547e0	FUN_006547e0	match
-00654860	FUN_00654860	equiv	LITTLE TESTED: equivcheck reaches 29% of its blocks; equivcheck: agrees, part, 29%, match 22%
+00654860	FUN_00654860	equiv	the two calls of itself that equivcheck leaves read side by side, the same; equivcheck: agrees, 93%, match 22%
 00654da0	FUN_00654da0	equiv	the same calls and tests in the same order; the original keeps the window, the message and the id in registers and the second string on the stack, here the string is in one and they are read again
-006561a0	FUN_006561a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, but, 58%, match 62%
 006568b0	FUN_006568b0	equiv	equivcheck's lstrlenW gives more than the 8 characters the format has, and both copy past their own; equivcheck: agrees, but, 89%, match 13%
-006570d0	FUN_006570d0	equiv	a key's argument is a BYTE and only the unused bits above it differ; equivcheck: agrees, but, 65%, match 40%
 00657b80	FUN_00657b80	match
 00657bf0	FUN_00657bf0	match
 00657c20	FUN_00657c20	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 93%, match 65%
@@ -6323,11 +6417,11 @@
 00658430	FUN_00658430	match
 00658490	FUN_00658490	equiv	the original's frame is 4 bytes bigger, and two instructions change places
 00658780	FUN_00658780	equiv	the frame's slots differ, and a camera's null test is laid out the other way round
-006589d0	FUN_006589d0	equiv	HARDLY TESTED: equivcheck reaches 4% of its blocks; equivcheck: agrees, part, 4%, match 32%
 00658c30	FUN_00658c30	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, part, 87%, match 37%
 00658e90	FUN_00658e90	equiv	what differs is past the end of the table of cameras handed on (+0x34 of 0x30 bytes); equivcheck: disagrees, 90%, match 62%
 006595b0	FUN_006595b0	match
 006596e0	FUN_006596e0	match
+006598d0	FUN_006598d0	equiv	run with the strings' own functions (--real); the blocks left are empty buffers (null) read side by side, the same; equivcheck: agrees, but, 73%, match 65%
 0065a750	FUN_0065a750	match
 0065a860	FUN_0065a860	match
 0065a890	FUN_0065a890	match

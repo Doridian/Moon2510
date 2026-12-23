@@ -95,6 +95,33 @@ The port's connector belongs at the boundary between these functions and
 their callers in the game logic. That boundary is their callers outside
 0x640000–0x697000.
 
+In Lost Souls (its addresses) the seam runs through the setup of a game,
+0x650270-0x65da80, whose object (`Type_00644e90`, src/gamesetup.h) every
+kind of game uses. What the game's side asks, and src/network.h declares:
+
+| what | Lost Souls | first game |
+|---|---|---|
+| a message to all the others, 0 if the session is lost | 0x6ad890 | 0x696a20 |
+| a file awaited from a player, by the transfer's number | 0x6ae370 | 0x6974e0 |
+| a transfer given up | 0x6aeb70 | 0x697ce0 |
+| a transfer to a player stopped | 0x6ae170 | 0x6972a0 |
+
+- The pages that make, find and join a session (0x650be0, 0x654530,
+  0x655040) call `CoCreateInstance` and DirectPlay's methods themselves and
+  aren't ported. They fill the arrays of sessions (0xa3e988 in the first
+  game's addresses, as all data here) and players (0xa3e9e8).
+- The connection says who the machine's own player is (0xa3ea14), when the
+  host was last heard of (0xa3e9e0) and that something changed (0xa3e9dc).
+  The host's page holds a semaphore (0xa3e9b4) while it looks.
+- A transfer's news comes back through 0x650b90, which hands it to the
+  host's page (0x659000) or a guest's (0x659260).
+- The setup's messages (written by 0x65b9e0) begin with the sender's number
+  and a kind: 1 a place and a race, 2 a file's id and the transfer's bits,
+  4, 0x10 and 0x20 a number (0x20 is sent every 3 seconds by a guest),
+  8 nothing, 0x40 the ids of the files the player has. The host sends the
+  whole state (0x6529e0) every 5 seconds and when something changed. A guest
+  takes the host as lost after 45 seconds of silence.
+
 ### Files and the `.wd` archives
 
 The file and stream layer runs from 0x6eed30 to 0x6f8570:
