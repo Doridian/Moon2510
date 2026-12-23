@@ -84,18 +84,23 @@ static __forceinline void add_line(LSClass_00751158 &lines, const WCHAR *text)
 // The player's name, at the end
 static __forceinline void add_player(LSClass_00751158 &lines)
 {
-    Text name;
+    LSType_00715ff0 name;
     if (DAT_00a3ea10 & 0x100000) {
         Type_006fe590 bytes;
         bytes.copy(&DAT_00789da8);
         LSType_00715ff0 wide;
-        name.ref(bytes.LS_00717dd0(&wide));
+        bytes.LS_00717dd0(&wide);
+        name.copy(&wide);
+        add_line(lines, name.field_0->field_c);
+        name.release();
         wide.release();
+        wide.field_0 = 0;
         bytes.release();
     } else {
-        name.ref(&DAT_00789db4);
+        name.copy(&DAT_00789db4);
+        add_line(lines, name.field_0->field_c);
+        name.release();
     }
-    add_line(lines, name.field_0->field_c);
 }
 
 // The name the index has for a file, or 0
@@ -190,12 +195,13 @@ int Type_00644e90::FUN_0063d070(Class_0073b1bc *page, int session)
     }
     int first = field_224.field_8;
     field_308 = 0;
+    int search;
     {
         Type_006fe590 made;
         pattern.ref(FUN_00462c40(&made, NAMES_PLAYERS, DAT_00759e7c, DAT_007455b4));
+        search = DAT_00759f58.FUN_006fcd00(pattern.field_0->field_c, &path);
         made.release();
     }
-    int search = DAT_00759f58.FUN_006fcd00(pattern.field_0->field_c, &path);
     if (search < 0)
         goto end;
     do {

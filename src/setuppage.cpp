@@ -4,6 +4,7 @@
 // (docs/SCRIPTS.md, "Game type"): its slots 4 to 9, in the page's boxes from
 // CHOICES_ID on.
 #include <windows.h>
+#include <stdlib.h>
 #include "gamesetup.h"
 #include "setuppage.h"
 #include "sessiongame.h"
@@ -297,4 +298,205 @@ extern "C" int __stdcall FUN_0063bc30(Class_0073b1bc *page, unsigned message, un
         break;
     }
     return 1;
+}
+
+// --- the page between machines ----------------------------------------------------
+
+extern "C" int DAT_00a3ea10;            // bits: 0-3 the machine is 4 the host or 5 a guest;
+                                        // 20 the player's name is of bytes
+extern "C" Type_006fe590 DAT_00789da8;  // that name, of bytes
+extern "C" LSType_00715ff0 DAT_00789db4;    // and of UTF-16
+extern "C" const char DAT_00759e7c[];   // an empty text
+extern "C" const WCHAR DAT_007454d0[];  // between who says it and what's said
+// A line said to the players given by their bits, or to one
+extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" void __stdcall FUN_00685330(const char *command);    // a line with a / before it
+extern "C" void FUN_00680bb0();         // the connection's messages taken
+
+enum {
+    MACHINE = 0xf, MACHINE_HOST = 4, MACHINE_GUEST = 5,
+    LINES_ID = 0x55c,                   // what the players say,
+    LINE_ID = 0x55d,                    // and what this one is saying
+    TRANSFER_ID = 0x56e,                // whether files may come,
+    TRANSFER_TEXT_ID = 0x599            // and what's said of them
+};
+
+// A line the player has typed: to the others, or a command
+static __forceinline void say(Class_0073b1bc *page)
+{
+    Text line;
+    Text typed;
+    page->LS_006374c0(LINE_ID, &typed);
+    page->LS_00637590(LINE_ID, DAT_00759e7c);
+    if (!typed.field_0->field_8)
+        return;
+    if (DAT_00a3ea10 & 0x100000 && typed.own_char(0) == '/' && DAT_00a3ea10 & 4) {
+        Type_006fe590 bytes;
+        typed.LS_00717cd0(&bytes);
+        Type_006fe590 command;
+        command.copy(&bytes);
+        FUN_00685330(command.field_0->field_c);
+        command.release();
+        bytes.release();
+        bytes.field_0 = 0;
+        return;
+    }
+    {
+        Type_006fe590 bytes;
+        LSType_00715ff0 own;
+        own.field_0 = 0;
+        if (DAT_00a3ea10 & 0x100000) {
+            bytes.copy(&DAT_00789da8);
+        } else {
+            own.copy(&DAT_00789db4);
+            own.LS_00717cd0(&bytes);
+        }
+        LSType_00715ff0 name;
+        bytes.LS_00717dd0(&name);
+        LSType_00715ff0 both;
+        LSType_00715ff0 whole;
+        line.ref(LS_00716de0(&whole, LS_00716ea0(&both, &name, DAT_007454d0), &typed));
+        whole.release();
+        whole.field_0 = 0;
+        both.release();
+        both.field_0 = 0;
+        name.release();
+        name.field_0 = 0;
+        bytes.release();
+        bytes.field_0 = 0;
+        own.release();
+    }
+    FUN_00698450(line.field_0->field_c, 0, 0xffff);
+}
+
+extern "C" int __stdcall FUN_0063c550(Class_0073b1bc *page, unsigned message, unsigned id, int param)
+{
+    Type_00644e90 &setup = DAT_00a3ce10;
+    switch (message) {
+    case 0:
+        switch (id) {
+        case 0x85:
+            if (!setup.FUN_006473b0(page))
+                return 0;
+            return ~DAT_00a3ea10 >> 20 & 1;
+        case 0x108:
+            if (!(setup.field_0 & 0x100) && !(setup.field_0 & 0x40))
+                setup.FUN_00646fb0(page);
+            return 0;
+        case BY_MAP_ID:
+            setup.FUN_00647800(page);
+            break;
+        case TRANSFER_ID:
+            if (setup.field_0 & 6
+                && !((Class_0073b264 *)page->FUN_0062a140(TRANSFER_ID))->FUN_0062d460()) {
+                ((Class_0073badc *)page->FUN_0062a140(TRANSFER_TEXT_ID))->FUN_0062b3e0(0);
+                if (!setup.FUN_00647900(page, 1))
+                    return 0;
+            }
+            break;
+        }
+        break;
+    case 1:
+        setup.field_330 = 7;
+        setup.field_310 = (BYTE *)FUN_006f32e0(0x104);
+        if (!setup.field_310) {
+            setup.field_0 = 0x200;
+            break;
+        }
+        setup.field_314 = 0x104;
+        if (page->FUN_0062a140(LINE_ID))
+            ((Class_0073b97c *)page->FUN_0062a140(LINE_ID))->FUN_00635b90(1);
+        if (page->FUN_0062a140(LINES_ID))
+            ((Class_0073b8b0 *)page->FUN_0062a140(LINES_ID))->FUN_006350c0();
+        setup.field_344 = page;
+        if ((DAT_00a3ea10 & MACHINE) == MACHINE_HOST)
+            setup.FUN_006456c0(page);
+        else if ((DAT_00a3ea10 & MACHINE) == MACHINE_GUEST)
+            setup.FUN_00645940(page);
+        break;
+    case 2:
+        setup.FUN_00647a20(page);
+        break;
+    case 5: {
+        if (setup.field_0 & 0x100)
+            break;
+        int line = box(page, id)->field_6c->selection();
+        if ((DAT_00a3ea10 & MACHINE) == MACHINE_HOST) {
+            if (id == KINDS_ID)
+                setup.FUN_00646770(page, line);
+            else if (id >= CHOICES_ID && id <= CHOICES_ID + CHOICES)
+                setup.FUN_00646850(page, id - CHOICES_ID, line);
+            else if (id >= Type_00644e90::PLAYERS_ID
+                     && id < Type_00644e90::PLAYERS_ID + Type_00644e90::PLACES)
+                setup.FUN_006469f0(page, id - Type_00644e90::PLAYERS_ID, line);
+            setup.field_320 = 0;
+        } else if ((DAT_00a3ea10 & MACHINE) == MACHINE_GUEST) {
+            if (id < Type_00644e90::RACES_ID
+                || id >= Type_00644e90::RACES_ID + Type_00644e90::PLACES)
+                break;
+            BYTE chosen[2];
+            chosen[0] = (BYTE)(id - Type_00644e90::RACES_ID);
+            chosen[1] = (BYTE)line;
+            if (!setup.FUN_0064b080(1, page, chosen))
+                return 0;
+            box(page, id)->FUN_006391b0(setup.field_30c);
+            SYSTEMTIME system;
+            union {
+                FILETIME file;
+                __int64 value;
+            } time;
+            GetSystemTime(&system);
+            SystemTimeToFileTime(&system, &time.file);
+            setup.field_320 = time.value;
+        }
+        break;
+    }
+    case 0x11:
+        if (id == MAPS_ID)
+            setup.FUN_00646570(page, param);
+        break;
+    case 0x14:
+        FUN_00680bb0();
+        setup.FUN_00645dc0(page);
+        break;
+    case 0x113:
+        if (!setup.FUN_006461c0(page))
+            break;
+        if ((DAT_00a3ea10 & MACHINE) == MACHINE_GUEST) {
+            if (!setup.FUN_00646310(page))
+                return 0;
+        } else if ((DAT_00a3ea10 & MACHINE) == MACHINE_HOST) {
+            setup.FUN_00646460(page);
+        }
+        break;
+    case 0x210:
+        if (setup.field_0 & 0x100)
+            break;
+        if ((DAT_00a3ea10 & MACHINE) != MACHINE_GUEST)
+            break;
+        if (id < Type_00644e90::PLAYERS_ID
+            || id >= Type_00644e90::PLAYERS_ID + Type_00644e90::PLACES)
+            break;
+        if (!setup.FUN_00646eb0(page, id - Type_00644e90::PLAYERS_ID))
+            return 0;
+        break;
+    case 0x501:
+        if (!(setup.field_0 & 0x100) && id == LINE_ID && param == 1)
+            say(page);
+        break;
+    }
+    return 1;
+}
+
+// --- the setup, made at the start ---------------------------------------------------
+
+extern "C" void FUN_0063bc20()
+{
+    DAT_00a3ce10.FUN_00644ff0();
+}
+
+extern "C" void FUN_0063bc00()
+{
+    DAT_00a3ce10.FUN_00644e90();
+    atexit(FUN_0063bc20);
 }
