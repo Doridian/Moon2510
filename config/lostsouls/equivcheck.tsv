@@ -157,3 +157,21 @@
 005555b0	[[00717cd0().out-1+0]+10]	0	and their end
 005555b0	[[007170d0().out-1+0]+10]	0	and their end
 005555b0	[[007160c0().out-1+0]+10]	0	and their end
+0055efb0	arg2	10,20,10,20,11	the land's width in tiles, by 16
+0055efb0	arg3	10,20,10,20,11	its height
+0055efb0	arg4	4000000,4000000,3000000	the file's version
+0055efb0	arg5	0,0,10,40	where it is
+0055efb0	arg6	0,0,10,40	
+0055efb0	arg7	0,1,2,3	the level's number
+0055efb0	[00788bc4]	0,1400,2000,3000,3800	the time of day
+0055efb0	00564b90()	1,1,0	the tile set is read
+0055efb0	[ecx+34]	0,1,7,8,40	its border
+0055efb0	[arg0+4]	1,1,1,0	the stream is open
+0055efb0	[arg0+8]	0,0,0,2	and good
+0055efb0	[ecx+68]	0,0,1	whether its size is known
+0055f5a0	arg0	10,20,10,20,11	the land's width in tiles, by 16
+0055f5a0	arg1	10,20,10,20,11	its height
+0055f5a0	arg2	0,0,10,40	where it is
+0055f5a0	arg3	0,0,10,40	
+0055f5a0	[00788bc4]	0,1400,2000,3000,3800	the time of day
+0055f5a0	00564b90()	1,1,0	the tile set is read

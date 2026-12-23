@@ -145,6 +145,8 @@ public:
     virtual int FUN_005905b0(int a);
     virtual Class_0073ac24 *FUN_005901d0(unsigned flags);  // the deleting destructor
 
+    Class_0073ac24 *FUN_00590300(Class_0073a940 *level, Type_006ce670 *script); // the constructor
+
     // Its script's tick (the level's tick, 0x561460, calls it): the state's
     // function, then the timers' events (docs/SCRIPTS.md, "Entering a script")
     int FUN_005906a0(int a);
