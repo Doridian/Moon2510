@@ -82,7 +82,7 @@ class Native:
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
              "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
-             "E2150_SPEED": given.get("--speed", "1")}
+             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -144,6 +144,15 @@ class Native:
                 except subprocess.TimeoutExpired:
                     process.kill()
         self.program = self.screen = None
+
+
+def unwritten() -> None:
+    """What the last program went on without."""
+    log = replay.run_dir() / "log.txt"
+    text = log.read_text(errors="replace") if log.exists() else ""
+    for name in sorted({line.split("gone on without ", 1)[1] for line in text.splitlines()
+                        if "gone on without " in line}):
+        print(f"port_replay: without {name}")
 
 
 def shot(native: Native, path: str) -> None:
@@ -216,6 +225,8 @@ def main() -> int:
                 replay.play(name, traced(name, args.bits), ticks, None, replay.game_orders(name))
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
+        if not args.compare:
+            unwritten()
         bad += compare(name, args.original, ticks, args.bits)
     return 1 if bad else 0
 

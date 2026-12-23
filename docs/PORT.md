@@ -11,7 +11,7 @@ end give them again.
   side, the crash's report and the processor's features, and stay out for good
   (`port/blocked.tsv`).
 - **A skirmish is played for i386**, built by gcc: the menus, the map loaded,
-  its scripts run, 2,440 ticks the same as the original's in every object,
+  its scripts run, 2,429 ticks the same as the original's in every object,
   player and random state ("The replay"). It's drawn by the original's OpenGL
   backend, on a window of X11's. The menu's picture is the original's but for
   the edges of its images and the turning cursor; a match's hasn't been
@@ -472,11 +472,13 @@ The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
 The linker sends the world tick's call to the probe. `E2150_TRACE`,
 `E2150_ORDERS_IN` and `E2150_SPEED` are the hook DLL's. `tools/port_replay.py`
-drives the menus as `tools/replay.py` does, on a hidden display.
+drives the menus as `tools/replay.py` does, on a hidden display, with
+`MOON_GO_ON=1`: it names what the program went on without, which in the
+skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
-| skirmish | 2440 | the same: every object, player and random state |
+| skirmish | 2429 | the same: every object, player and random state |
 
 That's the 32-bit build by g++. What it took, besides what `src/` and the
 tables already had:
