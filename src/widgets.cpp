@@ -2725,20 +2725,6 @@ Class_0073b520 *Class_0073b520::FUN_00639460(unsigned flags)
     return this;
 }
 
-// A page shown and the one before it hidden, inline
-__forceinline int Class_0073b520::show(int index)
-{
-    int before = field_90;
-    field_90 = index;
-    if (before != -1) {
-        field_7c.field_4[before]->FUN_0065f2c0();
-        field_68.field_4[before]->FUN_00629520(0);
-    }
-    field_7c.field_4[field_90]->FUN_0065f2c0();
-    field_68.field_4[field_90]->FUN_00629520(1);
-    return before;
-}
-
 int Class_0073b520::FUN_00639cd0(int index)
 {
     int moved = 0;

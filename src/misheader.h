@@ -21,6 +21,7 @@ public:
     };
 
     Type_00568a30 *FUN_00568a30();      // the constructor
+    Type_00568a30 *FUN_0063f860(const Type_00568a30 *other);    // the copy constructor
     __forceinline void construct();     // the same, inline in what holds one
     void FUN_00568b00(int number, int x, int y);    // a starting point set, or none for -1
     int FUN_00568b50();                 // how many are set
