@@ -3511,27 +3511,29 @@ static __forceinline void begin(Class_00736760 *mark, int what, Class_0072dd94 *
     }
 
 // Its target's
-static __forceinline void mark_target(Class_00736764 *orders, Class_0073d150 *target, int picture)
-{
-    MADE_MARK(mark);
-    mark.field_4 = 9;
-    mark.field_8 = 0;
-    hold(mark.field_68, (Class_00730aec *)target);
-    mark.field_28 = picture;
-    add(&orders->field_1c, &mark);
-    orders->field_8 |= 1;
-    mark.destroy();
-}
+#define MARK_TARGET(target, picture)                                            \
+    {                                                                           \
+        MADE_MARK(mark);                                                        \
+        mark.field_4 = 9;                                                       \
+        mark.field_8 = 0;                                                       \
+        hold(mark.field_68, (Class_00730aec *)target);                          \
+        mark.field_28 = picture;                                                \
+        add(&orders->field_1c, &mark);                                          \
+        orders->field_8 |= 1;                                                   \
+        mark.destroy();                                                         \
+    }
 
 // Whether what a unit is after can be shown: it's on the map, in the level
 // shown if it's a player's
-static __forceinline int can_be_shown(Class_0073d150 *target, Class_00733b90 *part)
+static __forceinline int can_be_shown(Class_0073d150 *target, const Type_005381f0 *marks)
 {
     if (!target || !(target->field_4 & 2) || !(target->field_4 & 4))
         return 0;
     Class_00730aec *object = (Class_00730aec *)target;
-    return !object->FUN_00477690()
-           || object->FUN_00477690()->FUN_004c82b0() == part->FUN_004c82b0();
+    if (!object->FUN_00477690())
+        return 1;
+    Class_00733b90 *shown = marks->field_20;
+    return object->FUN_00477690()->FUN_004c82b0() == shown->FUN_004c82b0();
 }
 
 // What a unit does of itself: the tiles a carrier takes from and brings to,
@@ -3567,13 +3569,13 @@ void Type_005381f0::FUN_0053f9f0(Class_0072b6fc *unit, Class_00736764 *orders)
         if (carrier->LS_00552300())
             MARK_POINT(11, 10, carrier->LS_00552310, 4)
         Class_0073d150 *target = carrier->FUN_004b58f0();
-        if (can_be_shown(target, field_20))
-            mark_target(orders, target, 0x1f);
+        if (can_be_shown(target, this))
+            MARK_TARGET(target, 0x1f)
     } else if (is_of_kind(unit, 0xc00101)) {
         Class_0073d150 *target = ((Class_00732688 *)unit)->FUN_004b58f0();
-        if (can_be_shown(target, field_20))
-            mark_target(orders, target,
-                        is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101) ? 0x1f : 0x1e);
+        if (can_be_shown(target, this))
+            MARK_TARGET(target, is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101)
+                                    ? 0x1f : 0x1e)
     }
 }
 
