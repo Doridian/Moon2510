@@ -1,6 +1,4 @@
-// What Windows gives of the running program and of others: its resources,
-// read from the player's executable as it's loaded (data.cpp), its version,
-// libraries (there are none) and programs to start (none either).
+// What Windows gives of the running program: its resources, read from the player's executable as it's loaded (data.cpp), its version.
 #include <windows.h>
 #include "runtime.h"
 
@@ -83,7 +81,8 @@ static const unsigned char *resource(LPCSTR type, LPCSTR name, uint32_t *size)
         return 0;
     uint32_t offset = word(resources + place) - resources_address;
     *size = word(resources + place + 4);
-    return offset <= resources_size && *size <= resources_size - offset ? resources + offset : 0;
+    return !(offset & 1) && offset <= resources_size && *size <= resources_size - offset
+        ? resources + offset : 0;
 }
 
 HRSRC FindResourceA(HMODULE, LPCSTR name, LPCSTR type)
@@ -170,7 +169,7 @@ HMENU LoadMenuA(HINSTANCE, LPCSTR name)
 {
     uint32_t size;
     const unsigned char *at = resource(MAKEINTRESOURCE(4), name, &size);
-    if (!at || size < 4 || half(at) || half(at + 2) > size - 4)     // (1 is the extended kind)
+    if (!at || size < 4 || half(at) || half(at + 2) > size - 4 || half(at + 2) & 1)   // (1 is the extended kind)
         return 0;
     Menu *menu = (Menu *)calloc(1, sizeof(Menu));
     return read_menu(at + 4 + half(at + 2), at + size, menu, 8) ? (HMENU)menu : 0;
@@ -259,19 +258,4 @@ LONG RegOpenKeyExA(HKEY key, LPCSTR name, DWORD, DWORD access, HKEY *open)
 {
     DWORD made;
     return RegCreateKeyExA(key, name, 0, 0, 0, access, 0, open, &made);
-}
-
-// --- libraries and programs -----------------------------------------------------------
-
-HMODULE LoadLibraryExA(LPCSTR, HANDLE, DWORD) { return 0; }
-HMODULE LoadLibraryA(LPCSTR) { return 0; }
-BOOL FreeLibrary(HMODULE) { return TRUE; }
-FARPROC GetProcAddress(HMODULE, LPCSTR) { return 0; }
-
-BOOL CreateProcessA(LPCSTR, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
-                    STARTUPINFOA *, PROCESS_INFORMATION *made)
-{
-    fprintf(stderr, "moon2510: not started: %s\n", command);
-    memset(made, 0, sizeof *made);
-    return FALSE;
 }
