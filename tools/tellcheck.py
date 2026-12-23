@@ -27,6 +27,8 @@ place that the two sides treat differently:
   lost    a function of 90 bytes or more that only the original calls: its
           call may be missing, or inline in ours
   ret     the bytes of arguments taken off
+  bound   where a place is told apart: less than 5 on one side, than 4 on
+          the other; or a loop whose end is one off (weak)
   call    a function that only one side calls (weak: an inline one)
   number  a constant only one side has (weak)
   field   bytes of an object that only one side reads or writes (weak)
@@ -34,7 +36,9 @@ place that the two sides treat differently:
 Values known to have no sign (widened from a byte or word, masked) count the
 same by either jump or shift. It's a list to read, not a verdict: the
 compilers order and share code differently, and the following goes wrong where
-paths meet. What was read and is right goes into config/tellcheck.tsv
+paths meet. Nothing said isn't a verdict either: docs/HOOK.md has how many
+of a hundred planted errors it saw. The weak kinds leave out what an inlined
+function, a folded constant or a moved pointer explains. What was read and is right goes into config/tellcheck.tsv
 (Lost Souls': config/lostsouls/tellcheck.tsv) with its reason: address, kind,
 place, why. The weak kinds are listed with --all or --kind.
 """
@@ -59,7 +63,7 @@ import fcompare  # noqa: E402
 import game  # noqa: E402
 
 STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
-WEAK = ("call", "number", "field")
+WEAK = ("bound", "call", "number", "field")
 KNOWN = game.THIS.config / "tellcheck.tsv"
 OBJECTS = game.THIS.build / "hook" / "obj" / "src"
 SIGNED = {"jl", "jle", "jg", "jge", "setl", "setle", "setg", "setge"}
@@ -194,6 +198,21 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
                     if number == 0 and not positive and name in ("jle", "jg", "setle", "setg"):
                         out.add("zero", where, "more than 0")
                     out.add("jump", where, way)
+                if where and not table and not ranged:
+                    first, last = values[0], values[-1]
+                    past = name.endswith(("le", "g", "be", "a"))        # (<= and > are < one more)
+                    if number is not None:
+                        n = number - (1 << 8 * width) if number >> 8 * width - 1 == 1 else number
+                        n += first.less + past
+                        # (as unsigned, less than 1 is 0)
+                        same = name in EQUAL or n == 1 and name in UNSIGNED
+                        out.add("bound", where, f"{'=' if same else '<'}{n - (same and name in UNSIGNED)}")
+                    elif first.place and last.place and first.place != last.place:
+                        a, b = (last, first) if past else (first, last)
+                        out.add("bound", where, "=" if name in EQUAL else f"{a.place}<{b.place}")
+                elif number is not None and not where and not table and not ranged and name not in EQUAL:
+                    n = number - (1 << 8 * width) if number >> 8 * width - 1 == 1 else number
+                    out.add("bound", "a value", f"<{n + name.endswith(('le', 'g', 'be', 'a'))}")
             continue
         if name in ("movsx", "movzx"):
             v = value(ins, ops[1])
@@ -291,8 +310,9 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
                     out.numbers.add(less & 0xFFFFFFFF)
                     regs[full] = Value(v.place if v.place != "0" else other.place, stays, less=less,
                                        moved=name in ("add", "sub", "inc", "dec"))
-                # its flags: compared with 0
-                compared = None
+                # its flags: compared with 0, or a switch's next case
+                compared = ("cmp", [replace(v, less=0)], less, 4) \
+                    if name in ("sub", "dec") and less and v.place and ops[0].size == 4 else None
             else:
                 place, at = memory(ins, ops[0])
                 if at is not None:
@@ -342,6 +362,16 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
                 # (what's read again is the compiler's to choose)
                 if not x or not y or ("written" in x) != ("written" in y):
                     out.append((kind, place, shown(x), shown(y)))
+            elif kind == "bound" and place == "a value":
+                # a loop's end, one more or less than the other side's
+                for w in sorted(set(x) - set(y)):
+                    for v in (f"<{int(w[1:]) - 1}", f"<{int(w[1:]) + 1}"):
+                        if v in y and v not in x:
+                            out.append((kind, place, w, v))
+            elif kind == "bound":
+                if x and y and set(x) != set(y):
+                    out += [(kind, f"{place} {w}", "yes" if w in x else "-", "yes" if w in y else "-")
+                            for w in sorted(set(x) ^ set(y))]
             elif kind in ("slot", "string", "call"):
                 if set(x) != set(y):
                     out.append((kind, place, shown(x), shown(y)))
@@ -372,6 +402,8 @@ def explained(kind: str, place: str, way: str, there: Told, callees: list[Told],
         near = {n, n + 1, n - 1, -n & 0xFFFFFFFF, ~n & 0xFFFFFFFF, n >> 1, n << 1}
         return n in (0, 1, 2, 4, 0xFFFFFFFF) or bool(near & there.numbers) or any(n in c.numbers for c in callees) \
             or f"{n:08x}" in there.ways["call"]
+    if kind == "bound":
+        return False
     # through a pointer moved by a loop or kept in the middle, or a word where
     # the other side has its dword
     offset, here = int(place, 16), there.ways[kind]
