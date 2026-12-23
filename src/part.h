@@ -344,10 +344,13 @@ public:
     virtual int FUN_0046a6a0(Class_0073d078 *stream);   // written to one
     virtual Class_007309d0 *FUN_00466aa0(unsigned flags);  // the deleting destructor
 
+    typedef GUID Element;
+
     static const Vftable vftable;
 
     void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
     void FUN_00496260();                // the destructor
+    GUID *FUN_00458ea0(int index);      // an element, out of line
 
     GUID *field_4;                      // the elements
     int field_8;                        // how many

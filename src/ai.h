@@ -516,7 +516,14 @@ struct Type_0058f7a0 {
         if (field_0)
             field_0->give_up();
     }
+    __forceinline Type_0058f7a0 &operator=(const Type_0058f7a0 &other)
+    {
+        assign_held(field_0, other.field_0);
+        assign_held(field_4, other.field_4);
+        return *this;
+    }
     void FUN_0058ff90();                // the destructor, out of line
+    Type_0058f7a0 *FUN_004393f0(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;

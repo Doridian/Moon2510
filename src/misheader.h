@@ -21,6 +21,7 @@ public:
     };
 
     Type_00568a30 *FUN_00568a30();      // the constructor
+    Type_00568a30 *FUN_0063f860(const Type_00568a30 *other);    // the copy constructor
     __forceinline void construct();     // the same, inline in what holds one
     // The assignment
     __forceinline void copy(const Type_00568a30 *other)

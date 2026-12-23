@@ -55,6 +55,11 @@ Type_0058f470 *Type_0058f470::FUN_00590100(unsigned flags)
     return delete_element(this, flags);
 }
 
+Type_0058f7a0 *Type_0058f7a0::FUN_004393f0(unsigned flags)
+{
+    return delete_element(this, flags);
+}
+
 void Type_0058f7a0::FUN_0058ff90()
 {
     this->~Type_0058f7a0();
@@ -188,6 +193,10 @@ Class_0073ab60 *Class_0073ab60::FUN_0058fe50(unsigned flags)
 // --- the arrays' streams --------------------------------------------------------
 
 // An element destroyed by its deleting destructor, its flags 0
+static __forceinline void delete_out_of_line(Type_0058f7a0 *element)
+{
+    element->FUN_004393f0(0);
+}
 static __forceinline void delete_out_of_line(Type_0058edd0 *element)
 {
     ((Type_00404820 *)element)->FUN_00404820(0);
@@ -333,6 +342,31 @@ int Class_0073ab70::FUN_0058eca0(Class_0073d078 *stream)
         const Element &entry = field_4[i];
         write_value(stream, entry.field_4);
         write_value(stream, entry.field_0);
+    }
+    return 1;
+}
+
+int Class_0073ab60::FUN_00438510(Class_0073d078 *stream)
+{
+    int count, grow;
+    read_start(this, stream, count, grow);
+    for (int i = 0; i < count; i++) {
+        Type_0058f7a0 entry;
+        read_held(stream, entry.field_0);
+        read_held(stream, entry.field_4);
+        add_element(this, entry);
+    }
+    return 1;
+}
+
+int Class_0073ab60::FUN_00438710(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++) {
+        const Element &entry = field_4[i];
+        stream->FUN_006ef0b0(entry.field_0);
+        stream->FUN_006ef0b0(entry.field_4);
     }
     return 1;
 }
