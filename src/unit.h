@@ -75,7 +75,7 @@ public:
                                         // and put there by s34 (0x423670)
     virtual int FUN_00630160_s34(Class_00730aec *a, int b);
     virtual int FUN_005463a0_s35(int a);
-    virtual int FUN_00630160_s36(int a, int b);
+    virtual int FUN_00630160_s36(Class_00730aec *part, int place);
     virtual int LS_00557310_s37();
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
     virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
