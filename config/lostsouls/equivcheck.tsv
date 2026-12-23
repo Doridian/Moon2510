@@ -1,5 +1,6 @@
 # Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
 # Columns: address	cell	values (hex, by commas)	note
+0044cd90	run	0044d560	the point's constructor, inlined in ours: by its own code, or what it is given is not in the arguments
 00552d20	arg0	3,4	a place inside the edges
 00552d20	arg1	3,4	a place inside the edges
 00552d20	arg2	0,1	the layer
@@ -120,7 +121,6 @@
 00664740	[00a60120]	@[00a5e42c],@[00a5e438],@[00a5e434]	the window that has the mouse
 00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
-00669400	arg0	@[00767aac],@[00767ab0],@[00767ab4]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
 00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
@@ -452,8 +452,22 @@
 006665d0	[00900100]	5	its references
 006665d0	[00900200]	5	its references
 006665d0	[00a5e390]	0,1,2	whom it's chosen
-0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 0065bd30	arg2	0,1	a map, or its .lnd
+0065bd30	run	0070f390	whether a file is there: its result is of 64 bits, so it's run itself
+0065bd30	[0077ad5c]	900000	the files, by their names
+0065bd30	[0077ad60]	1	
+0065bd30	[00900000]	900100	one there
+0065bd30	[00900100]	0	and none after it
+0065bd30	00715d10()	0	
+0065bd30	00715ce0()	0,0,1	whether that's the name
+0065bd30	0070e330>ecx+0	0	an entry's bits,
+0065bd30	0070e330>ecx+14	0	
+0065bd30	0070e330>ecx+18	0	and its place in the archives' list
+0065bd30	[0077ad94]	900200	
+0065bd30	[00900200]	900300	an archive's name
+0065bd30	[00900208]	1	and when it was made
+0065bd30	[0090020c]	0	
+0065bd30	[00900300]	5	
 006562b0	[[ecx+310]+0]	31,42,62,31,33	what the session says of itself
 006562b0	006adb40>arg0+0	31,42,62,31,33	what the session says of itself
 00659260	arg0	5	the transfer
@@ -666,12 +680,21 @@
 00653db0	[[00a61a14]+8]	1,1,0	a message waits
 00653db0	[[00a61a14]+30]	1,1,0	a message waits
 00653db0	[[00a61a14]+58]	1,1,0	a message waits
-00653db0	0070c020>arg0+0	1,2,4,8,10,20,40,0,3	what's read
 00653db0	[ecx+0]	0,18,100,1000100,2000100,3000118,40	the setup's bits
 00653db0	006ad820()	0,8,c,14	the message's size
 00653db0	[ecx+284]	0,1	how many players' files are known
 00653db0	[[ecx+280]+0]	1,2,3	whose
 00653db0	[[ecx+280]+4]	0,1	
+00653db0	run	0070c020	a stream's read itself: two of a byte each, side by side in ours
+00653db0	007069a0>ecx+4	1	the stream's open for reading
+00653db0	007069a0>ecx+8	0	and good
+00653db0	007069a0>ecx+c	900000	what it holds
+00653db0	007069a0>ecx+14	100	how much
+00653db0	007069a0>ecx+18	0	and from where
+00653db0	[00900000]	1,2,3	the sender
+00653db0	[00900004]	1,2,4,8,10,20,40,3	the message's kind
+00653db0	[00900008]	1,2,4,8,10,0,102,ff02	what it says
+00653db0	[0090000c]	0,1	
 006536a0	[00a61a04]	1,1,0	something changed
 006536a0	[ecx+314]	100	the buffer's room
 006536a0	006ad8e0()	10,20,100,120,0	the message's size
@@ -681,6 +704,7 @@
 006536a0	006589a0()	1,1,1,0	all's said
 006536a0	00659ec0()	1,1,1,0	what's changed is asked for
 006536a0	00659ec0>arg3+0	0,60,63,20	what's changed
+006536a0	run	00653680,004978a0,0070aca0,00706a70	
 0065acb0	[00a61a18]	2,3,3	how many players there are
 0065acb0	[[00a61a14]+0]	1	their numbers
 0065acb0	[[00a61a14]+18]	7,7,3	and whether they're ready
@@ -847,6 +871,8 @@
 006562b0	[00900108]	2	a text
 006562b0	[0090010c]	410031	a text
 006562b0	[00900110]	0	a text
+006562b0	SystemTimeToFileTime>arg1+0	5	the time it was heard
+006562b0	SystemTimeToFileTime>arg1+4	6	
 00658680	[00a61a18]	1,2,3	how many players there are
 00658680	[00a61a3c]	1,1,2	this machine's
 00658680	[[00a61a14]+0]	1	their numbers
@@ -868,7 +894,6 @@
 00658680	[arg1+58]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	[arg1+5c]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	00650270()	1,1,0	the game's made
-0065c060	[[ecx+26c]+1c]	0,0,1	
 004ca420	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004ca770	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004caa10	0070c020>arg0+0	0,1,2,ffffffff	how many are read
@@ -1078,7 +1103,6 @@
 00555260	[00716a40().out-1+8]	0	and good
 00555260	[00716a40().out0+4]	1	the stream, open after the name
 00555260	[00716a40().out0+8]	0	and good
-005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
@@ -1376,10 +1400,6 @@
 0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
 0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
-00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
@@ -1391,54 +1411,6 @@
 00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
 00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
 00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
-00480b00	run	4048d0,415f20	what one side has inline
-0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
-0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
-0047fd50	[[[[[ecx+*]+4]+0]+10]+7c]	1a,1a,1	its kind of building
-0047fd50	[[ecx+*]+8]	0,1,1,2	how many
-00499750	[[00404990()+0]+0]()	10101,c00101,1	its kind
-00499750	[[00404990()+10]+7c]	1b,1	
-00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
-00484bf0	[ecx+33c]	0,|0	the window open
-00484bf0	[00a5f*]	0,1,2,4	
-004ca420	run	415f20	the list on its stack grows
-004ca770	run	415f20	the list on its stack grows
-004caa10	run	415f20	the list on its stack grows
-00496ee0	run	00497aa0,00415f20	the array's
-004a4c80	004a5610()	0,1	
-004a4c80	[[00788c30]+8]	0	the level's edges
-004a4c80	[[00788c30]+c]	0	
-004a4c80	[[00788c30]+10]	100	
-004a4c80	[[00788c30]+14]	100	
-004a4c80	[arg0+0]	2900240,2c00280,2100210	a place in it
-004a4c80	[arg0+4]	40,60,120,2040,2100	
-004a4c80	[[009eda98]+8]	0,1,1,2	what stands there
-00549760	arg0	40	a building's place
-00549760	arg1	50	
-00549760	arg2	0	
-00549760	[00911b80]	5	its tile
-00549760	[[009eeed8]+8]	1,2	one there
-00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+24]	50004000	at its corner
-00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
-00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
-00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
-0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
-0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
-00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
-00499750	[00404990()+54]	0,1	
-004ca770	[[ecx+110]+4]	0	a new element, cleared as the array grows
-004ca770	[[ecx+110]+c]	0	a new element, cleared as the array grows
-004ca770	[[ecx+110]+10]	0	a new element, cleared as the array grows
-004ca770	[[ecx+110]+14]	0	a new element, cleared as the array grows
-004ca420	[[ecx+110]+4]	0	a new element, cleared as the array grows
-004ca420	[[ecx+110]+c]	0	a new element, cleared as the array grows
-004ca420	[[ecx+110]+10]	0	a new element, cleared as the array grows
-004ca420	[[ecx+110]+14]	0	a new element, cleared as the array grows
-004ca770	[ecx+114]	0	
-004db5d0	run	526200	a handle let go of, inline on one side
-00496ee0	0070c020>out arg0	1,2	its count
-004d28d0	run	004d3030,00415f20,004b9f30	the array's
-004d28d0	0070c020>out arg0	1,2	its count
 0067a010	[arg2+0]	1,2,3	the tiles across,
 0067a010	[arg2+4]	1,2,3	down
 0067a010	[arg2+8]	1,2	and the layers
@@ -1517,3 +1489,79 @@
 0067a010	[ecx+10]	0,1,2	the pictures it has
 0067a010	[arg0+18]	0	no image but the first
 0067a010	[arg0+1a]	0	
+00480b00	run	4048d0,415f20	what one side has inline
+0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
+0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
+0047fd50	[[[[[ecx+*]+4]+0]+10]+7c]	1a,1a,1	its kind of building
+0047fd50	[[ecx+*]+8]	0,1,1,2	how many
+00499750	[[00404990()+0]+0]()	10101,c00101,1	its kind
+00499750	[[00404990()+10]+7c]	1b,1	
+00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
+00484bf0	[ecx+33c]	0,|0	the window open
+00484bf0	[00a5f*]	0,1,2,4	
+004ca420	run	415f20	the list on its stack grows
+004ca770	run	415f20	the list on its stack grows
+004caa10	run	415f20	the list on its stack grows
+00496ee0	run	00497aa0,00415f20	the array's
+004a4c80	004a5610()	0,1	
+004a4c80	[[00788c30]+8]	0	the level's edges
+004a4c80	[[00788c30]+c]	0	
+004a4c80	[[00788c30]+10]	100	
+004a4c80	[[00788c30]+14]	100	
+004a4c80	[arg0+0]	2900240,2c00280,2100210	a place in it
+004a4c80	[arg0+4]	40,60,120,2040,2100	
+004a4c80	[[009eda98]+8]	0,1,1,2	what stands there
+00549760	arg0	40	a building's place
+00549760	arg1	50	
+00549760	arg2	0	
+00549760	[00911b80]	5	its tile
+00549760	[[009eeed8]+8]	1,2	one there
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+24]	50004000	at its corner
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
+0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
+0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
+00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
+00499750	[00404990()+54]	0,1	
+004ca770	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca770	[ecx+114]	0	
+004db5d0	run	526200	a handle let go of, inline on one side
+00496ee0	0070c020>out arg0	1,2	its count
+004d28d0	run	004d3030,00415f20,004b9f30	the array's
+004d28d0	0070c020>out arg0	1,2	its count
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
+00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00540220	[00900100]	900200	its vtable
+00540220	[00900104]	0,1	told of its end, or not
+00540220	[00900108]	1,1,2	the last reference, or not
+00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00542b10	[00900100]	900200	its vtable
+00542b10	[00900104]	0,1	told of its end, or not
+00542b10	[00900108]	1,1,2	the last reference, or not
+00561980	0047ac70>out arg2	0,1,ffffffff	written before it's read
+00561980	0047ac70>out arg3	0,1,ffffffff	the same
+00561980	0047ac70>out arg4	0,1,ffffffff	the same
+0065b290	0063a630()	0,8	whether a box is ticked
+0065c440	00735dfc()	b,b,b,b,a	how much of it is there
+0065c440	00735dfc>arg2+0	12345678,5	an id read, as the original has it, in its place
+0065c440	00735dfc>arg3+0	10,a1b2	
+0065c440	00735dfc>arg4+0	3,4,ffee	
+0065c440	00735dfc>arg5+0	7	
+0065c440	00735dfc>arg6+0	80	
+0065c440	00735dfc>arg7+0	ff	
+0065c440	00735dfc>arg8+0	1	
+0065c440	00735dfc>arg9+0	2,3	
+0065c440	00735dfc>arg10+0	4	
+0065c440	00735dfc>arg11+0	5	
+0065c440	00735dfc>arg12+0	c1	
