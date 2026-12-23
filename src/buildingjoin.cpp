@@ -10,6 +10,7 @@
 #include "objects.h"
 #include "mapfind.h"
 #include "player.h"
+#include "points.h"
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int DAT_00740f20;                // ticks a second (20)
@@ -372,9 +373,15 @@ static __forceinline void end_beams(Class_0072cd50 *&list)
     }
 }
 
+extern "C" BYTE DAT_0075e2e4;           // whether the tiles' array has been made
+
+// The tiles between two buildings being joined
+POINTS(DAT_0075e2d0, FUN_0042cb60)
+
 void Class_0072c744::FUN_0042c0d0(Class_0072c744 *other, int on, int a)
 {
-    static KeptPositions tiles;
+    NEED(DAT_0075e2d0, DAT_0075e2e4, 1, FUN_0042cb60)
+    KeptPositions &tiles = *(KeptPositions *)&DAT_0075e2d0;
     Held<Class_0072b6fc> object(0, 0);
     tiles.empty();
     int place;

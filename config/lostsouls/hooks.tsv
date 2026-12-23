@@ -509,6 +509,7 @@
 0042c590	Class_0072c744::FUN_0042bc20	equiv	the same work in other instructions (only there: lea ...; agrees, part: 992 of 992 runs, 74%
 0042c760	Class_0072c744::FUN_0042be60	equiv	the same work in other instructions (only there: none; ...; agrees, part: 909 of 976 runs, 68%
 0042d320	Type_004127b0::FUN_0042cb30	match
+0042d350	FUN_0042cb60	match
 0042d390	Class_0072c744::FUN_0042cba0	equiv	the same work in other instructions (only there: add ...; agrees: 1006 of 1032 runs, 94%
 0042ddd0	Class_0072c744::FUN_0042d630	equiv	registers and order; agrees: 212 of 212 runs, 100%
 0042de40	Class_0072c744::FUN_0042d6a0	match
