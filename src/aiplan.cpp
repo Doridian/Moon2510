@@ -1780,9 +1780,10 @@ static __forceinline void take_all(Class_0073ab3c *ai, int kind)
 {
     memset(DAT_009d4978, 0, sizeof DAT_009d4978);
     for (int i = 0; i < 16; i++) {
-        if (!DAT_00767a6c[i])
+        Class_00730a1c *player = DAT_00767a6c[i];
+        if (!player)
             continue;
-        Class_00733b90 *part = DAT_00767a6c[i]->FUN_0046ded0(ai->field_44->FUN_004c82c0());
+        Class_00733b90 *part = player->FUN_0046ded0(ai->field_44->FUN_004c82c0());
         if (part)
             part->FUN_004c8ff0()->FUN_0057cbd0(kind);
     }

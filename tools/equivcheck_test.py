@@ -258,11 +258,11 @@ def answer(callee: int, listed: bool = True) -> str:
         return verdict(local(callee, 3), local(callee, 4))[0]
 
 
-def after(callee: int) -> str:
+def after(callee: int, more: bytes = b"") -> str:
     """The verdict on a local with another value that a call may write to,
-    and that another gets after it."""
+    and that another gets after it (more done to it before)."""
     def code(before: int) -> list[bytes | int]:
-        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP, READS, POP, ZERO, RET]
+        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP + more, READS, POP, ZERO, RET]
     return verdict(code(3), code(4))[0]
 
 
@@ -443,7 +443,8 @@ def main() -> int:
             ("and count where it reads them", verdict(local(SELDOM, 0x1000003), local(SELDOM, 0x2000003))[0]
              == "disagrees"),
             ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
-            ("but not if that call never writes", after(IDLE) == "disagrees"),
+            ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]
+            ("nor if that call never writes", after(IDLE) == "disagrees"),
             ("a listed function's answer isn't compared before it", answer(HALF) == "agrees"),
             ("one that isn't listed", answer(HALF, False) != "agrees"),
             ("nor one that's seen to read it", answer(CHECKS) == "disagrees"),
