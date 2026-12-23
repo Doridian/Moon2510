@@ -240,14 +240,23 @@ extern "C" void FUN_0040ba60()
 // What's written of a crash
 struct Type_006f3310 {
     Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
+    void LS_0070acf0();                 // the destructor: its file closed
 };
 extern "C" Type_006f3310 DAT_0075a018;
 extern "C" HANDLE DAT_00756c04;         // its file
-extern "C" void FUN_0040b650()
+
+#pragma inline_depth(0)
+void Type_006f3310::LS_0070acf0()
 {
     if (DAT_00756c04 != INVALID_HANDLE_VALUE)
         CloseHandle(DAT_00756c04);
 }
+
+extern "C" void FUN_0040b650()
+{
+    DAT_0075a018.LS_0070acf0();
+}
+#pragma inline_depth()
 
 extern "C" void FUN_0040b630()
 {
