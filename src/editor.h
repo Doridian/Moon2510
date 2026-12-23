@@ -14,6 +14,8 @@
 #include "index.h"
 #include "view.h"
 #include "unit.h"
+#include "command.h"
+#include "address.h"
 
 // The null object its slots are cleared with
 static Class_0073d150 *const DAT_0073cd98 = 0;
@@ -27,7 +29,30 @@ enum {
 };
 extern "C" unsigned DAT_00a66a1c;
 
-extern "C" Class_0073d150 *DAT_00a669f0[5];     // held
+// The modes, in the state's bits (DAT_00a66a1c)
+enum {
+    MODE_RESOURCES = 0x40,
+    MODE_TUNNELS = 0x80,
+    MODE_KINDS = 0x100,                 // the ground's kinds painted
+    MODE_HEIGHTS = 0x200,
+    MODE_OBJECTS = 0x400,               // an object put,
+    MODE_LAID = 0x800,                  // or laid from one tile to another
+    MODE_UNITS = 0x1000,
+    MODE_SINGLE = 0x2000,               // one of three things put (field_e08's)
+    MODE_WATER = 0x4000,                // the water raised and lowered
+    MODE_GROUP_A = 0x8000,              // the things chosen of field_b80's put under the brush,
+    MODE_GROUP_B = 0x10000,             // or field_8fc's
+    MODE_ALL = 0x3ffc0
+};
+
+// What the objects' mode puts, when it isn't a race's buildings
+enum {
+    PUT_POINTS = 1,                     // the players' starting points
+    PUT_MARKERS = 4,                    // the level's points
+    PUT_ARTEFACTS = 8
+};
+
+extern "C" Class_0073d150 *DAT_00a669f0[5];     // the commands to do at the next tick, held
 extern "C" Class_0073b1bc *DAT_00a469c4;        // the dialog it has open, held, or 0
 extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
 extern "C" Type_006fe590 DAT_00a469dc;
@@ -122,6 +147,48 @@ static __forceinline void set_ground(int x, int y, int height)
 const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
 const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
 
+// What the editor's commands are, by their type (a Class_0072dd94's +0xc);
+// one of another type is as the game's
+enum {
+    COMMAND_NEW_MAP = 0x1001,           // the parameter is a New_map
+    COMMAND_KINDS = 0x1004,             // the parameter: which set of the ground's kinds
+    COMMAND_MODE = 0x172,               // the parameter: the mode's bit
+    COMMAND_TOOL = 0x173
+};
+
+// What the dialog for a new map chose
+struct New_map {
+    int width;                          // in tiles
+    int height;
+    int base;                           // the ground's height
+    int kind;                           // 0 or 1 water, 2 lava, as the level's header has it
+    char tiles[0xc];                    // the ground's textures: teren1 to teren8
+};
+
+static __forceinline Class_0072dd94 *new_command()
+{
+    Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(ROOM_OF(Class_0072dd94, 0x28));
+    return command ? command->FUN_00455a60() : 0;
+}
+
+// A command given over for the next tick: forgotten if five wait already
+static __forceinline void queue_command(Class_0072dd94 *command)
+{
+    int i;
+    for (i = 0; i < 5; i++)
+        if (!DAT_00a669f0[i])
+            break;
+    if (i < 5) {
+        clear(DAT_00a669f0[i], 0);
+        DAT_00a669f0[i] = command;
+    }
+}
+
+// The names of a button's entries (0x78 bytes): the first's at its start
+struct Names {
+    char field_0[0x78];
+};
+
 // The game object while the map is edited (0x1504 bytes; constructor
 // 0x6a18d0)
 class Class_0073cd9c : public Class_00730f90 {
@@ -134,6 +201,7 @@ public:
     Class_0073cd9c *FUN_006a18d0();     // the constructor
     Class_0073ca8c *FUN_006a1bf0();     // slot 32: the menu on the bar
     void FUN_006a3b80();                // slot 5: its windows let go of
+    int FUN_006a56b0(unsigned key, BYTE state);     // slot 13: a key
     void FUN_006a5eb0();                // what's held or shown at the mouse given up
     void FUN_006a6e30(int change);      // the brush larger (0), smaller (1) or shown (2)
     void FUN_006a7110(int mode);        // another mode
@@ -153,7 +221,10 @@ public:
     void FUN_006b5470(Class_0073a940 *level, int a);    // slot 9: what it holds given up
     void FUN_006be6f0();                // the resources beside the mouse's tile counted and shown
     void FUN_006c16e0(Class_0073b1bc *window, int id);  // a button pressed, and
-    void FUN_006c0620(Class_0073b1bc *window, int id);  // one held down
+    void FUN_006c0620(Class_0073b1bc *window, int id);  // a line of one of its two combo boxes chosen
+    void FUN_006c2270(Class_0073b1bc *window, int id);  // a button that does something at once
+    __forceinline void drop_chosen();
+    __forceinline void hide_building();
     void FUN_006c0e80(int id);          // a command of the menu
     void FUN_006c1190(Class_0073b1bc *window, int page);    // a page of the panel shown
     int FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param);
@@ -168,12 +239,13 @@ public:
     __forceinline void put_start(Class_0073a940 *level, Class_00730a1c *player, int number, int x, int y);
     __forceinline void count_resources();
     __forceinline void drop_held();
+    __forceinline void show_page(int page);
     void FUN_006af330(RECT *tiles);
     void FUN_006c33d0(Type_004127b0 at);       // what an entry is put with, at a tile
     int FUN_006c5360(int player);
     void FUN_006b5ca0(int times, float amount, float factor, int flat);    // heights by noise
     void FUN_006ba4c0(RECT tiles);      // kinds by height, in the whole level
-    void FUN_006ba8f0(float a);
+    void FUN_006ba8f0(float smooth);    // the kinds of the ground made uneven, at random
     void FUN_006b5610(Class_0073a940 *level);  // slot 8: a level shown
     int FUN_006bf630(int a);
     int FUN_006c4cb0(int a);
@@ -228,13 +300,19 @@ public:
     Class_0073d150 *field_8ec;          // held
     int field_8f0;                      // the brush's force, for the resources
     int field_8f4;                      // the resources in the level
-    BYTE unknown_8f8[0xb7c - 0x8f8];
-    int field_b7c;
-    BYTE unknown_b80[0xe00 - 0xb80];
+    BYTE unknown_8f8[4];
+    Names field_8fc[5];                 // what the mode 0x10000 puts: for each of its five
+    int field_b54[5];                   // buttons the entries' names, how many there are,
+    int field_b68[5];
+    int field_b7c;                      // and by bit the buttons pressed
+    Names field_b80[5];                 // the same for the mode 0x8000
+    int field_dd8[5];
+    int field_dec[5];
     int field_e00;
     Class_0073d150 *field_e04;          // held
-    BYTE unknown_e08[0xf7c - 0xe08];
-    int field_f7c;
+    Names field_e08[3];                 // and for the mode 0x2000, but one button at a time:
+    int field_f70[3];
+    int field_f7c;                      // its number
     int field_f80;                      // the tunnels' looks: which sixteen,
     unsigned field_f84;                 // and which of those, by bit: one of them at random
     int field_f88;

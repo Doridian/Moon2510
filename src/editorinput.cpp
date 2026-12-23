@@ -8,6 +8,8 @@
 #include "marks.h"
 #include "string.h"
 #include "mission.h"
+#include "keys.h"
+#include "window.h"
 
 extern "C" const char DAT_00740cb0[];    // %d
 extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down
@@ -37,6 +39,169 @@ static __forceinline int random_bit(unsigned bits)
             number++;
         }
     }
+}
+
+extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);
+extern "C" void __stdcall FUN_00652810(int shown);
+extern "C" void __stdcall FUN_00652910(int shown);
+extern "C" void __stdcall FUN_00652b50(int shown);
+
+extern "C" unsigned DAT_00752078;       // bits: what of the interface is shown
+
+const BYTE KEY_DOWN = 0x80;
+
+// Whether the key held down with a command's is: none of the six if it has none
+static __forceinline int held_with(int key)
+{
+    return key ? DAT_00a3d420[key] & KEY_DOWN : !FUN_00459290();
+}
+
+// The panel's page of a mode shown
+__forceinline void Class_0073cd9c::show_page(int page)
+{
+    ((Class_0073b520 *)child(DAT_00a3d25c, 0x210d))->FUN_00639e80(page);
+    FUN_006c1190(field_14d4[page], page);
+}
+
+// A key: Escape gives up what's held, the editor's others are commands
+int Class_0073cd9c::FUN_006a56b0(unsigned key, BYTE state)
+{
+    if (state & KEY_DOWN)               // held down already
+        return 1;
+    key &= 0xff;
+    if (key == 1) {
+        FUN_006a5eb0();
+        return 1;
+    }
+    int place;
+    for (place = 0;; place++) {
+        if (place == 210)
+            return 0;
+        DWORD bits = DAT_007422a8[place].field_4;
+        if (DAT_0075eb70[place].field_4 == (int)key && bits & 0x40
+            && (bits & 8 || held_with(DAT_0075eb70[place].field_8)) && DAT_007422a8[place].field_4 & 1)
+            break;
+    }
+    Class_0072dd94 *command = new_command();
+    int number = DAT_007422a8[place].field_0;
+    int time;
+    switch (number) {
+    case 0x86:                          // what's chosen turned a quarter
+        if (field_101c && is_kind(field_101c, 0xc00101)) {
+            Class_00730aec *object = (Class_00730aec *)field_101c;
+            Type_004127b0 at = object->field_24;
+            int angle = ((object->field_2a >> 6) + 1 & 3) << 6;
+            object->FUN_00476a20(0);
+            object = (Class_00730aec *)field_101c;
+            object->FUN_0049bd80(at.field_0 >> 8, at.field_2 >> 8, !shown_surface(), angle, 1);
+        } else if (DAT_00a66a1c & 0x3400) {
+            field_8c0 = field_8c0 + 1 & 3;
+            if (DAT_00a66a1c & 0x400 && field_8b8 > 0) {
+                if (field_8c4 >= 0)
+                    field_3c.FUN_0053b390();
+            } else
+                FUN_006ae700();
+        }
+        break;
+    case 0xa7:
+        FUN_005fc1e0(-1, -1, -1, 0, -1, -1);
+        break;
+    case 0xd7:
+        FUN_00652810(!(DAT_00752078 >> 6 & 1));
+        break;
+    case 0xd8:
+        FUN_00652910(!(DAT_00752078 >> 4 & 1));
+        break;
+    case 0xd9: {                        // the other layer
+        int surface_now = 0;
+        if (current_view())
+            surface_now = surface(camera(FUN_00403080(-1)));
+        if (current_view())
+            FUN_006544c0(!surface_now, FUN_00403080(-1), 0);
+        break;
+    }
+    case 0xdf:
+        FUN_00652b50(!(DAT_00752078 >> 7 & 1));
+        break;
+    case 0x16e: case 0x17a: case 0x17b: case 0x17c: case 0x17d:
+        command->field_c = DAT_007422a8[place].field_0;
+        queue_command(command);
+        return 1;
+    case 0x180:
+        command->field_c = COMMAND_TOOL;
+        command->field_18 = 8;
+        queue_command(command);
+        return 1;
+    case 0x181:
+        command->field_c = COMMAND_TOOL;
+        command->field_18 = 2;
+        queue_command(command);
+        return 1;
+    case 0x182:
+        command->field_c = COMMAND_TOOL;
+        command->field_18 = 1;
+        queue_command(command);
+        return 1;
+    case 0x183: case 0x184: case 0x185: case 0x186:
+        command->field_c = COMMAND_TOOL;
+        command->field_18 = number - 0x180;
+        queue_command(command);
+        return 1;
+    case 0x187:                         // the heights, the kinds and the noise, each with its page
+        command->field_c = COMMAND_MODE;
+        command->field_18 = 0x200;
+        show_page(1);
+        DAT_00753b80 = field_8a0;
+        FUN_006a6e30(-1);
+        queue_command(command);
+        return 1;
+    case 0x188:
+        command->field_c = COMMAND_MODE;
+        command->field_18 = 0x100;
+        show_page(0);
+        DAT_00753b80 = field_8b0;
+        FUN_006a6e30(-1);
+        queue_command(command);
+        return 1;
+    case 0x189:
+        command->field_c = COMMAND_MODE;
+        command->field_18 = 0x40;
+        show_page(5);
+        queue_command(command);
+        return 1;
+    case 0x18a:
+        FUN_006c3d80(DAT_00767abc->field_8, 0, 0x200);
+        break;
+    case 0x18b:
+        FUN_004692a0(DAT_00767abc, 0);
+        break;
+    case 0x18c:
+        FUN_006ab5f0(0);
+        break;
+    case 0x18d: case 0x18e: case 0x18f: case 0x190:     // a time of the day
+        time = number == 0x18d ? 0x80 : number == 0x18e ? 0xc1 : number == 0x18f ? 0 : 0x41;
+        FUN_00469930(time);
+        let_go(command);
+        FUN_00490d60();
+        return 1;
+    case 0x191:                         // the menu's
+        FUN_006c0e80(0x9da0);
+        break;
+    case 0x192:
+        FUN_006c0e80(0x9d84);
+        break;
+    case 0x193:
+        FUN_006c0e80(0x9da7);
+        break;
+    case 0x194:
+        FUN_006c0e80(0x9da1);
+        break;
+    case 0x195:
+        FUN_006c0e80(0x9da3);
+        break;
+    }
+    let_go(command);
+    return 1;
 }
 
 // The left button on a tile: what water has run over drawn again, and then

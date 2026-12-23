@@ -21,17 +21,6 @@ extern "C" const char DAT_00754468[];    // %s.bmp
 extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);
 extern "C" void __stdcall FUN_006b99b0(int shown);
 
-// The modes, in the state's bits (DAT_00a66a1c)
-enum {
-    MODE_RESOURCES = 0x40,
-    MODE_TUNNELS = 0x80,
-    MODE_KINDS = 0x100,                 // the ground's kinds painted
-    MODE_HEIGHTS = 0x200,
-    MODE_OBJECTS = 0x400,               // an object put,
-    MODE_LAID = 0x800,                  // or laid from one tile to another
-    MODE_ALL = 0x3ffc0
-};
-
 static __forceinline void set_mode(unsigned mode)
 {
     DAT_00a66a1c = DAT_00a66a1c & ~MODE_ALL | mode;
@@ -368,15 +357,6 @@ void Class_0073cd9c::FUN_006a8180()
 }
 
 // --- the ground from a picture ----------------------------------------------
-
-// A point of the ground at another height, and what stands on it with it
-static __forceinline void set_ground(int x, int y, int height)
-{
-    int old = DAT_0099c8b8[y][x];
-    DAT_0099c8b8[y][x] = height;
-    tell_map(2, x, y, 0);
-    DAT_0095c8b8[0][y][x] += height - old;
-}
 
 // The console's command: a picture's name (.bmp, 8 bits a pixel, not packed)
 // and how much the ground rises for each step of its grey, 16 without. What

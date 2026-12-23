@@ -1,6 +1,6 @@
 // The map editor's ground made by itself: heights whose waves fall off with
 // their length by a power, made as a spectrum at random and turned into a
-// field by a Fourier transform (0x6b63e0, 0x6b69d0).
+// field by a Fourier transform (0x6b63e0, 0x6b69d0, 0x6ba8f0).
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -43,16 +43,12 @@ static __forceinline void random_wave(Complex &wave, int across, int down, float
     wave.imaginary = (float)(sin(phase) * size);
 }
 
-// The level's ground made at random. The text has two numbers: how smooth it
-// is, and how high. It's added to the ground there is, or without it if flat
-extern "C" int __stdcall FUN_006b63e0(const char *text, int flat)
+// A field at random over a level, as wide and as high as a power of 2: how
+// smooth it is, 1 a little and 3 much
+static __forceinline Complex *random_field(const Class_0073a940 *level, float smooth, int &wide, int &high)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    float smooth, factor;
-    if (sscanf(text, DAT_0074f6c4, &smooth, &factor) < 2)
-        return 0;
-    int wide = level->field_8.right - level->field_8.left > 0x40 ? 0x100 : 0x40;
-    int high = level->field_8.bottom - level->field_8.top > 0x40 ? 0x100 : 0x40;
+    wide = level->field_8.right - level->field_8.left > 0x40 ? 0x100 : 0x40;
+    high = level->field_8.bottom - level->field_8.top > 0x40 ? 0x100 : 0x40;
     float power = (float)((smooth + 1.0) * -0.5);
     int half_high = high / 2, half_wide = wide / 2;
     Complex *field = (Complex *)FUN_006f32e0((high + 1) * (wide + 1) * sizeof(Complex));
@@ -82,7 +78,20 @@ extern "C" int __stdcall FUN_006b63e0(const char *text, int flat)
         }
     int sizes[2] = {wide, high};
     FUN_006b69d0(field - 1, sizes - 1, 2, 1);
+    return field;
+}
 
+// The level's ground made at random. The text has two numbers: how smooth it
+// is, and how high. It's added to the ground there is, or without it if flat
+extern "C" int __stdcall FUN_006b63e0(const char *text, int flat)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    float smooth, factor;
+    if (sscanf(text, DAT_0074f6c4, &smooth, &factor) < 2)
+        return 0;
+    int wide, high;
+    Complex *field = random_field(level, smooth, wide, high);
+    int x, y;
     int width = level->field_8.right - level->field_8.left;
     int height = level->field_8.bottom - level->field_8.top;
     float lowest = 1e10f, highest = -1e10f;
@@ -179,4 +188,48 @@ extern "C" void __stdcall FUN_006b69d0(Complex *data, const int *sizes, int dime
         }
         before = through;
     }
+}
+
+// The kinds of the ground made uneven: where a field at random is high the
+// kind 5 turns to 6, where it's low the kind 4 to 7. Then a point in each
+// eight tiles by eight gets the bit 8, and no other
+void Class_0073cd9c::FUN_006ba8f0(float smooth)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    float lowest = 1e10f, highest = -1e10f;
+    int wide, high;
+    Complex *field = random_field(level, smooth, wide, high);
+    int width = level->field_8.right - level->field_8.left;
+    int height = level->field_8.bottom - level->field_8.top;
+    int x, y;
+    for (x = 0; x < width; x++)
+        for (y = 0; y < height; y++) {
+            float value = field[y * wide + x].real;
+            if (value < lowest)
+                lowest = value;
+            if (value > highest)
+                highest = value;
+        }
+    float middle = (highest - lowest) * 0.5f + lowest;
+    for (x = 0; x < width; x++)
+        for (y = 0; y < height; y++) {
+            if (kind_at(x, y) == 5) {
+                if (field[y * wide + x].real > middle)
+                    set_kind(x, y, 6);
+            } else if (kind_at(x, y) == 4) {
+                if (field[y * wide + x].real < middle)
+                    set_kind(x, y, 7);
+            }
+        }
+    for (y = level->field_8.top; y < level->field_8.bottom - 1; y++)
+        for (x = level->field_8.left; x < level->field_8.right - 1; x++)
+            DAT_008780a0[y][x] &= ~8;
+    for (y = level->field_8.top; y < level->field_8.bottom - 1; y += 8)
+        for (x = level->field_8.left; x < level->field_8.right - 1; x += 8) {
+            int at_x = x + (int)(land_random() * (8 / 32767.0f));
+            int at_y = y + (int)(land_random() * (8 / 32767.0f));
+            if (at_x < level->field_8.right - 1 && at_y < level->field_8.bottom - 1)
+                DAT_008780a0[at_y][at_x] |= 8;
+        }
+    FUN_0071e2bc(field);
 }

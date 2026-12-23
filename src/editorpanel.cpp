@@ -6,7 +6,34 @@
 #include "controls.h"
 #include "widgets.h"
 
+#include "params.h"
+#include "marks.h"
+#include "mesh.h"
+
 extern "C" const WCHAR DAT_007536a8[];  // %u
+extern "C" const WCHAR LSDAT_00764114[];    // %d
+extern "C" const WCHAR LSDAT_0077ae2c[];    // no text
+extern "C" const char DAT_007545dc[];   // "translateEditorUnits"
+extern "C" const char DAT_007545f4[];   // "translateEditorBuildings"
+extern "C" const char DAT_00754634[];   // "translateEditorPlayer"
+extern "C" const char DAT_007547f8[];   // "translateEditorMarkers"
+extern "C" const char DAT_00754810[];   // "translateEditorArtefacts"
+extern "C" const char DAT_0075482c[];   // "translateEditorStartingPoints"
+extern "C" const char DAT_0075484c[];   // "translateEditorMarker"
+
+// The panel's controls, by their pages
+enum {
+    // the objects
+    BUTTON_LIFE_25 = 0x455, BUTTON_LIFE_50 = 0x456, BUTTON_LIFE_100 = 0x457,
+    EDIT_NUMBER = 0x500, LIST_ENTRIES = 0x528, COMBO_RACE = 0x52a, COMBO_GROUP = 0x52b, TEXT_NUMBER = 0x55d,
+    // the heights' shapes, the ground's kinds, and whether each is painted over
+    BUTTON_SHAPE = 0x430, BUTTON_KIND = 0x4d8, BUTTON_OVER = 0x4e1,
+    // what's laid or put on the ground
+    BUTTON_RESOURCES = 0x4e0, BUTTON_GROUP_B = 0x4e9, BUTTON_GROUP_A = 0x4ee, BUTTON_WATER = 0x4f3,
+    BUTTON_SINGLE = 0x506, BUTTON_LAID = 0x51f,
+    // the tunnels: which sixteen, which of those, and how wide
+    BUTTON_TUNNELS = 0x4b9, BUTTON_TUNNEL = 0x4bd, BUTTON_TUNNEL_SIZE = 0x4cd
+};
 
 static __forceinline Class_0073b264 *button(Class_0073b1bc *page, int id)
 {
@@ -115,4 +142,511 @@ void Class_0073cd9c::FUN_006b2c40()
     button(field_14d4[6], 0x51c)->FUN_0062d470(1);
     button(field_14d4[6], 0x51e)->FUN_0062d470(1);
     text.release();
+}
+
+// --- the combo boxes --------------------------------------------------------
+
+static __forceinline Class_0073b744 *combo(Class_0073b1bc *page, int id)
+{
+    return (Class_0073b744 *)page->FUN_0062a140(id);
+}
+
+static __forceinline void add_line(Class_0073b744 *box, LSType_00715ff0 &text, const char *key)
+{
+    look_up_text(&text, key);
+    Class_0073c3d4 *list = box->field_6c;
+    list->FUN_006326d0(list->field_78.field_8, text.field_0->field_c, 0);
+}
+
+static __forceinline void show_dialog(int show)
+{
+    if (DAT_00a469c4)
+        DAT_00a469c4->FUN_00629520(show);
+}
+
+__forceinline void Class_0073cd9c::drop_chosen()
+{
+    clear(field_8ec, DAT_0073cd98);
+}
+
+// A building shown at the mouse taken away
+__forceinline void Class_0073cd9c::hide_building()
+{
+    if (!(DAT_00a66a1c & (PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS)) && field_8b8 > 0 && field_8c4 >= 0
+        && field_8ec && is_kind(field_8ec, 0x10101))
+        field_3c.FUN_0053b500();
+}
+
+// The number an object is put with shown, and what it's a number of
+static __forceinline void show_number(Class_0073b1bc *window, LSType_00715ff0 &text, const char *key,
+                                      int number)
+{
+    look_up_text(&text, key);
+    window->FUN_0062afc0(TEXT_NUMBER, &text);
+    LS_00408f00(&text, LSDAT_00764114, number);
+    window->FUN_0062afc0(EDIT_NUMBER, &text);
+    DAT_00a30474[0] = 0x3b;
+}
+
+// A line of the objects' two combo boxes chosen: whose they are (a race's, or
+// nobody's), or which group of them
+void Class_0073cd9c::FUN_006c0620(Class_0073b1bc *window, int id)
+{
+    int line = combo(window, id)->field_6c->selection();
+    LSType_00715ff0 text;
+    text.init();
+    switch (id) {
+    case COMBO_GROUP:
+        hide_building();
+        if (!field_8b8) {
+            switch (line) {
+            case 0:                     // starting points
+                field_8c4 = -1;
+                DAT_00a66a1c = DAT_00a66a1c & ~(PUT_MARKERS | PUT_ARTEFACTS) | PUT_POINTS;
+                FUN_006a7110(MODE_OBJECTS);
+                drop_chosen();
+                field_8bc = 0;
+                FUN_006afac0();
+                FUN_006ae700();
+                show_number(window, text, DAT_00754634, field_8e0);
+                break;
+            case 1:                     // buildings
+                field_8c4 = -1;
+                DAT_00a66a1c &= ~(PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS);
+                FUN_006a7110(MODE_OBJECTS);
+                field_8bc = 0;
+                drop_chosen();
+                FUN_006ae700();
+                show_number(window, text, DAT_00754634, field_8e0);
+                break;
+            case 2:                     // artefacts
+                field_8c4 = -1;
+                DAT_00a66a1c = DAT_00a66a1c & ~(PUT_POINTS | PUT_MARKERS) | PUT_ARTEFACTS;
+                drop_chosen();
+                FUN_006afac0();
+                FUN_006ae700();
+                FUN_006a7110(MODE_OBJECTS);
+                field_8bc = 0;
+                field_87c = 1;
+                break;
+            case 3:                     // markers
+                field_8c4 = -1;
+                DAT_00a66a1c = DAT_00a66a1c & ~(PUT_POINTS | PUT_ARTEFACTS) | PUT_MARKERS;
+                field_8bc = 0;
+                drop_chosen();
+                FUN_006afac0();
+                FUN_006ae700();
+                FUN_006a7110(MODE_OBJECTS);
+                show_number(window, text, DAT_0075484c, field_1108);
+                break;
+            default:
+                text.release();
+                return;
+            }
+        } else {
+            switch (line) {
+            case 0:                     // the race's buildings,
+                field_8c4 = -1;
+                DAT_00a66a1c &= ~(PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS);
+                FUN_006a7110(MODE_OBJECTS);
+                field_8bc = 0;
+                drop_chosen();
+                FUN_006ae700();
+                show_number(window, text, DAT_00754634, field_8e0);
+                break;
+            case 1:                     // or its units
+                drop_chosen();
+                field_8c4 = -1;
+                field_8c8 = -1;
+                DAT_00a66a1c &= ~(PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS);
+                FUN_006a7110(MODE_UNITS);
+                field_8bc = 0;
+                field_87c = 0;
+                show_number(window, text, DAT_00754634, field_8e0);
+                break;
+            }
+        }
+        FUN_006bd650(line, field_8b8);
+        break;
+
+    case COMBO_RACE:
+        hide_building();
+        field_8c4 = -1;
+        if (!field_8b8 && line != 3) {
+            // From nobody's to a race's: there are other groups
+            Class_0073b744 *groups = combo(field_14d4[2], COMBO_GROUP);
+            LSType_00715ff0 name;
+            name.init();
+            groups->field_6c->FUN_006350c0();
+            groups->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
+            add_line(groups, name, DAT_007545f4);
+            add_line(groups, name, DAT_007545dc);
+            field_8b8 = line + 1;
+            combo(window, COMBO_GROUP)->FUN_006391b0(0);
+            FUN_006c0620(window, COMBO_GROUP);
+            name.release();
+        } else if (field_8b8 && line == 3) {
+            Class_0073b744 *groups = combo(field_14d4[2], COMBO_GROUP);
+            groups->field_6c->FUN_006350c0();
+            groups->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
+            add_line(groups, text, DAT_0075482c);
+            add_line(groups, text, DAT_007545f4);
+            add_line(groups, text, DAT_00754810);
+            add_line(groups, text, DAT_007547f8);
+            field_8b8 = 0;
+            combo(window, COMBO_GROUP)->FUN_006391b0(0);
+            FUN_006c0620(window, COMBO_GROUP);
+        } else {
+            int group = combo(field_14d4[2], COMBO_GROUP)->field_6c->selection();
+            field_8b8 = line == 3 ? 0 : line + 1;
+            FUN_006bd650(group, field_8b8);
+            field_8bc = 0;
+            field_87c = 0;
+            drop_chosen();
+        }
+        switch (field_8b8) {
+        case 0: DAT_00a30474[0] = 0x3b; break;
+        case 1: DAT_00a30474[0] = 0x38; break;
+        case 2: DAT_00a30474[0] = 0x39; break;
+        case 3: DAT_00a30474[0] = 0x3a; break;
+        default: DAT_00a30474[0] = 0; break;
+        }
+        break;
+    }
+    if (DAT_00a469c4 && !(DAT_00a66a1c & (PUT_POINTS | PUT_MARKERS))) {
+        // Nothing chosen yet to show in the window beside the panel
+        Class_0073bd58 *view = (Class_0073bd58 *)DAT_00a469c4->FUN_0062a140(0x3e8);
+        if (view) {
+            NineMeshes meshes;
+            for (int i = 0; i < 5; i++)
+                view->FUN_0062f060(i);
+            view->FUN_0062ec80(meshes.field_0, 0, 0, 0.5f, 0, 0, 0);
+            meshes.drop();
+        }
+    }
+    text.release();
+}
+
+// --- the pages --------------------------------------------------------------
+
+static __forceinline int is_pressed(Class_0073b1bc *page, int id)
+{
+    return button(page, id)->FUN_0062d460();
+}
+
+// The first of some buttons that's pressed: count if none is
+static __forceinline int first_pressed(Class_0073b1bc *page, int first, int count)
+{
+    int i;
+    for (i = 0; i < count; i++)
+        if (is_pressed(page, first + i))
+            break;
+    return i;
+}
+
+static __forceinline void hide_dialog()
+{
+    show_dialog(0);
+}
+
+// A page of the panel shown: the mode its buttons say
+void Class_0073cd9c::FUN_006c1190(Class_0073b1bc *window, int page)
+{
+    int i;
+    switch (page) {
+    case 0:
+        field_14f8 = 0;
+        if (!(DAT_00a66a1c & MODE_KINDS))
+            FUN_006a7110(MODE_KINDS);
+        hide_dialog();
+        break;
+    case 1:
+        field_14f8 = 1;
+        if (!(DAT_00a66a1c & MODE_HEIGHTS))
+            FUN_006a7110(MODE_HEIGHTS);
+        hide_dialog();
+        break;
+    case 2: {
+        field_14f8 = 2;
+        int group = combo(field_14d4[2], COMBO_GROUP)->field_6c->selection();
+        if (!field_8b8 || !group) {
+            if (!(DAT_00a66a1c & MODE_OBJECTS)) {
+                FUN_006a7110(MODE_OBJECTS);
+                FUN_006afac0();
+                FUN_006ae700();
+            }
+        } else if (group == 1) {
+            if (!(DAT_00a66a1c & MODE_UNITS))
+                FUN_006a7110(MODE_UNITS);
+            FUN_006ae700();
+        }
+        if (DAT_00a66a1c & MODE_UNITS && field_8c8 >= 0
+            && field_8c8 < ((Class_0073b8b0 *)field_14d4[2]->FUN_0062a140(LIST_ENTRIES))->field_78.field_8) {
+            ((Class_0073b8b0 *)field_14d4[2]->FUN_0062a140(LIST_ENTRIES))->FUN_00634dc0(field_8c8);
+            show_dialog(5);
+        } else if (field_8ec && field_8c4 >= 0
+                   && field_8c4
+                          < ((Class_0073b8b0 *)field_14d4[2]->FUN_0062a140(LIST_ENTRIES))->field_78.field_8) {
+            ((Class_0073b8b0 *)field_14d4[2]->FUN_0062a140(LIST_ENTRIES))->FUN_00634dc0(field_8c4);
+            show_dialog(5);
+        }
+        FUN_0047fe90(0, 1);
+        clear(field_101c, DAT_0073cd98);
+        clear(field_e04, DAT_0073cd98);
+        break;
+    }
+    case 3:
+        field_14f8 = 3;
+        i = first_pressed(window, BUTTON_GROUP_A, 5);
+        if (i < 5) {
+            FUN_006a7110(MODE_GROUP_A);
+            DAT_00753b80 = field_8b4;
+            field_e00 |= 1 << i;
+            for (; i < 5; i++)
+                if (is_pressed(window, BUTTON_GROUP_A + i))
+                    field_e00 |= 1 << i;
+        }
+        i = first_pressed(window, BUTTON_GROUP_B, 5);
+        if (i < 5) {
+            FUN_006a7110(MODE_GROUP_B);
+            DAT_00753b80 = field_8b4;
+            field_b7c |= 1 << i;
+            for (; i < 5; i++)
+                if (is_pressed(window, BUTTON_GROUP_B + i))
+                    field_b7c |= 1 << i;
+        }
+        if (first_pressed(window, BUTTON_SINGLE, 3) < 3) {
+            FUN_006a7110(MODE_SINGLE);
+            return;
+        }
+        if (first_pressed(window, BUTTON_LAID, 4) < 4) {
+            FUN_006a7110(MODE_LAID);
+            return;
+        }
+        if (is_pressed(window, BUTTON_WATER)) {
+            FUN_006a7110(MODE_WATER);
+            hide_dialog();
+        } else if (is_pressed(window, BUTTON_RESOURCES)) {
+            FUN_006a7110(MODE_RESOURCES);
+            DAT_00753b80 = field_8b4;
+            hide_dialog();
+        } else if (!(DAT_00a66a1c & (MODE_GROUP_A | MODE_GROUP_B | MODE_SINGLE | MODE_LAID)))
+            hide_dialog();
+        else if (DAT_00a469c4) {
+            show_dialog(5);
+            FUN_006c16e0(0, 0);
+        } else
+            FUN_006c5070(0x10000000);
+        break;
+    case 4:
+        field_14f8 = 4;
+        FUN_006a7110(MODE_TUNNELS);
+        hide_dialog();
+        break;
+    case 5:
+    case 6:
+        field_14f8 = 5;
+        hide_dialog();
+        break;
+    }
+}
+
+// --- the buttons ------------------------------------------------------------
+
+static __forceinline void press(Class_0073b1bc *page, int id, int pressed)
+{
+    button(page, id)->FUN_0062d470(pressed);
+}
+
+// Some buttons no longer pressed
+static __forceinline void unpress(Class_0073b1bc *page, int first, int count)
+{
+    for (int id = first; id <= first + count - 1; id++)
+        press(page, id, 0);
+}
+
+static __forceinline void unpress_ground(Class_0073b1bc *page)
+{
+    press(page, BUTTON_RESOURCES, 0);
+    press(page, BUTTON_WATER, 0);
+}
+
+// A mesh put in a place that holds one
+static __forceinline Class_0073ae94 *hold_mesh(Class_0073ae94 *&place, const char *name)
+{
+    Class_0073ae94 *mesh = FUN_005ef7a0(name);
+    if (place)
+        place->FUN_005efa20();
+    place = mesh;
+    return mesh;
+}
+
+// A button of the panel pressed. Those of the ground's things show what's
+// chosen in the window beside it: the first in the middle, up to four others
+// around it
+void Class_0073cd9c::FUN_006c16e0(Class_0073b1bc *window, int id)
+{
+    int i;
+    if (id >= BUTTON_KIND && id <= BUTTON_KIND + 7) {
+        FUN_006a7890(id - BUTTON_KIND);
+        return;
+    }
+    if (id >= BUTTON_SHAPE && id <= BUTTON_SHAPE + 10) {
+        FUN_006a7970(id - BUTTON_SHAPE);
+        return;
+    }
+    if (id >= BUTTON_OVER && id <= BUTTON_OVER + 7) {
+        DAT_00753b60[id - BUTTON_OVER] = 1 - DAT_00753b60[id - BUTTON_OVER];
+        return;
+    }
+    if (id >= BUTTON_GROUP_B && id <= BUTTON_GROUP_B + 4) {
+        i = id - BUTTON_GROUP_B;
+        if (field_b54[i] <= 0) {
+            press(window, id, 0);
+            return;
+        }
+        if (!(DAT_00a66a1c & MODE_GROUP_B)) {
+            FUN_006a7110(MODE_GROUP_B);
+            unpress(window, BUTTON_GROUP_A, 5);
+            unpress(window, BUTTON_SINGLE, 3);
+            unpress(window, BUTTON_LAID, 4);
+            unpress_ground(window);
+        }
+        if (is_pressed(window, id))
+            field_b7c |= 1 << i;
+        else
+            field_b7c &= ~(1 << i);
+        DAT_00753b80 = field_8b4;
+    } else if (id >= BUTTON_GROUP_A && id <= BUTTON_GROUP_A + 4) {
+        i = id - BUTTON_GROUP_A;
+        if (field_dd8[i] <= 0) {
+            press(window, id, 0);
+            return;
+        }
+        if (!(DAT_00a66a1c & MODE_GROUP_A)) {
+            FUN_006a7110(MODE_GROUP_A);
+            unpress(window, BUTTON_GROUP_B, 5);
+            unpress(window, BUTTON_LAID, 4);
+            unpress(window, BUTTON_SINGLE, 3);
+            unpress_ground(window);
+        }
+        if (is_pressed(window, id))
+            field_e00 |= 1 << i;
+        else
+            field_e00 &= ~(1 << i);
+        DAT_00753b80 = field_8b4;
+    } else if (id >= BUTTON_SINGLE && id <= BUTTON_SINGLE + 2) {
+        i = id - BUTTON_SINGLE;
+        if (!field_f70[i]) {
+            press(window, id, 0);
+            FUN_006a7110(0);
+        } else if (!(DAT_00a66a1c & MODE_SINGLE)) {
+            FUN_006a7110(MODE_SINGLE);
+            unpress(window, BUTTON_GROUP_A, 5);
+            unpress(window, BUTTON_GROUP_B, 5);
+            unpress(window, BUTTON_LAID, 4);
+            unpress_ground(window);
+        }
+        if (field_f70[i])
+            field_f7c = i;
+    } else if (id >= BUTTON_LAID && id <= BUTTON_LAID + 3) {
+        if (!(DAT_00a66a1c & MODE_LAID)) {
+            FUN_006a7110(MODE_LAID);
+            unpress(window, BUTTON_GROUP_A, 5);
+            unpress(window, BUTTON_GROUP_B, 5);
+            unpress(window, BUTTON_SINGLE, 3);
+            unpress_ground(window);
+        }
+        field_1018 = id - BUTTON_LAID;
+    } else if (id >= BUTTON_LIFE_25 && id <= BUTTON_LIFE_100) {
+        switch (id) {
+        case BUTTON_LIFE_25:
+            press(window, BUTTON_LIFE_25, 1);
+            press(window, BUTTON_LIFE_100, 0);
+            press(window, BUTTON_LIFE_50, 0);
+            field_8e4 = 25;
+            break;
+        case BUTTON_LIFE_50:
+            press(window, BUTTON_LIFE_50, 1);
+            press(window, BUTTON_LIFE_100, 0);
+            press(window, BUTTON_LIFE_25, 0);
+            field_8e4 = 50;
+            break;
+        case BUTTON_LIFE_100:
+            field_8e4 = 100;
+            press(window, BUTTON_LIFE_100, 1);
+            press(window, BUTTON_LIFE_50, 0);
+            press(window, BUTTON_LIFE_25, 0);
+            break;
+        }
+        return;
+    } else if (id >= BUTTON_TUNNELS && id <= BUTTON_TUNNELS + 3) {
+        field_f80 = id - BUTTON_TUNNELS;
+        return;
+    } else if (id >= BUTTON_TUNNEL && id <= BUTTON_TUNNEL + 15) {
+        if (is_pressed(window, id))
+            field_f84 |= 1 << (id - BUTTON_TUNNEL);
+        else
+            field_f84 &= ~(1 << (id - BUTTON_TUNNEL));
+        return;
+    } else if (id >= BUTTON_TUNNEL_SIZE && id <= BUTTON_TUNNEL_SIZE + 2) {
+        field_f88 = id - BUTTON_TUNNEL_SIZE;
+        DAT_00753b80 = field_f88;
+        FUN_006a6e30(2);
+        return;
+    } else if (id) {
+        FUN_006c2270(window, id);
+        if (field_14f8 == 3 && DAT_00a469c4 && DAT_00a66a1c & (MODE_RESOURCES | MODE_WATER))
+            DAT_00a469c4->FUN_00629520(0);
+        return;
+    }
+
+    if (!DAT_00a469c4)
+        FUN_006c5070(0x10000000);
+    float turned = 0;
+    int entries[5] = {-1, -1, -1, -1, -1};
+    if (DAT_00a66a1c & MODE_GROUP_A) {
+        turned = 1;
+        for (i = 0; i < 5; i++)
+            if (field_e00 & 1 << i)
+                entries[i] = DAT_00767ac0.FUN_004ba660(field_b80[i].field_0);
+    } else if (DAT_00a66a1c & MODE_GROUP_B) {
+        for (i = 0; i < 5; i++)
+            if (field_b7c & 1 << i)
+                entries[i] = DAT_00767ac0.FUN_004ba660(field_8fc[i].field_0);
+    } else if (DAT_00a66a1c & MODE_SINGLE)
+        entries[0] = DAT_00767ac0.FUN_004ba660(field_e08[field_f7c].field_0);
+    else if (DAT_00a66a1c & MODE_LAID)
+        entries[0] = DAT_00767ac0.FUN_004ba660(field_f98[field_1018]);
+    Class_0073bd58 *view = (Class_0073bd58 *)DAT_00a469c4->FUN_0062a140(0x3e8);
+    NineMeshes middle, around;
+    int count = 0;
+    for (i = 0; i < 5; i++)
+        view->FUN_0062f060(i);
+    for (i = 0; i < 5; i++) {
+        if (entries[i] == -1)
+            continue;
+        Type_00550230 *values = DAT_00767ac0.values_by_id(entries[i]);
+        if (!values || !hold_mesh(middle.field_0[0] ? around.field_0[count++] : middle.field_0[0], values[1].text)) {
+            around.drop();
+            middle.drop();
+            return;
+        }
+    }
+    view->FUN_0062ec80(middle.field_0, 0, 6.0f, 0, turned, 0, 0.8f);
+    while (--count >= 0) {
+        float across, down;
+        switch (count) {
+        case 0: across = -0.5f; down = 0.5f; break;
+        case 1: across = 0.5f; down = 0.5f; break;
+        case 2: across = 0.5f; down = -0.5f; break;
+        case 3: across = -0.5f; down = -0.5f; break;
+        default: across = 0; down = 0; break;
+        }
+        view->FUN_0062ee60(count, around.field_0[count], 0, 0, 0, across, down, 0);
+    }
+    view->FUN_0062ed00(-0.1f, 0, 0);
+    DAT_00a469c4->FUN_00629520(5);
+    around.drop();
+    middle.drop();
 }

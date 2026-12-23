@@ -3175,3 +3175,38 @@
 005dcac0	00610340>arg5+0	3f800000,40a00000,3dcccccd	an edge of the shadow: written before it is read
 005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
 005e2760	[009fc5c0]	0,1,2,3	and the first's
+006bc9e0	arg0	1,2,2,3	the key
+006bc9e0	arg1	0,0,0,80	held down already, or not
+006bc9e0	[0077f*]	2,2,3,0	the commands' keys
+006bc9e0	[00780*]	2,2,3,0	the commands' keys
+006c9a70	006cdd80()	1,1,1,0	the pages are made
+006c9a70	0067acd0>arg0+0	0	the page's place
+006c9a70	0067acd0>arg0+4	0	
+006c9a70	0067acd0>arg0+8	100,100,10	
+006c9a70	0067acd0>arg0+c	20	
+006c9a70	[00a89a44]	8000,10000,2000,800,40,4000,100	the mode
+006c9a70	[ecx+8e4]	19,32,64,a	the health
+006cd4b0	00735dfc()	2,2,2,1	both numbers read
+006cd4b0	00735dfc>out arg2	40000000,3f800000,0	how smooth
+006cd4b0	00735dfc>out arg3	43480000,3f800000,47c35000	how high
+006cd4b0	[[00788c30]+8]	0	the level's edges
+006cd4b0	[[00788c30]+c]	0	
+006cd4b0	[[00788c30]+10]	8,41	
+006cd4b0	[[00788c30]+14]	8	
+006cd4b0	longer	40	two rounds of a spectrum of 64 by 64
+006d1990	arg0	40000000,3f800000,0	how smooth
+006d1990	[[00788c30]+8]	0	the level's edges
+006d1990	[[00788c30]+c]	0	
+006d1990	[[00788c30]+10]	a,41	
+006d1990	[[00788c30]+14]	a	
+006d1990	longer	40	two rounds of a spectrum of 64 by 64
+006d7590	arg1	52a,52b,52b,0	the combo box
+006d7590	[[[arg0+0]+bc]()+6c]	990000	its list
+006d7590	[00990064]	0,0,0,300000	
+006d7590	[009900c8]	0,1,2,3,4	the line
+006d7590	[ecx+8b8]	0,1,2,3	whose
+006d8060	arg1	2,3,3,3,0,1,4,5,6	the page
+006d8060	[ecx+8b8]	0,1	whose
+006d8060	0063a630()	0,0,0,1	a button pressed
+006d8540	arg1	0,4e9,4eb,4ee,4f0,506,508,51f,522,455,456,457,4ba,4bd,4c5,4cd,4cf,4d8,430,4e2,51a	the button
+006d8540	[00a89a44]	8000,10000,2000,800,40,4000,100	the mode
