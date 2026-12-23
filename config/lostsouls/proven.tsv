@@ -84,6 +84,7 @@
 006254b0	Type_0061a5b0::FUN_0061aaf0	read by mvui	whole, beside the original
 00630980	LS_00630980	read by mvunit	whole, beside the original
 0063e270	Class_0073c0b0::LS_0063e270	read by mvunit	whole, beside the original
+00644bf0	Class_0073b97c::LS_00644bf0	read by wr8	whole, beside the original
 0065e670	FUN_0064e960	read by mvunit	whole, beside the original
 006665d0	FUN_006561a0	read by mvunit	whole, beside the original
 00670290	Type_0065de70::LS_00670290	read by mvunit	whole, beside the original
