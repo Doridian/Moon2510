@@ -1,0 +1,184 @@
+# The game `battle3` (tools/replay.py, tools/inputs.py): what `battle` and
+# `battle2` leave out. Supply depots and the vehicles that bring ammunition, a
+# mine and a harvester, minelayers' areas, lines and points, repairers, a
+# tunnel's entrance and a tunnel below it, a pair of teleports, the plasma
+# cannon, and a save loaded while all that goes on. Made by the console out of
+# battle3.ours.con and battle3.theirs.con. At height 20 a tile is 43 pixels;
+# x runs to the left.
+#
+# frame	what	args
+0	move	500,300
+10	console	cheater
+47	console	I_wanna_cheat
+96	console	I_wanna_cheat
+145	console	@ours.con
+186	console	SwitchToPlayer 1
+241	console	@theirs.con
+286	console	SwitchToPlayer 0
+# The suppliers given to their depots, the harvester to the ore
+341	camera	40,86,20,0,0
+351	drag	319,53	380,114
+365	click	480,348
+381	drag	319,140	380,201
+395	click	480,348
+411	drag	536,140	597,201
+425	click	480,609
+441	camera	27,88,20,0,0
+451	drag	406,10	466,71
+465	click	653,175
+# Mines: an area, a line, a point
+481	camera	30,98,20,0,0
+491	drag	536,140	597,201
+505	console	IDKFA
+538	click	390,679
+552	click	523,305
+568	click	610,392
+584	drag	449,140	510,201
+598	console	IDKFA
+631	click	530,679
+645	click	436,348
+661	click	306,435
+677	drag	362,140	423,201
+691	console	IDKFA
+724	click	530,623
+738	click	263,305
+# The repairers' modes and colours, then the builders: a tunnel's entrance, a wall
+754	camera	21,101,20,0,0
+764	drag	493,400	553,461
+778	click	530,623
+792	click	530,651
+806	console	IDKFA
+839	drag	579,400	640,461
+853	click	390,679
+867	click	436,131
+883	drag	406,97	466,157
+897	click	976,17
+919	click	925,548
+941	click	925,548
+963	click	925,548
+985	click	948,450
+1007	click	436,305
+1023	drag	276,97	336,157
+1037	click	947,17
+1059	click	948,280
+1081	click	306,45
+1097	click	176,45
+1113	move	510,300
+1153	camera	50,96,20,0,0
+1163	drag	536,140	597,201
+1177	console	IDKFA
+1210	camera	30,110,20,0,0
+1220	drag	710,140	770,201
+1234	click	530,623
+1248	click	306,175
+1264	drag	536,487	597,548
+1278	console	IDKFA
+1311	click	740,175
+1327	move	500,300
+1367	move	510,300
+1407	camera	28,110,20,0,0
+1417	drag	623,140	683,201
+1431	click	390,707
+1445	click	89,175
+1461	move	510,300
+1501	camera	40,108,26,0,0
+1511	move	510,300
+1551	camera	22,102,20,0,0
+1561	drag	449,270	510,331
+1575	key	tab
+1596	click	947,17
+1618	click	925,548
+1640	click	925,548
+1662	click	925,548
+1684	click	925,548
+1706	click	948,110
+1728	click	480,283
+1744	click	480,88
+1760	move	500,300
+1800	move	510,300
+# Saved, and loaded
+1840	key	alt+f2
+1871	click	450,150
+1903	click	358,440
+1965	move	510,300
+2005	move	500,300
+2045	move	510,300
+2085	move	500,300
+2125	move	510,300
+2165	key	alt+f3
+2206	click	450,135
+2234	click	344,430
+2836	camera	22,102,20,0,0
+2846	drag	536,444	597,505
+2860	key	tab
+2881	click	480,262
+2897	move	500,300
+2937	move	510,300
+2977	move	500,300
+3017	move	510,300
+3057	move	500,300
+3097	move	510,300
+3137	camera	28,110,20,0,0
+3147	drag	623,140	683,201
+3161	click	390,707
+3175	click	89,175
+3191	move	510,300
+3231	camera	22,102,20,0,0
+# Through the teleport; a tunnel dug below, a repairer after it
+3241	camera	24,108,20,0,0
+3251	drag	406,400	466,461
+3265	click	480,88
+3281	camera	22,102,20,0,0
+3291	drag	449,270	510,331
+3305	key	tab
+3326	click	947,17
+3348	click	925,548
+3370	click	925,548
+3392	click	925,548
+3414	click	925,548
+3436	click	948,110
+3458	click	480,283
+3474	click	480,88
+3490	move	500,300
+3530	move	510,300
+3570	move	500,300
+3610	move	510,300
+3650	move	500,300
+3690	move	510,300
+3730	camera	30,110,20,0,0
+3740	camera	22,99,20,0,0
+3750	drag	536,314	597,374
+3764	key	tab
+3785	click	480,131
+3801	move	500,300
+3841	move	510,300
+3881	move	500,300
+3921	move	510,300
+3961	move	500,300
+4001	move	510,300
+4041	camera	50,96,20,0,0
+4051	drag	536,140	597,201
+4065	camera	64,104,20,0,0
+4075	console	IDKFA
+4108	click	480,262
+4124	move	510,300
+4164	move	500,300
+4204	move	510,300
+# The plasma cannon
+4244	camera	18,98,20,0,0
+4254	drag	449,270	510,331
+4268	click	390,679
+4282	click	219,1
+4298	camera	50,98,20,0,0
+4308	drag	505,130	640,250
+4334	console	IDKFA
+4367	camera	45,108,26,0,0
+4377	click	713,128
+4393	move	510,300
+4433	move	500,300
+4473	move	510,300
+4513	move	500,300
+4553	move	510,300
+4593	camera	24,90,20,0,0
+4603	move	500,300
+4643	move	510,300

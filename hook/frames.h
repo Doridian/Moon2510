@@ -29,6 +29,7 @@ struct FrameHeader {
 
 const DWORD PIN_CLOCK = 1;      // the game's clock a function of the world tick
 const DWORD PIN_PACE = 2;       // a frame for every tick, and the game's frame counter by it
+const DWORD PIN_SSE = 4;        // the processor said to have SSE: the game asks Intel's only
 
 // A state variable as the frame starts: its kind (0 glIsEnabled, 1
 // glGetIntegerv, 2 glGetFloatv, 3 glGetTexEnviv), its enum, its values
