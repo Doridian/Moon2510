@@ -4,3 +4,5 @@ FUN_00651d20	not confirmed
 FUN_00652020	not confirmed
 FUN_00654860	not confirmed
 FUN_006589d0	not confirmed
+Class_00734e68::FUN_0051b3c0	not explained: edi at the end differs in 2 of 2,130 runs
+FUN_005f24d0	not explained: a copied vertex differs in 4 of 602 runs with small exact floats
