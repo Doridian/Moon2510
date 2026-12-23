@@ -795,7 +795,7 @@ class Side:
                     break
                 # code no pointer was made for: a steered number was called
                 k, part = divmod(target - CODES, 16)
-                nowhere = STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
+                nowhere = target != ITSELF and STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
                     and (part or not 0 <= k < len(self.layout.code_kinds))
                 if nowhere or not (target in self.image.starts or ITSELF <= target < STACK[0]):
                     self.bad = (target, target, True)

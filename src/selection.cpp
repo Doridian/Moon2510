@@ -557,7 +557,7 @@ int Class_00730f90::FUN_00480930(int x1, int y1, int x2, int y2, int layer, int 
                 while (List<ByDestructor>::next_live(cell, i)) {
                     Class_0072b6fc *object =
                         static_cast<Class_00730aec *>(cell->field_4[i])->FUN_004775a0();
-                    if (is_kind(object, 0x101)) {
+                    if (is_kind(object, 0x101) && !(object->field_10[0x4c / 4] & 0x10)) {
                         Class_0072b6fc *held;
                         start(held, object);
                         Type_004127b0 at(&object->field_24);
@@ -1048,7 +1048,8 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
                         name_of(building->field_c, DAT_0076c15c);
                     FUN_004e16a0(&DAT_0076c15c, (int)(DAT_00a3d2e0 * 80.0f), DAT_00a3d2ec[19], -1,
                                  0);
-                    tip->FUN_00494ab0(DAT_0076c15c.field_0->field_c, building->field_fc == 0x1a);
+                    tip->FUN_00494ab0(DAT_0076c15c.field_0->field_c,
+                                      building->field_fc == 0x1a && building->field_25c != -1);
                     Class_007310a8 *old = field_388;
                     field_388 = tip;
                     if (tip)
