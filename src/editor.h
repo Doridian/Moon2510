@@ -49,6 +49,14 @@ extern "C" WORD DAT_008180a0[256][256];         // the water's, bits 0 to 12
 
 extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, unsigned layer);
 
+extern "C" int DAT_0075713c;            // the editor's random numbers
+
+static __forceinline int land_random()
+{
+    DAT_0075713c = DAT_0075713c * 0x343fd + 0x269ec3;
+    return DAT_0075713c >> 16 & 0x7fff;
+}
+
 // The map view told of a tile's change, while it shows the current level
 static __forceinline void tell_map(unsigned what, int x, int y, int layer)
 {
