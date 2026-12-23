@@ -44,7 +44,7 @@ public:
     virtual int FUN_004768f0(unsigned a);   // its parameter entry given: 0 if it has no mesh
     virtual int FUN_00547ac0(int a);
     virtual void FUN_004a7da0();
-    virtual int FUN_00547ac0_s9(int a);
+    virtual int FUN_00547ac0_s9(Class_0073ceec *script);
     virtual int FUN_00547ac0_s10(int a);
     virtual int FUN_00547ac0_s11(int a);
     virtual int FUN_004769d0();

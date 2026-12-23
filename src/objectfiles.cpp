@@ -762,7 +762,7 @@ extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
         }
         if (!script)
             FAILED
-        made->FUN_00547ac0_s9((int)script);
+        made->FUN_00547ac0_s9(script);
         if (record->field_4c.field_0->field_8)
             ((Class_0073619c *)made)->field_118.ref(&record->field_4c);
         else if (record->field_4 == -1) {
