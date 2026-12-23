@@ -88,6 +88,19 @@ __forceinline int Class_00732688::stands_at(int x, int y)
     return (WORD)FUN_00547e30(&position, &facing, 1, 0);
 }
 
+// MFC's RemoveAll, the regions' destructor called
+static __forceinline void drop_all(Class_00732c54 &regions)
+{
+    if (regions.field_4) {
+        Type_006cde90 *gone = (Type_006cde90 *)regions.field_4;
+        for (int count = regions.field_8; count; count--, gone++)
+            gone->FUN_006cde90();
+        FUN_0071e2bc(regions.field_4);
+        regions.field_4 = 0;
+    }
+    regions.field_8 = regions.field_c = 0;
+}
+
 int Class_00732688::FUN_004ae810(int x, int y, int *height, int *after, int next)
 {
     Held<Class_0072c744> building((Class_0073d150 *)0, 0);
@@ -592,7 +605,7 @@ int Class_00732688::FUN_004ae810(int x, int y, int *height, int *after, int next
         }
         if (ended || field_140.field_8 == 0) {
             // From the start
-            empty(field_140);
+            drop_all(field_140);
             field_155 = field_11d;
             field_154 = field_11c;
             leave_route(x, y, 1);

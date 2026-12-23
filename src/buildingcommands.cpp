@@ -230,7 +230,7 @@ void Class_0072c744::FUN_00434b30(Class_00731024 *commands)
         || (field_fc == 0x14 || field_fc == 0x15) && field_154)
         ADD(0x120, "translateCommandAttack", "translateCommandAttackDescription", 0)
     if ((field_fc == 1 || field_fc == 2 || field_fc == 0xe || field_fc == 0xf)
-        && field_10[0xdc / 4] != -1 && field_158.field_8 < field_10[0xe0 / 4] && FUN_0041ea40()) {
+        && field_10[0xdc / 4] != -1 && field_158.field_8 < (int)field_10[0xe0 / 4] && FUN_0041ea40()) {
         switch (field_fc) {
         case 1:
             ADD(0x121, "translateCommandAddGenerator", "translateCommandAddGeneratorDescription", 0)
