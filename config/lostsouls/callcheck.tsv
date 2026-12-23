@@ -67,6 +67,7 @@
 0052a2d0	slot 0x228	the arrays' compare function called by its place in the array there, in the object in ours
 0052a2d0	slot 0x240	the arrays' compare function called by its place in the array there, in the object in ours
 0052a2d0	slot 0x258	the arrays' compare function called by its place in the array there, in the object in ours
+0052afc0	slot 0x20	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1c8	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1e0	the arrays' compare function called by its place in the array there, in the object in ours
 00541680	005384b0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
