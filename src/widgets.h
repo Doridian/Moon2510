@@ -845,10 +845,8 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    int LS_00639840(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
-                     int id, Class_0073c898 *look);     // made
-    // Lost Souls' has one more, bits field_64 starts with, and one without them, which calls it
-    int LS_00639840(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
+    // Made, with the window's extended style, and by one without it, which calls it
+    int LS_00639840(const WCHAR *text, unsigned style, unsigned extended, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);
