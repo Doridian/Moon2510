@@ -2,6 +2,7 @@
 // hold them read into one map at the start, in the order of their names, a
 // key without a text given itself. Lost Souls' texts are UTF-16; the files
 // hold them so too, from version 2 on.
+#include <stdlib.h>
 #include <windows.h>
 #include <string.h>
 #include "collection.h"
@@ -86,6 +87,42 @@ public:
 };
 
 extern "C" LSClass_0075aa28 DAT_00a66d28;
+
+// Made as the program starts, and its end left with atexit
+extern "C" BYTE DAT_00a66d20;               // that it's over
+extern "C" void FUN_006ed9e0()
+{
+    if (DAT_00a66d20 & 1)
+        return;
+    DAT_00a66d20 |= 1;
+    set_vftable(&DAT_00a66d28, &LSClass_0075aa28::vftable);
+    if (DAT_00a66d28.field_4) {
+        for (unsigned i = 0; i < DAT_00a66d28.field_8; i++) {
+            for (LSType_0075aa28 *entry = DAT_00a66d28.field_4[i]; entry; entry = entry->field_0) {
+                FUN_006ffd10((Type_006fe590 *)&entry->field_c, 1);
+                FUN_006ffd10(&entry->field_8, 1);
+            }
+        }
+        FUN_0071e2bc(DAT_00a66d28.field_4);
+    }
+    DAT_00a66d28.field_4 = 0;
+    DAT_00a66d28.field_c = 0;
+    DAT_00a66d28.field_10 = 0;
+    DAT_00a66d28.field_14->FUN_006ffe50();
+    DAT_00a66d28.field_14 = 0;
+    set_vftable(&DAT_00a66d28, &Class_0072b394::vftable);
+}
+extern "C" void FUN_006ed9a0()
+{
+    set_vftable(&DAT_00a66d28, &LSClass_0075aa28::vftable);
+    DAT_00a66d28.field_4 = 0;
+    DAT_00a66d28.field_8 = 17;
+    DAT_00a66d28.field_c = 0;
+    DAT_00a66d28.field_10 = 0;
+    DAT_00a66d28.field_14 = 0;
+    DAT_00a66d28.field_18 = 10;
+    atexit(FUN_006ed9e0);
+}
 
 LSType_0075aa28 *LSClass_0075aa28::FUN_006a1260()
 {
@@ -254,7 +291,37 @@ public:
 class LSClass_0075aa38 {
 public:
     static const Vftable vftable;
+
+    void *LS_00706190(unsigned flags);          // the deleting destructor, of one or (bit 1) an array
 };
+
+static __forceinline void destroy_names(LSClass_00751168 *names)
+{
+    set_vftable(names, &Class_0072b690::vftable);
+    if (names->field_4) {
+        FUN_006ffd10(names->field_4, names->field_8);
+        FUN_0071e2bc(names->field_4);
+        names->field_4 = 0;
+    }
+    set_vftable(names, &Class_0072b394::vftable);
+}
+void *LSClass_0075aa38::LS_00706190(unsigned flags)
+{
+    LSClass_00751168 *names = (LSClass_00751168 *)this;
+    if (flags & 2) {
+        // How many there are is kept before them
+        int *count = (int *)names - 1;
+        for (int i = *count - 1; i >= 0; i--)
+            destroy_names(&names[i]);
+        if (flags & 1)
+            FUN_0071e2bc(count);
+        return count;
+    }
+    destroy_names(names);
+    if (flags & 1)
+        FUN_0071e2bc(names);
+    return names;
+}
 
 extern "C" int __stdcall LS_00706160(const Type_006fe590 *a, const char *b)
 {

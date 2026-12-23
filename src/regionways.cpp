@@ -660,7 +660,7 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
     int shift = 0;
     int next = 1;
     do {
-        int best = 0;
+        int best = 8;                       // no way is nearer
         int next_x, next_y;
         for (int way = 0; way < 8; way++) {
             if (!is_open(x, y, layer, way))

@@ -44,6 +44,8 @@ struct Type_0068fbf0 {
 struct Class_0068fbf0 {
     typedef Type_0068fbf0 Element;
 
+    Class_0068fbf0 *FUN_0069fec0(unsigned flags);       // the deleting destructor
+
     const Vftable *field_0;         // the vtable
     Type_0068fbf0 *field_4;         // the elements
     int field_8;                    // how many

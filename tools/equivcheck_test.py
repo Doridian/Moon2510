@@ -254,6 +254,25 @@ def told(name: str, value: object) -> Generator[None]:
         setattr(equivcheck, name, real)
 
 
+def called_below() -> str:
+    """The verdict on an argument that's called unless it's above FUNCTION."""
+    code = b"\x8B\x44\x24\x04" + b"\x3D" + d(FUNCTION) + b"\x76\x01" + RET + b"\xFF\xD0" + RET
+    return verdict([code], [b"\x90" + code])[0]
+
+
+def never(both: bool = False) -> str:
+    """The verdict on a call behind a condition that can't be."""
+    calls: list[bytes | int] = [ZERO + b"\x75\x01" + RET, SETS, RET]
+    return verdict(calls if both else [ZERO + b"\x75\x01" + RET, b"\x90" * 5, RET], calls)[0]
+
+
+def in_time(seconds: float) -> bool:
+    """Whether a callee read for so long is known whole."""
+    with told("reading", seconds):
+        t = MadeUp(RET).through(SETS, 0)
+        return t.known and t.full
+
+
 def answer(callee: int, listed: bool = True) -> str:
     """The verdict on a local that has another value before a call of one
     of the functions listed as only writing there."""
@@ -450,6 +469,12 @@ def main() -> int:
             ("and count where it reads them", verdict(local(SELDOM, 0x1000003), local(SELDOM, 0x2000003))[0]
              == "disagrees"),
             ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
+            ("a class of three words leaves half a dword as it was",
+             equivcheck.mangled("?f@@YGXVType_004127b0@@@Z") == ("X", [(0xFFFFFFFF, 0xFFFF)], "G")),
+            ("a number compared with a function's address isn't called as one", called_below() == "agrees, part"),
+            ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
+            ("one that both have there", never(both=True) == "agrees, part"),
+            ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),
             ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]
             ("nor if that call never writes", after(IDLE) == "disagrees"),
             ("a listed function's answer isn't compared before it", answer(HALF) == "agrees"),
