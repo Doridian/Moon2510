@@ -4,7 +4,7 @@ chosen frames of the replay's skirmish, and a picture of each.
 
   frames.py capture DIR [--ticks N,...] [--pin PINS] [--camera X,Y,Z,A,B]
                         [--speed N] [--ours [--hooks-off NAMES]]
-                        [--scene NAME]
+                        [--scene NAME] [--sse]
                     play the skirmish with its orders (tools/replay.py)
                     through the OpenGL renderer, and record the frame after
                     each of these world ticks into DIR: TICK.gl, TICK.bmp;
@@ -14,13 +14,16 @@ chosen frames of the replay's skirmish, and a picture of each.
                     called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
                     --camera: the point it looks from, in tiles and height, and
                     two angles in 128ths of pi (default CAMERA; "" the game's).
+                    --sse: Lost Souls' SSE functions light the meshes, not
+                    the plain ones, which ours are (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:
-                    config/replay/scenes/NAME.tsv, orders as the replay's
+                    config/replay/scenes/NAME.tsv (config/lostsouls/...), orders as the replay's
                     (docs/HOOK.md, "Orders"), given with the game's own, after
                     lines saying which game it is and its ticks ("# game: lc",
                     "# ticks: 6200,6300")
   frames.py check [capture's options]
-                    two captures side by side, into build/frames/a and b (each
+                    two captures side by side, into build/frames/a and b
+                    (Lost Souls': build/lostsouls/frames; each
                     a run.py instance of its own), and their diff
   frames.py show FILE [-v]
                     a frame's header and its calls counted; -v: each record
@@ -368,7 +371,7 @@ def cmd_capture(args: argparse.Namespace) -> int:
     replay.SPEED[0] = args.speed
     replay.START_ARGS[:] = ["--renderer", "opengl", "--frames", ",".join(map(str, ticks)),
                             "--frames-dir", str(out)]
-    if not args.sse:
+    if replay.LOSTSOULS and not args.sse:
         replay.START_ARGS.append("--no-sse")
     if args.pin != "none":
         replay.START_ARGS.extend(["--pin", args.pin])

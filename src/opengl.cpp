@@ -2123,25 +2123,29 @@ __forceinline void corner(Type_005f8c60 *v, int at)
     u_y *= DAT_009dd0c0
 
 // What a texture lying on the terrain shows at a cell's corners, x and y cells
-// from its middle: SIDE takes its u as it is or from the far side. (Which
-// products are floats of their own, and what's written out twice, is what
-// makes VC6 round as the original does.)
+// from its middle: SIDE takes its u as it is or from the far side. (What's a
+// float and what's a double is what the original stores and what it keeps in
+// the FPU.)
 #define TURNED_UV(SIDE) \
-    float x_far = (float)i + 1.0f - x; \
-    float y_near = (float)j - y; \
-    float y_far = (float)j + 1.0f - y; \
-    float x_past = (float)i + 1.0f - x; \
-    float y_past = (float)j + 1.0f - y; \
-    float u_part = y_near * u_y; \
+    float x_far = rounded((float)i + 1.0f - x); \
+    double y_near = (float)j - y; \
+    double u_part = y_near * u_y; \
     corners[2].field_20[0] = SIDE(x_far * u_x - u_part); \
-    corners[0].field_20[0] = SIDE(((float)i - x) * u_x - u_part); \
+    double x_near = (float)i - x; \
+    double u_near = x_near * u_x; \
+    float x_kept = rounded(x_near); \
+    corners[0].field_20[0] = SIDE(u_near - u_part); \
+    float x_past = rounded((float)i + 1.0f - x); \
+    float y_past = rounded((float)j + 1.0f - y); \
     corners[3].field_20[0] = SIDE(x_past * u_x - y_past * u_y); \
-    corners[1].field_20[0] = SIDE(((float)i - x) * u_x - y_far * u_y); \
+    float y_far = rounded((float)j + 1.0f - y); \
+    corners[1].field_20[0] = SIDE(u_near - y_far * u_y); \
     corners[3].field_20[1] = y_past * v_y + x_past * v_x; \
-    float v_part = y_near * v_y; \
+    double v_part = y_near * v_y; \
     corners[2].field_20[1] = x_far * v_x + v_part; \
-    corners[1].field_20[1] = y_far * v_y + ((float)i - x) * v_x; \
-    corners[0].field_20[1] = v_part + ((float)i - x) * v_x;
+    double v_near = x_kept * v_x; \
+    corners[1].field_20[1] = y_far * v_y + v_near; \
+    corners[0].field_20[1] = v_part + v_near;
 
 #define AS_IS(u) (u)
 #define MIRRORED(u) (full - (u))
