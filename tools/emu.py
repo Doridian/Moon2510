@@ -643,7 +643,10 @@ class Side:
                 old = self.synced.get(a)
                 if old is None:
                     n = len(self.trace.reads)
-                    uc.mem_write(a, self._dword(a).to_bytes(4, "little"))
+                    try:
+                        uc.mem_write(a, self._dword(a).to_bytes(4, "little"))
+                    except unicorn.UcError:     # past a region's end: the read stops by itself (_on_bad)
+                        return
                     self.synced[a] = self.trace.reads[n:]
                 elif old:
                     self.trace.reads += old

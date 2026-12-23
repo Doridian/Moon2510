@@ -1835,8 +1835,8 @@ def load_hints() -> dict[int, Hints]:
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
-    run may do at most (a loop over a picture). What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
-    its name: lstrlenW(). A dword
+    run may do at most (a loop over a picture). What a virtual call returns is
+    its pointer's path, [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
     out: dict[int, Hints] = {}
@@ -1906,6 +1906,9 @@ class Result:
 LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
+SETTLING = 600      # runs before what stands between the tool and a verdict is looked at
+
+
 def reading() -> float:
     """Seconds for the runs that tell what one callee does with its arguments."""
     return LONGEST / 8
@@ -1938,6 +1941,7 @@ class Search:
         self.reach: dict[tuple[int, int], list[Input]] = {}     # (side, block): inputs that get there
         self.found: dict[tuple[str, str, str], tuple[Difference, int, Input]] = {}
         self.corpus: list[Input] = []
+        self.dead: dict[tuple[int, int, int], int] = {}         # a way: the rounds of steering that failed
         self.deepest: dict[int, tuple[int, Input]] = {}         # by the original's block: most blocks
         self.sizes: dict[tuple[str, str, str], int] = {}
 
@@ -2048,24 +2052,27 @@ class Search:
         comparisons' edges, and the last seeds."""
         return time.process_time() > self.until + LONGEST / 8
 
-    def search(self) -> None:
+    def search(self, rounds: int = 4) -> None:
+        """Up to so many rounds of steering for each way not taken; called
+        again, it goes on from where it was."""
         k = 0
+        first = self.n
         times = load_hints().get(self.case.addr, Hints()).times
         if times:
             self.case.layout.limits = (LONG[0] * times, LONG[1] * times, LONG[2] * times)
         while k < 12 and not self.done():
-            self.tryout(Input(mix(self.seed, k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
+            self.tryout(Input(mix(self.seed, first + k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
             k += 1
-            if k == 6 and self.skipped == k and not times:
+            if k == 6 and self.skipped == self.n and not times:
                 self.case.layout.limits = LONG
-            if k == 9 and self.skipped == k and not self.always:
+            if k == 9 and self.skipped == self.n and not self.always:
                 # it needs what a call writes over a local set before
                 self.always = True
                 k = 0
-        dead: dict[tuple[int, int, int], int] = {}
+        dead = self.dead
         while not self.done():
             # where only runs that stop get to, once more is enough; the blocks first, then the ways between
-            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[1:] in self.stopped_ways[f[0]] else 4)]
+            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[1:] in self.stopped_ways[f[0]] else rounds)]
             open_ = [f for f in open_ if f[2] not in self.reached[f[0]]] or open_
             if not open_:
                 break
@@ -2191,7 +2198,7 @@ class Search:
         if t.status != "ok":
             return False
         tries = 0
-        cap = (24, 60, 90, 120)[round_]
+        cap = (24, 60, 90, 120)[min(round_, 3)]
         done: set[tuple[Key, int]] = set()
         changes = self.guesses(s, ins, t, w, end, round_)
         if round_ >= 2:
@@ -2370,8 +2377,12 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     try:
         case = Case(orig, addr, name, obj, loaded=loaded)
         for round_ in range(14):
-            s = Search(case, runs, until=began + LONGEST)
+            # fewer runs show what has to be settled first; more, once nothing has
+            s = Search(case, min(runs, SETTLING), until=began + LONGEST)
             s.search()
+            if runs > SETTLING and time.process_time() < s.until and all(d.soft for d, _, _ in s.found.values()):
+                s.limit = runs
+                s.search(10)
             if time.process_time() > s.until:
                 res.notes.append(f"stopped after {LONGEST / 60:g} minutes")
                 break
@@ -2921,7 +2932,7 @@ def main() -> int:
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
     ap.add_argument("--time", type=float, metavar="N", help="N times the time for a function, on a slower machine")
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
-    ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
+    ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")

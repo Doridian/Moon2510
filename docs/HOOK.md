@@ -2349,6 +2349,11 @@ between two calls, and what's left in the frame, don't count.
   function that does (0x428600 only passes its `this` to 0x428630).
 - An output the callee's code writes on every path to its return is always
   filled; one it writes on some paths is, in some runs.
+- What Windows fills in is filled whole (`FILLS` in the tool): that the call may
+  fail isn't tried.
+- `ecx` and `edx` hold something else after each call, but where the function
+  goes on with what it had there and the callee never touches it (VC6 knows
+  what the functions of its own file use), or where the result has 64 bits.
 - Two addresses of constants are the same if all the bytes there are, never
   if the game writes to them. A difference prints the strings.
 - A static of ours is paired with the original's from where the two
@@ -2378,7 +2383,9 @@ that needs two functions together. A block it doesn't reach (some can't be:
 the inlined half of a `SetSize(0)`, say); the `.txt` lists them. A loop that
 runs for thousands of blocks. The upper bytes of a result we declare
 narrow, or a `void` function's that only virtual calls use. Whether a declared type is right, if both
-sides move the same bytes. Two statics of the same kind exchanged throughout.
+sides move the same bytes. (Which results have two halves was checked otherwise:
+the functions after whose calls the original's callers read `edx` are those we
+declare so, and no others, December 2026.) Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
