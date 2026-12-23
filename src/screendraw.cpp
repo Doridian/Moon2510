@@ -415,16 +415,16 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
     int back = image->field_18[2];
     if (!ticks)
         ticks = 1;
-    float left = image->field_18[0] * width * (1 / 32.0f);
-    float right = width - left;
-    float below = (32 - image->field_18[1]) * height * (1 / 32.0f);
-    float above = height - below;
+    double left = (double)image->field_18[0] * width * (1 / 32.0f);
+    float right = rounded(width - left);
+    float below = rounded((double)(32 - image->field_18[1]) * height * (1 / 32.0f));
+    float above = rounded((double)height - below);
 
     Type_005f12e0 a, b, c, d;
     a.field_0[0] = c.field_0[0] = (float)(int)(x - left);
-    a.field_0[1] = b.field_0[1] = (float)(int)(below + y);
-    b.field_0[0] = d.field_0[0] = (float)(int)(right + x);
-    c.field_0[1] = d.field_0[1] = (float)(int)(y - above);
+    a.field_0[1] = b.field_0[1] = (float)(int)((double)below + y);
+    b.field_0[0] = d.field_0[0] = (float)(int)((double)right + x);
+    c.field_0[1] = d.field_0[1] = (float)(int)((double)y - above);
     a.field_0[2] = b.field_0[2] = c.field_0[2] = d.field_0[2] = NEAREST;
     Type_005f0a20 white;
     white.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
