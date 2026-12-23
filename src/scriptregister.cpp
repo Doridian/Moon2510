@@ -39,6 +39,29 @@ static __forceinline T *allocate(T *)
 #define EVENT(arguments) ->FUN_006ee790(NEW(function, FUN_006cdba0 arguments))
 #define STATE(arguments) ->FUN_006ee6e0(NEW(function, FUN_006d1010 arguments))
 
+// Other compilers make the first argument first (C++17 says so): the numbers
+// of a list's natives turned round, once it's made
+#ifdef PORT
+static void number_backwards(Type type)
+{
+    Class_0073cf64 *list = type->field_18;
+    int count = list ? list->field_8.field_8 : 0;
+    for (int i = 0, j = count - 1; i < j; i++, j--) {
+        Class_0073cecc *first = list->field_8.field_4[i], *last = list->field_8.field_4[j];
+        int one = first->field_24, other = last->field_24;
+        const void *function = DAT_00a66ce0.field_4[one];
+        DAT_00a66ce0.field_4[one] = DAT_00a66ce0.field_4[other];
+        DAT_00a66ce0.field_4[other] = function;
+        moon_natives_exchanged(one, other);
+        first->field_24 = other;
+        last->field_24 = one;
+    }
+}
+#define NUMBERED(type) number_backwards(type)
+#else
+#define NUMBERED(type)
+#endif
+
 // A type made kept for good, the one there let go of; a local
 // made, and let go of
 static __forceinline void keep(HeldObject<Class_0073cf38> &slot, Type type)
@@ -151,6 +174,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((Distance, ALONE, "", integer, integer, integer, integer, integer, 0))
         EVENT(("", integer, 0))
         EVENT(("", integer, 0));
+    NUMBERED(any);
 
     integers
         ->LS_007050b0(any);
@@ -299,6 +323,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, object, 0))
         NATIVE((FUN_00537500, WITH_OWNER, "", nothing, 0));
+    NUMBERED(object);
 
     // unit: natives 18 to 128
     unit
@@ -424,6 +449,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((FUN_00537480, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b7980, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b7a80, WITH_OWNER, "", integer, integer, integer, integer, 0));
+    NUMBERED(unit);
 
     // kind_10: natives 129 to 131
     kind_10
@@ -431,6 +457,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_10, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_10, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_10, 0));
+    NUMBERED(kind_10);
 
     // scripted: natives 132 to 152
     scripted
@@ -457,6 +484,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_004b72a0, WITH_OWNER, "", integer, integer, 0))
         NATIVE((FUN_004b72e0, WITH_OWNER, "", integer, 0))
         NATIVE((GetAmmo_111, WITH_OWNER, "", integer, 0));
+    NUMBERED(scripted);
 
     // kind_9: natives 153 to 155
     kind_9
@@ -464,6 +492,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_9, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_9, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_9, 0));
+    NUMBERED(kind_9);
 
     // kind_3: natives 156 to 179
     kind_3
@@ -496,6 +525,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_00535100, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00535130, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00535160, WITH_OWNER, "", integer, 0));
+    NUMBERED(kind_3);
 
     // kind_4: natives 180 to 201
     kind_4
@@ -522,6 +552,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_0049b980, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0049b9b0, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0049b9f0, WITH_OWNER, "", unit, 0));
+    NUMBERED(kind_4);
 
     // kind_5: natives 202 to 227
     kind_5
@@ -552,6 +583,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_0045be30, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0045be70, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0045beb0, WITH_OWNER, "", unit, 0));
+    NUMBERED(kind_5);
 
     // kind_6: natives 228 to 259
     kind_6
@@ -588,6 +620,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_00531730, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((FUN_00531780, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((FUN_005317d0, WITH_OWNER, "", nothing, integer, 0));
+    NUMBERED(kind_6);
 
     // kind_7: natives 260 to 285
     kind_7
@@ -618,6 +651,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_0054ef10, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0054ef50, WITH_OWNER, "", nothing, 0))
         NATIVE((FUN_0054f040, WITH_OWNER, "", unit, 0));
+    NUMBERED(kind_7);
 
     // kind_8: natives 286 to 308
     kind_8
@@ -647,6 +681,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_0044bdf0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0044bea0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0044bf40, WITH_OWNER, "", integer, 0));
+    NUMBERED(kind_8);
 
     // kind_16: natives 309 to 328
     kind_16
@@ -671,6 +706,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((LS_00553390, WITH_OWNER, "", nothing, 0))
         NATIVE((LS_005533d0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((LS_00553440, WITH_OWNER, "", nothing, 0));
+    NUMBERED(kind_16);
 
     // units: natives 329 to 398
     units
@@ -748,6 +784,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_004c40e0, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((SwapListUnits, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((FUN_004c6ae0, WITH_OWNER, "", integer, 0));
+    NUMBERED(units);
 
     // game: natives 399 to 420
     game
@@ -778,6 +815,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((LS_00574be0, ALONE, "", nothing, string, 0))
         NATIVE((LS_00574c10, ALONE, "", nothing, string, integer, 0))
         NATIVE((LS_00574c50, ALONE, "", nothing, integer, integer, 0));
+    NUMBERED(game);
 
     // campaign: natives 421 to 457
     campaign
@@ -845,6 +883,7 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0));
+    NUMBERED(campaign);
 
     // player: natives 458 to 561
     player
@@ -960,6 +999,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((FUN_0058e250, WITH_OWNER, "", integer, 0))
         MARKED((LS_005913f0, WITH_OWNER, "", nothing, integer, 0))
         MARKED((LS_00591410, WITH_OWNER, "", integer, 0));
+    NUMBERED(player);
 
     // mission: natives 562 to 1116
     mission
@@ -2025,6 +2065,7 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0));
+    NUMBERED(mission);
 
     // commanded: natives 1117 to 1244
     commanded
@@ -2191,6 +2232,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((BuildingCreateMeteorRain, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         MARKED((BuildingCreateWind, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         MARKED((BuildingRemoveCloud, WITH_OWNER, "", nothing, integer, integer, integer, 0));
+    NUMBERED(commanded);
 
     // building: natives 1245 to 1345
     building
@@ -2330,6 +2372,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((BuildingCreateMeteorRain, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         MARKED((BuildingCreateWind, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         MARKED((BuildingRemoveCloud, WITH_OWNER, "", nothing, integer, integer, integer, 0));
+    NUMBERED(building);
 
     commanded->LS_007051c0(0);
     unit->LS_007051c0(1);
