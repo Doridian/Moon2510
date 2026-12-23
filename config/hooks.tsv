@@ -111,7 +111,9 @@
 00409260	FUN_00409260	equiv	registers and order; equivcheck: agrees, 100%, match 97%
 00409330	FUN_00409330	equiv	the same work in other instructions (only there: none; only ours: mov 0x0); equivcheck: agrees, 95%, match 75%
 00409530	Class_0072b6a0::FUN_00409530	match
+00409910	FUN_00409910	match
 0040a520	Class_0072b6c4::FUN_0040a520	match
+0040a560	FUN_0040a560	match
 0040a570	FUN_0040a570	match
 0040a590	FUN_0040a590	match
 0040a5d0	FUN_0040a5d0	match
@@ -121,7 +123,14 @@
 0040a690	FUN_0040a690	match
 0040a6c0	FUN_0040a6c0	match
 0040a6f0	FUN_0040a6f0	match
+0040a810	FUN_0040a810	match
+0040a880	FUN_0040a880	match
+0040a910	FUN_0040a910	match
 0040a950	FUN_0040a950	match
+0040ab40	FUN_0040ab40	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 81% of the blocks; match 68%
+0040ae50	FUN_0040ae50	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
+0040af20	FUN_0040af20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 81%
+0040afc0	FUN_0040afc0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 58%
 0040b030	FUN_0040b030	match
 0040b060	FUN_0040b060	match
 0040b0b0	WindowProc	match
@@ -132,6 +141,17 @@
 0040b4e0	FUN_0040b4e0	match
 0040b520	FUN_0040b520	match
 0040b530	FUN_0040b530	match
+0040b560	FUN_0040b560	match
+0040b630	FUN_0040b630	match
+0040b660	FUN_0040b660	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 91%
+0040b7b0	FUN_0040b7b0	match
+0040b810	FUN_0040b810	match
+0040b870	FUN_0040b870	match
+0040b8b0	FUN_0040b8b0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 87%
+0040ba50	FUN_0040ba50	match
+0040ba60	FUN_0040ba60	match
+0040ba70	FUN_0040ba70	match
+0040ba90	FUN_0040ba90	match
 0040baa0	FUN_0040baa0	match
 0040bae0	FUN_0040bae0	match
 0040bb50	Class_0073d150::FUN_0040bb50	match
@@ -6435,10 +6455,12 @@
 0064c850	Class_0073c714::FUN_0064c850	match
 0064c890	Class_0073c704::FUN_0064c890	match
 0064c990	PlayersArray::FUN_0064c990	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 96%, match 54%
+0064cec0	Type_0068fbf0::FUN_0064cec0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 33%
 0064cee0	SessionsArray::FUN_0064cee0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 98%, match 52%
 0064d4c0	Class_0073c714::FUN_0064d4c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
 0064d630	Class_0073c704::FUN_0064d630	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 95%, match 80%
 0064d910	Type_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
+0064da80	Type_0068fbf0::FUN_0064da80	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 98%
 0064db00	Type_0064db00::FUN_0064db00	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 96%
 0064db90	Type_0064db90::FUN_0064db90	match
 0064dbe0	FUN_0064dbe0	match
@@ -6669,6 +6691,28 @@
 0066c290	FUN_0066c290	match
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
+0068e3c0	FUN_0068e3c0	equiv	the same text and seconds; the calls equivcheck compares get a buffer that its stand-ins have changed; equivcheck: agrees, but, 96% of the blocks; match 39%
+00697de0	FUN_00697de0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: ?_7LSClass_00751158 and more; equivcheck: agrees, part, 65% of the blocks; match 90%
+00699610	FUN_00699610	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 83%
+00699880	FUN_00699880	match
+00699970	FUN_00699970	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 90% of the blocks; match 98%
+00699a20	FUN_00699a20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 57%
+00699b70	FUN_00699b70	equiv	the same; the high half of the data's time is stored after the next GetSystemTime instead of before it; equivcheck: disagrees, 89% of the blocks; match 43%
+0069a0d0	FUN_0069a0d0	equiv	only there: 0077ad10 DAT_0077ad10; only there: 0077ad14 DAT_0077ad14; only there: 00a619c0 DAT_00a619c0 and more; equivcheck: agrees, part, 73% of the blocks; match 49%
+0069a900	FUN_0069a900	equiv	only ours: Class_0072b6a0::add_sized; only ours: Class_0072b6a0::remove_at; equivcheck: agrees, 95% of the blocks; match 58%
+0069b030	FUN_0069b030	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 96% of the blocks; match 82%
+0069b280	FUN_0069b280	equiv	the same; equivcheck's stand-in for SystemTimeToFileTime leaves the time's high half unset, and only that differs; equivcheck: disagrees, 100% of the blocks; match 84%
+0069b450	FUN_0069b450	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
+0069b640	FUN_0069b640	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 62% of the blocks; match 66%
+0069cff0	FUN_0069cff0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 52%
+0069d320	FUN_0069d320	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 67% of the blocks; match 54%
+0069d590	FUN_0069d590	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 97%
+0069d7e0	FUN_0069d7e0	equiv	only ours: DAT_00a3e854+0x40; equivcheck: agrees, 97% of the blocks; match 46%
+0069dca0	FUN_0069dca0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 38%
+0069e210	FUN_0069e210	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 47%
+0069ec00	FUN_0069ec00	match
+0069ed10	FUN_0069ed10	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 97%
+0069edd0	FUN_0069edd0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 88%
 006a12d0	FUN_006a12d0	match
 006a1340	FUN_006a1340	match	
 006a13d0	FUN_006a13d0	match
