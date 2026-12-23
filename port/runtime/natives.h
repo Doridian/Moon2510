@@ -99,6 +99,8 @@ struct NativeBy<void, Arguments...> {
 
 // A native registered, by its number
 void moon_native(int index, AnyFunction native, NativeCall call, int arguments);
+// Two of them take each other's numbers
+void moon_natives_exchanged(int one, int other);
 template <class Result, class... Arguments>
 inline void moon_native(int index, Result (*native)(Arguments...))
 {

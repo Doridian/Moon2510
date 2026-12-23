@@ -1,6 +1,8 @@
 # Files of src/ the native build leaves out (docs/PORT.md, "What's left out").
 # Columns: file	bits it's left out for (32 or 64: it doesn't compile; all: replaced)	cause
 crash.cpp	all	the crash's report, by i386 registers and COFF symbols: the system's own dump says more
+displaymode.cpp	all	DirectDraw: the screen's mode is the window's
+film.cpp	all	DirectShow and DirectDraw: a film's next picture, and there are no films yet
 input.cpp	all	DirectInput: replaced behind the platform layer
 processor.cpp	all	the processor's features, for assembler that isn't here; Windows kept awake: the platform's window does
 sound.cpp	all	DirectSound and ACM: replaced behind the platform layer

@@ -648,7 +648,7 @@ extern "C" WORD __stdcall FUN_00566d40(int to_x, int to_y, int x, int y, int lay
 
 // The steps from a tile down the distances, up to 19, to the end or into the
 // region with the number given: a region entered that isn't the next one is
-// put in its place
+// put in its place, and the route says so
 extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int kind, unsigned number,
                                                    Class_00732c54 *regions)
 {
@@ -659,9 +659,10 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
     int steps = 0;
     int shift = 0;
     int next = 1;
+    int next_x = x;                         // (the original's aren't set at first)
+    int next_y = y;
     do {
-        int best = 8;                       // no way is nearer
-        int next_x, next_y;
+        int best = 8;                       // no way is nearer: it stays where it was
         for (int way = 0; way < 8; way++) {
             if (!is_open(x, y, layer, way))
                 continue;
@@ -681,8 +682,8 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
                 if (regions->field_8 != next)
                     remove_from(regions, next, regions->field_8 - next);
                 regions->add_inline(region);
+                entered = 1;                // not for one that was next already
             }
-            entered = 1;
             next++;
         }
         route |= (unsigned __int64)best << shift;
