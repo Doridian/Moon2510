@@ -2283,7 +2283,9 @@ runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. What a
 call is said to leave somewhere isn't compared before it, so give it only for
 what the callee doesn't read. A callee's own lines hold too when it's run by
-itself to see what it reads and writes.
+itself to see what it reads and writes. With `run` for the path, the values are
+callees run themselves, on both sides: one that leaves a register its caller
+still uses, as a function compiled beside its caller may.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'

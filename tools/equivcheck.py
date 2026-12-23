@@ -1085,7 +1085,7 @@ class Case(Runner):
     def build(self) -> None:
         o = self.orig
         self.layout = Layout()
-        run = o.run | self.run_real
+        run = o.run | self.run_real | run_themselves().get(self.addr, set())
         real = sorted(a for a in run if a != self.addr)
         real_flows = [o.flow(a) for a in real]
         real_code = [(a, o.read(a, o.end(a) - a)) for a in real]
@@ -1157,7 +1157,7 @@ class Case(Runner):
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
                     c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0])
                 else:
-                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(c.name, ""), ""))
+                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(fcompare.plain(sym), ""), ""))
             if target in self.results:
                 c = dataclasses.replace(c, result=self.results[target])
             self.callees[target] = c
@@ -1441,6 +1441,8 @@ def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
+        if c[1:2] == ["run"]:
+            continue                    # run_themselves
         try:
             addr, path, values = int(c[0], 16), c[1], [v.strip() for v in c[2].split(",")]
             m = re.fullmatch(r"([0-9a-f]{8})>(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
@@ -1459,6 +1461,18 @@ def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[
     return out, outputs
 
 
+@functools.cache
+def run_themselves() -> dict[int, set[int]]:
+    """config/equivcheck.tsv's lines with run for the path: the callees a
+    function has run themselves, on both sides, as --real does for all."""
+    out: dict[int, set[int]] = {}
+    for line in HINTS.read_text().splitlines() if HINTS.exists() else []:
+        c = line.split("\t")
+        if c[1:2] == ["run"]:
+            out.setdefault(int(c[0], 16), set()).update(int(a, 16) for a in c[2].split(","))
+    return out
+
+
 SETTERS = ("cmp", "test", "dec", "inc", "sub", "add", "and", "or", "xor", "neg", "sar", "shr", "shl", "fcomp",
            "fcom", "fcompp", "sbb")
 
@@ -1473,6 +1487,7 @@ class Result:
     total: tuple[int, int] = (0, 0)
     runs: int = 0
     skipped: int = 0
+    stops: list[str] = field(default_factory=list)
     junk: int = 0
     found: list[tuple[str, Difference, int, str]] = field(default_factory=list)  # class, what, times, story
     notes: list[str] = field(default_factory=list)
@@ -1498,6 +1513,7 @@ class Search:
         self.stop_at_first = stop_at_first
         self.seed = seed or case.addr
         self.n = self.skipped = self.junk = 0
+        self.stops: Counter[str] = Counter()    # where the original's runs that didn't end stopped
         self.always = False         # every input has the calls write their arguments
         self.full = False           # no room left for the objects its pointers point at
         self.reached: tuple[set[int], set[int]] = (set(), set())
@@ -1516,12 +1532,14 @@ class Search:
         self.n += 1
         try:
             got, o, u, d, inp = self.case.check(inp)
-        except Limit:
+        except Limit as e:
             self.full = True
             self.skipped += 1
+            self.stops[f"a limit: {e}"] += 1
             return False
         if got == "skip":
             self.skipped += 1
+            self.stops[f"{o.fault[0]:08x} {o.why}" if o.status == "fault" else o.why] += 1
             return False
         if got == "junk":
             self.junk += 1
@@ -1811,6 +1829,7 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes.append("its own statics are the original's: "
                              + ", ".join(f"{n} {v:08x}" for n, v in case.statics.items()))
         res.runs, res.skipped, res.junk = s.n, s.skipped, s.junk
+        res.stops = [f"{n} at {why}" for why, n in s.stops.most_common(4)]
         res.reached = (len(s.reached[0] & set(case.one.flow.leaders)), len(s.reached[1]))
         res.total = case.total
         res.missing = sorted(set(case.one.flow.leaders) - s.reached[0])
@@ -2140,6 +2159,7 @@ def write(results: list[Result]) -> None:
             log.write_text(f"{r.name} ({r.status}): {r.verdict}, {r.percent()}% of the blocks, {r.runs} runs,"
                            f" {r.skipped} didn't end, {r.junk} rested on what nothing wrote\n"
                            + "".join(f"note: {n}\n" for n in r.notes)
+                           + (f"not ended: {'; '.join(r.stops)}\n" if r.stops else "")
                            + (f"the original's blocks not reached: {' '.join(f'{m:08x}' for m in r.missing)}\n"
                               if r.missing else "")
                            + "".join(f"\n{d.what}{f' ({k})' if k else ''}, {c} times: {st}\n"

@@ -272,7 +272,7 @@ int Class_00730aec::FUN_00477b80(int amount, int kinds)
     if (!field_30) {
         position.copy(field_24);
     } else {
-        Type_004127b0 on(0, 0, 0);
+        Type_004127b0 on;
         field_30->FUN_004775d0(&position);
         field_30->FUN_005e4480_s31(this, &on);
         position.FUN_00418d30(&on);
