@@ -46,22 +46,13 @@ extern "C" int DAT_00752e64;
 extern "C" int DAT_00752e68;
 extern "C" int __stdcall FUN_0069f440(int on);
 
-#define ADDED(command)                                                          \
-    if (!command->FUN_006f1480())                                               \
-        return 0;
-
-static __forceinline int add_network()
-{
-    ADDED(Command().FUN_006f0090("Network.Sync", DAT_00a3ea10)->FUN_006f1430(0x400))
-    ADDED(Command().FUN_006f0090("Network.Up", DAT_00752e5c))
-    ADDED(Command().FUN_006f0090("Network.Down", DAT_00752e60))
-    ADDED(Command().FUN_006f0090("Network.Up1", DAT_00752e64))
-    ADDED(Command().FUN_006f0090("Network.Down1", DAT_00752e68))
-    ADDED(Command().FUN_006f0ec0("Network.Info", FUN_0069f440))
-    return 1;
-}
-
 extern "C" void FUN_0067d160()
 {
-    DAT_00a3e620 = add_network();
+    DAT_00a3e620 = Command().FUN_006f0090("Network.Sync", DAT_00a3ea10)->FUN_006f1430(0x400)
+                       ->FUN_006f1480()
+        && Command().FUN_006f0090("Network.Up", DAT_00752e5c)->FUN_006f1480()
+        && Command().FUN_006f0090("Network.Down", DAT_00752e60)->FUN_006f1480()
+        && Command().FUN_006f0090("Network.Up1", DAT_00752e64)->FUN_006f1480()
+        && Command().FUN_006f0090("Network.Down1", DAT_00752e68)->FUN_006f1480()
+        && Command().FUN_006f0ec0("Network.Info", FUN_0069f440)->FUN_006f1480();
 }

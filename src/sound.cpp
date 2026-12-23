@@ -43,8 +43,7 @@ struct ComHolder {
         if (field_0)
             field_0->Release();
     }
-    // A new one, and another's object held in the place of its own
-    ComHolder(const ComHolder &other) { FUN_006757f0(&other); }
+    // Another's object held in the place of its own
     __forceinline ComHolder &operator=(const ComHolder &other)
     {
         T *held = other.field_0;
@@ -68,14 +67,20 @@ struct ComHolder {
         return &field_0;
     }
 
-    ComHolder *FUN_006757f0(const ComHolder *other);    // the copy constructor
-    ComHolder *FUN_00675810(const ComHolder *other);    // operator =
     T *FUN_004a5110();                  // the object
     T **FUN_00679150();                 // where one is put, the old one let go of
     int FUN_005375f0(T *object);        // whether it holds another than this one
     ComHolder *FUN_00671010(T *object); // another
 
     T *field_0;
+};
+
+struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
+    __forceinline BufferHolder() {}
+    BufferHolder(const BufferHolder &other) { FUN_006757f0(&other); }
+
+    BufferHolder *FUN_006757f0(const BufferHolder *other);  // the copy constructor
+    BufferHolder *FUN_00675810(const BufferHolder *other);  // operator =
 };
 
 struct SoundHolder {
@@ -140,7 +145,7 @@ struct Channel {
     int field_10;                       // 1: played again and again
     SoundHolder field_14;
     int field_18;                       // the sample it's at
-    ComHolder<IDirectSoundBuffer> field_1c;     // its own buffer, in the hardware
+    BufferHolder field_1c;       // its own buffer, in the hardware
     int field_20;
     int field_24;
     int field_28;                       // whose it is: 1 the rain's, 2 the wind's, 0 nobody's
@@ -547,8 +552,7 @@ extern "C" void FUN_006729b0()
 
 // --- the channels ----------------------------------------------------------------
 
-template <class T>
-ComHolder<T> *ComHolder<T>::FUN_006757f0(const ComHolder<T> *other)
+BufferHolder *BufferHolder::FUN_006757f0(const BufferHolder *other)
 {
     field_0 = other->field_0;
     if (field_0)
@@ -556,14 +560,11 @@ ComHolder<T> *ComHolder<T>::FUN_006757f0(const ComHolder<T> *other)
     return this;
 }
 
-template <class T>
-ComHolder<T> *ComHolder<T>::FUN_00675810(const ComHolder<T> *other)
+BufferHolder *BufferHolder::FUN_00675810(const BufferHolder *other)
 {
     *this = *other;
     return this;
 }
-
-template struct ComHolder<IDirectSoundBuffer>;
 
 Channel *Channel::FUN_006756d0(const Channel *other)
 {
@@ -828,7 +829,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
             for (int j = 0; j < (int)DAT_00a3d9a4; j++) {
                 Channel &channel = DAT_00a3d9b0[j];
                 channel.field_18 += piece;
-                if ((unsigned)channel.field_18 >= channel.end() && channel.field_10 == 1) {
+                if (channel.field_18 >= (int)channel.end() && channel.field_10 == 1) {
                     if (!channel.field_14.field_0->FUN_00670ed0(&channel.field_18))
                         channel.field_10 = 0;
                     if (last == j)
@@ -1139,7 +1140,7 @@ extern "C" void __stdcall FUN_00674190(int start)
                     Class_0072b6fc *unit = (Class_0072b6fc *)((Class_00730aec *)
                         DAT_009cc8b8[row * GRID_WIDTH + column]->field_4[index])->FUN_004775b0(1);
                     if (unit && unit->field_24.field_4 >> 13 == layer
-                        && (unit->FUN_00547ac0_s334(player) || DAT_00a3e174)) {
+                        && (unit->FUN_0054b6c0(player) || DAT_00a3e174)) {
                         BYTE does = unit->FUN_00477850();
                         float left, right;
                         FUN_005fb6c0(unit->field_24.field_0 * (1.0f / 256),
