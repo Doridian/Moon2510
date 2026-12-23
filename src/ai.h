@@ -940,6 +940,8 @@ public:
                                         // for of a building, ordered; 0 if there was none
     void FUN_00581020();                // what brings money in, by its race: the buildings and
                                         // the units wanted, and those units sent to them
+    void FUN_0057f040();                // its groups sent at the enemy: something of it chosen,
+                                        // or out of a fight that goes on too far from home
     int LS_00580da0(Class_00730aec *unit);      // whether a unit is by its starting point
     int LS_00580e60(int player);        // its units of role 15 sent for the player's hero, or
                                         // back home: 0 if there's none to fetch

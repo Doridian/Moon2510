@@ -364,3 +364,61 @@ int Class_0073a940::FUN_00561460(unsigned bits)
     }
     return 0;
 }
+
+// One of a cell's objects let go of, and the cell's array once it's empty
+// (0x56cbf0, inline)
+static __forceinline void remove_from_cell(Class_00733c70 **cell, int index)
+{
+    List<ByDeleting>::remove_at(*cell, index);
+    if ((*cell)->field_8 == 0 && *cell) {
+        (*cell)->FUN_004d0e60(1);
+        *cell = 0;
+    }
+}
+
+// An object taken out of its cell, or if it isn't in that one, of one of
+// those up to two cells away: whether it was in any
+extern "C" int __stdcall FUN_00561ad0(Class_00730aec *object, int x, int y)
+{
+    if (x == -1 || y == -1) {
+        x = object->field_24.field_0 >> 10;
+        y = object->field_24.field_2 >> 10;
+    }
+    Class_00733c70 **own = &DAT_009cc8b8[y * GRID_WIDTH + x];
+    int i = -1;
+    while (List<ByDeleting>::next_live_at(*own, i)) {
+        Class_0073d150 *held = (*own)->field_4[i];
+        if (held)
+            held->field_8++;
+        if (held == object) {
+            ((Type_00455890 *)own)->FUN_0056cbf0(i);
+            release(held);
+            return 1;
+        }
+        if (held)
+            release(held);
+    }
+    int left = x - 2 > 0 ? x - 2 : 0;
+    int right = x + 2 <= GRID_WIDTH ? x + 2 : GRID_WIDTH;
+    int top = y - 2 > 0 ? y - 2 : 0;
+    int bottom = y + 2 <= GRID_WIDTH ? y + 2 : GRID_WIDTH;
+    // (the original's: 64 too, the next row's first cell)
+    for (y = top; y <= bottom; y++)
+        for (x = left; x <= right; x++) {
+            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+            i = -1;
+            while (List<Inline>::next_live(*cell, i)) {
+                Class_0073d150 *held = (*cell)->field_4[i];
+                if (held)
+                    held->field_8++;
+                if (held == object) {
+                    remove_from_cell(&DAT_009cc8b8[y * GRID_WIDTH + x], i);
+                    release(held);
+                    return 1;
+                }
+                if (held)
+                    release(held);
+            }
+        }
+    return 0;
+}
