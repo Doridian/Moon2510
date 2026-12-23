@@ -42,7 +42,7 @@ public:
     BYTE FUN_0045e660();                // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
-    int FUN_0045e4c0(int a, int b);     // slot 66: what its entry says it leaves, there
+    Class_00730aec *FUN_0045e4c0(int a, int b);     // slot 66: what its entry says it leaves, there
     void FUN_0045e6e0(Class_00730aec *part, Type_004127b0 *position);    // slots 31 and 32: the
     void FUN_0045e740(Class_00730aec *part, BYTE *a, BYTE *b);   // place on it, and its angles
     int FUN_0045e770();                 // slot 39
