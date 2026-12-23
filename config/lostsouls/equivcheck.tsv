@@ -173,7 +173,6 @@
 00554810	[[00555260()+0]+0]	1,2	
 005555b0	lstrlenW()	5	the name's length
 005555b0	arg2	0,1,2,3,ffffffff	the kind
-005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
 004e6fc0	[[007a22f8]+8]	0,1,4	a short text
@@ -1179,10 +1178,8 @@
 00555260	[00716a40().out0+4]	1	the stream, open after the name
 00555260	[00716a40().out0+8]	0	and good
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[007170d0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[007170d0().out-1+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[007170d0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
@@ -1253,3 +1250,6 @@
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
