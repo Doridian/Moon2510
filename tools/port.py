@@ -12,6 +12,12 @@
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
         to assume). --again: only what changed is compiled.
+  port.py slots
+        the vtables' slots as src/ declares them against the functions there
+        (tools/port_slots.py): slots.tsv.
+  port.py types
+        names that two files of src/ declare with different types, as gcc's
+        link sees them: types.tsv.
   port.py missing [--cxx clang++] [--bits 32]
         what those objects leave undefined, by kind: functions nobody has
         written, ones written under another name (a stub that fills many
@@ -329,17 +335,48 @@ def cmd_slots(args: argparse.Namespace) -> int:
     return 1 if by_file else 0
 
 
+def cmd_types(args: argparse.Namespace) -> int:
+    """gcc at its link sees every file's idea of a name's type together."""
+    out = objects(args.cxx, args.bits) / "lto"
+    out.mkdir(parents=True, exist_ok=True)
+    known = blocked(args.bits)
+    files = [s for s in sorted((ROOT / "src").glob("*.cpp")) if s.name not in known]
+
+    def one(source: Path) -> None:
+        subprocess.run([args.cxx, *flags(args.cxx, args.bits), "-w", "-O1", "-flto", "-c", str(source), "-o",
+                        str(out / f"{source.stem}.o")], capture_output=True, check=True)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one, files))
+    r = subprocess.run([args.cxx, f"-m{args.bits}", "-flto=8", "-O1", "-r", "-flinker-output=nolto-rel",
+                        "-Wlto-type-mismatch", "-Wodr", *[str(out / f"{s.stem}.o") for s in files],
+                        "-o", str(out / "all")], capture_output=True, text=True)
+    (out / "all").unlink(missing_ok=True)
+    rows: list[str] = []
+    for block in re.split(r"\n(?=\S*src/\S+: warning)", "\n" + r.stderr):
+        name = re.search(r"warning: (?:type of )?(?:type )?‘([^’]+)’", block)
+        places = re.findall(r"src/([\w.]+):(\d+)", block)
+        if not name or len(places) < 2:
+            continue
+        what = "result" if "return value type mismatch" in block else \
+            "argument " + m[1] if (m := re.search(r"type mismatch in parameter (\d+)", block)) else "type"
+        rows.append(f"{places[0][0]}:{places[0][1]}\t{places[1][0]}:{places[1][1]}\t{name[1]}\t{what}\n")
+    (OUT / "types.tsv").write_text("".join(sorted(rows)))
+    print(f"port: {len(rows)} names declared one way here and another there: " +
+          ", ".join(f"{n} {what}" for what, n in Counter(x.split("\t")[3].split()[0] for x in rows).most_common()))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, bits in (("compile", 64), ("missing", 32), ("link", 32), ("slots", 32)):
+    for name, bits in (("compile", 64), ("missing", 32), ("link", 32), ("slots", 32), ("types", 32)):
         sub = commands.add_parser(name)
-        sub.add_argument("--cxx", default="g++" if name == "link" else "clang++")
+        sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
         if name == "link":
             sub.add_argument("--again", action="store_true")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
-    return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots}[args.command](args)
+    return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
 
 
 if __name__ == "__main__":
