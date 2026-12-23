@@ -10,17 +10,16 @@ end give them again.
 - **`src/` compiles**: 302 of its 309 files. The 7 others are DirectX's own
   side, the crash's report and the processor's features, and stay out for good
   (`port/blocked.tsv`).
-- **A skirmish is played for i386**, built by gcc: the menus, the map loaded,
-  its scripts run, 2,429 ticks the same as the original's in every object,
-  player and random state ("The replay"). It's drawn by the original's OpenGL
-  backend, on a window of X11's. The menu's picture is the original's but for
-  the edges of its images and the turning cursor; a match's hasn't been
-  compared yet. What isn't written is a stub that says its name and stops.
-- **Not yet**: sound in that window, films, the network, JPEG pictures. A
-  32-bit SDL3 wasn't there to build with.
-- **The same skirmish is played for x86-64**, built by gcc: its 2,403 ticks
-  are the original's too, and gcc's address checker finds nothing in them
-  ("64 bits").
+- **Built by gcc for i386 it plays the original's games tick for tick**: a
+  skirmish, a campaign's mission, the tutorial, saved games written and
+  loaded, and 98 minutes that a person played ("The replay").
+- It's drawn by the original's OpenGL backend, on a window of X11's: the same
+  calls as the original's but for the last bits of some colours
+  ("The pictures"). What isn't written is a stub that says its name and stops.
+- **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
+  pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
+  with.
+- For x86-64 it's begun to: see "64 bits".
 - What's wrong in the 32-bit build is the port's, what's wrong only in the
   other is 64 bits'.
 
@@ -94,6 +93,29 @@ to 32 bits were done in three ways: a slot or a function that took an object
 as an `int` now takes the object, menus' items are a `size_t`, and where the
 original really keeps an address in a word there's a handle ("Addresses in
 32-bit words").
+
+## Playing it
+
+A 32-bit Linux build, with gcc's 32-bit libraries and those of X11, OpenGL,
+zlib and FreeType, and the player's own Lost Souls (`make import`):
+
+```
+export MOON_GAME=lostsouls
+make port-x11
+build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls
+```
+
+- Settings (`moon2510.ini`), players and saved games go to
+  `~/.local/share/moon2510`, or to the directory `MOON_USER` names. The
+  install is only read.
+- The window is 1024 by 768 at first; the resolution is in the game's
+  options. The mouse is held while the window has the keyboard: alt and tab
+  lets it go. Closing the window ends the game.
+- Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
+  where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
+  ALSA's library or a device the game is silent.
+- A function that isn't written ends the program with its name;
+  `MOON_GO_ON=1` goes on without it. A crash says where it was.
 
 ## Linking
 
@@ -421,9 +443,8 @@ The program is built from `port/platform/*.cpp` and one of three directories
   untried.
 
 - `x11/`, with Xlib and GLX, for the 32-bit build where there's no SDL3 of that
-  width: one window, a compatibility context, the keys and the mouse. No
-  sound, and no full screen. Its settings, players and saves are in
-  `MOON_USER`.
+  width: one window, a compatibility context, the keys and the mouse, sound by
+  ALSA. No full screen.
 
 A player's first settings, which the original's own setup program leaves, are
 written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
@@ -513,10 +534,32 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
 | skirmish | 2429 | the same: every object, player and random state |
+| lc | 2403 | the same |
+| tutorial | 2402 | the same |
+| save | 2400 | the same, before the save and after it's loaded |
+| savelc | 2409 | the same, before and after |
+| battle, battle2 | | not yet: see below |
+
+`tools/port_replay.py --recording DIR` plays a person's game
+(tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
+ticks and 1,095 events, is the same to its end, in 7 minutes.
 
 That's the 32-bit build by g++. What it took, besides what `src/` and the
-tables already had:
+tables already had (each was a difference or a crash in one of these games):
 
+- **Objects' room** by the original's sizes (`src/kinds.cpp`, `src/pool.cpp`).
+  A pointer to a member function is 8 bytes here, so a shot and a building are
+  4 larger, and ran over what's behind them. `SIZE_OF` (`src/port.h`).
+- **A list's link in a save** was a `bool`, one byte for four (`SAVED_LINK`).
+- **A static member in a slot** got the object as its first argument. The
+  generator reads which are static from the source.
+- **A vtable named by its address** (`const Vftable DAT_...`) was a global of
+  zeros.
+- **Classes handed over by value**: the compiler passes one with a copy
+  constructor by its address, so two declarations of a C function with
+  different classes don't agree, and nothing says so.
+- The generated vtables are read-only, as the original's: a write into one
+  stops where it's done, not where the table is used.
 - **`memcpy` over itself.** An array that loses an element copies the rest
   down. VC6 copies upwards; here it's `memmove` (`port/include/msvc.h`).
 - **`RAND_MAX`** is 0x7fff: the table of random bytes was all zeros.
@@ -526,6 +569,27 @@ tables already had:
 - **`there ? one : Type()`** makes a copy of `one` where VC6 makes none, and
   its destructor lets go of what nobody held. `-Wdeprecated-copy-dtor` finds
   them.
+
+### The pictures
+
+`tools/port_replay.py --game skirmish --speed 4 --ticks 1800 --frames TICKS DIR`
+records frames as `tools/frames.py capture` does, with the same code
+(`hook/frames.cpp`), and `tools/frames.py diff` compares the two: every OpenGL
+call with its arguments, the vertices, colours and textures, and the picture.
+Of five frames of the skirmish, all 6,400 to 6,900 records are in the same
+order with the same textures. What differs:
+
+- The mouse cursor's place, one pixel off. A test's, not the game's.
+- The last bits of the colours of some lit triangles of the meshes. Open:
+  `FUN_005f24d0` isn't exact in its last bits by VC6 either.
+- About 0.5% of the pixels, most by less than 16 of 255, and two rows of them
+  whole, though the terrain's calls are the same to the bit. Mesa is another
+  build in each (64 bits under Wine, 32 here), and two such builds do differ
+  over a test's triangles, but only by 1 of 255: so that isn't the whole
+  cause. Open.
+
+VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
+53 bits. Where that shows, `STORED` (`src/port.h`) keeps them so too.
 
 `MOON_GO_ON=1` makes a function that isn't written say so once and give 0,
 instead of stopping.
@@ -580,6 +644,7 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
+make port-x11        # the native game with a window, to play ("Playing it")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port BITS=64    # the program for x86-64 (32 without)

@@ -308,42 +308,48 @@ static void tell_key(const Event &event)
     set_bit(0x40, !held_keys.empty());
 }
 
+// One of them told (port/harness/input.cpp gives its own)
+void tell_event(const Event &event)
+{
+    switch (event.kind) {
+    case Event::Motion:
+        DAT_00a3d530.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
+        DAT_00a3d530.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
+        break;
+    case Event::Wheel:
+        DAT_00a3d530.field_8 += event.x;
+        tell_button(3, false, event.x, event.time);
+        break;
+    case Event::Button: {
+        static const int bits[3] = {MK_LBUTTON, MK_RBUTTON, MK_MBUTTON};
+        int button = event.key < 2 && LSDAT_00a6038c ? 1 - event.key : event.key;
+        set_bit(bits[button], event.down);
+        tell_button(button, event.down, event.down ? 0x80 : 0, event.time);
+        break;
+    }
+    case Event::Key:
+        tell_key(event);
+        break;
+    case Event::Text:
+        for (const char16_t *c = event.text; *c; c++) {
+            int byte = platform::byte_of(*c);
+            LSType_00667b70 told = {0, byte << 8, 0};
+            if (byte > 0)
+                FUN_006570d0(WM_KEYDOWN, &told, DAT_00a3d520);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 // All that's come since the last time told, in the order it came; then the
 // keys held
 extern "C" int __stdcall FUN_0066ec40(int)
 {
     Event event;
     while (active && made && platform::next_input_event(&event))
-        switch (event.kind) {
-        case Event::Motion:
-            DAT_00a3d530.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
-            DAT_00a3d530.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
-            break;
-        case Event::Wheel:
-            DAT_00a3d530.field_8 += event.x;
-            tell_button(3, false, event.x, event.time);
-            break;
-        case Event::Button: {
-            static const int bits[3] = {MK_LBUTTON, MK_RBUTTON, MK_MBUTTON};
-            int button = event.key < 2 && LSDAT_00a6038c ? 1 - event.key : event.key;
-            set_bit(bits[button], event.down);
-            tell_button(button, event.down, event.down ? 0x80 : 0, event.time);
-            break;
-        }
-        case Event::Key:
-            tell_key(event);
-            break;
-        case Event::Text:
-            for (const char16_t *c = event.text; *c; c++) {
-                int byte = platform::byte_of(*c);
-                LSType_00667b70 told = {0, byte << 8, 0};
-                if (byte > 0)
-                    FUN_006570d0(WM_KEYDOWN, &told, DAT_00a3d520);
-            }
-            break;
-        default:
-            break;
-        }
+        tell_event(event);
     if (!active || !made)
         return 0;
     int now = platform::clock_milliseconds();

@@ -113,24 +113,25 @@ def sanitizing() -> list[str]:
 
 # The three ways to have a window: none, SDL3's, and Xlib's, which is for the
 # 32-bit build where there's no SDL3 of that width. {way: (its files beside
-# port/platform/'s own, what it links with)}
+# port/platform/'s own, what it links with)}. The harness makes no sound
 SIDES = {
     "headless": (["headless/*.cpp"], []),
     "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
-    "x11": (["x11/*.cpp", "headless/ask.cpp", "headless/sound.cpp"], ["-lX11"]),
+    "x11": (["x11/window.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
 }
 
 
 # The replay harness in the native build (link --harness): the hook DLL's own
 # files, and what stands for the rest of it. What the linker sends to a probe
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
-                                                             "saves", "scene"))]
-PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_006f3060", "glXSwapBuffers"]
+                                                             "saves", "scene", "recording", "input", "frames"))]
+PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
 
 
 def sources(side: str = "headless", harness: bool = False) -> list[Path]:
     """src/'s files, and the port's own."""
-    of_side = [f"port/platform/{pattern}" for pattern in SIDES[side][0]]
+    of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
+               for pattern in SIDES[side][0]]
     more = HARNESS if harness else []
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
@@ -367,7 +368,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     import port_link
     done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness)
     known = blocked(args.bits)
-    bad = [d for d in done if not d.good and d.source.name not in known]
+    bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
     if bad:
