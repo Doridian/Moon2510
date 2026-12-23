@@ -310,6 +310,8 @@ public:
     virtual int FUN_0056c950(Class_0073d078 *stream);   // written: 1
     virtual Class_0073a968 *FUN_0056d260(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     typedef Type_00568470 Element;
     void FUN_0056cce0(int size, int grow, int release);     // MFC's SetSize
 
@@ -392,6 +394,8 @@ public:
     virtual int FUN_00474150(Class_0073d078 *stream);
     virtual Class_0073a958 *FUN_0056d2a0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     Class_0073d150 **field_4;
     int field_8;
     int field_c;
@@ -413,6 +417,8 @@ public:
     virtual int FUN_0056cb30(Class_0073d078 *stream);   // written: 1
     virtual Class_0073a9b8 *FUN_00525510(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_00525b90(int size, int grow, int release);     // MFC's SetSize
 
     WORD *field_4;
@@ -421,8 +427,8 @@ public:
     int field_10;
 };
 
-// Numbers of 4 bytes by nothing known to us (0x14 bytes; vtable 0x73a920):
-// 0x78a058 is one
+// Pointers to pixels (0x14 bytes; vtable 0x73a920): the map view's surfaces',
+// 0x78a058
 class Class_0073a920 {
 public:
     virtual unsigned FUN_00404110();
@@ -432,7 +438,8 @@ public:
 
     static const Vftable vftable;
 
-    void *field_4;
+    typedef DWORD *Element;
+    DWORD **field_4;                    // each surface's pixels, in the map view's
     int field_8;
     int field_c;
     int field_10;

@@ -18,6 +18,8 @@
 #include "state.h"
 #include "daystats.h"
 #include "saved.h"
+#include "index.h"
+#include "globals.h"
 
 
 // --- the static strings and arrays ------------------------------------------
@@ -80,6 +82,12 @@ ARRAY(Class_0072b6c4, FUN_0040a520)
 ARRAY(Class_007309a0, FUN_004644f0)
 ARRAY(Class_007309c0, FUN_00465590)
 ARRAY(Class_007309f0, FUN_00466aa0)
+
+// The one WinMain has of its own, destroyed out of line
+extern "C" void __fastcall FUN_0040a4f0(Class_0072b6c4 *array)
+{
+    array->destruct();
+}
 
 // A static one's destructor
 #define ARRAY_GONE(array, Class, destroyed)                                     \
@@ -177,6 +185,206 @@ __forceinline unsigned __int64 counts(unsigned milliseconds)
 INTERVAL(DAT_00759ef0, 50, FUN_0040a690)
 INTERVAL(DAT_00759ee8, 200, FUN_0040a6c0)
 INTERVAL(DAT_00759f10, 50, FUN_0040a6f0)
+
+// --- what's made as the program starts --------------------------------------
+
+// The ticks' thread (src/winmain.cpp), not started
+extern "C" HANDLE DAT_00759f08;
+extern "C" unsigned DAT_00759f0c;
+extern "C" void FUN_0040a560()
+{
+    DAT_00759f08 = 0;
+    DAT_00759f0c = 0;
+}
+
+// What the processor can do, found out
+struct Type_006f2f30 {
+    Type_006f2f30 *FUN_006f2f30();      // the constructor
+
+    BYTE unknown_00[4];
+};
+extern "C" Type_006f2f30 DAT_00759edc;
+extern "C" void FUN_00409910()
+{
+    DAT_00759edc.FUN_006f2f30();
+}
+
+// Windows' version, asked for
+struct LSType_00719060 {
+    LSType_00719060 *LS_00719060();     // the constructor
+};
+extern "C" OSVERSIONINFO LSDAT_00a8d148;
+LSType_00719060 *LSType_00719060::LS_00719060()
+{
+    LSDAT_00a8d148.dwOSVersionInfoSize = sizeof LSDAT_00a8d148;
+    GetVersionEx(&LSDAT_00a8d148);
+    return this;
+}
+
+extern "C" LSType_00719060 LSDAT_0077ae26;
+extern "C" void FUN_0040b560()
+{
+    LSDAT_0077ae26.LS_00719060();
+}
+
+// Whether the game's installed, and its last archive the right one
+struct Type_00700870 {
+    Type_00700870 *FUN_00700870(int what);  // the constructor
+};
+extern "C" Type_00700870 LSDAT_0077ae25;
+extern "C" Type_00700870 DAT_0075a024;
+extern "C" void LS_0040b860()
+{
+    LSDAT_0077ae25.FUN_00700870(0);
+}
+
+extern "C" void FUN_0040ba60()
+{
+    DAT_0075a024.FUN_00700870(1);
+}
+
+// What's written of a crash
+struct Type_006f3310 {
+    Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
+    void LS_0070acf0();                 // the destructor: its file closed
+};
+extern "C" Type_006f3310 DAT_0075a018;
+extern "C" HANDLE DAT_00756c04;         // its file
+
+#pragma inline_depth(0)
+void Type_006f3310::LS_0070acf0()
+{
+    if (DAT_00756c04 != INVALID_HANDLE_VALUE)
+        CloseHandle(DAT_00756c04);
+}
+
+extern "C" void FUN_0040b650()
+{
+    DAT_0075a018.LS_0070acf0();
+}
+#pragma inline_depth()
+
+extern "C" void FUN_0040b630()
+{
+    DAT_0075a018.FUN_006f3310(0);
+    atexit(FUN_0040b650);
+}
+
+// The game's keys of the registry, the player's and the machine's: their
+// name from the resources
+extern "C" HKEY DAT_00759fd0;           // set back to none only: the two roots stay open
+extern "C" HKEY DAT_00759fd4;
+extern "C" HINSTANCE DAT_00a6a104;      // the texts' module
+
+static __forceinline void make_from(Type_006fe590 &string, unsigned id, char *text)
+{
+    unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
+    string.make(text, length);
+}
+
+extern "C" void FUN_0040b7b0()
+{
+    if (DAT_00a6a250 == DAT_00759fd0)
+        DAT_00a6a250 = 0;
+    if (DAT_00a6a254 == DAT_00759fd4)
+        DAT_00a6a254 = 0;
+    if (DAT_00759fd0)
+        RegCloseKey(DAT_00759fd0);
+    DAT_00759fd0 = 0;
+    if (DAT_00759fd4)
+        RegCloseKey(DAT_00759fd4);
+    DAT_00759fd4 = 0;
+}
+
+extern "C" void FUN_0040b660()
+{
+    DAT_00759fd0 = 0;
+    DAT_00759fd4 = 0;
+    DWORD disposition;
+    char text[256];
+    Type_006fe590 name;
+    make_from(name, 0x1f00, text);
+    RegCreateKeyExA(HKEY_CURRENT_USER, name.chars(), 0, 0, 0, KEY_ALL_ACCESS, 0, &DAT_00a6a250,
+                    &disposition);
+    name.release();
+    make_from(name, 0x1f00, text);
+    RegCreateKeyExA(HKEY_LOCAL_MACHINE, name.chars(), 0, 0, 0, KEY_READ, 0, &DAT_00a6a254,
+                    &disposition);
+    name.release();
+    atexit(FUN_0040b7b0);
+}
+
+// The empty strings that every other one starts from
+extern "C" BYTE DAT_00759fd8;
+extern "C" const WCHAR LSDAT_0077ae2c[];
+
+extern "C" void FUN_0040b870()
+{
+    if (!(DAT_00759fd8 & 1)) {
+        DAT_00759fd8 |= 1;
+        LSDAT_0077add0.destroy();
+    }
+}
+
+extern "C" void FUN_0040b810()
+{
+    LSDAT_0077add0.make(DAT_00759e7c);
+    atexit(FUN_0040b870);
+}
+
+extern "C" void LS_0040bb50()
+{
+    if (!(DAT_00759fd8 & 2)) {
+        DAT_00759fd8 |= 2;
+        LSDAT_0077ade0.destroy();
+    }
+}
+
+extern "C" void LS_0040baf0()
+{
+    LSDAT_0077ade0.make(LSDAT_0077ae2c);
+    atexit(LS_0040bb50);
+}
+
+// The index of the files
+extern "C" const char LSDAT_0075ed90[]; // the program's name,
+extern "C" const char LSDAT_0075eda0[]; // its title
+extern "C" const char LSDAT_0075eda8[]; // and its id
+extern "C" void FUN_0040ba50()
+{
+    DAT_00759f58.FUN_006f7300();
+}
+
+extern "C" void FUN_0040b8b0()
+{
+    char data_text[256];
+    char search_text[256];
+    char key_text[256];
+    Type_006fe590 data;
+    make_from(data, 0x1f11, data_text);
+    Type_006fe590 search;
+    make_from(search, 0x1f10, search_text);
+    Type_006fe590 key;
+    make_from(key, 0x1f03, key_text);
+    DAT_00759f58.FUN_006f6940(LSDAT_0075ed90, LSDAT_0075eda0, LSDAT_0075eda8, 0x4745, key.chars(),
+                              search.chars(), data.chars());
+    key.destroy();
+    search.destroy();
+    data.release();
+    atexit(FUN_0040ba50);
+}
+
+// The console
+extern "C" void FUN_0040ba90()
+{
+    DAT_00759fe0.FUN_006f1db0();
+}
+
+extern "C" void FUN_0040ba70()
+{
+    DAT_00759fe0.FUN_006f1d70();
+    atexit(FUN_0040ba90);
+}
 
 // --- the parameters and the rest --------------------------------------------
 
@@ -362,7 +570,6 @@ extern "C" int FUN_00465910()
 // --- WinMain's object -------------------------------------------------------
 
 extern "C" int FUN_00617070();
-extern "C" void __stdcall FUN_00569070(int a, int b);
 extern "C" int FUN_00546500();
 extern "C" void FUN_004b5430();
 extern "C" void ScriptNatives_RegisterAll();

@@ -101,12 +101,12 @@ public:
     virtual int FUN_00487c60(const Type_004127b0 *position, BYTE keys);
     virtual int FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 *position, BYTE keys);
     virtual int FUN_00487e70(const Type_004127b0 *position, int a);
-    virtual int FUN_00487f10(int a, int b);
-    virtual int FUN_00488410(int a, int b);
-    virtual int FUN_00488420(int a, int b);
-    virtual int FUN_00488430(int a, int b);
+    virtual int FUN_00487f10(const Type_004127b0 *position, int b);
+    virtual int FUN_00488410(const Type_004127b0 *position, int b);
+    virtual int FUN_00488420(const Type_004127b0 *position, int b);
+    virtual int FUN_00488430(const Type_004127b0 *position, int b);
     virtual int FUN_004880f0(const Type_004127b0 *position, int a);
-    virtual int FUN_004882c0(int a, int b);
+    virtual int FUN_004882c0(const Type_004127b0 *position, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
     virtual void FUN_00481a20();        // the cursors, by what's selected
@@ -160,7 +160,7 @@ public:
     void FUN_00489560();
     void FUN_00489570(Class_00733594 *unit);        // a unit with a list added
     void FUN_004895c0(Class_0073d150 *unit);        // and removed
-    void FUN_004897c0(Class_0072b6fc *vehicle, int kind, int a);    // a vehicle added
+    void FUN_004897c0(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building);    // a vehicle added
     void FUN_00489820(Class_0072b6fc *vehicle);     // and removed
     void FUN_00489840(int item, int a);             // a research item done
     void FUN_004899d0(int id, int other, BYTE change);   // a production record changed
@@ -319,6 +319,9 @@ public:
     // machines something was to be done with them, and nothing is
     void FUN_00494000(Class_007309d0 *ids, class LSClass_0074facc *names);
     void FUN_00494020(Class_007309d0 *ids, class Class_007309e0 *names, class Class_0072b6a0 *kinds);
+    // The second in Lost Souls, whose linker made one of all the empty
+    // functions of three arguments
+    void FUN_004c62b0(Class_007309d0 *ids, class LSClass_0074facc *names, class Class_0072b6a0 *kinds);
     void FUN_00494930(int split, int *numbers, int count);     // the numbers' low words put
                                         // before their high ones, or back
     // Those an order or a click makes, by the command's type

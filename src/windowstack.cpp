@@ -353,6 +353,11 @@ extern "C" int FUN_00667cc0()
     return 1;
 }
 
+extern "C" WCHAR *LSDAT_00a6017c;
+extern "C" int LSDAT_00a60180;
+extern "C" void *LSDAT_00a60184;
+extern "C" int LSDAT_00a60188;
+
 // All taken from the screen, and the looks, the fonts, the sounds and the
 // textures given back
 extern "C" int FUN_00667d00()
@@ -360,17 +365,35 @@ extern "C" int FUN_00667d00()
     int i = DAT_00a3d2b0.field_8 - 1;
     while (i >= 0)
         FUN_00668980(DAT_00a3d2b0.at(i--));
-    DAT_00a3d2e8.FUN_00668e80(0, -1, 1);
-    DAT_00a3d300.FUN_006696f0(0, -1, 1);
-    DAT_00a3d318.FUN_00669010(0, -1, 1);
-    DAT_00a3d330.FUN_0063b300(0, -1, 1);
-    DAT_00a3d2c8.FUN_0063b300(0, -1, 1);
     DAT_00a3d2b0.FUN_0063b4f0(0, -1, 1);
     clear_slot(DAT_00a3d2c4);
+    DAT_00a3d2e8.FUN_00668e80(0, -1, 1);
+    DAT_00a3d318.FUN_00669010(0, -1, 1);
+    DAT_00a3d330.FUN_0063b300(0, -1, 1);
+    DAT_00a3d300.FUN_006696f0(0, -1, 1);
+    // what the fonts were drawn with
+    if (LSDAT_00a60184) {
+        FUN_0071e2bc(LSDAT_00a60184);
+        LSDAT_00a60188 = 0;
+    }
+    LSDAT_00a60184 = 0;
+    if (LSDAT_00a6017c) {
+        FUN_0071e2bc(LSDAT_00a6017c);
+        LSDAT_00a60180 = 0;
+    }
+    LSDAT_00a6017c = 0;
     return 1;
 }
 
-extern "C" void FUN_0062f3f0();
+extern "C" BYTE DAT_00a3c98d;           // the angle of the meshes in the buttons, on every frame
+extern "C" int DAT_009dcd9c;
+
+extern "C" void FUN_0062f3f0()
+{
+    DAT_00a3c98d += 0x16;
+    DAT_009dcd9c = DAT_00a3c98d;
+}
+
 extern "C" DWORD DAT_00a3d344;
 extern "C" DWORD DAT_009db8b4;
 extern "C" int DAT_009dd098;

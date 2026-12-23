@@ -4,15 +4,19 @@ what must agree and what must not, each case one the tool once got wrong or
 one it's for. It needs the tools' venv, but neither the game nor VC6."""
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import struct
 import sys
+import tempfile
+from collections.abc import Generator
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
-from emu import OURS, Hint, Image, Input  # noqa: E402
+import x86flow  # noqa: E402
+from emu import OURS, Hint, Hints, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
 FIXED = 0x0072B000
@@ -23,6 +27,8 @@ COUNT = DATA + 0x30         # a variable: STORE writes it
 MADE = DATA + 0x40          # a pointer to KEEPS
 TABLE = DATA + 0x70         # two numbers
 OBJECT = DATA + 0x80        # zero, never stored to directly
+METHODS = DATA + 0xA0       # a virtual table: GIVES at 14h
+LOADS = FIXED + 0x10        # LoadStringA's import
 EMPTY = DATA + 0x60         # the shared empty string
 
 FUNCTION = TEXT             # the original under test
@@ -36,7 +42,15 @@ SETS = TEXT + 0x1A0         # writes 7 where its argument points
 NEARLY = TEXT + 0x1C0       # add eax, 1; mov edi, EMPTY: read out of step, a store to it
 SELDOM = TEXT + 0x200       # reads what its argument points at if a global is 0x12345
 CALLER = TEXT + 0x1E0       # calls FUNCTION, where a test puts it
-END = TEXT + 0x220
+HALF = TEXT + 0x220         # writes 7 where its argument points, or not, and has code no run comes to
+CHECKS = TEXT + 0x260       # like it, but reads what's there before
+SOMETIMES = TEXT + 0x2A0    # writes 7 where its argument points, if COUNT is 5
+IDLE = TEXT + 0x2C0         # takes its argument and does nothing with it
+WORDS = TEXT + 0x2D0        # reads the two bytes its argument points at
+EACH = TEXT + 0x2E0         # reads as many dwords there as its second says
+AGAIN = TEXT + 0x300        # reads what's there, has SETS write it, and reads it again
+GIVES = TEXT + 0x340        # a method that returns its argument, and takes it off
+END = TEXT + 0x360
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
 STATIC = OURS[0] + 0x3000   # ours: its own static, two dwords; the original's is COUNT
@@ -52,15 +66,29 @@ class MadeUpExe:
                 READS: b"\x8B\x44\x24\x04\xC3", STORE: b"\xA3" + d(COUNT) + b"\xC3",
                 KEEPS: b"\x83\xC9\xFF\xC3", SETS: b"\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                 PASSES: call(PASSES, TAKES) + b"\xC3", CALLER: b"\xC3", SELDOM: b"\x81\x3D" + d(COUNT) + d(0x12345) + b"\x75\x06\x8B\x44\x24\x04\x8B\x00\xC3", NEARLY: b"\x83\xC0\x01\xBF" + d(EMPTY) + b"\xC3"}
+        # cmp [COUNT], 5; jne over; mov eax, [esp+4]; (cmp [eax], 9;) mov [eax], 7; over: xor eax, eax; test eax, eax;
+        # je out; hlt; out: ret
+        for at, look in ((HALF, b""), (CHECKS, b"\x83\x38\x09")):
+            then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
+            code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
+        code[GIVES] = b"\x8B\x44\x24\x04\xC2\x04\0"
+        code |= {SOMETIMES: b"\x83\x3D" + d(COUNT) + b"\x05\x75\x0A\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
+                 IDLE: b"\x8B\x44\x24\x04\x33\xC0\xC3", WORDS: b"\x8B\x44\x24\x04\x0F\xB7\x00\xC3",
+                 # mov ecx, [esp+8]; mov edx, [esp+4]; next: dec ecx; js out; mov eax, [edx+ecx*4]; jmp next; out: ret
+                 EACH: b"\x8B\x4C\x24\x08\x8B\x54\x24\x04\x49\x78\x05\x8B\x04\x8A\xEB\xF8\xC3",
+                 AGAIN: build([b"\x8B\x44\x24\x04\x8B\x08\x50", SETS, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], AGAIN)}
         self.mem = bytearray(b"\xCC" * 0x1000 + b"\0" * (DATA + 0x100 - TEXT - 0x1000))
         for a, b in [*code.items(), (WORD, b"<l4>"), (OTHER, b"tran"), (COUNT, d(5)), (MADE, d(KEEPS)),
-                     (TABLE, d(1) + d(2))]:
+                     (TABLE, d(1) + d(2)), (METHODS + 0x14, d(GIVES))]:
             self.mem[a - TEXT:a - TEXT + len(b)] = b
         # something refers to each, or the data isn't cut into pieces
         refs = b"".join(b"\x68" + d(a) for a in (WORD, OTHER, COUNT, MADE, DATA + 0x50, EMPTY, EMPTY + 4, TABLE, TABLE + 8, OBJECT, OBJECT + 4,
                                                 OBJECT + 8)) + b"\xBF" + d(EMPTY) + b"\xF2\xAE"
         self.mem[0x800:0x800 + len(refs)] = refs
         self.sizes = {a: len(b) for a, b in code.items()} | {END: 1}
+
+    def data(self, addr: int, size: int) -> bytes:
+        return self.read(addr, size)
 
     def read(self, addr: int, size: int) -> bytes:
         o = addr - TEXT
@@ -73,12 +101,12 @@ class MadeUpExe:
 class MadeUp(equivcheck.Original):
     def __init__(self, function: bytes) -> None:
         self.exe = MadeUpExe(function)
-        self.imports, self.named, self.takes_of_import = {}, {}, {}
+        self.imports, self.named, self.takes_of_import = {"LoadStringA": LOADS}, {}, {"LoadStringA": 16}
         self.takes_of_pointer: dict[int, int] = {}
         self.text = (TEXT, TEXT + 0x1000)
         self.starts = sorted(self.exe.sizes)
         data = (DATA, DATA + 0x100)
-        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {},
+        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: "LoadStringA"},
                            equivcheck.variables(self.exe.read(TEXT, 0x1000), self.exe.read(DATA, 0x100), DATA,
                                                 TEXT, self.starts),
                            frozenset(self.starts))
@@ -198,6 +226,140 @@ CASES: list[tuple[str, list[bytes | int], list[bytes | int], bool, bytes]] = [
 ]
 
 
+def local(callee: int, before: int) -> list[bytes | int]:
+    """int local = before; callee(&local); return 0"""
+    return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP, POP, ZERO, RET]
+
+
+def output(callee: int, hint: bool) -> str:
+    """The verdict on a local that has another value before a call, with
+    a hint that the callee only writes there, or without it."""
+    real = equivcheck.load_hints
+    given = Hints(outputs={callee: [(0, 0, [7])]}, unread={callee: {(0, 0)}} if hint else {})
+    equivcheck.load_hints = lambda: {FUNCTION: given}  # type: ignore
+    try:
+        return verdict(local(callee, 3), local(callee, 4))[0]
+    finally:
+        equivcheck.load_hints = real
+
+
+@contextlib.contextmanager
+def told(name: str, value: object) -> Generator[None]:
+    """With what equivcheck.NAME() gives set."""
+    real = getattr(equivcheck, name)
+    setattr(equivcheck, name, lambda: value)
+    try:
+        yield
+    finally:
+        setattr(equivcheck, name, real)
+
+
+def answer(callee: int, listed: bool = True) -> str:
+    """The verdict on a local that has another value before a call of one
+    of the functions listed as only writing there."""
+    with told("answers", {callee: (0,)} if listed else {}):
+        return verdict(local(callee, 3), local(callee, 4))[0]
+
+
+def after(callee: int, more: bytes = b"") -> str:
+    """The verdict on a local with another value that a call may write to,
+    and that another gets after it (more done to it before)."""
+    def code(before: int) -> list[bytes | int]:
+        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP + more, READS, POP, ZERO, RET]
+    return verdict(code(3), code(4))[0]
+
+
+def beyond(callee: int, second: int, name: str, value: object) -> str:
+    """The verdict on int a[2] = {0x103, 5}; callee(a, second), ours with
+    other bits past what the callee gets."""
+    def code(first: int, last: int) -> list[bytes | int]:
+        return [b"\x83\xEC\x08\x68" + d(last) + b"\x68" + d(first) + b"\x8B\xC4\x6A" + bytes([second]) + b"\x50", callee,
+                b"\x83\xC4\x18", ZERO, RET]
+    with told(name, value):
+        return verdict(code(0x103, 5), code(0x103, 6) if name == "counted" else code(0x203, 5))[0]
+
+
+def rect(callee: int) -> str:
+    """The verdict on another fifth dword behind a pointer declared RECT *."""
+    def code(fifth: int) -> list[bytes | int]:
+        return [b"\x83\xEC\x08\x68" + d(fifth) + b"\x6A\x01\x6A\x01\x6A\x01\x6A\x01\x8B\xC4\x6A\x05\x50", callee, b"\x83\xC4\x24", ZERO, RET]
+    ours = build(code(4), OURS[0] + 0x1000)
+    loaded = MadeUpOurs(ours, b"\0")
+    loaded.symbols = {callee: "?f@@YAHPAUtagRECT@@H@Z"}
+    return equivcheck.examine(MadeUp(build(code(3), FUNCTION)), FUNCTION, "made_up", "equiv", Path("none"), 200,
+                              loaded=loaded).verdict
+
+
+def result_of(symbol: str) -> str:
+    """What a callee returns that src/ declares void by this name."""
+    ours = MadeUpOurs(ZERO + RET, b"\0")
+    ours.symbols = {IDLE: symbol}
+    with told("source_results", {"FUN_first": "X"}):
+        case = equivcheck.Case(MadeUp(ZERO + RET), FUNCTION, "made_up", Path("none"), loaded=ours)
+        try:
+            return case.callee(IDLE).result
+        finally:
+            case.close()
+
+
+def by_value(tables: list[tuple[int, int]]) -> str:
+    """The verdict on struct s = method(...), a virtual one that gives back
+    the pointer it's given: read through it, or where it points."""
+    # sub esp, 8; lea eax, [esp]; push eax; mov eax, [ecx]; call [eax+14h]; mov eax, [eax] or [esp]; add esp, 8; ret
+    def code(read: bytes) -> list[bytes | int]:
+        return [b"\x83\xEC\x08\x8D\x04\x24\x50\x8B\x01\xFF\x50\x14" + read + b"\x83\xC4\x08", RET]
+    with told("vtables", tables):
+        return verdict(code(b"\x8B\x00"), code(b"\x8B\x04\x24"))[0]
+
+
+def takes(code: bytes, methods: frozenset[int] = frozenset()) -> list[int]:
+    """What each virtual call of a function takes, in order."""
+    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
+    f.solve(lambda i: None, lambda i: False, lambda disp: methods)
+    return [f.takes[k] for k in sorted(f.takes)]
+
+
+def declared() -> bool:
+    """Whether src/'s structs of numbers and extern "C" arguments are read as written."""
+    real = equivcheck.SRC
+    cached = (equivcheck.plain_structs, equivcheck.source_args)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "a.h").write_text("struct Pair {\n    int a;\n    WORD b;\n};\nstruct Other {\n    Pair *a;\n};\n"
+                                       "extern \"C\" int made_up(BYTE a, Pair b, Other *c, Other d);\n")
+        equivcheck.SRC = Path(tmp)
+        try:
+            for f in cached:
+                f.cache_clear()
+            pair = (0xFFFFFFFF, 0xFFFF)
+            return equivcheck.plain_structs() == {"Pair": pair} \
+                and equivcheck.source_args() == {"made_up": [1, pair, 4, None]} \
+                and equivcheck.mangled("?f@@YAXUPair@@H@Z") == ("X", [pair, 4], "A") \
+                and equivcheck.copies_plain("??0Pair@@QAE@ABU0@@Z") and not equivcheck.copies_plain("??0Other@@QAE@ABU0@@Z")
+        finally:
+            equivcheck.SRC = real
+            for f in cached:
+                f.cache_clear()
+
+
+VIRTUAL = b"\x8B\x01\xFF\x50\x14"                          # mov eax, [ecx]; call [eax+14h]
+FRAME, UNFRAME = b"\x55\x8B\xEC", b"\x8B\xE5\x5D\xC3"
+
+
+def cleared(result: int) -> list[bytes | int]:
+    """int local[0x5000]; memset(local, 0, sizeof local), by a REP; return result"""
+    return [b"\x57\x81\xEC" + d(0x14000) + b"\x8B\xFC\xB9" + d(0x5000) + ZERO + b"\xF3\xAB\x81\xC4" + d(0x14000)
+            + b"\x5F\xB8" + d(result), RET]
+
+
+# for (int i = 0x9000; --i;); return 0: its loop is three bytes long, no REP
+SPINS: list[bytes | int] = [b"\xB9" + d(0x9000) + b"\x49\x75\xFD", ZERO, RET]
+
+
+def through_calls(callee: int) -> MadeUp:
+    """int f(int *p) { callee(p); return *p; }"""
+    return MadeUp(build([b"\x8B\x44\x24\x04\x50", callee, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], FUNCTION))
+
+
 def callers(after: bytes) -> int | None:
     """What's said of FUNCTION's result with a caller that does this after the call."""
     made = MadeUp(RET)
@@ -209,10 +371,38 @@ def callers(after: bytes) -> int | None:
 
 
 def hinted(value: int) -> int:
-    """In how many of 50 runs the argument is value, once a hint asks for it."""
-    run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
-    run.layout.hints = [Hint(re.compile("arg0"), [f"{value:x}"])]
+    """In how many of 50 runs of a callee by itself the argument is value,
+    once a hint asks for it: without its hints the write of a stream isn't
+    seen to stop at the size it's given, and what lies beside a byte written
+    was compared with it."""
+    real = equivcheck.load_hints
+    equivcheck.load_hints = lambda: {FUNCTION: Hints([Hint(re.compile("arg0"), [f"{value:x}"])])}  # type: ignore
+    try:
+        run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
+    finally:
+        equivcheck.load_hints = real
     return sum(run.first(Input(k))[1].by_path["arg0"] == value for k in range(50))
+
+
+def taken_after_branch() -> int:
+    """What a virtual call takes whose argument is pushed two blocks before:
+    push ebp; mov ebp, esp; push 0; test ecx, ecx; je +2; mov eax, [ecx];
+    call [eax+4]; mov esp, ebp; pop ebp; ret."""
+    code = b"\x55\x8B\xEC\x6A\x00\x85\xC9\x74\x02\x8B\x01\xFF\x50\x04\x8B\xE5\x5D\xC3"
+    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
+    f.solve(lambda i: None, lambda i: False)
+    return f.takes[14]
+
+
+def taken_under_another() -> int:
+    """The same where two of the three pushed stay for the next call, which
+    takes them and the result: push ebp; mov ebp, esp; push 1; push 2;
+    push 0; mov eax, [ecx]; call [eax+4]; push eax; call a function that
+    takes 12; mov esp, ebp; pop ebp; ret."""
+    code = b"\x55\x8B\xEC\x6A\x01\x6A\x02\x6A\x00\x8B\x01\xFF\x50\x04\x50\xE8\x00\x01\0\0\x8B\xE5\x5D\xC3"
+    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
+    f.solve(lambda i: 12 if i.raw[0] == 0xE8 else None, lambda i: False)
+    return f.takes[14]
 
 
 def main() -> int:
@@ -228,7 +418,77 @@ def main() -> int:
              == {0: False}),
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
-            ("a hint's value is used", 30 < hinted(0x1234567) < 50)]
+            ("the last bits of a number's rounding are only a hint",
+             verdict([b"\xC7\x41\x04" + d(0x3F800000), RET], [b"\xC7\x41\x04" + d(0x3F800001), RET])[0]
+             == "agrees, but"),
+            ("but not a byte stored in what may be one",       # mov dword [ecx+4], 1.0; mov byte [ecx+4], 1 or 2
+             verdict([b"\xC7\x41\x04" + d(0x3F800000) + b"\xC6\x41\x04\x01", RET],
+                     [b"\xC7\x41\x04" + d(0x3F800000) + b"\xC6\x41\x04\x02", RET])[0] == "disagrees"),
+            ("so is ecx where a function's address in a field is called",
+             verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
+             == "agrees, but"),
+            ("or one that a function gave back",
+             verdict([b"\x6A\x01", READS, POP, b"\xB9" + d(5) + b"\xFF\xD0", RET], [b"\x6A\x01", READS, POP, b"\x33\xC9\xFF\xD0", RET])[0]
+             in ("agrees", "agrees, but")),
+            ("but not where it's a virtual one's",
+             verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
+             == "disagrees"),
+            ("an argument pushed before a branch is the call's after it", taken_after_branch() == 4),
+            ("what a known call takes wasn't the one's before it", taken_under_another() == 4),
+            ("a method's own number is taken before a guess",
+             takes(FRAME + b"\x6A\0\x6A\0" + VIRTUAL + UNFRAME, frozenset({4})) == [4]),
+            ("but not against what the function's stack says",
+             takes(b"\x6A\0\x6A\0" + VIRTUAL + b"\xC3", frozenset({4})) == [8]),
+            ("what most calls through a slot take is the guess for the others",
+             takes(FRAME + (b"\x6A\0" + VIRTUAL) * 2 + b"\x6A\0\x6A\0" + VIRTUAL + UNFRAME) == [4, 4, 4]),
+            ("two small negative numbers aren't one that isn't a number",
+             verdict([b"\xC7\x41\x04" + d(-1), RET], [b"\xC7\x41\x04" + d(-2), RET])[0] == "disagrees"),
+            ("nor is the next integer a rounding",
+             verdict([b"\xC7\x41\x04" + d(7), RET], [b"\xC7\x41\x04" + d(8), RET])[0] == "disagrees"),
+            ("a dword's upper bytes are a hint where the callee reads the lower ones",
+             verdict(local(WORDS, 0x1000003), local(WORDS, 0x2000003))[0] == "agrees, but"),
+            ("and count where it reads them", verdict(local(SELDOM, 0x1000003), local(SELDOM, 0x2000003))[0]
+             == "disagrees"),
+            ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
+            ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]
+            ("nor if that call never writes", after(IDLE) == "disagrees"),
+            ("a listed function's answer isn't compared before it", answer(HALF) == "agrees"),
+            ("one that isn't listed", answer(HALF, False) != "agrees"),
+            ("nor one that's seen to read it", answer(CHECKS) == "disagrees"),
+            ("one that's listed to take a size gets no more than that", beyond(SELDOM, 1, "sized", {(SELDOM, 0)}) == "agrees"),
+            ("one that isn't", beyond(SELDOM, 1, "sized", set()) == "disagrees"),
+            ("nor one that takes a number of dwords", beyond(EACH, 1, "counted", {EACH: (0, 1)}) == "agrees"),
+            ("the dwords it does get count", beyond(EACH, 2, "counted", {EACH: (0, 1)}) == "disagrees"),
+            ("what lies behind a struct isn't the callee's", rect(HALF) == "agrees"),
+            ("unless it reads on", rect(EACH) == "disagrees"),
+            ("a struct returned by a virtual call is where its pointer says",
+             by_value([(METHODS, 6)]).startswith("agrees")),
+            ("if a method there does that", by_value([]) == "disagrees"),
+            ("an argument too many isn't guessed away",      # ours pushes 5 and 6 where the original pushes 6
+             verdict([FRAME + b"\x6A\x06" + VIRTUAL + UNFRAME], [FRAME + b"\x6A\x05\x6A\x06" + VIRTUAL + UNFRAME])[0]
+             == "disagrees"),
+            ("a copy that runs far with a made-up length isn't known to write anything",
+             # push edi; mov edi, [esp+8]; mov ecx, [esp+12]; shl ecx, 9; rep stosd; pop edi; ret
+             MadeUp(b"\x57\x8B\x7C\x24\x08\x8B\x4C\x24\x0C\xC1\xE1\x09\xF3\xAB\x5F\xC3").writes(FUNCTION, 0) == {}),
+            ("a callee's first look at its argument counts, whatever writes there after",
+             MadeUp(RET).through(AGAIN, 0).reads == {0}),
+            ("src/'s structs and arguments are as wide as they're declared", declared()),
+            ("a struct's unused half doesn't count",
+             equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF}),
+            ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("a callee's result is src/'s by our symbol, not by the address in this game", result_of("_FUN_first") == "X"),
+            ("a hint of a function is always followed", hinted(IDLE) == 50),
+            ("a string loaded is no longer than its room",      # push 4; push ecx; push 1; push 0; call; return n >= 4
+             verdict([b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS) + b"\x83\xF8\x04\x1B\xC0\x40", RET],
+                     [b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS), ZERO, RET])[0].startswith("agrees")),
+            ("what another callee has written there for it isn't what was there",
+             [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
+            ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
+            ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
+            ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),
+            ("a REP over 0x5000 dwords ends", verdict(cleared(0), cleared(0))[0] == "agrees"),
+            ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
+            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run")]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

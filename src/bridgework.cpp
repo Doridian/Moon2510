@@ -435,7 +435,7 @@ static __forceinline void tell_end(Type_004127b0 *end)
 {
     if ((short)end->field_4 != -1) {
         Class_00733060 *part = 0;
-        FUN_00549510((short)end->field_0, (short)end->field_2, 0, &part);
+        FUN_00549510(end->field_0, end->field_2, 0, &part);
         if (part)
             part->FUN_004c0f20((BYTE)end->field_4);
         end->field_4 = 0xffff;

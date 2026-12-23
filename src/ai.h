@@ -516,7 +516,14 @@ struct Type_0058f7a0 {
         if (field_0)
             field_0->give_up();
     }
+    __forceinline Type_0058f7a0 &operator=(const Type_0058f7a0 &other)
+    {
+        assign_held(field_0, other.field_0);
+        assign_held(field_4, other.field_4);
+        return *this;
+    }
     void FUN_0058ff90();                // the destructor, out of line
+    Type_0058f7a0 *FUN_004393f0(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;
@@ -891,6 +898,12 @@ public:
     int FUN_0057b690(int unused, int a, int role);  // the role's record ordered (0x105) of a
                                         // building free to make it; whether one was
     void FUN_0057c510(int a);           // its enemies found, and its units told of them
+    // The place nearest a point that a function says is right for an
+    // object, with a way there from a builder's if it's asked for: 0 without
+    // one. First only from tiles that can be come to, then any
+    int FUN_00582f30(Class_0072c744 *object, int x, int y, int *out_x, int *out_y,
+                     int (__stdcall *right)(Class_0072c744 *object, const int *x, const int *y),
+                     int reached);
     int FUN_0057d390(int kind, int number, int c, int d, int priority);    // a building to
                                         // be built, if the player may; whether it may
     Type_0058f470 *FUN_0057ceb0(int priority);  // one added to field_1d0: at the end for
@@ -928,6 +941,21 @@ public:
     void FUN_00580070();
     void FUN_00580330();                // builders wanted while there are few
     void FUN_00582160();
+    void LS_00580870(int *x, int *y);           // the tile nearest its starting point that can
+                                        // be driven on
+    int FUN_0057d6b0();                 // the first it can of what's to be built, or asked
+                                        // for of a building, ordered; 0 if there was none
+    void FUN_00581020();                // what brings money in, by its race: the buildings and
+                                        // the units wanted, and those units sent to them
+    void FUN_0057f040();                // its groups sent at the enemy: something of it chosen,
+                                        // or out of a fight that goes on too far from home
+    int LS_00580da0(Class_00730aec *unit);      // whether a unit is by its starting point
+    int LS_00580e60(int player);        // its units of role 15 sent for the player's hero, or
+                                        // back home: 0 if there's none to fetch
+    void LS_005820a0();                 // four units of role 15 wanted
+    void LS_00583d10();                 // its transporters shared out between the kind 0x10
+    // A vehicle put into a group without one of the kind 0x20c00101
+    int LS_00586400(Class_0072b6fc *vehicle, Class_00733c60 *first, Class_00733c60 *second);
     void FUN_0058dd80(Class_0072c744 *unit);    // its mounts' parts changed for better ones
     void FUN_0057e850();                // its enemy chosen again
     Class_00733b90 *FUN_00580650();     // its enemy's part in the level
@@ -942,7 +970,7 @@ public:
                                         // into the first group without one of its kind
     int FUN_00586250(Class_00733c60 *groups);   // how many units the groups have
     void FUN_00585be0(Class_0073d150 *unit);    // taken out of field_d4
-    void FUN_00583fd0(Class_0072b6fc *vehicle, int a);  // one added
+    void FUN_00583fd0(Class_0072b6fc *vehicle, Class_0073d150 *maker);  // one added
     void FUN_00585ed0(Class_0072b6fc *vehicle); // and removed
     void FUN_0058e010(int bits, int set);   // field_1c4's (AIEnableFeatures')
     void FUN_005881b0();                // its bit 0 cleared, and the others told by a text

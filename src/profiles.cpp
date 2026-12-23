@@ -19,6 +19,7 @@
 #include "window.h"
 #include "widgets.h"
 #include "views.h"
+#include "port.h"
 
 #pragma inline_depth(255)
 
@@ -418,12 +419,13 @@ extern "C" Type_006fe590 *__stdcall FUN_00551ec0(Type_006fe590 *out, const WCHAR
 // A string resource formatted
 extern "C" void __cdecl FUN_00552210(Type_006fe590 *out, unsigned id, ...)
 {
+    TAKE_ARGUMENTS(id)
     char text[256];
     Type_006fe590 format;
     format.init();
     unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
     assign(format, text, length);
-    out->FUN_006fe6e0(format.chars(), (va_list)(&id + 1));
+    out->FUN_006fe6e0(format.chars(), ARGUMENTS_AFTER(id));
     format.release();
 }
 
@@ -471,7 +473,7 @@ extern "C" Type_006fe590 *__stdcall FUN_005522d0(Type_006fe590 *out, const WCHAR
         look_up_text(&extension, "translatePlayerNameExtensionLC");
         break;
     case KIND_SKIRMISH:
-        look_up_text(&extension, "translatePlayerNameExtensionSkirmish");
+        look_up_text(&extension, "translatePlayerNameExtensionSkirmishNetwork");
         break;
     case KIND_EDITOR:
         FUN_00552210(&path, 0x1b05, base.chars());
@@ -595,7 +597,7 @@ extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind)
     Class_0073cfb0 stream;
     Class_0073d0b4 *opened = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
     stream.FUN_006eee00(opened ? opened->FUN_006f5730(
-        text(FUN_005522d0(&Text(), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
+        text(FUN_005522d0(TEMPORARY(Text()), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
     write(&stream, MAGIC_PLAYER);
     write(&stream, kind);
     write_text(&stream, name);

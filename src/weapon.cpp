@@ -1094,7 +1094,7 @@ void Class_0072d8d4::FUN_00450e20()
             empty(found);
         }
     } else {
-        Class_0073d150 *object = (Class_0073d150 *)unit()->FUN_00630160_s75(kinds, range_of(this));
+        Class_0073d150 *object = unit()->FUN_00630160_s75(kinds, range_of(this));
         if (object) {
             object->field_8++;
             if (!unit()->FUN_00630160_s340(this, object)) {

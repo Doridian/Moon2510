@@ -13,6 +13,7 @@
 #include "dialog.h"
 #include "builder.h"
 #include "looks.h"
+#include "port.h"
 
 extern "C" unsigned DAT_00752078;       // which panels are shown and where, by bit
 extern "C" int DAT_00745420;            // the game's state (src/natives_player.cpp)
@@ -279,7 +280,7 @@ int Class_00733da8::FUN_004e5c90(unsigned message, unsigned id, unsigned positio
             }
             if (FUN_0071f1df_s51() && DAT_007465b4 && outermost()) {
                 POINT point = { LOWORD(position), HIWORD(position) };
-                if (PtInRect(&outermost()->FUN_006676d0(), point)) {
+                if (PtInRect(TEMPORARY(outermost()->FUN_006676d0()), point)) {
                     FUN_004e64d0();
                     return 1;
                 }
@@ -386,7 +387,7 @@ extern "C" int __stdcall FUN_004f28d0(Class_007343b0 *panel, unsigned message, i
         if (!(DAT_00752078 & 0x20) && DAT_00a3d2c4 == panel)
             set_window(DAT_00a3d2c4, (Class_0073c8d0 *)0);
         return 1;
-    case -0x228:
+    case (unsigned)-0x228:
         if (panel->field_94)
             for (i = 0; (page = (Class_00733da8 *)panel->field_94->page(i)) != 0; i++)
                 page->FUN_004e6260(panel->field_94->current() == page, i == param);
@@ -478,7 +479,7 @@ void Class_007343b0::FUN_004f3a70(Class_0073d150 *object)
     FUN_004f4af0();
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     field_94 = tabs ? tabs->FUN_00639410() : 0;
-    field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
+    field_94->FUN_00639560(0x90000000, TEMPORARY(FUN_006676d0()), this, 0x6014, 0);
     Class_0072c744 *old = DAT_00780ed4;
     DAT_00780ed4 = (Class_0072c744 *)object;
     if (object)

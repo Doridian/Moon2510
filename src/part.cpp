@@ -59,7 +59,7 @@ extern "C" int __stdcall FUN_004c8120(WORD bits)
     return bit_number(bits);
 }
 
-static __forceinline void set_voice(Type_00675a30 *&slot, Type_00675a30 *voice)
+static __forceinline void set_voice(Class_0073cc3c *&slot, Class_0073cc3c *voice)
 {
     if (slot)
         slot->FUN_00675910();
@@ -183,9 +183,9 @@ void Class_00733b90::FUN_004c8150(Class_00730a1c *player)
             if (entry != -1)
                 set_voice(field_d8, FUN_00675a30(entry));
             else
-                set_voice(field_d8, (Type_00675a30 *)DAT_00733b8c);
+                set_voice(field_d8, (Class_0073cc3c *)DAT_00733b8c);
         } else
-            set_voice(field_d8, (Type_00675a30 *)DAT_00733b8c);
+            set_voice(field_d8, (Class_0073cc3c *)DAT_00733b8c);
     }
     // The commands a script has to enable
     if (field_288.FUN_0052e210(0x12c) == -1)
@@ -433,14 +433,14 @@ void Class_00733b90::FUN_004ca760(int player, int amount)
 
 // --- messages ---------------------------------------------------------------
 
-void Class_00733b90::FUN_004cb390(Type_00675a30 *voice, int message, int a)
+void Class_00733b90::FUN_004cb390(Class_0073cc3c *voice, int message, int a)
 {
     if (message != -1 && voice && field_50.FUN_0054fa70(message)
         && !(field_c->field_20->field_7c & 4))
         FUN_00675530(0, voice, message, a);
 }
 
-void Class_00733b90::FUN_004cb3d0(Type_00675a30 *voice, int message,
+void Class_00733b90::FUN_004cb3d0(Class_0073cc3c *voice, int message,
                                   const Type_004127b0 *position, int a)
 {
     if (message != -1 && voice && field_50.FUN_0054fa70(message)
@@ -860,7 +860,7 @@ extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit)
     return military_cost(unit);
 }
 
-void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
+void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building)
 {
     if (!field_40)
         field_40 = new_array(field_40);
@@ -885,16 +885,16 @@ void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
         break;
     }
     if (field_12c)
-        field_12c->FUN_00583fd0(vehicle, a);
+        field_12c->FUN_00583fd0(vehicle, building);
     if (field_14) {
-        field_14->FUN_004897c0(vehicle, kind, a);
+        field_14->FUN_004897c0(vehicle, kind, building);
         return;
     }
     if (field_8->field_54) {
         for (int level = 0; level < 4; level++)
             if (field_8->FUN_0046ded0(level) && field_8->FUN_0046ded0(level)->field_14) {
                 Class_00733b90 *shown = field_8->FUN_0046ded0(level);
-                shown->field_14->FUN_004897c0(vehicle, kind, a);
+                shown->field_14->FUN_004897c0(vehicle, kind, building);
                 return;
             }
     }

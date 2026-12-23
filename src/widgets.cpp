@@ -6,6 +6,7 @@
 #include "globals.h"
 #include "looks.h"
 #include "controls.h"
+#include "port.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int DAT_00a3d530;
@@ -1076,7 +1077,7 @@ int Class_0073b8b0::LS_006401e0(int *room)
     int all = 0;
     while (all <= height(FUN_006676d0()) && field_e0 + lines < field_78.count()) {
         SIZE size = FUN_00665980(field_78.at(field_e0 + lines).chars(), field_64 >> 20 & 0x40,
-                                 look->found_font_freed(0), (WORD)(int)room, 0);
+                                 look->found_font_freed(0), (WORD)(size_t)room, 0);
         lines++;
         all += size.cy;
     }
@@ -1234,7 +1235,7 @@ int Class_0073b8b0::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         }
     }
     if (bar_changed())
-        FUN_00633cb0(&FUN_006676d0(), look);
+        FUN_00633cb0(TEMPORARY(FUN_006676d0()), look);
     return 1;
 }
 
@@ -1658,6 +1659,13 @@ void Class_0073b8b0::FUN_00635320(int line)
         field_6c->set(field_e0);
 }
 
+int Class_0073b8b0::FUN_00409090()
+{
+    if ((field_64 & 0x300000) || field_c8 < 0)
+        return -1;
+    return field_c8;
+}
+
 int Class_0073b8b0::FUN_006354a0(const POINT *point)
 {
     if (is_in(FUN_006676d0(), point) && field_cc.field_8) {
@@ -1884,6 +1892,11 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
     int from = field_7c;
     int to = field_80;
     before.ref(&field_8c);
+    if (open_method() && ((Class_0073b1bc *)field_58)->field_8c->LS_0066ce30(key, keys)) {
+        before.release();
+        text.release();
+        return 1;
+    }
     int character = key & 0xffff00;
     if ((character < 0x2000 || character > 0xff00) && character != 0xd00 && character != 0x900) {
         key &= 0xff;
@@ -2013,26 +2026,35 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
         if (key == VK_INSERT && keys & 4 && field_78 >= 0)
             FUN_00637c20();
         if (key == VK_BACK && field_78 > 0) {
-            LSType_00715ff0 part;
-            field_78--;
-            text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
-            part.release();
-            field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
-            part.release();
-            field_8c.append(text.field_0->field_c);
-            FUN_00637120(1);
+            if (field_7c < field_80) {      // what's selected goes, else one before the caret
+                FUN_00637980();
+                FUN_00637120(1);
+                FUN_0065f2c0();
+            } else {
+                LSType_00715ff0 part;
+                field_78--;
+                text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
+                part.release();
+                field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
+                part.release();
+                field_8c.append(text.field_0->field_c);
+                FUN_00637120(1);
+            }
         }
         if (key == VK_INSERT && !(keys & 0xc))
             field_64 ^= 0x80000000;
     } else {
-        BYTE typed = key >> 8;
+        // the characters are of the system's code page
+        WCHAR typed = key >> 8;
+        char byte = (char)typed;
+        MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
         if (field_78 < 0 || field_64 & 0x2000000) {
             before.release();
             text.release();
             return 0;
         }
         if ((!(field_64 & 0x1000000) || typed >= '0' && typed <= '9') && FUN_00637e20(0x102, typed)
-            && (typed >= ' ' && typed <= 0xff || typed == '\t' || typed == '\r')) {
+            && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
             if (typed == '\r') {
                 if (!(field_64 & 0x8000000)) {
                     FUN_00637e20(0x501, 1);
@@ -2046,21 +2068,25 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
                 field_78 = FUN_00636d60(text.field_0->field_c);
             }
         }
-        typed = key >> 16;
-        if (typed && (!(field_64 & 0x1000000) || typed >= '0' && typed <= '9')
-            && FUN_00637e20(0x102, typed)
-            && (typed >= ' ' && typed <= 0xff || typed == '\t' || typed == '\r')) {
-            if (typed == '\r') {
-                if (!(field_64 & 0x8000000)) {
-                    FUN_00637e20(0x501, 1);
-                    before.release();
-                    text.release();
-                    return 1;
+        typed = (BYTE)(key >> 16);
+        if (typed) {
+            byte = (char)typed;
+            MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
+            if ((!(field_64 & 0x1000000) || typed >= '0' && typed <= '9')
+                && FUN_00637e20(0x102, typed)
+                && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
+                if (typed == '\r') {
+                    if (!(field_64 & 0x8000000)) {
+                        FUN_00637e20(0x501, 1);
+                        before.release();
+                        text.release();
+                        return 1;
+                    }
+                    field_78 = FUN_00636d60(L"\n");
+                } else {
+                    text.assign(typed);
+                    field_78 = FUN_00636d60(text.field_0->field_c);
                 }
-                field_78 = FUN_00636d60(L"\n");
-            } else {
-                text.assign(typed);
-                field_78 = FUN_00636d60(text.field_0->field_c);
             }
         }
     }
@@ -2723,20 +2749,6 @@ Class_0073b520 *Class_0073b520::FUN_00639460(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
-}
-
-// A page shown and the one before it hidden, inline
-__forceinline int Class_0073b520::show(int index)
-{
-    int before = field_90;
-    field_90 = index;
-    if (before != -1) {
-        field_7c.field_4[before]->FUN_0065f2c0();
-        field_68.field_4[before]->FUN_00629520(0);
-    }
-    field_7c.field_4[field_90]->FUN_0065f2c0();
-    field_68.field_4[field_90]->FUN_00629520(1);
-    return before;
 }
 
 int Class_0073b520::FUN_00639cd0(int index)

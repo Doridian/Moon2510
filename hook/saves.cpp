@@ -14,10 +14,11 @@
 #include <windows.h>
 #include "saves.h"
 #include "../src/globals.h"
+#include "../src/index.h"
 
 // Saved under a file name and a title, and loaded (a: 0, no copy kept as the
 // last game loaded); 1 if it worked
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a);
+extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a);
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);
 extern "C" int FUN_004679e0();                      // a quick save
 extern "C" int __stdcall FUN_00465980(int mission); // the save at a mission's end
@@ -42,7 +43,7 @@ void save_game(int how)
     } else if (how == SAVE_MISSION) {
         result("mission's save", FUN_00465980(1));
     } else {
-        result("save", FUN_004655d0(SAVE, "replay", 0));
+        result("save", FUN_004655d0(SAVE, L"replay", 0));
         SYSTEMTIME now;
         SYSTEMTIME saved;
         GetLocalTime(&now);
@@ -54,6 +55,14 @@ void save_game(int how)
 static void CALLBACK load_now(HWND window, UINT, UINT id, DWORD)
 {
     KillTimer(window, id);
+    // One this game didn't save (tools/replay.py crossed): the index hasn't it
+    Type_006f67d0 entry;
+    entry.init();
+    if (!DAT_00759f58.FUN_006f7530(SAVE, &entry)) {
+        DAT_00759f58.FUN_006f8570(DAT_00759fb8.field_0->field_c, SAVE);
+        say("saves: another game's, put into the index\r\n");
+    }
+    entry.release();
     result("load", FUN_00464da0(SAVE, 0));
     FUN_0040afc0(0);
 }

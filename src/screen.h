@@ -4,6 +4,7 @@
 #define E2150_SCREEN_H
 
 #include "mesh.h"
+#include "renderer.h"
 
 #define SCREEN_ROWS 192
 #define SCREEN_COLUMNS 256
@@ -21,5 +22,7 @@ extern "C" void FUN_00619740(const char *format, ...);
 extern "C" void FUN_00619810(int column, int row, const char *format, ...);
 extern "C" void FUN_006198a0();         // the page cleared
 extern "C" void FUN_006193b0();         // the textures let go of
+extern "C" int FUN_00619000();          // and made, from Windows' Fixedsys. Always 1
+extern "C" void FUN_006193f0();         // the page drawn, if it's shown
 
 #endif
