@@ -133,16 +133,10 @@ static void install()
     const char *recording = recording_install();
     if (recording)
         say(recording);
+    frames_install();
     const char *input = input_install();
     if (input)
         say(input);
-}
-
-// By the first frame or the first tick, whichever thread is there first
-static void installed_once()
-{
-    static bool installed = (install(), true);
-    (void)installed;
 }
 
 // The interface, for a frame, on the main thread
@@ -151,7 +145,6 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
 {
     if (g_timed)
         g_timer.call(g_timer.window, 0x113, g_timer.id, 0);
-    installed_once();
     __real_FUN_00657ec0(ticks);
 }
 
@@ -175,7 +168,6 @@ extern "C" int __wrap_FUN_00469610(unsigned flags)
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
         return __real_FUN_00469610(flags);
-    installed_once();
     inside = true;
     int result = probe_world_tick(flags);
     inside = false;
@@ -186,6 +178,7 @@ extern "C" int __wrap_FUN_00469610(unsigned flags)
 // (hook/hook.cpp)
 extern "C" void moon_harness_start()
 {
+    install();
     log_file();                         // there from the start: tools/replay.py reads it
     const char *text = getenv("E2150_SPEED");
     int times = text ? atoi(text) : 1;

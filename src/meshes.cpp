@@ -13,6 +13,7 @@
 #include "names.h"
 #include "console.h"
 #include "serial.h"
+#include "port.h"
 
 #pragma inline_depth(255)
 
@@ -467,7 +468,7 @@ static __forceinline void keep(Class_0073ae94 *mesh, bool grow_inline)
 
 static __forceinline Class_0073af5c *new_geometry()
 {
-    Class_0073af5c *made = (Class_0073af5c *)FUN_006f32e0(0x670);
+    Class_0073af5c *made = (Class_0073af5c *)FUN_006f32e0(SIZE_OF(Class_0073af5c, 0x670));
     return made ? made->FUN_00600980() : 0;
 }
 

@@ -115,8 +115,8 @@ SIDES = {
 # The replay harness in the native build (link --harness): the hook DLL's own
 # files, and what stands for the rest of it. What the linker sends to a probe
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
-                                                             "saves", "scene", "recording", "input"))]
-PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "glXSwapBuffers"]
+                                                             "saves", "scene", "recording", "input", "frames"))]
+PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
 
 
 def sources(side: str = "headless", harness: bool = False) -> list[Path]:
@@ -324,7 +324,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     import port_link
     done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness)
     known = blocked(args.bits)
-    bad = [d for d in done if not d.good and d.source.name not in known]
+    bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
     if bad:

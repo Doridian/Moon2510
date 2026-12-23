@@ -14,6 +14,7 @@
 #include "string.h"
 #include "dialog.h"
 #include "playerdir.h"
+#include "port.h"
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
@@ -614,7 +615,7 @@ int Class_00730f90::FUN_0047e0b0(int a)
         else if (field_8->field_8->field_72 && !OPEN()) {
             close_window();
             clear_window(field_33c);
-            Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(0x94);
+            Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(SIZE_OF(Class_00734bec, 0x94));
             dialog = dialog ? dialog->FUN_00518da0() : 0;
             dialog->FUN_00518df0(field_8->field_8->FUN_00470340());
             set_window(field_33c, (Class_0073b1bc *)dialog);

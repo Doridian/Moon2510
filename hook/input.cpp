@@ -18,6 +18,8 @@
 // every later tick's hash (orders_answer). E2150_INPUT_LOG=FILE: a line for
 // each frame where it changed.
 //
+// E2150_INPUT_WINDOWS=FRAME: every window of that frame, a line for each.
+//
 // E2150_INPUT_LIVE, set: where the file ends the game waits for more to be
 // added to it, and says so in the log.
 #include <windows.h>
@@ -44,7 +46,6 @@ extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
 extern "C" HANDLE DAT_00759f00;         // set for the tick thread to end
 extern "C" DWORD DAT_00759ef0;          // the shortest a frame takes, 64 bits
 extern "C" DWORD DAT_00759f2c;          // the frame counter
-extern "C" DWORD DAT_00767a50;          // the world tick counter
 extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
 extern "C" BYTE DAT_00a3d520;           // its buttons down, a bit each
@@ -63,6 +64,7 @@ static bool g_ended;                    // no more in the file
 static bool g_have;                     // g_next is yet to be done
 static InputRecord g_next;
 static DWORD g_frame;
+static DWORD g_windows = 0xffffffff;    // the frame whose windows are told
 static volatile bool g_active;          // from the first world tick on
 static volatile bool g_ticked;          // a tick since the last frame,
 static volatile bool g_framed;          // and a frame since the last tick
@@ -93,6 +95,25 @@ static DWORD hash_object(DWORD hash, const Class_00730aec *object)
 }
 
 // A window and those in it: their classes, places, states and texts
+static void tell_window(const Class_0073c8d0 *window, const WCHAR *text, int state, int depth)
+{
+    char line[160];
+    DWORD n;
+    int length = text ? lstrlenW(text) : 0;
+    wsprintfA(line, "%d %08lx %ld,%ld-%ld,%ld %08x %d text %d %08lx\r\n", depth,
+              class_of(window), window->field_20.left, window->field_20.top, window->field_20.right,
+              window->field_20.bottom, window->field_30, state, length,
+              fnv(FNV, text, length * sizeof *text));
+    WriteFile(g_log, line, lstrlenA(line), &n, NULL);
+    if (length) {               // what it says, its first characters
+        for (n = 0; n < (DWORD)length && n < 60; n++)
+            line[n] = text[n] >= ' ' && text[n] < 0x7f ? (char)text[n] : '?';
+        line[n++] = '\r';
+        line[n++] = '\n';
+        WriteFile(g_log, line, n, &n, NULL);
+    }
+}
+
 static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &count)
 {
     count++;
@@ -101,6 +122,8 @@ static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &cou
     hash = fnv_int(hash, window->field_30);
     hash = fnv_int(hash, window->FUN_0049bd90_s10());
     const WCHAR *text = window->FUN_0049bd90_s11();
+    if (g_frame == g_windows && g_log != INVALID_HANDLE_VALUE)
+        tell_window(window, text, window->FUN_0049bd90_s10(), depth);
     if (text)
         hash = fnv(hash, text, lstrlenW(text) * sizeof *text);
     if (depth < DEPTH)
@@ -338,6 +361,9 @@ const char *input_install()
         return "input: not an input file\r\n";
     g_in = f;
     g_live = GetEnvironmentVariableA("E2150_INPUT_LIVE", path, sizeof path) != 0;
+    if (GetEnvironmentVariableA("E2150_INPUT_WINDOWS", path, sizeof path))
+        for (g_windows = 0, n = 0; path[n] >= '0' && path[n] <= '9'; n++)
+            g_windows = g_windows * 10 + (path[n] - '0');
     if (GetEnvironmentVariableA("E2150_INPUT_LOG", path, sizeof path))
         g_log = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                             FILE_ATTRIBUTE_NORMAL, NULL);

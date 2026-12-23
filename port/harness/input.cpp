@@ -19,6 +19,9 @@ extern "C" int __wrap_FUN_0066ec40(int a)
     return result;
 }
 
+// (what the thread's keys are is asked only to set them: windows_more.h)
+extern "C" BOOL GetKeyboardState(BYTE *) { return TRUE; }
+
 extern "C" void FUN_0066ef40(InputEvent *from)
 {
     platform::Event event = {};

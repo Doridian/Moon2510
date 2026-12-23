@@ -13,8 +13,9 @@
                     replay.py check leaves them (build/<game>/replay), which
                     needs Wine and the hook DLL. --compare: only the traces
                     there are. --shot: the screen at the end.
-                    --frames: the frames of these ticks into DIR, TICK.bmp,
-                    pinned and with the camera as tools/frames.py has them
+                    --frames: the frames of these ticks into DIR, TICK.gl and
+                    TICK.bmp, pinned and with the camera as tools/frames.py
+                    has them, whose diff compares them
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
@@ -98,15 +99,15 @@ class Native:
             e |= {"E2150_INPUT_IN": "U:\\input.bin", "E2150_INPUT_LOG": "U:\\input.log",
                   "E2150_FRAMES_PIN": given["--pin"]}
         if self.frames:
-            Path(self.frames[1]).mkdir(parents=True, exist_ok=True)
-            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": str(Path(self.frames[1]).resolve()),
-                  "E2150_CAMERA": frames.CAMERA}
+            (user / "frames").mkdir()
+            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": "U:\\frames",
+                  "E2150_FRAMES_PIN": "clock,pace", "E2150_CAMERA": frames.CAMERA}
         if self.recorded:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAM), "--install", str(which.THIS.orig)],
+            self.program = subprocess.Popen(["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(PROGRAM), "--install", str(which.THIS.orig)],
                                             env=e, stdout=log, stderr=log)
 
     def alive(self) -> None:
@@ -126,8 +127,9 @@ class Native:
             time.sleep(0.03)
 
     def click(self, *args: str) -> None:
+        # (it's no click to the game after 200 ms)
         self.tool("mousedown", "1")
-        time.sleep(0.2)
+        time.sleep(0.1)
         self.tool("mouseup", "1")
 
     def key(self, *keys: str) -> None:
@@ -158,6 +160,11 @@ class Native:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
                     process.kill()
+        if self.frames and self.program:
+            to = Path(self.frames[1])
+            to.mkdir(parents=True, exist_ok=True)
+            for f in (replay.run_dir() / "out" / "frames").iterdir():
+                shutil.copyfile(f, to / f.name)
         self.program = self.screen = None
 
 

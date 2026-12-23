@@ -27,6 +27,19 @@ static int mouse_x, mouse_y;            // where it was last
 static Cursor no_cursor;
 static std::string clipboard;
 
+// When it happened, by our clock: the server counts milliseconds too, from
+// another start. An event that came at once says how far they're apart
+static uint32_t time_of(Time server)
+{
+    static bool known;
+    static uint32_t apart;
+    uint32_t now = clock_milliseconds(), found = now - (uint32_t)server;
+    if (!known || (int32_t)(found - apart) < 0)
+        apart = found;
+    known = true;
+    return (uint32_t)server + apart;
+}
+
 // DirectInput's numbers are the keyboard's own, which X has 8 higher up to
 // F12; the others by their names
 static int key_of(XKeyEvent *event)
@@ -56,7 +69,7 @@ static void push_key(XKeyEvent *from, bool down)
     was = down;
     Event event = {};
     event.kind = Event::Key;
-    event.time = clock_milliseconds();
+    event.time = time_of(from->time);
     event.down = down;
     event.key = key_of(from);
     event.windows_key = american_key(event.key);
@@ -77,11 +90,11 @@ static void centre_mouse()
     XWarpPointer(display, None, window, 0, 0, 0, 0, mouse_x, mouse_y);
 }
 
-static void push_motion(int x, int y)
+static void push_motion(int x, int y, Time time)
 {
     Event event = {};
     event.kind = Event::Motion;
-    event.time = clock_milliseconds();
+    event.time = time_of(time);
     event.x = x - mouse_x;
     event.y = y - mouse_y;
     mouse_x = x;
@@ -93,10 +106,10 @@ static void push_motion(int x, int y)
         centre_mouse();
 }
 
-static void push_button(unsigned button, bool down)
+static void push_button(unsigned button, bool down, Time time)
 {
     Event event = {};
-    event.time = clock_milliseconds();
+    event.time = time_of(time);
     event.down = down;
     event.kind = Event::Button;
     switch (button) {
@@ -146,11 +159,11 @@ void pump_events()
             push_key(&event.xkey, false);
             break;
         case MotionNotify:
-            push_motion(event.xmotion.x, event.xmotion.y);
+            push_motion(event.xmotion.x, event.xmotion.y, event.xmotion.time);
             break;
         case ButtonPress:
         case ButtonRelease:
-            push_button(event.xbutton.button, event.type == ButtonPress);
+            push_button(event.xbutton.button, event.type == ButtonPress, event.xbutton.time);
             break;
         case FocusIn:
         case FocusOut:
