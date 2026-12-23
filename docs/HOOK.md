@@ -2228,6 +2228,11 @@ to be text (a literal's end, an empty string some code scans). The inputs
 are steered: what was read before a branch nobody took is changed until the
 branch goes the other way.
 
+How many bytes a virtual call takes off the stack comes from the depths where
+paths meet and from the methods at that offset of the game's virtual tables
+(`config/classes.tsv`): none that takes another number is assumed as long as
+the function's own depths can be explained without.
+
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
 end; the result; the saved registers and the stack. The order of stores
@@ -2412,6 +2417,15 @@ registry calls answered from made-up files, and compares the two indexes; with
 `--install`, from the install's files, also with what `tools/wd.py` reads.
 Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
+
+`make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
+two to four machines, each an emulator with the whole executable, by our
+functions and by the original's. The original's receiving thread and its
+sender run under the queue; DirectPlay's slots are answered by a network that
+loses, delays and reorders what needn't arrive, while orders are given and
+machines pause, stall, fall silent and leave. Every message, order carried
+out and event has to be the same, byte for byte, and the machines left have to
+carry out the same orders in the same sequence.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.

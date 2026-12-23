@@ -334,6 +334,8 @@ extern "C" int DAT_009db8c4;
 extern "C" int DAT_009d08b8;
 extern "C" int DAT_00a30898;
 
+extern "C" void __stdcall LS_00607c80(int up);     // src/camera.cpp
+
 extern "C" void FUN_004027d0()
 {
     DAT_00759e68 = 0;
@@ -702,7 +704,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                                        int layer, int radius);
 extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int kinds);
 extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius);

@@ -622,9 +622,12 @@ void Class_00734f14::FUN_00522980()
     }
     if (!field_98) {
         FUN_004674a0(&field_d4);
-        Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
-        if (title)
+        Class_0073b97c *title = (Class_0073b97c *)FUN_0062a140(0x499);
+        if (title) {
+            title->FUN_00635b90(1);
+            title->field_88 = 40;
             title->FUN_0062b8c0(&field_d4);
+        }
     } else {
         FUN_00521530(&field_a8, &field_bc, &DAT_00780900);
         if (last != -1 && last < field_d0->field_78.field_8) {
@@ -726,7 +729,10 @@ void Class_00734f14::FUN_00522e10()
         {
             LSType_00715ff0 land;
             DAT_0076d064.LS_00717dd0(&land);
-            LS_00408f00(&DAT_0076d060, DAT_0076d058.field_0->field_c, land.field_0->field_c);
+            LSType_00715ff0 held;           // let go of at the call's end
+            held.copy(&land);
+            LS_00408f00(&DAT_0076d060, DAT_0076d058.field_0->field_c, held.field_0->field_c);
+            held.release();
             land.release();
         }
         break;
