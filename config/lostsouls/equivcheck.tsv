@@ -156,3 +156,27 @@
 004db5d0	0042f590()	0,1	ready
 004db5d0	0054c0a0()	0,1,1	whether there is a limit
 004db5d0	[007a252c]	0,7	the static texts made, or not
+004fb450	[ecx+90]	0,1	the units made, or the buildings that make them
+004fb450	[ecx+268]	50,78	how high a row is
+004fb450	[ecx+254]	0,1	tips, not texts
+004fb450	[ecx+2d8]	0,1	how many tips there are
+004fb450	[007650b0]	0,1,1	the buttons beside the title
+004fb450	[007a2640]	0,1	
+004fb450	[007650ac]	0,1,1	
+004fb450	[007a263c]	0,1	
+004fb450	[00764f5c]	0,1	tips
+004fb450	[007a2624]	0,1	the picture seen by the variables
+004fb450	[007a1f8c]	0,ff	the static texts made, or not
+004fb450	[007a1f68]	0,ff	
+004fb450	[007a1f44]	0,ff	
+004fb450	0040b030()	0,1	paused
+004fb450	[00a60128]	3f800000,3fcccccd	the interface's scale
+004fb450	004969b0()	0,0,0,ffffffff	a font by its place, or none
+004fb450	[[[00497830().out1+0]+c]+0]	0,0,0,ffffffff	
+004fb450	[[[00a60130]+*]+18]	1	a look's buckets
+004fb450	[[[[[00a60130]+*]+14]+0]+8]	0	its first state
+004fb450	[0066db50()+0]	2,7	a look by its number
+004fb450	[[[00a60130]+*]+8]	10,fffffff0,20	a look's size
+004fb450	[[[00a60130]+*]+c]	8,fffffff8,20	
+004fb450	[[00a60144]+0]	4fe780,4fd000,4fc3a0	a font: any place that can be read
+004fb450	[[[ecx+2b0]+90]	ffffffff,0,1	the tab shown

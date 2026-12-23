@@ -151,6 +151,8 @@ public:
     void FUN_004f7e60();                // the destructor
     // Its places, by the scale and the looks (src/constructionmade.cpp)
     void FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT *corner, RECT *models, int *row);
+    // A picture's square in the middle of a room, and what's left and right of it
+    void FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right);
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not

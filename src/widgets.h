@@ -108,6 +108,21 @@ __forceinline Type_0065de70 *Class_0073c898::called_font_first(WORD state)
     return made;
 }
 
+__forceinline Type_0065de70 *Class_0073c898::called_font(WORD state)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    field_10.FUN_004961e0(state, &found.field_0);
+    int font = found.field_0->field_8.first();
+    if (font < 0) {
+        found.FUN_006cde90();
+        return 0;
+    }
+    Type_0065de70 *made = DAT_00a3d304[font];
+    found.FUN_006cde90();
+    return made;
+}
+
 // What a slider's, a scroll bar's or a progress bar's moves: its thumb
 // (0x5c bytes), the same but for the vtable
 class Class_0073c02c : public Class_0073c8d0 {
