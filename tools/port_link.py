@@ -274,6 +274,23 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 # --- the tables --------------------------------------------------------------------
 
+def field_given(original: Original, address: int) -> tuple[int, int, bool] | None:
+    """Of a function that only gives a field of its object back: the field's
+    offset, its size and whether it's signed."""
+    code = original.read(address, 12)
+    for bytes_, size, signed in ((b"\x8b", 4, False), (b"\x66\x8b", 2, False), (b"\x8a", 1, False),
+                                 (b"\x0f\xb7", 2, False), (b"\x0f\xb6", 1, False),
+                                 (b"\x0f\xbf", 2, True), (b"\x0f\xbe", 1, True)):
+        rest = code.removeprefix(bytes_)
+        if rest == code:
+            continue
+        if rest[0] == 0x41 and rest[2] == 0xc3:
+            return rest[1], size, signed
+        if rest[0] == 0x81 and rest[5] == 0xc3:
+            return struct.unpack_from("<I", rest, 1)[0], size, signed
+    return None
+
+
 def static_members() -> set[str]:
     """The functions src/ declares static in a class. One can fill a slot, whose
     caller gives it an object first: VC6 leaves that in a register."""
@@ -374,19 +391,8 @@ class Linker:
         another function."""
         if self.bits == 32:
             return None
-        code = self.original.read(address, 12)
-        for bytes_, size, signed in ((b"\x8b", 4, False), (b"\x66\x8b", 2, False), (b"\x8a", 1, False),
-                                     (b"\x0f\xb7", 2, False), (b"\x0f\xb6", 1, False),
-                                     (b"\x0f\xbf", 2, True), (b"\x0f\xbe", 1, True)):
-            rest = code.removeprefix(bytes_)
-            if rest == code:
-                continue
-            if rest[0] == 0x41 and rest[2] == 0xc3:
-                offset = rest[1]
-            elif rest[0] == 0x81 and rest[5] == 0xc3:
-                offset = struct.unpack_from("<I", rest, 1)[0]
-            else:
-                continue
+        if found := field_given(self.original, address):
+            offset, size, signed = found
             name = bare(self.plain.get(symbol) or demangled([symbol])[symbol])
             owner = name.removeprefix("vtable for ").rsplit("::", 1)[0]
             layout = self.layouts.get(f"class {owner}")

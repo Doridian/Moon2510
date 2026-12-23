@@ -43,6 +43,7 @@ import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Set as AbstractSet
 from pathlib import Path
 from typing import NamedTuple
 
@@ -352,8 +353,10 @@ def cmd_missing(args: argparse.Namespace) -> int:
     return 0
 
 
-def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int]) -> dict[str, port_layout.Layout]:
-    """Where the parts of the globals go in 64 bits; one whose size isn't
+def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
+               more: AbstractSet[str] = frozenset()) -> dict[str, port_layout.Layout]:
+    """Where the parts of the globals go in 64 bits, and those of src/'s
+    classes and of more (a macro's aren't found); a global whose size isn't
     known reaches to the next."""
     import port_link
     original = port_link.Original()
@@ -367,7 +370,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int]) ->
 
     return port_layout.layouts({ROOT / "src" / f"{file}.cpp": names for file, names in wanted.items()},
                                lambda source, names, bits: types_probe(cxx, bits, source, names), room,
-                               sorted({m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
+                               sorted(more | {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
                                        re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{",
                                                   f.read_text(), re.M)}))
 

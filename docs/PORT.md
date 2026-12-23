@@ -217,6 +217,15 @@ with one would run the base's function.
    body the linker kept for several (119 such functions in 359 slots). There
    the generator has to make a function for the slot's own class: the layouts
    differ at 64 bits. It refuses a mismatch.
+   `port.py slots --bits 64` lists what doesn't fit. A shared body is compared
+   by the fields the original's code looks at: the same places in both classes
+   at 64 bits, and the same behind an address (`alike`, tools/port_slots.py).
+   That settles 274 of 279; a function that only gives a field is made anew for
+   its class. The five left are fine as they are: three of `Class_00731178`,
+   which only ever is a local of `Found`'s and is neither saved nor deleted by
+   its table; a base's deleting destructor (0x476970) that is its derived
+   class's; and 0x46c890, which only gives the elements' block back. Slots
+   filled by a C function aren't compared: their names have no types.
 3. **Later, real overrides.** Derived functions renamed to the slot they fill
    and `set_vftable` replaced by constructors. That touches most of `src/`,
    VC6 would write its own vtable stores, and matches would move. It buys
@@ -558,7 +567,11 @@ tables already had (each was a difference or a crash in one of these games):
   4 larger, and ran over what's behind them. `ROOM_OF` (`src/address.h`).
 - **A list's link in a save** was a `bool`, one byte for four (`SAVED_LINK`).
 - **A static member in a slot** got the object as its first argument. The
-  generator reads which are static from the source.
+  generator reads which are static from the source, and gives them their
+  arguments without it. At 64 bits it was a crash far from its cause: each
+  line of a building page's tip (slot 44 of `Class_00733ed4`) counted itself
+  up in the page's vtable, taken for its text, and the page's destructor was
+  then called five bytes in, as the windows closed for a load.
 - **A vtable named by its address** (`const Vftable DAT_...`) was a global of
   zeros.
 - **Classes handed over by value**: the compiler passes one with a copy

@@ -25,6 +25,7 @@ class Part(NamedTuple):
     at64: int
     size: int                   # in 32 bits
     address: bool
+    of: list[list[Any]] | None = None   # what an address is one of: its parts, [place, size, address or not]
 
 
 class Layout(NamedTuple):
@@ -67,7 +68,7 @@ def lay_out(a: list[Any], b: list[Any], room: int) -> Layout:
         if a[0] != b[0]:
             wrong.append(f"+{at32:#x} is of two kinds")
         elif a[0] == ADDRESS:
-            parts.append(Part(at32, at64, 4, True))
+            parts.append(Part(at32, at64, 4, True, b[1]))
         elif same(a, b):
             parts.append(Part(at32, at64, size_of(a, 4), False))
         elif a[0] == NUMBER:
@@ -123,11 +124,40 @@ def trees(objects: dict[Path, list[str]], classes: list[str]) -> dict[Path, dict
 def inside_gdb() -> None:
     import gdb  # ty: ignore[import-not-found]
     made: dict[str, list[Any]] = {}
+    shapes: dict[str, list[list[Any]] | None] = {}
+
+    def shape(t: Any) -> list[list[Any]] | None:
+        """What an address is one of, flat; None for a function's or a type
+        that isn't declared here."""
+        t = t.strip_typedefs().unqualified()
+        key = str(t.tag or "")
+        if key in shapes:
+            return shapes[key]
+        found: list[list[Any]] = []
+
+        def walk(t: Any, at: int) -> None:
+            t = t.strip_typedefs()
+            if t.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
+                for f in t.fields():
+                    if hasattr(f, "bitpos"):
+                        walk(f.type, at + f.bitpos // 8)
+            elif t.code == gdb.TYPE_CODE_ARRAY:
+                one = t.target()
+                for i in range(min(64, t.sizeof // max(1, one.sizeof))):
+                    walk(one, at + i * one.sizeof)
+            else:
+                found.append([at, t.sizeof, t.code in (gdb.TYPE_CODE_PTR, gdb.TYPE_CODE_REF)])
+
+        if t.code not in (gdb.TYPE_CODE_FUNC, gdb.TYPE_CODE_METHOD, gdb.TYPE_CODE_VOID):
+            walk(t, 0)
+        if key:
+            shapes[key] = found or None
+        return found or None
 
     def tree(t: Any) -> list[Any]:
         t = t.strip_typedefs().unqualified()
         if t.code in (gdb.TYPE_CODE_PTR, gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF):
-            return [ADDRESS]
+            return [ADDRESS, shape(t.target())]
         if t.code == gdb.TYPE_CODE_ARRAY:
             element = tree(t.target())
             try:
@@ -155,6 +185,7 @@ def inside_gdb() -> None:
     objects, classes = json.loads(sys.stdin.read())
     for path, names in objects.items():
         made.clear()
+        shapes.clear()
         gdb.execute(f"file {path}", to_string=True)
         found = out[path] = {}
         for name in names:
