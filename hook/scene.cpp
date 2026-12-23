@@ -7,6 +7,7 @@
 #include "../src/game.h"
 #include "../src/lists.h"
 #include "../src/unit.h"
+#include "../src/shot.h"
 
 extern "C" void __stdcall FUN_005725c0(int x, int y, int height, int a, int b, int tunnels, int level);
 
@@ -24,6 +25,41 @@ static void mark(int entry, int x, int y, BYTE turn)
     made->FUN_0054b6f0(0xffff);         // seen by every player
     made->FUN_00477700(&at, turned, 1);
     made->FUN_0045ebd0();
+    made->give_up();
+}
+
+extern "C" void *__stdcall FUN_00460b30(unsigned size);    // the beams' pool
+extern "C" void *__stdcall FUN_0045fcf0(unsigned size);    // the shots'
+
+static void join(int entry, Class_00730aec *from, Class_00730aec *to)
+{
+    Class_0072c21c *made = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
+    if (!made)
+        return;
+    made->FUN_00416b80();
+    made->FUN_004768f0(entry);
+    made->FUN_00416e90(from, to);
+    made->give_up();
+}
+
+static Type_004127b0 above(int x, int y, int height)
+{
+    return Type_004127b0((WORD)(x << 8 | 0x80), (WORD)(y << 8 | 0x80),
+                         (WORD)(DAT_0099c8b8[y & 255][x & 255] + height));
+}
+
+static void shoot(int entry, Type_004127b0 from, Type_004127b0 to)
+{
+    Class_00732114 *made = (Class_00732114 *)FUN_0045fcf0(sizeof(Class_00732114));
+    if (!made)
+        return;
+    BYTE turned[4] = { 0, 0, 0, 0 };
+    made->FUN_0049ba30();
+    made->FUN_004768f0(entry);
+    made->FUN_0054b6f0(0xffff);         // seen by every player
+    made->FUN_0049bea0(0, 0x10, 0, 0, 0);
+    made->FUN_00477700(&from, turned, 1);
+    made->FUN_0049ca20(&to);
     made->give_up();
 }
 
@@ -79,6 +115,10 @@ static bool unit_order(WORD type, const short *p, Class_00730aec *const *objects
             ((Class_0072bcd4 *)list)->FUN_00416340(1);     // the deleting destructor
         }
         return true;
+    case JOINED:
+        if (count == 2)
+            join(p[0] << 16 | p[1], objects[0], objects[1]);
+        return true;
     case STATED:
         for (i = 0; i < count; i++)
             state(static_cast<Class_0072b6fc *>(objects[i]), p[0], p[1]);
@@ -115,6 +155,9 @@ bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, 
         return true;
     case MARKED:
         mark(p[0] << 16 | p[1], p[2], p[3], (BYTE)p[4]);
+        return true;
+    case SHOT:
+        shoot(p[0] << 16 | p[1], above(p[2], p[3], p[4]), above(p[5], p[6], 0));
         return true;
     case SETTING:
         if (p[0] == FOG_OF_WAR)

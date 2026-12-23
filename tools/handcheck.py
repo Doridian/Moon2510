@@ -15,11 +15,13 @@ functions under them, and compared (Lost Souls').
                                         tiles: a level's ground worked out from its corners, all of
                                         it and parts, and corners painted (src/groundtiles.cpp)
                                         sse: a node's vertices put on the screen and lit, the
-                                        original's with SSE, to a few bits (src/opengl.cpp)
+                                        original's with SSE (src/opengl.cpp)
                                         cell: whether the mouse is in a cell of the ground on the
                                         screen (src/opengl.cpp)
                                         video: what's said in a film read from its text, and put
                                         on it in as many lines as it needs (src/videopage.cpp)
+                                        beams: the trees between two places, and the growing mesh:
+                                        every triangle (src/treebeams.cpp)
 """
 from __future__ import annotations
 
@@ -48,6 +50,7 @@ NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0
     "LSClass_00751158::LS_00718370"
 READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
 GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
+BEAMS = tuple(f"Class_0073acf0::FUN_005c{x}" for x in ("5b70", "7a70", "6160", "6e10", "8370"))
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
@@ -56,7 +59,8 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
                                 "groundtiles"),
          "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
          "cell": {"FUN_005be520": "opengl"},
-         "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage")}
+         "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage"),
+         "beams": dict.fromkeys(BEAMS, "treebeams")}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -81,6 +85,12 @@ SUNLIGHT, CLOCK, TEXTURE_SIZE = 0x9FE1B4, 0x9FE1A4, 0x9FE26C
 FILE_MADE, FILE_OPENED, FILE_ENDED, LINE_READ = 0x70CF90, 0x70D460, 0x70D3A0, 0x70BC40
 CHILD, CLOSED, MOVED, LABEL, LABEL_MADE, WORDS_SET, MEASURED = 0x635F10, 0x6379B0, 0x67AE30, 0x638730, 0x638770, \
     0x637740, 0x6785D0
+CLOCK_READ, PICTURE_TAKEN = 0x70AA60, 0x5F8430
+RANDOM, RANDOM_SEEDED = 0x736E1A, 0x736E0D      # the C runtime's: a thread's own, which there is none of here
+# what the backend's pointers (at the second) are given: places nothing else runs
+BACKEND = {0x6A54F0 + 16 * i: (at, pops) for i, (at, pops) in enumerate((
+    (0x9FE2BC, 4), (0x9FE31C, 60), (0x9FE2B0, 0), (0x9FE2AC, 0), (0x9FE2C4, 4), (0x9FE328, 12), (0x9FE2D4, 12)))}
+WHERE_TO = 0x6A5600                     # an effect's slot 352
 SCANNED = 0x737787                      # swscanf: the emulator's start hasn't set up its floats
 LOOKS, FONTS, SUBTITLES = 0xA60130, 0xA60144, 0xA61080
 VIEW, VIEWS, LEVELS_SEEN = 0x9FDADC, 0x9FDF38, 0x9FD9B4
@@ -95,8 +105,10 @@ class Machine(indexcheck.Machine):
 
     def __init__(self, orig: equivcheck.Original, ours: bool, kind: str, seed: int) -> None:
         import unicorn
+        import unicorn.x86_const
         setattr(self, "table", KINDS[kind])
         super().__init__(orig, ours, {})
+        self.uc.reg_write(unicorn.x86_const.UC_X86_REG_FPCW, 0x27F)      # 53 bits, as the game computes
         self.unset = 0x5A
         self.seed = seed
         self.trace: list[object] = []
@@ -106,11 +118,14 @@ class Machine(indexcheck.Machine):
                  "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8},
                  "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
                  "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
-                           MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0}}.get(kind, {})
+                           MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0},
+                 "beams": {CLOCK_READ: 0, RANDOM: 0, RANDOM_SEEDED: 0, PICTURE_TAKEN: 8, WHERE_TO: 4, **{a: p for a, (_, p) in BACKEND.items()}}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
         self.children: dict[int, int] = {}      # a window's controls by their numbers
         self.each = 7                   # a letter's width
+        self.chance = 1                 # what rand() goes on from
+        self.end = (0, 0, 0)            # where an effect goes
         self.there = 1.0                # how many of the ground's corners have tiles
         self.pops = hooks
         for at in hooks:
@@ -179,6 +194,38 @@ class Machine(indexcheck.Machine):
                 if self.at >= len(lines):
                     self.set(this + 8, 1)
                 self._return(this, 12)
+            elif at == RANDOM_SEEDED:
+                self.chance = a
+                self._return(0, 0)
+            elif at == RANDOM:
+                self.chance = (self.chance * 214013 + 2531011) & M32
+                self._return(self.chance >> 16 & 0x7FFF, 0)
+            elif at == CLOCK_READ:
+                self._return(self.seed * 7919, 0)
+                uc.reg_write(self.x.UC_X86_REG_EDX, 0)
+            elif at == PICTURE_TAKEN:
+                self.trace.append(("picture", uc.reg_read(self.x.UC_X86_REG_ECX), a, b))
+                self._return(0, 8)
+            elif at == WHERE_TO:
+                uc.mem_write(a, struct.pack("<3H", *self.end))
+                self._return(0, 4)
+            elif at in BACKEND:
+                where, pops = BACKEND[at]
+                given: list[object] = [hex(where)]
+                if pops == 60:
+                    raw = self._args(15)
+                    for k in range(3):
+                        point, color, *rest = raw[5 * k:5 * k + 5]
+                        given += [*struct.unpack("<3f", uc.mem_read(point, 12)), *struct.unpack("<4f", uc.mem_read(color, 16)),
+                                  *struct.unpack("<3f", struct.pack("<3I", *rest))]
+                elif where == 0x9FE328:
+                    c = self._args(3)
+                    given += [c[0], *struct.unpack("<4f", uc.mem_read(c[1], 16)), *struct.unpack("<f", struct.pack("<I", c[2])),
+                              *struct.unpack("<12f", uc.mem_read(TO_MAP, 48))]
+                else:
+                    given += self._args(pops // 4)
+                self.trace.append(given)
+                self._return(0, pops)
             elif at == SCANNED:
                 raw = bytes(uc.mem_read(a, 80)).decode("utf-16-le", "replace").split("\0")[0]
                 number = re.match(r"\s*(\d*\.?\d+)", raw)
@@ -558,6 +605,58 @@ class Machine(indexcheck.Machine):
             kept()
         return out
 
+    def beams(self, r: random.Random) -> object:
+        """A tree drawn for an effect between two places before the camera."""
+        def floats(at: int, *values: float) -> None:
+            self.uc.mem_write(at, struct.pack(f"<{len(values)}f", *values))
+
+        tree, table = self.give(bytes(0x430)), self.give(bytes(4 * 360))
+        effect = self.give(bytes(0x70))
+        self.set(table + 0x580, WHERE_TO)
+        self.set(effect, table)
+        x, y = r.randint(0x1000, 0x8000), r.randint(0x1000, 0x8000)
+        far = r.choice((40, 600, 3000))
+        self.end = (x + r.randint(-far, far), y + r.randint(-far, far), r.randint(0, 0x1FFF))
+        self.uc.mem_write(effect + 0x24, struct.pack("<3H3B", x, y, r.randint(0, 0xFFFF), *(r.randint(0, 255) for _ in range(3))))
+        whole = r.randint(1, 60)
+        self.set(effect + 0x68, r.randint(0, whole), whole)
+        self.set(tree + 0x378, r.randint(0, 3), r.randint(1, 16), r.randint(1, 4), r.randint(1, 4), r.choice((0, 0, 3)))
+        floats(tree + 0x38C, r.uniform(0.1, 1), r.uniform(0.1, 1))
+        floats(tree + 0x3B4, 0.2, r.uniform(0.05, 0.8))
+        self.set(tree + 0x3C0, r.randint(0, 1))
+        floats(tree + 0x3D0, *(r.random() for _ in range(3)))
+        self.set(tree + 0x3E0, r.randint(0, 1))
+        floats(tree + 0x3E4, *(r.random() for _ in range(4)))
+        self.set(tree + 0x40C, 0x12340000)
+        self.set(tree + 0x414, 0x4321)
+        floats(TO_MAP, *(r.uniform(-1, 1) for _ in range(12)), x / 256, y / 256, 1, 1)
+        a, slope = r.uniform(0, 6.28), r.uniform(0.3, 1.4)
+        ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(slope), math.sin(slope)
+        m = [ca, sa * cb, sa * sb, 0, -sa, ca * cb, ca * sb, 0, 0, -sb, cb, 0]
+        floats(TO_CAMERA, *m, *((40 if k == 2 else 0) - x / 256 * m[k] - y / 256 * m[4 + k] for k in range(3)), 1)
+        floats(NEARNESS, 800)
+        floats(CENTRE, 512, 384)
+        floats(TEXTURE_SIZE, 1)
+        floats(0x9FE268, r.choice((1, 255)))
+        self.set(0x788BC4, r.getrandbits(20))
+        self.set(0x9FDA50, r.randint(0, 255))
+        for k in range(256):
+            floats(0xA8C938 + 4 * k, math.cos(k * math.pi / 128))
+            floats(0xA8CD38 + 4 * k, math.sin(k * math.pi / 128))
+        left, top = x // 256 - r.randint(-1, 6), y // 256 - r.randint(-1, 6)
+        self.set(0x770880, left, left + 9, top, top + 9)
+        self.set(0xA415BC, 10)
+        self.set(0xA415AC, self.give(b"".join(struct.pack("<4fI2f", 0, 0, 0, 0, 0, r.uniform(0, 255), 1) for _ in range(100))))
+        for at, (pointer, _) in BACKEND.items():
+            self.set(pointer, at)
+        which = r.choice(BEAMS)
+        out: list[object] = [which]
+        got = self.run(which, tree, effect)
+        if "8370" not in which:
+            out.append(got)
+        out += [*struct.unpack("<16f", self.uc.mem_read(TO_MAP, 64)), self.dword(0x9FD5A8), self.dword(0x9FE240)]
+        return [out, [list(t) if isinstance(t, tuple) else t for t in self.trace]]
+
     def named_child(self, at: int) -> int:
         return next((k for k, v in self.children.items() if v == at), -1)
 
@@ -711,16 +810,7 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video}
-
-
-def as_near(a: object, b: object) -> bool:
-    """The same to 1 in 1000, or 0.005: what floats in another order come to."""
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(as_near(x, y) for x, y in zip(a, b))
-    if isinstance(a, float) and isinstance(b, float):
-        return abs(a - b) <= max(0.005, abs(a) / 1000)
-    return a == b
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video, "beams": Machine.beams}
 
 
 def main() -> int:
@@ -744,7 +834,7 @@ def main() -> int:
                 given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
             if kind == "tiles":         # what the map is told, in whichever order
                 given = [(got, sorted(trace, key=str)) for got, trace in given]
-            if given[0] != given[1] and not (kind == "sse" and as_near(given[0][0], given[1][0])):
+            if given[0] != given[1]:
                 bad += 1
                 if bad <= 3:
                     print(f"handcheck: {kind} {n}: the original's {given[0]}\n  ours {given[1]}")

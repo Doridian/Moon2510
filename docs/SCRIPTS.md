@@ -175,7 +175,7 @@ What they do give:
 - **How each is called.** `tools/eco.py dis` shows every call with its
   arguments as the script computes them. The code around a call is
   context for finding evidence, but it isn't evidence for a name by
-  itself (CLAUDE.md, "Don't guess names").
+  itself (docs/ANALYSIS.md, "Naming things").
 
 ## The type helpers
 

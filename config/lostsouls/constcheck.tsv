@@ -53,6 +53,11 @@
 004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
+004c1090	bits:008fda80&10	read by calls: whole, beside the original
+004c1090	bits:008fda80&20	read by calls: whole, beside the original
+004c1090	bits:008fda80&40	read by calls: whole, beside the original
+004c1090	bits:008fda80&80	read by calls: whole, beside the original
+004c1090	told:008fda84=5	read by calls: whole, beside the original
 004d6aa0	told:0077ade0<6	equivcheck agrees, every block run
 004d6f40	told:+a0=4	equivcheck agrees, every block run
 004d6f40	told:+c4=4	equivcheck agrees, every block run
@@ -136,7 +141,7 @@
 006354d0	bits:+6c&4000	a test written out once more there; equivcheck agrees, 97%
 00637c10	bits:+64&4000	equivcheck agrees, every block run
 00641ec0	bits:+64&4000000	read: an end or an inline test that the original has twice, ours once
-00651760	told:00a619ac<2	a loop from the last to the one after i, asked before it begins here; equivcheck agrees, 97%
+00651760	told:00a619ac<2	read by calls: whole, beside the original
 00656040	global:007463d4	equivcheck agrees, every block run
 00658680	global:007463d4	equivcheck agrees, every block run
 00659ec0	bits:+18&1	a test written out once more there; equivcheck agrees, 94%

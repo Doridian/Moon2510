@@ -1,0 +1,8 @@
+MoneyForNothing 60000
+Limit_up 300000
+NewOne 64, 104, 0 EDBPP
+NewOne 64, 110, 0 EDBPP
+NewOne 40, 106, 0 EDUHT3 # EDWCH1
+NewOne 40, 108, 0 EDUHT3 # EDWCH1
+NewOne 40, 110, 0 EDUBT2 # ED_PLAS1
+NewOne 64, 98, 0 EDSDI
