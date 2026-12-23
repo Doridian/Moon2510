@@ -89,12 +89,12 @@ public:
 extern "C" LSClass_0075aa28 DAT_00a66d28;
 
 // Made as the program starts, and its end left with atexit
-extern "C" BYTE DAT_00a66d24;               // that it's over
+extern "C" BYTE DAT_00a66d20;               // that it's over
 extern "C" void FUN_006ed9e0()
 {
-    if (DAT_00a66d24 & 1)
+    if (DAT_00a66d20 & 1)
         return;
-    DAT_00a66d24 |= 1;
+    DAT_00a66d20 |= 1;
     set_vftable(&DAT_00a66d28, &LSClass_0075aa28::vftable);
     if (DAT_00a66d28.field_4) {
         for (unsigned i = 0; i < DAT_00a66d28.field_8; i++) {
@@ -297,7 +297,7 @@ public:
 
 static __forceinline void destroy_names(LSClass_00751168 *names)
 {
-    set_vftable(names, &LSClass_00751168::vftable);
+    set_vftable(names, &Class_0072b690::vftable);
     if (names->field_4) {
         FUN_006ffd10(names->field_4, names->field_8);
         FUN_0071e2bc(names->field_4);

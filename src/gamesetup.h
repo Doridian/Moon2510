@@ -278,6 +278,7 @@ struct SessionsArray {
     typedef Type_0064cee0 Element;
 
     void FUN_0064cee0(int size, int grow, int release);     // MFC's SetSize
+    SessionsArray *FUN_0069ff40(unsigned flags);            // the deleting destructor
 
     const Vftable *field_0;             // its vtable
     Type_0064cee0 *field_4;             // the elements

@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <string.h>
 
+#pragma function(strcmp)            // the CRT's, called
+
 // Who made it, by the processor's own twelve letters
 struct Vendor {
     DWORD field_0;

@@ -44,7 +44,7 @@ Class_0073cd94 *Class_0073cd94::FUN_00697220(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_20)
-        field_20->FUN_006f3dd0(1);
+        field_20->FUN_006f71f0(1);
     field_20 = 0;
     field_c.destroy();
     field_8.destroy();
@@ -57,6 +57,23 @@ Class_0073cd94 *Class_0073cd94::FUN_00697220(unsigned flags)
 void TransferArray::FUN_0063b4f0(int size, int grow, int release)
 {
     array_set_size((HeldObjects<Class_0073cd94, Class_0073cd94> *)this, size, grow, release);
+}
+
+class Class_0073cd00 { public: static const Vftable vftable; };
+TransferArray *TransferArray::FUN_006a0570(unsigned flags)
+{
+    set_vftable(this, &Class_0073cd00::vftable);
+    if (field_4) {
+        for (int count = field_8, i = 0; count; count--, i++)
+            if (field_4[i])
+                field_4[i]->less();
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }
 
 static __forceinline Class_0073cd94 *new_transfer()

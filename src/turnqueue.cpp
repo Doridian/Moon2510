@@ -17,6 +17,8 @@
 #include "setsize.h"
 #include "stream.h"
 #include "turnlink.h"
+#include "building.h"
+#include "setsize.h"
 
 // What a message, or a part of one, is, where it isn't orders
 enum {
@@ -96,14 +98,93 @@ extern "C" int __stdcall FUN_00657b80(const WCHAR *text);   // a text that ends 
 extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting);
 extern "C" int __stdcall FUN_0067d650(int a);
 
-// A machine's orders kept aside (src/turns.h has the queue): only its SetSize here
-class Class_006a0cc0 {
-public:
-    void FUN_006a0cc0(int size, int grow, int release);
+// Orders kept aside (src/turns.h has the queue), nothing put there any more
+struct IntArray {
+    void FUN_00496090(int size, int grow, int release);     // MFC's SetSize
 
     const Vftable *field_0;
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+struct Type_006a0cc0 {
+    int field_0;
+    int field_4;
+    IntArray field_8;
+};
+__forceinline void construct_elements(Type_006a0cc0 *elements, int count)
+{
+    memset(elements, 0, count * sizeof(Type_006a0cc0));
+    for (; count; count--, elements++) {
+        set_vftable(&elements->field_8, &Class_0072b6b0::vftable);
+        elements->field_8.field_4 = 0;
+        elements->field_8.field_10 = 0;
+        elements->field_8.field_c = 0;
+        elements->field_8.field_8 = 0;
+        elements->field_0 = 0;
+        elements->field_4 = 0;
+        elements->field_8.FUN_00496090(0, -1, 1);
+    }
+}
+__forceinline void destruct_elements(Type_006a0cc0 *elements, int count)
+{
+    for (; count; count--, elements++) {
+        set_vftable(&elements->field_8, &Class_0072b6b0::vftable);
+        if (elements->field_8.field_4) {
+            FUN_0071e2bc(elements->field_8.field_4);
+            elements->field_8.field_4 = 0;
+        }
+        set_vftable(&elements->field_8, &Class_0072b394::vftable);
+    }
+}
+class Class_0073ccf0 { public: static const Vftable vftable; };
+class Class_006a0cc0 {
+public:
+    typedef Type_006a0cc0 Element;
+
+    void FUN_006a0cc0(int size, int grow, int release);
+    Class_006a0cc0 *FUN_006a04e0(unsigned flags);       // the deleting destructor
+
+    const Vftable *field_0;
+    Type_006a0cc0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 extern "C" Class_006a0cc0 DAT_00a3e7e0;
+
+void Class_006a0cc0::FUN_006a0cc0(int size, int grow, int release)
+{
+    array_set_size(this, size, grow, release);
+}
+
+template <class Array>
+static __forceinline Array *destroy_elements_array(Array *array, const Vftable *table, unsigned flags)
+{
+    set_vftable(array, table);
+    if (array->field_4) {
+        destruct_elements(array->field_4, array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = 0;
+    }
+    set_vftable(array, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(array);
+    return array;
+}
+
+Class_006a0cc0 *Class_006a0cc0::FUN_006a04e0(unsigned flags)
+{
+    return destroy_elements_array(this, &Class_0073ccf0::vftable, flags);
+}
+
+// The machines'
+class Class_0073ccb0 { public: static const Vftable vftable; };
+Class_0068fbf0 *Class_0068fbf0::FUN_0069fec0(unsigned flags)
+{
+    return destroy_elements_array(this, &Class_0073ccb0::vftable, flags);
+}
 
 // DirectPlay's own messages, as it documents them
 struct Message {

@@ -56,6 +56,26 @@ extern "C" Type_006fe590 *__stdcall FUN_00698820(Type_006fe590 *out, const char 
                                         // a text as the matchmaker's lines have it
 extern "C" int DAT_00759f2c;            // the time
 extern "C" SessionsArray DAT_00a3e988;  // the sessions found
+
+class Class_0073ccc0 { public: static const Vftable vftable; };
+SessionsArray *SessionsArray::FUN_0069ff40(unsigned flags)
+{
+    set_vftable(this, &Class_0073ccc0::vftable);
+    if (field_4) {
+        Type_0064cee0 *session = field_4;
+        for (int count = field_8; count; count--, session++) {
+            session->field_50.release();
+            session->field_50.field_0 = 0;
+        }
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 extern "C" const char DAT_00751f6c[];   // the sound of a line come
 extern "C" void __stdcall FUN_00494620(Class_007309d0 *ids);    // the ids of the game's files
 extern "C" void __stdcall FUN_0069ec00(LSClass_00751158 *out);  // the lines come from others

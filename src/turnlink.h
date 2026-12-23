@@ -101,6 +101,7 @@ public:
 // Those there are, MFC's CArray of them
 struct TransferArray {
     void FUN_0063b4f0(int size, int grow, int release);     // SetSize
+    TransferArray *FUN_006a0570(unsigned flags);            // the deleting destructor
 
     const Vftable *field_0;
     Class_0073cd94 **field_4;           // the elements

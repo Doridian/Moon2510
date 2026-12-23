@@ -9,6 +9,8 @@
 #include "string.h"
 #include "index.h"
 
+#pragma function(strcmp)            // the CRT's, called
+
 struct Type_006f3310 {
     Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
     void LS_0070acf0();                 // the destructor (src/setup.cpp)

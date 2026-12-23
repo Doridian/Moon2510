@@ -7,15 +7,15 @@
 #include "script.h"
 #include "scripttypes.h"
 
-extern "C" BYTE DAT_00a66cb4;           // the scripts loaded are over
-extern "C" BYTE DAT_00a66cdc;           // the natives' functions
+extern "C" BYTE DAT_00a66cb0;           // the scripts loaded are over
+extern "C" BYTE DAT_00a66cd8;           // the natives' functions
 extern "C" BYTE DAT_00a66d14;           // the types, a bit each
 
 extern "C" void FUN_006ce810()
 {
-    if (DAT_00a66cb4 & 1)
+    if (DAT_00a66cb0 & 1)
         return;
-    DAT_00a66cb4 |= 1;
+    DAT_00a66cb0 |= 1;
     set_vftable(&DAT_00a66cb8, &Class_0073cedc::vftable);
     DAT_00a66cb8.remove_all();
     set_vftable(&DAT_00a66cb8, &Class_0072b394::vftable);
@@ -52,9 +52,9 @@ NativeTable *NativeTable::FUN_006d17c0(unsigned flags)
 }
 extern "C" void FUN_006d1360()
 {
-    if (DAT_00a66cdc & 1)
+    if (DAT_00a66cd8 & 1)
         return;
-    DAT_00a66cdc |= 1;
+    DAT_00a66cd8 |= 1;
     destroy(&DAT_00a66ce0);
 }
 extern "C" void FUN_006d1330()
