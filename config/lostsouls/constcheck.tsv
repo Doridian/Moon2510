@@ -101,9 +101,15 @@
 0066ee90	bits:+44&40000000	equivcheck agrees, every block run
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
+0067d3a0	told:+24=72	read: a switch's 'r', by a table or a subtraction here
+0067d3a0	told:?=63	read: a switch's 'c'
+0067d3a0	told:?=6c	read: a switch's 'l'
 006874d0	field:+30	equivcheck agrees, every block run
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
+006af190	bits:?&600	read: 0x600 or 0x601, put together there, chosen here
+006b30e0	told:+18=ff	read: the machine's number against 0xff is there, of a value kept in a register
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
+006b5b50	told:00a6186c<2	read: <= 1 here, < 2 there
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
