@@ -100,9 +100,9 @@ static void tell_window(const Class_0073c8d0 *window, const WCHAR *text, int sta
     char line[160];
     DWORD n;
     int length = text ? lstrlenW(text) : 0;
-    wsprintfA(line, "%d %08lx %ld,%ld-%ld,%ld %08x %d text %d %08lx\r\n", depth,
+    wsprintfA(line, "%d %08lx %ld,%ld-%ld,%ld %08x %d images %d text %d %08lx\r\n", depth,
               class_of(window), window->field_20.left, window->field_20.top, window->field_20.right,
-              window->field_20.bottom, window->field_30, state, length,
+              window->field_20.bottom, window->field_30, state, window->field_8.field_8, length,
               fnv(FNV, text, length * sizeof *text));
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
     if (length) {               // what it says, its first characters

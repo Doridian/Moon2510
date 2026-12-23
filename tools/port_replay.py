@@ -117,13 +117,12 @@ class Native:
             raise replay.ReplayError(f"it ended ({self.program.returncode}, {log}): " + " / ".join(last))
 
     def move(self, dx: str, dy: str) -> None:
-        # the program reads how far the pointer has gone, and a step of the
-        # whole screen's width can't be told from the screen's edge
+        # In one go, as run.py: the game rounds each. But the program reads how
+        # far the pointer has gone, which the screen's edge stops
         x, y = int(dx), int(dy)
-        steps = max(1, min(12, max(abs(x), abs(y)) // 100 + 1))
-        for i in range(steps):
-            at = [(v * (i + 1) // steps) - (v * i // steps) for v in (max(-1500, min(1500, x)), max(-1500, min(1500, y)))]
-            self.tool("mousemove_relative", "--", str(at[0]), str(at[1]))
+        steps = 1 if max(abs(x), abs(y)) <= 380 else 10
+        for _ in range(steps):
+            self.tool("mousemove_relative", "--", str(max(-380, min(380, x))), str(max(-380, min(380, y))))
             time.sleep(0.03)
 
     def click(self, *args: str) -> None:
