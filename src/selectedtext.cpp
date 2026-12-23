@@ -636,7 +636,7 @@ static __forceinline Class_0073b264 *new_button()
     return button ? button->FUN_0062c570() : 0;
 }
 
-static __forceinline int elsewhere(int command)
+static __forceinline int elsewhere(WORD command)
 {
     for (const WORD *other = DAT_00746684; other < DAT_00746684 + 8; other++)
         if (*other == command)
