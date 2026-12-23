@@ -291,7 +291,11 @@ int Class_0073cd9c::FUN_006bf630(int a)
     }
     if (a) {
         LSType_00715ff0 format, text;
+#ifdef PORT
+        WCHAR missing[48];              // the original's 32 are too few for 14 players and more
+#else
         WCHAR missing[32];
+#endif
         WCHAR *end = missing;
         format.init();
         text.init();
@@ -299,7 +303,14 @@ int Class_0073cd9c::FUN_006bf630(int a)
         for (i = 0; i < 16; i++)
             if (DAT_00767a6c[i]
                 && !(level->field_48.field_24[i].field_4 & 1 && FUN_006c5360(i))) {
+#ifdef PORT                              // whose swprintf has 32-bit characters
+                char number[8];
+                sprintf(number, "%d,", i);
+                for (int at = 0; !at || number[at - 1]; at++)
+                    end[at] = number[at];
+#else
                 swprintf(end, L"%d,", i);
+#endif
                 end += wcslen(end);
             }
         if (wcslen(missing)) {

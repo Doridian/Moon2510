@@ -27,12 +27,6 @@ BOOL KillTimer(HWND window, UINT id);
 inline LONG InterlockedIncrement(LONG *number) { return __sync_add_and_fetch(number, 1); }
 #define wsprintfA sprintf
 
-inline DWORD GetFileSize(HANDLE file, DWORD *)
-{
-    DWORD size = SetFilePointer(file, 0, 0, FILE_END);
-    SetFilePointer(file, 0, 0, FILE_BEGIN);
-    return size;
-}
 #define MEM_COMMIT 0x1000
 #define PAGE_READWRITE 4
 inline void *VirtualAlloc(void *, size_t size, DWORD, DWORD) { return calloc(size, 1); }

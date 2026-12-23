@@ -23,7 +23,7 @@ extern "C" int __stdcall FUN_006b5040(Class_0073b1bc *dialog, unsigned message, 
 static __forceinline void open_dialog(int resource, DialogProcedure procedure)
 {
     Class_0073b1bc *dialog = (Class_0073b1bc *)FUN_006f32e0(sizeof(Class_0073b1bc));
-    dialog = dialog ? dialog->FUN_00626db0(MAKEINTRESOURCEA(resource), 0) : 0;
+    dialog = dialog ? dialog->FUN_00626db0(MAKEINTRESOURCE(resource), 0) : 0;
     dialog->FUN_00629420(procedure, 0, 1, 0);
     dialog->give_up();
 }

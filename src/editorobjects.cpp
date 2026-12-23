@@ -23,6 +23,13 @@ static __forceinline unsigned building_type(Class_00730aec *object)
     return object->field_10[31];
 }
 
+// Whether two objects are of the same player's part, the first one asked first
+static __forceinline int same_part(Class_00730aec *first, Class_00730aec *second)
+{
+    Class_00733b90 *part = first->FUN_00477690();
+    return second->FUN_00477690() == part;
+}
+
 // --- the marks at the mouse -------------------------------------------------
 
 // What's held or shown at the mouse marked at a tile, and whether it may be
@@ -228,12 +235,12 @@ void Class_0073cd9c::FUN_006a6680(Held<Class_00730aec> clicked)
                 // Two of the player's that belong together, one after the other
                 if (building_type(building) == 0x1b && held && is_kind(held, 0x10101)
                     && building_type(held) == 0x1b
-                    && held->FUN_00477690() == building->FUN_00477690()) {
+                    && same_part(held, building)) {
                     building->FUN_0042d6a0(held);
                     hold(field_e04, (Class_0073d150 *)building);
                 } else if (building_type(building) == 0x10 && held && is_kind(held, 0x10101)
                            && building_type(held) == 0x10
-                           && held->FUN_00477690() == building->FUN_00477690())
+                           && same_part(held, building))
                     held->FUN_00430ba0(building);
             }
             FUN_0047fe90(object, 1);
