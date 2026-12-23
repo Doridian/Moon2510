@@ -459,3 +459,267 @@ void Class_00733da8::FUN_004ed490()
         ADD_TIP(field_1e4, made)
     }
 }
+
+// --- an item added -----------------------------------------------------------
+
+extern "C" float DAT_00746564;
+extern "C" float DAT_00781444;
+extern "C" float DAT_00781448;
+
+STATIC_TEXT(DAT_007810f0, FUN_004eb8c0)
+STATIC_TEXT(DAT_007810ec, FUN_004eb890)
+STATIC_TEXT(DAT_007810e8, FUN_004eb860)
+STATIC_TEXT(DAT_007810e4, FUN_004eb830)
+extern "C" BYTE DAT_007810f4;
+
+static __forceinline Class_0073b5e8 *new_bar()
+{
+    Class_0073b5e8 *bar = (Class_0073b5e8 *)FUN_006f32e0(sizeof *bar);
+    return bar ? bar->FUN_00630960() : 0;
+}
+
+static __forceinline void add_string(Strings &texts, const LSType_00715ff0 *text)
+{
+    const WCHAR *chars = text->field_0->field_c;
+    int index = texts.field_8;
+    ((LSClass_0074facc *)&texts)->FUN_004095a0(index + 1, -1, 1);
+    texts.field_4[index].assign(chars);
+}
+
+// The line of a second or third text, on a line of its own
+#define LINE_ADDED(text, has, in_tip, line_of)                                 \
+    if (has() && in_tip() && text->field_0->field_8) {                         \
+        if (DAT_007810f0.field_0->field_8)                                     \
+            DAT_007810f0.append((WCHAR)'\n');                                  \
+        line_of(text, &DAT_007810ec);                                          \
+        DAT_007810f0.append(DAT_007810ec.field_0->field_c);                    \
+    }
+
+// An item added: what it is kept, and if there's room for it to be shown its
+// button, its texts, its tip and its bars made. value and value_2: its bars',
+// hidden below 0
+int Class_00733da8::FUN_004ea200(LSType_00715ff0 *name, LSType_00715ff0 *second,
+                                 LSType_00715ff0 *third, LSType_00715ff0 *tip, int value,
+                                 int value_2)
+{
+    RECT all = { 0, 0, 0, 0 };
+    int on = 0;
+    if (DAT_00781450)
+        on = TIPS_ON;
+    Class_0073c8d0 *window = tabs() ? (Class_0073c8d0 *)tabs() : this;
+    window->FUN_00667850(&all);
+    RECT room;
+    room.left = field_b8 + all.left;
+    room.right = field_a8.right - field_a8.left + room.left;
+    room.top = field_bc + all.top;
+    room.bottom = field_a8.bottom - field_a8.top + room.top;
+
+    field_110.add(0);
+    add_string(field_c0, name);
+    if (FUN_0071f1df_s65())
+        add_string(field_d4, tip);
+    if (FUN_0071f1df_s42())
+        add_string(field_e8, second);
+    if (FUN_0071f1df_s45())
+        add_string(field_fc, third);
+    if (FUN_0071f1df_s58())
+        field_124.add(value);
+    if (FUN_0071f1df_s59())
+        field_138.add(value_2);
+    for (int i = 9; i; i--) {
+        int index = field_158.field_8;
+        field_158.FUN_005259a0(index + 1, -1, 1);
+        Class_0073ae94 *&slot = field_158.field_4[index];
+        Class_0073ae94 *old = slot;
+        slot = 0;
+        if (old)
+            old->FUN_005efa20();
+    }
+    field_16c.add(0);
+    field_180.add(0);
+    field_234++;
+    if (field_234 > field_228)
+        return field_234 - 1;
+
+    RECT place = { 0, 0, 0, 0 };
+    RECT inside = { 0, 0, 0, 0 };
+    RECT line = { 0, 0, 0, 0 };
+    SIZE size = LS_00678500(" ", 0, DAT_00a3d2ec[52]->found_font_first(0), -1, 0);
+    int number = field_234 - 1;
+    if (number < 0)
+        number = 0;
+    if (!field_94) {
+        place.left = (room.right - field_22c - room.left) / 2 + room.left;
+        place.top = (field_230 - (int)(DAT_00a3d2e0 * -4.0f)) * number + room.top;
+        place.right = field_22c + place.left;
+        place.bottom = field_230 + place.top;
+    } else {
+        place.left = (field_22c - (int)(DAT_00a3d2e0 * -4.0f)) * number + room.left;
+        place.right = field_22c + place.left;
+        place.top = (room.bottom - field_230 - room.top) / 2 + room.top;
+        place.bottom = field_230 + place.top;
+    }
+    Class_0073bd58 *button = (Class_0073bd58 *)FUN_006f32e0(sizeof *button);
+    button = button ? button->FUN_0062e270() : 0;
+    button->FUN_0062e490(FUN_0071f1df_s49() ? 0x90001003 : 0x90000000, &place, this,
+                         field_234 + 0x61ff, 0);
+    field_16c.field_4[field_234 - 1] =
+        FUN_0071f1df_s55(field_234 - 1, &field_158.field_4[(field_234 - 1) * 9]);
+    field_180.field_4[field_234 - 1] = 1;
+    if (DAT_0078143c)
+        button->FUN_0062ec80(&field_158.field_4[(field_234 - 1) * 9],
+                             FUN_0071f1df_s56(field_234 - 1), DAT_0074655c, DAT_00746554,
+                             DAT_00746558, DAT_00781440, DAT_00746560);
+    else {
+        const Type_004e4970 *look = field_16c.field_4[field_234 - 1];
+        if (look)
+            button->FUN_0062ec80(&field_158.field_4[(field_234 - 1) * 9],
+                                 FUN_0071f1df_s56(field_234 - 1), look->field_0[2],
+                                 look->field_0[0], look->field_0[1], look->field_0[3],
+                                 look->field_0[4]);
+        else
+            button->FUN_0062ec80(&field_158.field_4[(field_234 - 1) * 9],
+                                 FUN_0071f1df_s56(field_234 - 1), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    if (DAT_0078143c)
+        button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    else
+        button->FUN_0062ed00(FUN_0071f1df_s54(field_234 - 1), 0.0f, 0.0f);
+    field_194.add(button);
+    button->FUN_00667850(&inside);
+
+    if (DAT_00781450) {
+        START_STATIC(DAT_007810f0, DAT_007810f4, 1, FUN_004eb8c0)
+        START_STATIC(DAT_007810ec, DAT_007810f4, 2, FUN_004eb890)
+        DAT_007810f0.assign(LSDAT_0077ae2c);
+        if (FUN_0071f1df()) {
+            DAT_007810ec.ref(name);
+            FUN_004e16a0(&DAT_007810ec, field_240 * 2, DAT_00a3d2ec[19], -1, 0);
+            DAT_007810f0.append(DAT_007810ec.field_0->field_c);
+        }
+        LINE_ADDED(second, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)
+        LINE_ADDED(third, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
+        field_1e4.add_window(new_tip(DAT_007810f0.field_0->field_c, button, on));
+    }
+
+    // Its name, or the text its page gives it instead
+    if (FUN_0071f1df_s65() && tip->field_0->field_8) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        Class_0073b310 *label = new_label();
+        field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
+        DAT_007810e8.ref(tip);
+        FUN_004e16a0(&DAT_007810e8, field_240, DAT_00a3d2ec[52], -1, 1);
+        label->FUN_0062baf0(DAT_007810e8.field_0->field_c,
+                            FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line, button->field_84,
+                            field_234 + 0x627f, DAT_00a3d2ec[52]);
+        field_1a8.add(label);
+    } else if (!DAT_00781450 || !FUN_0071f1df()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        Class_0073b310 *label = new_label();
+        field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
+        DAT_007810e4.ref(name);
+        FUN_004e16a0(&DAT_007810e4, field_240, DAT_00a3d2ec[52], -1, 0);
+        label->FUN_0062baf0(DAT_007810e4.field_0->field_c,
+                            FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line, button->field_84,
+                            field_234 + 0x627f, DAT_00a3d2ec[52]);
+        field_1a8.add(label);
+    } else if (FUN_0071f1df_s65()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        Class_0073b310 *label = new_label();
+        field_240 = inside.right - inside.left;
+        LSType_00715ff0 empty;
+        empty.init();
+        label->FUN_0062baf0(empty.field_0->field_c, FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
+                            &line, button->field_84, field_234 + 0x627f, DAT_00a3d2ec[52]);
+        empty.release();
+        field_1a8.add(label);
+    }
+
+    if (FUN_0071f1df_s42() && !(DAT_00781450 && FUN_0071f1df_s43())) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.bottom;
+        line.right = (inside.right - inside.left) * 3 / 5 + inside.left;
+        line.left += (int)(DAT_00a3d2e0 * 2.0f);
+        line.top = line.bottom - (int)(DAT_00a3d2e0 * 2.0f) - size.cy;
+        Class_0073b310 *label = new_label();
+        label->FUN_0062baf0(second->field_0->field_c, 0x90000000, &line, button->field_84,
+                            field_234 + 0x62ff, DAT_00a3d2ec[52]);
+        field_1bc.add(label);
+    }
+    if (FUN_0071f1df_s45() && !(DAT_00781450 && FUN_0071f1df_s46())) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.bottom;
+        line.left = (inside.right - inside.left) * 3 / 5 + inside.left;
+        int margin = (int)(DAT_00a3d2e0 * 2.0f);
+        line.right -= margin;
+        line.top = line.bottom - size.cy - margin;
+        Class_0073b310 *label = new_label();
+        label->FUN_0062baf0(third->field_0->field_c, 0x90000002, &line, button->field_84,
+                            field_234 + 0x637f, DAT_00a3d2ec[52]);
+        field_1d0.add(label);
+    }
+
+    if (FUN_0071f1df_s58() && FUN_0071f1df_s62()) {
+        Class_0073b5e8 *bar = new_bar();
+        if (DAT_00781450 && FUN_0071f1df()) {
+            int margin = (int)(DAT_00a3d2e0 * -2.0f);
+            place.left = inside.left - margin;
+            place.top = inside.top - margin;
+        } else {
+            place.left = inside.left - (int)(DAT_00a3d2e0 * -2.0f);
+            int height = FUN_0071f1df_s62()->field_c;
+            place.top = (int)(DAT_00a3d2e0 * -2.0f) - height + inside.bottom;
+        }
+        place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+        place.bottom = FUN_0071f1df_s62()->field_c + place.top;
+        bar->FUN_00630a10(value < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
+                          field_234 + 0x63ff, FUN_0071f1df_s62());
+        bar->FUN_00630c60(0, 100);
+        if (value >= 0)
+            bar->FUN_00630d40(value);
+        field_1f8.add(bar);
+    }
+    if (FUN_0071f1df_s59() && FUN_0071f1df_s63() && (!FUN_0071f1df_s58() || FUN_0071f1df_s62())) {
+        Class_0073b5e8 *bar = new_bar();
+        if (DAT_00781450 && FUN_0071f1df()) {
+            place.left = inside.left - (int)(DAT_00a3d2e0 * -2.0f);
+            int beside = 0;
+            if (FUN_0071f1df_s58())
+                beside = FUN_0071f1df_s62()->field_c - (int)(DAT_00a3d2e0 * -2.0f);
+            place.top = inside.top - (int)(DAT_00a3d2e0 * -2.0f) + beside;
+        } else {
+            place.left = inside.left - (int)(DAT_00a3d2e0 * -2.0f);
+            int beside = 0;
+            if (FUN_0071f1df_s58())
+                beside = FUN_0071f1df_s62()->field_c - (int)(DAT_00a3d2e0 * -2.0f);
+            int height = FUN_0071f1df_s62()->field_c;
+            place.top = (int)(DAT_00a3d2e0 * -2.0f) - height - beside + inside.bottom;
+        }
+        place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+        place.bottom = FUN_0071f1df_s63()->field_c + place.top;
+        bar->FUN_00630a10(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
+                          field_234 + 0x647f, FUN_0071f1df_s63());
+        bar->FUN_00630c60(0, 100);
+        if (value_2 >= 0)
+            bar->FUN_00630d40(value_2);
+        int index = field_20c.field_8;
+        field_20c.set_size(index + 1);
+        field_20c.field_4[index] = bar;
+    }
+    return field_234 - 1;
+}
