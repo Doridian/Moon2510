@@ -1323,3 +1323,11 @@
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
+006345e0	[00634e40()+0]	1,2	the thumb's look
+006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
+006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
+00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
+00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
+00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
+00664ca0	[00763cf8]	1,2,3	the kinds of game
