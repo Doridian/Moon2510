@@ -101,6 +101,7 @@
 00735110	0075132c	vtable	3 uses of it in paired functions
 00735134	00751350	vtable	2 uses of it in paired functions
 0073a940	00757f38	vtable	2 uses of it in paired functions
+0073c8ac	0075a2cc	vtable	its only slot is the paired 0065dc90 / 0066ebe0
 0073d024	0075aadc	vtable	3 uses of it in paired functions
 0073d0a0	0075ab58	vtable	3 uses of it in paired functions
 00740f20	0075ed34	data	36 uses of it in paired functions

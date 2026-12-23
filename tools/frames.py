@@ -4,7 +4,7 @@ chosen frames of the replay's skirmish, and a picture of each.
 
   frames.py capture DIR [--ticks N,...] [--pin PINS] [--camera X,Y,Z,A,B]
                         [--speed N] [--ours [--hooks-off NAMES]]
-                        [--scene NAME]
+                        [--scene NAME] [--sse]
                     play the skirmish with its orders (tools/replay.py)
                     through the OpenGL renderer, and record the frame after
                     each of these world ticks into DIR: TICK.gl, TICK.bmp;
@@ -14,13 +14,16 @@ chosen frames of the replay's skirmish, and a picture of each.
                     called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
                     --camera: the point it looks from, in tiles and height, and
                     two angles in 128ths of pi (default CAMERA; "" the game's).
+                    --sse: Lost Souls' SSE functions light the meshes, not
+                    the plain ones, which ours are (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:
-                    config/replay/scenes/NAME.tsv, orders as the replay's
+                    config/replay/scenes/NAME.tsv (config/lostsouls/...), orders as the replay's
                     (docs/HOOK.md, "Orders"), given with the game's own, after
                     lines saying which game it is and its ticks ("# game: lc",
                     "# ticks: 6200,6300")
   frames.py check [capture's options]
-                    two captures side by side, into build/frames/a and b (each
+                    two captures side by side, into build/frames/a and b
+                    (Lost Souls': build/lostsouls/frames; each
                     a run.py instance of its own), and their diff
   frames.py show FILE [-v]
                     a frame's header and its calls counted; -v: each record
@@ -49,6 +52,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game as which  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
 
@@ -61,7 +65,8 @@ STATE_RECORD, BATCH_RECORD = 0xFFFE, 0xFFFF
 PINS = {1: "clock", 2: "pace"}
 FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
-CAMERA = "22,24,14,0,20"                        # over our base (hook/frames.cpp, E2150_CAMERA)
+# over our base (hook/frames.cpp, E2150_CAMERA)
+CAMERA = "24,96,14,0,20" if replay.LOSTSOULS else "22,24,14,0,20"
 
 ENUMS = {
     0x0B00: "CURRENT_COLOR", 0x0B44: "CULL_FACE", 0x0B50: "LIGHTING", 0x0B54: "SHADE_MODEL",
@@ -322,7 +327,7 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 # --- capturing ------------------------------------------------------------------
 
-SCENES = replay.ROOT / "config" / "replay" / "scenes"
+SCENES = replay.ORDERS / "scenes"
 
 
 class Scene(NamedTuple):
@@ -366,6 +371,8 @@ def cmd_capture(args: argparse.Namespace) -> int:
     replay.SPEED[0] = args.speed
     replay.START_ARGS[:] = ["--renderer", "opengl", "--frames", ",".join(map(str, ticks)),
                             "--frames-dir", str(out)]
+    if replay.LOSTSOULS and not args.sse:
+        replay.START_ARGS.append("--no-sse")
     if args.pin != "none":
         replay.START_ARGS.extend(["--pin", args.pin])
     if camera:
@@ -392,9 +399,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     options += ["--ticks", args.ticks] if args.ticks else []
     options += [f"--camera={args.camera}"] if args.camera is not None else []
     options += ["--scene", args.scene] if args.scene else []
+    options += ["--sse"] if args.sse else []
     options += ["--ours"] if args.ours else []
     options += ["--hooks-off", args.hooks_off] if args.hooks_off else []
-    dirs = [replay.ROOT / "build" / "frames" / name for name in ("a", "b")]
+    dirs = [which.THIS.build / "frames" / name for name in ("a", "b")]
     runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options],
                              env={**os.environ, "E2150_RUN": f"frames-{d.name}"}) for d in dirs]
     if any([r.wait() for r in runs]):
@@ -414,6 +422,7 @@ def main() -> int:
         s.add_argument("--camera", metavar="X,Y,Z,A,B")
         s.add_argument("--scene", metavar="NAME")
         s.add_argument("--speed", type=int, default=4, metavar="N")
+        s.add_argument("--sse", action="store_true")
         s.add_argument("--ours", action="store_true")
         s.add_argument("--hooks-off", metavar="NAMES")
     s = sub.add_parser("show")

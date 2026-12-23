@@ -1765,6 +1765,33 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
+Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
+weather, effects, campaign and tutorial, 125 frames with the base's five
+(`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
+meshes with SSE functions when there's SSE, and those aren't written
+(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+keys by the clock: with a hundred other programs at work a capture may not get
+through them, and says so; and one that got through at a second try can differ
+in the texture of the text at the bottom left, not in a pixel. Neither is a
+difference: play it again.
+
+Two runs of the original agree in all 125 frames, and ours with it, in every
+call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
+of the 162 between 0x5fa000 and 0x60ffff (the OpenGL renderer and the terrain
+from outside) among them. `config/lostsouls/proven.tsv` has those that are in
+the table by this (`frames-check`): it's no proof of what the scenes don't
+reach.
+
+What to do about a difference: `--hooks-off` with a seventh of our functions at
+a time, seven side by side, finds the one it comes from in four rounds. The
+rest was always rounding, the same four things: a value the original stores to
+a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
+(a `double` here), the order a sum is made in, and which of two copies of a
+value, the stored one or the kept one, a later product takes. The original's
+`FST` against `FSTP` tells the last. equivcheck lets a last bit
+pass ("agrees, but"), so only the frames show it.
+
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
 draws, under OpenGL and under Direct3D, and in the tick thread. That's under
 Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't
@@ -2309,6 +2336,9 @@ sides move the same bytes. Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
+Reading what one callee does with its arguments stops after an eighth of that.
+Blocks that no run comes to: a callee that only one side has there makes the
+verdict `agrees, but` and is named; a store there isn't compared.
 A read of a local that nothing has set, where the original does it too. And
 it runs our function alone, not the hook around it: `make replay-check` is
 still needed.
@@ -2877,6 +2907,20 @@ original. The traces are short (each tick's own fields and its hash,
 `E2150_TRACE_TICKS=short`: 60 bytes a tick), as a long game's objects would take
 gigabytes. So a difference gives a tick, and `check --detail TICK` plays both
 again and compares every object of the ticks around it.
+
+**Lost Souls** records with the same commands and `MOON_GAME=lostsouls`; its run
+directory is `build/lostsouls/run-record/`, and `about.json` says which game a
+recording is of. Its films are passed over (docs/RUNNING.md, "Wine"). Tested on a
+hidden display with five games, a skirmish and the Lunar Corporation's campaign:
+building, orders, an order in a pause, saving and loading, speeds, a mission
+chosen on the globe and lost. The original and ours agree in all of them.
+
+**A black window that never ticks** was seen once (22 December, 17:53) in more
+than a hundred starts. Within the same ten minutes the desktop's compositor
+logged 45 page flips timed out in the nvidia driver, against 11 in the rest of
+the day. The game hadn't drawn the menu's 60 frames before the save is loaded,
+so none of the recording had been played. `check` starts such a run once more and
+says so; if it stands still again, look for the cause in the game.
 
 **The first one played** was a skirmish of 80,681 ticks (67 minutes) and 875
 events. It found a crash no scripted game reached: 0x555a50 asks a building
