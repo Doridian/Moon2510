@@ -622,6 +622,20 @@ public:
         return at == -1 ? 0 : &queue->field_4[at];
     }
 
+    // 0x50d990, inline: its tips shown when the mouse is over them, or not
+    __forceinline void show_tips(int on)
+    {
+        field_94 = on;
+        if (field_c8) {
+            int count = field_cc.field_8;
+            for (int i = 0; i < count; i++) {
+                Class_0073c668 *tip = field_cc.field_4[i];
+                if (tip)
+                    tip->FUN_0063ac10(on);
+            }
+        }
+    }
+
     // A button that can't scroll is hidden or disabled
     __forceinline void up(int on)
     {
@@ -699,7 +713,7 @@ public:
     Class_0073badc *field_98;           // the text it's in
     int field_9c;
     int field_a0;
-    int unknown_a4;
+    int field_a4;                       // whether the researches are stopped, as shown
 };
 
 // A research item's place in the tree (0x44 bytes)
@@ -708,6 +722,8 @@ class Type_00511020;
 // Such places, an array (0x14 bytes)
 class Class_00734968 {
 public:
+    typedef Type_00511020 *Element;
+
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
@@ -919,6 +935,7 @@ public:
     static const Vftable vftable;
 
     Class_00734978 *FUN_005110a0(unsigned flags);   // the deleting destructor
+    int FUN_005110f0(DWORD ticks);      // slot 27: its text made again when the place's changed
 
     Type_00511020 *field_80;            // the place
 };
@@ -947,6 +964,10 @@ public:
                                         // the ones under it
     void FUN_00513f50(Type_00511020 *place, int column, int row);   // drawn
     void FUN_00514390(Type_00511020 *place, int column, int row);   // its tip made
+    void FUN_005144e0(Type_00511020 *place, const RECT *where, int column, int row);  // its lines
+    // A line, upright or level, between two points. Where a thick one meets it: 1 at its left,
+    // 2 at its top, 4 at its bottom
+    void FUN_00514950(int left, int top, int right, int bottom, unsigned ends);
     void FUN_00515380();                // emptied
     __forceinline int last_row(Type_00511020 *place);
     int FUN_005167c0(Type_00511020 *place);     // the last row it or one under it is in
@@ -1026,7 +1047,7 @@ public:
     int field_18c;                      // and once it has moved far enough
     int field_190;                      // where the mouse was
     int field_194;
-    int field_198;                      // 0 at first
+    int field_198;                      // whether the researches are stopped, as shown
 };
 
 // --- the players' dialogs (src/allies.cpp) -----------------------------------

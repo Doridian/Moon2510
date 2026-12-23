@@ -9,6 +9,9 @@
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" int FUN_0040b030();          // whether the game is paused
 
+extern "C" int LSDAT_007a263c;          // the button that stops the researches has a look
+extern "C" const char DAT_00759e7c[];   // an empty text
+
 extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_00780b00;
 
 // A control of a dialog's says that the game is paused, or nothing
@@ -23,6 +26,40 @@ extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_0078
             share_text(text, string);                                         \
         control->FUN_0062b8c0(&text);                                         \
         drop_text(text);                                                      \
+    }
+
+// The button that stops the researches or goes on with them, when that has
+// changed: made again with its other look, or given its other text
+#define SHOW_STOPPED(shown, id, guard, stop, stop_destroyed, on, on_destroyed, after)     \
+    if (shown != DAT_00767a68->FUN_0047e0a0()->field_8->field_294) {                      \
+        shown = DAT_00767a68->FUN_0047e0a0()->field_8->field_294;                         \
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);                     \
+        if (control) {                                                                    \
+            if (LSDAT_007a263c) {                                                         \
+                RECT place = control->field_20;                                           \
+                control->FUN_0062b190();                                                  \
+                Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof *button);  \
+                button = button ? button->FUN_0062c570() : 0;                             \
+                button->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, id,          \
+                                     DAT_00a3d2ec[shown ? 39 : 37]);                      \
+                after;                                                                    \
+                return;                                                                   \
+            }                                                                             \
+            START_STATIC(stop, guard, 2, stop_destroyed)                                  \
+            START_STATIC(on, guard, 4, on_destroyed)                                      \
+            if (!stop.field_0->field_8) {                                                 \
+                look_up_text(&stop, "translatePauseResearching");                         \
+                look_up_text(&on, "translateResumeResearching");                          \
+            }                                                                             \
+            LSType_00715ff0 text;                                                         \
+            text.init();                                                                  \
+            if (DAT_00767a68->FUN_0047e0a0()->field_8->field_294)                         \
+                share_text(text, on);                                                     \
+            else                                                                          \
+                share_text(text, stop);                                                   \
+            control->FUN_0062b8c0(&text);                                                 \
+            drop_text(text);                                                              \
+        }                                                                                 \
     }
 
 // All the money of the player whose part is shown: that of each of its
@@ -160,6 +197,8 @@ void Class_00734818::FUN_0050c830()
 }
 
 STATIC_TEXT(DAT_00780be8, FUN_0050c940)
+STATIC_TEXT(LSDAT_007a1d7c, LS_0050d8f0)
+STATIC_TEXT(LSDAT_007a1d78, LS_0050d8c0)
 
 void Class_00734818::FUN_0050c860()
 {
@@ -174,6 +213,8 @@ void Class_00734818::FUN_0050c860()
     Class_007348b4 *page;
     for (int i = 0; (page = (Class_007348b4 *)field_90->page(i)) != 0; i++)
         page->FUN_0050dd40(0);
+    SHOW_STOPPED(field_a4, 0x601d, DAT_00780bec, LSDAT_007a1d7c, LS_0050d8f0, LSDAT_007a1d78,
+                 LS_0050d8c0, )
 }
 
 int Class_007348b4::FUN_0050d2f0()
@@ -283,6 +324,8 @@ void Class_00734a04::FUN_00513b00(int page)
 }
 
 STATIC_TEXT(DAT_00780b04, FUN_00513c80)
+STATIC_TEXT(LSDAT_007a1c8c, LS_00515120)
+STATIC_TEXT(LSDAT_007a1c88, LS_005150f0)
 
 void Class_00734a04::FUN_00513bb0()
 {
@@ -294,6 +337,8 @@ void Class_00734a04::FUN_00513bb0()
         if (field_110)
             field_110->FUN_0062b8c0(&DAT_00780b04);
     }
+    SHOW_STOPPED(field_198, 0x604e, DAT_00780b08, LSDAT_007a1c8c, LS_00515120, LSDAT_007a1c88,
+                 LS_005150f0, FUN_005168b0())
     FUN_005168b0();
 }
 
