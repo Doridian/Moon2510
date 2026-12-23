@@ -1680,3 +1680,113 @@
 004e9930	0063b430()	9b0000	
 004e9930	0063dd10()	9b0000	
 004e9930	run	526200	
+004e1dd0	[ecx+1ec]	1	the settings, as the page has them already
+004e1dd0	[ecx+148]	1	the settings, as the page has them already
+004e1dd0	[ecx+9c]	1	the settings, as the page has them already
+004e1dd0	[ecx+d0]	1	the settings, as the page has them already
+004e1dd0	[ecx+d4]	1	the settings, as the page has them already
+004e1dd0	[00764f48]	1,1,1,1,1,1,1,2	
+004e1dd0	[00764f4c]	1	
+004e1dd0	[00764f50]	1	
+004e1dd0	[00764f60]	1	
+004e1dd0	[00764f64]	1	
+004e1dd0	[ecx+1d8]	1,1,101,101,2,3,0,102	what is shown, a unit or more
+004e1dd0	[ecx+1dc]	1,1,1,0	
+004e1dd0	[00764f44]	0,1	short
+004e1dd0	[[[007a25fc]+0]+c8]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+cc]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+d0]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+d4]()	5,5,5,6	its hit points
+004e1dd0	[ecx+21c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+228]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+22c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+230]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+234]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+238]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+23c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+240]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+244]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+248]	5,5,5,5,5,5,6	
+004e1dd0	004d9920>out arg1	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg2	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg3	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg4	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg5	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg6	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg7	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg8	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg9	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg10	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004c3740>out arg0	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg1	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg2	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg3	5,5,5,6	and of a group
+004e1dd0	[[007a25fc]+e4]	5	
+004e1dd0	[ecx+1e0]	5,5,5,6	
+004e1dd0	[[007a25fc]+d8]	8,0	
+004e1dd0	[ecx+1e8]	8,8,0	
+004e1dd0	[[007a25fc]+f0]	5,7,ffffffff	
+004e1dd0	[ecx+1e4]	5,6	
+004d8ce0	[0045ad90()+4]	30000,40000,50000,60000,30000,70000	what the command wants
+004d8ce0	004796d0()	0,1,ffffffff	its place
+004d8ce0	[[[arg1+24]+0]+0]()	101,101,400101,1	what it is
+004d8ce0	[arg1+1c]	10001,1,ffffffff,90001	
+004d8ce0	[[arg1+24]+c]	10001,1,90001	
+004d8ce0	[00788c44]	3	the kinds of name
+004d8ce0	[007a25a4]	0,ff	the static texts made, or not
+004e0ff0	[007a2370]	0,1	the static list made, or not
+004e0ff0	[007a2364]	0,0,2	
+004e0ff0	00409920>[007a2364]	1,2	the words
+004e0ff0	00409920>[007a2360]	990000	where they are
+004e0ff0	[00990000]	9a0000,9a0000,9a0040	a word
+004e0ff0	[00990004]	9a0000,9a0000,9a0040	a word
+004e0ff0	[009a0000]	1,2,5	a text
+004e0ff0	[009a0004]	20,2	
+004e0ff0	[009a0008]	4	
+004e0ff0	[009a000c]	410041	
+004e0ff0	[009a0010]	410041	
+004e0ff0	[009a0014]	0	
+004e0ff0	[009a0040]	1,2,5	a text
+004e0ff0	[009a0044]	20,2	
+004e0ff0	[009a0048]	4,0	
+004e0ff0	[009a004c]	410041	
+004e0ff0	[009a0050]	410041	
+004e0ff0	[009a0054]	0	
+004e0ff0	[009a0080]	1,2,5	a text
+004e0ff0	[009a0084]	20,2	
+004e0ff0	[009a0088]	0	
+004e0ff0	[009a008c]	410041	
+004e0ff0	[009a0090]	410041	
+004e0ff0	[009a0094]	0	
+004e0ff0	[arg0+0]	9a0000	the text
+004e0ff0	[00716bf0()+0]	9a0080,9a0080,9a0040	the rest of it
+004e0ff0	00716da0()	ffffffff,2,1,ffffffff	where the space or the line's end is
+004e0ff0	006785d0()	10,40,8	how wide
+004e0ff0	arg1	20,60,8	
+004e0ff0	arg3	ffffffff,1,5	
+004e0ff0	lstrlenW()	4,1	
+004e0ff0	[0077ade0]	9a0080	
+004e0ff0	004969b0()	0,1	
+004e0ff0	run	526200	
+004ee800	[007a2230]	0,ff	the static texts made, or not
+004ee800	[007a2248]	0,1	
+004ee800	004ef150>[007a2248]	1,2,3,0	the buildings
+004ee800	[ecx+264]	0,1,2	
+004ee800	[ecx+278]	0,1,2	
+004ee800	[ecx+268]	0,1,2,8	
+004ee800	[ecx+27c]	0,1,2,8	
+004ee800	[ecx+26c]	0,4	
+004ee800	[ecx+280]	0,4	
+004ee800	[ecx+260]	991000,0	the values' room
+004ee800	[ecx+274]	992000,0	the values' room
+004ee800	0070aca0()	993000,994000	and new room
+004ee800	[[[007a2244]+*]+f8]	1,2,ffffffff	
+004ee800	[00764f68]	1,1,0	
+004ee800	[0047ef60()+24]	1,2	
+004ee800	[[[[007a2244]+*]+0]+c8]()	64,32	
+004ee800	[[[[007a2244]+*]+0]+cc]()	64,1	
+004ee800	[[[[007a2244]+*]+0]+d0]()	64,0	
+004ee800	[[[[007a2244]+*]+0]+d4]()	64,0,1	
+004ee800	[[[[007a2244]+*]+0]+514]()	0,1	
+004ee800	004e9930()	0,1,ffffffff	
+004ee800	[ecx+228]	2	
