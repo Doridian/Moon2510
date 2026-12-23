@@ -79,6 +79,30 @@
 00552340	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	few slots have a function
 00552340	[0077ae2c]	0	no text
 00552340	[[ecx+10]+98]	0,18,20,28	how it moves
+00500340	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00500340	00497830>arg1+0	980000	a look has that state
+00500340	[98000c]	990000	its pieces
+00500340	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00502020	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00502020	00497830>arg1+0	980000	a look has that state
+00502020	[98000c]	990000	its pieces
+00502020	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00520c50	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00520c50	00497830>arg1+0	980000	a look has that state
+00520c50	[98000c]	990000	its pieces
+00520c50	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0050ad10	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050ad10	00497830>arg1+0	980000	a look has that state
+0050ad10	[98000c]	990000	its pieces
+0050ad10	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0051c0a0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0051c0a0	00497830>arg1+0	980000	a look has that state
+0051c0a0	[98000c]	990000	its pieces
+0051c0a0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0051c980	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0051c980	00497830>arg1+0	980000	a look has that state
+0051c980	[98000c]	990000	its pieces
+0051c980	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00661cd0	[[[00497830>arg1+0]+c]+0]	0,1,2,ffffffff	a font's number, or none
 00661cd0	[00771050]	0,1,2,41,42,45,46,ffffffff	the panels' bits
 00661fe0	004969b0()	0,1,2,ffffffff	a font's number, or none
@@ -181,6 +205,43 @@
 00586510	[[ecx+34]+0]	@arg1	the first is this one
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
 00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
+004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
+0050bd60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050bd60	00497830>arg1+0	980000	a look has that state
+0050bd60	[98000c]	990000	its pieces
+0050bd60	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0050e0b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050e0b0	00497830>arg1+0	980000	a look has that state
+0050e0b0	[98000c]	990000	its pieces
+0050e0b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00511850	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00511850	00497830>arg1+0	980000	a look has that state
+00511850	[98000c]	990000	its pieces
+00511850	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00512710	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00512710	00497830>arg1+0	980000	a look has that state
+00512710	[98000c]	990000	its pieces
+00512710	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00515430	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00515430	00497830>arg1+0	980000	a look has that state
+00515430	[98000c]	990000	its pieces
+00515430	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+005159b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+005159b0	00497830>arg1+0	980000	a look has that state
+005159b0	[98000c]	990000	its pieces
+005159b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00515df0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00515df0	00497830>arg1+0	980000	a look has that state
+00515df0	[98000c]	990000	its pieces
+00515df0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00511ee0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00511ee0	00497830>arg1+0	980000	a look has that state
+00511ee0	[98000c]	990000	its pieces
+00511ee0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0053a530	arg4	1,1,1,0	mostly asked whatever the tile was
+0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
+0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
+0053a530	[ecx+9]	3,3,3,1,2	the layers
 00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
@@ -199,3 +260,108 @@
 00656040	00496160>arg0+8	0,1,2,3	how many files there are
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
 0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
+0050fa60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050fa60	00497830>arg1+0	980000	a look has that state
+0050fa60	[98000c]	990000	its pieces
+0050fa60	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+005107b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+005107b0	00497830>arg1+0	980000	a look has that state
+005107b0	[98000c]	990000	its pieces
+005107b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0052bbb0	[arg0+8]	1,2,3	a few records
+0052bbb0	arg1	20001,20002,30001	the second entry of a group, or the third
+0052bbb0	arg2	1,2,7,7	what the group is of
+0052bbb0	[[arg0+4]+8]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+2c]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+30]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+34]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+38]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+58]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+7c]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+80]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+84]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052bbb0	[[arg0+4]+88]	20000,20001,30000,ffffffff	entries of the group, and of another
+0052a2d0	[00788c44]	7	the groups
+0052a2d0	arg1	1	the race
+0052a2d0	[[00788c40]+4]	1,1,0,2	its race
+0052a2d0	[[00788c40]+8]	1	its kind
+0052a2d0	[[[00788c40]+10]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+18]	1,1,0,2	its race
+0052a2d0	[[00788c40]+1c]	2	its kind
+0052a2d0	[[[00788c40]+24]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+2c]	1,1,0,2	its race
+0052a2d0	[[00788c40]+30]	3	its kind
+0052a2d0	[[[00788c40]+38]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+40]	1,1,0,2	its race
+0052a2d0	[[00788c40]+44]	4	its kind
+0052a2d0	[[[00788c40]+4c]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+54]	1,1,0,2	its race
+0052a2d0	[[00788c40]+58]	5	its kind
+0052a2d0	[[[00788c40]+60]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+68]	1,1,0,2	its race
+0052a2d0	[[00788c40]+6c]	6	its kind
+0052a2d0	[[[00788c40]+74]+8]	0,0,1	it needs none
+0052a2d0	[[00788c40]+7c]	1,1,0,2	its race
+0052a2d0	[[00788c40]+80]	7	its kind
+0052a2d0	[[[00788c40]+88]+8]	0,0,1	it needs none
+0052a2d0	0047c510()	1,2,3	the sort
+0052b360	[00788c44]	7	the groups
+0052b360	[ecx+8]	1	the race
+0052b360	arg0	1	the item
+0052b360	[[00788c40]+4]	1,1,0,2	its race
+0052b360	[[00788c40]+8]	1	its kind
+0052b360	[[00788c40]+c]	2,1	its entries
+0052b360	[[[00788c40]+10]+8]	1	what one needs
+0052b360	[[[[00788c40]+10]+c]+0]	1	the item
+0052b360	[[[00788c40]+10]+24]	1	what one needs
+0052b360	[[[[00788c40]+10]+28]+0]	1	the item
+0052b360	[[00788c40]+18]	1,1,0,2	its race
+0052b360	[[00788c40]+1c]	2	its kind
+0052b360	[[00788c40]+20]	2,1	its entries
+0052b360	[[[00788c40]+24]+8]	1	what one needs
+0052b360	[[[[00788c40]+24]+c]+0]	1	the item
+0052b360	[[[00788c40]+24]+24]	1	what one needs
+0052b360	[[[[00788c40]+24]+28]+0]	1	the item
+0052b360	[[00788c40]+2c]	1,1,0,2	its race
+0052b360	[[00788c40]+30]	3	its kind
+0052b360	[[00788c40]+34]	2,1	its entries
+0052b360	[[[00788c40]+38]+8]	1	what one needs
+0052b360	[[[[00788c40]+38]+c]+0]	1	the item
+0052b360	[[[00788c40]+38]+24]	1	what one needs
+0052b360	[[[[00788c40]+38]+28]+0]	1	the item
+0052b360	[[00788c40]+40]	1,1,0,2	its race
+0052b360	[[00788c40]+44]	4	its kind
+0052b360	[[00788c40]+48]	2,1	its entries
+0052b360	[[[00788c40]+4c]+8]	1	what one needs
+0052b360	[[[[00788c40]+4c]+c]+0]	1	the item
+0052b360	[[[00788c40]+4c]+24]	1	what one needs
+0052b360	[[[[00788c40]+4c]+28]+0]	1	the item
+0052b360	[[00788c40]+54]	1,1,0,2	its race
+0052b360	[[00788c40]+58]	5	its kind
+0052b360	[[00788c40]+5c]	2,1	its entries
+0052b360	[[[00788c40]+60]+8]	1	what one needs
+0052b360	[[[[00788c40]+60]+c]+0]	1	the item
+0052b360	[[[00788c40]+60]+24]	1	what one needs
+0052b360	[[[[00788c40]+60]+28]+0]	1	the item
+0052b360	[[00788c40]+68]	1,1,0,2	its race
+0052b360	[[00788c40]+6c]	6	its kind
+0052b360	[[00788c40]+70]	2,1	its entries
+0052b360	[[[00788c40]+74]+8]	1	what one needs
+0052b360	[[[[00788c40]+74]+c]+0]	1	the item
+0052b360	[[[00788c40]+74]+24]	1	what one needs
+0052b360	[[[[00788c40]+74]+28]+0]	1	the item
+0052b360	[[00788c40]+7c]	1,1,0,2	its race
+0052b360	[[00788c40]+80]	7	its kind
+0052b360	[[00788c40]+84]	2,1	its entries
+0052b360	[[[00788c40]+88]+8]	1	what one needs
+0052b360	[[[[00788c40]+88]+c]+0]	1	the item
+0052b360	[[[00788c40]+88]+24]	1	what one needs
+0052b360	[[[[00788c40]+88]+28]+0]	1	the item
+0052b360	[ecx+14]	1	the items had
+0052b360	[ecx+20]()	0	found
+0052b360	0047c510()	1,2,3	the sort
+0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
+00524eb0	[[[[0047fbc0()+0]+*]+0]+0]()	20101,400101,1	units, vehicles, others
+00524eb0	004780b0()	1,1,0	it can have the script
+00524eb0	[0078e1bc]	3	the scripts
+00524eb0	[[0078e1b8]+*]	d1d1d1d3,1	their ids

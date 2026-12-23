@@ -1140,7 +1140,7 @@ class Case(Runner):
     name: str
     obj: Path
     run_real: set[int] = field(default_factory=set)
-    results: dict[int, str] = field(default_factory=dict)       # callee: result, assumed
+    results: dict[int | str, str] = field(default_factory=dict)       # callee: result, assumed
     takes: tuple[dict[int, int], dict[int, int]] = field(default_factory=lambda: ({}, {}))
     loaded: Loaded | None = None        # ours, if it isn't to come from obj
     ours_again: Trace | None = None # ours on the last input, with other junk
@@ -1291,8 +1291,9 @@ class Case(Runner):
                     c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
                 else:
                     c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(c.name, ""), ""))
-            if target in self.results:
-                c = dataclasses.replace(c, result=self.results[target])
+            how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
+            if how:
+                c = dataclasses.replace(c, result=how)
             self.callees[target] = c
         return c
 
@@ -2006,7 +2007,7 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
     if one makes that disagreement go away."""
     orig = case.orig
 
-    def again(run: set[int], results: dict[int, str],
+    def again(run: set[int], results: dict[int | str, str],
               takes: tuple[dict[int, int], dict[int, int]]) -> Case:
         return Case(orig, case.addr, case.name, case.obj, run, results, takes, case.loaded)
 
@@ -2031,6 +2032,31 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 return again(case.run_real | {t}, case.results, case.takes)
         o, w, _ = case.first(inp)
         u = case._go(case.two, w)
+        # a call that gives back the pointer it was given
+        for c in o.calls[max(0, d.call - 8):d.call + 1]:
+            if c.target in case.results or case.callee(c.target).result not in ("", "P", "A"):
+                continue
+            for how, v in (("hidden", c.args[0] if c.args else 0), ("this", c.ecx)):
+                if c.target >= CODES and how == "hidden" and in_frame(v) and case.target(c.target) not in case.results:
+                    # a virtual one: only what it makes better tells
+                    other = again(case.run_real, {**case.results, case.target(c.target): how}, case.takes)
+                    now = hard(case) if now is None else now
+                    if hard(other) * 4 < now:
+                        notes.append(f"{case.target(c.target)} returns its argument")
+                        return other
+                    other.close()
+                elif v and (in_frame(v) or HEAP[0] <= v < HEAP[1]):
+                    other = again(case.run_real, {**case.results, c.target: how}, case.takes) \
+                        if c.target < STUBS[0] else None
+                    if other is None or not orig.returns(c.target, how):
+                        if other:
+                            other.close()
+                        continue
+                    now = hard(case) if now is None else now
+                    if hard(other) * 4 < now:
+                        notes.append(f"{c.target:08x} returns its {'this' if how == 'this' else 'argument'}")
+                        return other
+                    other.close()
         # ours follows a pointer the original doesn't: what it calls next may, and ours have it inline
         if what == "fault" and len(o.calls) > len(u.calls):
             t = o.calls[len(u.calls)].target
@@ -2046,23 +2072,6 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
             if n1[c.target] != n2[c.target] and can_run(c.target):
                 notes.append(f"runs {c.target:08x} itself: one side calls it more often")
                 return again(case.run_real | {c.target}, case.results, case.takes)
-        # a call that gives back the pointer it was given
-        for c in o.calls[max(0, d.call - 8):d.call + 1]:
-            if c.target in case.results or case.callee(c.target).result not in ("", "P", "A"):
-                continue
-            for how, v in (("hidden", c.args[0] if c.args else 0), ("this", c.ecx)):
-                if v and (in_frame(v) or HEAP[0] <= v < HEAP[1]):
-                    other = again(case.run_real, {**case.results, c.target: how}, case.takes) \
-                        if c.target < STUBS[0] else None
-                    if other is None or not orig.returns(c.target, how):
-                        if other:
-                            other.close()
-                        continue
-                    now = hard(case) if now is None else now
-                    if hard(other) * 4 < now:
-                        notes.append(f"{c.target:08x} returns its {'this' if how == 'this' else 'argument'}")
-                        return other
-                    other.close()
         if what in ("takes", "registers", "stack", "argument", "this", "fault", "calls"):
             for side, f in ((0, case.one.flow), (1, case.two.flow)):
                 for alt in f.other_takes[:4]:

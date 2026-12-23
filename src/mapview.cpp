@@ -19,7 +19,7 @@ extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE DAT_0078c0a0[256][256][2];
 extern "C" WORD DAT_007e80a0[256][256];
 extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
-extern "C" Class_0073d150 *DAT_0073a874;    // 0
+static Class_0073d150 *const DAT_0073a874 = 0;  // 0, in .rdata
 extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 **out);
 
 extern "C" int __stdcall FUN_00569510(Class_0073d078 *stream)

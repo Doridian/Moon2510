@@ -726,7 +726,10 @@ void Class_00734f14::FUN_00522e10()
         {
             LSType_00715ff0 land;
             DAT_0076d064.LS_00717dd0(&land);
-            LS_00408f00(&DAT_0076d060, DAT_0076d058.field_0->field_c, land.field_0->field_c);
+            LSType_00715ff0 held;           // let go of at the call's end
+            held.copy(&land);
+            LS_00408f00(&DAT_0076d060, DAT_0076d058.field_0->field_c, held.field_0->field_c);
+            held.release();
             land.release();
         }
         break;
