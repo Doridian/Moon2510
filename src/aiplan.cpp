@@ -1370,7 +1370,8 @@ void Class_0073ab3c::FUN_0057c510(int a)
                 if ((*groups)->field_4[n]->field_154 & 0x40000000)
                     (*groups)->field_4[n]->FUN_004c2820(command);
         } else if (field_188.field_8) {
-            for (int n = 0; n < field_188.field_8; n++)
+            int n;
+            for (n = 0; n < field_188.field_8; n++)
                 field_188.field_4[n]->FUN_004c2820(command);
             if (a)
                 for (n = 0; n < field_14c.field_8; n++)

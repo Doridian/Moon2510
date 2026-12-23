@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""The native build of src/ (docs/PORT.md), surveyed.
+
+  port.py compile [--cxx clang++] [--bits 64]
+        every file of src/ compiled with port/flags.txt, as
+        port/CMakeLists.txt does, into build/<game>/port/<cxx>-<bits>/.
+        Fails when a file doesn't compile that port/blocked.tsv doesn't
+        list, or one it lists does.
+  port.py missing [--cxx clang++] [--bits 32]
+        what those objects leave undefined, by kind: functions nobody has
+        written, ones written under another name (a stub that fills many
+        slots, declared in each), ones in the files
+        port/blocked.tsv leaves out, names with no address here, vtables, the original's data (with its size, and what the
+        executable starts it with), Windows' functions and the C library's.
+        Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
+
+MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PORT = ROOT / "port"
+OUT = game.THIS.build / "port"
+
+
+class Done(NamedTuple):
+    source: Path
+    good: bool
+    output: str
+
+
+def flags(cxx: str, bits: int) -> list[str]:
+    """port/flags.txt's for a compiler, and what CMakeLists.txt adds."""
+    kind = "clang" if "clang" in Path(cxx).name else "gnu"
+    found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h", f"-m{bits}"]
+    if bits == 32:
+        found += ["-march=i686", "-mno-sse"]
+    for line in (PORT / "flags.txt").read_text().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        only = re.fullmatch(r"([a-z]+): (.*)", line)
+        if only is None:
+            found.append(line)
+        elif only[1] == kind:
+            found.append(only[2])
+    return found
+
+
+def blocked(bits: int) -> dict[str, str]:
+    """{file: cause} for the files known not to compile."""
+    rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
+            if line and not line.startswith("#"))
+    return {r[0]: r[2] for r in rows if r[1] in ("all", str(bits))}
+
+
+def objects(cxx: str, bits: int) -> Path:
+    return OUT / f"{Path(cxx).name}-{bits}"
+
+
+def compile_all(cxx: str, bits: int) -> list[Done]:
+    out = objects(cxx, bits)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(source: Path) -> Done:
+        obj = out / f"{source.stem}.o"
+        obj.unlink(missing_ok=True)
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), "-O1", "-c", str(source), "-o", str(obj)],
+                           capture_output=True, text=True)
+        (out / f"{source.stem}.log").write_text(r.stderr)
+        return Done(source, r.returncode == 0, r.stderr)
+
+    with ThreadPoolExecutor(16) as pool:
+        return list(pool.map(one, sorted((ROOT / "src").glob("*.cpp"))))
+
+
+def cmd_compile(args: argparse.Namespace) -> int:
+    done = compile_all(args.cxx, args.bits)
+    known = blocked(args.bits)
+    bad = 0
+    warnings: dict[str, set[str]] = {}
+    for d in done:
+        for where, name in re.findall(r"^(\S+): warning: .*\[(-W[\w+-]+)=?\]?$", d.output, re.M):
+            warnings.setdefault(name, set()).add(where)
+        if d.good and d.source.name in known:
+            print(f"port: src/{d.source.name} compiles: take it out of port/blocked.tsv")
+            bad += 1
+        elif not d.good and d.source.name not in known:
+            first = next((line for line in d.output.splitlines() if "error:" in line), d.output[:200])
+            print(f"port: {first}")
+            bad += 1
+    for name, places in sorted(warnings.items(), key=lambda w: -len(w[1])):
+        print(f"{len(places):6d} {name}")
+    print(f"port: {args.cxx} -m{args.bits}: {sum(d.good for d in done)} of {len(done)} files compile, "
+          f"{len(known)} known not to")
+    return bad > 0
+
+
+# --- what's missing to link --------------------------------------------------------
+
+def nm(obj: Path) -> list[tuple[str, str]]:
+    """(kind, symbol) for an object's names."""
+    lines = subprocess.run(["nm", str(obj)], capture_output=True, text=True, check=True).stdout.splitlines()
+    return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
+
+
+def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, int]:
+    """The size of each of the original's globals as a file declares it: an
+    array of that size defined beside it, for nm to tell."""
+    out = objects(cxx, bits)
+    probe, obj = out / f"{source.stem}.sizes.cpp", out / f"{source.stem}.sizes.o"
+    while names:
+        text = [f'#include "{source}"']
+        text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
+        probe.write_text("\n".join(text) + "\n")
+        r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-c", str(probe), "-o", str(obj)],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            break
+        # one whose size isn't known there (an array's of no given length)
+        lines = {int(n) for n in re.findall(rf"^{re.escape(str(probe))}:(\d+):\d+: error", r.stderr, re.M)}
+        if not lines:
+            return {}
+        names = [n for i, n in enumerate(names, 2) if i not in lines]
+    if not names:
+        return {}
+    listed = subprocess.run(["nm", "-S", str(obj)], capture_output=True, text=True, check=True).stdout
+    return {n: int(size, 16) for size, n in re.findall(r"^\w+ (\w+) \w size_of_(\w+)$", listed, re.M)}
+
+
+def demangled(symbols: list[str]) -> dict[str, str]:
+    lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
+    return dict(zip(symbols, lines.splitlines()))
+
+
+def text_size(data: bytes) -> int | None:
+    """The bytes of a text with its end, of 8 or 16 bits a character; None if
+    the data doesn't start one."""
+    wide = len(data) > 3 and data[0] != 0 and data[1] == 0
+    step = 2 if wide else 1
+    for i in range(0, len(data) - step + 1, step):
+        if not any(data[i:i + step]):
+            return i + step
+        if data[i] < 32 and data[i] not in b"\t\r\n":
+            return None
+    return None
+
+
+def cmd_missing(args: argparse.Namespace) -> int:
+    import fcompare
+    import hook
+    compile_all(args.cxx, args.bits)
+    out = objects(args.cxx, args.bits)
+    defined: set[str] = set()
+    users: dict[str, list[str]] = {}
+    for obj in sorted(out.glob("*.o")):
+        if obj.name.endswith(".sizes.o"):
+            continue
+        for kind, name in nm(obj):
+            if kind == "U":
+                users.setdefault(name, []).append(obj.stem)
+            elif kind != "w":
+                defined.add(name)
+    undefined = sorted(set(users) - defined)
+    plain = demangled(undefined)
+    _, imports, named = hook.original_addresses()
+    # functions and data, told apart by how the objects use them: by the
+    # name, and by where the address is in the executable
+    exe = fcompare.Exe()
+    base = exe.pe.OPTIONAL_HEADER.ImageBase
+    ours = {address for name in demangled(sorted(defined)).values()
+            if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
+    left_out = {address for file in blocked(args.bits)
+                for name in re.findall(r"^\S[^;{}]*?([\w:]+)\([^;{}]*\)\n\{", (ROOT / "src" / file).read_text(), re.M)
+                if (address := hook.resolve("_" + name, {}, named)) is not None}
+    windows = {re.sub(r"^_imp__", "", n) for n in imports}
+    kinds: dict[str, list[str]] = {}
+    addresses: dict[str, int] = {}
+    for symbol in undefined:
+        name = plain[symbol]
+        bare = name.split("(")[0]
+        address = hook.resolve("_" + bare, {}, named) if re.fullmatch(r"[\w:]+", bare) else None
+        if bare.endswith("::vftable"):
+            kind = "vtable"
+        elif bare in windows or bare.removeprefix("moon_") in windows:
+            kind = "windows"
+        elif address is None:
+            kind = "unplaced" if re.search(r"(FUN|DAT)_[0-9a-f]{8}", bare) and "<" not in bare else "other"
+        else:
+            kind = "data" if address >= exe.code_end else "renamed" if address in ours \
+                else "leftout" if address in left_out else "function"
+            addresses[symbol] = address
+        kinds.setdefault(kind, []).append(symbol)
+    wanted: dict[str, list[str]] = {}
+    for symbol in kinds.get("data", []):
+        if re.fullmatch(r"\w+", plain[symbol]):
+            for user in users[symbol]:
+                wanted.setdefault(user, []).append(symbol)
+    sizes: dict[str, int] = {}
+    with ThreadPoolExecutor(16) as pool:
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1]),
+                              wanted.items()):
+            for name, size in found.items():
+                sizes[name] = max(size, sizes.get(name, 0))
+    end = base + exe.pe.OPTIONAL_HEADER.SizeOfImage
+    rows: list[str] = []
+    totals: dict[str, tuple[int, int]] = {}
+    for symbol in kinds.get("data", []):
+        address = addresses[symbol]
+        size = sizes.get(symbol)
+        data = exe.pe.get_data(address - base, size or 0x1000)
+        text = text_size(data) if size is None else None
+        words = [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data) - 3, 4)]
+        if text is not None:
+            size, holds = text, "text"
+        elif size is None:
+            holds = "unsized"
+        elif not any(data):
+            holds = "zeros"
+        elif any(0x401000 <= w < end for w in words):
+            holds = "addresses"
+        else:
+            holds = "values"
+        count, total = totals.get(holds, (0, 0))
+        totals[holds] = (count + 1, total + (size or 0))
+        rows.append(f"{address:08x}\t{size or ''}\t{holds}\t{plain[symbol]}")
+    (OUT / "data.tsv").write_text("\n".join(["address\tsize\tholds\tname", *sorted(rows)]) + "\n")
+    for kind, symbols_ in kinds.items():
+        if kind != "data":
+            (OUT / f"{kind}.tsv").write_text("".join(
+                f"{plain[s]}\t{' '.join(users[s])}\n" for s in symbols_))
+        places = {addresses[s] for s in symbols_ if s in addresses}
+        print(f"{len(symbols_):6d} {kind}" + (f", {len(places)} addresses" if places else ""))
+    for holds, (count, total) in sorted(totals.items()):
+        print(f"       data, {holds}: {count} names, {total} bytes")
+    print(f"port: the lists are in {OUT.relative_to(ROOT)}/")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, bits in (("compile", 64), ("missing", 32)):
+        sub = commands.add_parser(name)
+        sub.add_argument("--cxx", default="clang++")
+        sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
+    args = parser.parse_args()
+    return cmd_compile(args) if args.command == "compile" else cmd_missing(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

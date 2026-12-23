@@ -9,6 +9,7 @@
 #include "collection.h"
 #include "serial.h"
 #include "string.h"
+#include "port.h"
 
 // --- buffers ----------------------------------------------------------------
 
@@ -96,7 +97,7 @@ enum {
 // comes to there.
 void LSType_00715ff0::LS_00716140(const WCHAR *format, va_list arguments)
 {
-    va_list first = arguments;
+    COPY_ARGUMENTS(first, arguments);
     int longest = 0;
     for (const WCHAR *c = format; *c; c++) {
         if (*c != '%' || *++c == '%') {

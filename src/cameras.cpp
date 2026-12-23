@@ -175,7 +175,11 @@ extern "C" int FUN_00658490()
             if (FUN_0066f670(1, &x, &y)) {
                 if (!(DAT_00a3d18e & 1)) {
                     DAT_00a3d18e |= 1;
+#ifdef PORT
+                    new (&DAT_00a3d188) Type_004127b0();
+#else
                     DAT_00a3d188.Type_004127b0::Type_004127b0();
+#endif
                     FUN_0071e4c5(FUN_006589b0);
                 }
                 put_mouse_tile();

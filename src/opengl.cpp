@@ -1268,11 +1268,15 @@ __forceinline int nearest(float value)
 {
     int whole;
     int *at = &whole;
+#ifdef PORT
+    *at = (int)lrintf(value);
+#else
     __asm {
         fld value
         mov eax, at
         fistp dword ptr [eax]
     }
+#endif
     return whole;
 }
 

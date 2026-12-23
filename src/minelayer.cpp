@@ -315,11 +315,15 @@ static __forceinline int rounded(float value)
 {
     int result;
     int *place = &result;
+#ifdef PORT
+    *place = (int)lrintf(value);
+#else
     __asm {
         fld value
         mov eax, place
         fistp dword ptr [eax]
     }
+#endif
     return result;
 }
 

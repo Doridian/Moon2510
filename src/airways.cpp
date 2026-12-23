@@ -25,7 +25,7 @@ struct Type_007ac0a0 {
 };
 extern "C" Type_007ac0a0 DAT_007ac0a0[0x1000];
 
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, size_t size);
+extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size);
 
 enum { AIR_CLOSED = 15, AIR_STEEP = 8, OUTSIDE = 0xfefe };
 
