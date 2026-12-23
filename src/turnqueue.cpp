@@ -16,6 +16,7 @@
 #include "building.h"
 #include "setsize.h"
 #include "stream.h"
+#include "turntransport.h"
 
 // What a message, or a part of one, is, where it isn't orders
 enum {
@@ -34,39 +35,6 @@ enum {
 };
 
 extern "C" int DAT_00a3ea10;            // the game running (TURNS_FOLLOWS and so on)
-
-// DirectPlay's interface, by the slots used (docs/ROADMAP.md, "Multiplayer")
-class TurnTransport {
-public:
-    virtual long __stdcall QueryInterface(const GUID &id, void **out) = 0;
-    virtual unsigned long __stdcall AddRef() = 0;
-    virtual unsigned long __stdcall Release() = 0;
-    virtual long __stdcall slot_3() = 0;
-    virtual long __stdcall slot_4() = 0;
-    virtual long __stdcall slot_5() = 0;
-    virtual long __stdcall slot_6() = 0;
-    virtual long __stdcall slot_7() = 0;
-    virtual long __stdcall slot_8() = 0;
-    virtual long __stdcall DestroyPlayer(DWORD id) = 0;
-    virtual long __stdcall slot_10() = 0;
-    virtual long __stdcall slot_11() = 0;
-    virtual long __stdcall slot_12() = 0;
-    virtual long __stdcall slot_13() = 0;
-    virtual long __stdcall slot_14() = 0;
-    virtual long __stdcall slot_15() = 0;
-    virtual long __stdcall slot_16() = 0;
-    virtual long __stdcall slot_17() = 0;
-    virtual long __stdcall slot_18() = 0;
-    virtual long __stdcall slot_19() = 0;
-    virtual long __stdcall GetPlayerData(DWORD id, BYTE *data, DWORD *size, DWORD flags) = 0;
-    virtual long __stdcall slot_21() = 0;
-    virtual long __stdcall slot_22() = 0;
-    virtual long __stdcall slot_23() = 0;
-    virtual long __stdcall slot_24() = 0;
-    virtual long __stdcall slot_25() = 0;
-    virtual long __stdcall Send(DWORD from, DWORD to, DWORD flags, const BYTE *data, DWORD size) = 0;
-};
-extern "C" TurnTransport *DAT_00a3ea00;
 
 // The clock (src/clock.cpp)
 extern "C" unsigned __int64 FUN_006f3060();
@@ -201,7 +169,7 @@ struct SentMessage : Message {
     DWORD to;
     int field_c[4];
     int number;
-    long result;
+    LONG result;
 };
 
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
@@ -860,9 +828,9 @@ static __forceinline void part_sent(const SentMessage *message)
 static __forceinline DWORD machine_data(DWORD id, BYTE *data)
 {
     DWORD size = 0x104;
-    long result = DAT_00a3ea00->GetPlayerData(id, data, &size, 0);
+    LONG result = DAT_00a3ea00->GetPlayerData(id, data, &size, 0);
     time_now();
-    return result == 0 || result == (long)0x8877001e ? size : 0;
+    return result == 0 || result == (LONG)0x8877001e ? size : 0;
 }
 
 // The data read: two numbers, and after 0x80 a third

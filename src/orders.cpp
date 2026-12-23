@@ -118,7 +118,8 @@ void Type_00491420::FUN_004915c0(const int *gone, int count)
     int i = 0;
     int old_count = field_4;
     while (i < old_count) {
-        for (int j = 0; j < count; j++)
+        int j;
+        for (j = 0; j < count; j++)
             if (field_8[i] == left[j])
                 break;
         if (j < count) {

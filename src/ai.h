@@ -970,7 +970,7 @@ public:
                                         // into the first group without one of its kind
     int FUN_00586250(Class_00733c60 *groups);   // how many units the groups have
     void FUN_00585be0(Class_0073d150 *unit);    // taken out of field_d4
-    void FUN_00583fd0(Class_0072b6fc *vehicle, int a);  // one added
+    void FUN_00583fd0(Class_0072b6fc *vehicle, Class_0073d150 *maker);  // one added
     void FUN_00585ed0(Class_0072b6fc *vehicle); // and removed
     void FUN_0058e010(int bits, int set);   // field_1c4's (AIEnableFeatures')
     void FUN_005881b0();                // its bit 0 cleared, and the others told by a text

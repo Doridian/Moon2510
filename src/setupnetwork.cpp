@@ -587,7 +587,7 @@ static __forceinline void show_name(LSType_00715ff0 *out, Type_006fe590 *key, co
     }
 }
 
-BYTE Type_00644e90::FUN_006486f0(int number, int player, int over)
+int Type_00644e90::FUN_006486f0(int number, int player, int over)
 {
     int i = 0;
     if (player == DAT_00a3ea14) {
@@ -628,7 +628,7 @@ BYTE Type_00644e90::FUN_006486f0(int number, int player, int over)
     return 1;
 }
 
-BYTE Type_00644e90::FUN_00648950(int number, int player, int over)
+int Type_00644e90::FUN_00648950(int number, int player, int over)
 {
     int i = 0;
     while (i < field_268.field_8 && field_268.field_4[i].field_14 != number)
@@ -930,7 +930,7 @@ static __forceinline void show_own(Class_0073b744 *who, int called)
     bytes.release();
 }
 
-BYTE Type_00644e90::FUN_00641d90(Class_0073b1bc *page, int now)
+int Type_00644e90::FUN_00641d90(Class_0073b1bc *page, int now)
 {
     if (GetTickCount() - DAT_00a3d174 <= 500) {
         if (!now)
@@ -1051,6 +1051,12 @@ struct __declspec(novtable) MemoryStream : public Class_0073cfb0 {
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
+
+// A name, empty at first and let go of at the end
+struct EmptyName : public Type_006fe590 {
+    __forceinline EmptyName() { copy(&DAT_0075a028); }
+    __forceinline ~EmptyName() { release(); }
+};
 
 static __forceinline void add_text(LSClass_0074facc *texts, const LSType_00715ff0 *text)
 {
@@ -1180,10 +1186,10 @@ enum {
     SEND_NO_NEW = 4                     // a player without a place is put out
 };
 
-BYTE Type_00644e90::FUN_006423d0(Class_0073b1bc *page, DWORD what, int more)
+int Type_00644e90::FUN_006423d0(Class_0073b1bc *page, DWORD what, int more)
 {
     unsigned char *bytes = 0;
-    BYTE result = 0;
+    int result = 0;
     int i, j;
     SessionGame game;
     int size = 0;
@@ -1517,7 +1523,7 @@ int Type_00644e90::FUN_00643920(Class_0073b1bc *page)
     return changed;
 }
 
-BYTE Type_00644e90::FUN_0064a320(Class_0073b1bc *page)
+int Type_00644e90::FUN_0064a320(Class_0073b1bc *page)
 {
     int i, j;
     unsigned __int64 since = now() - field_328;
@@ -1607,27 +1613,24 @@ BYTE Type_00644e90::FUN_0064a320(Class_0073b1bc *page)
 
 // --- what a guest reads -----------------------------------------------------------
 
-BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
+int Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
 {
     unsigned char *bytes = 0;
     int size = 0;
     SessionGame game;
-    Type_006fe590 name;
-    name.copy(&DAT_0075a028);
+    EmptyName name;
     if (DAT_00a3e9dc || (field_0 & 0x10)) {
         size = receive();
         if (!size) {
             lose(6);
             page->FUN_0062aff0(0, 0x85, 0);
-            name.release();
             return 0;
         }
         bytes = field_310;
         MemoryStream stream(&bytes, &size, READ_BYTES);
         game.FUN_0063b960(&stream);
         if (field_0 & 1) {
-            BYTE same = FUN_00649080(&game);
-            name.release();
+            int same = FUN_00649080(&game);
             return same;
         }
         DAT_00a3e9e8.FUN_0064c990(0, -1, 1);
@@ -1636,9 +1639,8 @@ BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
         while (player) {
             FUN_006ff0e0(&stream, &name);
             Type_0064c990 none;
-            Type_0064c990 copy;
-            copy = none;
             int index = DAT_00a3e9e8.field_8;
+            Type_0064c990 copy(none);
             if (index >= DAT_00a3e9e8.field_8)
                 DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
             DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
@@ -1653,9 +1655,7 @@ BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
             stream.FUN_006f4590(&a, 4);
             stream.FUN_006f4590(&b, 4);
             stream.FUN_006f4590(&rate, 4);
-            BYTE started = FUN_00647d70(page, &game, a, b, rate);
-            name.release();
-            return started;
+            return FUN_00647d70(page, &game, a, b, rate);
         }
         case STATE_CANCELLED:
             field_0 = 0;
@@ -1663,7 +1663,6 @@ BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
             field_330 = 6;
             page->FUN_0062aff0(0, 0x85, 0);
             close_transfer();
-            name.release();
             return 0;
         case STATE_WAITS:
             FUN_00647c00(page, &game);
@@ -1672,10 +1671,8 @@ BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
         DAT_00a3e9dc = 0;
         int missing;
         unsigned changed;
-        if (!FUN_00648050(page, &stream) || !FUN_00649500(page, &game, &missing, &changed)) {
-            name.release();
+        if (!FUN_00648050(page, &stream) || !FUN_00649500(page, &game, &missing, &changed))
             return 0;
-        }
         if (field_0 & 0x2000) {
             field_0 &= ~0x2000;
         } else {
@@ -1688,15 +1685,12 @@ BYTE Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
         FUN_00649b40(page);
     } else if ((field_0 & 0x1000)
                && ((Class_0073b264 *)page->FUN_0062a140(DOWNLOAD_ID))->FUN_0062d460()) {
-        BYTE asked = FUN_00649800(page);
-        name.release();
-        return asked;
+        return FUN_00649800(page);
     }
-    name.release();
     return 1;
 }
 
-BYTE Type_00644e90::FUN_00649080(const Type_0063b7f0 *game)
+int Type_00644e90::FUN_00649080(const Type_0063b7f0 *game)
 {
     field_238 = DAT_0073ded8;
     field_248 = DAT_0073ded8;
@@ -1740,7 +1734,7 @@ BYTE Type_00644e90::FUN_00649080(const Type_0063b7f0 *game)
     return 1;
 }
 
-BYTE Type_00644e90::FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game, int *missing,
+int Type_00644e90::FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game, int *missing,
                                  unsigned *changed)
 {
     int i;
@@ -1792,7 +1786,7 @@ BYTE Type_00644e90::FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game
     return 1;
 }
 
-BYTE Type_00644e90::FUN_00649800(Class_0073b1bc *page)
+int Type_00644e90::FUN_00649800(Class_0073b1bc *page)
 {
     SessionGame game;
     unsigned found = 0;
@@ -1861,7 +1855,7 @@ void Type_00644e90::FUN_00647c00(Class_0073b1bc *page, const Type_0063b7f0 *game
     ((Class_0073b8b0 *)page->FUN_0062a140(LINES_ID))->FUN_006350c0();
 }
 
-BYTE Type_00644e90::FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game, int a, int b,
+int Type_00644e90::FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game, int a, int b,
                                  int rate)
 {
     int i;

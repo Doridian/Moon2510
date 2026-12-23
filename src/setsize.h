@@ -6,6 +6,7 @@
 
 #include <string.h>
 #include "counted.h"
+#include "string.h"
 
 // MFC's SetSize with its three arguments, out of line in the game for each
 // of its arrays (src/array.h has the other, inline): grow, unless -1, the

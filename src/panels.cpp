@@ -150,7 +150,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 {
     Type_006fe590 path;
     LSType_00715ff0 wide;
-    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)number)->LS_00717dd0(&wide);
+    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)(size_t)number)->LS_00717dd0(&wide);
     image->FUN_0062bec0(wide.field_0->field_c, 0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
     wide.release();
     path.release();
@@ -158,7 +158,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 
 static __forceinline int has_image(int number)
 {
-    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)number) != 0;
+    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)(size_t)number) != 0;
 }
 
 // A text of the program's resources, made a string
@@ -598,18 +598,17 @@ static __forceinline void load_list(Class_0073d17c &list, unsigned id, char *tex
 // The campaigns of one of the directories the resources name, as
 // FUN_004639f0 gives them
 struct Campaigns {
-    __forceinline Campaigns(unsigned number)
+    __forceinline Campaigns(Class_0073d17c &directories, unsigned number) : directories(directories)
     {
         char buffer[256];
-        directories.FUN_006fff60();
         load_list(directories, 0x1807, buffer);
         own.FUN_006fff60();
         load_list(own, 0x1808, buffer);
-        names.construct();
         titles.construct();
         set_vftable(&titles, &LSClass_0074facc::vftable);
         descriptions.construct();
         set_vftable(&descriptions, &LSClass_0074facc::vftable);
+        names.construct();
         find(number);
     }
     __forceinline void find(unsigned number)
@@ -623,10 +622,9 @@ struct Campaigns {
         titles.destruct();
         names.destruct();
         own.destruct();
-        directories.destruct();
     }
 
-    Class_0073d17c directories;
+    Class_0073d17c &directories;
     Class_0073d17c own;                 // what a directory's own begin with
     Class_00730a00 names;
     LSClass_0074faa4 titles;
@@ -634,9 +632,9 @@ struct Campaigns {
 };
 
 // Whether a side has no campaign: neither of its two directories
-static __forceinline int no_campaign(unsigned first, unsigned second)
+static __forceinline int no_campaign(Class_0073d17c &directories, unsigned first, unsigned second)
 {
-    Campaigns found(first);
+    Campaigns found(directories, first);
     if (found.names.field_8)
         return 0;
     found.find(second);
@@ -832,14 +830,14 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 if (id == 0xa1)
                     locked = no_mission();
                 else
-                    locked = no_campaign((id >> 5) - 1, (id >> 5) + 2);
+                    locked = no_campaign(lines, (id >> 5) - 1, (id >> 5) + 2);
                 if (locked) {
                     say_locked();
                     LEAVE();
                     return 1;
                 }
             } else if (id >= 0x101 && id <= 0x106) {
-                Campaigns found(id - 0x101);
+                Campaigns found(lines, id - 0x101);
                 if (!found.names.field_8) {
                     say_locked();
                     LEAVE();

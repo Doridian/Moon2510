@@ -129,13 +129,13 @@ template <class Release, class A>
 struct Shrinking : A {
     __forceinline void remove_at(int index)
     {
-        int move = field_8 - (index + 1);
-        Class_0073d150 **gone = (Class_0073d150 **)&field_4[index];
+        int move = this->field_8 - (index + 1);
+        Class_0073d150 **gone = (Class_0073d150 **)&this->field_4[index];
         for (int count = 1; count; count--, gone++)
             Release::let_go(gone);
         if (move)
-            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
-        field_8--;
+            memcpy(&this->field_4[index], &this->field_4[index + 1], move * sizeof *this->field_4);
+        this->field_8--;
     }
 };
 

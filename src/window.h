@@ -144,6 +144,16 @@ public:
         found.FUN_006cde90();
         return piece;
     }
+    __forceinline const RECT &found_piece_freed(WORD state, int index)  // let go by a call
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.find(state, found);
+        const RECT &piece = found.field_0->field_10[index];
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return piece;
+    }
     // What a state says of a kind
     __forceinline const int *values(WORD state, int kind)
     {
@@ -922,7 +932,6 @@ public:
     void FUN_0062b830(LSType_00715ff0 *out);      // its text, copied
     void LS_00638340(Type_006fe590 *out);       // copied in bytes, and set from them: it takes
     void LS_006383f0(Type_006fe590 text);       // the string
-    unsigned FUN_0062b8e0(unsigned style);      // its bits for a style a dialog's resource has
     int FUN_0062b320();                 // its id
     void FUN_0062b4b0(Class_0073c668 *tip);     // its tip set, or none
     Class_0073badc *FUN_0062b030(unsigned flags);   // slot 0: the deleting destructor
