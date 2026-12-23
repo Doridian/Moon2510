@@ -214,7 +214,7 @@ class Version:
         self.ours = side == 1
         self.side = case.two if side else case.one
         self.flow = self.side.flow
-        self.seen = seen & set(self.flow.leaders)
+        self.seen = (seen | case.dead[side]) & set(self.flow.leaders)
         self.runs: dict[int, set[int]] = {}     # a block: the inputs that got there
         self.holes = self._holes()
 
@@ -445,8 +445,8 @@ def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Ve
         finally:
             case.one.force(None)
             case.two.force(None)
-        ended = t.n - t.skipped - t.junk
-        ran = t.reached[0] & into[0], t.reached[1] & into[1]
+        ended = t.n - t.skipped - t.junk + (t.stopped[0] - t.reached[0] != set())
+        ran = t.seen()[0] & into[0], t.seen()[1] & into[1]
         hard = [f for f in t.found.values() if not f[0].soft]
         if not ended or not ran[0] and not ran[1]:
             continue
@@ -474,7 +474,7 @@ def cmd_show(what: str, minutes: float, runs: int, whole: bool) -> int:
     equivcheck.add_reached([equivcheck.block_line(res)])
     case, s = settled[0]
     before = reached().get(name)
-    seen = s.reached
+    seen = s.seen()
     if before and before[0] == res.code:        # and what other runs of the same code reached
         for side, part in enumerate(before[3].split("|")):
             f = (case.one, case.two)[side].flow

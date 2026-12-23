@@ -694,6 +694,7 @@ class Side:
         self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
+        self.since.setdefault(addr, self.ncalls)
         if self.nblocks > self.max_blocks:
             self._stop(Limit("blocks"))
 
@@ -773,6 +774,7 @@ class Side:
         self.weight: float = 1
         self.last_block = 0
         self.sizes: dict[int, int] = {}
+        self.since: dict[int, int] = {}         # a block: the calls there were when it was first come to
         self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
@@ -965,13 +967,14 @@ class Side:
             m |= (self.fmask.get(lo + 4, 0) if lo + 4 <= TOP else M32) << 32
         return v >> sh & M32, m >> sh & M32
 
-    def reached(self) -> set[int]:
-        """The blocks (their leaders) the last run went through."""
+    def reached(self, before: int | None = None) -> set[int]:
+        """The blocks (their leaders) the last run went through; before a
+        call, those it came to before that one (from 1)."""
         out: set[int] = set()
         for f in self.flows[:1]:
             lead = f.leaders
             for a, size in self.sizes.items():
-                if a in f.ins:
+                if a in f.ins and (before is None or self.since[a] < before):
                     out.add(f.block(a))
                     out.update(x86flow.between(lead, a, a + size))
         return out
