@@ -367,3 +367,8 @@ Class_0073c748 *Class_0073c748::FUN_0065b8f0(unsigned flags)
         FUN_0071e2bc(this);
     return this;
 }
+
+// What ends the two places above: there's nothing to end
+extern "C" void __cdecl FUN_006589b0()
+{
+}

@@ -104,3 +104,17 @@ extern "C" void FUN_005d6050()
         mesh->FUN_00606290(object);
     }
 }
+
+// Their array let go of: it holds nothing of the objects'
+Class_0073ad48 *Class_0073ad48::FUN_005d9d20(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    if (field_4) {
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}

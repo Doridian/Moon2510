@@ -2398,3 +2398,42 @@ Class_0073aec0 *Class_0073aec0::FUN_005f4b50(unsigned flags)
         FUN_0071e2bc(this);
     return this;
 }
+
+// Whether a point is in a triangle, its corners in the order that faces the
+// viewer: under Glide, whose y goes the other way, the other order
+static __forceinline int is_in(float x, float y, float ax, float ay, float bx, float by, float cx,
+                               float cy, int glide)
+{
+    float ab_x = rounded(bx - ax), ab_y = rounded(by - ay);
+    float bc_x = rounded(cx - bx), bc_y = rounded(cy - by);
+    float ca_x = rounded(ax - cx), ca_y = rounded(ay - cy);
+    if (!glide)
+        return bc_y * ab_x - ab_y * bc_x > 0.0f
+            && ab_y * (ax - x) - (ay - y) * ab_x >= 0.0f
+            && bc_y * (bx - x) - (by - y) * bc_x >= 0.0f
+            && ca_y * (cx - x) - (cy - y) * ca_x >= 0.0f;
+    return bc_y * ab_x - ab_y * bc_x < 0.0f
+        && ab_y * (ax - x) - (ay - y) * ab_x <= 0.0f
+        && bc_y * (bx - x) - (by - y) * bc_x <= 0.0f
+        && ca_y * (cx - x) - (cy - y) * ca_x <= 0.0f;
+}
+
+extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
+                                      float x1, float y1, float z1, float x2, float y2, float z2,
+                                      float x3, float y3, float z3, int glide)
+{
+    if (!DAT_00a308a8)
+        return 0;
+    double depth;
+    if (is_in(x, y, x0, y0, x1, y1, x3, y3, glide))
+        depth = z0 + z1;
+    else if (is_in(x, y, x0, y0, x3, y3, x2, y2, glide))
+        depth = z0 + z2;
+    else
+        return 0;
+    depth += z3;
+    if (*nearest >= 0.0f && *nearest <= depth)
+        return 0;
+    *nearest = (float)depth;
+    return 1;
+}

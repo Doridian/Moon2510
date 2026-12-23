@@ -16,6 +16,8 @@ functions under them, and compared (Lost Souls').
                                         it and parts, and corners painted (src/groundtiles.cpp)
                                         sse: a node's vertices put on the screen and lit, the
                                         original's with SSE, to a few bits (src/opengl.cpp)
+                                        cell: whether the mouse is in a cell of the ground on the
+                                        screen (src/opengl.cpp)
 """
 from __future__ import annotations
 
@@ -49,7 +51,8 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
          "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
                                 "groundtiles"),
-         "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl")}
+         "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
+         "cell": {"FUN_005be520": "opengl"}}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -494,6 +497,29 @@ class Machine(indexcheck.Machine):
             kept()
         return out
 
+    def cell(self, r: random.Random) -> object:
+        """A point among four corners, sometimes on them, seen from either side."""
+        def bits(*values: float) -> tuple[int, ...]:
+            return struct.unpack(f"<{len(values)}I", struct.pack(f"<{len(values)}f", *values))
+
+        self.set(0xA51A44, r.random() < 0.95)
+        place = self.given(*bits(r.choice((-1.0, 0.0, 0.5, 2.0))))
+        out: list[object] = []
+        for _ in range(40):
+            step = r.choice((1.0, 0.37))
+            x, y = r.randint(0, 40) * step, r.randint(0, 40) * step
+            corners = [(x + r.randint(-3, 3) * step, y + r.randint(-3, 3) * step, r.random()) for _ in range(4)]
+            if r.random() < 0.6:
+                corners = [(x + dx * r.uniform(0, 3), y + dy * r.uniform(0, 3), r.random())
+                           for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+                if r.random() < 0.5:
+                    corners[1], corners[2] = corners[2], corners[1]
+                corners = [corners[0], corners[1], corners[2], corners[3]]
+            out.append(self.run("FUN_005be520", 0, *bits(x, y), place, *bits(*(v for c in corners for v in c)),
+                                r.randint(0, 1)))
+            out.append(self.dword(place))
+        return out
+
     def sse(self, r: random.Random) -> object:
         """A node somewhere before the camera, among cells with their own light."""
         def floats(at: int, *values: float) -> None:
@@ -581,7 +607,7 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse}
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell}
 
 
 def as_near(a: object, b: object) -> bool:
