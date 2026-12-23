@@ -857,6 +857,7 @@
 0071e8fe	func	_initterm	called by the CRT startup with the bounds of each initializer table (__xc_a..__xc_z and three others), and calls every entry
 0071ea10	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 0071ee50	func	_strnicmp	the multithreaded VC6 CRT's _strnicmp: LIBCMT.LIB's strnicmp.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
+0071ef51	func	atol	the multithreaded VC6 CRT's atol: just before atoi (0071efdc) in atox.obj, as atox.c has them, and what atoi calls
 0071efdc	func	atoi	the multithreaded VC6 CRT's atoi: LIBCMT.LIB's atox.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071eff0	func	_stricmp	the multithreaded VC6 CRT's stricmp.c: with the C locale (__lc_handle[LC_CTYPE] at 00a6a350 zero) folds A-Z by 0x20 and compares; otherwise takes _SETLOCALE_LOCK (0x13) around _tolower_lk (0071f87a) on both; Function ID left it unnamed
 0071f1f0	func	_CIpow	the multithreaded VC6 CRT's _CIpow (pow with its arguments on the x87): LIBCMT.LIB's pow.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed

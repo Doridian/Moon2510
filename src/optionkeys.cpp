@@ -42,7 +42,7 @@ extern "C" BYTE DAT_00759e84;
 STATIC_TEXT(DAT_00759e80, FUN_00408c70)
 
 // A string formatted (the string's Format: printf's)
-extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...)
+extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...)
 {
     out->LS_00716140(format, (char *)(&format + 1));
 }
@@ -71,11 +71,11 @@ extern "C" void __stdcall FUN_00408990(int place, int key, int shift, LSType_007
             empty_text(name);
         if (held.field_0->field_8) {
             if (named)
-                FUN_00408c50(out, L"%s %s + %s", DAT_00759e80.chars(), held.chars(), name.chars());
+                LS_00408f00(out, L"%s %s + %s", DAT_00759e80.chars(), held.chars(), name.chars());
             else
-                FUN_00408c50(out, L"%s + %s", held.chars(), name.chars());
+                LS_00408f00(out, L"%s + %s", held.chars(), name.chars());
         } else if (named) {
-            FUN_00408c50(out, L"%s %s", DAT_00759e80.chars(), name.chars());
+            LS_00408f00(out, L"%s %s", DAT_00759e80.chars(), name.chars());
         } else {
             out->ref(&name);
         }

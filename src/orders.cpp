@@ -161,25 +161,6 @@ void Class_00730f90::FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objec
     }
 }
 
-int Type_00491cb0::FUN_00491cb0(Type_00491cb0_a given)
-{
-    Class_0072dd94 *const &command = given.field_0;
-    if (field_0) {
-        if (!command)
-            return 0;
-        if (field_0->field_10[0] == command->field_10[0]
-            && field_0->field_10[1] == command->field_10[1]
-            && field_0->field_10[2] == command->field_10[2]
-            && field_0->field_10[3] == command->field_10[3]
-            && field_0->field_10[4] == command->field_10[4]
-            && field_0->field_10[5] == command->field_10[5]
-            && field_0->field_18 == command->field_18 && field_0->field_1c == command->field_1c
-            && field_0->field_20 == command->field_20)
-            return 1;
-    }
-    return 0;
-}
-
 BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
 {
     Type_00491420 *selected = &field_3cc;

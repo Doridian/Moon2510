@@ -58,17 +58,17 @@ void Class_00730a1c::FUN_0046e170(int item)
 }
 
 // The player's command 0x152
-void Class_00730a1c::LS_00470090(int item)
+void Class_00730a1c::FUN_0046e880(int item)
 {
     int refused = 0;
-    FUN_0046e880(item, &refused);
+    LS_004700b0(item, &refused);
 }
 
 // The item queued, after each item it needs that the player hasn't got
 // and isn't queued, unless it or one of those is held back (the part's
 // field_54). If nothing is being researched and there are labs, the first
 // entry ready is begun.
-int Class_00730a1c::FUN_0046e880(int item, int *refused)
+int Class_00730a1c::LS_004700b0(int item, int *refused)
 {
     int queued = 0;
     if (FUN_0046f0a0(item) != -1)
@@ -78,7 +78,7 @@ int Class_00730a1c::FUN_0046e880(int item, int *refused)
     for (int i = 0; i < it->field_30; i++) {
         int need = it->field_34[i];
         if (need != item && field_58->field_c.index_of(need) == -1)
-            queued |= FUN_0046e880(it->field_34[i], &needs_refused);
+            queued |= LS_004700b0(it->field_34[i], &needs_refused);
     }
     if (field_58->field_54.index_of(item) != -1 || needs_refused) {
         *refused = 1;

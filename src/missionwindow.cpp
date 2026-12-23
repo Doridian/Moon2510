@@ -472,6 +472,7 @@ extern "C" void FUN_0066c130()
         NEW_WINDOW(window, 0x10400101, &rect, 62);
         take_window(DAT_00a3d35c, window);
         DAT_00a3d35c->FUN_00629420(FUN_0066b970, 0, 0, 0);
+        LS_0067c2f0(DAT_00a3d35c);
     }
 }
 
@@ -497,6 +498,7 @@ extern "C" void __stdcall FUN_0066c290(int shown, int base)
             NEW_WINDOW(window, 0x10400101, &rect, 62);
             take_window(DAT_00a3d35c, window);
             DAT_00a3d35c->FUN_00629420(FUN_0066b970, 0, 0, 0);
+            LS_0067c2f0(DAT_00a3d35c);
         } else {
             if (DAT_00752078.bits & 0x80000) {
                 rect.top = rect.bottom;

@@ -52,6 +52,10 @@ static inline int ground(DWORD cell, int layer)
     return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
 }
 
+// A route's flags, below its number of steps (the top 5 bits)
+const unsigned __int64 ROUTE_ENDS = (unsigned __int64)0x2000000 << 32;      // that's all of it
+const unsigned __int64 ROUTE_REGIONS = (unsigned __int64)0x4000000 << 32;   // into another region
+
 // Which of a vehicle's speeds a kind of ground takes: 0xff for none
 extern "C" const BYTE DAT_00745d08[16];
 
@@ -218,6 +222,8 @@ public:
     int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
     int FUN_004a7400(Class_0073d078 *stream);
     void FUN_004a7810();                // slot 322
+    __forceinline void take_route(int x, int y);
+    __forceinline int cut_route();
     int FUN_004a7ef0();                 // slot 364: a tick of its action
     __forceinline int shares_air();
     __forceinline void drop();

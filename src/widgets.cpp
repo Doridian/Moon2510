@@ -4,6 +4,7 @@
 #include <commctrl.h>
 #include "array.h"
 #include "globals.h"
+#include "looks.h"
 #include "controls.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
@@ -14,7 +15,6 @@ extern "C" int DAT_00a3d23c;
 extern "C" float DAT_00a3d2dc;          // the dialogs' scale, down
 
 // The windows shown, the last the topmost
-extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Class_0073c8d0 *__stdcall FUN_00668150(int x, int y);    // the topmost at a point, or 0
 extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);      // taken from them
 
@@ -570,6 +570,12 @@ int Class_0073c134::FUN_00631020(int low, int high)
     int first, last, value;
     if (!field_68 && (low < high || field_64 & 0x20000) && !(field_64 & 0x80000)) {
         Class_0073c898 *look = DAT_00a3d2ec[field_1c->called_values(0, 2)[0]];
+        Class_0073c898 *upright = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
+        // None if there's no room for it
+        if (!field_6c && height(FUN_006676d0()) <= look->field_c)
+            return 0;
+        if (field_6c && height(FUN_006676d0()) <= upright->field_c + look->field_c)
+            return 0;
         rect.left = field_20.left + width(field_1c->piece(0, 3));
         rect.bottom = field_20.bottom - height(field_1c->piece(0, 2));
         if (field_6c)
@@ -638,13 +644,19 @@ int Class_0073c134::FUN_00631710(int low, int high)
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
     if (!field_6c && (low < high || field_64 & 0x10000) && !(field_64 & 0x40000)) {
+        Class_0073c898 *across = DAT_00a3d2ec[field_1c->called_values(0, 2)[0]];
         Class_0073c898 *look = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
-        rect.right = field_20.right - width(field_1c->piece(0, 4));
-        rect.top = field_20.top + height(field_1c->piece(0, 1));
-        if (field_68)
-            rect.bottom = field_68->field_20.top;
-        else
-            rect.bottom = field_20.bottom - height(field_1c->piece(0, 2));
+        // The bar across goes if there's no room for both
+        if ((!field_6c && height(FUN_006676d0()) <= across->field_c)
+            || (field_6c && height(FUN_006676d0()) <= look->field_c + across->field_c)) {
+            clear_slot_called(field_68);
+            clear_slot_called(field_70);
+        }
+        look = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
+        FUN_006676d0();
+        if (height(FUN_006676d0()) < look->field_c)
+            clear_slot_called(field_68);
+        rect = FUN_006676d0();
         rect.left = rect.right - look->field_8;
         take_called(field_6c, (Class_0073b7fc *)new_bar());
         Class_0073c26c *bar = (Class_0073c26c *)field_6c;
@@ -1019,8 +1031,86 @@ __forceinline void Class_0073c320::show(const RECT *rect, Class_0073c898 *look, 
 {
     field_58.assign(text);
     field_5c = across;
-    field_60 = (hidden ? 0 : 1) | (plain ? 0x20000 : 0) | (tabs ? 0x10000 : 0) | (data | 0x80) << 8;
+    field_60 = (hidden ? 0 : 1) | 0x8001 | (plain ? 0x20000 : 0) | (tabs ? 0x10000 : 0) | (data | 0x80) << 8;
     Class_0073c320::FUN_0065f100(rect, look);
+}
+
+// The array of a list's strings: MFC's InsertAt with a count of one, inline
+__forceinline void insert_at(LSClass_00759cf0 &texts, int index, LSType_00715ff0 &text)
+{
+    int size = texts.field_8;
+    if (index >= size) {
+        texts.FUN_004095a0(index + 1, -1, 1);
+    } else {
+        texts.FUN_004095a0(size + 1, -1, 1);
+        FUN_006ffd10(&texts.field_4[size], 1);
+        FUN_0071eb10(&texts.field_4[index + 1], &texts.field_4[index],
+                     (size - index) * sizeof *texts.field_4);
+        FUN_006ffcf0(&texts.field_4[index], 1);
+    }
+    texts.field_4[index].ref(&text);
+}
+
+// And of the room each of them takes
+__forceinline void insert_at(LSClass_00759ce0 &sizes, int index, const SIZE &size)
+{
+    int count = sizes.field_8;
+    if (index >= count) {
+        sizes.LS_0067ece0(index + 1, -1, 1);
+    } else {
+        sizes.LS_0067ece0(count + 1, -1, 1);
+        FUN_0071eb10(&sizes.field_4[index + 1], &sizes.field_4[index],
+                     (count - index) * sizeof *sizes.field_4);
+        memset(&sizes.field_4[index], 0, sizeof *sizes.field_4);
+    }
+    sizes.field_4[index] = size;
+}
+
+// How many lines there are from the first shown to the one that goes over the
+// place's bottom, or to the last; and how high they are together. All in the
+// font of the lines' look, whatever its state
+int Class_0073b8b0::LS_006401e0(int *room)
+{
+    Class_0073c898 *look = DAT_00a3d2ec[field_1c->found_values_freed(0, 2)[3]];
+    int lines = 0;
+    int all = 0;
+    while (all <= height(FUN_006676d0()) && field_e0 + lines < field_78.count()) {
+        SIZE size = FUN_00665980(field_78.at(field_e0 + lines).chars(), field_64 >> 20 & 0x40,
+                                 look->found_font_freed(0), (WORD)(int)room, 0);
+        lines++;
+        all += size.cy;
+    }
+    if (room)
+        *room = all;
+    return lines;
+}
+
+// The bar at its side made when a line doesn't fit, or let go of when they all
+// do: whether either was
+__forceinline int Class_0073b8b0::bar_changed()
+{
+    int lines = LS_006401e0(0);
+    if (!(field_64 & 0x10000) && !field_6c && lines < field_78.count()) {
+        FUN_00631710(0, field_78.count() - lines - 1);
+        return 1;
+    }
+    if (!(field_64 & 0x10000) && field_6c && lines == field_78.count()) {
+        if (field_6c)
+            field_6c->FUN_00462c20();
+        field_6c = 0;
+        return 1;
+    }
+    return 0;
+}
+
+// A line of those on the screen as its text is, not selected
+__forceinline void Class_0073b8b0::show_line(int index, const RECT *client, Class_0073c898 *look,
+                                             BYTE data)
+{
+    field_cc.at(index)->show(client, look, field_78.at(field_e0 + index).chars(), 0, data,
+                             field_64 & 0x4000000, field_64 & 0x8000000,
+                             window_in(field_68) ? field_68->at() : 0);
+    field_cc.at(index)->FUN_0065f2c0();
 }
 
 // The line's put where it belongs when the list is sorted; else where it's
@@ -1029,238 +1119,308 @@ __forceinline void Class_0073c320::show(const RECT *rect, Class_0073c898 *look, 
 // is before the first or after the last
 int Class_0073b8b0::FUN_006326d0(int line, const WCHAR *text, BYTE data)
 {
-    SIZE size;
-    int low;
-    int again;
-    int i;
     RECT client = { 0, 0, 0, 0 };
     int remade = 0;
-    Class_0073c898 *look;
-    int lines;
-    __try {
-        if (line < 0 || line > field_78.count())
-            return 0;
-        look = DAT_00a3d2ec[field_1c->freed_values(0, 2)[3]];
-        size = FUN_00665980(text, (field_64 & 0x4000000 | 0x8000000) >> 20,
-                                 look->called_font(0), -1, 0);
-        client = FUN_006676d0();
-        do {
-            again = 0;
-            if (field_78.count() + 1 > height(client) / size.cy) {
-                if (window_in(field_6c)) {
-                    FUN_00631710(0, field_78.count() - height(client) / size.cy + 1);
-                } else if (!(field_64 & 0x40000)) {
-                    FUN_00631710(0, 1);
-                    client = FUN_006676d0();
-                    again = remade = 1;
-                }
+    int again;
+    int i;
+    if (line < 0 || line > field_78.count())
+        return 0;
+    Class_0073c898 *look = DAT_00a3d2ec[field_1c->freed_values(0, 2)[3]];
+    SIZE size = FUN_00665980(text, field_64 >> 20 & 0x40, look->called_font(0), 0, 0);
+    int widest = size.cx;
+    int room = 0;
+    int lines = LS_006401e0(&room);
+    client = FUN_006676d0();
+    do {
+        again = 0;
+        if (field_78.count() + 1 > lines) {
+            if (field_6c) {
+                FUN_00631710(0, field_78.count() - lines + 2);
+            } else if (!(field_64 & 0x40000)
+                       && (field_64 & 0x10000 || lines < field_78.count()
+                           || size.cy + room >= height(FUN_006676d0()))) {
+                FUN_00631710(0, 1);
+                client = FUN_006676d0();
+                again = remade = 1;
+                for (i = 0; i < field_8c.field_8; i++)
+                    if (field_8c.field_4[i].cx > widest)
+                        widest = field_8c.field_4[i].cx;
             }
-            if (size.cx > width(client)) {
-                if (window_in(field_68)) {
-                    field_68->get_range(low, lines);
-                    if (lines < size.cx - width(client)
-                        || field_68->is_disabled() && size.cx - width(client) > 0)
-                        FUN_00631020(low, size.cx - width(client));
-                } else if (!(field_64 & 0x80000)) {
-                    FUN_00631020(0, size.cx - width(client));
-                    client = FUN_006676d0();
-                    again = remade = 1;
-                }
+        }
+        if (widest > width(client)) {
+            if (field_68) {
+                int over = widest - width(client);
+                if (over > field_68->field_84 || field_68->is_disabled() && over > 0)
+                    FUN_00631020(field_68->field_80, over);
+            } else if (!(field_64 & 0x80000)) {
+                FUN_00631020(0, widest - width(client));
+                client = FUN_006676d0();
+                again = remade = 1;
             }
-        } while (again);
-        if (field_64 & 0x400000) {
-            for (i = 0; i < field_78.count(); i++)
-                if (wcscmp(field_78.at(i).chars(), text) > 0)
-                    break;
-            line = i;
         }
-        field_78.FUN_0063adf0(line, WideString(text), 1);
-        insert_at(field_b4, line, data, 1);
-        if (field_c8 >= line)
-            field_c8++;
-        if ((int)(field_64 & 0x300000) >= 0x200000)
-            insert_at(field_a0, line, 0, 1);
-        if (line < field_e0) {
-            if (!(field_64 & 0x40000)) {
-                field_e0++;
-                field_6c->set_called(field_e0);
-            }
-            if (!remade)
-                return 1;
-        }
-        lines = height(client) / size.cy;
-        if (line >= field_e0 + lines && !remade)
-            return 1;
-        line -= field_e0;
-        if (remade) {
-            FUN_00633cb0(&client, look);
-            return 1;
-        }
-        if (field_cc.count() == lines)
-            field_cc.remove_at_freed(lines - 1);
-        field_cc.insert_at(line, new_line(), 1);
-        client.top += line * size.cy;
-        client.bottom = client.top + size.cy;
-        field_cc.at(line)->show(&client, look, field_78.at(field_e0 + line).chars(),
-                                     0, field_b4.field_4[field_e0 + line], field_64 & 0x4000000,
-                                     field_64 & 0x8000000, window_in(field_68) ? field_68->at() : 0);
-        field_cc.at(line)->FUN_0065f2c0();
-        field_cc.at(line)->give_up();
-        for (i = line + 1; i < field_cc.count(); i++)
-            field_cc.at(i)->FUN_00667b20(0, size.cy);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } while (again);
+    if (field_64 & 0x400000) {
+        for (i = 0; i < field_78.count(); i++)
+            if (wcscmp(field_78.at(i).chars(), text) > 0)
+                break;
+        line = i;
     }
+    {
+        LSType_00715ff0 kept;
+        kept.make(text);
+        insert_at(field_78, line, kept);
+        kept.release();
+    }
+    insert_at(field_8c, line, size);
+    insert_at(field_b4, line, data, 1);
+    if (field_c8 >= line)
+        field_c8++;
+    if ((int)(field_64 & 0x300000) >= 0x200000)
+        insert_at(field_a0, line, 0, 1);
+    if (line < field_e0) {
+        if (!(field_64 & 0x40000)) {
+            field_e0++;
+            field_6c->set_called(field_e0);
+        }
+        if (!remade) {
+            if (!bar_changed())
+                return 1;
+            remade = 1;
+        }
+    }
+    if (line >= field_e0 + lines + 1) {
+        if (bar_changed())
+            remade = 1;
+        else if (!remade)
+            return 1;
+    }
+    line -= field_e0;
+    if (remade) {
+        FUN_00633cb0(&client, look);
+        return 1;
+    }
+    if (line && (line > field_cc.count() || !field_cc.at(line - 1)))
+        return 1;
+    field_cc.insert_at(line, new_line(), 1);
+    if (line)
+        client.top = field_cc.at(line - 1)->field_20.bottom;
+    if (client.top + size.cy < FUN_006676d0().bottom)
+        client.bottom = client.top + size.cy;
+    else
+        client.bottom = FUN_006676d0().bottom;
+    show_line(line, &client, look, field_b4.field_4[field_e0 + line]);
+    field_cc.at(line)->give_up();
+    for (i = line + 1; i < field_cc.count(); i++) {
+        field_cc.at(i)->FUN_00667b20(0, height(field_cc.at(line)->field_20));
+        if (field_cc.at(i)->field_20.top >= FUN_006676d0().bottom) {
+            field_cc.remove_at_freed(i);
+            i--;
+        } else {
+            // One that meets the frame's bottom is made again, up to the
+            // place's: with the byte of the line after those there were
+            const RECT &frame = field_1c->freed_piece(0, 2);
+            if (field_cc.at(i)->field_20.bottom >= FUN_006676d0().bottom - height(frame)) {
+                client.top = field_cc.at(i)->field_20.top;
+                client.bottom = FUN_006676d0().bottom;
+                if (field_cc.at(i))
+                    field_cc.at(i)->give_up();
+                field_cc.field_4[i] = 0;
+                Class_0073c320 *made = new_line();
+                if (field_cc.at(i))
+                    field_cc.at(i)->give_up();
+                field_cc.field_4[i] = made;
+                show_line(i, &client, look, field_b4.field_4[field_e0 + lines]);
+            }
+        }
+    }
+    if (bar_changed())
+        FUN_00633cb0(&FUN_006676d0(), look);
     return 1;
 }
 
-// The lines above it move up, a line below comes in, and the bars are given a
-// shorter range or taken away. 0 if there's no such line
 int Class_0073b8b0::FUN_006331e0(int line)
 {
-    SIZE size;
-    int again;
-    int i;
     RECT client = { 0, 0, 0, 0 };
     int remade = 0;
-    Class_0073c898 *look;
-    int widest;
+    int again;
+    int i;
     if (line < 0 || line >= field_78.count())
         return 0;
-    __try {
-        look = field_cc.at(0)->field_1c;
-        widest = 0;
-        for (i = 0; i < field_78.count(); i++) {
-            if (i != line) {
-                size = FUN_00665980(field_78.at(i).chars(), (field_64 & 0x4000000 | 0x8000000) >> 20,
-                                    look->called_font_first(0), -1, 0);
-                if (size.cx > widest)
-                    widest = size.cx;
+    Class_0073c898 *look = field_cc.at(0)->field_1c;
+    int widest = 0;
+    for (i = 0; i < field_78.count(); i++) {
+        if (i != line) {
+            SIZE size = field_8c.field_4[i];
+            if (size.cx > widest)
+                widest = size.cx;
+        }
+    }
+    client = FUN_006676d0();
+    do {
+        again = 0;
+        if (field_6c) {
+            if (LS_006401e0(0) < field_78.count() - 1) {
+                FUN_00631710(0, field_78.count() - LS_006401e0(0) - 1);
+            } else if (!field_6c->is_disabled()) {
+                FUN_00631710(0, 0);
+                client = FUN_006676d0();
+                again = remade = 1;
             }
         }
-        size.cy = height(field_cc.at(0)->field_20);
-        client = FUN_006676d0();
-        do {
-            again = 0;
-            if (window_in(field_6c)) {
-                if (height(client) / size.cy < field_78.count() - 1) {
-                    FUN_00631710(0, field_78.count() - height(client) / size.cy - 1);
-                } else if (!field_6c->is_disabled()) {
-                    FUN_00631710(0, 0);
-                    client = FUN_006676d0();
-                    again = remade = 1;
+        if (field_68) {
+            int over = widest - width(client);
+            if (over > 0) {
+                if (over < field_68->at()) {
+                    field_68->set_called(over);
+                    remade = 1;
                 }
+                FUN_00631020(0, over);
+            } else if (!field_68->is_disabled()) {
+                FUN_00631020(0, 0);
+                client = FUN_006676d0();
+                again = remade = 1;
             }
-            if (window_in(field_68)) {
-                int over = widest - width(client);
-                if (over > 0) {
-                    if (over < field_68->at()) {
-                        field_68->set_called(over);
-                        remade = 1;
-                    }
-                    FUN_00631020(0, over);
-                } else if (!field_68->is_disabled()) {
-                    FUN_00631020(0, 0);
-                    client = FUN_006676d0();
-                    again = remade = 1;
-                }
-            }
-        } while (again);
-        field_78.remove_at(line);
-        remove_at(field_b4, line);
-        if ((int)(field_64 & 0x300000) >= 0x200000)
-            remove_at(field_a0, line);
-        if (field_c8 == line)
-            field_c8 = -1;
-        if (field_c8 >= line)
-            field_c8--;
-        if (line < field_e0) {
-            field_e0--;
-            if (window_in(field_6c))
-                field_6c->set_called(field_e0);
-            if (!remade)
+        }
+    } while (again);
+    field_78.remove_at(line);
+    int move = field_8c.field_8 - (line + 1);
+    if (move)
+        memcpy(&field_8c.field_4[line], &field_8c.field_4[line + 1],
+               move * sizeof *field_8c.field_4);
+    field_8c.field_8--;
+    remove_at(field_b4, line);
+    if ((int)(field_64 & 0x300000) >= 0x200000)
+        remove_at(field_a0, line);
+    if (field_c8 == line)
+        field_c8 = -1;
+    if (field_c8 > line)
+        field_c8--;
+    if (line < field_e0) {
+        field_e0--;
+        if (field_6c)
+            field_6c->set_called(field_e0);
+        if (!remade) {
+            if (!bar_changed())
                 return 1;
-        }
-        widest = height(client) / size.cy;
-        if (line >= field_e0 + widest && !remade)
-            return 1;
-        line -= field_e0;
-        if (field_e0 && field_e0 + widest > field_78.count()) {
-            field_e0--;
             remade = 1;
-            if (window_in(field_6c))
-                field_6c->set_called(field_e0);
         }
-        if (remade) {
-            FUN_00633cb0(&client, look);
+    }
+    int lines = LS_006401e0(0);
+    // The original takes the one after the last on the screen too, and copies
+    // past the array's end
+    if (line >= field_e0 && line < field_e0 + field_cc.count()) {
+        field_cc.remove_at_freed(line - field_e0);
+        lines--;
+        remade = 1;
+    }
+    if (line >= field_e0 + lines) {
+        if (bar_changed())
+            remade = 1;
+        else if (!remade)
             return 1;
-        }
-        field_cc.remove_at_called(line);
+    }
+    line -= field_e0;
+    if (field_e0 && field_e0 + lines > field_78.count()) {
+        field_e0--;
+        if (field_6c)
+            field_6c->set_called(field_e0);
+        remade = 1;
+    }
+    if (!remade) {
+        int gone = height(field_cc.at(line)->field_20);
+        field_cc.remove_at_freed(line);
         for (i = line; i < field_cc.count(); i++)
-            field_cc.at(i)->FUN_00667b20(0, -size.cy);
+            field_cc.at(i)->FUN_00667b20(0, -gone);
         if (field_e0 + i < field_78.count()) {
+            SIZE size = FUN_00665980(field_78.at(field_e0 + i).chars(),
+                                     (field_64 & 0x4000000 | 0x8000000) >> 20,
+                                     look->found_font_freed(0), -1, 0);
             client.top = field_cc.at(i - 1)->field_20.bottom;
-            client.bottom = client.top + size.cy;
+            const RECT &frame = field_1c->freed_piece(0, 2);
+            if (client.top + size.cy < FUN_006676d0().bottom - height(frame))
+                client.bottom = client.top + size.cy;
+            else
+                client.bottom = FUN_006676d0().bottom - height(frame);
             field_cc.add(new_line());
-            field_cc.at(i)->show(&client, look, field_78.at(field_e0 + i).chars(), 0,
-                                 field_b4.field_4[field_e0 + i], field_64 & 0x4000000,
-                                 field_64 & 0x8000000, window_in(field_68) ? field_68->at() : 0);
-            field_cc.at(i)->FUN_0065f2c0();
+            show_line(i, &client, look, field_b4.field_4[field_e0 + i]);
             field_cc.at(i)->give_up();
         }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (!bar_changed())
+            return 1;
     }
+    FUN_00633cb0(&client, look);
     return 1;
 }
 
+// The first shown moved until the line's among those that fit whole
 int Class_0073b8b0::FUN_00633b60(int line)
 {
+    int room;
     RECT client = FUN_006676d0();
-    int lines = height(client) / height(field_cc.field_4[0]->field_20);
+    int last = LS_006401e0(&room) - 1;
     if (line >= field_78.field_8)
         line = field_78.field_8 - 1;
     if (line < 0)
         line = 0;
-    if (line < field_e0)
+    if (line < field_e0) {
         field_e0 = line;
-    else if (line >= field_e0 + lines)
-        field_e0 = line - lines + 1;
-    else
+    } else if (line >= field_e0 + last) {
+        while (line > field_e0 + last
+               || line == field_e0 + last && room > height(FUN_006676d0())) {
+            field_e0++;
+            last = LS_006401e0(&room);
+            FUN_006676d0();
+            last--;
+        }
+    } else {
         return 1;
+    }
     if (field_6c)
         field_6c->set_cleared(field_e0);
-    FUN_00633cb0(&client, field_cc.field_4[0]->field_1c);
+    if (field_cc.count())
+        FUN_00633cb0(&client, field_cc.at(0)->field_1c);
     return 1;
 }
 
 // The lines from the first shown, as many as fit in the place, each made
-// again. Without a look, the one they have is kept
+// again; then those that are selected shown so. Without a look, the one they
+// have is kept, and they're measured in the state's font
 void Class_0073b8b0::FUN_00633cb0(const RECT *rect, Class_0073c898 *look)
 {
-    int i;
-    int line;
     RECT client = *rect;
-    int lines;
-    __try {
-        if (!look)
-            look = field_cc.count() ? field_cc.at(0)->field_1c
-                                    : DAT_00a3d2ec[field_1c->called_values(0, 2)[3]];
-        line = look->called_font_first(0)->field_52060;
-        lines = height(client) / line;
-        if (lines > field_78.count() - field_e0)
-            lines = field_78.count() - field_e0;
-        field_cc.FUN_0063b4f0(0, -1, 1);
-        for (i = 0; i < lines; i++) {
-            client.bottom = client.top + line;
-            field_cc.add_called(new_line());
-            field_cc.at(i)->show(&client, look, field_78.at(field_e0 + i).chars(),
-                                 is_marked(field_e0 + i), field_b4.field_4[field_e0 + i],
-                                 field_64 & 0x4000000, field_64 & 0x8000000,
-                                 window_in(field_68) ? field_68->at() : 0);
-            field_cc.at(i)->FUN_0065f2c0();
-            field_cc.at(i)->give_up();
-            client.top = client.bottom;
+    int i;
+    if (!look)
+        look = field_cc.count() ? field_cc.at(0)->field_1c
+                                : DAT_00a3d2ec[field_1c->freed_values(0, 2)[3]];
+    field_cc.FUN_0063b4f0(0, -1, 1);
+    int room;
+    int lines = LS_006401e0(&room);
+    for (i = 0; i < lines; i++) {
+        field_cc.add_called(new_line());
+        const WCHAR *text = field_78.at(field_e0 + i).chars();
+        unsigned flags = (field_64 & 0x4000000 | 0x100000) >> 20;
+        Type_0065de70 *font = look ? look->FUN_006378e0(0)
+                                   : field_1c->FUN_006378e0(FUN_0049bd90_s10());
+        SIZE size = FUN_00665980(text, flags, font,
+                                 flags & 0x10 ? width(FUN_006676d0()) : -1, 0);
+        client.bottom = client.top + size.cy < rect->bottom ? client.top + size.cy : rect->bottom;
+        field_cc.at(i)->show(&client, look, field_78.at(field_e0 + i).chars(),
+                             is_marked(field_e0 + i), field_b4.field_4[field_e0 + i],
+                             field_64 & 0x4000000, field_64 & 0x8000000,
+                             window_in(field_68) ? field_68->at() : 0);
+        field_cc.at(i)->FUN_0065f2c0();
+        field_cc.at(i)->give_up();
+        client.top = client.bottom;
+    }
+    if (field_c8 >= field_e0 && field_c8 < field_e0 + i) {
+        field_cc.at(field_c8 - field_e0)->field_60 &= ~1;
+        field_cc.at(field_c8 - field_e0)->FUN_0065f2c0();
+    }
+    for (int line = field_e0; line < field_e0 + i && line < field_a0.field_8; line++) {
+        if (field_a0.field_4[line]) {
+            field_cc.at(line - field_e0)->field_60 &= ~1;
+            field_cc.at(line - field_e0)->FUN_0065f2c0();
         }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
 }
 
@@ -1284,16 +1444,6 @@ int Class_0073b8b0::FUN_006347a0(int x, int y, int keys)
     if (line < 0)
         return 0;
     return send(WM_LBUTTONDBLCLK, MAKELONG(x, y));
-}
-
-int Class_0073b8b0::FUN_00634850(int x, int y, int keys)
-{
-    if (!(field_64 & 0x1000000))
-        return send(WM_RBUTTONUP, MAKELONG(x, y));
-    field_64 &= ~0x1800000;
-    if (!(keys & 1) && !(field_64 & 0x2000000))
-        FUN_0049bd90()->FUN_005e4480(0, 0);
-    return 1;
 }
 
 int Class_0073b8b0::FUN_00634b80(int focus)
@@ -1321,22 +1471,6 @@ int Class_0073b8b0::FUN_00634b80(int focus)
     else
         set_bits(field_64 & ~2);
     FUN_0065f2c0();
-    return 1;
-}
-
-int Class_0073b8b0::FUN_00634ca0(int line, int last)
-{
-    RECT client = { 0, 0, 0, 0 };
-    if (line == field_e0)
-        return 0;
-    if (field_cc.field_8 == 0)
-        field_1c->called_values(0, 2);
-    client = FUN_006676d0();
-    int before = field_e0;
-    field_e0 = line;
-    FUN_00633cb0(&client, field_cc.field_4[0]->field_1c);
-    if (field_e0 != before)
-        FUN_00635550(WM_VSCROLL, field_e0);
     return 1;
 }
 
@@ -1516,7 +1650,7 @@ int Class_0073b8b0::FUN_00635260(int after, const WCHAR *text)
 
 void Class_0073b8b0::FUN_00635320(int line)
 {
-    Class_0073c898 *look = DAT_00a3d2ec[field_1c->values(0, 2)[3]];
+    Class_0073c898 *look = DAT_00a3d2ec[field_1c->found_values_freed(0, 2)[3]];
     RECT client = FUN_006676d0();
     field_e0 = line;
     FUN_00633cb0(&client, look);
@@ -2042,8 +2176,13 @@ void Class_0073b97c::FUN_00637120(int bars)
     }
 }
 
-int Class_0073b97c::FUN_00636b70(short lines, int last)
+int Class_0073b97c::FUN_00636b70(int lines, int last)
 {
+    if (LS_004082b0()) {
+        field_48 = -lines;
+        field_38 = 1;
+        return 1;
+    }
     Type_006cde90 found, again;
     int line = field_1c->font(found)->field_52060;
     // Asked for again, and nothing made of it
@@ -2054,7 +2193,7 @@ int Class_0073b97c::FUN_00636b70(short lines, int last)
             again.field_0->FUN_00462c20();
     } else if (again.field_0)
         again.field_0->FUN_00462c20();
-    field_86 = line * lines;
+    field_86 = (short)line * (short)lines;
     FUN_0065f2c0();
     return 1;
 }
@@ -2076,6 +2215,21 @@ int Class_0073b97c::FUN_00636ca0(const WCHAR *text)
         field_78 = -1;
     FUN_00636d60(text);
     FUN_0065f2c0();
+    // One that scrolls: its last line two thirds of its height up
+    if (field_64 & 0x2000000 && visible() && LS_004082b0()) {
+        const Class_0073c8bc *image = field_8.field_4[0];
+        if (image->field_70.field_8 && image->field_5c.field_8) {
+            int first = 0;
+            while (!image->field_5c.field_4[first].field_8)
+                first++;
+            int last = image->field_5c.field_8 - 1;
+            int bottom = image->field_70.field_4[image->field_5c.field_4[last].field_4[0]]->field_8.bottom;
+            RECT client = FUN_006676d0();
+            FUN_00631710(0, (client.top - client.bottom) * 2 / 3 - field_8.field_4[0]->field_70.field_4[
+                                field_8.field_4[0]->field_5c.field_4[first].field_4[0]]->field_8.top + bottom);
+            FUN_00631020(0, -1);
+        }
+    }
     return 1;
 }
 
@@ -2213,7 +2367,7 @@ __forceinline int Class_0073bed0::make(const RECT *rect, Class_0073c8d0 *window,
     field_84 = box;
     if (!look)
         look = DAT_00a3d2ec[0x2f];
-    if (!FUN_0062c660(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!LS_00639840(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
         return 0;
     ((Class_0073b1bc *)window)->FUN_00629300(this);
     return 1;
@@ -2518,7 +2672,7 @@ int Class_0073b744::FUN_00639220(int message, int param)
         field_68->FUN_005463a0_s37(field_6c->text(param < 0 ? -1 - param : param));
         if (param >= 0)
             FUN_005463a0_s26(0);
-        send(WM_SIZE, 0);
+        send(WM_SIZE, param);
     }
     return 1;
 }
@@ -2912,7 +3066,7 @@ int Class_0073c668::FUN_0063a7c0(const WCHAR *text, Class_0073badc *control, int
     return 0;
 }
 
-int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
+int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags,
                                  Class_0073c898 *look, const RECT *place, Class_0073c8d0 *control)
 {
     RECT rect = { 0, 0, 0, 0 };
@@ -2923,7 +3077,7 @@ int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
     field_7c = -1;
     field_70 = control;
     Type_006cde90 found;
-    SIZE size = FUN_00665980(text, 0, look->font_called(found), -1, 0);
+    SIZE size = FUN_00665980(text, flags >> 17 & 0x40, look->font_called(found), -1, 0);
     if (!place)
         place = over;
     rect.left = place->left;
@@ -2931,12 +3085,15 @@ int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
     rect.right = size.cx - look->field_8 + rect.left;
     rect.bottom = size.cy - look->field_c + rect.top;
     field_58 = 0xc000;
+    unsigned align = flags & 0x1f;
     if (align == 1)
         field_58 = 0x4000c000;
     else if (align == 0)
         field_58 = 0xc000;
     else if (align == 2)
         field_58 = 0x2000c000;
+    if (flags & 0x800000)
+        field_58 |= 0x1000000;
     if (!Class_0073c8d0::FUN_0065f100(&rect, look))
         return 0;
     int last = DAT_00a3d2b0.field_8;

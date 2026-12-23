@@ -200,6 +200,7 @@ public:
     void FUN_0047d370();                // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
     Class_0073d150 *only();             // and the one selected, 0 for none or several
+    Class_0072b6fc *own_building();     // the building of its own that is, or 0
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again
@@ -215,6 +216,12 @@ public:
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
     void FUN_0048c550(int id);
     void FUN_0048c900(Type_0047ae00 *command, int index);
+    void FUN_0048b1c0(int place);       // one of those selected, by its place, alone
+    void FUN_0048b5c0(int place);       // it's looked at,
+    void FUN_0048b820();                // and the first one
+    void FUN_0048c620(int order);       // where an order of the first one's queue goes
+    int is_alone(Class_0073d150 *object);   // inline: whether it's all that's selected
+    void leave_order();                 // and what 0x48d2d0 does, without what follows
 
     // The interface's windows and panels
     void close_window();                // as 0x483400, inline (src/interface.cpp)
@@ -235,7 +242,7 @@ public:
                                         // is over go to: 0 without one
     void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
-    int FUN_00483e00(int command, int pressed, int a);
+    void FUN_00483e00(int command, int pressed, int a);
     void FUN_00486e40();                // the next tab,
     void FUN_00486f30();                // and the labs' panel's
     void FUN_004891f0(int keys);
@@ -258,6 +265,24 @@ public:
     void FUN_00484c40();                // the three dialogs' commands
     void FUN_00484e20(int a);
     void FUN_00485360();
+    void FUN_004855d0();                // the allies' dialog, in a game of one level
+    void FUN_00485740();                // money given: with 0 to those selected's owner's allies,
+    void FUN_004858a0();                // and with 1
+    // Where the view goes
+    void FUN_00485a20();                // where the building selected sends what it makes
+    void FUN_00485c70();                // the last places something happened, one after another
+    void FUN_00485f70();                // the unit selected followed, or no longer
+    void FUN_0048b330(Class_0073d150 *object);  // to an object,
+    void LS_00488a20(int number);       // where the view is, kept,
+    void LS_00488d00(int number);       // and gone back to
+    void LS_00488e90();                 // the player's next unit
+    void LS_004891d0();                 // where the first transporter selected takes things from,
+    void LS_00489400();                 // and where it puts them
+    // The groups, by number: made of what's selected, and selected
+    void FUN_00486720(int group);
+    void FUN_00486b40(int group);
+    // A building of a kind (FUN_004876f0's) chosen to be put somewhere
+    void FUN_00487550(int kind, int second);
 
     // The commands (src/orders.cpp): one given to what's selected, or sent
     // to the machines of a game of several, with the objects it's for (0:
@@ -305,11 +330,6 @@ public:
     void FUN_00489db0();                // 0xf4
     void FUN_0048b0f0();                // 0xf7, while +0x28c is set
     void FUN_0048b160();                // 0xf4, and +0x28c cleared
-    void FUN_0048b1c0(int bar);         // a bar of the selection's pressed (0x4e2b60)
-    void FUN_0048b5c0(int line);        // one of what's selected, by its line, with the right
-                                        // button
-    void FUN_0048b820();                // the picture of what's selected, with it
-    void FUN_0048c620(int line);        // and one of its orders
     void FUN_0048d330(int item);        // 0x116: a research item queued
     void FUN_0048d390(int item);        // 0x117
     void FUN_0048d3f0(int item);        // 0x118

@@ -163,3 +163,13 @@ void Class_00731024::FUN_0047a940(int first, int last)
 {
     sort(this, first, last, 0);
 }
+
+void Class_00731024::FUN_00478340()
+{
+    if (field_8 > 0) {
+        Type_0047ae00 *element = field_4;
+        for (int count = field_8; count; count--, element++)
+            element->~Type_0047ae00();
+        field_8 = 0;
+    }
+}

@@ -664,7 +664,8 @@ static __forceinline int ordered(int id)
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
     Class_00730a68 *orders = &part->field_8->field_d8;
     for (int i = 0; i < orders->field_8; i++)
-        if (orders->field_4[i].field_4->field_1c == id && orders->field_4[i].field_8 == part)
+        if (orders->field_4[i].field_4 && orders->field_4[i].field_4->field_1c == id
+            && orders->field_4[i].field_8 == part)
             count++;
     return count;
 }
@@ -1120,11 +1121,11 @@ void Class_00733ed4::FUN_004ee0f0()
         int cost = values[4].word;
         if (values[31].word == 0x19)
             cost += values_of((id & 0xffff0000) + ((id & 0xffff) == 0))[4].word;
-        FUN_00408c50(&DAT_00781084, L"%d", cost);
+        LS_00408f00(&DAT_00781084, L"%d", cost);
         int asked = ordered(field_25c.field_4[i]);
         field_270.add(asked);
         if (asked > 0)
-            FUN_00408c50(&DAT_00781080, L"%d", asked);
+            LS_00408f00(&DAT_00781080, L"%d", asked);
         else
             empty_text(DAT_00781080);
         name_of(field_25c.field_4[i], DAT_0078107c);
@@ -1142,7 +1143,7 @@ void Class_00733ed4::FUN_004ee710()
         if (asked != field_270.field_4[i]) {
             field_270.field_4[i] = asked;
             if (asked > 0)
-                FUN_00408c50(&DAT_00781074, L"%d", asked);
+                LS_00408f00(&DAT_00781074, L"%d", asked);
             else
                 empty_text(DAT_00781074);
             FUN_004ec680(i, &DAT_00781074);
@@ -1315,10 +1316,10 @@ void Class_00733fdc::FUN_004eefd0()
     for (i = 0; i < count; i++) {
         if (building_of(i)->field_f8 != -1 && DAT_00746590) {
             if (DAT_00767a68->FUN_0047e0a0()->field_24 == 1)
-                FUN_00408c50(&DAT_00781048, L"%s%d", DAT_0078104c.field_0->field_c,
+                LS_00408f00(&DAT_00781048, L"%s%d", DAT_0078104c.field_0->field_c,
                              building_of(i)->field_f8);
             else
-                FUN_00408c50(&DAT_00781048, L"%d", building_of(i)->field_f8);
+                LS_00408f00(&DAT_00781048, L"%d", building_of(i)->field_f8);
         } else
             empty_text(DAT_00781048);
         name_of(building_of(i)->field_c, DAT_00781044);
@@ -2493,6 +2494,29 @@ void Class_007343b0::FUN_004f3900(Class_0073d150 *object)
     }
 }
 
+// Whether there's a page of a kind of buildings: the third is there when it
+// can be told to build one of some walls and tunnels, and any when its player's race has
+// a building of it
+extern "C" int __stdcall LS_004f40d0(Class_0072b6fc *object, int kind)
+{
+    if (kind == 2 && object
+        && (object->LS_00478fe0_s396(0x27) || object->LS_00478fe0_s396(0x28)
+            || object->LS_00478fe0_s396(0x26) || object->LS_00478fe0_s396(0x25)
+            || object->LS_00478fe0_s396(0x23) || object->LS_00478fe0_s396(0x22)
+            || object->LS_00478fe0_s396(0x21)))
+        return 1;
+    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
+    int race = part->field_8->field_2c;
+    for (int i = 0; i < DAT_00767ac0.field_4.field_8; i++) {
+        int id = i << 16;
+        if (DAT_00767ac0.field_4.field_4[id >> 16].field_8 == 4
+            && DAT_00767ac0.field_4.field_4[id >> 16].field_4 == race
+            && (int)values_of(id)[33].word == kind)
+            return 1;
+    }
+    return 0;
+}
+
 void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
 {
     if (field_94) {
@@ -2504,10 +2528,12 @@ void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
     field_94 = tabs ? tabs->FUN_00639410() : 0;
     field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
     set_vehicle(DAT_00780ecc, object);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0, tab = 0; i < 4; i++) {
+        if (!LS_004f40d0((Class_0072b6fc *)DAT_00780ecc, i))
+            continue;
         Class_00734550 *memory = (Class_00734550 *)FUN_006f32e0(sizeof *memory);
         Class_00734550 *page = memory ? memory->construct() : 0;
-        page->FUN_004f6600(field_94, i, i, i == 2);
+        page->FUN_004f6600(field_94, tab++, i, i == 2);
         if (page)
             page->give_up();
     }
@@ -2581,9 +2607,9 @@ __forceinline void Class_00734448::count_text(LSType_00715ff0 &text, int next, i
     if (next <= 0 && (!field_29c || all <= 0))
         empty_text(text);
     else if (field_29c)
-        FUN_00408c50(&text, L"%d/%d", next, all);
+        LS_00408f00(&text, L"%d/%d", next, all);
     else
-        FUN_00408c50(&text, L"%d", next);
+        LS_00408f00(&text, L"%d", next);
 }
 
 void Class_00734448::FUN_004f5480()
@@ -2624,11 +2650,22 @@ void Class_00734448::FUN_004f5480()
             }
         } else {
             int done = DAT_00780ed4->FUN_0042ee60();
-            if (done != field_2a8) {
+            int all = DAT_00780ed4->FUN_0042ee40();
+            if (done != field_2a8 || all != field_2a4) {
                 field_2a8 = done;
-                field_154 = field_2a4 - done;
-                if (field_220)
-                    field_220->FUN_00630d40(field_154);
+                if (all != field_2a4) {
+                    field_2a4 = all;
+                    field_150 = all;
+                    field_154 = all - done;
+                    if (field_220) {
+                        field_220->FUN_00630c60(0, all);
+                        field_220->FUN_00630d40(field_154);
+                    }
+                } else {
+                    field_154 = field_2a4 - done;
+                    if (field_220)
+                        field_220->FUN_00630d40(field_154);
+                }
             }
             int held = DAT_00780ed4->FUN_0042ee80();
             if (held != field_2ac) {
@@ -2734,14 +2771,14 @@ void Class_00734448::FUN_004f58d0()
                     START_STATIC(DAT_00780e6c, DAT_00780e88, 0x40, FUN_004f5fd0)
                     if (!DAT_00780e70.field_0->field_8)
                         look_up_text(&DAT_00780e70, "translateNewUnitGroupFormat");
-                    FUN_00408c50(&DAT_00780e6c, DAT_00780e70.field_0->field_c,
+                    LS_00408f00(&DAT_00780e6c, DAT_00780e70.field_0->field_c,
                                  groups->field_4[place].field_4.field_4[group].field_4 + 1);
                     LSType_00715ff0 &name = DAT_00780e84;
                     name.append('\n');
                     name.append(DAT_00780e6c.field_0->field_c);
                 }
             }
-            FUN_00408c50(&DAT_00780e80, L"%d", records->field_4[i].field_14);
+            LS_00408f00(&DAT_00780e80, L"%d", records->field_4[i].field_14);
             count_text(DAT_00780e7c, next, all);
             int making = DAT_00780ed4->FUN_0042ee30() == id && DAT_00780ed4->field_150 == 1;
             if (making && DAT_00780ed4->FUN_0042ee80()) {
@@ -2980,7 +3017,7 @@ void Class_00734550::FUN_004f6c50()
                 int id = buildings->field_4[i];
                 cost += values_of((id & 0xffff0000) + ((id & 0xffff) == 0))[4].word;
             }
-            FUN_00408c50(&DAT_00780e2c, L"%d", cost);
+            LS_00408f00(&DAT_00780e2c, L"%d", cost);
             name_of(buildings->field_4[i], DAT_00780e30);
             FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, &Text(), &Text(), -1, -1);
         }

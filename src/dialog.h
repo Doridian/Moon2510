@@ -137,13 +137,20 @@ extern "C" float DAT_00746558;
 extern "C" float DAT_00781440;
 extern "C" float DAT_00746560;
 
-// The construction and the production (0x434 bytes; kind 10)
+// The construction and the production (0x438 bytes; kind 10)
 class Class_00734658 : public Class_0073b1bc {
 public:
     // Opened: what's built and changed (1) or what's made (0), and the
     // building it's for
     int FUN_004f8210(int made, Class_00730aec *building);
     int FUN_004f83a0();                 // its kind
+    static const Vftable vftable;
+
+    Class_00734658 *FUN_004f79b0();     // the constructor
+    Class_00734658 *FUN_004f7e30(unsigned flags);   // slot 0, the deleting destructor
+    void FUN_004f7e60();                // the destructor
+    // Its places, by the scale and the looks (src/constructionmade.cpp)
+    void FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT *corner, RECT *models, int *row);
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not
@@ -178,6 +185,9 @@ public:
     void FUN_004fee80();                // whether the design can be added or changed, its
                                         // name or its script edited
     void FUN_004ff070(int button, int a, int b);    // a model's
+    // A part shown: its column and row, its name, its cost, its meshes
+    void FUN_00500ce0(int column, unsigned row, LSType_00715ff0 *name, LSType_00715ff0 *cost,
+                      Class_0073ae94 **meshes, const Type_004e4970 *look);
     void FUN_00500970(Class_00730aec *object);
     void FUN_00501470(int index, LSType_00715ff0 *name, int kind);    // a kind of parts' button
     void FUN_00501800(int part);        // a part chosen
@@ -191,17 +201,25 @@ public:
     void FUN_00503800(int id);          // a record shown
     void FUN_00503ba0(int id);          // and chosen in its page
     void FUN_00503e30();                // a design from nothing
+    __forceinline void start_design();  // and inline
     void FUN_00504010();                // the design added to the records
     void FUN_005044a0(Class_00732cc0 *record);  // the page a record is on shown
     void FUN_00504590();                // the record chosen changed to the design
     void FUN_005047f0();                // the unit changed to it
     void FUN_005058d0(int model);       // the models shown from one
+    void FUN_00505000(int keep);        // the models listed again, and the marked ones kept
+    void FUN_005076a0();                 // their controls closed: 0x5076a0 again, for all of them
+    void FUN_00506b10(const Type_004b9770 *design);     // the kinds of parts a design has
     void FUN_00505cd0();                // the parts of the kind chosen shown
+    // A model shown: its name, its number, the part it is of, whether it lacks two
+    // things, what field_4 keeps, whether it is being changed, its bars and its meshes
+    void FUN_004ff840(int index, LSType_00715ff0 *name, int number, int base, int a, int b,
+                      unsigned kept, int changed, int hp, int shield, Class_0073ae94 **meshes,
+                      const Type_004e4970 *look);
     void FUN_00505db0(int column);      // from a column
     int FUN_00506630(int part);         // the button a part is on, or -1
     void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
     void FUN_005066c0();                // emptied
-    void FUN_005076a0();                // its models' controls closed
     void FUN_00507950();                // its parts' controls closed
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
@@ -351,16 +369,17 @@ public:
     int field_24c;                      // or take the place of the one chosen
     int field_250;                      // 1: a button that can't scroll is hidden, not
                                         // disabled
-    BYTE unknown_254[0x258 - 0x254];
+    int field_254;                      // 1: the parts have tips, not texts under them
     int field_258;                      // the models have a bar of hit points,
     int field_25c;                      // and one of shields
     int field_260;                      // the first model shown
     int field_264;                      // the first column of parts shown
-    int field_268;                      // how wide a column is
-    BYTE unknown_26c[0x274 - 0x26c];
+    int field_268;                      // how high a row of parts is
+    int field_26c;                      // how wide a model is
+    int field_270;                      // how wide a part is
     int field_274;                      // how many models are shown
     int field_278;                      // how many columns of parts
-    BYTE unknown_27c[0x28c - 0x27c];
+    RECT field_27c;                     // where the kinds of parts are
     RECT field_28c;                     // where the parts are
     RECT field_29c;                     // and the models
     Class_0073badc *field_2ac;          // the money's text
@@ -368,10 +387,11 @@ public:
     Class_0073bd58 *field_2b4;          // the picture of the design
     Class_0073badc *field_2b8;          // the buttons that add it to the records
     Class_0073badc *field_2bc;          // and that change one, or the only one shown
-    BYTE unknown_2c0[0x2c8 - 0x2c0];
+    Class_0073badc *field_2c0;          // the hit points' and the like's text (0x507c10)
+    Class_0073badc *field_2c4;          // and the weapons' (0x508300)
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
-    BYTE unknown_2d0[0x2e4 - 0x2d0];
+    Tips field_2d0;                     // the kinds of parts' tips
     Buttons field_2e4;                  // the buttons of the kinds of parts
     Buttons field_2f8;                  // of the parts
     Tips field_30c;           // the parts' tips
@@ -392,6 +412,7 @@ public:
     int field_408;
     PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
     PageArray<int, Class_0072b6a0> field_420;   // and their shields
+    int field_434;                      // whether the player's production waits, as shown
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one
@@ -435,6 +456,11 @@ public:
     int FUN_0050a7b0(Class_0073b520 *tabs, int index, unsigned kinds);  // made
     int FUN_0050aec0();                 // its kind
     void FUN_0050aed0();                // filled again
+    int FUN_0050b320();                 // slot 43: whether there's a line in their tips
+    int FUN_0050b340(int index, int twice);     // slot 52: a record chosen
+    float FUN_0050b490(int index);               // slot 54
+    const Type_004e4970 *FUN_0050b4a0(int index, Class_0073ae94 **meshes);  // slot 55
+    int FUN_0050b4f0(int index);        // a record's id, or -1
 
     // An item's button pressed, or not
     __forceinline void press_item(int item, int pressed)
@@ -659,6 +685,7 @@ public:
 
     Class_00734818 *FUN_0050b520();     // the constructor
     Class_00734818 *FUN_0050b550(unsigned flags);   // the deleting destructor
+    int FUN_0050b580(int paused, int page, int item);   // opened; paused: the game was already
     int FUN_0050c1e0();                 // its kind
     void FUN_0050c6b0();                // whether the game is paused, said or not
     int FUN_0050c7b0();                 // field_9c, which is then 0
@@ -672,6 +699,7 @@ public:
     Class_0073badc *field_98;           // the text it's in
     int field_9c;
     int field_a0;
+    int unknown_a4;
 };
 
 // A research item's place in the tree (0x44 bytes)
@@ -902,6 +930,7 @@ public:
 
     Class_00734a04 *FUN_00511500();     // the constructor
     Class_00734a04 *FUN_00511660(unsigned flags);   // the deleting destructor
+    int FUN_00511940(int paused, int page, int item);   // opened, the same
     void FUN_00511690();                // the destructor
     int FUN_00512ec0();                 // its kind
     void FUN_005138f0();                // its scrolling buttons, enabled or not

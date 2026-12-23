@@ -28,7 +28,8 @@ Versions: since 22 December 2026 the main target is **Lost Souls**
 (Steam's 2.1.0.1, `MOON_GAME=lostsouls`, docs/LOSTSOULS.md), the last and
 most updated of the trilogy. Escape from the Blue Planet (2.8.7.1,
 docs/LAYOUT.md), which phases 1 and 2 below were done on, is its baseline:
-it stays buildable and testable, and no new functions are written for it.
+its last version is the tag `e2150-baseline`, buildable and testable there,
+and no new functions are written for it.
 The Moon Project comes after (phase 8).
 
 ## Phase 0: scaffolding (done)

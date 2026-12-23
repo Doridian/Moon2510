@@ -7,11 +7,8 @@
 00409470	004096a0	func	the instructions 90% alike, between paired neighbours
 00409530	004975c0	func	its slot of the paired vtable 0072b6a0 / 00746710
 0040afc0	0040b2b0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
-004165d0	004169a0	func	its place in CreateArtefact, which matches
-0042f250	0042f8f0	func	its place in Class_0072c744::FUN_0042f0c0, which matches
 00431550	00431b80	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 00438a10	00408960	func	its slot of the paired vtable 0072b6a0 / 00746710
-0044ed30	004508c0	func	its place in Class_00732688::FUN_004b6870, which matches
 00455b50	00457550	func	the instructions 80% alike, and 164 of the calls of it in paired functions
 0045eaf0	00460940	func	the instructions 100% alike, and 15 of the calls of it in paired functions
 0045ebd0	00460a20	func	the instructions 81% alike, and 14 of the calls of it in paired functions
@@ -31,8 +28,6 @@
 0046e170	0046fa10	func	the instructions 96% alike, and 1 of the calls of it in paired functions
 0046f830	00471160	func	the instructions 100% alike, between paired neighbours
 0046f870	004711a0	func	the instructions 100% alike, between paired neighbours
-004709e0	00472200	func	its place in Class_00733b90::FUN_004ce260, which matches
-00472650	004741c0	func	its place in Class_00733b90::FUN_004ce330, which matches
 00473380	00474ee0	func	the instructions 100% alike, and 2 of the calls of it in paired functions
 004733d0	00474f30	func	the instructions 100% alike, and 2 of the calls of it in paired functions
 0048e370	004902d0	func	the instructions 91% alike, and 1 of the calls of it in paired functions
@@ -46,23 +41,11 @@
 004b9930	004ba6e0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 004b9c00	004ba920	func	the instructions 73% alike, between paired neighbours
 004ba3d0	004bb0b0	func	the instructions 81% alike, and 1 of the calls of it in paired functions
-004bd4d0	004be180	func	called from the same place in the paired atexit functions 004bb1b0 / 004bbe80; both store the paired vtable
-004c8000	004c8810	func	its place in Class_00730a1c::FUN_0046ce30, which matches
-004c9280	004c9980	func	its place in GetMoney, which matches
 004c96e0	004ca030	func	the instructions 94% alike, and 6 of the calls of it in paired functions
 004c99a0	004ca420	func	the instructions 99% alike, and 2 of the calls of it in paired functions
 004c9d00	004ca770	func	the instructions 99% alike, and 2 of the calls of it in paired functions
 004c9fb0	004caa10	func	the instructions 65% alike, and 3 of the calls of it in paired functions
-004ce120	004ce750	func	its place in Class_00730f90::FUN_0048f370, which matches
-004cf960	004cfd60	func	its place in EnableSendingToBase, which matches
-004d0190	004d0510	func	its place among Class_00733b90's methods and what it does
-004d02c0	004d0610	func	its place among Class_00733b90 methods and what it does
-004d03f0	004d0710	func	its place among Class_00733b90 methods and what it does
-004d0520	004d0800	func	its place among Class_00733b90 methods and what it does
 004d1fd0	004d2b70	func	the instructions 97% alike, and 2 of the calls of it in paired functions
-004f0c90	004f02e0	func	its caller and its first tests, field by field
-004f1ae0	004f1a00	func	its place in Class_00730f90::FUN_00489820, which matches
-004f2300	004f2260	func	the slot of Class_007341ec and the constants it returns
 005271d0	00528b70	func	the instructions 81% alike, and 1 of the calls of it in paired functions
 005273f0	00528d70	func	the instructions 94% alike, and 1 of the calls of it in paired functions
 005277b0	005290b0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
@@ -73,9 +56,6 @@
 0052d3a0	0052e240	func	the instructions 100% alike, and 11 of the calls of it in paired functions
 0052d460	0052e300	func	the instructions 70% alike, between paired neighbours
 0052e290	0052edc0	func	the instructions 77% alike, and 4 of the calls of it in paired functions
-005356e0	005361f0	func	its place in Class_00732688::FUN_004a5ff0, which matches
-005370a0	00537bb0	func	its place in GetHighestPlayerNumber, which matches
-0054b2e0	0054b420	func	its place in Class_007372b8::FUN_0054b2a0, which matches
 005526f0	00555a10	func	the instructions 79% alike, and 1 of the calls of it in paired functions
 00552f10	005561c0	func	the instructions 84% alike, and 3 of the calls of it in paired functions
 00567ee0	0056a760	func	the instructions 100% alike, and 3 of the calls of it in paired functions
@@ -87,27 +67,15 @@
 0056cee0	00415f20	func	60 uses of it in paired functions; 1 others say 00404990
 00572320	005742a0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 005725c0	005745f0	func	the instructions 89% alike, and 1 of the calls of it in paired functions
-00586120	005882f0	func	its place in Class_00733b90::FUN_004cbf60, which matches
 005d7010	005e2760	func	the instructions 83% alike, and 7 of the calls of it in paired functions
-00605350	006100a0	func	its place in Type_00605270::FUN_00605270, which matches
 00618840	00623170	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 00618870	006231a0	func	the instructions 100% alike, and 8 of the calls of it in paired functions
 00618a60	00623390	func	the instructions 100% alike, and 7 of the calls of it in paired functions
-00629760	00635430	func	its place in FUN_0051a020, which matches
-0062f630	0054c0a0	func	called at the 12 places in part, building and transport that call it in the first game
-00630a10	0063ddf0	func	its callers, and the look it takes without one
-00630c60	0063e020	func	its place between the making and the value's setter
-00630d40	0063e050	func	its place in FUN_00469bf0, which matches
-006326d0	00640380	func	its place in Class_0073b8b0::FUN_00635070, which matches
 00652db0	00662d80	func	the instructions 100% alike, and 17 of the calls of it in paired functions
-0065ba50	0066d7e0	func	its place in FUN_0065ba20, which matches
-0065bf60	0066dae0	func	its place in FUN_0065bf40, which matches
-00667640	0067a8b0	func	its place in Class_0073c9f8::FUN_00669b70, which matches
 0066ec40	00684270	func	the instructions 75% alike, between paired neighbours
 0066ef40	006845d0	func	the instructions 72% alike, and 3 of the calls of it in paired functions
 0066f240	006848c0	func	the instructions 75% alike, and 2 of the calls of it in paired functions
 006f1f00	00709930	func	the instructions 74% alike, and 4 of the calls of it in paired functions
-006f27b0	0070a150	func	its place in FUN_006f29e0, which matches
 006f3060	0070aa60	func	the instructions 100% alike, and 27 of the calls of it in paired functions
 006f3070	0070aa70	func	between its paired neighbours, and the same body by eye
 006f5250	0070ccf0	func	the instructions 100% alike, and 13 of the calls of it in paired functions
@@ -117,7 +85,6 @@
 006fe4a0	007170b0	func	4 uses of it in paired functions
 006fe590	00715ff0	func	452 uses of it in paired functions; 2 others say 007160c0
 006fe660	007160c0	func	326 uses of it in paired functions
-00700030	00718370	func	its place in Class_0073d17c::FUN_006fffd0, which matches
 0071e2bc	00735d24	data	4343 uses of it in paired functions; 1 others say 005fb430
 0072b384	007463c4	vtable	15 uses of it in paired functions
 0072b6a0	00746710	vtable	13 uses of it in paired functions
@@ -131,12 +98,8 @@
 00735110	0075132c	vtable	3 uses of it in paired functions
 00735134	00751350	vtable	2 uses of it in paired functions
 0073a940	00757f38	vtable	2 uses of it in paired functions
-0073bcb0	00758a60	vtable	its place in Class_0073bcb0::FUN_0062bdb0, which matches
-0073c828	0075a260	vtable	its place in Class_0073c828::FUN_0065b1a0, which matches
-0073c8bc	0075a2d0	vtable	its place in Class_0073c8bc::FUN_0065ee00, which matches
 0073d024	0075aadc	vtable	3 uses of it in paired functions
 0073d0a0	0075ab58	vtable	3 uses of it in paired functions
-00740c9c	0075eab8	data	its place in FUN_00403890, which matches
 00740f20	0075ed34	data	36 uses of it in paired functions
 00745420	00763cf8	data	115 uses of it in paired functions; 1 others say 00a61a38
 007497ec	007682f8	data	6 uses of it in paired functions
@@ -145,7 +108,6 @@
 00757134	00775ea8	data	45 uses of it in paired functions
 00757138	00775eac	data	12 uses of it in paired functions
 0075713c	00775eb4	data	36 uses of it in paired functions; 1 others say 00775eb0
-00759e7c	0077ac84	data	38 uses in matching functions; 3 others say 0077ae2c, perhaps the one for UTF-16
 00759ee8	0077ace8	data	8 uses of it in paired functions
 00759eec	0077acec	data	8 uses of it in paired functions
 00759ef0	0077acf0	data	3 uses of it in paired functions
@@ -158,29 +120,6 @@
 00759f58	0077ad58	data	175 uses of it in paired functions
 00759fe0	0077ade4	data	21 uses of it in paired functions
 0075a028	0077add0	data	the empty string of bytes, by 45 uses in matching functions; 0077ade0 is the UTF-16 one (LSDAT_0077ade0)
-0075f380	007804d8	data	its place in FUN_0045da10, which matches
-0075f3f0	00780508	data	its place in FUN_0045d700, which matches
-0075f400	00780548	data	its place in FUN_0045d690, which matches
-0075f430	00780588	data	its place in FUN_0045d540, which matches
-0075f440	00780598	data	its place in FUN_0045d4d0, which matches
-0075f4b0	00780628	data	its place in FUN_0045d1c0, which matches
-0075f4d0	00780648	data	its place in FUN_0045d0e0, which matches
-0075f4e0	00780658	data	its place in FUN_0045d070, which matches
-0075f4f0	00780668	data	its place in FUN_0045d000, which matches
-0075f500	00780678	data	its place in FUN_0045cf90, which matches
-0075f510	00780688	data	its place in FUN_0045cf20, which matches
-0075f520	00780698	data	its place in FUN_0045ceb0, which matches
-0075f530	007806a8	data	its place in FUN_0045ce40, which matches
-0075f580	007806f8	data	its place in FUN_0045cc10, which matches
-0075f5a0	00780718	data	its place in FUN_0045cb30, which matches
-0075f5b0	00780728	data	its place in FUN_0045cac0, which matches
-0075f5c0	00780738	data	its place in FUN_0045ca50, which matches
-0075f5e0	00780758	data	its place in FUN_0045c970, which matches
-0075f5f0	00780768	data	its place in FUN_0045c900, which matches
-0075f630	007807a8	data	its place in FUN_0045c740, which matches
-0075f650	007807c8	data	its place in FUN_0045c660, which matches
-0075f660	007807d8	data	its place in FUN_0045c5f0, which matches
-0075f670	007807e8	data	its place in FUN_0045c590, which matches
 00767a50	00788bc4	data	64 uses of it in paired functions
 00767a68	00788bd8	data	438 uses of it in paired functions
 00767a6c	00788be0	data	85 uses of it in paired functions
@@ -188,22 +127,11 @@
 00767abc	00788c30	data	414 uses of it in paired functions; 6 others say 009f1aa4
 00767ac0	00788c38	data	78 uses of it in paired functions
 00767b3c	00788cc0	data	3 uses of it in paired functions
-0076cc6c	0078de20	data	its place in Class_00732688::FUN_004b7970, which matches
-0076cc78	0078de2c	data	its place in Class_00732688::FUN_004b77e0, which matches
-0076ccf0	0078dea4	data	its place in FUN_004bcc40, which matches
-0076ccf4	0078dea8	data	its place in FUN_004bcbf0, which matches
-00780a40	007a1bd8	data	its place in FUN_005191e0, which matches
-00780a44	007a1bdc	data	its place in FUN_00519210, which matches
-00780dd0	007a1f7c	data	its place in FUN_004fdec0, which matches
-00789cc0	007aaeac	data	its place in FUN_00546400, which matches
-00789d50	007aaf30	data	its place in Class_00730f90::FUN_00489990, which matches
-00789d54	007aaf30	data	its place in FUN_005273f0, which matches
 0099c8b8	009bda98	data	285 uses of it in paired functions; 2 others say 009bde9c
 009cc8b8	009eda98	data	23 uses of it in paired functions
 009d08d8	009f1ab4	data	5 uses of it in paired functions
 009d08dc	009f1ab8	data	8 uses of it in paired functions
 009d0914	009f1af0	data	8 uses of it in paired functions; 1 others say 007682f8
-009d092c	009f1b08	data	its place in FUN_00572a30, which matches
 009dab78	009fbd44	data	3 uses of it in paired functions
 009dc7e0	009fd9b0	data	4 uses of it in paired functions
 009dc90c	009fdadc	data	122 uses of it in paired functions; 1 others say 009fd9b4
@@ -211,12 +139,8 @@
 009dcd8c	009fdf58	data	18 uses of it in paired functions; 1 others say 009fdf5c
 009dcd90	009fdf5c	data	18 uses of it in paired functions; 1 others say 009fdf58
 00a3d22c	00a5e408	data	108 uses of it in paired functions; 1 others say 00771050
-00a3d240	00a5e41c	data	its place in FUN_00658430, which matches
 00a3d2b0	00a6010c	data	5 uses of it in paired functions
-00a3d2e8	00a6012c	data	its place in FUN_0065b970, which matches
 00a3d520	00a60368	data	35 uses of it in paired functions
 00a3d530	00a6036c	data	18 uses of it in paired functions; 1 others say 00a60370
 00a3d534	00a60370	data	19 uses of it in paired functions
-00a40260	00a63288	data	its place in FUN_006b4a10, which matches
-00a40278	00a6329c	data	its place in FUN_006b4a60, which matches
 00a66d74	00a89d94	data	31 uses of it in paired functions

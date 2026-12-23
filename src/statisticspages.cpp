@@ -24,7 +24,6 @@ extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_00
 
 // The larger of two, as the library's max has it
 static __forceinline const int &larger_of(const int &a, const int &b) { return a < b ? b : a; }
-static __forceinline int scaled(float size) { return (int)(DAT_00a3d2e0 * size); }
 
 // --- the players' names ---------------------------------------------------------
 
@@ -219,7 +218,7 @@ void Class_00734e68::FUN_0051f5f0()
     int room = inside.right + scaled(-2.0f) * 2 - inside.left;
     int narrow_width;
     if (narrow > 0) {
-        FUN_00408c50(&DAT_0078097c, L"%d", narrow_most);
+        LS_00408f00(&DAT_0078097c, L"%d", narrow_most);
         narrow_width = width_of(DAT_0078097c, number_look) - scaled(-3.0f) * 2;
     } else
         narrow_width = 0;
@@ -228,7 +227,7 @@ void Class_00734e68::FUN_0051f5f0()
                             : 0;
     if (field_d8 && width > scaled(100.0f))
         width = scaled(100.0f);
-    FUN_00408c50(&DAT_0078097c, L"%d", most);
+    LS_00408f00(&DAT_0078097c, L"%d", most);
     int number_width = width_of(DAT_0078097c, number_look) - scaled(-3.0f) * 2;
 
     // The names wider than their columns though they're cut in two get what
@@ -375,7 +374,7 @@ void Class_00734e68::FUN_0051f5f0()
             if (field_9c.field_4[i].field_8 & 0x20 && !field_9c.field_4[i].field_1c.field_4[j])
                 DAT_0078097c.assign(L'-');
             else
-                FUN_00408c50(&DAT_0078097c, L"%d", field_9c.field_4[i].field_30.field_4[j]);
+                LS_00408f00(&DAT_0078097c, L"%d", field_9c.field_4[i].field_30.field_4[j]);
             number->FUN_0062baf0(DAT_0078097c.chars(), 0x90000001, &place, this, control + 0x6f00,
                                  number_look);
             number->field_64 = (field_98->field_4[j].field_134 + 1) << 8 | number->field_64 & ~0x3f00;
@@ -605,7 +604,7 @@ int Class_00734e68::FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind)
         // The vehicles by experience: nine columns under one name
         add_line(field_9c, New_line(&DAT_00780994, 0, 0, -1, 9, -1, -1));
         for (i = 14; i < 23; i++) {
-            FUN_00408c50(&DAT_007809f4, L"%d", i - 14);
+            LS_00408f00(&DAT_007809f4, L"%d", i - 14);
             add_line(field_9c, New_line(&DAT_007809f4, 1, 0x24, i, 0, -1, -1));
         }
         field_d8 = 0;
@@ -620,7 +619,7 @@ int Class_00734e68::FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind)
         break;
     case 4:
         for (i = 0; i < field_98->field_8; i++) {
-            FUN_00408c50(&DAT_007809f4, L"%d", i);
+            LS_00408f00(&DAT_007809f4, L"%d", i);
             add_line(field_9c, New_line(0, 1, 0x2c, i + 23, 0, -1, i));
         }
         START_STATIC(LSDAT_007a1b18, DAT_0078098c, 2, FUN_0051e9a0)

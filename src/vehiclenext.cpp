@@ -833,3 +833,177 @@ int Class_00732688::FUN_004b1b70(int x, int y, int *height)
     *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)field_138 & 15) * 32) * 2 - 64;
     return 0;
 }
+
+// The same steps gone through without taking them, first the one it's in and
+// then one for each of the ways given: the ticks till they're done
+int Class_00732688::FUN_004aa490(int count, int *ways)
+{
+    int turn = 0x80000000;
+    int time = 0x80000000;
+    int ticks = field_160;
+    int curve = (BYTE)field_168;
+    __int64 going = field_128;
+    BYTE angle = field_169;
+    WORD moved_x = field_16c;
+    WORD moved_y = field_16e;
+    BYTE frame = field_16b;
+    BYTE turned = field_172;
+    WORD to_x = field_162;
+    WORD to_y = field_164;
+    int next = 0xff;
+    int on_way = field_4 & 0x2000;
+    int moving = field_4 & 0x1000;
+    int used = 0;
+    for (;;) {
+        int x = high_byte(to_x);
+        int y = high_byte(to_y);
+        WORD from_x = to_x;
+        WORD from_y = to_y;
+        BYTE from_angle = angle;
+        int way = (int)going & 7;
+        int from;
+        for (from = 0; from < 9; from++)
+            if ((to_x & 0xff) == DAT_00745cf4[from].field_0
+                && (BYTE)to_y == DAT_00745cf4[from].field_1)
+                break;
+        int facing;
+        for (facing = 0; facing < 8; facing++)
+            if (angle == DAT_0073a8b8[facing].field_2)
+                break;
+        int now;
+        if (from < 8)
+            now = CROSS;
+        else if ((field_10[38] & 7) == 1 && frame == DAT_00745dc0[0][5].field_1)
+            now = START;
+        else if ((field_10[38] & 7) == 1 && frame == DAT_00745dc0[1][4].field_1)
+            now = ENTER;
+        else if (!moved_x && !moved_y && turned)
+            now = TURN;
+        else
+            now = STOP;
+        switch (now) {
+        case TURN:
+        case STOP:
+            if (!on_way) {
+                if (used >= count)
+                    return ticks + 1;
+                on_way = 1;
+                way = ways[used++];
+                going = way;
+            }
+            if (way >= 0) {
+                turn = (signed char)(DAT_0073a8b8[way].field_2 - angle);
+                curve = 0xff;
+                if (turn)
+                    next = TURN;
+                else
+                    next = (BYTE)(field_10[38] & 7) == 1 ? START : LEAVE;
+            } else {
+                next = way == 0x80000001 ? STOP : WAIT;
+            }
+            break;
+        case CROSS:
+            if (used >= count)
+                return ticks + 1;
+            on_way = 1;
+            way = ways[used++];
+            going = way;
+            if (way >= 0) {
+                curve = DAT_00745d18[from][way];
+                next = curve != 0xff ? CROSS : ENTER;
+            } else {
+                next = ENTER;
+            }
+            break;
+        case START:
+            next = LEAVE;
+            break;
+        case ENTER:
+            next = END;
+            break;
+        }
+        switch (next) {
+        case STOP:
+            if (moving) {
+                time = 0;
+                moving = 0;
+            }
+            break;
+        case WAIT:
+            curve = 0xfe;
+            time = -way;
+            break;
+        case CROSS:
+            to_x = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
+                | DAT_00745cf4[DAT_0073a888[way]].field_0;
+            to_y = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
+                | DAT_00745cf4[DAT_0073a888[way]].field_1;
+            angle = DAT_0073a8b8[way].field_2;
+            frame = DAT_00745dc0[field_10[38] & 7][3].field_1;
+            break;
+        case LEAVE:
+            to_x = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
+                | DAT_00745cf4[DAT_0073a888[way]].field_0;
+            to_y = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
+                | DAT_00745cf4[DAT_0073a888[way]].field_1;
+            angle = DAT_0073a8b8[way].field_2;
+            frame = DAT_00745dc0[field_10[38] & 7][2].field_1;
+            if ((field_10[38] & 7) == 1)
+                curve = 0xff;
+            break;
+        case ENTER:
+            to_x = to_x & 0xff80 | 0x80;
+            to_y = to_y & 0xff80 | 0x80;
+            curve = DAT_00745d18[8 + DAT_0073a888[facing]][DAT_0073a888[facing]] | 0x80;
+            frame = DAT_00745dc0[field_10[38] & 7][4].field_1;
+            if ((field_10[38] & 7) == 1)
+                curve = 0xff;
+            break;
+        case START:
+            curve = 0xff;
+            frame = DAT_00745dc0[0][5].field_1;
+            break;
+        case END:
+            curve = 0xff;
+            frame = DAT_00745dc0[0][6].field_1;
+            break;
+        case TURN:
+            curve = 0xff;
+            if (turn > 0) {
+                angle += 0x20;
+                frame = DAT_00745dc0[field_10[38] & 7][0].field_1;
+            } else {
+                angle -= 0x20;
+                frame = DAT_00745dc0[field_10[38] & 7][1].field_1;
+            }
+            break;
+        default:
+            curve = 0xfe;
+            time = -way;
+            break;
+        }
+        if (next != STOP && now == STOP)
+            moving = 1;
+        if (next <= CROSS) {
+            BYTE kind = DAT_00745d08[DAT_008dc8a0[y][x] & 15];
+            int speed = kind == 0xff ? 1 : FUN_004b50c0(kind, x, y, 0);
+            time = DAT_00745d98[field_10[38] & 7][next] * (WORD)speed;
+        } else {
+            time *= 8;
+        }
+        if (next >= LEAVE && next <= CROSS) {
+            if (curve < 0xfe)
+                time *= DAT_00745db2[curve & 15];
+            else if (way / 4)
+                time *= DAT_00745db0[1];
+            else
+                time *= DAT_00745db0[0];
+        } else {
+            time *= 8;
+        }
+        moved_x = to_x - from_x;
+        moved_y = to_y - from_y;
+        turned = angle - from_angle;
+        ticks += (WORD)(time / 64);
+    }
+}

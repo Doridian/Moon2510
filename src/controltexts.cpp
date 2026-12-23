@@ -5,9 +5,6 @@
 #include <string.h>
 #include "controls.h"
 
-// A text in the code page's bytes, size of them at most
-extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
-
 // Done with a string of bytes in UTF-16, which is let go of after it
 #define IN_UTF16(bytes, what)                                                   \
     {                                                                           \
@@ -24,7 +21,7 @@ extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
 
 // --- a window's controls -----------------------------------------------------------------
 
-int Class_0073b1bc::LS_00637370(int id, char *out, int size)
+int Class_0073b1bc::FUN_0062ae70(int id, char *out, int size)
 {
     WCHAR text[MAX_PATH];
     int length = 0;
@@ -38,7 +35,7 @@ int Class_0073b1bc::LS_00637370(int id, char *out, int size)
     return length;
 }
 
-int Class_0073b1bc::LS_006373e0(int id, Type_006fe590 *out)
+int Class_0073b1bc::FUN_0062aec0(int id, Type_006fe590 *out)
 {
     char bytes[MAX_PATH];
     WCHAR text[MAX_PATH];
@@ -85,7 +82,7 @@ int Class_0073badc::LS_006379a0()
 }
 
 // The key a text has: the letter after its '&', small, or -1
-extern "C" int __stdcall LS_00637af0(const WCHAR *text)
+extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
 {
     for (int i = 0; i < lstrlenW(text) - 1; i++)
         if (text[i] == '&')
@@ -120,6 +117,15 @@ Class_0073ba34 *Class_0073ba34::LS_006384e0()
     return this;
 }
 
+// A slider's and a scroll bar's
+Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
+{
+    construct_control(this);
+    field_68 = 0;
+    keep_vftable(this, &vftable);
+    return this;
+}
+
 // --- made --------------------------------------------------------------------------------
 
 int Class_0073b310::LS_00638770(const char *text, unsigned flags, const RECT *rect,
@@ -142,18 +148,18 @@ int Class_0073b474::LS_00638c90(const Type_006fe590 *file, unsigned flags, int a
     return made_it;
 }
 
-int Class_0073b264::LS_00639730(const char *text, unsigned flags, const RECT *rect,
+int Class_0073b264::FUN_0062c660(const char *text, unsigned flags, const RECT *rect,
                                 Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
     int made_it;
     Type_006fe590 bytes;
     bytes.make(text);
-    IN_UTF16(bytes, made_it = FUN_0062c660(wide.field_0->field_c, flags, 0, rect, window, id, look))
+    IN_UTF16(bytes, made_it = LS_00639840(wide.field_0->field_c, flags, 0, rect, window, id, look))
     return made_it;
 }
 
 int Class_0073b264::LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect,
                                 Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
-    return FUN_0062c660(text, flags, 0, rect, window, id, look);
+    return LS_00639840(text, flags, 0, rect, window, id, look);
 }

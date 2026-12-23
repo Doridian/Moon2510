@@ -247,30 +247,15 @@ void Class_007348b4::FUN_0050dd40(int all)
     empty(DAT_00780ba0);
 }
 
-// Two items are listed in the other order than they are in the parameters
 void Class_007348b4::FUN_0050e9a0(Class_0072b6a0 *out, int kind)
 {
     Class_0072cd70 *items = DAT_00767a68->FUN_0047e0a0()->FUN_004c96a0();
     empty(*out);
     int count = items->field_8;
-    int i;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         int item = items->field_4[i];
         if (DAT_00767ac0.field_18.field_4[item].field_24 == kind)
             out->add_sized(item);
-    }
-    int a = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA31");
-    int b = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA42");
-    int at_a = -1, at_b = -1;
-    for (i = 0; i < out->field_8; i++) {
-        if (out->field_4[i] == a)
-            at_a = i;
-        else if (out->field_4[i] == b)
-            at_b = i;
-    }
-    if (at_a != -1 && at_b != -1 && at_a < at_b) {
-        out->field_4[at_a] = b;
-        out->field_4[at_b] = a;
     }
 }
 
@@ -283,21 +268,6 @@ void Class_007348b4::FUN_0050eab0(Class_00730a48 *out, int kind)
     for (i = 0; i < count; i++) {
         if (DAT_00767ac0.field_18.field_4[queue->field_4[i].field_0].field_24 == kind)
             out->add(queue->field_4[i]);
-    }
-    int a = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA31");
-    int b = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA42");
-    int at_a = -1, at_b = -1;
-    for (i = 0; i < out->field_8; i++) {
-        if (out->field_4[i].field_0 == a)
-            at_a = i;
-        else if (out->field_4[i].field_0 == b)
-            at_b = i;
-    }
-    if (at_a != -1 && at_b != -1 && at_a < at_b) {
-        Type_0046e880 entry;
-        entry = out->field_4[at_a];
-        out->field_4[at_a] = out->field_4[at_b];
-        out->field_4[at_b] = entry;
     }
 }
 
@@ -360,15 +330,15 @@ extern "C" int __stdcall FUN_00510be0(int time, int seconds, LSType_00715ff0 *ou
     if (time < 60) {
         START_STATIC(DAT_00780b3c, DAT_00780b40, 1, FUN_00510dd0)
         look_up(DAT_00780b3c, "translateResearchesTimeSec");
-        FUN_00408c50(out, DAT_00780b3c.field_0->field_c, time);
+        LS_00408f00(out, DAT_00780b3c.field_0->field_c, time);
     } else if (seconds || time % 60) {
         START_STATIC(DAT_00780b38, DAT_00780b40, 2, FUN_00510da0)
         look_up(DAT_00780b38, "translateResearchesTimeMinSec");
-        FUN_00408c50(out, DAT_00780b38.field_0->field_c, time / 60, time % 60);
+        LS_00408f00(out, DAT_00780b38.field_0->field_c, time / 60, time % 60);
     } else {
         START_STATIC(DAT_00780b34, DAT_00780b40, 4, FUN_00510d70)
         look_up(DAT_00780b34, "translateResearchesTimeMin");
-        FUN_00408c50(out, DAT_00780b34.field_0->field_c, time / 60);
+        LS_00408f00(out, DAT_00780b34.field_0->field_c, time / 60);
     }
     return time;
 }

@@ -1299,8 +1299,8 @@ int Class_00732688::FUN_004b7220(int weapon, int x, int y, int z)
     if (FUN_00414dc0(x, y, z)) {
         Class_0072d8d4 *mount = FUN_004b5770(weapon);
         if (mount) {
-            Type_004127b0 position(Type_004127b0::unset);
-            return mount->FUN_004533e0(position.FUN_0044b790((BYTE)x << 8, (BYTE)y << 8, 0));
+            Type_004127b0 position((BYTE)x << 8, (BYTE)y << 8, 0);
+            return mount->FUN_004533e0(position);
         }
     }
     return 0;
@@ -1460,7 +1460,7 @@ void Class_00732688::FUN_004b7bd0(Class_0073d150 *weapon, int a)
 
 void Class_00732688::FUN_004b7c00(Class_0073d150 *weapon, int a)
 {
-    FUN_005359c0(4, FUN_004b57f0(weapon), a);
+    FUN_005359a0(4, FUN_004b57f0(weapon), a);
 }
 
 void Class_00732688::FUN_004b7c30(int a)

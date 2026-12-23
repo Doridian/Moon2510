@@ -4,8 +4,10 @@
 //
 // E2150_HOOKS_OFF, a list of names (or *), leaves those functions the
 // original's, to bisect a regression; a name after ! stays ours even so
-// (*,!FUN_006f3060: all but that one the original's). A list too long to
-// read turns nothing off and says so. E2150_TRACE, a file name, turns the
+// (*,!FUN_006f3060: all but that one the original's). @FILE: the list is in
+// that file. A list too long to read turns nothing off and says so.
+// E2150_HOOKS_ON says how many must stay ours: with another number the DLL
+// refuses to load. E2150_TRACE, a file name, turns the
 // probes on and writes their trace there. E2150_CALLS, a file name, counts
 // the calls to each of ours that come through the original's address: the
 // jump goes through a stub that counts (lock inc) first, and the counts are
@@ -156,9 +158,9 @@ static void speed_install()
     say(line);
 }
 
-static void install()
+static bool install()
 {
-    static char off[32768];     // as long as Windows lets one be
+    static char off[1 << 20];
     char line[256];
     g_log = CreateFileA("hook.log", GENERIC_WRITE, FILE_SHARE_READ, NULL,
                         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -169,7 +171,7 @@ static void install()
         wsprintfA(line, "hook: not the executable the table is for (time stamp %08lx), nothing done\r\n",
                   nt->FileHeader.TimeDateStamp);
         say(line);
-        return;
+        return true;
     }
 
     DWORD length = GetEnvironmentVariableA("E2150_HOOKS_OFF", off, sizeof off);
@@ -179,6 +181,29 @@ static void install()
     } else if (!length) {
         off[0] = 0;
     }
+    if (off[0] == '@') {
+        HANDLE list = CreateFileA(off + 1, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                                  FILE_ATTRIBUTE_NORMAL, NULL);
+        DWORD n = 0;
+        if (list == INVALID_HANDLE_VALUE || !ReadFile(list, off, sizeof off - 1, &n, NULL))
+            say("hook: E2150_HOOKS_OFF names a file that can't be read, nothing turned off\r\n");
+        off[n] = 0;
+        if (list != INVALID_HANDLE_VALUE)
+            CloseHandle(list);
+    }
+    DWORD on = 0, i, asked = 0;
+    char number[16];
+    for (i = 0; i < g_hookCount; i++)
+        on += !listed(off, g_hooks[i].name);
+    if (GetEnvironmentVariableA("E2150_HOOKS_ON", number, sizeof number)) {
+        for (const char *c = number; *c; c++)
+            asked = asked * 10 + (*c - '0');
+        wsprintfA(line, "hook: asked for %lu of %lu functions ours, %lu are\r\n", asked, g_hookCount, on);
+        say(line);
+        if (asked != on)
+            return false;       // the loader stops the game
+    }
+    on = 0;
     char calls[MAX_PATH];
     if (GetEnvironmentVariableA("E2150_CALLS", calls, sizeof calls)) {
         g_counts = (DWORD *)VirtualAlloc(NULL, g_hookCount * sizeof(DWORD), MEM_COMMIT, PAGE_READWRITE);
@@ -191,7 +216,6 @@ static void install()
         if (g_calls != INVALID_HANDLE_VALUE && !reach_install())
             say("hook: can't tell which of ours only ours call\r\n");
     }
-    DWORD on = 0, i;
     for (i = 0; i < g_hookCount; i++) {
         const Hook &h = g_hooks[i];
         const char *what = "off";
@@ -207,12 +231,12 @@ static void install()
 
     char trace[MAX_PATH];
     if (!GetEnvironmentVariableA("E2150_TRACE", trace, sizeof trace))
-        return;
+        return true;
     g_trace = CreateFileA(trace, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                           FILE_ATTRIBUTE_NORMAL, NULL);
     if (g_trace == INVALID_HANDLE_VALUE) {
         say("hook: can't write the trace, no probes\r\n");
-        return;
+        return true;
     }
     trace_install();
     frames_install();
@@ -238,12 +262,14 @@ static void install()
         wsprintfA(line, "%08lx probe %s %s\r\n", p.site, what, p.name);
         say(line);
     }
+    return true;
 }
 
 extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH) {
-        install();
+        if (!install())
+            return FALSE;
         const char *w = watch_install();
         if (w)
             say(w);

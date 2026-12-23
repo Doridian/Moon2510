@@ -164,6 +164,25 @@ static __forceinline void add_command(Class_00731148 *array, const Type_00497490
     copy_array(&to->field_4, &command.field_4);
 }
 
+__forceinline int Type_00491cb0::FUN_00491cb0(Type_00491cb0_a given)
+{
+    Class_0072dd94 *const &command = given.field_0;
+    if (field_0) {
+        if (!command)
+            return 0;
+        if (field_0->field_10[0] == command->field_10[0]
+            && field_0->field_10[1] == command->field_10[1]
+            && field_0->field_10[2] == command->field_10[2]
+            && field_0->field_10[3] == command->field_10[3]
+            && field_0->field_10[4] == command->field_10[4]
+            && field_0->field_10[5] == command->field_10[5]
+            && field_0->field_18 == command->field_18 && field_0->field_1c == command->field_1c
+            && field_0->field_20 == command->field_20)
+            return 1;
+    }
+    return 0;
+}
+
 void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
 {
     if (!(DAT_00a3ea10 & 4)) {
@@ -526,7 +545,7 @@ extern "C" BYTE DAT_0076bff0;
     player->FUN_0046de40(&name);                                                \
     FUN_00518410(&name, player->field_2c);                                      \
     FUN_005186e0(&name, colour);                                                \
-    FUN_00408c50(&text, format.field_0->field_c, name.field_0->field_c);        \
+    LS_00408f00(&text, format.field_0->field_c, name.field_0->field_c);        \
     FUN_006595b0(text.field_0->field_c);
 
 void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,

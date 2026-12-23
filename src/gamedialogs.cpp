@@ -64,7 +64,7 @@ STATIC_TEXT(DAT_00780dec, FUN_004f9010)
 
 void Class_00734658::FUN_004f8f40()
 {
-    SAY_PAUSED(0x603a, DAT_00780dec, DAT_00780df0, FUN_004f9010)
+    SAY_PAUSED(0x603d, DAT_00780dec, DAT_00780df0, FUN_004f9010)
 }
 
 void Class_00734658::FUN_004f9be0(Class_0073d150 *object)
@@ -167,7 +167,7 @@ void Class_00734818::FUN_0050c860()
     if (money != field_94) {
         field_94 = money;
         START_STATIC(DAT_00780be8, DAT_00780bec, 1, FUN_0050c940)
-        FUN_00408c50(&DAT_00780be8, L"%d", field_94);
+        LS_00408f00(&DAT_00780be8, L"%d", field_94);
         if (field_98)
             field_98->FUN_0062b8c0(&DAT_00780be8);
     }
@@ -290,7 +290,7 @@ void Class_00734a04::FUN_00513bb0()
     if (money != field_e4) {
         field_e4 = money;
         START_STATIC(DAT_00780b04, DAT_00780b08, 1, FUN_00513c80)
-        FUN_00408c50(&DAT_00780b04, L"%d", field_e4);
+        LS_00408f00(&DAT_00780b04, L"%d", field_e4);
         if (field_110)
             field_110->FUN_0062b8c0(&DAT_00780b04);
     }

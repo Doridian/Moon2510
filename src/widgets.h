@@ -149,6 +149,7 @@ public:
 // inline). field_64's bit 16: upright; 17: its end isn't at its start
 class Class_0073bf7c : public Class_0073badc {
 public:
+    Class_0073bf7c *LS_0063ca50();      // the constructor
     virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
                                         // -1 on, 0 none) from there
     virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
@@ -386,13 +387,22 @@ public:
     static const Vftable vftable;
 };
 
-// An array of four bytes each (0x14 bytes), by a list's lines
-class LSClass_00759ce0 : public Class_0072b6a0 {
+// The room each of a list's texts takes, an array (0x14 bytes)
+class LSClass_00759ce0 {
 public:
-    void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize: its elements are 8 bytes
-                                        // (TODO: what they are)
+    virtual unsigned FUN_00404110();
+    virtual void FUN_00404120();
+    virtual void FUN_00404120_s2();
+
+    void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize
+    LSClass_00759ce0 *LS_0064a9a0(unsigned flags);  // slot 3: the deleting destructor
 
     static const Vftable vftable;
+
+    SIZE *field_4;                      // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 // Strings, an array (0x14 bytes)
@@ -435,6 +445,7 @@ public:
     virtual int FUN_00634dc0(int line);     // a line selected, or none by -1: the line, or -1
 
     Class_0073b8b0 *FUN_006321b0();     // the constructor
+    Class_0073b8b0 *FUN_00632250(unsigned flags);   // slot 0: the deleting destructor
     int FUN_006323a0(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
                      Class_0073c898 *look);     // made, by the flags' bits
     void FUN_006324d0(int on);          // field_64's bit 27
@@ -464,6 +475,17 @@ public:
     int FUN_006347a0(int x, int y, int keys);       // slot 22
     int FUN_00634850(int x, int y, int keys);       // slot 20
     int FUN_006348e0(int key, int keys);            // slot 23
+    int LS_006425c0(int x, int y, int turned, int keys);    // Lost Souls' slot 21: the wheel
+    int LS_00642d10(int x, int y, int keys);        // its slots 24 and 26
+    int LS_00642d30(int x, int y, int keys);        // its slot 27
+    int scroll(int line, int room);
+    void mark(int line, int select);
+    void mark_all(int &line, int end, int select);
+    // Whether a line's marked, when several can be, or -1
+    __forceinline int marked(int line) const
+    {
+        return line >= 0 && line < field_78.count() ? field_a0.field_4[line] : -1;
+    }
     int FUN_00634b80(int focus);                    // slot 26
     int FUN_00634ca0(int line, int last);           // slot 44: scrolled to a line
     int FUN_00634d80(int x, int last);              // slot 43: scrolled across
@@ -472,6 +494,10 @@ public:
     int FUN_00635000(int line, LSType_00715ff0 *text);    // a line's text: its length, or -1
     int FUN_00635070(LSClass_00759cf0 *lines);    // lines added at the end
     void FUN_006350c0();                // emptied
+    int LS_006401e0(int *room);         // how many lines fit from the first shown, and the
+                                        // height of them all
+    int bar_changed();
+    void show_line(int index, const RECT *client, Class_0073c898 *look, BYTE data);
     int FUN_00635130(int after, const WCHAR *text);  // the next line that starts with the text
     int find(int after, const WCHAR *text);
     int FUN_006351d0(int after, const WCHAR *text);  // or is it, whatever the case
@@ -506,7 +532,7 @@ public:
     static const Vftable vftable;
 
     LSClass_00759cf0 field_78;            // the lines' texts
-    LSClass_00759ce0 field_8c;
+    LSClass_00759ce0 field_8c;          // and their sizes, without the look's bits
     Class_00751cc0 field_a0;            // whether each is selected
     Class_00751cc0 field_b4;
     int field_c8;                       // the line that's selected last, or -1
@@ -553,7 +579,7 @@ public:
     int FUN_00635f90(int x, int y, int keys);       // slot 21
     int FUN_00635ff0(int key, int keys);            // slot 23
     int FUN_00636a50(int focus);                    // slot 26
-    int FUN_00636b70(short lines, int last);        // slot 44: scrolled to a line
+    int FUN_00636b70(int lines, int last);        // slot 44: scrolled to a line
     int FUN_00636c80(short x, int last);            // slot 43: scrolled across
     int FUN_00636ca0(const WCHAR *text);             // slot 37: the text set
     const WCHAR *FUN_00636d50();                     // slot 36
@@ -618,6 +644,8 @@ public:
     Class_0073c8d0 *FUN_00639120(int x, int y);     // slot 15
     const WCHAR *FUN_00639180();                     // slot 36: its text's
     int FUN_00639190(const WCHAR *text);             // slot 37: the same
+
+    int LS_006487f0(int x, int y, int turned, int keys);    // Lost Souls' slot 21: the wheel's
 
     static const Vftable vftable;
 
@@ -760,6 +788,7 @@ struct Type_00677620 {
     int FUN_00677800(const char *file); // a file opened
     int FUN_00678720(int on);           // run, or stopped
     int FUN_006787b0(int a);
+    void FUN_00678800();                // all it holds let go of
 
     BYTE unknown_00[0x28];
 };
@@ -786,14 +815,14 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    int FUN_0062c660(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    int LS_00639840(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
     // Lost Souls' has one more, bits field_64 starts with, and one without them, which calls it
-    int FUN_0062c660(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
+    int LS_00639840(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);
-    int LS_00639730(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    int FUN_0062c660(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);      // the same, from a text of bytes
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not

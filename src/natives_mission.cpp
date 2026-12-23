@@ -370,7 +370,7 @@ extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x,
 
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
-extern "C" void __stdcall LS_004d1d10(Class_0073a940 *level, int a, int x, int y, int layer, int b,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b,
                                       int c);
 extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
 
@@ -390,7 +390,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int 
         ReportScriptError_IIIII(report, mission, a, x, y, layer, b);         \
     }
 
-#define SHOW_AREA(level, a, x, y, layer, b) LS_004d1d10(level, a, x, y, layer, b, 0)
+#define SHOW_AREA(level, a, x, y, layer, b) FUN_004d1560(level, a, x, y, layer, b, 0)
 AREA_NATIVE(ShowArea, DAT_0074a614, SHOW_AREA)
 AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
 
@@ -982,7 +982,7 @@ extern "C" void __stdcall LS_00593d70(Class_0073ac24 *mission, unsigned a, int x
         POINT pt = {x, y};
         Class_0073a940 *level = mission->field_4c;
         if (PtInRect(&level->field_8, pt) && (layer == 0 || layer == 1)) {
-            LS_004d1d10(mission->field_4c, a, x, y, layer, b, c);
+            FUN_004d1560(mission->field_4c, a, x, y, layer, b, c);
             return;
         }
     }
