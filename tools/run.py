@@ -71,12 +71,12 @@ $PULSE_SERVER).
 Several games run side by side as instances: with $E2150_RUN=NAME, every
 command works on its own run directory, build/run-NAME/, and its own prefix,
 the default one's path with -NAME after it (made the first time, about a
-minute). In a git worktree the worktree's name comes before NAME, so that two
-checkouts' runs of one name don't meet; its prefixes (400 MB each) stay when
-it's deleted. One prefix serves one game at a time, so each instance has one. The registry values are those the
-game's code reads (docs/RUNNING.md has each with its reader).
-"""
-from __future__ import annotations
+minute). In a git worktree the worktree's name comes before NAME, so that
+two checkouts' runs of one name don't meet; its prefixes (400 MB each) stay
+when it's deleted. One prefix serves one game at a time, so each instance
+has one. The registry values are those the game's code reads
+(docs/RUNNING.md has each with its reader). """ from __future__ import
+annotations
 
 import argparse
 import json
