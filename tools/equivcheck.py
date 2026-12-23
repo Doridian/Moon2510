@@ -425,7 +425,9 @@ class Original:
         if not self.text[0] <= target < self.text[1]:
             return {}
         t = self.through(target, arg)
-        return {o: o in t.always for o in sorted(t.writes)}
+        # a copy with a length made up for it runs on, past both ends: that isn't what it writes
+        astray = bool(t.writes) and (min(t.writes) < 0 or len(t.writes) > 0x100)
+        return {o: o in t.always for o in sorted(t.always & t.writes if astray else t.writes)}
 
     def _watch(self, target: int, got: dict[int | None, Through], deep: int) -> None:
         if not self.text[0] <= target < self.text[1]:
@@ -2034,7 +2036,7 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 return again(case.run_real | {c.target}, case.results, case.takes)
         # a call that gives back the pointer it was given
         for c in o.calls[max(0, d.call - 8):d.call + 1]:
-            if c.target in case.results or case.callee(c.target).result:
+            if c.target in case.results or case.callee(c.target).result not in ("", "P", "A"):
                 continue
             for how, v in (("hidden", c.args[0] if c.args else 0), ("this", c.ecx)):
                 if v and (in_frame(v) or HEAP[0] <= v < HEAP[1]):

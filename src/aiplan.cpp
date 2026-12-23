@@ -514,8 +514,49 @@ static __forceinline void mark(Class_0073ab3c *ai, Class_0072c744 *building, int
                      a);
 }
 
+// Its starting point in the level: -1 without
+static __forceinline int start_x(Class_0073a940 *level, int number)
+{
+    return level->field_48.field_24[number].field_4 & 1
+        ? level->field_48.field_24[number].field_0 + level->field_8.left : -1;
+}
+static __forceinline int start_y(Class_0073a940 *level, int number)
+{
+    return level->field_48.field_24[number].field_4 & 1
+        ? level->field_48.field_24[number].field_1 + level->field_8.top : -1;
+}
+
+// A tile shown while they are
+static __forceinline void show_tile(int x, int y)
+{
+    if (DAT_009da988)
+        DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & 0xf87fffff | 0x400000;
+}
+
+static __forceinline void set_taken(int tile)
+{
+    unsigned *word = &DAT_009d4978[tile >> 5];
+    *word = *word | 1 << (tile & 31);
+}
+
+// A macro: as an inline function VC6 works the sums out once, not twice
+#define TAKE_TILE(x, y)                                                                     \
+    {                                                                                       \
+        show_tile(x, y);                                                                    \
+        set_taken((y) * 256 + (x));                                                         \
+    }
+
 void Class_0073ab3c::FUN_0057cbd0(int a)
 {
+    // Lost Souls: about the player's own place on the level, too
+    Class_0073a940 *level = field_44->FUN_004c82b0();
+    int number = field_44->field_1c;
+    int at_x = start_x(level, number);
+    int at_y = start_y(level, number);
+    if (field_1c8 & 0x400)
+        for (int dx = -2; dx < 2; dx++)
+            for (int dy = -2; dy < 2; dy++)
+                TAKE_TILE(at_x + dx, at_y + dy)
     Class_0072bcd4 **list = field_44->FUN_004cb610();
     int i = -1;
     while (List<ByDeleting>::next_live_at(*list, i)) {
@@ -534,10 +575,12 @@ void Class_0073ab3c::FUN_0057cbd0(int a)
         if (other)
             FUN_0057b940(other, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
                          a);
+        else
+            mark(this, building, a);
     }
     Class_00730a68 *orders = field_44->FUN_004cb650();
     for (int n = 0; n < orders->field_8; n++)
-        if (orders->field_4[n].field_8 == field_44) {
+        if (orders->field_4[n].field_8 == field_44 && orders->field_4[n].field_4) {
             Class_0072dd94 *command = orders->field_4[n].field_4;
             Class_0072c744 *building
                 = (Class_0072c744 *)FUN_00475550(command->field_1c, field_44, 1);
@@ -762,13 +805,6 @@ void Class_0073ab3c::FUN_0057c160()
 }
 
 extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **out);
-
-// A tile shown while they are
-static __forceinline void show_tile(int x, int y)
-{
-    if (DAT_009da988)
-        DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & 0xf87fffff | 0x400000;
-}
 
 // An enemy kept in its field_ac, unless it's there
 static __forceinline void add_enemy(Class_0073ab3c *ai, Class_0073d150 *object)
@@ -1003,19 +1039,6 @@ extern "C" int __stdcall FUN_0057ebb0(const Class_0072c744 *building, Class_0073
 }
 
 // --- the tiles taken ------------------------------------------------------------------------
-
-static __forceinline void set_taken(int tile)
-{
-    unsigned *word = &DAT_009d4978[tile >> 5];
-    *word = *word | 1 << (tile & 31);
-}
-
-// A macro: as an inline function VC6 works the sums out once, not twice
-#define TAKE_TILE(x, y)                                                                     \
-    {                                                                                       \
-        show_tile(x, y);                                                                    \
-        set_taken((y) * 256 + (x));                                                         \
-    }
 
 void Class_0073ab3c::FUN_0057b940(Class_0072c744 *building, int x, int y, int a)
 {
@@ -1587,18 +1610,6 @@ int Class_0073ab3c::FUN_00582f30(Class_0072c744 *object, int x, int y, int *out_
         } while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008);
     }
     return 0;
-}
-
-// Its starting point in the level: -1 without
-static __forceinline int start_x(Class_0073a940 *level, int number)
-{
-    return level->field_48.field_24[number].field_4 & 1
-        ? level->field_48.field_24[number].field_0 + level->field_8.left : -1;
-}
-static __forceinline int start_y(Class_0073a940 *level, int number)
-{
-    return level->field_48.field_24[number].field_4 & 1
-        ? level->field_48.field_24[number].field_1 + level->field_8.top : -1;
 }
 
 void Class_0073ab3c::LS_00580870(int *x, int *y)
