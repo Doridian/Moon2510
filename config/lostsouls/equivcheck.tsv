@@ -1080,10 +1080,8 @@
 00555260	[00716a40().out0+8]	0	and good
 005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[007170d0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[007170d0().out-1+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[007170d0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
@@ -1420,3 +1418,9 @@
 00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
+0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
+0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error

@@ -89,6 +89,8 @@
 00403b90	FUN_00403b90	match
 00403c30	FUN_00403c30	equiv	the same work in other instructions (only there: none; only ours: ld 32:[0]; ld 32:[0x4]); equivcheck: agrees, 100%, match 77%
 00403da0	FUN_00403da0	equiv	the same work in other instructions (only there: and 0xffff x2; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x28] and more; only ours: and 0xff x2; ld 16:[0x4]; ld 32:[0x24]; lea 32:[0x24]); equivcheck: agrees, part, 51%, match 59%
+00404110	Class_0073d004::FUN_00404110	match
+00404120	Class_0073d004::FUN_00404120	match
 00404130	FUN_00404130	match
 00404200	FUN_00404200	equiv	the same instructions; a flag's bit set and an argument pushed in the other order
 004042c0	FUN_004042c0	match
@@ -100,6 +102,7 @@
 004045a0	FUN_004045a0	match
 004048a0	FUN_004048a0	match
 00404910	FUN_00404910	match
+00408670	Type_006f67d0::FUN_00408670	match
 00408730	FUN_00408730	equiv	the same work in other instructions (only there: none; only ours: cmp 0x0 x2; mov 0x0); equivcheck: agrees, 96%, match 73%
 004088b0	FUN_004088b0	equiv	registers and order; equivcheck: agrees, 100%, match 94%
 00408990	FUN_00408990	equiv	the same work in other instructions (only there: ref <DAT_0075ec18>; ref <DAT_0075ec24>; ref <DAT_0075ec34>; only ours: add 0xc; ref <const> x3); equivcheck: agrees, 97%, match 60%
@@ -113,6 +116,7 @@
 00409330	FUN_00409330	equiv	the same work in other instructions (only there: none; only ours: mov 0x0); equivcheck: agrees, 95%, match 75%
 00409530	Class_0072b6a0::FUN_00409530	match
 00409910	FUN_00409910	match
+0040a4f0	FUN_0040a4f0	match
 0040a520	Class_0072b6c4::FUN_0040a520	match
 0040a560	FUN_0040a560	match
 0040a570	FUN_0040a570	match
@@ -269,6 +273,7 @@
 00411e20	Class_0072b6fc::FUN_00411e20	match
 00411e50	Class_0072b6fc::FUN_00411e50	match
 00411e70	Class_0072b6fc::FUN_00411e70	match
+00411ea0	FUN_00411ea0	equiv	other registers; the additions to the list are shared where the original has each; what no run reached takes the last point away where it isn't by the two before
 004123e0	FUN_004123e0	equiv	SetSize inline: our compiler calls the positions' constructor where the original has it inline, and halves in another order; equivcheck: agrees, 92%, match 42%
 004127c0	Class_0072b6fc::FUN_004127c0	equiv	the same operations with other registers and stack slots, and the search's edges computed in another order
 00412f80	Class_0072b6fc::FUN_00412f80	match
@@ -1565,6 +1570,7 @@
 0047b050	Class_00730f78::FUN_0047b050	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 0047b0f0	Class_00730f78::FUN_0047b0f0	equiv	other registers in the inlined new[] (the same calls and copies)
 0047b1b0	Class_00730f78::FUN_0047b1b0	match
+0047b230	Class_00730f78::FUN_0047b230	match
 0047b280	FUN_0047b280	match
 0047b2f0	FUN_0047b2f0	match
 0047b360	FUN_0047b360	match
@@ -4354,7 +4360,6 @@
 0053f420	FUN_0053f420	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 75%
 0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
 0053f690	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 79% of the blocks reached; match 7%
-0053f9f0	Type_005381f0::FUN_0053f9f0	equiv	other registers, the marks destroyed inline; what no run reached lets go of a target the mark never has
 0053ff70	Class_0072cd10::FUN_0053ff70	match
 0053ff90	Type_005381f0::FUN_0053ff90	equiv	other registers
 005401a0	Type_005381f0::FUN_005401a0	equiv	other registers; the tiles are made before they're copied where the original makes them as it hands them over
@@ -4435,6 +4440,7 @@
 00546be0	Class_007372b8::FUN_00546be0	match
 00546c20	Class_007372b8::FUN_00546c20	match
 00546c40	Class_00730aec::FUN_00546c40	match
+00546c50	Class_0073c8d0::FUN_00546c50	match
 00546c60	Class_007372b8::FUN_00546c60	equiv	the player's number, a shift's count, in eax and then ecx where the original has it in ecx; other registers and stack slots
 00547360	Class_007372b8::FUN_00547360	match
 00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places
@@ -5936,6 +5942,7 @@
 005be4d0	FUN_005be4d0	match
 005c2730	UnloadOpenGL	match
 005c2750	LoadOpenGL	match
+005e4480	Class_0073c8d0::FUN_005e4480	match
 005ec650	FUN_005ec650	match
 005ec690	FUN_005ec690	match
 005ec6e0	Class_0073ae20::FUN_005ec6e0	match
