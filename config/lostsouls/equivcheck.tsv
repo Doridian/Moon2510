@@ -1377,10 +1377,6 @@
 0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
 0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
-00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
@@ -1518,3 +1514,18 @@
 0067a010	[ecx+10]	0,1,2	the pictures it has
 0067a010	[arg0+18]	0	no image but the first
 0067a010	[arg0+1a]	0	
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
+00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00540220	[00900100]	900200	its vtable
+00540220	[00900104]	0,1	told of its end, or not
+00540220	[00900108]	1,1,2	the last reference, or not
+00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00542b10	[00900100]	900200	its vtable
+00542b10	[00900104]	0,1	told of its end, or not
+00542b10	[00900108]	1,1,2	the last reference, or not
+00561980	0047ac70>out arg2	0,1,ffffffff	written before it's read
+00561980	0047ac70>out arg3	0,1,ffffffff	the same
+00561980	0047ac70>out arg4	0,1,ffffffff	the same
