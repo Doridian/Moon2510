@@ -84,6 +84,45 @@ static void write_machine_settings()
                            "UseFontsCache", 0);
 }
 
+// What the game's setup leaves among the player's settings, without which
+// the game starts it and ends. Only where there's nothing yet
+static void write_first_settings()
+{
+    using namespace platform;
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    std::string game = std::string(root) + "\\";
+    static const struct {
+        const char *key, *name;
+        unsigned number;
+        const char *text;               // or null
+    } settings[] = {
+        {"Graphics\\Default", "RendererType", 1, 0},
+        {"Graphics\\Default", "Renderer", 0, "OpenGL Hardware"},
+        {"Graphics\\Default", "Width", 1024, 0},
+        {"Graphics\\Default", "Height", 768, 0},
+        {"Graphics\\Default", "BitDepth", 32, 0},
+        {"Graphics\\Default", "FullScreen", 0, 0},
+        {"Intro", "ShowOnStart", 0, 0},                 // there are no films yet
+        {"Interface", "AllFontsAtStart", 1, 0},
+        {"Interface", "TranslateNumKeys", 1, 0},
+        {"Sound", "Frequency", 22050, 0},
+        {"Sound", "HardwareChannels", 16, 0},
+        {"Sound", "SoftwareChannels", 16, 0},
+        {"Sound", "SoundType", 2, 0},
+    };
+    for (const auto &one : settings) {
+        Setting there;
+        std::string key = game + one.key;
+        if (read_setting(Root::Player, key.c_str(), one.name, &there))
+            continue;
+        if (one.text)
+            write_text(Root::Player, key.c_str(), one.name, one.text);
+        else
+            write_number(Root::Player, key.c_str(), one.name, one.number);
+    }
+}
+
 int main(int count, char **arguments)
 {
     const char *directory = getenv("MOON_INSTALL");
@@ -104,6 +143,11 @@ int main(int count, char **arguments)
     }
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
+    write_first_settings();
+    // The game has no standard input, and reads it as the renderer starts
+    // (src/opengl.cpp's scanf): never the terminal's
+    if (!freopen("/dev/null", "r", stdin))
+        fclose(stdin);
     moon_start_fpu();
     moon_run_starts();
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);

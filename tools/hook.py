@@ -198,6 +198,8 @@ def probed_calls(rows: list[tuple[int, str, str]], probes: list[tuple[int, str, 
     """{a listed function whose original has a probe on a call: {the callee's
     address: the probe}}. The original's call never runs while ours is on, so
     ours has to call the probe itself."""
+    if not exe.sizes:
+        raise HookError("no map, so where the original's functions end isn't known (make map)")
     out: dict[str, dict[int, str]] = {}
     for site, callee, probe in probes:
         for addr, name, _ in rows:
