@@ -4,6 +4,7 @@
 #ifndef E2150_CONTROLS_H
 #define E2150_CONTROLS_H
 
+#include <stdlib.h>
 #include "array.h"
 #include "widgets.h"
 
@@ -194,6 +195,28 @@ __forceinline void Class_0073c898::play_let_go(WORD state)
     found.let_go();
     if (made)
         FUN_006756a0(made);
+}
+
+// How far the mouse has moved from a point: the longer way and half the other
+static __forceinline int distance(int x, int y)
+{
+    int across = abs(x);
+    int down = abs(y);
+    return across < down ? across / 2 + down : down / 2 + across;
+}
+
+// A page shown and the one before it hidden, inline
+__forceinline int Class_0073b520::show(int index)
+{
+    int before = field_90;
+    field_90 = index;
+    if (before != -1) {
+        field_7c.field_4[before]->FUN_0065f2c0();
+        field_68.field_4[before]->FUN_00629520(0);
+    }
+    field_7c.field_4[field_90]->FUN_0065f2c0();
+    field_68.field_4[field_90]->FUN_00629520(1);
+    return before;
 }
 
 #endif

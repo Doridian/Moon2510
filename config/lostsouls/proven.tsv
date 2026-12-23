@@ -1,0 +1,7 @@
+# Functions of ours that another check than equivcheck proves (tools/hooktable.py):
+# they go into hooks.tsv by it. Run the check again when the function changes.
+# Columns: address	name	check	what it covered
+006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order; played in five games
+0070e3d0	Type_006f6940::FUN_006f6940	index-check	116 of 149 blocks, the same index; played in five games
+0070ff60	Type_006f6940::FUN_006f8570	index-check	682 of 855 blocks, the same index; played in five games
+00713b80	Type_006f6940::FUN_006fc3d0	index-check	102 of 115 blocks, the same index; no game calls it

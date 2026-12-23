@@ -39,8 +39,8 @@ import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
-    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, SLOT, SLOT_BASE, STUBS, TOP,
-    Callee, Hint, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS, TOP,
+    Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -54,6 +54,12 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strchr", "strncpy", "strstr", "strncat", "memchr", "strrchr", "strlen", "memset", "strcmp",
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
+
+# callees whose argument is only an answer's place, whatever is there before:
+# read in the code, since no run reaches all of it
+ANSWERS = {"FUN_006f7a70": 0}   # both its ways to the end make the string there first
+# and those that take their second for the size of what the first points at: a stream's write and read
+SIZED = ("FUN_006f4990", "FUN_006f4590")
 
 
 class CantRun(Exception):
@@ -354,6 +360,9 @@ class Original:
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
+            for name, answer in ANSWERS.items():
+                if target == game.named(name) and answer in got:
+                    got[answer].full = True
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache
@@ -410,6 +419,8 @@ class Original:
         """Whether target takes its next argument for the size of what this one points at."""
         if arg < 0 or not self.text[0] <= target < self.text[1]:
             return False
+        if arg == 0 and any(target == game.named(name) for name in SIZED):
+            return True
         t = self.through(target, arg)
         return t.within >= 1 and t.empty >= 3
 
@@ -469,10 +480,6 @@ class Original:
             for site, a, whole in t.sites or ():
                 p = place(a)
                 does.setdefault(site, set()).add((p[2], p[1], whole) if p else None)
-            for key in t.paths:
-                p = place(key[1]) if key[0] == CELL else None
-                if p:
-                    p[0].reads.add(p[1])
             for st in t.stores:
                 for a, v in st.items():
                     p = place(a)
@@ -498,6 +505,7 @@ class Original:
                 into = got.setdefault(arg - 1, Through())
                 if size == 0 and arg - 1 not in far and into.empty >= 0:
                     into.empty += 1
+            filled: dict[int, int] = {}         # a cell a call always writes: how many reads came before
             for c in t.calls:
                 n = c.takes // 4 or 8
                 for j, v in ((-1, c.ecx), *enumerate(c.args[:n])):
@@ -511,15 +519,34 @@ class Original:
                         p[0].full &= further.full
                         by_call = does.setdefault(c.back, set())
                         by_call |= {(p[2], m + p[1], True) for m in further.always}
+                        for m in further.always:
+                            filled.setdefault(v + m & M32, c.read)
                         p[0].known &= further.known
                     else:
                         p[0].known = False
+            first: dict[Key, int] = {}
+            for nth_read, key in enumerate(t.reads):
+                first.setdefault(key, nth_read)
+            for key in t.paths:
+                p = place(key[1]) if key[0] == CELL else None
+                # what a call has written before isn't what was there
+                if p and first.get(key, -1) < filled.get(key[1], len(t.reads)):
+                    p[0].reads.add(p[1])
         if not ended:
             raise CantRun("no run ended")
         calls = {i.end: i.addr for i in flow.ins.values() if i.name == "call"}
         got[None] = Through()       # the arguments no run read
         for arg in unfollowed:
             got.setdefault(arg, Through()).known = False
+        # a copy of a made-up length that ran from another object into the argument's
+        to: dict[tuple[int, int], set[int]] = {}
+        for i, what in does.items():
+            for w3 in what - {None}:
+                assert w3 is not None
+                to.setdefault(w3[:2], set()).add(i)
+        for (arg2, off), by in to.items():
+            if all(i in flow.ins and flow.ins[i].name.startswith("rep") and None in does[i] for i in by):
+                got[arg2].writes.discard(off)
         for arg, through in got.items():
             through.full &= reached >= set(flow.leaders)
             for off in through.writes:
@@ -958,7 +985,7 @@ class CalleeRun(Runner):
         self.ecx = f.reads_first(x86.X86_REG_ECX)
         self.edx = f.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
-        self.layout.hints = load_hints()[0].get(target, [])     # what its own check starts from, too
+        self.layout.hints = load_hints().get(target, Hints()).cells     # what its own check starts from, too
 
     def _go(self, side: Side, w: World) -> Trace:
         self.runs += 1
@@ -1023,6 +1050,7 @@ class Case(Runner):
 
     def __post_init__(self) -> None:
         self.orig.flow(self.addr)       # finds where it ends
+        self.run_real = self.run_real | load_hints().get(self.addr, Hints()).run
         self.ours = self.loaded or Loaded(self.orig, self.obj, self.name)
         self.pair_statics()
         self.build()
@@ -1125,8 +1153,8 @@ class Case(Runner):
         self.ecx = conv in ("E", "I", "F") if m else (conv == "I" or f1.reads_first(x86.X86_REG_ECX))
         self.edx = conv in ("I",) or f1.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
-        self.layout.hints = load_hints()[0].get(self.addr, [])
-        self.layout.outputs = load_hints()[1].get(self.addr, {})
+        hints = load_hints().get(self.addr, Hints())
+        self.layout.hints, self.layout.outputs, self.layout.unread = hints.cells, hints.outputs, hints.unread
         self.layout.stub_names = self.orig.image.stub_names
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
@@ -1302,13 +1330,13 @@ class Case(Runner):
                         am &= (1 << 8 * (c.args[j + 1] - 4 * m)) - 1
                     others = [x.calls[k].points.get(j, c.points[j])[m][0] for x in junk]
                     if am & bm and differs(a, b, others, am & bm):
-                        # what a hint has the callee write is its output: what was there before isn't its business
-                        if any((w, at) == (j, 4 * m) for w, at, _ in self.layout.outputs.get(c.target, ())):
-                            continue
                         # does the callee read it? Past the first dword it may be another variable
                         through = self.orig.through(c.target, j)
                         # what's straight at the pointer counts, unless all of the callee was seen not to read it
                         unread = 4 * m not in through.reads
+                        # an output, by a hint, and nothing seen to the contrary
+                        if unread and (j, 4 * m) in self.layout.unread.get(c.target, ()):
+                            continue
                         if through.known and through.full and unread:
                             continue
                         found = Difference("pointed", f"{c.target:x}:{j}:{m}", f"{n}: what argument {j} points at"
@@ -1344,10 +1372,10 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global: no method,
-        so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or one a
+        function gave back: no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] == GLOBAL
+        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] in (GLOBAL, RETS)
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this
@@ -1418,40 +1446,47 @@ HINTS = game.CONFIG / "equivcheck.tsv"
 
 
 @functools.cache
-def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[int | None, int, list[int]]]]]]:
+def load_hints() -> dict[int, Hints]:
     """config/equivcheck.tsv: the values some cells are to have, where the
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]. What a
-    virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address];
+    CALLEE>out arg0+4 where the callee doesn't read it first, so that what
+    was there isn't compared. Or run, with callees' addresses for values: they
+    run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
     its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
-    out: dict[int, list[Hint]] = {}
-    outputs: dict[int, dict[int, list[tuple[int | None, int, list[int]]]]] = {}
+    out: dict[int, Hints] = {}
     if not HINTS.exists():
-        return out, outputs
+        return out
     for n, line in enumerate(HINTS.read_text().splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
         try:
             addr, path, values = int(c[0], 16), c[1], [v.strip() for v in c[2].split(",")]
-            m = re.fullmatch(r"([0-9a-f]{8})>(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
+            of = out.setdefault(addr, Hints())
+            if path == "run":
+                of.run |= {int(v, 16) for v in values}
+                continue
+            m = re.fullmatch(r"([0-9a-f]{8})>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
-                at = int(m.group(4) or "0", 16) + int(m.group(5) or "0", 16)
-                arg = None if m.group(4) else -1 if m.group(3) else int(m.group(2))
-                outputs.setdefault(addr, {}).setdefault(int(m.group(1), 16), []).append(
-                    (arg, at, [int(v, 16) for v in values]))
+                callee = int(m.group(1), 16)
+                at = int(m.group(5) or "0", 16) + int(m.group(6) or "0", 16)
+                arg = None if m.group(5) else -1 if m.group(4) else int(m.group(3))
+                of.outputs.setdefault(callee, []).append((arg, at, [int(v, 16) for v in values]))
+                if m.group(2):
+                    of.unread.setdefault(callee, set()).add((arg, at))
                 continue
             for v in values:
                 if not v.startswith("@"):
                     int(v.removeprefix("|"), 16)
         except (IndexError, ValueError):
             raise SystemExit(f"{HINTS.name}:{n}: want address, path, values[, note]")
-        out.setdefault(addr, []).append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values))
-    return out, outputs
+        of.cells.append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values))
+    return out
 
 
 SETTERS = ("cmp", "test", "dec", "inc", "sub", "add", "and", "or", "xor", "neg", "sar", "shr", "shl", "fcomp",

@@ -579,6 +579,7 @@ public:
             field_4[index++] = number;
     }
     void FUN_006c5cd0(int size, int grow, int release);     // SetSize
+    Class_0073b3b8 *FUN_0063b2c0(unsigned flags);   // slot 3: the deleting destructor
 
     Vftable *field_0;                   // the vtable
     int *field_4;                       // the elements
@@ -586,6 +587,14 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+Class_0073b3b8 *Class_0073b3b8::FUN_0063b2c0(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
 
 __forceinline void destruct(LSClass_00751158 &strings)
 {

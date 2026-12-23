@@ -84,7 +84,7 @@ __forceinline int key_of(const WCHAR *text)
 {
     for (int i = 0; i < (int)lstrlenW(text) - 1; i++)
         if (text[i] == '&')
-            return tolower(text[i + 1]);
+            return towlower(text[i + 1]);
     return -1;
 }
 

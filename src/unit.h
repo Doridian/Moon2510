@@ -91,6 +91,7 @@ public:
     virtual int FUN_0049bd90_s46();
     virtual DWORD FUN_00477680();
     virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
+    WORD FUN_005463b0();                // 49 to 61: none
     virtual WORD FUN_005463b0_s49();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
     virtual WORD FUN_005463b0_s51();
@@ -498,7 +499,7 @@ public:
                      int kinds, int *held, int now);    // 60: hit by a shot
     void FUN_0054b6b0(WORD hp);         // the hit points set
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
-    virtual int FUN_00546bc0();
+    virtual void FUN_00546bc0();
     virtual int FUN_005463a0_s292(int a);
     virtual int FUN_00546c40_s294();
     virtual int FUN_0049bd90_s295();
@@ -528,7 +529,7 @@ public:
     virtual int FUN_0049bd90_s316();
     virtual int FUN_0054b700();
     virtual int FUN_00547ac0_s318(int a);
-    virtual int FUN_00547570();
+    virtual void FUN_00547570();        // taken off the ways between tiles
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
     virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
@@ -540,9 +541,10 @@ public:
     // faces
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
+    BYTE LS_0054b830(Class_0073d150 *object);   // 17: Lost Souls' own
     void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int LS_0054c0a0();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x64
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)
