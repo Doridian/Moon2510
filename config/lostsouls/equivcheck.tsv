@@ -1659,12 +1659,6 @@
 0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
 0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 00653db0	0070c020>arg0+0	1,2,4,8,10,20,40,0,3	what's read
-005cfe70	[009fdec0]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
-005cfe70	[009fdec4]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
-005cfe70	[009fdec8]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
-005cf600	[009fdea0]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
-005cf600	[009fdea4]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
-005cf600	[009fdea8]	3f000000,bf800000,40000000,3f800000,0,42c80000	a matrix's, which is a number: the original has it times 0
 005de290	arg0	0,0,1	all, or what's seen
 005de290	arg1	0	the surface
 005de290	[00770880]	0,0,ffffffff	what's in sight
