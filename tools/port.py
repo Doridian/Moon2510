@@ -116,7 +116,7 @@ SIDES = {
 # files, and what stands for the rest of it. What the linker sends to a probe
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
                                                              "saves", "scene"))]
-PROBED = ["FUN_00469610", "FUN_00657ec0"]
+PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_006f3060", "glXSwapBuffers"]
 
 
 def sources(side: str = "headless", harness: bool = False) -> list[Path]:

@@ -3,7 +3,7 @@
 "The replay"), against the original's own traces.
 
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
-                 [--compare] [--shot PNG]
+                 [--compare] [--shot PNG] [--frames TICK,... DIR]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -11,7 +11,9 @@
                     with the original's, DIR/G.original.trace. DIR is where
                     replay.py check leaves them (build/<game>/replay), which
                     needs Wine and the hook DLL. --compare: only the traces
-                    there are. --shot: the screen at the end
+                    there are. --shot: the screen at the end.
+                    --frames: the frames of these ticks into DIR, TICK.bmp,
+                    pinned and with the camera as tools/frames.py has them
 
 The program is tools/port.py link --window x11 --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
@@ -30,6 +32,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import frames  # noqa: E402
 import game as which  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
@@ -47,6 +50,7 @@ class Native:
     screen: subprocess.Popen[bytes] | None = None
     display = ""
     shot: str | None = None
+    frames: tuple[str, str] | None = None
 
     def run(self, *args: str) -> str:
         words = [a for a in args[1:] if a != "--"]
@@ -80,6 +84,10 @@ class Native:
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
+        if self.frames:
+            Path(self.frames[1]).mkdir(parents=True, exist_ok=True)
+            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": str(Path(self.frames[1]).resolve()),
+                  "E2150_CAMERA": frames.CAMERA}
         with open(directory / "log.txt", "wb") as log:
             self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAM), "--install", str(which.THIS.orig)],
                                             env=e, stdout=log, stderr=log)
@@ -174,10 +182,12 @@ def main() -> int:
     ap.add_argument("--original", type=Path, default=replay.OUT)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
+    ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
     args = ap.parse_args()
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
+    native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN
     replay.SPEED[0] = args.speed

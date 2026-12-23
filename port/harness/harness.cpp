@@ -82,8 +82,6 @@ BOOL KillTimer(HWND, UINT)
     return TRUE;
 }
 void calls_tick() {}
-void frames_before_tick() {}
-void frames_after_tick() {}
 void input_after_tick() {}
 void recording_before_tick() {}
 void recording_after_tick() {}
