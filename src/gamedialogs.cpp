@@ -9,6 +9,9 @@
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" int FUN_0040b030();          // whether the game is paused
 
+extern "C" int LSDAT_007a263c;          // the button that stops the researches has a look
+extern "C" const char DAT_00759e7c[];   // an empty text
+
 extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_00780b00;
 
 // A control of a dialog's says that the game is paused, or nothing
@@ -24,10 +27,6 @@ extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_0078
         control->FUN_0062b8c0(&text);                                         \
         drop_text(text);                                                      \
     }
-
-extern "C" int LSDAT_007a263c;          // the button that stops the researches has a look
-                                        // for each state, not two texts
-extern "C" const char DAT_00759e7c[];   // an empty text
 
 static __forceinline Class_0073b264 *new_button()
 {

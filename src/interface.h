@@ -237,7 +237,7 @@ struct Type_00497460 {
 
     Type_00497460 *FUN_00497460(unsigned flags);    // the deleting destructor
 
-    Type_00675a30 *field_0;
+    Class_0073cc3c *field_0;
 };
 
 // An array of them (vtable 0x731014; the game's +0x344)

@@ -1378,6 +1378,8 @@ void Class_00732114::FUN_004a0490()
     Type_004127b0 to((WORD)(field_d4 >> 8), (WORD)(field_d8 >> 8), (WORD)(field_dc >> 8));
     if ((short)to.field_4 < 0)
         to.field_4 = 0;
+    if (field_24.layer() == 0 && to.field_4 > 0x1f7f)
+        to.field_4 = 0x1f7f;
     FLY(to, angles, x, y, z, AT_POINT, met, field_b8)
 }
 

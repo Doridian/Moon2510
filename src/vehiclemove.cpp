@@ -214,27 +214,9 @@ __forceinline void Class_00732688::follow_curve()
     field_2a = facing;
 }
 
-int Class_00732688::FUN_004a9330()
+// Its roll, by how it turned
+__forceinline void Class_00732688::roll_on(int before)
 {
-    int before = (signed char)field_2a;
-    if (field_160 && !--field_160) {
-        field_24.field_0 = field_162;
-        field_24.field_2 = field_164;
-        field_2a = field_169;
-        field_34[1] = field_16b;
-        return 0;
-    }
-    if (!field_160)
-        return 0;
-    if ((BYTE)field_168 >= 0xfe) {
-        field_24.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
-        field_24.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
-        field_2a = field_169 - (signed char)field_172 * field_160 / field_15e;
-    } else {
-        follow_curve();
-    }
-    FUN_00477700(&field_24, &field_2a, 0);
-    field_34[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
     if (!field_16c && !field_16e) {
         if (field_175 > 0)
             field_175--;
@@ -247,7 +229,10 @@ int Class_00732688::FUN_004a9330()
         else if (roll > 0)
             field_175++;
     }
-    FUN_00547e30(&field_24, &field_2a, 0, 0);
+}
+
+__forceinline void Class_00732688::drop_waiting()
+{
     // More than 200 ticks into a step of more than 0xf00: one tick is left, and
     // with bit 0x4000 the vehicle found where +0x15a says has its own +0x15a's
     // high bits set
@@ -272,6 +257,76 @@ int Class_00732688::FUN_004a9330()
             let_go(found);
         }
     }
+}
+
+int Class_00732688::FUN_004a9330()
+{
+    int before = (signed char)field_2a;
+    if (field_160 && !--field_160) {
+        field_24.field_0 = field_162;
+        field_24.field_2 = field_164;
+        field_2a = field_169;
+        field_34[1] = field_16b;
+        return 0;
+    }
+    if (!field_160)
+        return 0;
+    if ((BYTE)field_168 >= 0xfe) {
+        field_24.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
+        field_24.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
+        field_2a = field_169 - (signed char)field_172 * field_160 / field_15e;
+    } else {
+        follow_curve();
+    }
+    FUN_00477700(&field_24, &field_2a, 0);
+    field_34[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
+    roll_on(before);
+    FUN_00547e30(&field_24, &field_2a, 0, 0);
+    drop_waiting();
+    return 1;
+}
+
+// The kinds 0x18 and 0x20, in the air: the same with the height, the pitch and
+// the rotor (+0x178). Those of the kind 3 don't turn as they go
+#define KIND_IN_AIR() (field_10[38] & 7)
+int Class_00732688::FUN_004acf50()
+{
+    int before = (signed char)field_2a;
+    if (field_160 && !--field_160) {
+        field_24.field_0 = field_162;
+        field_24.field_2 = field_164;
+        field_24.field_4 = field_166;
+        if (KIND_IN_AIR() != 3)
+            field_2a = field_169;
+        field_2b = field_176;
+        field_178 = field_16b;
+        roll_on(before);
+        if (KIND_IN_AIR() != 3 && field_138 > 15)
+            field_2c = field_175;
+        return 0;
+    }
+    if (!field_160)
+        return 0;
+    if ((BYTE)field_168 >= 0xfe) {
+        field_24.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
+        field_24.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
+        field_24.field_4 = field_166 - (short)field_170 * field_160 / field_15e;
+        if (KIND_IN_AIR() != 3)
+            field_2a = field_169 - (signed char)field_172 * field_160 / field_15e;
+    } else {
+        BYTE facing = field_2a;
+        follow_curve();
+        field_24.field_4 = field_166 - (short)field_170 * field_160 / field_15e;
+        if (KIND_IN_AIR() == 3)
+            field_2a = facing;
+    }
+    field_2b = field_176 - (signed char)field_177 * field_160 / field_15e;
+    field_178 = field_16b - (signed char)field_174 * field_160 / field_15e;
+    roll_on(before);
+    if (KIND_IN_AIR() != 3 && field_138 > 15)
+        field_2c = field_175;
+    FUN_00477700(&field_24, &field_2a, 0);
+    drop_waiting();
     return 1;
 }
 

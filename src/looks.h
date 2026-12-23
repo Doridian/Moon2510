@@ -5,6 +5,7 @@
 #define E2150_LOOKS_H
 
 #include <string.h>
+#include "sound.h"
 #include "collection.h"
 #include "building.h"
 #include "widgets.h"
@@ -110,18 +111,6 @@ public:
     void FUN_006696f0(int size, int grow, int release);     // MFC's SetSize
 
     static const Vftable vftable;
-};
-
-// A sound as this has it: its slot 4 gives up a reference
-class Sound {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-
-    int field_4;                        // the references
 };
 
 // The sounds'

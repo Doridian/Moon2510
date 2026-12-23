@@ -30,18 +30,7 @@ int Class_00732688::LS_004b2800()
 
 void Class_00732688::LS_004b2930(int x, int y, int size)
 {
-    int left = 8;
-    int ways = 0;
-    unsigned __int64 route = field_138 >> 8;
-    while (route) {
-        step(x, y, (int)((unsigned __int64)field_128 >> ways) & 7);
-        FUN_004b22f0(0, x, y, ((int)route & 15) - 1, ((int)(field_138 >> (left + 4)) & 15) - 1,
-                     size);
-        ways += 3;
-        left += 8;
-        route = field_138 >> left;
-    }
-    field_138 &= 0xff;
+    leave_route(x, y, size);
 }
 
 void Class_00732688::LS_004b3bc0(Type_004127b0 *position, BYTE *facing)

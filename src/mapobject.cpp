@@ -27,7 +27,7 @@ static __forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
     slot = mesh;
 }
 
-static __forceinline void set_18(Type_00675a30 *&slot, Type_00675a30 *made)
+static __forceinline void set_18(Class_0073cc3c *&slot, Class_0073cc3c *made)
 {
     if (slot)
         slot->FUN_00675910();
@@ -51,7 +51,7 @@ Class_00730aec *Class_00730aec::FUN_004767c0()
     field_2b = 0;
     field_2c = 0;
     set_mesh(field_14, (Class_0073ae94 *)DAT_00730ae8);
-    set_18(field_18, (Type_00675a30 *)DAT_00730ae8);
+    set_18(field_18, (Class_0073cc3c *)DAT_00730ae8);
     field_1c = 0;
     field_20 = 0;
     field_30 = 0;
@@ -91,7 +91,7 @@ int Class_00730aec::FUN_004768f0(unsigned id)
             return 0;
         set_mesh(field_14, mesh);
         if (field_10[7] != (DWORD)-1) {
-            Type_00675a30 *made = FUN_00675a30(field_10[7]);
+            Class_0073cc3c *made = FUN_00675a30(field_10[7]);
             if (!made)
                 return 0;
             set_18(field_18, made);
@@ -131,7 +131,7 @@ Class_0072b6fc *Class_00730aec::FUN_004775a0()
     return field_30->FUN_004775a0();
 }
 
-int Class_00730aec::FUN_004775b0(int a)
+Class_007372b8 *Class_00730aec::FUN_004775b0(int a)
 {
     if (!field_30)
         return 0;

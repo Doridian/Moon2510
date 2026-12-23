@@ -381,7 +381,9 @@ public:
     int FUN_005356c0() const;               // its length
     LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
+    LSType_00715ff0 *LS_00640fe0(const WCHAR *text);    // the constructor of a text
     const WCHAR *FUN_005354d0();
+    int LS_00538100(const char *key);   // the text a key names: whether there's one
 
     // Parts of it, into out: from start on, count characters from there, the
     // first count, the last; and where a character is from start on, or -1
