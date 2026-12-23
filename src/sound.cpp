@@ -1470,24 +1470,24 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
         != (DSCAPS_PRIMARY16BIT | DSCAPS_PRIMARYSTEREO))
         return 0;
     DAT_00a3d928 = 0;
-    if ((DAT_00a3d930.dwFlags & (DSCAPS_SECONDARY16BIT | DSCAPS_SECONDARYSTEREO))
-            == (DSCAPS_SECONDARY16BIT | DSCAPS_SECONDARYSTEREO)
+    if ((DAT_00a3d930.dwFlags & (DSCAPS_SECONDARY16BIT | DSCAPS_SECONDARYMONO))
+            == (DSCAPS_SECONDARY16BIT | DSCAPS_SECONDARYMONO)
         && DAT_00a3d930.dwMinSecondarySampleRate <= (DWORD)speed
         && (DWORD)speed <= DAT_00a3d930.dwMaxSecondarySampleRate
         && hardware <= DAT_00a3d930.dwFreeHwMixingStaticBuffers
         && DAT_00a3d930.dwFreeHwMixingStreamingBuffers
         && !DAT_00a3d930.dwPlayCpuOverheadSwBuffers)
         DAT_00a3d928 = 1;
+    DSBUFFERDESC wanted;
     Type_005f4bf0 settings("Sound");
     int emulated = settings.read_or("EnumerateEmulatedDrivers", 1);
     if (!emulated && DAT_00a3d930.dwFlags & DSCAPS_EMULDRIVER)
-        return 0;
+        goto failed;
     if (kind == 1)
         DAT_00a3d928 = 0;
     else if (kind == 2 && !DAT_00a3d928)
         return 0;
     DAT_00a3d9a8 = DAT_00a3d928 ? hardware : ours;
-    DSBUFFERDESC wanted;
     if (!DAT_00a3e148.field_0->SetCooperativeLevel(DAT_00759f34, DSSCL_PRIORITY)) {
         wanted.dwFlags = DSBCAPS_PRIMARYBUFFER;
         wanted.dwBufferBytes = 0;
@@ -1528,6 +1528,7 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
             return 0;
         }
     }
+failed:
     DAT_00a3e15c = 0;
     DAT_00a3e140.clear();
     DAT_00a3e13c.FUN_00671010(0);
