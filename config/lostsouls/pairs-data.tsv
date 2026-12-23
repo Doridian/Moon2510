@@ -6393,6 +6393,8 @@
 00a3e994	00a619b0	data	operands	100
 00a3e998	00a619b4	data	operands	100
 00a3e99c	00a619b8	data	operands	100
+00a3e9a0	00a619c0	data	read	100
+00a3e9a4	00a619c4	data	between	100
 00a3e9a8	00a619c8	data	operands	100
 00a3e9ac	00a619cc	data	operands	100
 00a3e9b0	00a619d0	data	operands	100
