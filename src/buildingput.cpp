@@ -118,7 +118,8 @@ int Class_0072c744::FUN_00418310(int x, int y, int layer, int direction, int fla
         FUN_0041d6a0(1);
         if (layer == 1)
             field_248 = 0;
-        unsigned cells = FUN_00546c20(direction);
+        Class_0072c744 *print = field_238 ? (Class_0072c744 *)field_238 : this;
+        unsigned cells = print->FUN_00546c20(direction);
         int left = cells >> 30;
         int up = cells >> 28 & 3;
         cells &= 0xffff;
