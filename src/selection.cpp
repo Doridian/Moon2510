@@ -1194,6 +1194,7 @@ int Class_00730f90::FUN_004814f0(BYTE by, BYTE how, Class_00730aec *like)
                     Class_0072b6fc *object =
                         static_cast<Class_00730aec *>(cell->field_4[i])->FUN_004775a0();
                     if (is_kind(object, 0xc00101) && is_of(object, field_8)
+                        && !(object->field_10[0x4c / 4] & 0x10)
                         && fits(object, by, chassis, first)) {
                         Class_0072b6fc *held;
                         start(held, object);
