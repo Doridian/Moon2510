@@ -39,8 +39,8 @@ import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
-    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, SLOT, SLOT_BASE, STUBS, TOP,
-    Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
+    TOP, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -1400,7 +1400,7 @@ class Case(Runner):
         if ours and OURS[0] <= v < OURS[1]:
             data = self.ours.item(v)
         elif self.orig.image.fixed[0] <= v < IMAGE[1]:
-            data = self.orig.read(v, 60)
+            data = self.orig.exe.data(v, 60)
         text = data.split(b"\0")[0]
         if text and all(32 <= c < 127 or c in (9, 10, 13) for c in text):
             return f"{v:08x} ({text[:50].decode()!r})"
@@ -1556,7 +1556,7 @@ class Case(Runner):
     def _plain_pointer(self, target: int) -> bool:
         """Whether target is a function pointer out of a global, or a field of
         an object (a sort's comparison, not a slot of a virtual table, which
-        an object has at its start): no method, so ecx is nothing to it."""
+        an object has at its start), or what a function gave back: no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
         if not 0 <= k < len(self.layout.code_kinds):
             return False

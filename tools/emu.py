@@ -245,9 +245,11 @@ class World:
         return v
 
     def advised(self, key: Key, path: Kind, v: int) -> int:
-        """v, or what a hint says instead, but for one seed in five."""
+        """v, or what a hint says instead, but for one seed in five
+        (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0:
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+                and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
         if choice.startswith("@"):
@@ -895,6 +897,8 @@ class Side:
                 eax = eax & 0xFFFF | mix(self.inp.junk, 6, n) & 0xFFFF0000
             elif info.result == "X":
                 eax = mix(self.inp.junk, 6, n)
+        if self.image.stub_names.get(target) in ("LoadStringA", "LoadStringW") and args[3]:
+            eax %= args[3]              # never more than its room, the 0 at the end included
         if info.result in ("M", "N") or not info.result and site and site.is_float:
             f = FLOATS[mix(self.inp.seed, 4, n) % len(FLOATS)]
             uc.mem_write(SCRATCH, struct.pack("<d", struct.unpack("<f", struct.pack("<I", f))[0]))

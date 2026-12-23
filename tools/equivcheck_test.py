@@ -27,6 +27,7 @@ COUNT = DATA + 0x30         # a variable: STORE writes it
 MADE = DATA + 0x40          # a pointer to KEEPS
 TABLE = DATA + 0x70         # two numbers
 OBJECT = DATA + 0x80        # zero, never stored to directly
+LOADS = FIXED + 0x10        # LoadStringA's import
 EMPTY = DATA + 0x60         # the shared empty string
 
 FUNCTION = TEXT             # the original under test
@@ -83,6 +84,9 @@ class MadeUpExe:
         self.mem[0x800:0x800 + len(refs)] = refs
         self.sizes = {a: len(b) for a, b in code.items()} | {END: 1}
 
+    def data(self, addr: int, size: int) -> bytes:
+        return self.read(addr, size)
+
     def read(self, addr: int, size: int) -> bytes:
         o = addr - TEXT
         return bytes(self.mem[o:o + size]) if o >= 0 else b""
@@ -94,12 +98,12 @@ class MadeUpExe:
 class MadeUp(equivcheck.Original):
     def __init__(self, function: bytes) -> None:
         self.exe = MadeUpExe(function)
-        self.imports, self.named, self.takes_of_import = {}, {}, {}
+        self.imports, self.named, self.takes_of_import = {"LoadStringA": LOADS}, {}, {"LoadStringA": 16}
         self.takes_of_pointer: dict[int, int] = {}
         self.text = (TEXT, TEXT + 0x1000)
         self.starts = sorted(self.exe.sizes)
         data = (DATA, DATA + 0x100)
-        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {},
+        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: "LoadStringA"},
                            equivcheck.variables(self.exe.read(TEXT, 0x1000), self.exe.read(DATA, 0x100), DATA,
                                                 TEXT, self.starts),
                            frozenset(self.starts))
@@ -403,6 +407,9 @@ def main() -> int:
             ("so is ecx where a function's address in a field is called",
              verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
              == "agrees, but"),
+            ("or one that a function gave back",
+             verdict([b"\x6A\x01", READS, POP, b"\xFF\xD0", RET], [b"\x6A\x01", READS, POP, b"\x33\xC9\xFF\xD0", RET])[0]
+             in ("agrees", "agrees, but")),
             ("but not where it's a virtual one's",
              verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
              == "disagrees"),
@@ -443,6 +450,10 @@ def main() -> int:
             ("a struct's unused half doesn't count",
              equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF}),
             ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("a hint of a function is always followed", hinted(IDLE) == 50),
+            ("a string loaded is no longer than its room",      # push 4; push ecx; push 1; push 0; call; return n >= 4
+             verdict([b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS) + b"\x83\xF8\x04\x1B\xC0\x40", RET],
+                     [b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS), ZERO, RET])[0].startswith("agrees")),
             ("what another callee has written there for it isn't what was there",
              [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
             ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
