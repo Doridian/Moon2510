@@ -270,7 +270,18 @@ def read_trace(path: Path) -> list[trace.Tick]:
 
 
 def play(recording: Path, ours: bool, ticks: int, which: str) -> list[trace.Tick]:
-    """The recording played, with ours or the original's, and its trace."""
+    """The recording played, with ours or the original's, and its trace. A game
+    that never gets to its first tick is started once more: the graphics
+    driver can stand still for minutes (docs/HOOK.md, "Recordings"). One that
+    doesn't get there the second time either has no ticks, which same() says."""
+    played = play_once(recording, ours, ticks, which)
+    if not played:
+        print("recording: not one tick: started again")
+        played = play_once(recording, ours, ticks, which)
+    return played
+
+
+def play_once(recording: Path, ours: bool, ticks: int, which: str) -> list[trace.Tick]:
     side = "ours" if ours else "original"
     replay._local.name = f"play-{side}"
     path = replay.OUT / f"{recording.name}.{side}.trace"

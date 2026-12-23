@@ -6353,7 +6353,9 @@
 00661780	FUN_006517c0	equiv	the same work, its instructions, registers or order otherwise; agrees: 756 runs, 100%
 006618c0	FUN_00651900	equiv	the same work, its instructions, registers or order otherwise; agrees, but: 240 runs, 100%
 006619c0	FUN_00651a10	equiv	the same work, its instructions, registers or order otherwise; agrees, but: 317 runs, 100%
+00661cd0	FUN_00651d20	equiv	read beside the original's, the same but for its order and registers; agrees, but: 1696 runs, 91%
 00661fa0	FUN_00651fe0	match
+00661fe0	FUN_00652020	equiv	read beside the original's, the same but for its order and registers; agrees, part: 1080 runs, 88%
 006622e0	FUN_00652310	equiv	the same work, its instructions, registers or order otherwise; agrees, but: 644 runs, 88%
 006627e0	FUN_00652810	equiv	the same work, its instructions, registers or order otherwise; agrees: 308 runs, 100%
 006628e0	FUN_00652910	equiv	the same work, its instructions, registers or order otherwise; agrees: 724 runs, 100%
@@ -6375,6 +6377,7 @@
 006642f0	FUN_00654380	equiv	the same work, its instructions, registers or order otherwise; agrees: 316 runs, 100%
 00664420	FUN_006544c0	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 450 runs, 88%
 00664510	FUN_006545c0	equiv	the same work, its instructions, registers or order otherwise; agrees: 654 runs, 91%
+00664740	FUN_00654860	equiv	read beside the original's, the same but for its order and registers; agrees, part: 2585 runs, 77%
 006665d0	FUN_006561a0	equiv	the same work, its instructions, registers or order otherwise; agrees, but: 1022 runs, 59%
 006674c0	FUN_006568b0	equiv	equivcheck's lstrlenW gives more than the 8 characters the format has, and both copy past their own; agrees, but: 1338 runs, 98%
 00667b70	FUN_006570d0	equiv	a key's argument is a BYTE and only the unused bits above it differ; agrees, but: 1171 runs, 70%
@@ -6385,6 +6388,7 @@
 00668ef0	FUN_00658430	match
 00669240	FUN_00658780	equiv	the same work, its instructions, registers or order otherwise; agrees: 292 runs, 100%
 006693b0	Class_0073c824::LS_006693b0	match
+00669400	FUN_006589d0	equiv	read beside the original's, the same but for its order and registers; agrees: 965 runs, 98%
 00669640	FUN_00658c30	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 932 runs, 87%
 0066af80	FUN_0065a750	equiv	agrees: 912 runs, 96%
 0066b090	FUN_0065a860	match
