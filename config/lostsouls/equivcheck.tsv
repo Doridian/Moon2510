@@ -175,6 +175,27 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+0056a240	run	00736570	memmove: the queue's shifted by it
+0056a240	arg0	1,2,3,4	a tile to come to, in a small level
+0056a240	arg1	1,2,3,4
+0056a240	arg2	1,2,3
+0056a240	arg3	1,2,3
+0056a240	[[00788c30]+8]	0,1	the level's edges
+0056a240	[[00788c30]+c]	0,1
+0056a240	[[00788c30]+10]	3,4,5
+0056a240	[[00788c30]+14]	3,4,5
+00586510	00585370>out arg3	0,1,40,ff	the point it finds
+00586510	00585370>out arg4	0,1,40,ff
+00581020	0057a7d0>out arg0+4	0,1	its middle's layer
+0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
+0057f0c0	00585370>out arg4	0,1,40,ff
+00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
+00586510	[ecx+1c8]	0
+00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
+00586510	[ecx+38]	1,1,2	the orders
+00586510	[[ecx+34]+0]	@arg1	the first is this one
+00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
+00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
 004e81f0	[ecx+19c]	0,1,2	how many controls it closes, one by one
 004e81f0	[ecx+1b0]	0,1,2	how many controls it closes, one by one
 004e81f0	[ecx+1c4]	0,1,2	how many controls it closes, one by one
@@ -372,6 +393,24 @@
 00435500	[[00715f20().out0+0]+8]	3,4,0	
 00435500	[[00715f20().out0+0]+c]	20002a,2a0020,410020	
 00435500	[[00715f20().out0+0]+10]	420041	
+00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+0066f400	[arg0+4]	1	a stream open for reading
+0066f400	[arg0+8]	0	and good
+0066a240	arg0	900000	a text, over statics
+0066a240	arg1	8,14,28,64	the width
+0066a240	arg2	0,1	
+0066a240	arg3	980000	a font, over statics: it's more than the tool's objects have
+0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
+0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
+0066a240	006785d0()	8,18,40,80	how wide it is
+00656040	00496160>arg0+8	0,1,2,3	how many files there are
+0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
+0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
 0050bd60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050bd60	00497830>arg1+0	980000	a look has that state
 0050bd60	[98000c]	990000	its pieces
@@ -408,24 +447,6 @@
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
 0053a530	[ecx+9]	3,3,3,1,2	the layers
-00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
-0066f400	[arg0+4]	1	a stream open for reading
-0066f400	[arg0+8]	0	and good
-0066a240	arg0	900000	a text, over statics
-0066a240	arg1	8,14,28,64	the width
-0066a240	arg2	0,1	
-0066a240	arg3	980000	a font, over statics: it's more than the tool's objects have
-0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
-0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
-0066a240	006785d0()	8,18,40,80	how wide it is
-00656040	00496160>arg0+8	0,1,2,3	how many files there are
-0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
-0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
 0050fa60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050fa60	00497830>arg1+0	980000	a look has that state
 0050fa60	[98000c]	990000	its pieces
@@ -539,11 +560,134 @@
 0052b360	[ecx+20]()	0	found
 0052b360	0047c510()	1,2,3	the sort
 0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
-0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
-0070c410	[ecx+8]	0	no error yet
-0070c410	[ecx+14]	1000	its buffer's size, more than any count
-0070c410	[ecx+18]	0,10	what it holds
-0070c410	arg1	0,1,2,4,8	a count of bytes
+004e6fc0	[[007a22f8]+8]	0,1,4	a short text
+004e6fc0	[[0077ade0]+8]	0	the empty one
+005a54d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a56a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a5860	[00716520().out0+0]	@[0077ade0]	the text made
+005a5a50	[00716520().out0+0]	@[0077ade0]	the text made
+005a5c30	[00716520().out0+0]	@[0077ade0]	the text made
+005a5e10	[00716520().out0+0]	@[0077ade0]	the text made
+005a5fe0	[00716520().out0+0]	@[0077ade0]	the text made
+005a61e0	[00716520().out0+0]	@[0077ade0]	the text made
+005a63d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a65c0	[00716520().out0+0]	@[0077ade0]	the text made
+005a67a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a6990	[00716520().out0+0]	@[0077ade0]	the text made
+005a6b70	[00716520().out0+0]	@[0077ade0]	the text made
+005a6d50	[00716520().out0+0]	@[0077ade0]	the text made
+005a6f20	[00716520().out0+0]	@[0077ade0]	the text made
+005a7130	[00716520().out0+0]	@[0077ade0]	the text made
+005a7330	[00716520().out0+0]	@[0077ade0]	the text made
+005a7530	[00716520().out0+0]	@[0077ade0]	the text made
+005a7720	[00716520().out0+0]	@[0077ade0]	the text made
+005a7920	[00716520().out0+0]	@[0077ade0]	the text made
+005a7b10	[00716520().out0+0]	@[0077ade0]	the text made
+005a7d00	[00716520().out0+0]	@[0077ade0]	the text made
+005a7ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005a80e0	[00716520().out0+0]	@[0077ade0]	the text made
+005a82d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a84c0	[00716520().out0+0]	@[0077ade0]	the text made
+005a86a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a8890	[00716520().out0+0]	@[0077ade0]	the text made
+005a8a70	[00716520().out0+0]	@[0077ade0]	the text made
+005a8c50	[00716520().out0+0]	@[0077ade0]	the text made
+005a8e20	[00716520().out0+0]	@[0077ade0]	the text made
+005a9040	[00716520().out0+0]	@[0077ade0]	the text made
+005a9250	[00716520().out0+0]	@[0077ade0]	the text made
+005a9460	[00716520().out0+0]	@[0077ade0]	the text made
+005a9660	[00716520().out0+0]	@[0077ade0]	the text made
+005a9870	[00716520().out0+0]	@[0077ade0]	the text made
+005a9a70	[00716520().out0+0]	@[0077ade0]	the text made
+005a9c70	[00716520().out0+0]	@[0077ade0]	the text made
+005a9e60	[00716520().out0+0]	@[0077ade0]	the text made
+005aa070	[00716520().out0+0]	@[0077ade0]	the text made
+005aa270	[00716520().out0+0]	@[0077ade0]	the text made
+005aa470	[00716520().out0+0]	@[0077ade0]	the text made
+005aa660	[00716520().out0+0]	@[0077ade0]	the text made
+005aa860	[00716520().out0+0]	@[0077ade0]	the text made
+005aaa50	[00716520().out0+0]	@[0077ade0]	the text made
+005aac40	[00716520().out0+0]	@[0077ade0]	the text made
+005aae20	[00716520().out0+0]	@[0077ade0]	the text made
+005ab030	[00716520().out0+0]	@[0077ade0]	the text made
+005ab230	[00716520().out0+0]	@[0077ade0]	the text made
+005ab430	[00716520().out0+0]	@[0077ade0]	the text made
+005ab620	[00716520().out0+0]	@[0077ade0]	the text made
+005ab820	[00716520().out0+0]	@[0077ade0]	the text made
+005aba10	[00716520().out0+0]	@[0077ade0]	the text made
+005abc00	[00716520().out0+0]	@[0077ade0]	the text made
+005abde0	[00716520().out0+0]	@[0077ade0]	the text made
+005abfe0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac1d0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac3c0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac5a0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac790	[00716520().out0+0]	@[0077ade0]	the text made
+005ac970	[00716520().out0+0]	@[0077ade0]	the text made
+005acb50	[00716520().out0+0]	@[0077ade0]	the text made
+005acd20	[00716520().out0+0]	@[0077ade0]	the text made
+005acf60	[00716520().out0+0]	@[0077ade0]	the text made
+005ad180	[00716520().out0+0]	@[0077ade0]	the text made
+005ad3a0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad5b0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad7d0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad9e0	[00716520().out0+0]	@[0077ade0]	the text made
+005adbf0	[00716520().out0+0]	@[0077ade0]	the text made
+005addf0	[00716520().out0+0]	@[0077ade0]	the text made
+005ae010	[00716520().out0+0]	@[0077ade0]	the text made
+005ae220	[00716520().out0+0]	@[0077ade0]	the text made
+005ae430	[00716520().out0+0]	@[0077ade0]	the text made
+005ae630	[00716520().out0+0]	@[0077ade0]	the text made
+005ae840	[00716520().out0+0]	@[0077ade0]	the text made
+005aea40	[00716520().out0+0]	@[0077ade0]	the text made
+005aec40	[00716520().out0+0]	@[0077ade0]	the text made
+005aee40	[00716520().out0+0]	@[0077ade0]	the text made
+005af060	[00716520().out0+0]	@[0077ade0]	the text made
+005af270	[00716520().out0+0]	@[0077ade0]	the text made
+005af480	[00716520().out0+0]	@[0077ade0]	the text made
+005af680	[00716520().out0+0]	@[0077ade0]	the text made
+005af890	[00716520().out0+0]	@[0077ade0]	the text made
+005afa90	[00716520().out0+0]	@[0077ade0]	the text made
+005afc90	[00716520().out0+0]	@[0077ade0]	the text made
+005afe90	[00716520().out0+0]	@[0077ade0]	the text made
+005b00a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b02a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b04a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b06a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b08a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0aa0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0ca0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0e90	[00716520().out0+0]	@[0077ade0]	the text made
+005b10b0	[00716520().out0+0]	@[0077ade0]	the text made
+005b12c0	[00716520().out0+0]	@[0077ade0]	the text made
+005b14d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b16d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b18e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ae0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ce0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b20f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b22f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b24f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b26f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b28f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2af0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2cf0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b30f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b32f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b34f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b36f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b38f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3af0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3cf0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b40e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b42e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b44e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b46d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b48d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b4ac0	[00716520().out0+0]	@[0077ade0]	the text made
+005b4cb0	[00716520().out0+0]	@[0077ade0]	the text made
 005409d0	[0045ad90()+4]	50003,40000,30000,40000	its kind
 005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
 005409d0	[ecx+90]	1,1,0	every unit's shown
@@ -628,15 +772,6 @@
 0055f5a0	00564b90()	1,1,0	the tile set is read
 00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
-0056a240	run	00736570	memmove: the queue's shifted by it
-0056a240	arg0	1,2,3,4	a tile to come to, in a small level
-0056a240	arg1	1,2,3,4
-0056a240	arg2	1,2,3
-0056a240	arg3	1,2,3
-0056a240	[[00788c30]+8]	0,1	the level's edges
-0056a240	[[00788c30]+c]	0,1
-0056a240	[[00788c30]+10]	3,4,5
-0056a240	[[00788c30]+14]	3,4,5
 00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
 00586510	00585370>arg3	0,1,40,ff	the point it finds
@@ -644,18 +779,6 @@
 00581020	0057a7d0>arg0+4	0,1	its middle's layer
 0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
 0057f0c0	00585370>arg4	0,1,40,ff
-0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>out arg4	0,1,40,ff
-00581020	0057a7d0>out arg0+4	0,1	its middle's layer
-00586510	00585370>out arg3	0,1,40,ff	the point it finds
-00586510	00585370>out arg4	0,1,40,ff
-00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
-00586510	[ecx+1c8]	0
-00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
-00586510	[ecx+38]	1,1,2	the orders
-00586510	[[ecx+34]+0]	@arg1	the first is this one
-00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
-00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
 00424350	[ecx+4]	6,6,6,7	there and live
 00424350	[arg0+c]	8,9,1e,38,39,120,121,122,123,124,125,126,127,128,129,12a,12b,12c,12d,12e,12f,130,131,132,133,134,135,136,137,138,139,13a,13b,13c,13d,13e,13f,140,141,142,143,144,145,146,147,148,149	every command it knows
 00424350	[arg0+10]	0,1,2,3,4,ff,10	its numbers
@@ -712,3 +835,37 @@
 004136f0	[008ab*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[[009ed*]+8]	1,2	how many are in the cell
 004136f0	[[009ee*]+8]	1,2	how many are in the cell
+004700b0	004709b0()	ffffffff	not found yet
+00475f50	[0070c020().out0+0]	0,1,2	how many, and each's fields
+00479430	[[ecx+10]+34]	0,1	a kind of its own
+00479430	[ecx+4]	0,4	it lives
+0048a510	[[ecx+0]+7c]()	3,4,5,8,10,18,20,28,30,34	the cursor over the tile
+0048a510	[0045ad90()+4]	100,200,300	
+00479430	[ecx+30]	0,0,|0	what carries it
+00479430	[[ecx+30]+30]	0,0,|0	and what carries that
+00479430	[[[ecx+30]+30]+30]	0	
+00479430	00477220()	@[ecx+10]	the unit it makes
+0047c810	[ecx+344]	0,|0	what's open
+0047c810	[ecx+4bc]	0,1,2	
+00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
+00491610	[[00788*]+4c]	0,1,2	the kind of ground
+004973b0	[0070c020().out0+0]	0,1,2	how many, and each's fields
+00496ee0	[0070c020().out0+0]	0,1,2	how many, and each's fields
+004a3370	run	4a3580	it keeps ecx, which its caller goes on with
+00468650	0070f610>arg0	900000	the name it makes, over statics: always written, read after
+00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
+00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
+00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
+00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
+00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
+00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
+00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
+00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
+00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
+00716140	[arg0+c]	2d0025,250020,250020,75004c	formats with every kind of item
+00716140	[arg0+10]	6c0038,200070,34002e,250020	formats with every kind of item
+00716140	[arg0+14]	64,6e0025,64,65	formats with every kind of item
+00716140	[arg0+18]	0,0,0,0	formats with every kind of item
+00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
+00540220	[[arg0+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101,1	what it is
+00540220	[004b6430()+4]	6,6,7,2,0	whether the target is on the map
