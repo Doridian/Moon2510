@@ -202,6 +202,12 @@ class Dead:
         """Those no path leads to."""
         return set() if self.gave_up else set(self.flow.leaders) - set(self.state)
 
+    def ways(self) -> set[tuple[int, int]]:
+        """From a block that can be come to, those to the next that are never taken."""
+        f = self.flow
+        return set() if self.gave_up else {(b, t) for b in self.state for t in f.succ.get(f.last(b), [])
+                                           if (b, t) not in self.out}
+
     def _solve(self) -> None:
         f = self.flow
         first = State()

@@ -552,7 +552,7 @@ tables already had (each was a difference or a crash in one of these games):
 
 - **Objects' room** by the original's sizes (`src/kinds.cpp`, `src/pool.cpp`).
   A pointer to a member function is 8 bytes here, so a shot and a building are
-  4 larger, and ran over what's behind them. `SIZE_OF` (`src/port.h`).
+  4 larger, and ran over what's behind them. `ROOM_OF` (`src/address.h`).
 - **A list's link in a save** was a `bool`, one byte for four (`SAVED_LINK`).
 - **A static member in a slot** got the object as its first argument. The
   generator reads which are static from the source.
