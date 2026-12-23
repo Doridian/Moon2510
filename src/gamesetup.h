@@ -210,6 +210,7 @@ struct Type_0064c990 {
         field_4.release();
         field_4.field_0 = 0;
     }
+    __forceinline Type_0064c990(const Type_0064c990 &other) { LS_0065caf0(other); }
     Type_0064c990 *LS_0065caf0(const Type_0064c990 &other);     // the copy constructor
     Type_0064c990 &LS_0065d8c0(const Type_0064c990 &other);     // assigned
 
@@ -418,6 +419,7 @@ public:
     void FUN_0063fd60(Class_0073b1bc *page, int which, int state);  // one of its choices
 
     int FUN_0063ff70(const struct Type_0063b7f0 *game, unsigned *found, GUID *missing);
+                                        // whether a file the session's game needs isn't here
 
     __forceinline int ready(Class_0073b1bc *page);
     __forceinline void show_races(Class_0073b1bc *page);
