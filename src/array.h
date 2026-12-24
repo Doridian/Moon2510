@@ -269,6 +269,15 @@ __forceinline void array_set_size_step(A *array, int new_size, int step, int fre
     }
 }
 
+// The same by the body the linker kept for a table's: that for words, which
+// addresses are too in the original
+#ifdef PORT
+#define SET_SIZE_BY(Table, array, size, step, free) array_set_size_step(array, size, step, free)
+#else
+#define SET_SIZE_BY(Table, array, size, step, free)                             \
+    ((Table *)(array))->FUN_00496090(size, step, free)
+#endif
+
 // An array of plain elements as its destructor leaves it, and as its
 // constructor (field_10 last or first, by the class)
 template <class A>

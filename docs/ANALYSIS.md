@@ -83,9 +83,11 @@ each with what in the code it rests on: what the function does, what a field
 holds and who sets and reads it. They say what has been read, not what's
 supposed. What isn't understood yet keeps its address name: a wrong name is
 worse than none. The address stays findable from the name. Renaming changes
-no compiled byte, so every object is compared before and after.
+no compiled byte, so every object is compared before and after. They're in
+`config/lostsouls/names.tsv`; docs/NAMING.md has the table, its tool
+(`tools/names.py`) and the style.
 
-Two ways to add names:
+Two ways to add names of the developers':
 
 - **Edit `config/symbols.tsv`** and run `make analyze`.
 - **Name things in the Ghidra GUI** (open `ghidra/e2150.gpr`), close it,

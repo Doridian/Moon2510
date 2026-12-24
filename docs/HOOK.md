@@ -1705,7 +1705,8 @@ skirmish with it and compares frames:
 tools/frames.py capture DIR      # five frames of the skirmish over our base; --ours: with our functions
 tools/frames.py show DIR/7900.gl # its state, its calls counted; -v: each
 tools/frames.py diff DIR1 DIR2   # their state, calls and pictures
-make frames-check                # two runs of the original, compared
+make frames-check                # two runs of the original, compared: nothing of ours
+tools/frames.py check --ours     # the original's run and ours
 ```
 
 LoadOpenGL (0x5c2750) fills `g_OpenGLProcs` through the executable's
@@ -2245,7 +2246,10 @@ What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
 the fields, the bits of a field, what a field is compared with and the
-variables that only one side has, or the original more often. What was read
+variables that only one side has, or the original more often. Bits that one
+side tests and the other only sets or clears are `tested`: a mask that lost
+one of its bits, though the function has that bit elsewhere. `--all` lists a
+mask that the other side has only in parts, too. What was read
 goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
 item `*` is for all of a function's, where another check covers them (the two
 functions of SSE, by hand-check).
@@ -2270,8 +2274,10 @@ minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
 (`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
 functions that are in no table. What was read and makes no difference goes into
 `config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
-can't be named, its sums are only counted. The proof is `equivcheck.py --exact
-NAME`, or hand-check.
+can't be named, its sums are only counted. `--all` lists what one side alone
+computes as well (`only`): most of it is a matter of names, but a missing
+rounding can hide there, so those lines are to be read too. The proof is
+`equivcheck.py --exact NAME`, or hand-check.
 
 ## Whom they call
 
@@ -2365,6 +2371,7 @@ between two calls, and what's left in the frame, don't count.
   filled; one it writes on some paths is, in some runs.
 - What Windows fills in is filled whole (`FILLS` in the tool): that the call may
   fail isn't tried.
+  So is the dword that `sscanf` reads to and that `strtol` puts the end in.
 - `ecx` and `edx` hold something else after each call, but where the function
   goes on with what it had there and the callee never touches it (VC6 knows
   what the functions of its own file use), or where the result has 64 bits.
@@ -2387,6 +2394,24 @@ that ended; more in `build/equivcheck/ADDRESS.txt`, everything in
 | `disagrees` | a difference: ours is wrong, or the tool is. The `.txt` has the shortest run that shows it |
 | `differs: fix` | the same for a `fix` row, which is meant to differ |
 | `not run` | with the reason |
+
+A number that differs from the original's only in its last bits is never passed:
+it's an `agrees, but`, marked `(rounding)`, and the line says in how many runs.
+What a function returns in the FPU has to be the same to the last bit. That shows
+a sum added up in another order only where a run's numbers bring it out.
+
+What differs only in runs whose made-up calls write where their arguments point,
+or change memory, is an `agrees, but`. For what's passed to a call that has to be
+shown: without the calls' doing (or with memory from the start as they left it) both
+versions get to that call and pass the same; or what's passed rests, in one of
+them only, on what a call left in a local; or on the same fields in both, one of
+which was loaded again after a call. Otherwise it's a `disagrees`.
+So is what's passed before both stop at the same place.
+
+Two compilers can take a value that is no number (a NaN) different ways at one
+comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
+`--numbers` makes up no such value (nor -1, whose bits are one). A function that
+disagrees and agrees with `--numbers` differs only there, or for a -1: read which.
 
 A disagreement is only the tool's fault once the original's code shows why.
 0x602090 was taken for a false alarm, two copies of one string, and was a
@@ -2426,6 +2451,8 @@ all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
 a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
 many times as much as the longest otherwise: a loop over a picture's pixels.
+`returns`, with callees (addresses, or a virtual one's path), says that they give
+back the place they're told to make something in: each has then made it there.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -3193,7 +3220,7 @@ tile to stand on (0x444750) that they don't make too steep (0x445300).
 not functions. Not there yet: the way of a bridge two tiles wide (0x440820),
 bridges put down at once (0x4421a0 and 0x4432b0, with their arrays'
 destructors 0x443270 and 0x443ca0), and the builder's own (0x447450).
-## The map editor (src/editor.cpp, src/editorland.cpp)
+## The map editor (src/editor.cpp, src/editorland.cpp and the other src/editor*.cpp)
 
 What's in 0x6a0000 to 0x6cc000, 196 functions, by address:
 
@@ -3231,9 +3258,23 @@ the panel made again when the screen's size changes (0x6c58d0).
 - `config/equivcheck.tsv` has its first values: a place inside the level's
   edges for 0x6ae180, without which a tenth of it is reached, and the kinds
   for 0x6abbd0.
-- Not done: 73 of the editor's functions, among them its constructor and
-  destructor, its procedure (0x6a3c20), its windows (0x6b6ca0, 0x6bd650), the
-  cells' tiles chosen (0x6abd00) and a level made (0x6b37e0).
+- For Lost Souls 56 more are written: the constructor and destructor, the
+  level shown and checked before it's saved (`src/editorlevel.cpp`), the
+  objects (`src/editorobjects.cpp`), the modes, the brush and a ground from a
+  .bmp (`src/editorbrush.cpp`), the painting (`src/editorpaint.cpp`), the
+  mouse and the keys (`src/editorinput.cpp`), the menu and two dialogs
+  (`src/editordialogs.cpp`), what the panel's controls do
+  (`src/editorpanel.cpp`), its rows of buttons (`src/editorbuttons.cpp`),
+  what's put, tunnels among it (`src/editorput.cpp`), and the ground and
+  kinds made at random by a spectrum of waves (`src/editornoise.cpp`). 13 are
+  still the original's: its tick (0x6a3c20), its windows made (0x6a1f80), the
+  panel's pages, the heights under the brush, a dialog and the players'
+  window.
+- The main menu opens it, on a flat level. The same clicks in the original
+  and with these functions (ground painted, a power plant put, saved) gave a
+  .lnd and a .mis that are the same but for their ids, which are new each
+  time. Heights changed by the brush depend on how long the button is held.
+
 ### The marks on the tiles
 
 `src/marks.cpp` and `src/marks.h` are what the interface draws on the map's

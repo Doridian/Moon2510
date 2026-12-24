@@ -6994,7 +6994,7 @@
 006be6f0	Class_0073cd9c::FUN_006be6f0	match
 006be830	FUN_006be830	equiv	the steps' switches are inline functions: the same steps with the place in other registers
 006bf560	FUN_006bf560	match
-006c0250	FUN_006c0250	equiv	the second list's slot is kept in a local; the original reuses the argument's place
+006c0250	Class_0073cd9c::FUN_006c0250	equiv	the second list's slot is kept in a local; the original reuses the argument's place
 006c4a80	FUN_006c4a80	match
 006c5050	FUN_006c5050	match
 006c58d0	Class_00730f90::FUN_006c58d0	match

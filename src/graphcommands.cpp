@@ -106,7 +106,7 @@ extern "C" void FUN_005f9330()
             && Command().FUN_006f1080("DelayedLookAt", FUN_005fc390)->FUN_006f1480()
             && Registered().FUN_006f0090("Graph.Margin", DAT_007510a0)->FUN_006f1480()
             && Registered().FUN_006f0430("Sound.Ear.Diff", DAT_007510c0)
-            ->FUN_006f1410(-100.0f, 100.0f)->FUN_006f1480()
+            ->FUN_006f1410((float)-100.0f, 100.0f)->FUN_006f1480()
             && Registered().FUN_006f0430("Sound.Ear.Mul", DAT_007510c4)
             ->FUN_006f1410(0.0f, 100.0f)->FUN_006f1480();
 }

@@ -4,6 +4,7 @@
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
+#include <stdlib.h>
 #include <string.h>
 #include <GL/glx.h>
 #include <X11/XKBlib.h>
@@ -83,26 +84,36 @@ static void push_key(XKeyEvent *from, bool down)
         push_event(event);
 }
 
+// The mouse put in the middle. What it did before the server came to that is
+// still on its way, and counts from where it was
+static unsigned long centred;           // the request that did it
+static int before_x, before_y;          // where the last movement before it ended
+
 static void centre_mouse()
 {
+    before_x = mouse_x;
+    before_y = mouse_y;
     mouse_x = inside.width / 2;
     mouse_y = inside.height / 2;
+    centred = NextRequest(display);
     XWarpPointer(display, None, window, 0, 0, 0, 0, mouse_x, mouse_y);
 }
 
-static void push_motion(int x, int y, Time time)
+static void push_motion(int x, int y, Time time, unsigned long serial)
 {
+    bool before = (long)(serial - centred) < 0;
+    int &from_x = before ? before_x : mouse_x, &from_y = before ? before_y : mouse_y;
     Event event = {};
     event.kind = Event::Motion;
     event.time = time_of(time);
-    event.x = x - mouse_x;
-    event.y = y - mouse_y;
-    mouse_x = x;
-    mouse_y = y;
+    event.x = x - from_x;
+    event.y = y - from_y;
+    from_x = x;
+    from_y = y;
     if (event.x || event.y)
         push_event(event);
     // Held, it never comes to an edge that would stop it
-    if (held && (x <= 0 || y <= 0 || x >= inside.width - 1 || y >= inside.height - 1))
+    if (held && !before && (x <= 0 || y <= 0 || x >= inside.width - 1 || y >= inside.height - 1))
         centre_mouse();
 }
 
@@ -159,7 +170,7 @@ void pump_events()
             push_key(&event.xkey, false);
             break;
         case MotionNotify:
-            push_motion(event.xmotion.x, event.xmotion.y, event.xmotion.time);
+            push_motion(event.xmotion.x, event.xmotion.y, event.xmotion.time, event.xmotion.serial);
             break;
         case ButtonPress:
         case ButtonRelease:
@@ -206,8 +217,12 @@ bool open_window(const char *title, int width, int height)
         return false;
     }
     int root = DefaultScreen(display);
+    // The game asks for no smoothed edges; a driver may still give them, as Wine's does
+    const char *set = getenv("MOON_SAMPLES");
+    int samples = set ? atoi(set) : 0;
     int wanted[] = {GLX_RGBA, GLX_DOUBLEBUFFER, GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8,
-                    GLX_DEPTH_SIZE, 24, GLX_STENCIL_SIZE, 8, None};
+                    GLX_DEPTH_SIZE, 24, GLX_STENCIL_SIZE, 8,
+                    GLX_SAMPLE_BUFFERS, samples > 0, GLX_SAMPLES, samples, None};
     visual = glXChooseVisual(display, root, wanted);
     if (!visual) {
         set_last_error("the X display has no OpenGL of 24 bits, twice, with depth and stencil");
@@ -222,6 +237,9 @@ bool open_window(const char *title, int width, int height)
                            InputOutput, visual->visual, CWColormap | CWBorderPixel | CWEventMask, &about);
     inside = {width, height};
     XStoreName(display, window, title);
+    char name[] = "moon2510";
+    XClassHint hint = {name, name};
+    XSetClassHint(display, window, &hint);
     close_message = XInternAtom(display, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(display, window, &close_message, 1);
     XkbSetDetectableAutoRepeat(display, True, nullptr);

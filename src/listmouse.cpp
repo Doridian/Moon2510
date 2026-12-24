@@ -15,8 +15,8 @@ extern "C" int DAT_00a3d534;
 // it wasn't already
 __forceinline int Class_0073b8b0::scroll(int line, int room)
 {
-    if (line + field_cc.count() > field_78.count() && room <= height(FUN_006676d0()))
-        line = field_78.count() - field_cc.count();
+    if (line + field_cc.size() > field_78.size() && room <= height(FUN_006676d0()))
+        line = field_78.size() - field_cc.size();
     if (line < 0)
         line = 0;
     if (line == field_e0)
@@ -44,7 +44,7 @@ int Class_0073b8b0::FUN_006340e0(int x, int y, int keys)
                 field_64 |= 0x1000000;
         }
         if (field_64 & 0x1000000) {
-            if (field_cc.count() && abs(y - field_e6) >= DAT_00a3d2e0 * 5.0f) {
+            if (field_cc.size() && abs(y - field_e6) >= DAT_00a3d2e0 * 5.0f) {
                 int room = 0;
                 LS_006401e0(&room);
                 scroll(field_e6 - y > 0 ? field_e0 + 1 : field_e0 - 1, room);
@@ -99,7 +99,7 @@ int Class_0073b8b0::FUN_00634390(int x, int y, int keys)
     FUN_0049bd90()->FUN_005e4480(this, 1);
     if ((field_64 & 0x300000) == 0x100000)
         return 0;
-    int index = field_cc.count() - 1;
+    int index = field_cc.size() - 1;
     for (; index >= 0; index--) {
         POINT point = { x, y };
         if (PtInRect(&field_cc.at(index)->field_20, point))
@@ -131,7 +131,8 @@ int Class_0073b8b0::FUN_00634390(int x, int y, int keys)
                 } else if (field_c8 > line) {
                     if (!(keys & 8))
                         mark_all(at, field_e0, index, 0);
-                    at = line;
+                    // looked up again: the window told of a line may have scrolled
+                    at = field_e0 + index;
                     mark_all(at, field_c8, 0, 1);
                     at = field_c8 + 1;
                     if (!(keys & 8))
@@ -150,7 +151,7 @@ int Class_0073b8b0::FUN_00634390(int x, int y, int keys)
             break;
         }
     }
-    return field_cc.count() != 0;
+    return field_cc.size() != 0;
 }
 
 // The right button released, and the middle one: the lines no longer dragged,
@@ -197,13 +198,13 @@ int Class_0073b8b0::FUN_006348e0(int key, int keys)
         return 0;
     int first = field_e0;
     if ((key & 0xffff00) == VK_RETURN << 8 && field_c8 >= first
-        && field_c8 - first < field_cc.count()) {
+        && field_c8 - first < field_cc.size()) {
         const RECT &place = field_cc.at(field_c8 - first)->field_20;
         return send(WM_LBUTTONDBLCLK, MAKELONG((place.right + place.left) / 2,
                                                (place.bottom + place.top) / 2));
     }
     key &= 0xff;
-    int last = field_78.count() - 1;
+    int last = field_78.size() - 1;
     if (!(field_64 & 0x300000)) {
         int line = -1;
         if (key == VK_UP && field_c8 > 0)
@@ -240,7 +241,7 @@ int Class_0073b8b0::FUN_006348e0(int key, int keys)
             FUN_00634ec0(field_c8 = 0, 1);
         } else if (key == VK_NEXT && field_c8 < last) {
             FUN_00634ec0(field_c8, 0);
-            FUN_00634ec0(field_c8 = field_78.count() - 1, 1);
+            FUN_00634ec0(field_c8 = field_78.size() - 1, 1);
         }
         FUN_00633b60(field_c8);
     }
@@ -254,20 +255,20 @@ int Class_0073b8b0::FUN_006348e0(int key, int keys)
 int Class_0073b8b0::FUN_00634ca0(int line, int last)
 {
     int room = 0;
-    if (line == field_e0 || line >= field_78.count())
+    if (line == field_e0 || line >= field_78.size())
         return 0;
-    Class_0073c898 *look = field_cc.count() ? field_cc.at(0)->field_1c
+    Class_0073c898 *look = field_cc.size() ? field_cc.at(0)->field_1c
                                 : DAT_00a3d2ec[field_1c->found_values_freed(0, 2)[3]];
     RECT client = FUN_006676d0();
     int lines = LS_006401e0(&room);
-    if (field_78.count() == lines && room <= height(client))
+    if (field_78.size() == lines && room <= height(client))
         return 0;
     int before = field_e0;
     field_e0 = line;
-    if (line + lines < field_78.count() || line < before)
+    if (line + lines < field_78.size() || line < before)
         FUN_00633cb0(&client, look);
     else
-        FUN_00633b60(field_78.count() - 1);
+        FUN_00633b60(field_78.size() - 1);
     if (field_e0 != before)
         FUN_00635550(WM_VSCROLL, field_e0);
     return 1;

@@ -61,6 +61,7 @@ from typing import Any
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 
 STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
 WEAK = ("bound", "call", "number", "field")
@@ -668,7 +669,7 @@ def chosen(names: list[str]) -> dict[str, int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("names", nargs="*")
+    ap.add_argument("names", nargs="*", type=names.old)
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--kind", choices=STRONG + WEAK)
     ap.add_argument("-j", type=int, default=8)

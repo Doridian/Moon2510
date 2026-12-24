@@ -76,6 +76,7 @@ make analyze        # ghidra/e2150 from orig/ + config/, then build/map/ (FRESH=
 make map            # build/map/ again from the project
 make regions-check  # no library region calls the game
 make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
+make names-check    # our own names, config/lostsouls/names.tsv, well-formed (CI; docs/NAMING.md)
 make export-names   # names given in the Ghidra GUI into config/symbols.tsv (evidence TODO)
 make compare OBJ=x.obj V=1   # our compiled functions against the original's
 tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
@@ -198,6 +199,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - docs/CONTRIBUTING.md: setup for newcomers, the open tasks, pull requests.
 - docs/ANALYSIS.md: the Ghidra project, `config/`, naming and evidence,
   the comparer.
+- docs/NAMING.md: our own names, their table and their tool (`tools/names.py`:
+  whose name an address is, renaming, the proof that no object changed).
 - docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
   interface, classes, subsystems and objects.
 - docs/RENDERER.md: the renderer's interface slot by slot, with the vertex

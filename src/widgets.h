@@ -418,7 +418,7 @@ public:
     virtual void FUN_00404120_s2();
     virtual LSClass_00759cf0 *LS_0064a950(unsigned flags);  // the deleting destructor
 
-    __forceinline int count() const { return field_8; }
+    __forceinline int size() const { return field_8; }
     __forceinline LSType_00715ff0 &at(int index) const { return field_4[index]; }
     void FUN_004095a0(int size, int step, int free);    // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
@@ -490,7 +490,7 @@ public:
     // Whether a line's marked, when several can be, or -1
     __forceinline int marked(int line) const
     {
-        return line >= 0 && line < field_78.count() ? field_a0.field_4[line] : -1;
+        return line >= 0 && line < field_78.size() ? field_a0.field_4[line] : -1;
     }
     int FUN_00634b80(int focus);                    // slot 26
     int FUN_00634ca0(int line, int last);           // slot 44: scrolled to a line
@@ -633,7 +633,7 @@ public:
     int make(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, unsigned style,
              int disabled, int a, Class_0073c898 *look);
     Class_0073b744 *FUN_00637f40();                 // slot 6: the combo box
-    void FUN_00637f50(int message, int param);      // slot 45: the combo box told
+    int FUN_00637f50(int message, int param);       // slot 45: the combo box told
 
     static const Vftable vftable;
 
@@ -1133,5 +1133,19 @@ extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0
 // And of a text of bytes
 extern "C" SIZE __stdcall LS_00678500(const char *text, unsigned flags, Type_0065de70 *font,
                                       int width, int *at);
+
+// Nine meshes held; let go of from the last
+struct NineMeshes {
+    __forceinline NineMeshes() { memset(field_0, 0, sizeof field_0); }
+    __forceinline void drop()
+    {
+        Class_0073ae94 **end = &field_0[9];
+        for (int i = 9; i; i--)
+            if (*--end)
+                (*end)->FUN_005efa20();
+    }
+
+    Class_0073ae94 *field_0[9];
+};
 
 #endif

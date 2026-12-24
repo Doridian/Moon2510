@@ -41,8 +41,6 @@ static __forceinline void set_cell(int x, int y, int what)
     tell_map(CHANGED_CELL, x, y, 0);
 }
 
-static __forceinline int kind_at(int x, int y) { return DAT_008780a0[y][x] & 7; }
-
 // The kinds of a cell's four corners, around it
 static __forceinline void kinds_around(int x, int y, int *kinds)
 {

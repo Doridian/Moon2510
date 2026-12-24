@@ -10,12 +10,11 @@
     { \
         array_destruct(this); \
     } \
-    type *type::deleting(unsigned flags) \
+    void type::deleting(unsigned flags) \
     { \
         destructor(); \
         if (flags & 1) \
             FUN_0071e2bc(this); \
-        return this; \
     }
 
 ARRAY_DESTRUCTORS(Class_00751cc0, FUN_0061b7e0, FUN_0061b4c0)
