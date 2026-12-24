@@ -81,15 +81,26 @@ void MapEditor::FUN_006bd650(int what, int race)
     part.init();
     if (race == 0)
         switch (what) {
-        case LIST_POINTS:
-            list_starts(list, line, NONE_SELECTED);
+        case LIST_POINTS: {
+            WideText text;
+            list->clear();
+            text.init();
+            look_up_text(&text, DAT_007543f8);
+            add_starts(list, line, text);
+            text.release();
             break;
+        }
         case LIST_NOBODYS: names = &field_1098; break;
         case LIST_ARTEFACTS: names = &field_10ac; break;
         case LIST_MARKERS: {
-            WideText marker;
+            WideText marker, text;
+            WideTextArray lines;
             marker.init();
-            list_markers(list, g_current_level, marker, NONE_SELECTED);
+            text.init();
+            look_up_text(&text, DAT_00754780);
+            add_markers(list, g_current_level, marker, text, lines);
+            lines.destruct();
+            text.release();
             marker.release();
             break;
         }

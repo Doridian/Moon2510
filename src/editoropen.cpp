@@ -77,7 +77,7 @@ static __forceinline int is_listed(const char *file)
 static __forceinline void list_map(ByteText &path, int start, Type_00568f70 &header,
                                    ByteText &key, WideText &title)
 {
-    GUID id = *id_of(path.buffer->text);
+    GUID id = *id_in_index(path.buffer->text);
     if (!FUN_005602e0(&id, &header, 0))
         return;
     key.assign(header.field_a4.buffer->text);

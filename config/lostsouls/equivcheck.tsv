@@ -3562,7 +3562,7 @@
 006cd4b0	longer	400	two rounds of a spectrum of 64 by 64, and its transform
 006cd4b0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006cd4b0	0070aca0()	0093da98	room for the spectrum: a global that's as large
-006cd4b0	run	00736bf0	pow, whose numbers are on the coprocessor's stack: stood in for, they'd stay there
+006cd4b0	run	00736c12	what pow computes with
 006cfce0	arg2	0,3	the area
 006cfce0	arg3	0,5	
 006cfce0	arg4	60,100,20	
@@ -3790,6 +3790,18 @@
 006b93f0	arg2	0,1	whether the level is one at random
 006b93f0	arg0	8	its size
 006b93f0	arg1	8	
+006b93f0	0070d1d0>ecx+4	1	the file open
+006b93f0	0070d1d0>ecx+8	0	
+006b93f0	0070bad0>ecx+4	1,1,1,1,1,1,4	and after some lines at its end
+006b93f0	0070bad0>arg0+0	42415220,42422020,42433230	a line of it: a name, with spaces before it, and numbers at its end
+006b93f0	0070bad0>arg0+4	20353120,30333434,20303420	
+006b93f0	0070bad0>arg0+8	203120,2030,3130	
+006b93f0	004bb340()	0,0,0,0,0,ffffffff	the entry
+006b93f0	00736a5c()	a,14,1e,28,32	the number read
+006b93f0	[[00788c40]+4]	0,1,2,3,ffffffff	its race
+006b93f0	[[[[00788c40]+10]+18]+0]	10101,201,201,201,201,80101,2,ffffffff	what it is
+006b93f0	[[[[00788c40]+10]+18]+54]	2,4,8,10,80,100,402,800,1	its sort
+006b93f0	[[[[00788c40]+10]+18]+7c]	0,1,2	
 006bafd0	[00a89a14]	20000000,20000000,0,20000000	the command that waits, or none
 006bafd0	[[00a89a14]+c]	1000,1001,1002,1003,1004,1005,16e,16f,170,171,172,173,174,17a,17b,17c,17d,17e,17f	what it is: a word
 006bafd0	[[00a89a14]+18]	3,2,1,5,0	its parameter
@@ -3865,6 +3877,19 @@
 006ca600	[00a632a4]	3,2,1	the lists' lengths
 006ca600	[00a63290]	3,2,1	
 006ca600	[00a632ac]	3	both lists constructed
+006cdd80	00648fd0()	1,1,1,1,1,1,1,1,1,0	whether a page can be put in the panel
+006cdd80	006785d0()	10,20,30	how wide a text is
+006cdd80	[[00a60130]+*]	9a0000	the looks: none has a font of its own
+006cdd80	[[[00a60130]+*]+14]	0	
+006cdd80	00497830>arg1+0	9a3000	the look's state found
+006cdd80	[009a300c]	0	without a font
+006cdd80	[[[00a60130]+*]+8]	10,18	a look's size
+006cdd80	[[[00a60130]+*]+c]	4,8	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0	0,5	the page's area in the tabs
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+4	14,20	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
+006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
@@ -3918,6 +3943,8 @@
 006da210	005653a0>out arg1	5,4	where a marker is
 006da210	005653a0>out arg2	4,5	
 006da210	005655a0>out arg1	1,2,3ff	a marker's number
+006da210	[[00788c30]+17c]	0	no table of the markers' numbers, or one of a single place
+006da210	[[00788c30]+180]	1	
 006dab40	arg0	8,4	the tiles
 006dab40	arg1	8,4	
 006dab40	arg2	c,8	

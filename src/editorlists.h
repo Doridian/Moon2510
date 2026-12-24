@@ -30,8 +30,6 @@ struct Page_entries {
     Dialog *page;
 };
 
-const int NONE_SELECTED = -1;
-
 // The players with a starting point listed, each after the text
 template <class LIST>
 static __forceinline void add_starts(LIST list, WideText &line, const WideText &text)
@@ -57,15 +55,12 @@ static __forceinline void list_starts(LIST list, WideText &line, const int &sele
     text.release();
 }
 
-// And the markers, by their numbers
+// The markers added by their numbers, each after the text
 template <class LIST>
-static __forceinline void list_markers(LIST list, Level *level, WideText &line, const int &selected)
+static __forceinline void add_markers(LIST list, Level *level, WideText &line, const WideText &text,
+                                      WideTextArray &lines)
 {
-    WideText text;
-    WideTextArray lines;
     int line_of[MARKERS];
-    text.init();
-    look_up_text(&text, DAT_00754780);
     lines.LS_00718670();
     memset(line_of, -1, sizeof line_of);
     list->clear();
@@ -82,6 +77,17 @@ static __forceinline void list_markers(LIST list, Level *level, WideText &line, 
     for (int i = 0; i < MARKERS; i++)
         if (line_of[i] >= 0)
             list->add_last(lines.elements[line_of[i]].buffer->text);
+}
+
+// The list made of them, one of them selected if it's asked for
+template <class LIST>
+static __forceinline void list_markers(LIST list, Level *level, WideText &line, const int &selected)
+{
+    WideText text;
+    WideTextArray lines;
+    text.init();
+    look_up_text(&text, DAT_00754780);
+    add_markers(list, level, line, text, lines);
     if (selected >= 0)
         list->select_line(marker_line(selected));
     lines.destruct();

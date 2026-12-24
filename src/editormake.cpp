@@ -54,13 +54,14 @@ static __forceinline ParameterValue *values_of(int entry)
     return g_parameters.values_by_id(entry);
 }
 
-// Without the spaces at a line's ends; and the first word of it
+// Without what is not a letter or a digit at a line's end, and without spaces
+// at its start; and the first word of it
 static __forceinline void trim(char *line)
 {
     int length = 0;
     while (line[length])
         length++;
-    while (length > 0 && isspace(line[length - 1]))
+    while (length > 0 && !isalnum(line[length - 1]))
         length--;
     line[length] = 0;
     int spaces = 0;
@@ -152,7 +153,7 @@ __forceinline void MapEditor::take_entry(const char *line)
         }
 }
 
-__forceinline void MapEditor::read_entries()
+__forceinline void MapEditor::read_entries(IndexedFile &file)
 {
     char text[256];
     ByteText directory, name, path;
@@ -169,7 +170,6 @@ __forceinline void MapEditor::read_entries()
     FUN_0051b160(&path, directory.buffer->text, name.buffer->text);
     name.release();
     directory.release();
-    IndexedFile file;
     file.FUN_006f5730(path.buffer->text, 0x41);
     path.release();
     while (file.good()) {
@@ -224,7 +224,8 @@ int MapEditor::make_windows(int width, int height, int random)
     laid = 0;
     for (i = 0; i < 8; i++)
         g_paint_over_kinds[i] = 1;
-    read_entries();
+    IndexedFile file;                       // (open until it all is made)
+    read_entries(file);
     FUN_00478740(g_empty_text);
     UnitCommand *command = new_command();
     command->type = COMMAND_BEGIN;

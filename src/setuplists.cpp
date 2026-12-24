@@ -195,7 +195,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         goto end;
     do {
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &name, &text);
         else
@@ -227,7 +227,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         if (value_of(path.buffer->text) != VALUE_KIND)
             continue;
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &path, &text);
         else

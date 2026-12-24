@@ -53,7 +53,7 @@ static __forceinline const GUID &file_id(const char *name, bool deep)
 }
 
 // The same with the entry's destructor called
-static __forceinline const GUID *id_of(const char *name)
+static __forceinline const GUID *id_in_index(const char *name)
 {
     IndexRecord entry;
     entry.construct();

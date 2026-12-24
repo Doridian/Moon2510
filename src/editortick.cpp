@@ -145,7 +145,7 @@ static __forceinline void switch_gates_on()
             int index = -1;
             while (List<Inline>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
-                if (is_kind(object, 0x10101) && ((Building *)object)->building_kind == GATE)
+                if (is_kind(object, 0x10101) && ((Building *)object)->values()->kind == GATE)
                     ((Building *)object)->switch_power(1);
             }
         }
@@ -155,11 +155,11 @@ static __forceinline void switch_gates_on()
 __forceinline void MapEditor::open_map(char *name)
 {
     ByteText file;
-    int loaded = LoadMisAndLnd(id_of(resource_name(&file, NAME_MIS, g_empty_text, name)->buffer->text),
+    int loaded = LoadMisAndLnd(id_in_index(resource_name(&file, NAME_MIS, g_empty_text, name)->buffer->text),
                                0, 15, 0, -1);
     file.release();
     if (!loaded) {
-        FUN_00468bf0(id_of(resource_name(&file, NAME_LND, g_empty_text, name)->buffer->text), 0);
+        FUN_00468bf0(id_in_index(resource_name(&file, NAME_LND, g_empty_text, name)->buffer->text), 0);
         file.release();
     }
     show_points();

@@ -318,7 +318,7 @@ public:
     static const Vftable vftable;
 
     MapEditor *construct();             // the constructor
-    __forceinline void read_entries();
+    __forceinline void read_entries(class IndexedFile &file);
     __forceinline void take_entry(const char *line);
     __forceinline void take_unit(const char *line, unsigned sort, int race);
     int FUN_006a3c20(int a);            // slot 7: its tick, a command done
