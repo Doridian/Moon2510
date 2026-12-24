@@ -67,7 +67,7 @@ FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers:
 FUN_005f1a40	e27c34249f480d88	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1cc0	30d26c25330ff4d6	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1f00	a2fb88a34327e972	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
-FUN_005f24d0	67e4da1f5dc511e2	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
+FUN_005f24d0	67e4da1f5dc511e2	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (1,724 runs to the last bit, 100% of the blocks; with --numbers 5,217 runs). With --numbers one still comes up, of an odd made-up [9fe134]: a vertex's float read across two cells (traced)
 FUN_005f30e0	de2cb9c975e4e762	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 FUN_005f3510	c1b96a5d70ae71e1	read by wr7, every block the same; NaNs and last bits of floats
 FUN_005fa4d0	d2a5e5cbb4d7d037	-0 there, 0 in ours, in one cell of the matrix: our compiler leaves a product with 0 out; the cell is only added to others
