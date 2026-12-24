@@ -15,6 +15,7 @@
 #include "unit.h"
 #include "unitbase.h"
 #include "widgets.h"
+#include "race.h"
 
 #pragma inline_depth(255)
 
@@ -136,7 +137,7 @@ extern "C" void __stdcall FUN_00505480(ObjectArray *models)
         if (i == count)
             add(models, object);
     }
-    if (g_interface->get_part()->player->race == 3) {
+    if (g_interface->get_part()->player->race == RACE_LC) {
         list = g_interface->get_part()->FUN_004cb640();
         index = -1;
         while (List<Inline>::next_live(*list, index))

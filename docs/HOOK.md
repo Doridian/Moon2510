@@ -2556,12 +2556,15 @@ matches. The equivalents:
 
 Two functions are too long for that search and have a check of their own, for
 Lost Souls. `make register-check` runs the natives' registration once on each
-side and compares its calls in order. `make index-check` (`tools/indexcheck.py`)
+side and compares its calls in order, then again with allocations that fail.
+`make index-check` (`tools/indexcheck.py`)
 runs the index's builder, its reader of files and archives and its removal of
 names whole, over the original's own streams and maps, with Windows' file and
-registry calls answered from made-up files, and compares the two indexes; with
-`--install`, from the install's files, also with what `tools/wd.py` reads.
-Locals are filled with one byte first: the original compares a file's stamp it
+registry calls answered from made-up files, and compares the two indexes. Every
+second run is of a few names, ids and stamps in files written anew between, so
+that copies meet and tables empty. With
+`--install`, it's the install's files, compared also with what `tools/wd.py`
+reads. Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
 
 `make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
@@ -2790,6 +2793,9 @@ ticks, which the games side by side play at about 20 a second each, not 80. `--j
 - `save`: the skirmish with other orders, saved and loaded, and `savelc`: the
   campaign's base, the same ("Saved games, and the starts of a game" below).
 - `ui`: the skirmish again, played by mouse and keyboard ("Input" below).
+- Lost Souls' own: `ui2`, `battle` to `battle3`, `goals`, `natives`, `keys`,
+  `ed` and `ucs`, described in `tools/replay.py`'s head; "Scripts of ours"
+  below for those that have one.
 
 The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
 tutorial 49), where the two before called 143.
@@ -2991,6 +2997,34 @@ the end of a campaign's mission does (0x571440), since no key does.
 To write such input, `run.py start --live` has the game wait at the file's
 end for more to be added, so each step can be looked at (`run.py shot`) before
 the next is chosen.
+
+## Scripts of ours
+
+About a third of the script natives are called by none of the game's own
+scripts, so no game reaches them. `tools/scriptmake.py` makes a compiled
+script out of a text of ours, and the player's own script lends it the rest
+(its header, its data, its natives' table):
+
+- `over PATH`: our calls take the script's place (a game type, a mission).
+- `beside PATH`: they run before each of the script's states, which stay (a
+  unit's script).
+
+A line is one call, `OBJECT.NAME#INDEX(ARGUMENTS)`, the native by its place
+in the registrations (`build/map/script_bindings.tsv`), its name for the
+reader. What a native returns is added up, and `show @player` makes the sum
+that player's money, `stir` draws random numbers by it: so a wrong answer
+shows in the ticks.
+
+`config/lostsouls/replay/GAME.script` and `GAME.*.script` are written into
+the run directory before the game starts, where the game finds them before
+its archives, listed in `scripts-of-ours.txt` there, and taken out by that
+list when it ends. The player's files aren't touched. A person's recording
+(`tools/recording.py start`) has none: replay.py refuses its instance.
+
+A script of ours can ask for what the game never does. A native that's
+given a unit where none was made returns 0 and does nothing, so a game that
+agrees proves only what was called with something: look at the units in the
+trace (`tools/trace.py show -v`) and at the calls' file.
 
 ## Recordings
 

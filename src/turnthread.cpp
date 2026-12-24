@@ -204,24 +204,24 @@ static __forceinline BYTE own_number()
 // player's colour, for here
 extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, int own)
 {
-    WideText made, name, line, wide;
+    WideText made, name, line, wide, own_name;
     ByteText bytes, coded;
     made.init();
     name.init();
     line.init();
+    own_name.buffer = 0;
     if (g_turn_flags & TURNS_LOBBY) {
         bytes.copy(&DAT_00789da8);
         name.ref(coded_text(&coded, bytes.buffer->text, 2)->to_wide(&wide));
     } else {
-        WideText own;
-        own.copy(&DAT_00789db4);
-        own.to_bytes(&bytes);
+        own_name.copy(&DAT_00789db4);
+        own_name.to_bytes(&bytes);
         name.ref(coded_text(&coded, bytes.buffer->text, 2)->to_wide(&wide));
-        own.release();
     }
     wide.destroy();
     coded.destroy();
     bytes.destroy();
+    own_name.destroy();
     line.ref(LS_006b0230(&wide, text, 2));
     wide.destroy();
     if (!own) {

@@ -9,6 +9,7 @@
 #include "player.h"
 #include "terrain.h"
 #include "vehicle.h"
+#include "buildingkind.h"
 
 static __forceinline void put(Position *point, int x, int y, int layer)
 {
@@ -234,16 +235,16 @@ void Building::FUN_00430770()
 void Building::FUN_00430d10(ObjectArray *out)
 {
     out->FUN_0056cee0(0, -1, 1);
-    if (building_kind == 0x10) {
+    if (building_kind == BUILDING_TELEPORT) {
         ObjectArray **list = player_part()->buildings_slot();
         int i = -1;
         while (List<ByDestructor>::next_live(*list, i)) {
             Building *building = (Building *)(*list)->elements[i];
-            if (building != this && building->building_kind == 0x10 && building->is_on
+            if (building != this && building->building_kind == BUILDING_TELEPORT && building->is_on
                 && building->field_294 == this)
                 add(out, building);
         }
-    } else if (building_kind == 0x19 && field_294) {
+    } else if (building_kind == BUILDING_TUNNEL_ENTRANCE && field_294) {
         add_inline(out, field_294);
     }
 }

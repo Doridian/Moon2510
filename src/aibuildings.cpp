@@ -10,6 +10,7 @@
 #include "command.h"
 #include "lists.h"
 #include "mission.h"
+#include "race.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -87,7 +88,7 @@ void PartAi::FUN_00586280()
         ai_flags |= 0x10;
         ObjectArray **list = part->buildings_slot();
         int i = -1;
-        if (part->player->race == 3) {
+        if (part->player->race == RACE_LC) {
             int made = 0, needed = 0, given = 0;
             while (List<ByDeleting>::next_live(*list, i)) {
                 Building *building = building_at(*list, i);
@@ -148,7 +149,7 @@ void PartAi::FUN_00586280()
             case 2:
                 next_random();
             }
-            if (next_random() & 1 && part->player->race == 1 && count_inline(part, 1) > 0)
+            if (next_random() & 1 && part->player->race == RACE_UCS && count_inline(part, 1) > 0)
                 want_building(4, -1, high_byte(building->position.x), high_byte(building->position.y),
                               0xff);
             else
@@ -218,7 +219,7 @@ void PartAi::FUN_00580b30()
             target = enemy_building(this, -1);
         if (!target)
             continue;
-        if (part->player->race == 3) {
+        if (part->player->race == RACE_LC) {
             if (launcher->FUN_00434a10() && part->get_level()->FUN_00568160())
                 fire(launcher, 0x131, target);
             else if (launcher->FUN_00434a10() && part->get_level()->FUN_00568180())

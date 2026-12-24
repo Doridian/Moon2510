@@ -107,17 +107,46 @@ make port-play          # builds it (make port-x11) and starts it, in a window
 The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
 names the install (`orig-lostsouls` with `make port-play`).
 
-- Settings (`moon2510.ini`), players and saved games go to
-  `~/.local/share/moon2510`, or to the directory `MOON_USER` names. The
-  install is only read.
-- The window is 1024 by 768 at first; the resolution is in the game's
-  options. The mouse is held while the window has the keyboard: alt and tab
-  lets it go. Closing the window ends the game.
+- Settings (`moon2510.ini`), players, saved games and the log
+  (`moon2510.log`, the one before it `moon2510.log.old`) go to
+  `$XDG_DATA_HOME/moon2510-player`, which is `~/.local/share/moon2510-player`
+  mostly, or to the directory `MOON_USER` names. Nothing else is in there:
+  the game's index goes through all of it at the start. The install is only
+  read. A link to a directory in either isn't gone into, and the log says so.
+- `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
+  `--window`, `--frames 20`: what's asked for is kept for the next time.
+  Without any the picture is the largest usual size that leaves the monitor
+  some room, or the monitor's own over the whole screen. The window can be
+  made any size: the picture keeps its own, and is drawn as large as fits.
+- Alt and return goes to the whole screen and back. The mouse is held while
+  the window has the keyboard: control, alt and G lets it go until a button
+  is pressed in the window, and alt and tab does too. It moves as far as the
+  desktop's does (the original goes by the picture's width). Closing the
+  window ends the game.
+- There are 60 frames a second: the original's 20, which it counts in many
+  places (panels that slide, marks that blink, water, rain, how fast the mouse
+  turns a view), and two between each two of them that only show the cameras
+  and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
+  without those.
 - Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
-- A function that isn't written ends the program with its name;
-  `MOON_GO_ON=1` goes on without it. A crash says where it was.
+- What isn't there yet is said, and the game goes on: films are skipped, the
+  main menu's network and editor answer with a message, and a function that
+  isn't written is a line of the log ("gone on without") and gives 0.
+  `MOON_GO_ON=0` ends the program there instead, as the replay does.
+- A crash writes where it was and the last hundred things done (keys, buttons,
+  files opened) into the log. For a game that stands still, control and `\` in
+  the terminal (SIGQUIT) writes where each thread is, and ends it.
+- For tests: `MOON_PACE=10` says the frames and ticks a second every ten
+  seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
+  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device,
+  `MOON_NO_XINPUT=1` does without XInput 2.
+
+Three libraries are looked for as it runs and done without: ALSA's
+(`libasound.so.2`: sound), XRandR's (`libXrandr.so.2`: which monitor is the
+first, else the whole display) and XInput's (`libXi.so.6`: the mouse's own
+movements, else the pointer's, which is put back into the middle).
 
 ## Linking
 

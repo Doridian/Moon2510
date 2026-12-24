@@ -4,6 +4,7 @@
 #include <windows.h>
 #include "globals.h"
 #include "index.h"
+#include "turnflags.h"
 
 // An interval in the clock's counts, by how many there are a second
 extern "C" int FUN_006f3070();        // the clock's rate measured
@@ -22,7 +23,7 @@ extern "C" DWORD g_turn_flags;
 extern "C" int is_paused()
 {
     if (g_game_state == 2)
-        return g_turn_flags & 0x3000;
+        return g_turn_flags & (TURNS_PAUSE_ASKED | TURNS_PAUSED);
     return WaitForSingleObject(DAT_00759f24, 0) != WAIT_OBJECT_0;
 }
 

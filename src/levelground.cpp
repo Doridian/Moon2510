@@ -14,6 +14,7 @@
 #include "lists.h"
 #include "region.h"
 #include "port.h"
+#include "objectkind.h"
 
 extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug
 extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer
@@ -196,7 +197,7 @@ void Level::FUN_0055e7b0()
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & 0xc00101) != 0xc00101)
+                if (!object->parent && !IS_A(object, OBJECT_VEHICLE))
                     object->FUN_00546bc0();
             }
             FUN_0046a0d0(6);
@@ -207,7 +208,7 @@ void Level::FUN_0055e7b0()
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & 0xc00101) == 0xc00101)
+                if (!object->parent && IS_A(object, OBJECT_VEHICLE))
                     object->FUN_00546bc0();
             }
             FUN_0046a0d0(6);

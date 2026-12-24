@@ -28,6 +28,8 @@
 #include "building.h"
 #include "effects.h"
 #include "script.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" const GUID DAT_00730960;                 // the null one
@@ -284,7 +286,7 @@ MapObject *MapObject::FUN_00477b80(int amount, int kinds)
     DWORD *values = entry_values;
     MapObject *made = make_for(values[0x34 / 4], player_part());
     ((PlacedObject *)made)->set_seen_by(FUN_00477df0());
-    if ((made->class_bits() & 0x201) == 0x201) {
+    if (IS_A(made, OBJECT_SCENERY)) {
         made->FUN_0049bd80(high_byte(position.x), high_byte(position.y),
                            position.z >> 13, heading, 1);
         if (amount > 0)
@@ -316,28 +318,28 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
         if (id == -1)
             continue;
         const ParameterValue *item = g_parameters.values_by_id(id);
-        if (item->word == 0x102 && item[0x1a].word != 2 && item[0x1a].word != 9)
+        if (item->word == OBJECT_WEAPON && item[0x1a].word != 2 && item[0x1a].word != 9)
             *weapon = 1;
         else if (item->word == 0x402)
-            return 0x10c00101;
+            return OBJECT_CARRIER;
         else if (item->word == 0x202)
-            return 0x20c00101;
+            return OBJECT_REPAIR_VEHICLE;
         else if (item->word == 0x2002)
-            return 0x40c00101;
+            return OBJECT_TRANSPORTER;
         id = record->places[i].record_id;
         if (id == -1)
             continue;
         item = g_parameters.values_by_id(id);
-        if (item->word == 0x102)
+        if (item->word == OBJECT_WEAPON)
             *weapon = 1;
         else if (item->word == 0x402)
-            return 0x10c00101;
+            return OBJECT_CARRIER;
         else if (item->word == 0x202)
-            return 0x20c00101;
+            return OBJECT_REPAIR_VEHICLE;
         else if (item->word == 0x2002)
-            return 0x40c00101;
+            return OBJECT_TRANSPORTER;
     }
-    return 0xc00101;
+    return OBJECT_VEHICLE;
 }
 
 // --- the scripts' files ----------------------------------------------------
@@ -488,7 +490,7 @@ extern "C" const char DAT_007455b8[];       // or without the third
 static __forceinline int place_taken(int entry, int place)
 {
     const ParameterValue *values = g_parameters.values_by_id(entry);
-    if ((values->word & 0x10101) != 0x10101)
+    if (!MAKES_A(values, OBJECT_BUILDING))
         return 0;
     int own;
     switch (place) {
@@ -833,13 +835,13 @@ static __forceinline int level_index(Level *level)
 static __forceinline void set_strength(CActive *object, int strength, int destroyed,
                                        int electronics)
 {
-    if ((object->class_bits() & 0x101) == 0x101) {
+    if (IS_A(object, OBJECT_ACTIVE)) {
         object->hit_points = object->hit_points * strength / 100;
         object->field_b8 = destroyed;
         object->electronics = (electronics << 10) / 100;
         if (object->entry_values[0x48 / 4] < object->electronics)
             object->FUN_00411e50();
-    } else if ((object->class_bits() & 0x201) == 0x201) {
+    } else if (IS_A(object, OBJECT_SCENERY)) {
         object->hit_points = object->hit_points * strength / 100;
     }
 }
@@ -888,15 +890,15 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
         || number > 15)
         MADE_NONE
     const ParameterValue *values = g_parameters.values_by_id(id);
-    if ((values->word & 0x10101) == 0x10101 && values[0x7c / 4].word == 0x19)
+    if (MAKES_A(values, OBJECT_BUILDING) && values[0x7c / 4].word == 0x19)
         id = FUN_0042ff60(id, !on_ground());
     record.product = id;
-    if ((values->word & 0x101) == 0x101 && (int)values[0x68 / 4].word >= 0)
+    if (MAKES_A(values, OBJECT_ACTIVE) && (int)values[0x68 / 4].word >= 0)
         record.shield = shield;
     read_places(record, names, kind);
 
     PlayerPart *part = 0;
-    if ((values->word & 0x101) == 0x101) {
+    if (MAKES_A(values, OBJECT_ACTIVE)) {
         Player *player = g_players[number];
         if (!player)
             player = FUN_00469510(number, number, number % 3 + 1, 0x10, 0, 0, 0);
@@ -904,8 +906,8 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
             part = player->part_in(level_index(g_current_level));
     }
     CActive *made = (CActive *)make_from_record(
-        &record, (values->word & 0x101) == 0x101 ? part : 0);
-    if ((made->class_bits() & 0x10101) == 0x10101) {
+        &record, MAKES_A(values, OBJECT_ACTIVE) ? part : 0);
+    if (IS_A(made, OBJECT_BUILDING)) {
         Building *building = (Building *)made;
         int sort = building->entry_values[0x7c / 4];
         if (sort == 0x19) {
@@ -926,7 +928,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
                 release(old);
             }
         }
-        if (building->building_kind == 4)
+        if (building->building_kind == BUILDING_ENERGY_BATTERY)
             building->FUN_00420420(100);
     }
     made->set_seen_by(0xffff);
@@ -948,7 +950,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
         FUN_00549010(x, y, layer, &found);                                      \
         if (found) {                                                            \
             Building *other = (Building *)found;                                \
-            if ((other->class_bits() & 0x10101) == 0x10101                      \
+            if (IS_A(other, OBJECT_BUILDING)                      \
                 && other->entry_values[0x7c / 4] == kind) {                     \
                 use;                                                            \
             }                                                                   \
@@ -1020,14 +1022,15 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         MADE_NONE
     record.product = id;
     const ParameterValue *values = g_parameters.values_by_id(id);
-    if (scenery && ((values->word & 0x101) == 0x101 || (values->word & 0x801) == 0x801))
+    if (scenery && (MAKES_A(values, OBJECT_ACTIVE)
+        || MAKES_A(values, OBJECT_MINE)))
         MADE_NONE
-    if ((values->word & 0x101) == 0x101 && (int)values[0x68 / 4].word >= 0)
+    if (MAKES_A(values, OBJECT_ACTIVE) && (int)values[0x68 / 4].word >= 0)
         record.shield = shield;
     read_places(record, names, kind);
 
     PlayerPart *part = 0;
-    if ((values->word & 0x101) == 0x101) {
+    if (MAKES_A(values, OBJECT_ACTIVE)) {
         if (!g_players[number])
             MADE_NONE
         part = g_players[number]->part_in(level_index(g_current_level));
@@ -1035,13 +1038,13 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
             MADE_NONE
     }
     CActive *made = (CActive *)make_from_record(
-        &record, (values->word & 0x101) == 0x101 ? part : 0);
+        &record, MAKES_A(values, OBJECT_ACTIVE) ? part : 0);
     Building *building = (Building *)made;
-    if ((made->class_bits() & 0x10101) == 0x10101) {
+    if (IS_A(made, OBJECT_BUILDING)) {
         if (building->entry_values[0x7c / 4] == 0x19)
             AT_TILE(x, y, layer == 0, 0x19,
                     building->FUN_0042ff80(other); other->FUN_0042ff80(building))
-        if (building->building_kind == 4)
+        if (building->building_kind == BUILDING_ENERGY_BATTERY)
             building->FUN_00420420(100);
     }
     made->FUN_0049bd80(x, y, layer, angle, 1);
@@ -1050,7 +1053,7 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         MADE_NONE
     }
     set_strength(made, strength, destroyed, electronics);
-    if ((made->class_bits() & 0x10101) == 0x10101) {
+    if (IS_A(made, OBJECT_BUILDING)) {
         int sort = building->entry_values[0x7c / 4];
         if (sort == 0x1b) {
             if (x1 != -1 && y1 != -1)
@@ -1090,26 +1093,28 @@ static __forceinline int is_there(const MapObject *object)
 extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *out)
 {
     if ((object->class_bits() & 0x401) == 0x401
-        || (object->class_bits() & 0x80101) == 0x80101) {
+        || IS_A(object, OBJECT_STARTING_POINT)) {
         ByteText empty;
         empty.init();
         share(*out, empty);
         empty.release();
         return 0;
     }
-    if ((object->class_bits() & 0x201) == 0x201 && object->entry_values[0x54 / 4] & 0x100) {
+    if (IS_A(object, OBJECT_SCENERY)
+        && object->entry_values[0x54 / 4] & 0x100) {
         ((Scenery *)object)->FUN_004c0eb0(out);
         return 1;
     }
     int number, destroyed;
-    if ((object->class_bits() & 0x101) == 0x101) {
+    if (IS_A(object, OBJECT_ACTIVE)) {
         number = object->player_part() ? object->player_part()->player_number : 0;
         destroyed = object->player_part() ? (WORD)object->FUN_005463b0_s52() : -1;
     } else {
         destroyed = 0;
         number = 0;
     }
-    int shield = (object->class_bits() & 0x101) == 0x101 ? object->shield_entry : -1;
+    int shield = IS_A(object, OBJECT_ACTIVE) ? object->shield_entry
+        : -1;
     int electronics = (WORD)object->FUN_005463b0_s57()
         ? object->GetElectronics() * 100 / (WORD)object->FUN_005463b0_s57()
         : 0;
@@ -1120,7 +1125,7 @@ extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *o
                 high_byte(object->position.y) - y, object->position.z >> 13,
                 (object->heading + 0x20) & 0xc0, number, strength, destroyed,
                 electronics, shield);
-    if ((object->class_bits() & 0x10101) == 0x10101) {
+    if (IS_A(object, OBJECT_BUILDING)) {
         Building *building = (Building *)object;
         ByteText links;
         links.init();
@@ -1156,13 +1161,13 @@ extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *o
     }
     out->append(DAT_00745534);
     out->append(name_of(object->entry_id));
-    if ((object->class_bits() & 0x101) == 0x101) {
+    if (IS_A(object, OBJECT_ACTIVE)) {
         int written = 0;
         for (int i = 0; i < 4; i++) {
             MapObject *item = object->child(i);
             if (!item)
                 continue;
-            if ((object->class_bits() & 0x10101) == 0x10101) {
+            if (IS_A(object, OBJECT_BUILDING)) {
                 // what its entry gives it isn't named
                 const ParameterValue *values = g_parameters.values_by_id(object->entry_id);
                 int id = item->entry_id;

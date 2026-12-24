@@ -6,6 +6,7 @@
 #include "lists.h"
 #include "scripterror.h"
 #include "port.h"
+#include "objectkind.h"
 
 extern "C" const char DAT_00749bcc[];   // GetNumberOfBuildings
 extern "C" const char DAT_00749be4[];   // GetNumberOfUnits
@@ -86,9 +87,9 @@ extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
                 int i = -1;
                 while (List<Inline>::next_live(*cell, i)) {
                     MapObject *object = static_cast<MapObject *>((*cell)->elements[i]);
-                    if ((object->class_bits() & 0xc00101) == 0xc00101
+                    if (IS_A(object, OBJECT_VEHICLE)
                         && object->player_part() == player
-                        && (object->class_bits() & 0xc00101) == 0xc00101)
+                        && IS_A(object, OBJECT_VEHICLE))
                         count++;
                 }
             }
@@ -154,25 +155,25 @@ extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
                 int i = -1;
                 while (List<Inline>::next_live(*cell, i)) {
                     MapObject *object = static_cast<MapObject *>((*cell)->elements[i]);
-                    if ((object->class_bits() & 0xc00101) != 0xc00101
+                    if (!IS_A(object, OBJECT_VEHICLE)
                         || object->player_part() != player)
                         continue;
                     int asked;
-                    if ((object->class_bits() & 0x8c00101) == 0x8c00101)
+                    if (IS_A(object, OBJECT_MINELAYER))
                         asked = mask & 0x100;
-                    else if ((object->class_bits() & 0x2c00101) == 0x2c00101)
+                    else if (IS_A(object, OBJECT_BUILDER))
                         asked = mask & 0x200;
                     else if ((object->class_bits() & 0x4c00101) == 0x4c00101)
                         asked = mask & 0x400;
-                    else if ((object->class_bits() & 0x1c00101) == 0x1c00101)
+                    else if (IS_A(object, OBJECT_SUPPLY_VEHICLE))
                         asked = mask & 0x800;
-                    else if ((object->class_bits() & 0x10c00101) == 0x10c00101)
+                    else if (IS_A(object, OBJECT_CARRIER))
                         asked = mask & 0x20000;
-                    else if ((object->class_bits() & 0x20c00101) == 0x20c00101)
+                    else if (IS_A(object, OBJECT_REPAIR_VEHICLE))
                         asked = mask & 0x40000;
-                    else if ((object->class_bits() & 0x40c00101) == 0x40c00101)
+                    else if (IS_A(object, OBJECT_TRANSPORTER))
                         asked = mask & 0x40000;
-                    else if ((object->class_bits() & 0xc00101) == 0xc00101) {
+                    else if (IS_A(object, OBJECT_VEHICLE)) {
                         if (object->FUN_0049bd90_s133())
                             asked = mask & 0x8000;
                         else if (object->FUN_0049bd90_s134())

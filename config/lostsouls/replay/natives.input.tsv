@@ -1,0 +1,29 @@
+# The game `natives` (natives.script): the buildings made by the console out of
+# natives.ours.con, and what the interface shows of what the script does: the
+# tabs, the unit it selects, the alliances.
+#
+# frame	what	args
+0	move	500,300
+5	console	cheater
+30	console	@ours.con
+61	move	500,310
+82	move	500,300
+143	move	500,310
+203	move	500,300
+244	move	500,310
+305	click	262,588
+315	move	500,300
+336	click	412,588
+346	move	500,310
+367	click	484,588
+377	move	500,300
+398	click	242,682
+408	move	500,310
+429	move	500,300
+500	click	184,588
+510	move	500,310
+581	move	500,300
+681	move	500,310
+782	click	262,588
+792	move	500,300
+892	move	500,310

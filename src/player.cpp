@@ -16,6 +16,8 @@
 #include "game.h"
 #include "mission.h"
 #include "index.h"
+#include "race.h"
+#include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_00730a14 = 0;
@@ -422,7 +424,7 @@ void Player::FUN_004734f0(int amount)
 void Player::LS_00475090(int number, CountedObject *object, int a)
 {
     if (number >= 0 && number < 20) {
-        if (object && (object->class_bits() & 0xc00101) == 0xc00101
+        if (object && IS_A(object, OBJECT_VEHICLE)
             && (object->flags & 2 || a)) {
             hold(script_units[number], object);
             field_23c[number] = a;
@@ -1219,13 +1221,13 @@ void Player::FUN_00473630()
     money.field_0 = amount;
     money.field_4 = 2000;
     switch (race) {
-    case 1:
+    case RACE_UCS:
         a = part->FUN_004d0190();
         b = part->FUN_004d0520();
         count = b < a ? b : a;
         money.field_8 = count > 0 ? 600 / count : 600;
         break;
-    case 2:
+    case RACE_ED:
         a = part->FUN_004d02c0();
         b = part->FUN_004d03f0();
         c = part->FUN_004d0520();
@@ -1233,7 +1235,7 @@ void Player::FUN_00473630()
         count = b < a ? b : a;
         money.field_8 = count > 0 ? 600 / count : 600;
         break;
-    case 3:
+    case RACE_LC:
         count = part->FUN_004d0520();
         money.field_8 = count > 0 ? 600 / count : 600;
         break;
@@ -1365,7 +1367,7 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
 void Player::FUN_004709e0(CActive *a)
 {
     MapObject *object = a;
-    if ((object->class_bits() & 0x1040101) == 0x1040101) {
+    if (IS_A(object, OBJECT_BUILDING_TRANSPORT)) {
         // with a vehicle that was ordered: its room free once it would be up
         if (is_below(a) && a->entry_values[0x7c / 4]) {
             OrderedVehicle order;
@@ -1423,7 +1425,7 @@ void Player::FUN_004709e0(CActive *a)
         }
         return;
     }
-    if ((object->class_bits() & 0x4040101) == 0x4040101 && object == transport) {
+    if (IS_A(object, OBJECT_TRANSPORT) && object == transport) {
         // the transport between the base and the mission: another made
         clear(transport, DAT_00730a14);
         for (int i = 0; i < 4; i++)

@@ -24,7 +24,7 @@ constexpr char USER_DRIVE = 'U';
 bool files_start(const std::string &install, const std::string &user);
 
 // The user's directory for the port's things, by the system's custom
-// ($XDG_DATA_HOME/moon2510, or ~/.local/share/moon2510): empty if unknown
+// ($XDG_DATA_HOME/moon2510-player, or ~/.local/share/moon2510-player): empty if unknown
 std::string user_directory();
 
 // The system's path for one of the game's, with the names' case as the disk

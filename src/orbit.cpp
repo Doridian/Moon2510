@@ -12,6 +12,7 @@
 #include "game.h"
 #include "params.h"
 #include "stream.h"
+#include "commandnumbers.h"
 
 #pragma inline_depth(255)
 
@@ -183,7 +184,7 @@ static __forceinline void add(Class_00730a68 *orders, const OrderedVehicle *orde
 // An entry ordered for a building's part, to a place
 void Player::FUN_00472170(CActive *building, int entry, int x, int y, int angle)
 {
-    UnitCommand *command = make_command(0x160);
+    UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
     command->parameters[0] = x;
     command->parameters[1] = y;
     command->parameters[2] = 0;
