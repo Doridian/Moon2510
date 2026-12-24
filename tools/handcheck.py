@@ -161,6 +161,7 @@ class Machine(indexcheck.Machine):
                  "sprites": drawn,
                  "beams": {CLOCK_READ: 0, RANDOM: 0, RANDOM_SEEDED: 0, WHERE_TO: 4, **drawn}}.get(kind, {})
         self.kind = kind
+        self.looks: list[int] = []              # what the panel's controls look like
         self.numbered: dict[int, int] = {}      # the panel's controls, by their places, in the order they were made
         self.on_pages: dict[tuple[int, int], int] = {}  # and by page and number
         self.refused = 0                # which page can't be put in the panel, from 1
@@ -702,6 +703,8 @@ class Machine(indexcheck.Machine):
     def shown_argument(self, v: int) -> object:
         if v in self.numbered:
             return f"#{self.numbered[v]}"
+        if v in self.looks:
+            return f"look {self.looks.index(v):#x}"
         if 0x10000000 <= v < 0x10200000:            # a rectangle
             return struct.unpack("<4i", self.uc.mem_read(v, 16))
         if v < 0x400000 or v >= 0x60000000 or 0x90000000 & v == 0x90000000:
@@ -775,7 +778,8 @@ class Machine(indexcheck.Machine):
             state = self.given(0, 1000, 0, self.given(r.randrange(3), 0xFFFFFFFF, *[0] * 4), 1, 0, *[0] * 50)
             return self.given(0, 1000, r.randint(6, 40), r.randint(2, 12), 0, self.given(self.given(0, 0, 0, state)), 1, 1,
                               *[0] * 10)
-        self.set(LOOKS - 4, 0, self.given(*[look() for _ in range(100)]), 100)
+        self.looks = [look() for _ in range(100)]
+        self.set(LOOKS - 4, 0, self.given(*self.looks), 100)
         level = self.give(bytes(0x1C4))
         self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))       # what its water is called
         self.set(LEVEL, level)
