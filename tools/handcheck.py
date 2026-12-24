@@ -728,7 +728,7 @@ class Machine(indexcheck.Machine):
                     self.set(this + 0x6C, self.control())
             if at == LINE_ADDED:
                 self.set(this + 0x80, self.dword(this + 0x80) + 1)
-            self._return(int(len([t for t in self.trace if t[0] == hex(PAGE_PUT)]) != self.refused) if at == PAGE_PUT  # type: ignore[index]
+            self._return(int(len([t for t in self.trace if isinstance(t, tuple) and t[0] == hex(PAGE_PUT)]) != self.refused) if at == PAGE_PUT
                          else 1, pops)
         elif at == TEXT_SET:
             held = self.dword(a)
@@ -780,7 +780,13 @@ class Machine(indexcheck.Machine):
         self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))       # what its water is called
         self.set(LEVEL, level)
         editor = self.give(bytes(0x1600))
-        got = self.run(PAGES, editor, editor + 0x14D4)
+        try:
+            got = self.run(PAGES, editor, editor + 0x14D4)
+        except Stuck as e:              # a font too wide for the panel: by both, or it's a difference
+            if "UC_ERR_EXCEPTION" not in str(e):
+                raise
+            self.stuck = "divided by 0"
+            return self.stuck
         return [got, [self.shown_argument(v) for v in struct.unpack("<9I", self.uc.mem_read(editor + 0x14D4, 36))],
                 hash(bytes(self.uc.mem_read(editor, 0x14D4))), len(self.live)]
 
