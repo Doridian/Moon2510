@@ -57,6 +57,7 @@
 00679880	Class_0073c8d0::FUN_00666320	6fd47560e013b9f2	40f-411,431|37f-381,3a1	agent high	the same: a number added at the end of an array
 0067f240	Class_0073c9f8::FUN_00669d50	5360bb4fbc14e0e7	66-be|65-bd	agent high	the same: a state held, its count in place
 00680810	Class_0073ca8c::FUN_0066b330	9291bd47bae55381	d4,106,144,183|f3,129,167,1a7	agent high	the same, side by side; registers
+00681910	FUN_0066c470	eefe356fdcc6bd51	67c,6f6,654>65c,6c1>6e7,748>787,787>7a9,7a9>7c7,7c7>7e5|680,700,658>660,6c5>6eb,752>791,791>7b3,7b3>7d1,7d1>7ef	agent high	read whole: the frame, the four pieces, every place, number and flag, the missions counted: the same
 00688fa0	FUN_00674190	c2df5d296fcbf579	261,37f,3e2-4e2|2b1-3a6,46e	agent high	the same; the original's call of slot 14 is behind the very flag that was found clear to get there: never made
 0068a380	FUN_00675a30	bff26f64e25275be	94-ae|1a1-1bb	agent high	the same, side by side; registers
 0068b6b0	FUN_00676d50	d52b203c3c000700	b7-d1|ab-c7,24a	agent high	the same; one jump's block of ours only loads a register again

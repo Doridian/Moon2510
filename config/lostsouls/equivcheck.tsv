@@ -3165,6 +3165,8 @@
 00681910	[00717cd0().out0+0]	930000	a text of bytes
 00681910	[00464420().out0+0]	930000	a text of bytes
 00681910	[0070f610().out0+0]	930000	a text of bytes
+0068e980	arg1	0,900000,0	no list of films, or one
+0068e980	[007719b8]	0,1,2,40,3	the size, and whether it was opened without films
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
