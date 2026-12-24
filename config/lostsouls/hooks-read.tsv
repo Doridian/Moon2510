@@ -30,12 +30,12 @@ Class_0073af5c::FUN_00605700	8ba76737beed8e89	read by wr7, every block the same;
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
-Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
-Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
-Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
+Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; VC6 8168's compares of a NaN go the other way (0/0 where a list has one place; the screen's scale is none), gcc's as the original's; and what its out places held before slot 0x9c (0063fa80) writes them
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
 FUN_00440820	722fdb4566ae8040	past the pointer 00549760 writes; every block run or read
 FUN_004421a0	3961692776dbb224	past the pointer 004c0a60 writes a facing to
