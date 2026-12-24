@@ -57,6 +57,14 @@ bool copy_file(const char *from, const char *to);       // with its time, as Cop
 void files_together();
 bool files_placed();
 
+// Files that couldn't be written whole and were given up, one for all that
+// belong together. The oldest the player hasn't been told of; false: none
+struct GivenUp {
+    std::string name;                   // the last one's, without the directory
+    enum { OldOne, NoneBefore, Half } left;     // what is there now (Half: of two only one is new)
+};
+bool take_given_up(GivenUp *note);
+
 class File {
 public:
     enum Mode {

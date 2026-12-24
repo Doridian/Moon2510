@@ -17,7 +17,7 @@ static CountedObject *const DAT_0072d8d0 = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // The sine and cosine of a direction, 256 a turn
 extern "C" float g_cosines[256];

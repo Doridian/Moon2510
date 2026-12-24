@@ -488,7 +488,7 @@ void StatisticsPage::FUN_0051f080()
         field_108 = now;
     if (!DAT_00a66d74)
         FUN_006f3070();
-    float seconds = (float)(now - field_108) / ((float)(unsigned)DAT_00a66d74 * 1000.0f);
+    KeptFloat seconds = (KeptFloat)(now - field_108) / ((KeptFloat)(unsigned)DAT_00a66d74 * 1000.0f);
     if (seconds >= 2.0f) {
         int percent = 100;
         field_104 = 0;

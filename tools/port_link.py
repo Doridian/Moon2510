@@ -39,9 +39,12 @@ import port_layout
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
 
-# Pairs where one global reaches over the next and that does no harm
+# Pairs (one global, another kept apart from it that it reaches into) that do no harm
 OVERLAPS_READ = {
-    ("g_archive_ids", "DAT_00757544"),      # of the ids only the last is read, which lies past the pointer
+    # of the ids only the last is read, and it lies behind all three
+    ("g_archive_ids", "DAT_00757544"),
+    ("g_archive_ids", "LSDAT_00776328"),
+    ("g_archive_ids", "DAT_0075759c"),
 }
 
 
@@ -553,26 +556,26 @@ class Linker:
         for symbol in sorted(self.unplaced, key=by_address):
             data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
         owner: Entry | None = None
-        over_it: Entry | None = None    # one in the owner that reaches past its end the furthest
+        across, across_end = "", 0      # an alias that ends behind its owner, and where
         for e in entries:
             if owner is not None and e.address < owner.address + owner.size:
                 over = e.address + e.size - owner.address - owner.size
                 if over > 0:
-                    if over_it is None or e.address + e.size > over_it.address + over_it.size:
-                        over_it = e
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
+                    across, across_end = max((across, across_end), (e.symbol, e.address + e.size), key=lambda a: a[1])
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
                 if self.bits == 64 and self.room(e) >= 16 and self.at(owner, e.address - owner.address) % 16:
                     self.note("aliases of 16 bytes or more that aren't at 16", f"{e.symbol} in {owner.symbol}")
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
-            if (over_it is not None and e.address < over_it.address + over_it.size
-                    and (over_it.symbol, e.symbol) not in OVERLAPS_READ):
-                # Two variables here, one in the original: what's written to one isn't in the other
-                raise LinkError(f"{over_it.symbol} reaches over {e.symbol}, which is placed apart from it: "
-                                 f"use {e.symbol} for that part")
-            owner, over_it = e, None
+            owner = e
+            if e.address < across_end:
+                # Ours has two things where the original has one: what's written to one isn't in the other
+                if (across, e.symbol) not in OVERLAPS_READ:
+                    raise LinkError(f"{across} reaches into {e.symbol}, which is kept apart from it: "
+                                    f"use {e.symbol} for that part, or add the pair to OVERLAPS_READ")
+                self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
             aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
             data += [self.section(e.symbol, "bss"), f".balign {aligned}",

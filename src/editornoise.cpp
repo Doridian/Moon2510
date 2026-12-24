@@ -7,6 +7,7 @@
 #include "editor.h"
 #include "string.h"
 #include "view.h"
+#include "port.h"
 
 extern "C" const char DAT_0074f6c4[];   // %f,%f
 extern "C" const char DAT_007546fc[];   // %d,%f,%f
@@ -105,17 +106,17 @@ extern "C" int __stdcall add_fractal_ground(const char *text, int flat)
             if (highest < value)
                 highest = value;
         }
-    float range = highest - lowest;
-    float left = (HIGHEST - LOWEST) - range * factor;
+    KeptFloat range = highest - lowest;
+    KeptFloat left = (HIGHEST - LOWEST) - range * factor;
     if (left <= 0) {                    // too high: as high as it can be
         left = 0;
-        factor = (HIGHEST - LOWEST) / range;
+        factor = (HIGHEST - LOWEST) / (float)range;    // (this one it rounds)
         g_editor_bits |= 2;
     }
     float base = left * 0.5f - lowest * factor + LOWEST;
     for (y = 0; y < height; y++)
         for (x = 0; x < width; x++) {
-            float value = field[y * wide + x].real * factor + base;
+            KeptFloat value = field[y * wide + x].real * factor + base;
             if (!flat)
                 value += g_ground_height[y][x];
             if (value < LOWEST)

@@ -30,6 +30,10 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
                  given or returned. An x87 keeps a double's precision between
                  them, SSE a float's (docs/PORT.md, "Numbers"). A single one
                  that is stored comes out the same and isn't listed.
+        kept     only when it's asked for: a computed value that C++ makes a
+                 float where VC6's code goes on with all its bits: by a cast, as
+                 the result of a function, or as what's given to one that's
+                 compiled in place. src/port.h's KeptFloat says it for both.
         result   only when it's asked for: a virtual call whose result is
                  looked at (tools/port_slots.py asks)
 
@@ -49,7 +53,7 @@ import port  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 READER = ROOT / "tools" / "port_width.cpp"
-KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]     # and "float", "result"
+KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]     # and "float", "kept", "result"
 Seen = set[tuple[str, str, int, str, str, str]]
 
 
@@ -73,7 +77,8 @@ def read(files: list[Path]) -> tuple[Seen, bool]:
     """Every kind's places in some files of src/, and whether each was read whole."""
     program = build()
     resources = subprocess.run(["clang++", "-print-resource-dir"], capture_output=True, text=True, check=True).stdout.strip()
-    flags = [*port.flags("clang++", 64), "-w", f"-resource-dir={resources}"]
+    # (with its evaluation as doubles clang shows no operation on floats)
+    flags = [*(f for f in port.flags("clang++", 64) if not f.startswith("-ffp-eval")), "-w", f"-resource-dir={resources}"]
     with ThreadPoolExecutor(8) as pool:
         runs = list(pool.map(lambda f: subprocess.run([str(program), str(f), *flags], capture_output=True, text=True), files))
     seen: Seen = set()

@@ -7,6 +7,7 @@
 #include "renderer.h"
 #include "scene.h"
 #include "terrain.h"
+#include "port.h"
 
 extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
@@ -135,7 +136,7 @@ unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
 
 // By the kind of its light: 1 all the time, up and down again, the same with
 // a while between, or by chance
-float TreeMesh::light_now(const TimedEffect *effect)
+KeptFloat TreeMesh::light_now(const TimedEffect *effect)
 {
     if (light_type == 1) {
         int whole = effect->field_6c;

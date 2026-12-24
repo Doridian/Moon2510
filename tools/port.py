@@ -69,8 +69,8 @@ def flags(cxx: str, bits: int) -> list[str]:
     found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h", f"-m{bits}"]
     if bits == 32:
         found += ["-march=i686", "-mno-sse"]
-    elif kind == "gnu":                 # the x87 as at 32 bits (docs/PORT.md, "Numbers")
-        found += ["-mfpmath=387", "-fexcess-precision=standard"]
+    elif kind == "gnu":                 # the x87 as at 32 bits, fisttp with it (docs/PORT.md, "Numbers")
+        found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
     for line in (PORT / "flags.txt").read_text().splitlines():
@@ -380,6 +380,8 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 
     classes = {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
                re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{", f.read_text(), re.M)}
+    for bits in (32, 64):
+        objects(cxx, bits).mkdir(parents=True, exist_ok=True)
     found = port_layout.layouts({source_named(file): those for file, those in wanted.items()},
                                 lambda source, those, bits: types_probe(cxx, bits, source, those), room,
                                 sorted(classes | set(map(names.shown, more))))
