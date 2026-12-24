@@ -85,8 +85,9 @@ extern "C" float DAT_009db790[PARTS];
 // Now
 extern "C" float DAT_009db7f0[3];       // the fog's colour
 extern "C" LightColour g_ambient_light;  // the light everywhere, as an object takes it,
-extern "C" LightColour DAT_009dcfe8;    // and as it was before that
-extern "C" int DAT_007501a8;            // how high the sun goes, 256 to a turn
+extern "C" LightColour DAT_009dcfe8;    // and as the hour has it, kept while an object changes it
+extern "C" int DAT_007501a8;            // the angle the sun stands at at its highest, 256 to a turn
+                                        // (Graph.SunLightAngle)
 
 // The sun, for the shadows
 extern "C" int g_sun_direction;         // the direction it shines in, 256 a turn,

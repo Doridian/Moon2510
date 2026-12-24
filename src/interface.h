@@ -375,8 +375,9 @@ struct Type_00491f80 {
     int field_18;
     int field_1c;
     int field_20;                       // its target's number, or 0
-    BYTE field_24;                      // the objects it's for: what 0x492340 returns of
-                                        // what's selected, or 4, those given
+    BYTE field_24;                      // how its objects change the player's last ones: 0 set,
+                                        // 1 the same again, 2 added, 3 taken away (0x492340's
+                                        // for what's selected), 4 others, for this order only
     BYTE unknown_25;
     WORD field_26;                      // how many numbers follow,
     int field_28[1];                    // their low words before their high ones
@@ -431,9 +432,9 @@ struct Type_00492230 {
     int field_1c;
     int field_20;
     GUID field_24;
-    struct {
-        int field_0;
-        int field_4;
+    struct Place {                      // the record's places:
+        int field_0;                    // the equipment,
+        int field_4;                    // and what's in its own place
     } field_34[4];
     int field_54;                       // how many characters its name has
     WCHAR field_58[1];

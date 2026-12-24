@@ -178,7 +178,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
             int on_id = g_parameters.find_entry(on_first);
             if (on_id == -1)
                 return 0;
-            record.places[0].record_id = on_id;
+            record.places[0].entry_in_equipment = on_id;
         }
     }
     if (!values[0x70 / 4]) {
@@ -205,7 +205,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
             int on_id = g_parameters.find_entry(on_second);
             if (on_id == -1)
                 return 0;
-            record.places[1].record_id = on_id;
+            record.places[1].entry_in_equipment = on_id;
         }
     }
     return make_from_record(&record, part);

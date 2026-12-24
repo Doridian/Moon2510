@@ -304,7 +304,8 @@ public:
     int field_290;                      // 0x58e280 sets it
     int field_294;
     int field_298;
-    OrderArray field_29c;               // objects of its own, on the map (0x46df20)
+    OrderArray field_29c;               // the units in its special tab (AddUnitToSpecialTab's), held
+                                        // (0x46df20)
     int field_2b0[16];                  // the ticks each player's view is left (+0x3e)
 };
 

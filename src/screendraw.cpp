@@ -46,7 +46,7 @@ extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText DAT_0075a028;       // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
-extern "C" float DAT_009dc7f8;          // the same on the screen, y as the backend has it
+extern "C" float DAT_009dc7f8;          // the mouse on the screen, y as the backend has it
 extern "C" float DAT_009dc7f4;
 extern "C" int DAT_009dcd8c;            // the tile it's over
 extern "C" int DAT_009dcd90;
@@ -79,8 +79,8 @@ extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the c
 
 // How long the last frames took, in seconds, for Graph.DrawDistance
 extern "C" float DAT_009db3e0[4];
-extern "C" int DAT_009db3f0;            // the first of them,
-extern "C" int DAT_009db3f4;            // and where the next goes
+extern "C" int DAT_009db3f0;            // the index of the oldest,
+extern "C" int DAT_009db3f4;            // and of the next
 
 // The pictures and meshes drawn with
 extern "C" Texture *DAT_009db860;           // the cursors

@@ -485,8 +485,8 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *r
                 set_mesh(meshes[1 + i], mesh);
             } else
                 clear_mesh(meshes[1 + i]);
-            if (record->places[i].record_id != -1) {
-                mesh = load_mesh(values_of(record->places[i].record_id)[1].text);
+            if (record->places[i].entry_in_equipment != -1) {
+                mesh = load_mesh(values_of(record->places[i].entry_in_equipment)[1].text);
                 if (!mesh)
                     return look;
                 set_mesh(meshes[5 + i], mesh);

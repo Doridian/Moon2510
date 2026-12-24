@@ -659,7 +659,7 @@ failed:
 
 // --- the cells in sight ------------------------------------------------------
 
-extern "C" float DAT_009dcd18;          // the screen's height over its width
+extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's, copied (src/camera.cpp)
 extern "C" WORD DAT_009e02a8[];         // the cells to look at: y << 8 | x
 extern "C" WORD DAT_00a002a8[];
 
@@ -667,7 +667,8 @@ extern "C" WORD DAT_00a002a8[];
 // its top and bottom
 __forceinline int on_screen(float x, float y)
 {
-    return x <= 1.0f && x >= -1.0f && (double)DAT_009dcd18 + 0.05f >= y && -(double)DAT_009dcd18 - 0.05f <= y;
+    return x <= 1.0f && x >= -1.0f && (double)DAT_009dcd18.field_0 + 0.05f >= y
+        && -(double)DAT_009dcd18.field_0 - 0.05f <= y;
 }
 
 // Whether the camera sees a point on the map; the farthest depth is kept
@@ -1112,6 +1113,9 @@ extern "C" int FUN_0060a630()
         }
     }
 
+    // The original's own slip, not ours: it takes the sun's colour off the
+    // ambient light's difference, and nothing off the sun's under water
+    // (0x00615e6e in Lost Souls)
     LightColour deep_ambient = DAT_009dd008, deep_sun = DAT_009dd018;
     deep_ambient.parts[0] -= g_ambient_light.parts[0];
     double green = (double)deep_ambient.parts[1] - g_ambient_light.parts[1];
@@ -1624,7 +1628,7 @@ extern "C" CellLightArray DAT_00a202a8;     // the lava's colour at each cell
 extern "C" BYTE DAT_00a672fc[256];          // random numbers
 extern "C" unsigned g_world_tick;           // the tick
 extern "C" DWORD g_tiles[256][256];         // what each cell is, a tunnel's ways among it
-extern "C" int DAT_00a30474[63];            // the editor's pictures
+extern "C" int DAT_00a30474[63];            // the marks' pictures (src/marks.h)
 
 // Whether a unit gets from a cell one of the ways, by the bits the cells
 // keep: up, right, down, left, then up left, up right, down right, down

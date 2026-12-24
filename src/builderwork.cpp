@@ -14,8 +14,8 @@
 // What changes a corner's array's base, by the vtable its destructor stores
 class Class_0072d8c0 { public: static const Vftable vftable; };
 
-// By tile: its ground and what stands on it (src/vehicle.cpp); the kinds of
-// terrain, the water and the ground's height
+// By tile: the terrain's kinds, bits 0 to 2, the water's and the ground's
+// height
 extern "C" BYTE DAT_008780a0[256][256];
 extern "C" WORD g_water_height[256][256];
 

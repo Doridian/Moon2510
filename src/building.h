@@ -1019,7 +1019,8 @@ public:
     Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Building *field_270[2];             // held
     int field_278[2];                   // whether each is on
-    BYTE field_280;
+    BYTE field_280;                     // bits: the two next to it that wait to be joined until what stands
+                                        // between is gone (state 0xe)
     BYTE unknown_281[3];
     int field_284;
     Class_0073933c *money_transport;    // held: the transport for its money

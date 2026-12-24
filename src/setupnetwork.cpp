@@ -796,8 +796,8 @@ void GameSetup::FUN_00649b40(Dialog *page)
         DAT_00a3d178++;
         if (DAT_00a3d178 % 5 == 0) {
             DAT_00a3d178 = 0;
-            Dialog *line = (Dialog *)page->control(MISSING_ID);
-            box(page, MISSING_ID)->set_shown(~line->field_64 & 0x4000 ? 0 : 5);
+            Control *line = (Control *)page->control(MISSING_ID);
+            box(page, MISSING_ID)->set_shown(~line->control_flags & 0x4000 ? 0 : 5);
         }
     }
     text.release();

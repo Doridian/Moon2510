@@ -221,7 +221,7 @@ extern "C" int DAT_00a3d998;            // bytes a second
 extern "C" unsigned DAT_00a3d99c;       // where the buffer may be written from,
 extern "C" unsigned DAT_00a3d9a0;       // and the last time
 extern "C" unsigned DAT_00a3d9a4;       // how many channels play
-extern "C" unsigned DAT_00a3d9a8;       // and how many may
+extern "C" unsigned DAT_00a3d9a8;       // how many channels may play
 extern "C" Channel g_channels[CHANNELS];
 extern "C" ComHolder<IDirectSoundBuffer> DAT_00a3e13c;  // the primary buffer
 extern "C" ComHolder<IDirectSoundBuffer> DAT_00a3e140;  // the one mixed into

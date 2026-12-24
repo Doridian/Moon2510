@@ -27,7 +27,7 @@ extern "C" int DAT_00a3e79c;            // how many may wait to go before one th
 extern "C" DWORD DAT_00a3e7ac;          // how long one that needn't arrive may wait to go
 extern "C" unsigned __int64 DAT_00a3e828;   // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
-extern "C" unsigned __int64 DAT_00a3e838;   // and any
+extern "C" unsigned __int64 DAT_00a3e838;   // any message was last sent
 extern "C" unsigned __int64 DAT_00a3e9c8;   // the most between any two
 // What to do, by whether this machine decides (src/turnqueue.cpp)
 extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
@@ -243,10 +243,10 @@ extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, in
 
 extern "C" void print_console_at(int column, int row, const char *format, ...);
 extern "C" int DAT_00a3e848;                // the next order's number,
-extern "C" int DAT_00a3e84c;                // the turn's
+extern "C" int DAT_00a3e84c;                // the number of the turn being carried out
 extern "C" int DAT_00a3e850;                // and the next to carry out
 extern "C" int DAT_00a3e854[16];            // the next order's of each machine
-extern "C" Class_0064d910 g_sent_orders;    // the orders
+extern "C" Class_0064d910 g_sent_orders;    // the orders in no turn yet
 extern "C" Class_0064d910 g_turns;          // the turns
 extern "C" const char DAT_00753b38[];       // the lines' formats: the numbers,
 extern "C" const char DAT_00753b28[];       // the turns,
@@ -265,7 +265,7 @@ extern "C" int __stdcall FUN_0069f440(int on)
             int number = DAT_00a3e854[machine];
             int column = 0;
             for (int i = 0; i < g_sent_orders.count; i++) {
-                if (g_sent_orders.elements[i].count == machine) {
+                if (g_sent_orders.elements[i].field_8 == machine) {
                     for (; number < g_sent_orders.elements[i].field_0; number++) {
                         print_console_at(column * 7, machine + 7, DAT_00753b14, number);
                         column++;

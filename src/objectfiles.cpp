@@ -324,7 +324,7 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
             return 0x20c00101;
         else if (item->word == 0x2002)
             return 0x40c00101;
-        id = record->places[i].record_id;
+        id = record->places[i].entry_in_equipment;
         if (id == -1)
             continue;
         item = g_parameters.values_by_id(id);
@@ -553,7 +553,7 @@ extern "C" int __stdcall FUN_00478740(const char *text)
             id = g_parameters.find_entry(second + 1);
             if (id == -1)
                 break;
-            record.places[i].record_id = id;
+            record.places[i].entry_in_equipment = id;
         } else {
             int id = g_parameters.find_entry(name);
             if (id == -1)
@@ -734,7 +734,7 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
         if (!made->FUN_00667c90(item, i, 0))
             FAILED
         item->FUN_00547ac0(-1);
-        id = record->places[i].record_id;
+        id = record->places[i].entry_in_equipment;
         if (id == -1)
             continue;
         next = (MapObject *)make_by_kind(g_parameters.values_by_id(id)->word);
@@ -800,7 +800,7 @@ static __forceinline void read_places(ProductionRecord &record, char names[5][25
             id = g_parameters.find_entry(second + 1);
             if (id == -1)
                 break;
-            record.places[i - 1].record_id = id;
+            record.places[i - 1].entry_in_equipment = id;
         } else {
             int id = g_parameters.find_entry(name);
             if (id == -1)

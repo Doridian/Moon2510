@@ -1016,12 +1016,12 @@ void ConstructionDialog::FUN_005047f0()
                 const VehicleDesign::Place &wanted = shown_design.places[place];
                 UnitCommand *command;
                 if (wanted.field_8 == record.places[place].equipment) {
-                    if (wanted.field_10 == record.places[place].record_id)
+                    if (wanted.field_10 == record.places[place].entry_in_equipment)
                         continue;
                     command = change_place(2, place, wanted.field_10, -1, unit);
                 } else if (wanted.field_8 == -1)
                     command = change_place(0, place, -1, -1, unit);
-                else if (wanted.field_10 != record.places[place].record_id && wanted.field_10 != -1)
+                else if (wanted.field_10 != record.places[place].entry_in_equipment && wanted.field_10 != -1)
                     command = change_place(3, place, wanted.field_8, wanted.field_10, unit);
                 else
                     command = change_place(1, place, wanted.field_8, -1, unit);
@@ -1073,8 +1073,8 @@ int ConstructionDialog::FUN_00509890()
             if (record.places[place].equipment != id && id != -1)
                 cost += price(id, record.places[place].equipment);
             id = shown_design.places[place].field_10;
-            if (record.places[place].record_id != id && id != -1)
-                cost += price(id, record.places[place].record_id);
+            if (record.places[place].entry_in_equipment != id && id != -1)
+                cost += price(id, record.places[place].entry_in_equipment);
         }
     }
     record.FUN_004b9460();
@@ -1151,7 +1151,7 @@ void ConstructionDialog::FUN_00509c50(int kind)
         } else {
             fits = shown_design.places[kind - 4].field_c;
             if (field_90 == 1)
-                now = field_114.places[kind - 4].record_id;
+                now = field_114.places[kind - 4].entry_in_equipment;
         }
         research->FUN_0052d460(fits, &parts);
         int count = parts.count;

@@ -61,7 +61,7 @@ extern "C" int g_editor_kinds_set;
 extern "C" int DAT_00a469e8;
 extern "C" WORD g_kept_heights[256][256];       // by tile: heights kept, or the tiles seen
 extern "C" int DAT_00a66a20;
-extern "C" int DAT_00a66a24;
+extern "C" int DAT_00a66a24;            // 1: the mouse is on no tile
 extern "C" int DAT_00a66a28;
 extern "C" int DAT_00a66a2c;                    // the console's variable for a single player's map
 extern "C" int g_paint_over_kinds[8];           // by terrain kind: whether it's to be painted over
