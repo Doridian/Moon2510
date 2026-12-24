@@ -347,7 +347,7 @@ def main() -> int:
         if not args.compare and native_log().exists():
             shutil.copyfile(native_log(), log)
         bad += compare(name, args.original, ticks, args.bits)
-        if name in replay.AFTER:
+        if replay.plays_input(name):
             bad += replay.compare_shown(name, log, args.original / f"{name}.original.input.log")
     return 1 if bad else 0
 
