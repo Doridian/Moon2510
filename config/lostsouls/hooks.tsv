@@ -2016,7 +2016,7 @@
 0049a730	Class_00731b44::FUN_004992a0	match
 0049a7b0	Class_00731b44::FUN_00499330	match
 0049a840	Class_00731b44::FUN_004993d0	equiv	the same work in other instructions (only ...; agrees: 60 of 60 runs, 100%
-0049a860	Class_00731b44::FUN_004993f0	equiv	the same work in other instructions (only ...; agrees, but: 6117 of 6148 runs, 99%
+0049a860	Class_00731b44::FUN_004993f0	equiv	the same work in other instructions (only ...; agrees, but: 6117 of 6148 runs, 99%; since then the same by samecheck
 0049b0d0	Class_00731b44::FUN_00499c70	equiv	the same work in other instructions (only ...; agrees: 116 of 116 runs, 100%
 0049b120	Class_00731b44::FUN_00499cc0	equiv	the same work in other instructions (only ...; agrees: 1694 of 1799 runs, 100%
 0049b680	Class_00731b44::FUN_0049a2a0	equiv	the same work in other instructions (only ...; agrees: 5937 of 5968 runs, 100%
