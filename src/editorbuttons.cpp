@@ -19,7 +19,7 @@ struct Named_button {
     const char *key;                        // in the language table
     int id;
 };
-extern "C" const Named_button LSDAT_00772d48[];
+extern "C" const Named_button LSDAT_00772d48[64];
 
 // How many lines of so many go in a space, with a point at least between them
 // and at both ends

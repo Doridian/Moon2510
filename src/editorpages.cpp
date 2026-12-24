@@ -10,7 +10,7 @@
 #include "editorwater.h"
 
 extern "C" const char g_empty_text[];
-extern "C" const WCHAR DAT_00754610[];      // ?
+extern "C" const char DAT_00754610[];       // ?
 extern "C" const WCHAR LSDAT_00764114[];    // %d
 
 // The looks of the number's box, and of the buttons that change it
@@ -215,8 +215,8 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
 
     look_up_text(&text, "translateEditorStartingPoint");
     size = measure(text, LOOK_LABEL);
-    place.right = size.cx + size.cy + size.cy / 2 + x;
-    make_button(page, BUTTON_PLAYERS, (const char *)DAT_00754610, place, 0);
+    place.right = size.cx / 2 + size.cy + size.cx + x;
+    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, 0);
 
     // What there is to put: whose, what kind of thing and which
     place.left = size.cy + x;
@@ -361,7 +361,7 @@ int MapEditor::make_panel_pages(Dialog **windows)
     RECT area = {0, 0, 0, 0};
     WideText text;
     text.init();
-    tabs()->FUN_006679c0(&area);
+    tabs()->place_inside_frame(&area);
     int is_wide = area.right - area.left > area.bottom - area.top;
     int all = make_kinds_page(area, is_wide, text) && make_heights_page(area, is_wide, text)
         && make_objects_page(area, is_wide, text) && make_special_page(area, is_wide, text)

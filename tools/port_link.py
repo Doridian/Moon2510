@@ -146,11 +146,12 @@ class Original:
                 count += 1
         return self.words(address, count)
 
-    def string_at(self, address: int) -> int | None:
-        """The size of a text that starts there, after another's end."""
+    def string_at(self, address: int, after_global: bool = False) -> int | None:
+        """The size of a text that starts there, after another's end or a
+        global's (after_global)."""
         import port
-        if address % 4 or not self.exe.code_end <= address < self.end or self.read(address - 1, 1) != b"\0" \
-                or not any(self.read(address, 2)):
+        if address % 4 or not self.exe.code_end <= address < self.end \
+                or not after_global and self.read(address - 1, 1) != b"\0" or not any(self.read(address, 2)):
             return None
         return port.text_size(self.read(address, 0x1000))
 
@@ -620,7 +621,7 @@ class Linker:
         for e in entries:
             if e.address < word < e.address + e.size and e.size > 4:
                 return self.named(e, word - e.address)
-        size = self.original.string_at(word)
+        size = self.original.string_at(word, any(e.address + e.size == word for e in entries))
         if size is not None:
             self.texts[word] = size
             return f"moon_text_{word:08x}"
