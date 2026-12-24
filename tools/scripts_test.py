@@ -79,6 +79,8 @@ def main() -> int:
         put(directory, changed)
         replay.clear_scripts()
         assert there(directory) == PERSONS | changed, "one of ours a person has changed"
+        setattr(replay, "run_dir", lambda: directory / "never" / "run")
+        assert not refused() and there(directory / "never" / "run").keys() >= OURS.keys(), "an instance's first run"
     print("scripts_test: a person's files are left alone")
     return 0
 
