@@ -180,7 +180,7 @@ port-x11:
 	$(PY) tools/port.py link --window x11 --again
 
 port-play: port-x11
-	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls
+	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls $(ARGS)
 
 # the original's traces for port-replay, by its OpenGL renderer (GAME=skirmish,lc): Wine, make hook
 port-originals:

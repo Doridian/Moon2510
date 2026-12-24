@@ -12,7 +12,17 @@ enum class Answer { Ok, Cancel, Yes, No, Retry, Abort, Ignore };
 // to the log, and the answer is the one that gives up (Cancel, No, Abort)
 Answer ask(const char *title, const char *text, Choices choices = Choices::Ok);
 
-// A line to the standard error output, as printf
+// The log is the standard error output, and from here on this file too. The
+// one of the last time is kept beside it, .old
+bool log_start(const char *path);
+int log_file();                         // its number, -1: there's none
+
+// What was done last, for the log if the program ends by a mistake: a line,
+// kept with its time until it's pushed out by newer ones. By any thread
+void note(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void write_notes(int file);             // the oldest first; a fault's handler may
+
+// A line to the log, as printf
 void log_line(const char *format, ...) __attribute__((format(printf, 1, 2)));
 // The text shown and the program ended, with 1
 [[noreturn]] void fail(const char *text);
