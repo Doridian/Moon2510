@@ -43,7 +43,7 @@ FUN_00443e00	1abbdf34c4a3f42b	the padding after a six-byte point given by value:
 FUN_00444140	f6f3574eb5b0bf0e	the padding after a six-byte point given by value: 00446090 uses its six
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
-FUN_0056af50	99f284bc943ef424	read twice, every block the same; what differs in runs is where the window's rectangle isn't given back, or where there is no level or its scale is 0: 0056e5b0 then sets no last tile, there and here
+FUN_0056af50	99f284bc943ef424	read twice, every block the same; what differs in runs is where the window's rectangle isn't given back, or where there is no level or its scale is 0: 0056e5b0 then sets no last tile, there and here; and what the out places held before 0056e440 writes them
 FUN_005f12e0	5dfd99a79f29f226	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1540	97361a9fa54980b0	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
