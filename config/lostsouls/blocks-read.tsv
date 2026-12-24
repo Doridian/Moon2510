@@ -1,6 +1,7 @@
 # Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
-# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
+# one that was reached to another.
 # Columns: address	name	code	blocks	who	found
 004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
 004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
@@ -505,23 +506,35 @@
 005fcdf0	FUN_005f1cc0	30d26c25330ff4d6	31>251,85>251,b0>251,104>251|7f>239,a8>239,f8>239,10e>239	rc	the same tests of the points' bounds, each to the end; ours goes another way only for a value that isn't a number; the same tests of each point's x, y and z against their bounds. They differ by a value that isn't a number: the original's three lower bounds let it through, ours don't (the upper ones let it through on both sides). The points come from the callers' projection (terrain.cpp's project and its like): scale / depth with a depth of exactly 0 is infinite, and times 0 that is no number. x and y both have to be so, or the other is infinite and out of bounds: a point at the camera itself. Whether the callers' own numbers can be bad wasn't followed
 005fd050	FUN_005f1f00	a2fb88a34327e972	0>251,31>251,85>251,b0>251,104>251,12f>251|a8>239,f8>239,121>239	rc	the same tests of the points' bounds, each to the end; ours goes another way only for a value that isn't a number; the same tests of each point's x, y and z against their bounds. They differ by a value that isn't a number: the original's three lower bounds let it through, ours don't (the upper ones let it through on both sides). The points come from the callers' projection (terrain.cpp's project and its like): scale / depth with a depth of exactly 0 is infinite, and times 0 that is no number. x and y both have to be so, or the other is infinite and out of bounds: a point at the camera itself. Whether the callers' own numbers can be bad wasn't followed
 005fea50	FUN_005f3940	3942ad1d03df4304	1a9|16a	rc	the same
+00600130	FUN_005f50d0	ec130417181b1913	e5a,ea9,ec4,f60,f83,1001,109d-1106,1214,1571,1aa3,148>188,1bf>200,3c7>3ea,3d5>3ea,e7a>efe,196b>1986,19a6>1d67,19df>1d5f|1010-1076,1190,15de,1955,127>168,19f>1df,3be>3e1,3c9>3e1,1802>181d,183d>1bd4,1879>1bcc	rd	the same but for a NaN, read whole: the lava's lights, the corners' sums, both cuts
+00602ea0	FUN_005f7de0	255c55aacf0a1db5	385-677|391-64a	rd	the same: both cuts' corners and pushes
 00607cb0	Class_0073aec8::FUN_005fcc20	cb67efbd9e2e25c7	27>8a,a4>127,e4>11e,14f>1d4,191>1cb,1e8>1da,312>34c|27>8a,a7>141,f0>139,169>200,1af>1f8,214>206,342>38b	rd	the same: 14 fields of a new element, in another order
+00608d10	FUN_005fdcf0	8a7be28414bed095	34,232,260-267,2f4-d47|34,23b,26d-274,30e-dbe	rd	the same, read whole: the renderer's start; no run gets far
 00609b20	FUN_005feb80	b59cdedd81f4bd2c	227>23b|-	rd	the same: the longest frame, in 64 bits; the original's jb after test never jumps
 0060a660	FUN_005ff700	62c1214abefb3a42	b6>bf|c2>cb	rd	the same: the ways never taken, side by side
 0060a740	FUN_005ff7e0	574f922c12ef5282	a2>ab|ae>b7	rd	the same: the ways never taken, side by side
 0060aea0	FUN_005fff70	cf2d1ea3192ebfd4	504,511,541,54e,23d>29f,2ac>55b,42c>44f,458>470|52e,53b,56b,578,23b>2a0,2a0>464,42d>450,453>464,482>498	rd	the same: the registry's keys closed, no mode found
+0060bb90	Class_0073af5c::FUN_00600c60	769db95e7cef0d90	6f-89,b4-ce,257-26b,1ac>20b|6f-88,c2-db,13a-153,217>276	rd	the same: the textures let go of in each early return, the original by one shared end
 0060c1c0	FUN_006012c0	6fb2210d679babfd	27d,1d6>1e6,22d>2f5|286,1d9>1ed,237>259	rd	the same: an array's growth, 1024 at most
 0060c930	FUN_00601a50	f296d7114759781f	113|115	rd	the same: an array's growth, 1024 at most
 0060d690	Class_0073af5c::FUN_006027a0	ca174f79db0471e9	2d8-2df,558,55a>569,9e5>abe|2f4-2fb,9e5>ad0	rd	the same: 1/x worked out before the loop's test; an array's growth
 0060eee0	Class_0073af5c::FUN_006041c0	a72557e7d04532ed	d2,17f,6f>81,100>10c|eb,1a9,6a>193,84>96,121>12d	rd	the same: ours counts a level nothing reads
+0060f100	Class_0073af5c::FUN_00604410	7789487aeeffdf17	-|-	rd	the same: the matrix term by term, the turn of x and y, the clamp
 006100a0	Type_00605270::FUN_00605350	23868ccd995966f9	cd,d8|-	rd	the same: two absolute values, by neg or by cdq
-00610470	Class_0073af5c::FUN_00605700	d08bb589d0b36001	1ce,1d0>358|281,1c5>332	rd	the same: an empty list, and a node with no strip; the bounds' tests turned round
-00611fe0	Class_0073af5c::FUN_00607220	09f2349a00622aa6	5d,cc,12a,154,26e>27b,29f>2a9|66,d2,12a,151,29e>2ab,2cf>2d9	rd	the same: negative remainders, and a turn past 3
+00610470	Class_0073af5c::FUN_00605700	3b5428bab527d036	1ce,1d0>358|281,1c5>332	rd	the same but for a NaN: an empty list, and a node with no strip; the bounds' tests turned round
+00611fe0	Class_0073af5c::FUN_00607220	cd1a460b30b0b7a5	5d,cc,12a,154,26e>27b,29f>2a9|66,d2,12a,151,29e>2ab,2cf>2d9	rd	the same: negative remainders, and a turn past 3
 006126d0	Class_0073af84::FUN_00607910	5dba9c7d5a0dbd5d	250,3d1,547-566|262,3f5,570-58f	agent high	the same, side by side; registers
 00613120	Class_0073af94::FUN_00608380	25f9707e9d93c13f	dc|d8	rd	the same: an array's growth, 1024 at most
 00616840	FUN_0060bb70	277e75d2d0be307c	b6-cf,176-17d,20b-224,359,46c,51c,27b>28e,2b8>322,2c2>322,2fd>313,406>43e,54e>56e|a0-b9,160-167,1f5-20e,343,484,591,265>278,2a2>30c,2ac>30c,2e7>2fd,354>3f2,3d6>3e9,571>598,59a>552	rd	the same: ours runs the flakes' constructor when the array grows, the original doesn't; 00616ed0 does nothing
+00616ee0	FUN_0060c280	63223d3185cef216	21e,2fc,52e,710-73a,221>34e,29a>2c3,376>5b3,4a0>4f5,4bb>4f5,4d6>4f5,533>562|248,335,5c8,7e1-809,251>387,2d0>2fc,3ca>625,4f8>565,516>565,52f>565,548>565,5cd>5fc	rd	the same: the flakes put again, the tests against the screen, the triangle's corners
+00618430	FUN_0060d7a0	7f6678dcbdf6a96d	aa1,acf,f59,f77-fa4,fb9-fe1,1045,1066,1079-10ac,10be-10f1,1103,1124,1156-1328,1378-1385,1424,1578,1973,197e,19a6,19f2,1a01,1a1d,1a6b,1a93,1ad5,1b0b,31c9,db>126,141>178,984>9b9,166c>1c7c,1988>198d,19e2>19e7,1a49>1a60,1a70>1a7a,1ae5>1aef,1aea>1aef|ab5,ae3,fcd,fe8,1011-11e0,120f-122d,12b7,12e2,1759,1764,1789,17cf,17de,17f4,183c,1861,189d,18d0,2ef3,b9>135,162>196,99f>9d3,feb>1000,146d>1a13,176e>1773,17bf>17c4,181d>1831,1841>184b,18ad>18b7,18b2>18b7	rd	the same but for a NaN: the mouse's triangles, the arrows' four ways, the wall's corners
 0061bbc0	FUN_00610ff0	918047939ccb22c7	138,1e3|130	rd	the same: the point on the triangle's other side
+0061bdc0	FUN_006111e0	80006240c69bf1ed	ad-cb,25e-26f,3c6>1957|9d-c4,252-279,3f4>17b9	rd	the same but for a NaN: the bounds read again each time round, the original keeps them
 0061d7f0	FUN_00612c80	520fb3cf033fefdf	ab-c6,22d,25b,289|8e-c2,246,274,2a2	rd	the same: a square's cut by its corners, the textures loaded once
+0061daa0	FUN_00612f30	957fabc127b6a1b1	35e,4cf-4d6,78c,a0d,b39,c47,c99-ceb,cfa-d19,d28,d3d,d5c-dc8,dda-e07,e19,e34,e53-faa,1016,105f,1077-10a1,10b6,10ce-111e,1147,11da-1326,144f-1471,1547,15a0,1992,199b,19c3,1a10,1a1f,1a3b,1a8a,1ab2,1af7,1b2b,1f20,64>73,40a>422,4db>4e7,132f>1384,1350>1384,136d>1651,1651>1d9c,19a5>19aa,1a02>1a07,1a67>1a81,1a8f>1a99,1b05>1b0f,1b0a>1b0f,1ffd>75e|475-47c,6f2,721,9e5,b43,c81,cb1,cd2,ce7,cfc,d1d,d52,d6d,d7d,dab,dc6,dd6,dfd-f36,f8b,fbf,ff6-1005,101a-1093,10ae,10b7-10f3,1137-114f,11fc,124b,1322,17c9,17d4,17f9,1842,1851,1867,18b4,18d9,1918,194b,1d15,64>73,3a8>3c0,481>48d,d25>d3a,13b7>1403,13cf>1403,13e7>148e,148e>1b8d,17de>17e3,1832>1837,1890>18a9,18b9>18c3,1928>1932,192d>1932	rd	the same but for a NaN: the wet cells' jump table, the marks, both pictures' triangles
+0061fb10	FUN_00615020	b569ae83af9f3c83	5ce,5e3-607,625,644,659,6c4,6df,6f6-723,735,750,782-88e,23>9a6|75e-856,23>95f,733>878	rd	the same but for a NaN: eight arms of max and min, the depths' sums, the triangles
+006204c0	FUN_00615a90	69125c6b7af0af7a	162,1ae-1c6,1e1,22f,25d-27e,90c-95e,96d-98c,9a0,9b5,a1b,a65,a7c,a97,ab6-c0c,c45,c7d,c8a,1097,10a0,10c3,110a,1119,112d,1176,1199,11d8,1207,2a>1530,61>7a,330>4a4,a21>a9f,c8f>1369,10aa>10af,10fc>1101,1156>116d,117b>1185,11e6>11f0,11eb>11f0|147,187-19f,1ba,20a,23e-25f,990,9a8,9cf,9e7,9f4,ab0-be8,c1f,c57,c64,1036,103f,1067,10b4,10c3,10df,112e,1156,119b,11cf,2a>149f,61>7a,311>47f,9ab>9ba,c69>1317,1049>104e,10a6>10ab,110b>1125,1133>113d,11a9>11b3,11ae>11b3	rd	the same but for a light that's infinite or a NaN, read whole: the original adds (a+b)*0 to the level ground's
+006225f0	FUN_00617cc0	c02f0b4795cf10d1	28f,4e5,724-7a4,577>59b,6cf>7ec|4ab,6e7-773,518>531,69a>795	rd	the same: the clamp to 0, the smoothing's nine terms in the same order
 00622e30	Class_0073a940::FUN_00618500	37a31aaee12000fc	120-1a6|128-1ae	rd	the same: the normals' lengths, instruction for instruction
 00623620	Class_0073b080::FUN_00618b90	f31e385b6008c43c	ea-f1|e6-ed	rd	the same: an array's growth
 00623e40	FUN_006193f0	ef2431a756a096fc	d6,23c|cd,236	rd	the same, side by side; a float loaded earlier
@@ -531,6 +544,7 @@
 006254b0	Type_0061a5b0::FUN_0061aaf0	d64115180b24e3fe	99,e8,127|a0,eb,12a	agent high	the same, side by side; registers
 00625650	Type_0061a5b0::FUN_0061ac90	185eb983ad12750b	ae,ff,139-140,82>95|b5,102,13c-143,89>9c	rd	the same: an array's growth, inline in both
 00625810	Type_0061a5b0::FUN_0061ae50	4ce53777361d61e1	180>180,180>1bc|184>184,184>1ba	rd	the same: a power by a loop, the product in another register
+0062f0f0	FUN_00624590	d282f5a13d095d0a	7a,b4-bf,d6,f6-137,1eb,28b,2d5,327,36c-3a4,3b3,3df,433,487,511-739,753-75e,14e>18b,18b>1fa,1d0>1fa,1ed>1fd,225>234,3b5>3f5,3c4>3f5,3e1>3f5,4b9>505,4f1>505|7a,b4-bf,d6-da,fa-148,193,207,2b1,2fb,34d,395-3d4,400,41d,459,4ad,522,53d-7a2,195>221,1ec>221,20d>221,24c>25b,3dc>410,3e5>410,406>425,410>425,4df>52b	rd	the same, read whole: the briefing's dialog; no run gets far
 0062f890	FUN_00624ad0	045e41d02482918e	198,1b6,1f3,24b,38e|1b5,1d3,210,27b,3bc	agent high	side by side: the same; three releases and the wide text's first room
 006305f0	LS_006305f0	b978e057832b1fa3	e4,220,313,335,68>98,ec>f8,2d0>2e8,2e8>382,301>31c,31c>33e,349>364|f7,231,2f7,319,0>35,69>9c,c1>58,ff>10b,2e5>300,300>322,32d>348	rd	the same: the text's room made, the strings let go of
 00630980	LS_00630980	d46aa3dc35e34147	133,17a,1e3,293-357,384,414-543|132,1e0,290-350,37d,40d-551	agent high	the whole function read side by side: the same
@@ -559,6 +573,11 @@
 0063db50	Class_0073b690::FUN_006307c0	0a3474972fde8ba3	98|98	rd	the same; a comparison with NaN goes the other way
 0063ddf0	Class_0073b5e8::FUN_00630a10	240597dbe8a6c6a6	-|4c>64	rd	the same; ours leaves at once where the original reads through a null pointer
 0063fb90	Class_0073bf7c::FUN_0062f660	50c44590d5e326ed	43>59|47>61	rd	the same: the ways never taken, side by side
+00640380	Class_0073b8b0::FUN_006326d0	be956b0a2e84059c	166-16b,1d2-1e6,26d,47a,537-541,579-585,5c0-5d7,61c-628,64f,6a1,755,7b0,80c,9a9,9e7-b28,bd6-be0,c08-c25,97>a3,14f>1e9,220>22d,244>278,2a3>230,4ee>518,562>c3f,60d>631,728>748,91e>93f,93f>95a,973>9b5,98e>9b5,9ab>9c0,9b5>9c0,bbd>bef,bef>c3f,bf9>c3f|15b-15f,1c6-1d4,25a,4cc,58b-595,5c7,609-613,635-641,68b,6dd,70b-766,796,7a3,80d,857,920-be6,c16-c20,c42-c4e,4d>65,144>1da,20d>220,234>265,2ca>220,3a3>3cb,540>56a,5b0>c68,5ee>622,622>66d,626>66d,66d>646,76c>789,789>79f,866>86b,878>90c,bfb>c2f,c2f>c68,c33>c68	rd	the same, read whole: the text's copy inlined in ours
+00641030	Class_0073b8b0::FUN_006331e0	fde0633a0e686d51	d8-e1,13d-17d,1e5,24f-279,287,2c8-2d7,318-329,349,393-9f3,18e>98,199>1cd,1fc>231,291>2a2|dd-e6,13d-17d,1ee,26b-295,2a3,2e4-2f3,336-347,364,3a9-947,18e>98,199>1d6,216>24d,2ad>2be	rd	the same but for line == first + count, which ours leaves out: the original copies past the array's end there
+00641d10	Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	117,87>170|4b-1af	rd	the same but for a NaN, read whole: ours copies the rectangle from where the slot returns it, the buffer it was given; a run makes that address up
+00641ec0	Class_0073b8b0::FUN_00633cb0	80d9415983a110cd	46-87,128,176,1b3,1c7,1db-1f2,20d,269-33d,357,396-3d8|46-7c,11c,153,173,1c2,1e8,200,261-335,34e,38d-3cf,18d>1b3	rd	the same: the marks' arms in another order
+00642730	Class_0073b8b0::FUN_00634390	a54265aa0d2821cd	fe-127,175-28b,295-2b3,2f6,38f-397,94>415,ba>415,d2>290,e0>415,37a>3bd,3df>3ed|f0-117,169-290,2a9,356,90>3a9,b1>3a9,c8>2a4,34a>363	rd	the same, read whole, once its line was looked up again after the window is told (mended 698abb84)
 00642de0	Class_0073b8b0::FUN_006348e0	68ae52c4e677898b	126>1da|121>2a8,1c5>1ea	rd	the same: a chosen row of -1 is left alone, no key leads there
 00643140	Class_0073b8b0::FUN_00634b80	8554934fe89da580	ff,16>34|fd,16>35	rd	the same, side by side; registers
 006436b0	Class_0073b8b0::LS_006436b0	caa0adccc6db8121	22>4b|22>48,96>bb	rd	the same: the way never taken; a null test of ours alone
@@ -575,12 +594,14 @@
 0064b100	Type_0063b7f0::FUN_0063b960	2b8ad7c886c40ebb	187-18e,210>23c|18a-191,213>23f	rd	the same: an array's growth
 0064b3a0	FUN_0063bc30	420293e52eebb482	89>96|89>96	rd	the same: the ways never taken, side by side
 0064f660	Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	81,13c,154,21a,2e5,21f>2b5,25f>2b5,408>44e,462>480|85,142,15a,220,2ac,236>288,3c9>40f,423>441	rd	the same: a session with no players' table, a name for each
-00653db0	Type_00644e90::FUN_00643920	004cbd637af9ef23	34f>3c3,3c3>43d,4d9>50e,575>59d|18d>1c2,228>250,250>267,417>474,474>4e9,4e9>4f9,585>59c	rd	the same: a session's list of none, a null address passed over
+00651760	FUN_00641970	56f604967ce1a46a	530-53a,80>8b,114>12f,1cb>1e6,293>2bb,344>35f,406>410,461>47c,56f>58a,62e>649,6ed>708,708>7ad,84d>868,88a>8c2|5bb-5c5,89>103,103>129,129>144,15f>1f1,1f1>20c,2b2>2d7,367>382,382>39d,39d>3c8,3d4>89,48d>497,4a9>4cc,4cc>4e7,5e1>604,604>61f,642>6d4,6d4>6ef,79b>7b6,7b6>854,8e4>90c,90c>927	rd	the same, read whole: a session that's new or renamed; the end mark's index
+00653db0	Type_00644e90::FUN_00643920	52b9b8742785325d	34f>3c3,3c3>43d,4d9>50e,575>59d|18d>1c2,228>250,250>267,417>474,474>4e9,4e9>4f9,585>59c	rd	the same: a session's list of none, a null address passed over; for a count below none the original's copy runs on, ours copies nothing
 00655c20	Type_00644e90::FUN_00645440	9d7e10dc41a32142	1b3,143>161,174>a5,19b>1aa|175,167>170	rd	the same: two tests of the original's that the one before rules out
 00655e30	Type_00644e90::LS_00655e30	5916bd1590386844	d9>f3,f8>116,122>13d|ab>c6,c6>e1	rd	the same: strings counted up and down once more or less, the same in the end
 00656040	Type_00644e90::FUN_006456c0	e09d559ca06af993	168>1df|ea>10d,167>1e3	rd	the same; null tests of ours alone
 00657330	Type_00644e90::FUN_006469f0	89229433749cb04f	39f,3cd,d1>109,ff>10c,2f6>313,364>388,391>3a8|102,367,397,ca>107,2ed>308	rd	the same: strings let go of by null tests, the original by flags of what was made
 006579d0	Type_00644e90::FUN_00646fb0	b1fcf44e925361bb	8b,102,302|8b,115,318	rd	the same: strings let go of
+00657d10	Type_00644e90::FUN_006473b0	0c5070ef043954f9	eb,159,227,377,406,270>281|ed,17d,241,391,420,28a>29b	rd	the same, read whole: the early ends written out in ours, one shared end in the original
 00658680	Type_00644e90::FUN_00647d70	ae91e55db56a5130	c4>b6,13d>146,1ce>1e9|c3>b5,13c>145,1d5>1f0	rd	the same: the ways never taken, side by side
 006589a0	Type_00644e90::FUN_00648050	481e129bfc242f42	15d-16d,1a6,358-37c,3d0-432,5d4-5f7,20d>e7|191-1c1,33b-34b,369,15f>487,487>539	agent high	read whole: the five messages and the two waits the same; three releases there under flags that are never set
 00659000	Type_00644e90::FUN_006486f0	e9201fb950c21e8b	93>bf,121>24b,215>241|a3>241,10b>13d,20b>237	rd	the same; the count kept in another register
@@ -591,10 +612,11 @@
 0065a6c0	Type_00644e90::FUN_00649d30	6f4037af28fbd214	8c>12f|97>13a	rd	the same: the ways never taken, side by side
 0065a800	Type_00644e90::FUN_00649e60	61c74da3d9550857	289,1c0>1d9,234>31c|-	rd	the same: SetSize called where the original has it inline
 0065acb0	Type_00644e90::FUN_0064a320	1ea5e36085bbee1f	222,49a,504,55a,5c4,159>17b,180>179,1a5>26a,22b>246,2c9>427|218,48f,58f,147>169,16e>167,193>259,204>221,221>23c,2b4>41c,3a6>3d7	rd	the same: a path with no text, SetSize inline in the original
-0065b9e0	Type_00644e90::FUN_0064b080	f3d4661d44494628	-|146>16f,16f>197,238>253	rd	the same; null tests of ours alone
-0065c060	Type_00644e90::FUN_0064b780	81e76731865ddd1a	80,266,93>9c,ca>f7,124>152,17f>1bb,1bb>1e0,1e8>224,224>249,276>27b,369>384,392>3ad|80,1cc,93>9c,ca>18d,107>18d,12c>18d,151>18d,1dc>1e1,2d4>2ef,2fd>318	rd	the same: null names passed over, the archives' names
+0065b9e0	Type_00644e90::FUN_0064b080	da12c92381050c77	-|146>16f,16f>197,238>253	rd	the same; null tests of ours alone
+0065c060	Type_00644e90::FUN_0064b780	6b26614b3ecc8460	80,266,93>9c,ca>f7,124>152,17f>1bb,1bb>1e0,1e8>224,224>249,276>27b,369>384,392>3ad|80,1cc,93>9c,ca>18d,107>18d,12c>18d,151>18d,1dc>1e1,2d4>2ef,2fd>318	rd	the same: null names passed over, the archives' names, the jump table arm by arm
 0065c820	LS_0065c820	ca3d49c74d261204	39-47,5b,72-ac,c7,b4>10c,b8>10c|3c-4a,61,71-a9,c2,b0>10a,b4>10a,119>141	rd	the same, read whole: the text without its marks
 0065d070	SessionsArray::FUN_0064cee0	2d5e154e599d3481	bc>cd,f7>14d,135>147,15e>150,268>279|c5>da,101>15b,140>155,16c>15e,27e>293	rd	the same: strings of the new elements, the null test on the string's own address
+0065db60	FUN_0064dc30	44a6d7e6782511a2	0-2e8|0-38d	rd	the same, read whole: the strings let go of, the original by a call for the last five
 006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
 00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
 006665d0	FUN_006561a0	a544ee9f12a8165a	2b1-430|296-3e8	agent high	the way of 0x106 once another is chosen: the same as the window's first showing, statement by statement
