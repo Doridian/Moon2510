@@ -343,6 +343,86 @@ static __forceinline LSType_00632a80 *new_control()
     return memory ? new (memory) LSType_00632a80 : 0;
 }
 
+// A control kept, to be made once all of them are read
+static __forceinline void keep_control(const RECT &place, DWORD style, DWORD shown, WORD id,
+                                       int kind, int image, const CopiedText &wide)
+{
+    LSType_00632a80 *control = new_control();
+    control->field_0 = kind;
+    control->field_4 = place;
+    control->field_14 = style;
+    control->field_18 = shown;
+    control->field_1c = id;
+    control->field_20 = image;
+    control->field_24.assign(wide.field_0);
+    LSDAT_00a5db34.add(control);
+}
+
+// The controls kept made
+static __forceinline void make_kept_controls(Dialog *dialog)
+{
+    for (int n = 0; n < LSDAT_00a5db34.count; n++) {
+        LSType_00632a80 *control = LSDAT_00a5db34.elements[n];
+        dialog->make_control(control->field_0, &control->field_4, control->field_14,
+            control->field_18, control->field_1c, control->field_20, control->field_24.chars());
+        control = LSDAT_00a5db34.elements[n];
+        if (control) {
+            control->~LSType_00632a80();
+            deallocate(control);
+        }
+    }
+}
+
+// Slid in from a side, when the extended style says from which
+static __forceinline void slide_in(Dialog *dialog, DWORD extended)
+{
+    int from;
+    if (extended & 0x2000) {
+        from = 0;
+        if (extended & 0x10)
+            from = 1;
+        if (extended & 0x10000)
+            from |= 2;
+    } else
+        from = -1;
+    dialog->FUN_00629d30(dialog->screen_place.left, dialog->screen_place.top, from);
+}
+
+// A control's kind: a number, or the class of its name, -1 if it's none of ours
+static __forceinline int read_kind(const WCHAR *&at, char *text, const char *const *classes)
+{
+    int kind;
+    if (*at != 0xffff) {
+        to_text(at, text);
+        at += wcslen(at) + 1;
+        int number;
+        for (number = 5; number >= 0; number--)
+            if (!_stricmp(text, classes[number]))
+                break;
+        kind = number;
+    } else {
+        at++;
+        kind = *at++;
+    }
+    return kind;
+}
+
+// A control's picture by its number, or its text
+static __forceinline int read_image(char text[MAX_PATH], const WCHAR *&at)
+{
+    int image;
+    if (*at == 0xffff) {
+        at++;
+        image = *at++;
+        text[0] = 0;
+    } else {
+        image = -1;
+        to_text(at, text);
+        at += wcslen(at) + 1;
+    }
+    return image;
+}
+
 int Dialog::make_from_resource(const char *resource, Look *look)
 {
     RECT place = { 0, 0, 0, 0 };
@@ -411,57 +491,19 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             place.right = in<ControlTemplateEx>(at)->field_10 + place.left;
             place.bottom = in<ControlTemplateEx>(at)->field_12 + place.top;
             at = aligned(after<ControlTemplateEx>(at));
-            int kind;
-            if (*at != 0xffff) {
-                to_text(at, text);
-                at += wcslen(at) + 1;
-                int number;
-                for (number = 5; number >= 0; number--)
-                    if (!_stricmp(text, classes[number]))
-                        break;
-                if (number < 0) {
-                    this->style = 0;
-                    return 0;
-                }
-                kind = number;
-            } else {
-                at++;
-                kind = *at++;
+            int kind = read_kind(at, text, classes);
+            if (kind < 0) {
+                this->style = 0;
+                return 0;
             }
-            int image;
-            if (*at == 0xffff) {
-                at++;
-                image = *at++;
-                text[0] = 0;
-            } else {
-                image = -1;
-                to_text(at, text);
-                at += wcslen(at) + 1;
-            }
+            int image = read_image(text, at);
             // What follows of its own
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)aligned(at) + more);
             CopiedText wide(text);
-            LSType_00632a80 *control = new_control();
-            control->field_0 = kind;
-            control->field_4 = place;
-            control->field_14 = style;
-            control->field_18 = shown;
-            control->field_1c = id;
-            control->field_20 = image;
-            control->field_24.assign(wide.field_0);
-            LSDAT_00a5db34.add(control);
+            keep_control(place, style, shown, id, kind, image, wide);
         }
-        for (int n = 0; n < LSDAT_00a5db34.count; n++) {
-            LSType_00632a80 *control = LSDAT_00a5db34.elements[n];
-            make_control(control->field_0, &control->field_4, control->field_14, control->field_18,
-                         control->field_1c, control->field_20, control->field_24.chars());
-            control = LSDAT_00a5db34.elements[n];
-            if (control) {
-                control->~LSType_00632a80();
-                deallocate(control);
-            }
-        }
+        make_kept_controls(this);
     } else {
         style = in<DialogTemplate>(at)->field_0;
         place.left = in<DialogTemplate>(at)->field_a;
@@ -500,33 +542,12 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             place.right = in<ControlTemplate>(at)->field_c + place.left;
             place.bottom = in<ControlTemplate>(at)->field_e + place.top;
             at = after<ControlTemplate>(at);
-            int kind;
-            if (*at != 0xffff) {
-                to_text(at, text);
-                at += wcslen(at) + 1;
-                int number;
-                for (number = 5; number >= 0; number--)
-                    if (!_stricmp(text, classes[number]))
-                        break;
-                if (number < 0) {
-                    this->style = 0;
-                    return 0;
-                }
-                kind = number;
-            } else {
-                at++;
-                kind = *at++;
+            int kind = read_kind(at, text, classes);
+            if (kind < 0) {
+                this->style = 0;
+                return 0;
             }
-            int image;
-            if (*at == 0xffff) {
-                at++;
-                image = *at++;
-                text[0] = 0;
-            } else {
-                image = -1;
-                to_text(at, text);
-                at += wcslen(at) + 1;
-            }
+            int image = read_image(text, at);
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)at + more);
             make_control(kind, &place, style, 0, id, image, CopiedText(text).field_0);
@@ -537,16 +558,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         style &= ~WS_VISIBLE;
         if (dialog_flags & 0x40000) {
             // From which side, when the extended style says it
-            int from;
-            if (extended & 0x2000) {
-                from = 0;
-                if (extended & 0x10)
-                    from = 1;
-                if (extended & 0x10000)
-                    from |= 2;
-            } else
-                from = -1;
-            FUN_00629d30(screen_place.left, screen_place.top, from);
+            slide_in(this, extended);
         }
         set_shown(5);
     }
