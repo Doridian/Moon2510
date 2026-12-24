@@ -366,11 +366,11 @@ void SupplyVehicle::FUN_0054cce0()
     FUN_005358a0();
 }
 
-void SupplyVehicle::FUN_0054ccf0(int *cursors)
+void SupplyVehicle::FUN_0054ccf0(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[52] = 0x2a;
-    cursors[53] = 0x2a;
+    cursors->field_4.field_0[51] = 0x2a;
+    cursors->field_4.field_0[52] = 0x2a;
 }
 
 void SupplyVehicle::FUN_0054cd20(int a)

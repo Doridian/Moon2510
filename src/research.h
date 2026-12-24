@@ -470,9 +470,9 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The records kept for each of something, of which 0x5273f0 is asked by
-// index
-extern "C" ProductionRecordArray DAT_00789d54[];
+// The races' production records by race, from 1: 1 to 3 are DAT_00789d68's
+// (src/profiles.cpp). At 0 is another array, the videos seen (DAT_00789d50)
+extern "C" ProductionRecordArray DAT_00789d54[4];
 
 // Whether two records are of the same groups, with the same shield, id and
 // name; whether one of DAT_00789d54's is like the record; and whether an

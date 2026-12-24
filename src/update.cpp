@@ -288,7 +288,7 @@ void GameInterface::FUN_0047e970()
 
 // --- the wind ---------------------------------------------------------------
 
-extern "C" const int g_arc_tangents[];  // arc tangents, by the tangent in 256ths
+extern "C" const int g_arc_tangents[257];  // arc tangents, by the tangent in 256ths
 
 // The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
 static __forceinline int angle_to(int x, int y)

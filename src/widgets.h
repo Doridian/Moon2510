@@ -9,6 +9,7 @@
 #include "script.h"
 #include "mesh.h"
 #include "array.h"
+#include "port.h"
 
 class Class_00734fac;                // src/mission.h
 
@@ -155,7 +156,7 @@ public:
 class Class_0073bf7c : public Control {
 public:
     Class_0073bf7c *LS_0063ca50();      // the constructor
-    virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
+    virtual KeptFloat FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
                                         // -1 on, 0 none) from there
     virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
 
@@ -174,11 +175,11 @@ public:
     int FUN_0062fe90(int x, int y, int keys);       // slot 16
 
     // The thumb put there, inline
-    __forceinline void put(float at)
+    __forceinline void put(KeptFloat at)
     {
         if (field_6c != at) {
             field_6c = at;
-            int now = (int)(field_70 * field_6c + field_74);
+            int now = (int)(field_70 * at + field_74);
             RECT thumb = this->thumb->rect();
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);
@@ -187,7 +188,7 @@ public:
         }
     }
 
-    // The same with the place it was in cleared first
+    // The same with the place it was in cleared first (what it's given is a float in the original's code)
     __forceinline void put_cleared(float at)
     {
         Type_005d6b60 thumb;
@@ -257,7 +258,7 @@ public:
                 update();
         }
     }
-    float FUN_006304c0(float at, int step);     // slot 42
+    KeptFloat FUN_006304c0(float at, int step);     // slot 42
     void FUN_00630530(float at, int last);      // slot 43
 
     static const Vftable vftable;
@@ -288,7 +289,7 @@ public:
                      Look *look);               // made
     void set_range(int low, int high, int put);     // its range set
     void set_value(int value);                  // its value set
-    float FUN_00630860(float at, int step);     // slot 42
+    KeptFloat FUN_00630860(float at, int step);     // slot 42
     int FUN_006308d0(float at, int last);       // slot 43: it moved, and the window told
 
     static const Vftable vftable;

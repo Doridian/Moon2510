@@ -58,8 +58,8 @@ if(MOON_32BIT)
     # The x87, as the original's code has it (docs/PORT.md, "Numbers")
     target_compile_options(game PRIVATE -m32 -march=i686 -mno-sse)
 elseif(kind STREQUAL "gnu")
-    # and in 64 bits
-    target_compile_options(game PRIVATE -mfpmath=387 -fexcess-precision=standard)
+    # and in 64 bits; SSE3 has the x87 itself make whole numbers (fisttp)
+    target_compile_options(game PRIVATE -mfpmath=387 -msse3)
 else()
     # clang: floats computed as doubles, on any processor
     target_compile_options(game PRIVATE -ffp-eval-method=double)

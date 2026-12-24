@@ -22,7 +22,7 @@ struct Type_00745e04 {
     signed char field_1;
     signed char field_2;
 };
-extern "C" const Type_00745e04 DAT_00745e04[][47];
+extern "C" const Type_00745e04 DAT_00745e04[10][47];
 
 // By tile and layer, how high what's there reaches; by tile, the ground's
 // own height

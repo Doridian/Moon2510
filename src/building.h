@@ -463,7 +463,7 @@ public:
     void FUN_0054ca80();                // 14 and 15: let go of by a level
     void FUN_0054cb60(Level *level);
     void FUN_0054cce0();                // 8
-    void FUN_0054ccf0(int *cursors);    // 381: what a click on each kind of thing does
+    void FUN_0054ccf0(Class_0072eaac *cursors);  // 381: what a click on each kind of thing does
     void FUN_0054cd20(int a);            // 16
     void FUN_0054cd90(PlayerPart *part, int b);         // 394, ChangePlayer
     int FUN_0054ce00();                 // 399: a tick of its action

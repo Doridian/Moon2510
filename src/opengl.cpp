@@ -1251,12 +1251,12 @@ extern "C" int DAT_009dcf88;
 
 // A texture whose image moves: by a quarter each 8 ticks, and by a 64th
 #define MOVE_U \
-    float quarters = (DAT_009dcfe4 >> 3 & 3) * g_texture_scale * 0.25f; \
-    float steps = (DAT_009dcfe4 & 0x3f) * g_texture_scale * 0.015625f
+    KeptFloat quarters = (DAT_009dcfe4 >> 3 & 3) * g_texture_scale * 0.25f; \
+    KeptFloat steps = (DAT_009dcfe4 & 0x3f) * g_texture_scale * 0.015625f
 
 #define TEXTURE(v) \
     { \
-        float u = node->elements[i >> 2].u[i & 3];       \
+        KeptFloat u = node->elements[i >> 2].u[i & 3];   \
         v->field_20[1] = node->elements[i >> 2].field_70[i & 3]; \
         if (flags & 8) \
             u += quarters; \
@@ -1351,12 +1351,12 @@ extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color,
         const CellLook *cells = DAT_009dcf80->elements;
         switch (cells[at].field_10) {
         case 1: {
-            float part = y - row;
+            KeptFloat part = y - row;
             v->field_38 = (1.0f - part) * cells[at].brightness + part * cells[at + DAT_009dcf7c].brightness;
             break;
         }
         case 2: {
-            float part = x - column;
+            KeptFloat part = x - column;
             v->field_38 = (1.0f - part) * cells[at].brightness + part * cells[at + 1].brightness;
             break;
         }
@@ -1978,8 +1978,8 @@ extern "C" Type_005f7130_corner *DAT_00a202c4;
 // The map's cells, by row and then column: 0x8000 the cell is cut from its
 // other corner
 extern "C" DWORD DAT_0091c8b8[256][256];
-// The image of what lies on the terrain (Textures\Symbolic.tex's)
-extern "C" int DAT_00a30470[4];
+// The images of what's marked on the terrain (Textures\Symbolic.tex's)
+extern "C" int DAT_00a30474[63];
 
 // The first 0x28 bytes of a vertex
 struct Type_005f8c60 {
@@ -2027,7 +2027,7 @@ extern "C" void __stdcall FUN_005f8c60(Type_005f8c60 *corners, int x, int y, int
         corners[1].field_c.set(b, b, b);
         corners[2].field_c.set(c, c, c);
         corners[3].field_c.set(d, d, d);
-        DAT_00a20368->use(DAT_00a30470[which], 0x1000);
+        DAT_00a20368->use(DAT_00a30474[which - 1], 0x1000);
         corners[0].field_20[0] = low;
         corners[0].field_20[1] = low;
         corners[1].field_20[0] = low;
@@ -2448,16 +2448,16 @@ __forceinline void corner(Type_005f8c60 *v, int at)
 // The texture's size in cells and its angle, as what a cell takes of it
 // each way
 #define TURN(angle, left, top, right, bottom) \
-    float wide = -1.0f / (right - left); \
-    float u_x = g_cosines[angle] * wide;    \
-    u_x *= g_texture_scale; \
-    float tall = -1.0f / (bottom - top); \
-    float v_y = g_cosines[angle] * tall;    \
-    v_y *= g_texture_scale; \
-    float v_x = g_sines[angle] * tall;      \
-    v_x *= g_texture_scale; \
-    float u_y = g_sines[angle] * wide;      \
-    u_y *= g_texture_scale
+    KeptFloat wide = -1.0f / (right - left); \
+    KeptFloat u_x_all = g_cosines[angle] * wide; \
+    float u_x = u_x_all * g_texture_scale; \
+    KeptFloat tall = -1.0f / (bottom - top); \
+    KeptFloat v_y_all = g_cosines[angle] * tall; \
+    float v_y = v_y_all * g_texture_scale; \
+    KeptFloat v_x_all = g_sines[angle] * tall; \
+    float v_x = v_x_all * g_texture_scale; \
+    KeptFloat u_y_all = g_sines[angle] * wide; \
+    float u_y = u_y_all * g_texture_scale
 
 // What a texture lying on the terrain shows at a cell's corners, x and y cells
 // from its middle: SIDE takes its u as it is or from the far side. (What's a
@@ -2493,14 +2493,14 @@ extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, 
     DAT_009dd118(0);
     double wide = -1.0f / (right - left);
     double tall = -1.0f / (bottom - top);
-    float u_x = g_cosines[angle] * wide;
-    u_x *= g_texture_scale;
-    float v_y = g_cosines[angle] * tall;
-    v_y *= g_texture_scale;
-    float v_x = g_sines[angle] * wide;
-    v_x *= g_texture_scale;
-    float u_y = g_sines[angle] * tall;
-    u_y *= g_texture_scale;
+    KeptFloat u_x_all = g_cosines[angle] * wide;
+    float u_x = u_x_all * g_texture_scale;
+    KeptFloat v_y_all = g_cosines[angle] * tall;
+    float v_y = v_y_all * g_texture_scale;
+    KeptFloat v_x_all = g_sines[angle] * wide;
+    float v_x = v_x_all * g_texture_scale;
+    KeptFloat u_y_all = g_sines[angle] * tall;
+    float u_y = u_y_all * g_texture_scale;
     IN_SIGHT(x1, y1, x2, y2);
     Type_005f8c60 corners[4];
     corners[0].field_c.set(g_colour_scale, g_colour_scale, g_colour_scale);

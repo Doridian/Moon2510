@@ -2017,7 +2017,7 @@ static __forceinline int length_of(int x, int y, int z)
 
 // By a circle's radius, in cells, and the row of its square, from 32 before
 // the middle: the first and the last column in it, the middle one 32
-extern "C" int DAT_0075a158[][64][2];
+extern "C" int DAT_0075a158[32][64][2];
 
 Building *CActive::FUN_00412f80(int kind)
 {

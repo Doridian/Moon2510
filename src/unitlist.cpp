@@ -659,49 +659,49 @@ void UnitList::FUN_004c2860()
 }
 
 // What a click on each kind of thing does (0x4a9160 is a vehicle's own)
-void UnitList::FUN_004c2dd0(int *cursors)
+void UnitList::FUN_004c2dd0(Class_0072eaac *cursors)
 {
     if (native_flags & 2) {
-        cursors[1] = 8;
-        cursors[3] = 8;
-        cursors[6] = 8;
-        cursors[29] = 9;
-        cursors[31] = 9;
-        cursors[33] = 9;
-        cursors[63] = 8;
-        cursors[34] = 9;
-        cursors[35] = 9;
-        cursors[36] = 10;
-        cursors[37] = 10;
-        cursors[56] = 9;
+        cursors->field_4.field_0[0] = 8;
+        cursors->field_4.field_0[2] = 8;
+        cursors->field_4.field_0[5] = 8;
+        cursors->field_4.field_0[28] = 9;
+        cursors->field_4.field_0[30] = 9;
+        cursors->field_4.field_0[32] = 9;
+        cursors->field_4.field_0[62] = 8;
+        cursors->field_4.field_0[33] = 9;
+        cursors->field_4.field_0[34] = 9;
+        cursors->field_4.field_0[35] = 10;
+        cursors->field_4.field_0[36] = 10;
+        cursors->field_4.field_0[55] = 9;
     }
     if (speeds[4]) {
-        cursors[4] = 8;
-        cursors[5] = 8;
+        cursors->field_4.field_0[3] = 8;
+        cursors->field_4.field_0[4] = 8;
     }
     if (native_flags & 1) {
-        cursors[1] = 8;
-        cursors[2] = 8;
-        cursors[3] = 8;
-        cursors[4] = 8;
-        cursors[5] = 8;
-        cursors[6] = 8;
-        cursors[63] = 8;
-        cursors[36] = 10;
-        cursors[37] = 10;
-        cursors[56] = 9;
+        cursors->field_4.field_0[0] = 8;
+        cursors->field_4.field_0[1] = 8;
+        cursors->field_4.field_0[2] = 8;
+        cursors->field_4.field_0[3] = 8;
+        cursors->field_4.field_0[4] = 8;
+        cursors->field_4.field_0[5] = 8;
+        cursors->field_4.field_0[62] = 8;
+        cursors->field_4.field_0[35] = 10;
+        cursors->field_4.field_0[36] = 10;
+        cursors->field_4.field_0[55] = 9;
     }
     for (int i = 0; i < units.size(); ++i) {
         if (units[i].listed_unit->FUN_00546c40_s294() & 1) {
-            cursors[17] = 16;
-            cursors[18] = 16;
-            cursors[19] = 16;
-            cursors[20] = 16;
-            cursors[21] = 16;
-            cursors[22] = 16;
-            cursors[27] = 16;
-            cursors[28] = 16;
-            cursors[60] = 16;
+            cursors->field_4.field_0[16] = 16;
+            cursors->field_4.field_0[17] = 16;
+            cursors->field_4.field_0[18] = 16;
+            cursors->field_4.field_0[19] = 16;
+            cursors->field_4.field_0[20] = 16;
+            cursors->field_4.field_0[21] = 16;
+            cursors->field_4.field_0[26] = 16;
+            cursors->field_4.field_0[27] = 16;
+            cursors->field_4.field_0[59] = 16;
             break;
         }
     }

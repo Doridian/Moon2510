@@ -197,16 +197,16 @@ void CarrierVehicle::FUN_00459a70()
 
 // --- its action ---------------------------------------------------------------
 
-void CarrierVehicle::FUN_00459b40(int *cursors)
+void CarrierVehicle::FUN_00459b40(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[0x98 / 4] = 5;
-    cursors[0x9c / 4] = 5;
-    cursors[0xf4 / 4] = 6;
-    cursors[0xa8 / 4] = 7;
-    cursors[0xac / 4] = 7;
-    cursors[0xc0 / 4] = 7;
-    cursors[0xc4 / 4] = 7;
+    cursors->field_4.field_0[0x94 / 4] = 5;
+    cursors->field_4.field_0[0x98 / 4] = 5;
+    cursors->field_4.field_0[0xf0 / 4] = 6;
+    cursors->field_4.field_0[0xa4 / 4] = 7;
+    cursors->field_4.field_0[0xa8 / 4] = 7;
+    cursors->field_4.field_0[0xbc / 4] = 7;
+    cursors->field_4.field_0[0xc0 / 4] = 7;
 }
 
 void CarrierVehicle::FUN_00459b80(PlayerPart *part, int b)

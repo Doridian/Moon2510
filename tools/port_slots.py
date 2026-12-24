@@ -13,7 +13,9 @@ has. On 32 bits the first does no harm; on 64 bits it cuts the address.
 What counts: "count" (another number of arguments), "kind" (an address where
 the other has a number, or a structure), and "class" (the function's class
 isn't among the bases of the vtable's: a body the linker shared between
-classes, right only as long as their layouts agree) and "result" (a number
+classes, right only as long as their layouts agree), "points" (an object's
+address taken for that of something laid out otherwise in 64 bits: `int *` for
+a class with an address in it) and "result" (a number
 given back where the slot has an address, or the other way round, or nothing:
 only in slots whose result a virtual call looks at, tools/port_width.py). A
 function that looks at nothing it's given is fine whatever a slot says.
@@ -97,6 +99,30 @@ def kind(argument: str) -> str:
         return "address"
     return "number" if re.fullmatch(r"(?:unsigned |signed )?(?:char|short|int|long|long long|bool|wchar_t|unsigned|BYTE|WORD|DWORD|UINT|LONG|BOOL|WCHAR|CHAR)",
                                     argument) else argument
+
+
+def pointee(argument: str) -> str | None:
+    """What an address given is of, as the layouts name it; None for a number,
+    or an address of an address."""
+    if len(re.findall(r"[*&]", argument)) != 1:
+        return None
+    return re.sub(r"\b(?:const|class|struct|enum) ?|\s*[*&].*", "", argument).strip()
+
+
+def points(declared: str, function: str, classes: dict[str, port_layout.Layout]) -> bool:
+    """Whether a slot is given a class's object that the function takes for
+    something else, which in 64 bits lies otherwise: numbers, where the class
+    has an address, or a class with its fields in other places."""
+    one, other = pointee(declared), pointee(function)
+    if one is None or other is None or one == other or "void" in (one, other):
+        return False
+    a, b = (classes.get(f"class {x}") for x in (one, other))
+    if a and b:
+        together = min(a.size32, b.size32)
+        return [(p.at32, p.at64, p.address) for p in a.parts if p.at32 < together and p.address] != \
+            [(p.at32, p.at64, p.address) for p in b.parts if p.at32 < together and p.address]
+    there = a or b
+    return there is not None and there.size32 != there.size64 and kind(other if a else one) == "number"
 
 
 def owner(member: str) -> str:
@@ -219,13 +245,15 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             given = [kind(a) for a in arguments(declared)]
             reasons = {m: "count" if len(arguments(m)) != len(given) else
                        "kind" if [kind(a) for a in arguments(m)] != given else
+                       "points" if any(points(a, b, classes) for a, b in
+                                       zip(arguments(declared), arguments(m), strict=True)) else
                        "class" if owner(m) not in layout.bases else "" for m in members}
             if "" not in reasons.values():
                 fields = looked_at(original, function)
                 if any(why == "class" and alike(classes.get(f"class {owner(m)}"), classes.get(f"class {name}"), fields)
                        for m, why in reasons.items()):
                     continue
-                member = min(members, key=lambda m: ("class", "kind", "count").index(reasons[m]))
+                member = min(members, key=lambda m: ("class", "points", "kind", "count").index(reasons[m]))
                 wrong.append(Wrong(home[name], name, i, function, reasons[member], declared, member))
     return wrong, looked
 
