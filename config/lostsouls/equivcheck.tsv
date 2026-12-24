@@ -2521,6 +2521,7 @@
 0065db60	00707ab0>arg0+18	0	
 0065db60	00707ab0>arg0+1c	0	
 0065db60	00707ab0>arg0+20	0	
+0065f360	00738039()	960000,970000	what was made
 0065f360	00464420>out arg0	950100,950140	the text it makes, always set
 0065f360	returns	00464420,004675e0	they give back the text they were told to make
 0065f360	0070aca0()	960000,970000	what was made
