@@ -3052,6 +3052,7 @@ def block_line(r: Result) -> str:
 
 
 def main() -> int:
+    global LONGEST
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("function", nargs="*", type=names.old)
     ap.add_argument("--obj", help="every function of one object, by its name")
@@ -3076,6 +3077,7 @@ def main() -> int:
         os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
         os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
+        LONGEST = 240 * float(args.time)        # and this process, which checks a single function itself
     if args.real:
         os.environ["E2150_EQUIV_REAL"] = args.real
     if not fcompare.EXE.exists():
