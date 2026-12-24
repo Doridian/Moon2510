@@ -6,7 +6,7 @@
 004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
 004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
 00405650	FUN_00405520	607c6abff9d79cf0	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
-00408410	FUN_00408150	88830aef7fe48130	88,280,3b2|89,28a,3b4	low	the same: strings kept in room made elsewhere
+00408410	FUN_00408150	88830aef7fe48130	88,280,3b2,0-483|89,28a,3b4,0-483	low, agent ra	the same: strings kept in room made elsewhere; whole beside the original, low's mend in: the same
 00408ca0	FUN_00408990	09d8d46b37fe8574	a7>cd,fc>122,219>236|f1>117,14c>172,22f>24c	agent ra	the same, side by side; registers
 00408f50	FUN_00408ca0	58bf5e6033bab0b2	21b-230,237-23c|248-25d	agent ra	the same, side by side; registers
 00409550	FUN_00409330	1cbb846ec4cc679c	cb|cd	agent ra	the same, side by side; registers
@@ -65,7 +65,7 @@
 0042bac0	Class_0072c744::FUN_0042b080	35a2a8acbe8821c2	42|42	agent ra	the same, side by side; registers
 0042c590	Class_0072c744::FUN_0042bc20	7ba69a08a9c59de9	d6-ec,129-13f,186,1a9,18f>1b9|db-f1,131-147,1d7,1fa,1e0>20a	agent ra	the same, side by side; registers only
 0042c760	Class_0072c744::FUN_0042be60	1bb7f6ace23603df	92-94,13b-153,17f-187,230-246,e4>ee,11d>127,199>1f1,1e1>1eb,1eb>1e1|92-94,13e-156,182-18a,233-249,e4>ee,120>12a,19c>1f4,1e4>1ee,1ee>1e4	agent ra	the same, side by side; registers only
-0042c9c0	Class_0072c744::FUN_0042c0d0	b5c0ea5f3b3a439d	9b,a5-c1,1fa-4a7,6ac-6b9,93d|1d1-473,663-670,8cc-8ea	low	the same: buildings between looked at in another order of blocks, and last references let go of
+0042c9c0	Class_0072c744::FUN_0042c0d0	b5c0ea5f3b3a439d	9b,a5-c1,1fa-4a7,6ac-6b9,93d,0-986|1d1-473,663-670,8cc-8ea,0-986	low, agent ra	the same: buildings between looked at in another order of blocks, and last references let go of; whole beside the original, low's mend in: the same
 0042d390	Class_0072c744::FUN_0042cba0	f158f870957e995b	2e3,39f,3d2,295>2a1,2ac>2b6,343>3ec,389>397,3a2>3ac|2e9,388,3b9,292>2a9,2b4>2c0,346>3d0,36d>382,38b>395	agent ra	the same, side by side; registers
 0042dc10	Class_0072c744::FUN_0042d460	d37562e694004b32	130-13a,146,15e-16c|13f-149,155,169-173	low	the same: the point looked for among the line's tiles
 0042e450	Class_0072c744::FUN_0042dcf0	bbdfd2b3465c3123	eb>268,221>24e,286>2b1|e8>29b,21b>247,25f>28b	agent ra	the same, side by side; registers
