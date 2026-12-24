@@ -116,10 +116,8 @@ public:
         return action_state == 46 || action_state == 47 || action_state == 48 || action_state == 49
             || action_state == 50 || action_state == 51 || action_state == 52;
     }
-    int has_object();
     int reaches(CActive *object);
     int captures(CActive *object);
-    void follow(CActive *object);
     void draw_in();
     void better(CActive *object);
     void take_up(CountedObject *object, BYTE what);

@@ -4066,7 +4066,7 @@
 0052f7f0	Class_007355e0::FUN_0052ed10	equiv	the same work in other instructions (only ...; agrees: 111 of 117 runs, 100%
 0052f880	Class_007355e0::FUN_0052ede0	equiv	the same work in other instructions (only ...; agrees: 93 of 100 runs, 100%
 0052f9a0	Class_007355e0::FUN_0052ee40	match
-0052f9f0	Class_007355e0::FUN_0052ee90	equiv	54% of its blocks reached, the rest read ...; agrees, but: 1641 of 1826 runs, 61%
+0052f9f0	Class_007355e0::FUN_0052ee90	equiv	54% of its blocks reached, the rest read ...; agrees, but: 1641 of 1826 runs, 61%; since then the same by samecheck
 005309c0	Class_007355e0::FUN_0052fea0	equiv	the same work in other instructions (only ...; agrees: 110 of 110 runs, 100%
 00530a10	Class_007355e0::FUN_0052fef0	equiv	the same work in other instructions (only ...; agrees: 6090 of 6480 runs, 100%
 005312c0	Class_007355e0::FUN_00530850	match
