@@ -909,7 +909,7 @@
 0045bc80	Class_0072de08::FUN_00459a70	equiv	this and the counter in each other's ...; agrees: 152 of 168 runs, 100%
 0045bd10	Class_0072de08::FUN_00459b40	equiv	one store of a constant comes earlier; the ...; agrees: 52 of 52 runs, 100%
 0045bd60	Class_0072de08::FUN_00459b80	match
-0045be20	Class_0072de08::FUN_00459c50	equiv	8168 lays the shared ends of the states out ...; agrees: 6614 of 6680 runs, 100%
+0045be20	Class_0072de08::FUN_00459c50	equiv	8168 lays the shared ends of the states out ...; agrees: 6614 of 6680 runs, 100%; since then the same by samecheck
 0045c840	Class_0072de08::FUN_0045a720	match
 0045c890	Class_0072de08::FUN_0045a770	equiv	9044 joins the like ends of the three ...; agrees: 6128 of 6456 runs, 100%
 0045cde0	Class_0072de08::FUN_0045ada0	match

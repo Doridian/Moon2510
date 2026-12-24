@@ -1,0 +1,4 @@
+# Functions of ours whose compiled code changed and that do what they did (tools/samecheck.py; docs/HOOK.md, "Two
+# versions of ours"): whatever proves the code before proves this one.
+# Columns: address	name	code	the code before	what was compared	who	what reading showed
+0045be20	Class_0072de08::FUN_00459c50	b59415c6bdaab8f7	8db87916a5148ae1	4787 of 4858 runs; of 208 blocks and 188 run 208 and 188, made to run 0 and 0; read -|4bf>840,7e6>840	struct2	the ways left are two switches' ways out: only the states 0x1e to 0x20 and 0x26 to 0x28 come there, and any other did the same before, by the else

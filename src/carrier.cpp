@@ -15,6 +15,36 @@ static CountedObject *const DAT_0072de04 = 0;
 // Where slot 225 (0x45bc10) found it would go, which slots 226 and 227 give
 extern "C" Position DAT_0075f368;
 
+// action_state. It turns to the place, waits until the building has a load for
+// it (or room for one), reaches there with its mount, and draws back; a new
+// action may come at any time, and is begun once it has drawn back
+enum CarrierState {
+    CARRIER_IDLE = 0,
+    CARRIER_TURN_TO_TAKE = 0x19,
+    CARRIER_END_TURN_TO_TAKE = 0x1a,    // given up: only the turn is ended
+    CARRIER_WAIT_TO_TAKE = 0x1b,
+    CARRIER_REACH_TO_TAKE = 0x1c,
+    CARRIER_TAKE = 0x1d,
+    CARRIER_DRAW_BACK_TAKING = 0x1e,
+    CARRIER_DRAW_BACK_TAKING_THEN_TAKE = 0x1f,
+    CARRIER_DRAW_BACK_TAKING_THEN_GIVE = 0x20,
+    CARRIER_TURN_TO_GIVE = 0x21,
+    CARRIER_END_TURN_TO_GIVE = 0x22,
+    CARRIER_WAIT_TO_GIVE = 0x23,
+    CARRIER_REACH_TO_GIVE = 0x24,
+    CARRIER_GIVE = 0x25,
+    CARRIER_DRAW_BACK_GIVING = 0x26,
+    CARRIER_DRAW_BACK_GIVING_THEN_TAKE = 0x27,
+    CARRIER_DRAW_BACK_GIVING_THEN_GIVE = 0x28,
+    CARRIER_END_WAIT = 0x29
+};
+
+// field_19c: where it takes from
+enum CarrierSource {
+    TAKES_FROM_BUILDING = 1,
+    TAKES_FROM_GROUND = 2
+};
+
 // Whether a thing on the ground is one that can be taken: its values' bit 5
 static __forceinline int is_load(CountedObject *const &object)
 {
@@ -221,162 +251,181 @@ void CarrierVehicle::FUN_00459b80(PlayerPart *part, int b)
     FUN_004a7e20(part, b);
 }
 
+// Nothing under way any more, and the action done
+static __forceinline void end_action(CarrierVehicle *carrier)
+{
+    carrier->set_done(1);
+    carrier->set_action_state(CARRIER_IDLE);
+}
+
+// A tick of the turn it began in place: whether it still turns
+static __forceinline int still_turns(CarrierVehicle *carrier)
+{
+    if (carrier->FUN_004a90d0())
+        return 1;
+    if (carrier->flies()) {
+        carrier->FUN_004a9150();
+        carrier->set_done(0);
+    }
+    return 0;
+}
+
+// It stands right: at a building it waits for a load, on the ground it reaches
+// for what lies there, if that's still there
+static __forceinline void begin_taking(CarrierVehicle *carrier)
+{
+    if (carrier->field_19c == TAKES_FROM_BUILDING) {
+        carrier->set_action_state(CARRIER_WAIT_TO_TAKE);
+        return;
+    }
+    Held<CountedObject> found(0, 0);
+    FUN_00549010(carrier->field_19e.x, carrier->field_19e.y, carrier->field_19e.z, &found.object);
+    if (found.object && is_load(found.object)) {
+        carrier->carrying_mount->FUN_0045bfc0();
+        carrier->set_action_state(CARRIER_REACH_TO_TAKE);
+    } else {
+        end_action(carrier);
+    }
+}
+
+static __forceinline void wait_for_load(CarrierVehicle *carrier)
+{
+    if (!is_there(carrier->field_1a4)) {
+        clear(carrier->field_1a4, DAT_0072de04);
+        end_action(carrier);
+    } else if (carrier->field_1a4->FUN_004236e0()) {
+        carrier->reserve(carrier->field_1a4);
+        carrier->carrying_mount->FUN_0045bfc0();
+        carrier->set_action_state(CARRIER_REACH_TO_TAKE);
+    } else {
+        carrier->set_action_state(CARRIER_WAIT_TO_TAKE);
+    }
+}
+
+// The load into its mount, from the building or off the ground
+static __forceinline void take_load(CarrierVehicle *carrier)
+{
+    if (carrier->field_19c == TAKES_FROM_BUILDING) {
+        carrier->unreserve();
+        if (is_there(carrier->field_1a4)) {
+            Held<MapObject> load(carrier->field_1a4->FUN_00423670().object);
+            if (load.object)
+                carrier->carrying_mount->FUN_0045c1c0(load.object);
+        }
+        carrier->field_19c = 0;
+    } else {
+        Held<CountedObject> found(0, 0);
+        FUN_00549010(carrier->field_19e.x, carrier->field_19e.y, carrier->field_19e.z, &found.object);
+        if (found.object && is_load(found.object)) {
+            ((MapObject *)found.object)->FUN_00476a20(0);
+            carrier->carrying_mount->FUN_0045c1c0((MapObject *)found.object);
+        }
+        carrier->field_19c = 0;
+    }
+    carrier->carrying_mount->FUN_0045c000();
+    carrier->set_action_state(CARRIER_DRAW_BACK_TAKING);
+}
+
+static __forceinline void wait_for_room(CarrierVehicle *carrier)
+{
+    if (!is_there(carrier->field_1b0)) {
+        clear(carrier->field_1b0, DAT_0072de04);
+        end_action(carrier);
+    } else if (carrier->field_1b0->FUN_004237e0()) {
+        carrier->reserve(carrier->field_1b0);
+        carrier->carrying_mount->FUN_0045c070();
+        carrier->set_action_state(CARRIER_REACH_TO_GIVE);
+    } else {
+        carrier->set_action_state(CARRIER_WAIT_TO_GIVE);
+    }
+}
+
+static __forceinline void give_load(CarrierVehicle *carrier)
+{
+    carrier->unreserve();
+    if (is_there(carrier->field_1b0)) {
+        Held<MapObject> load(carrier->carrying_mount->FUN_0045c140().object);
+        carrier->field_1b0->FUN_004237b0(load.object);
+    }
+    carrier->carrying_mount->FUN_0045c0b0();
+    carrier->set_action_state(CARRIER_DRAW_BACK_GIVING);
+}
+
+// Its mount is back: done, or the turn for the action that came meanwhile
+static __forceinline void end_drawing_back(CarrierVehicle *carrier)
+{
+    carrier->unreserve();
+    switch (carrier->action_state) {
+    case CARRIER_DRAW_BACK_TAKING:
+    case CARRIER_DRAW_BACK_GIVING:
+        end_action(carrier);
+        break;
+    case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
+    case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
+        carrier->turn_in_place(carrier->field_1c4, carrier->field_1c6);
+        carrier->set_action_state(CARRIER_TURN_TO_TAKE);
+        break;
+    default:
+        carrier->turn_in_place(carrier->field_1c4, carrier->field_1c6);
+        carrier->set_action_state(CARRIER_TURN_TO_GIVE);
+        break;
+    }
+}
+
 int CarrierVehicle::tick_action()
 {
     if (FUN_004a7ef0())
         return 1;
     switch (action_state) {
-    case 0x19:
-    case 0x1a:
-        if (FUN_004a90d0())
-            return 1;
-        if (flies()) {
-            FUN_004a9150();
-            set_done(0);
-        }
-        if (action_state == 0x19) {
-            if (field_19c == 1) {
-                set_action_state(0x1b);
-            } else {
-                Held<CountedObject> found(0, 0);
-                FUN_00549010(field_19e.x, field_19e.y, field_19e.z,
-                             &found.object);
-                if (found.object && is_load(found.object)) {
-                    carrying_mount->FUN_0045bfc0();
-                    set_action_state(0x1c);
-                } else {
-                    set_done(1);
-                    set_action_state(0);
-                }
-            }
-        } else {
-            unreserve();
-            set_done(1);
-            set_action_state(0);
-        }
+    case CARRIER_TURN_TO_TAKE:
+        if (!still_turns(this))
+            begin_taking(this);
         return 1;
-    case 0x1b:
-        if (is_there(field_1a4)) {
-            if (field_1a4->FUN_004236e0()) {
-                reserve(field_1a4);
-                carrying_mount->FUN_0045bfc0();
-                set_action_state(0x1c);
-            } else {
-                set_action_state(0x1b);
-            }
-        } else {
-            clear(field_1a4, DAT_0072de04);
-            set_done(1);
-            set_action_state(0);
-        }
+    case CARRIER_WAIT_TO_TAKE:
+        wait_for_load(this);
         return 1;
-    case 0x1c:
+    case CARRIER_REACH_TO_TAKE:
         if (!carrying_mount->FUN_0045c030())
-            set_action_state(0x1d);
+            set_action_state(CARRIER_TAKE);
         return 1;
-    case 0x1d:
-        if (field_19c == 1) {
-            unreserve();
-            if (is_there(field_1a4)) {
-                Held<MapObject> load(field_1a4->FUN_00423670().object);
-                if (load.object)
-                    carrying_mount->FUN_0045c1c0(load.object);
-            }
-            field_19c = 0;
-        } else {
-            Held<CountedObject> found(0, 0);
-            FUN_00549010(field_19e.x, field_19e.y, field_19e.z, &found.object);
-            if (found.object && is_load(found.object)) {
-                ((MapObject *)found.object)->FUN_00476a20(0);
-                carrying_mount->FUN_0045c1c0((MapObject *)found.object);
-            }
-            field_19c = 0;
-        }
-        carrying_mount->FUN_0045c000();
-        set_action_state(0x1e);
+    case CARRIER_TAKE:
+        take_load(this);
         return 1;
-    case 0x1e:
-    case 0x1f:
-    case 0x20:
-        if (!carrying_mount->FUN_0045c030()) {
-            unreserve();
-            if (action_state == 0x1e) {
-                set_done(1);
-                set_action_state(0);
-            } else if (action_state == 0x1f) {
-                turn_in_place(field_1c4, field_1c6);
-                set_action_state(0x19);
-            } else {
-                turn_in_place(field_1c4, field_1c6);
-                set_action_state(0x21);
-            }
-        }
+    case CARRIER_DRAW_BACK_TAKING:
+    case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
+    case CARRIER_DRAW_BACK_TAKING_THEN_GIVE:
+        if (!carrying_mount->FUN_0045c030())
+            end_drawing_back(this);
         return 1;
-    case 0x21:
-    case 0x22:
-        if (FUN_004a90d0())
-            return 1;
-        if (flies()) {
-            FUN_004a9150();
-            set_done(0);
-        }
-        if (action_state == 0x21) {
-            set_action_state(0x23);
-        } else {
-            unreserve();
-            set_done(1);
-            set_action_state(0);
-        }
+
+    case CARRIER_TURN_TO_GIVE:
+        if (!still_turns(this))
+            set_action_state(CARRIER_WAIT_TO_GIVE);
         return 1;
-    case 0x23:
-        if (is_there(field_1b0)) {
-            if (field_1b0->FUN_004237e0()) {
-                reserve(field_1b0);
-                carrying_mount->FUN_0045c070();
-                set_action_state(0x24);
-            } else {
-                set_action_state(0x23);
-            }
-        } else {
-            clear(field_1b0, DAT_0072de04);
-            set_done(1);
-            set_action_state(0);
-        }
+    case CARRIER_WAIT_TO_GIVE:
+        wait_for_room(this);
         return 1;
-    case 0x24:
+    case CARRIER_REACH_TO_GIVE:
         if (!carrying_mount->FUN_0045c0e0())
-            set_action_state(0x25);
+            set_action_state(CARRIER_GIVE);
         return 1;
-    case 0x25:
+    case CARRIER_GIVE:
+        give_load(this);
+        return 1;
+    case CARRIER_DRAW_BACK_GIVING:
+    case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
+    case CARRIER_DRAW_BACK_GIVING_THEN_GIVE:
+        if (!carrying_mount->FUN_0045c0e0())
+            end_drawing_back(this);
+        return 1;
+
+    case CARRIER_END_TURN_TO_TAKE:
+    case CARRIER_END_TURN_TO_GIVE:
+        if (still_turns(this))
+            return 1;
+    case CARRIER_END_WAIT:
         unreserve();
-        if (is_there(field_1b0)) {
-            Held<MapObject> load(carrying_mount->FUN_0045c140().object);
-            field_1b0->FUN_004237b0(load.object);
-        }
-        carrying_mount->FUN_0045c0b0();
-        set_action_state(0x26);
-        return 1;
-    case 0x26:
-    case 0x27:
-    case 0x28:
-        if (!carrying_mount->FUN_0045c0e0()) {
-            unreserve();
-            if (action_state == 0x26) {
-                set_done(1);
-                set_action_state(0);
-            } else if (action_state == 0x27) {
-                turn_in_place(field_1c4, field_1c6);
-                set_action_state(0x19);
-            } else {
-                turn_in_place(field_1c4, field_1c6);
-                set_action_state(0x21);
-            }
-        }
-        return 1;
-    case 0x29:
-        unreserve();
-        set_done(1);
-        set_action_state(0);
+        end_action(this);
         return 1;
     }
     return 0;
@@ -386,11 +435,12 @@ void CarrierVehicle::FUN_0045a720()
 {
     int asked = asked_action.action;
     if (asked >= 0x10 && asked <= 0x12) {
-        if (action_state == 0 || (action_state > 0x18 && action_state <= 0x29)) {
+        if (action_state == CARRIER_IDLE
+            || (action_state > CARRIER_TURN_TO_TAKE - 1 && action_state <= CARRIER_END_WAIT)) {
             FUN_0045a770();
             return;
         }
-    } else if (action_state >= 0x19 && action_state <= 0x29) {
+    } else if (action_state >= CARRIER_TURN_TO_TAKE && action_state <= CARRIER_END_WAIT) {
         FUN_0045ada0(0);
         return;
     }
@@ -403,14 +453,14 @@ __forceinline void CarrierVehicle::turn_back()
     if (takes()) {
         carrying_mount->FUN_0045c000();
         set_done(0);
-        set_state(0x1e);
+        set_state(CARRIER_DRAW_BACK_TAKING);
     } else if (gives()) {
         carrying_mount->FUN_0045c0b0();
         set_done(0);
-        set_state(0x26);
+        set_state(CARRIER_DRAW_BACK_GIVING);
     } else {
         set_done(1);
-        set_state(0);
+        set_state(CARRIER_IDLE);
     }
 }
 
@@ -425,23 +475,23 @@ void CarrierVehicle::FUN_0045a770()
     case 0x12:
         unreserve();
         if (FUN_0045b130(action.field_2, action.field_4, action.field_6, &field_1c4, &field_1c6)) {
-            field_19c = 2;
+            field_19c = TAKES_FROM_GROUND;
             field_19e.x = action.field_2;
             field_19e.y = action.field_4;
             field_19e.z = action.field_6;
             if (takes()) {
                 set_done(0);
                 carrying_mount->FUN_0045c000();
-                set_state(0x1f);
+                set_state(CARRIER_DRAW_BACK_TAKING_THEN_TAKE);
             } else if (gives()) {
                 set_done(0);
                 carrying_mount->FUN_0045c0b0();
-                set_state(0x27);
+                set_state(CARRIER_DRAW_BACK_GIVING_THEN_TAKE);
             } else {
                 if (!flies())
                     set_done(0);
                 turn_in_place(field_1c4, field_1c6);
-                set_state(0x19);
+                set_state(CARRIER_TURN_TO_TAKE);
             }
         } else {
             turn_back();
@@ -455,16 +505,16 @@ void CarrierVehicle::FUN_0045a770()
             if (takes()) {
                 set_done(0);
                 carrying_mount->FUN_0045c000();
-                set_state(0x20);
+                set_state(CARRIER_DRAW_BACK_TAKING_THEN_GIVE);
             } else if (gives()) {
                 set_done(0);
                 carrying_mount->FUN_0045c0b0();
-                set_state(0x28);
+                set_state(CARRIER_DRAW_BACK_GIVING_THEN_GIVE);
             } else {
                 if (!flies())
                     set_done(0);
                 turn_in_place(field_1c4, field_1c6);
-                set_state(0x21);
+                set_state(CARRIER_TURN_TO_GIVE);
             }
         } else {
             turn_back();
@@ -475,20 +525,20 @@ void CarrierVehicle::FUN_0045a770()
         if (!is_there(field_1a4))
             clear(field_1a4, DAT_0072de04);
         if (!carrying_mount->FUN_0049bd90_s202() && FUN_0045af80(field_1a4, &field_1c4, &field_1c6)) {
-            field_19c = 1;
+            field_19c = TAKES_FROM_BUILDING;
             if (takes()) {
                 set_done(0);
                 carrying_mount->FUN_0045c000();
-                set_state(0x1f);
+                set_state(CARRIER_DRAW_BACK_TAKING_THEN_TAKE);
             } else if (gives()) {
                 set_done(0);
                 carrying_mount->FUN_0045c0b0();
-                set_state(0x27);
+                set_state(CARRIER_DRAW_BACK_GIVING_THEN_TAKE);
             } else {
                 if (!flies())
                     set_done(0);
                 turn_in_place(field_1c4, field_1c6);
-                set_state(0x19);
+                set_state(CARRIER_TURN_TO_TAKE);
             }
         } else {
             turn_back();
@@ -502,29 +552,29 @@ void CarrierVehicle::FUN_0045ada0(int)
 {
     unreserve();
     switch (action_state) {
-    case 0x19:
-        set_state(0x1a);
+    case CARRIER_TURN_TO_TAKE:
+        set_state(CARRIER_END_TURN_TO_TAKE);
         break;
-    case 0x1c:
-    case 0x1d:
+    case CARRIER_REACH_TO_TAKE:
+    case CARRIER_TAKE:
         carrying_mount->FUN_0045c000();
-    case 0x1f:
-    case 0x20:
-        set_state(0x1e);
+    case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
+    case CARRIER_DRAW_BACK_TAKING_THEN_GIVE:
+        set_state(CARRIER_DRAW_BACK_TAKING);
         break;
-    case 0x21:
-        set_state(0x22);
+    case CARRIER_TURN_TO_GIVE:
+        set_state(CARRIER_END_TURN_TO_GIVE);
         break;
-    case 0x24:
-    case 0x25:
+    case CARRIER_REACH_TO_GIVE:
+    case CARRIER_GIVE:
         carrying_mount->FUN_0045c0b0();
-    case 0x27:
-    case 0x28:
-        set_state(0x26);
+    case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
+    case CARRIER_DRAW_BACK_GIVING_THEN_GIVE:
+        set_state(CARRIER_DRAW_BACK_GIVING);
         break;
-    case 0x1b:
-    case 0x23:
-        set_state(0x29);
+    case CARRIER_WAIT_TO_TAKE:
+    case CARRIER_WAIT_TO_GIVE:
+        set_state(CARRIER_END_WAIT);
         break;
     }
 }
@@ -593,11 +643,11 @@ int CarrierVehicle::FUN_0045b280(Building *building)
             && building->player_part() && player_part()->is_friend(building->player_part())) {
             hold(field_1a4, building);
             field_1a4->FUN_0042e850(&field_1a8, &direction, flies() ? 2 : -1);
-            if (action_state == 0x19) {
-                set_state(0x1a);
+            if (action_state == CARRIER_TURN_TO_TAKE) {
+                set_state(CARRIER_END_TURN_TO_TAKE);
             } else if (takes()) {
                 carrying_mount->FUN_0045c000();
-                set_state(0x1e);
+                set_state(CARRIER_DRAW_BACK_TAKING);
             }
             return 1;
         }
@@ -619,11 +669,11 @@ int CarrierVehicle::FUN_0045b450(Building *building)
             && building->player_part() && player_part()->is_friend(building->player_part())) {
             hold(field_1b0, building);
             field_1b0->FUN_0042e850(&field_1b4, &direction, flies() ? 2 : -1);
-            if (action_state == 0x21) {
-                set_state(0x22);
+            if (action_state == CARRIER_TURN_TO_GIVE) {
+                set_state(CARRIER_END_TURN_TO_GIVE);
             } else if (gives()) {
                 carrying_mount->FUN_0045c000();
-                set_state(0x1e);
+                set_state(CARRIER_DRAW_BACK_TAKING);
             }
             return 1;
         }
@@ -677,14 +727,26 @@ void CarrierVehicle::FUN_0045b730(int x, int y, int z)
 
 int CarrierVehicle::FUN_0045b790()
 {
-    return action_state == 0x1f || action_state == 0x27 || action_state == 0x19 || action_state == 0x1a
-        || action_state == 0x1b || action_state == 0x1c || action_state == 0x1d || action_state == 0x1e;
+    return action_state == CARRIER_DRAW_BACK_TAKING_THEN_TAKE
+        || action_state == CARRIER_DRAW_BACK_GIVING_THEN_TAKE
+        || action_state == CARRIER_TURN_TO_TAKE
+        || action_state == CARRIER_END_TURN_TO_TAKE
+        || action_state == CARRIER_WAIT_TO_TAKE
+        || action_state == CARRIER_REACH_TO_TAKE
+        || action_state == CARRIER_TAKE
+        || action_state == CARRIER_DRAW_BACK_TAKING;
 }
 
 int CarrierVehicle::FUN_0045b7f0()
 {
-    return action_state == 0x20 || action_state == 0x28 || action_state == 0x21 || action_state == 0x22
-        || action_state == 0x23 || action_state == 0x24 || action_state == 0x25 || action_state == 0x26;
+    return action_state == CARRIER_DRAW_BACK_TAKING_THEN_GIVE
+        || action_state == CARRIER_DRAW_BACK_GIVING_THEN_GIVE
+        || action_state == CARRIER_TURN_TO_GIVE
+        || action_state == CARRIER_END_TURN_TO_GIVE
+        || action_state == CARRIER_WAIT_TO_GIVE
+        || action_state == CARRIER_REACH_TO_GIVE
+        || action_state == CARRIER_GIVE
+        || action_state == CARRIER_DRAW_BACK_GIVING;
 }
 
 int CarrierVehicle::FUN_0045b850()
