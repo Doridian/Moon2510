@@ -1580,7 +1580,7 @@
 005df420	[009fdf94]	0,1000000	
 005df420	[0076f0f0]	ffffffff,20	
 005df420	[arg0+0]	0,1000000	what's under the mouse
-005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array
+005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array of fifteen with the node right after it (hooks-read.tsv)
 005e46b0	00735dfc>arg2+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg3+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg4+0	3f800000,3f000000	the number read

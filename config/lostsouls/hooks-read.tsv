@@ -57,6 +57,7 @@ FUN_005be520	b827c8278323b4c5	what a number that isn't one does: VC6 12.00.9044 
 FUN_005d17b0	ceaa5e160284eedc	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005d1f70	ce9036a558514fde	what lies past what [9fe318] reads: three floats of each point, four of each colour (compared: argument 1, a colour, from +14 on)
 FUN_005d38d0	3abfb62f37e96644	ecx at the texture's slot 18, a COM method: it takes its object on the stack, both push it
+FUN_005d41e0	e8666d7fcf7b4dbc	with fifteen matrices kept already (a made-up count, [9fdf48]) the last one kept is the node itself, at the array's end: the original copies it after its last cell is stored, ours before. With the count at 0 no run of 639 differs to the last bit, at 14 59 of 68 do; the game keeps a few. And an argument's upper half, of which [544] takes 16 bits
 FUN_005d6480	4f620e8a12468067	the original's camera is destroyed at the end and would give up its reference to an object, which is always 0 here: 005e22c0 only reads the camera
 FUN_005d8ba0	84cc056e8d489cf9	what lies past the point's three floats, of which [9fe30c] reads three; every block run
 FUN_005d94d0	c2082a0c02fbe289	one run: the stand-in for the renderer's call overwrote [9fca10], which the original reads again after it and ours keeps; the call itself doesn't write it
