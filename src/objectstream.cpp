@@ -323,7 +323,13 @@ __forceinline int ObjectStream::open(Stream *stream)
 // this one's: it does none) and deleted
 __forceinline void ObjectStream::end()
 {
+#ifdef PORT
+    // What failed here only: the file under it isn't whole either
+    if (!Stream::FUN_006f3f60() && field_30 && field_30->mode & MODE_WRITE && field_30->good())
+        field_30->status = STATUS_FAILED;
+#else
     Stream::FUN_006f3f60();
+#endif
     if (field_30) {
         field_30->mode &= ~MODE_LEVEL;
         field_30->FUN_006f3da0();

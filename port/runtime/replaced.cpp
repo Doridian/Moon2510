@@ -2,7 +2,15 @@
 // their names in src/.
 #include "../platform/error.h"
 #include "../platform/window.h"
+#include <stdlib.h>
 #include <windows.h>
+
+// The pictures as the original's OpenGL has them (src/port.h)
+extern "C" int original_pixels()
+{
+    static const int asked = getenv("MOON_ORIGINAL_PIXELS") != nullptr;
+    return asked;
+}
 
 // Tells Windows what to call at a crash, which writes the original's
 // addresses into a file. The system's own dump says more.

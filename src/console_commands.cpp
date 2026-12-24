@@ -177,7 +177,7 @@ extern "C" int __stdcall LS_004029b0()
 // in the program, each letter raised by 17 and 7 more for each before it
 #define HIDDEN(letter, place) (char)((letter) + 0x11 + 7 * (place))
 
-extern "C" char LSDAT_0077ab68[];       // a name as it's registered
+extern "C" char LSDAT_0077ab68[260];       // a name as it's registered
 
 static __forceinline char *shown(char *hidden)
 {
@@ -996,7 +996,7 @@ extern "C" int __stdcall FUN_00402860(const char *text)
                         entry = g_parameters.find_entry(second);
                         if (entry == -1)
                             break;
-                        record.places[i].record_id = entry;
+                        record.places[i].entry_in_equipment = entry;
                     } else {
                         int entry = g_parameters.find_entry(name);
                         if (entry == -1)

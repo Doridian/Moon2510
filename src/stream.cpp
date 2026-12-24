@@ -804,6 +804,7 @@ int IndexedFile::FUN_006f5bf0()
             directory.release();
             return 1;
         }
+#ifndef PORT                            // (the one there was before is still there)
         ByteText directory;
         directory.buffer = DAT_00759fb8.buffer;
         directory.buffer->references++;
@@ -813,6 +814,7 @@ int IndexedFile::FUN_006f5bf0()
         path.buffer = 0;
         directory.release();
         directory.buffer = 0;
+#endif
         return result;
     }
     return close();

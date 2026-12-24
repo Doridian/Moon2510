@@ -17,7 +17,7 @@ extern "C" int DAT_00767a2c;            // the number of the level read or writt
 extern "C" int DAT_00767b28;            // whether one is
 
 // The files' names, with their directories (src/names.h)
-enum { NAME_MIS = 0x1302 };
+enum { NAME_LND = 0x1301, NAME_MIS = 0x1302 };
 
 extern "C" const WCHAR g_empty_wide_text[];     // no text
 extern "C" const GUID g_no_guid;        // no id
@@ -149,6 +149,26 @@ static __forceinline int current_number()
     return -1;
 }
 
+#ifdef PORT
+// port/platform/files.h: a map's two files take their places together, or
+// neither does
+extern "C" void __stdcall moon_files_together();
+extern "C" int __stdcall moon_files_placed();
+
+// 1 if they did. If not, the level and the index have the old land again
+static int place_map(Level *level, const GUID &old_land, const char *land)
+{
+    if (moon_files_placed())
+        return 1;
+    level->header.field_4 = old_land;
+    ByteText path;
+    g_index.FUN_006f8570(DAT_00759fb8.buffer->text,
+                         resource_name(&path, NAME_LND, g_empty_text, land)->chars());
+    path.release();
+    return 0;
+}
+#endif
+
 // The current level written as a mission of this name, under an id or a new
 // one, and its land beside it, under the name it had or the mission's
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigned version)
@@ -160,6 +180,10 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
         magic = (magic & 0xffff) ^ (version & 0xffff0000);
         version &= 0xffff;
     }
+#ifdef PORT
+    GUID old_land = g_current_level->header.field_4;
+    moon_files_together();
+#endif
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     stream.FUN_006eee00(file ? file->FUN_006f5730(
@@ -186,7 +210,13 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     }
     int ok = g_current_level->SaveLnd(land.buffer->text, &g_no_guid, version) && stream.good();
     if (!ok) {
+#ifdef PORT
+        stream.status = STATUS_FAILED;  // no mission without its land
+#endif
         stream.FUN_006eeed0();
+#ifdef PORT
+        place_map(g_current_level, old_land, land.buffer->text);
+#endif
         land.release();
         return 0;
     }
@@ -196,10 +226,32 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     int saved = g_current_level->WriteMisBody(&stream, (magic & 0xffff0000) | version);
     DAT_00767a2c = current_number();
     DAT_00767b28 = 0;
+#ifdef PORT
+    if (!saved)
+        stream.status = STATUS_FAILED;
     stream.FUN_006eeed0();
+    if (!place_map(g_current_level, old_land, land.buffer->text))
+        saved = 0;
+#else
+    stream.FUN_006eeed0();
+#endif
     land.release();
     return saved;
 }
+
+#ifdef PORT
+// The editor's save, the land under the map's name too: the original writes
+// the land by itself first, and then both
+int save_map(const char *name)
+{
+    GUID old_land = g_current_level->header.field_4;
+    g_current_level->header.field_4 = g_no_guid;
+    if (SaveMisAndLnd(name, &g_no_guid, 0))
+        return 1;
+    g_current_level->header.field_4 = old_land;
+    return 0;
+}
+#endif
 
 // A land alone, as the surface; 1 if it worked
 extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)

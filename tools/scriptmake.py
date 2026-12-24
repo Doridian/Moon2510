@@ -8,6 +8,9 @@ before them.
                                   written under DIR, where the game finds it
                                   instead of its archives' (docs/FORMATS.md,
                                   "Which copy wins")
+  scriptmake.py test TEXT...      the scripts made, and each state run as i386
+                                  code, by the port's machine for it and as
+                                  the port's C: the three must do the same
 
 The text goes in the repository, the script made of it doesn't: it keeps the
 original's slots, which the menus ask for the game's options, and with `beside`
@@ -31,7 +34,7 @@ A line of the text:
   show PLAYER                     what the answers so far came to, as that
                                   player's money, which the trace holds
   stir                            the same for a unit's script, which has no
-                                  player: up to 15 numbers drawn from the
+                                  player: up to 12 numbers drawn from the
                                   world's generator, which the trace holds too
   wait TICKS                      the rest comes that many ticks later (with
                                   `beside`, that many calls of a state later)
@@ -61,6 +64,8 @@ import wd  # noqa: E402
 HOLD, RELEASE, SERIALIZE_INT, SERIALIZE_COUNTED, SERIALIZE_PLAYER = 1344, 1345, 8, 1343, 559
 SET_MONEY, RANDOM = 557, 5
 MAX_SHOWN = 0xFFFFF
+STIRRED = 13        # the sum's rest by it is how many numbers `stir` draws
+JMP, JE, JNE, JL, JLE = b"\xe9", b"\x0f\x84", b"\x0f\x85", b"\x0f\x8c", b"\x0f\x8e"
 CALLING = re.compile(r"(?:([@&]?\w+)\.)?(?:\w*)#(\d+)\((.*)\)$")
 SETTING = re.compile(r"([@&]?[A-Za-z_]\w*)\s*=\s*(.*)$")
 ARGUMENT = re.compile(r'\s*(L?"[^"]*"|-?0x[0-9a-fA-F]+|-?\d+|[@&]?[A-Za-z_]\w*)\s*(?:,|$)')
@@ -112,21 +117,44 @@ class Maker:
         self.script.native_relocs.append((len(self.code), native))
         self.code += bytes(4)
 
+    # The port's machine for the scripts' code (port/runtime/eco_machine.h)
+    # takes the compiler's instructions and no others, so ours are those: a
+    # value goes to the stack and to a variable by a register.
+    def load(self, value: int) -> None:
+        self.code += b"\xb8" + struct.pack("<I", value & 0xFFFFFFFF)           # mov eax, value
+
+    def keep(self, at: int) -> None:
+        self.code += b"\x89\x86" + struct.pack("<I", at)                      # mov [esi + at], eax
+
+    def take(self, at: int) -> None:
+        self.code += b"\x8b\x86" + struct.pack("<I", at)                      # mov eax, [esi + at]
+
     def push_place(self, at: int) -> None:
-        self.code += b"\xff\xb6" + struct.pack("<I", at)
+        self.take(at)
+        self.code += b"\x50"
+
+    def jump(self, how: bytes, to: int | None = None) -> int:
+        """A jump, by its instruction's bytes; to a place further on if there's none yet: `land`."""
+        self.code += how + struct.pack("<i", 0 if to is None else to - len(self.code) - len(how) - 4)
+        return len(self.code)
+
+    def land(self, jumped: int) -> None:
+        """What JUMPED jumps to is here."""
+        struct.pack_into("<i", self.code, jumped - 4, len(self.code) - jumped)
 
     def push(self, argument: str) -> None:
         if argument.endswith('"'):
             wide = argument.startswith("L")
             chars = argument[2 if wide else 1:-1]
             at = self.string((chars + "\0").encode("utf-16-le" if wide else "latin-1"))
-            self.code += b"\x68"
-            self.script.string_relocs.append(len(self.code))
-            self.code += struct.pack("<I", at)
+            self.script.string_relocs.append(len(self.code) + 1)
+            self.load(at)
+            self.code += b"\x50"
         elif argument in ("mission", "unit"):
             self.code += b"\x53"                    # push ebx: the owner
         elif re.match(r"-?\d", argument):
-            self.code += b"\x68" + struct.pack("<I", int(argument, 0) & 0xFFFFFFFF)
+            self.load(int(argument, 0))
+            self.code += b"\x50"
         else:
             self.push_place(self.place(argument))
 
@@ -151,13 +179,15 @@ class Maker:
 
     def count(self) -> None:
         """eax into the sum: sum = sum * 31 + eax."""
-        self.code += b"\x6b\x8e" + struct.pack("<I", self.sum) + b"\x1f"    # imul ecx, [esi + sum], 31
-        self.code += b"\x01\xc1"                                             # add ecx, eax
-        self.code += b"\x89\x8e" + struct.pack("<I", self.sum)               # mov [esi + sum], ecx
+        self.code += b"\x50"                                        # push eax
+        self.load(31)
+        self.code += b"\xf7\xae" + struct.pack("<I", self.sum)      # imul dword [esi + sum]
+        self.code += b"\x59\x03\xc1"                                # pop ecx; add eax, ecx
+        self.keep(self.sum)
 
     def give(self, name: str, text: str) -> None:
         if re.fullmatch(r"-?(0x[0-9a-fA-F]+|\d+)", text):
-            self.code += b"\xb8" + struct.pack("<I", int(text, 0) & 0xFFFFFFFF)     # mov eax
+            self.load(int(text, 0))
         else:
             self.native(text)
         at = self.place(name, True)
@@ -167,29 +197,33 @@ class Maker:
             self.push_place(at)
             self.call(RELEASE)
             self.code += b"\x58"
-        self.code += b"\x89\x86" + struct.pack("<I", at)            # mov [esi + at], eax
-        if name[0] in "@&":
-            self.code += b"\xf7\xd8\x19\xc0"                        # neg eax; sbb eax, eax
+        self.keep(at)
+        if name[0] in "@&":                         # whether there is one: -1 or 0
+            self.code += b"\x3d" + bytes(4)                         # cmp eax, 0
+            none = self.jump(JE)
+            self.load(-1)
+            self.land(none)
         self.count()
 
     def show(self, player: str) -> None:
-        self.code += b"\x8b\x86" + struct.pack("<I", self.sum)      # mov eax, [esi + sum]
+        self.take(self.sum)
         self.code += b"\x25" + struct.pack("<I", MAX_SHOWN) + b"\x50"    # and eax; push eax
         self.push(player)
         self.call(SET_MONEY)
 
     def stir(self) -> None:
-        self.code += b"\x8b\x86" + struct.pack("<I", self.sum)      # mov eax, [esi + sum]
-        for shift in (16, 8, 4):
-            self.code += b"\x89\xc1\xc1\xe9" + bytes([shift]) + b"\x31\xc8"     # mov ecx, eax; shr ecx; xor eax, ecx
-        self.code += b"\x83\xe0\x0f\x50"                            # and eax, 15; push eax
+        self.take(self.sum)
+        self.code += b"\x25\xff\xff\xff\x7f\x99"                    # and eax, 0x7fffffff; cdq
+        self.code += b"\xb9" + struct.pack("<I", STIRRED)           # mov ecx, STIRRED
+        self.code += b"\xf7\xf9\x52"                                # idiv ecx; push edx, the rest
         again = len(self.code)
-        self.code += b"\x83\x2c\x24\x01"                            # sub dword [esp], 1
-        self.code += b"\x7c\x09"                                    # jl past the call
-        self.code += b"\x6a\x02"                                    # push 2
+        self.code += b"\x58\x83\xe8\x01\x3d" + bytes(4)               # pop eax; sub eax, 1; cmp eax, 0
+        enough = self.jump(JL)
+        self.code += b"\x50"
+        self.push("2")
         self.call(RANDOM)
-        self.code += b"\xeb" + struct.pack("<b", again - len(self.code) - 2)
-        self.code += b"\x59"                                        # pop ecx
+        self.jump(JMP, again)
+        self.land(enough)
 
     def begin(self) -> int:
         at = len(self.code)
@@ -301,23 +335,26 @@ def make(path: Path, original: bytes) -> tuple[eco.Script, Maker]:
         # a function of ours before each of the states: the part that's next, when its wait is over
         following, waiting = maker.word(), maker.word()
         ours = maker.begin()
-        maker.code += b"\x83\xbe" + struct.pack("<I", waiting) + b"\x00"      # cmp [esi + waiting], 0
-        maker.code += b"\x7e\x0c"                                             # jle past these
-        maker.code += b"\x83\xae" + struct.pack("<I", waiting) + b"\x01"      # sub [esi + waiting], 1
-        out = [len(maker.code)]
-        maker.code += b"\xe9" + bytes(4)                                      # jmp the end
+        maker.take(waiting)
+        maker.code += b"\x3d" + bytes(4)                             # cmp eax, 0
+        over = maker.jump(JLE)
+        maker.code += b"\x83\xe8\x01"                                # sub eax, 1
+        maker.keep(waiting)
+        out = [maker.jump(JMP)]
+        maker.land(over)
         for i, (part, ticks) in enumerate(all_parts):
-            maker.code += b"\x81\xbe" + struct.pack("<II", following, i)       # cmp [esi + following], i
-            past = len(maker.code)
-            maker.code += b"\x0f\x85" + bytes(4)                              # jne the next part
+            maker.take(following)
+            maker.code += b"\x3d" + struct.pack("<I", i)             # cmp eax, i
+            other = maker.jump(JNE)
             put(part)
-            maker.code += b"\xc7\x86" + struct.pack("<II", following, i + 1)
-            maker.code += b"\xc7\x86" + struct.pack("<II", waiting, ticks)
-            out.append(len(maker.code))
-            maker.code += b"\xe9" + bytes(4)
-            struct.pack_into("<i", maker.code, past + 2, len(maker.code) - past - 6)
+            maker.load(i + 1)
+            maker.keep(following)
+            maker.load(ticks)
+            maker.keep(waiting)
+            out.append(maker.jump(JMP))
+            maker.land(other)
         for at in out:
-            struct.pack_into("<i", maker.code, at + 1, len(maker.code) - at - 5)
+            maker.land(at)
         maker.end()
         states = []
         for state in s.entries:
@@ -330,8 +367,9 @@ def make(path: Path, original: bytes) -> tuple[eco.Script, Maker]:
         for i, (part, ticks) in enumerate([*all_parts, ([], 20)]):
             states.append(maker.begin())
             put(part)
-            maker.code += b"\xc7\x06" + struct.pack("<I", min(i + 1, len(all_parts)))      # mov [esi], the next
-            maker.code += b"\xb8" + struct.pack("<I", ticks)                               # mov eax: the wait
+            maker.load(min(i + 1, len(all_parts)))
+            maker.keep(0)               # the first word: the state that's next
+            maker.load(ticks)           # the answer: the wait
             maker.end()
         # the original's events go, but the two that answer the menus
         s.table = [code if i in (8, 9) else 0 for i, code in enumerate(s.table)]
@@ -365,6 +403,16 @@ def write(path: Path, directory: Path) -> tuple[list[Path], Maker]:
     return out, maker
 
 
+def test(texts: list[Path]) -> None:
+    """Every state of the texts' scripts run as i386 code, by the port's
+    machine and as the port's translation, and compared (eco_c.py test)."""
+    import eco_c
+    ours = [("ours", f"{text.stem}\\{name.rpartition(chr(92))[2]}", make(text, original(name)[1])[0].pack())
+            for text in texts for name in [first_line(text)[1]]]
+    setattr(wd, "files", lambda ending: iter(ours))
+    eco_c.cmd_test(argparse.Namespace(only=None, seeds=32, j=os.cpu_count() or 4))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -373,8 +421,12 @@ def main() -> int:
         s.add_argument("text", type=Path)
         if name == "write":
             s.add_argument("directory", type=Path)
+    sub.add_parser("test").add_argument("texts", type=Path, nargs="+", metavar="TEXT")
     args = ap.parse_args()
     try:
+        if args.cmd == "test":
+            test(args.texts)
+            return 0
         if args.cmd == "write":
             out, maker = write(args.text, args.directory)
         else:

@@ -182,7 +182,7 @@ static void read_research(int number, const Player *player, WORD &researched,
                     if (record.places[k].equipment != -1)
                         dump_printf(dump, "%d record %d place %d %08x %08x\r\n", number,
                                     record.record_id, k, record.places[k].equipment,
-                                    record.places[k].record_id);
+                                    record.places[k].entry_in_equipment);
             }
         }
     }

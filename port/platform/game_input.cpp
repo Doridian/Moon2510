@@ -378,46 +378,11 @@ void tell_event(const Event &event)
     }
 }
 
-extern "C" unsigned g_world_tick;
-
-// Asked for by MOON_PACE: every ten seconds (or as many as it says) how many
-// frames and ticks there were in each, the longest time between two of the
-// original's frames, and where the camera is
-static void tell_pace()
-{
-    static const char *asked = getenv("MOON_PACE");
-    if (!asked)
-        return;
-    static const uint32_t every = atoi(asked) > 0 ? atoi(asked) * 1000 : 10000;
-    static uint32_t start, last, longest, frames;
-    static int between;
-    static unsigned tick;
-    uint32_t now = platform::clock_milliseconds();
-    longest = std::max(longest, frames ? now - last : 0);
-    last = now;
-    frames++;
-    if (now - start < every)
-        return;
-    float seconds = (now - start) / 1000.0f;
-    const Type_005fb9b0 *camera = g_camera_records.count ? &g_camera_records.elements[0] : 0;
-    platform::log_line("%.1f frames and %.1f between, %.2f ticks a second, longest %u ms, camera %.2f %.2f"
-                       " far %.2f angle %.3f %.3f, mouse %d %d",
-                       frames / seconds, (moon_frames_between - between) / seconds,
-                       (g_world_tick - tick) / seconds, longest, camera ? camera->look_at[0] : 0,
-                       camera ? camera->look_at[1] : 0, camera ? camera->field_1c : 0,
-                       camera ? camera->field_3c : 0, camera ? camera->field_54 : 0,
-                       g_mouse_position.field_0 / 8, g_mouse_position.field_4 / 8);
-    between = moon_frames_between;
-    start = now;
-    tick = g_world_tick;
-    longest = frames = 0;
-}
-
 // All that's come since the last time told, in the order it came; then the
 // keys held
 extern "C" int __stdcall FUN_0066ec40(int)
 {
-    tell_pace();
+    moon_tell_pace(g_mouse_position.field_0 / 8, g_mouse_position.field_4 / 8);
     Event event;
     while (active && made && platform::next_input_event(&event))
         tell_event(event);

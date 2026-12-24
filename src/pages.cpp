@@ -488,8 +488,8 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *r
                 set_mesh(meshes[1 + i], mesh);
             } else
                 clear_mesh(meshes[1 + i]);
-            if (record->places[i].record_id != -1) {
-                mesh = load_mesh(values_of(record->places[i].record_id)[1].text);
+            if (record->places[i].entry_in_equipment != -1) {
+                mesh = load_mesh(values_of(record->places[i].entry_in_equipment)[1].text);
                 if (!mesh)
                     return look;
                 set_mesh(meshes[5 + i], mesh);
@@ -1803,8 +1803,14 @@ void Class_007341ec::FUN_004f0c90()
 void Class_007341ec::FUN_004f13b0()
 {
     if (!field_278 && field_284 != -1)
-        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++)
-            press(i, own_selected(vehicle_at(field_284, i)));
+        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++) {
+            BOOL pressed = FALSE;
+            if (vehicle_at(field_284, i)->FUN_0049bd90_s295()) {
+                GameInterface *shown = g_interface;
+                pressed = vehicle_at(field_284, i)->player_part() == shown->get_part();
+            }
+            press(i, pressed);
+        }
 }
 
 void Class_007341ec::FUN_004f1460()

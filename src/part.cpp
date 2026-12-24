@@ -28,7 +28,7 @@ extern "C" int g_ticks_a_second;
 
 // By message, whether it's said through the player's part that's shown when
 // this one isn't
-extern "C" int DAT_00749010[];
+extern "C" int DAT_00749010[24];
 
 // The resources of a tile in money
 extern "C" int DAT_0074119c;            // what ResourcesLeftInMoney divides by, and
@@ -1253,7 +1253,8 @@ int PlayerPart::FUN_004cfba0()
 // 0x4cfcc0's: the tiles the mines can reach, kept between its calls
 extern "C" Class_007309b0 DAT_0076cf48;
 extern "C" BYTE DAT_0076cf5c;               // bit 0 once it's made
-extern "C" BYTE DAT_0078c0a0[256][256];     // the tiles counted already
+extern "C" BYTE DAT_0078c0a0[256][256];     // room the searches share (src/airways.cpp): here the tiles
+                                            // counted already
 
 void __cdecl FUN_004cffa0()
 {

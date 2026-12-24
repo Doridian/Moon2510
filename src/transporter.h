@@ -42,7 +42,7 @@ public:
     void LS_005507b0(int a);             // 16
     void LS_00550850();                 // 8
     int LS_00550860();                  // 47: whether it flies
-    void LS_00550920(int *cursors);     // 381: what a click on each kind of thing does
+    void LS_00550920(Class_0072eaac *cursors);   // 381: what a click on each kind of thing does
     void LS_00550950(PlayerPart *part, int b);      // 394, ChangePlayer
     int LS_00550ae0();                  // 399: a tick of its action
     void LS_00551b90();                 // 400: the action asked for taken up

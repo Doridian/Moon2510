@@ -487,14 +487,14 @@ void Weather::FUN_0056ea30(int x, int y)
 
 // By radius and row, from a radius above the middle to one below: the
 // columns a circle has there, first and last, 32 the middle
-extern "C" int DAT_0075a158[][64][2];
+extern "C" int DAT_0075a158[32][64][2];
 
 // By grid cell, how much it rains or snows there
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
 
 // By an effect's second strength, tenths a lightning or meteor's own is one
 // of: twenty to pick from
-extern "C" int DAT_0074947c[][20];
+extern "C" int DAT_0074947c[11][20];
 
 // By angle, 0 to 255: the sine, the cosine and the tangent
 extern "C" float g_cosines[256];

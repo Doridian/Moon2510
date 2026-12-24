@@ -8,7 +8,7 @@
 #include "names.h"
 #include "progress.h"
 #include "stream.h"
-#include "turnflags.h"
+#include "turns.h"
 
 extern "C" int g_turn_flags;            // bits: 2 it's one of several machines, 20 another kind of
                                         // session, whose names are of bytes
@@ -58,7 +58,7 @@ void SessionsArray::FUN_0064cee0(int size, int grow, int release)
     array_set_size_step(this, size, grow, release);
 }
 
-void Type_0064d910::FUN_0064d910(int size, int grow, int release)
+void Class_0064d910::FUN_0064d910(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }

@@ -9,6 +9,7 @@
 #include "string.h"
 #include "view.h"
 #include "objectkind.h"
+#include "port.h"
 
 // --- the kinds of the ground ------------------------------------------------
 
@@ -211,7 +212,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
         show_worth(pages[3], 0x52d, resources);
 }
 
-extern "C" DWORD DAT_00a40294[];        // the way back, 2 bits a step, 16 steps in each
+extern "C" DWORD DAT_00a40294[0x19cc];        // the way back, 2 bits a step, 16 steps in each
 
 static __forceinline void walk(int direction, int &x, int &y)
 {
@@ -781,19 +782,19 @@ extern "C" void make_noise_table()
 
 // The noise at a point: between the directions of the four corners of its
 // square (Perlin's, with 3 t t - 2 t t t)
-static __forceinline float along(int number, float x, float y)
+static __forceinline KeptFloat along(int number, KeptFloat x, KeptFloat y)
 {
     return y * g_noise_directions[number][1] + x * g_noise_directions[number][0];
 }
 
-extern "C" float __stdcall FUN_006b5ff0(const float *point)
+extern "C" KeptFloat __stdcall FUN_006b5ff0(const float *point)
 {
-    float x = point[0] + 4096.0f;
+    KeptFloat x = point[0] + 4096.0f;
     int column = (int)x & 255, next_column = column + 1 & 255;
-    float right = x - (int)x, left = right - 1.0f;
-    float y = point[1] + 4096.0f;
+    KeptFloat right = x - (int)x, left = right - 1.0f;
+    KeptFloat y = point[1] + 4096.0f;
     int row = (int)y & 255, next_row = row + 1 & 255;
-    float below = y - (int)y, above = below - 1.0f;
+    KeptFloat below = y - (int)y, above = below - 1.0f;
     int first = g_noise_order[column], second = g_noise_order[next_column];
     float across = (3.0f - (right + right)) * right * right;
     float a = along(g_noise_order[first + row], right, below);

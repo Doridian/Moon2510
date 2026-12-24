@@ -95,7 +95,7 @@ extern "C" float DAT_009dd080;
 extern "C" int DAT_0075124c;            // the pictures' edges aren't the settings'
 extern "C" LightColour g_light_everywhere;  // the sun's light,
 extern "C" LightColour g_ambient_light;  // the light everywhere,
-extern "C" LightColour DAT_009dcfe8;    // and the two together
+extern "C" LightColour DAT_009dcfe8;    // and that one as the hour has it, kept while an object changes it
 
 extern "C" void __stdcall FUN_005f0960(int window);
 extern "C" void __stdcall FUN_005daba0(int window);
@@ -348,6 +348,22 @@ extern "C" void FUN_005fef40()
 {
     if (!DAT_0075124c)
         return;
+#ifdef PORT
+    // Direct3D's answer, for either filter: the edges where they are, and the
+    // image half of one of its 32 pixels further. OpenGL's was half a pixel
+    // before both, by how the driver settled the edges on pixels' middles, and
+    // the picture tried can't show that it's wrong. The port draws as Direct3D
+    // does (src/opengl.cpp), and doesn't ask the driver
+    if (!original_pixels()) {
+        for (int linear = 0; linear < 2; linear++) {
+            DAT_009dd0dc[linear] = DAT_009dd0e4[linear] = 0.0f;
+            DAT_009dd0ec[linear] = DAT_009dd0f4[linear] = 1.0f / 64 + 1.0f / 65536;
+        }
+        DAT_009dd150(1, 0);
+        DAT_0075124c = 0;
+        return;
+    }
+#endif
     Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
     float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
     float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};

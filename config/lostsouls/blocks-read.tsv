@@ -198,7 +198,6 @@
 0047ac70	FUN_00479420	68831be846d4e5e2	407,4cd-4d5,4e1,3f1>4fa,4b4>4ed,4d7>4e9,5f0>61b,757>7cb,7a0>7cb,7d7>891,828>891,85d>891|402,4bf,4cf,3ef>4f4,4a8>4e7,75b>7ce,7da>88f,85b>88f	audit2	the same: the three blocks and what leads there
 0047b560	FUN_00479d50	6e1782e50b6f5d2e	406,529,573,606,697,731|40e,52a,591,624,6b5,74f	agent ra	the same, side by side; registers
 0047dfd0	Class_00730f90::FUN_0047cfa0	42fa4ca0378fb43c	53-61,8b-99,33a,b0>c5,1fc>225|4e-61,76-84,34f,8b>ca,20d>236	loose2	the same
-0047e940	Class_00730f90::FUN_0047d9a0	7c0f7e32eea73ff0	2c4,45a,4b0|2a2,453,4a5	agent ra	the same, side by side; registers
 0047ef70	Class_00730f90::FUN_0047e0b0	a073d66a97c3c9ca	24b,25f,4dc,58c-595|24b,25f,4da,596-5a3	agent ra	the same, side by side; registers
 00480340	Class_00730f90::FUN_0047f640	16052e92d26ae8a6	36>49|36>49	rb	the same
 00480490	Class_00730f90::FUN_0047f7c0	9991245fa4acba85	167,104>1d4,147>17a|167,104>1d4,147>17a	rb	the same
@@ -217,7 +216,6 @@
 00485b40	LS_00485b40	e08f55cfe0e10213	60|75	rb	the same
 00485bf0	FUN_00484b70	e2a0c766e44e13a6	50|5c	rb	the same
 00485cc0	Class_00730f90::FUN_00484c40	1b041e2bbfcba050	192|192-196	rb	the same
-00485e70	Class_00730f90::FUN_00484e20	9a7b7d332ad46d15	30>4c,10a>13d|198-1a0,406-40a,30>56,25a>28f	rb	the same; DAT_0078145c is asked after the dialog is let go of, in the original before (each way has its own copy of the letting go); a destructor doesn't set it
 004862e0	Class_00730f90::FUN_00485360	eb92b4626478decc	23e,68>8e|233-237,66>8c	rb	the same
 00486540	Class_00730f90::FUN_004855d0	08a608f0554e407b	77-84,c7,dd-e6,103,121-12a,46>53,53>d3,5e>8d,8d>b4,9d>b4,b4>cd|77-84,c7,dd-e6,103,121-12e,46>53,53>d3,5e>8d,8d>b4,9d>b4,b4>cd	rb	the same
 004867c0	Class_00730f90::FUN_004858a0	8732f477828614f8	12e-137|12e-13b	rb	the same
@@ -404,7 +402,6 @@
 004e18a0	FUN_004e1fd0	26234d4e8ced6b95	10d,273,41a,1ae>51a,314>51a,4bb>51a|15b,2f5,4d0,3a4>3c8,57a>5dc	rb	the same
 004e1dd0	Class_00733ce4::FUN_004e25c0	b51e4efd7fef0599	3ce>4d9|3dc>4e7	rb	the same
 004e2ce0	Class_00733ce4::FUN_004e3520	ced717e2bf10cb77	1f0,26b,56>348,173>2cc,2ea>315|1ea,25f,56>335,16e>2ba,2d8>302	rb	the same
-004e3100	Class_00733ce4::FUN_004e3940	570b81add845efef	343,286>2bd|301,244>27b	audit2	the same
 004e3710	Class_00733ce4::FUN_004e3fa0	cdbd71c21005d3c3	1fd,221,295,2e4,308,358,37c,436,4b6-4ec,509-547,59b-5b7,5e6-5ee,6b0-6b9,b2>6d4,199>1b6,1c0>1f0,20d>22a,234>264,281>29e,2f4>311,31b>34b,368>385,3d9>3f6,474>4a3,57d>587,600>665,655>65f,65f>655|1e1,201,271,2c0,2e0,330,350,412,476-4b6,4d3-511,56b-58e,5be-5c5,684-68d,9d>6a5,181>19a,1a4>1d4,1f1>20a,214>244,261>27a,2d0>2e9,2f3>323,340>359,3ad>3c6,436>468,539>55d,54d>557,557>54d,5d6>63b,62b>635,635>62b	audit2	every hole and way read beside the original: the releases, the array let go of and made shorter (its members released one by one), its growth held between 4 and 1024, the last release: the same; both alike too when made to go there
 004e4d40	Class_00733da8::FUN_004e5550	2f86f4b6a6b6f010	127,ea>f4|11f,e2>ec	rb	the same
 004e5cd0	Class_00733da8::FUN_004e64d0	cb7e9a1111e0b68c	c9|cb	rb	the same
@@ -441,7 +438,6 @@
 004f6a30	Class_00734550::FUN_004f6c50	cc6c0600be22c4a0	10e,262,2eb,306,36d,3c1,3d8,26a>287,30f>32a,376>3ca,406>46b|10e,262,2eb,30c,36a,3bd,3df,26a>287,315>373,373>3c6,3c6>3e8,40f>473,473>491	rb	the same
 004f7330	FUN_004f7600	28d9ef1030a23a0a	122|109,f0>116,f5>116	rb	the same
 004f80c0	FUN_004f83d0	42b4bdb6516acf1f	18d-4a4,548,61d,70b,771-79e,89b,9d5,b10,6cb>b41,6d9>b41,6e7>b41,889>8a4,8ae>b41|18d-4a4,546,61b,72d,803,869-896,9cc,b1a,71b>736,740>b31,7c3>b31,7d1>b31,7df>b31	rb	the same
-004f8d90	Class_00734658::FUN_004f9040	33716a7985e2bebd	267-302,38a-43b,486>97a,4c9>4dc,635>63b,910>928,92f>947,94c>97a|26a-309,384-442,483>976,4c6>4d9,635>63b,90c>924,92b>943,948>976	rb	the same
 004f9a20	Class_00734658::FUN_004f95f0	913bbf9136cd0d80	158,110>124,145>168,2ca>303,303>339,3c6>3e0,418>442,469>479,499>469,49e>4c0,4c0>4dc,55f>469|175,439,117>12b,162>185,2e7>31d,31d>350,3d1>3e8,463>473,473>48a,493>463,498>4ba,4ba>4d6,54d>463	rb	the same
 004fa0b0	Class_00734658::FUN_004f9c80	fbd2df7c8d1f0ab7	89-a7,ed>101|8b-a9,f1>105	rb	the same
 004fa1e0	Class_00734658::FUN_004f9da0	279670f88b8cfd4f	1df,24c,27f,330,354,3c4,3e2,443,104>478,1b2>1b7,227>28e,24e>28e,26a>28e,2c9>2d1,2e5>2ff,378>392|1df,24c,27f,33b,35f,3c1,3e5,446,100>47f,1af>1b4,227>28e,24e>28e,26a>28e,2cd>365,2ec>306,379>393	audit2	the same
@@ -605,7 +601,6 @@
 0055cd60	Class_007398f0::LS_0055cd60	fab617c78aebd8f7	1fc,20b,26f-2f3,12b>24a|1f0,1ff,261-2e5,11b>23c	rc	the same
 0055d550	Class_007398f0::FUN_0055a4a0	6f1888e1f9c4d398	-|a1,81>b4	rc	the same
 0055d7a0	Class_007398f0::FUN_0055a720	b1cf78b709511cce	ea>46|116>46,1da>46,357>367,429>46	rc	the same
-0055dc30	Class_007398f0::FUN_0055ac10	f04196817fe2330f	66>17a,9b>161,173>1be|66>17f,9b>166,178>1c5	rc	the same
 0055efb0	Class_0073a940::ReadLnd	14d7cc6b127131d4	eb-f7,28f-2a6,35>5de,35d>369,387>5de,3a8>5de,3ea>459,459>516,48e>4bc,4dd>516,516>54c,54c>5b2,57c>59d,5b2>5de,5bf>5de|e9-f3,293-2ab,35>5db,10f>12b,35f>36b,38e>5db,3ae>5db,3ee>54c,45b>54c,48e>4bf,4e0>54c,516>54c,54c>5ac,57e>59d,5ac>5db,5bc>5db	rc	the same
 0055f5a0	Class_0073a940::FUN_0055c5d0	7dc7c8177150ad08	ad-d2,244|ac-d1,243	rc	the same
 0055f890	Class_0073a940::SaveLnd	233ba8e7ea70feec	da|dd,456>47f,497>4b9	audit2	the same
@@ -1005,6 +1000,7 @@
 006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4|-	rd2	the same
 006c2db0	FUN_006abbd0	4aeb86af0566ae79	108-114|e9-f4	loose2	the same: all four corners alike and 1 give 11
 006c3e30	FUN_006acc90	aeeb73aa28da24bd	-|1b1	rd2	the same
+006c47b0	Class_0073cd9c::FUN_006ad5f0	bf0f5c67f1a71eaa	39a-3b0,5c2,88f,a06-a13,62>8cd,3be>417,409>417,5de>5f9,702>70f,87d>8cd|38e-3a4,5bf,9cc-9d9,3be>405,3f7>405,471>475,522>567,62e>632,65c>695,695>af0,6ea>6f7,76d>771,7fc>841,8a8>8ac,952>996,a08>af0	editor3	an object given up, released as elsewhere; a gate opened or shut by its entry's kind 0x1b; a text freed twice in the original and once in ours: read, the same
 006c5d30	FUN_006aec60	db16b759899d2d64	da,eb,f9,108,48f,121>229,3be>3d4|2df>2f8	rd2	the same
 006c8340	FUN_006b1500	5c5e1b23545fcca7	86,66>99|86,66>99	rd2	the same
 006c8db0	FUN_006b1f60	2df1fb5209bfeaa0	-|-	rd2	the same
@@ -1012,7 +1008,9 @@
 006cd210	FUN_006b6130	588c68d78d2549ba	52,e6,ab>106|50,b4>102	rd2	the same
 006d20e0	FUN_006bb010	52ec6d4889b0e158	1a8,401,4df-4ee,5c6,2e3>573|170,3c4,493-4ab,579	loose2	the same
 006d2e00	FUN_006bbd40	01a45278171d2eda	221,252,27b,4de,4f6,510,91>187,c6>165,236>2b5,258>2b5,28e>2b5,2be>381,381>399,3a8>48b,48b>625,4e4>535,4fc>535,516>535,53e>610,610>625,634>1eb|fe>1be,136>1a5,1c6>23b	audit2	read whole; both run over 450 made-up grids at sizes 0 to 5, a level's being 5: the same grid and the same redraw calls in the same order, every block of both run
+006d3600	Class_0073cd9c::FUN_006bc570	e7714312feb5d3aa	181-1a1,319,5be-5cd,659-671,6e8-6ed,9c2-9cc,c4e-c55,cda-ce1,d47,d6b,db4-df5,eae,391>3b9,40b>4cf,422>4cc,74a>a04,79c>96b,801>83c,806>83c,83c>8b5,87e>8b5,882>8b5,8b5>8f7,8e9>96b,905>92c,91e>96b,92c>a04,946>96b,959>96b,96b>983,979>983,9ad>a04,c15>c5f,c66>c8d,c7a>c94,c9e>d2d,ceb>d2d,cf0>d1c,d09>d23,d2d>d39,d54>d73,d58>d60|16c-198,567-576,6b5-6ba,91a,96f-979,c2d-c3c,cb1,d1a,d28,d58,e29,20f>314,229>314,366>4de,389>3ca,3a2>3ca,427>4d7,43e>4d4,600>618,60e>618,715>9b6,77e>91c,7de>87a,815>87a,852>8af,87a>8af,8a1>91c,8ba>8e1,8d3>91c,8f2>91f,91f>937,92d>937,95a>9b6,c49>c6d,c5d>c6d,c7e>d01,cc2>d01,cc7>d01,ccc>cf0,ce0>cf0,d01>d0d	editor3	each block that both have was gone into by force and did the same; the others are one body written twice in the original (a way opened or closed, what is told of it) and once in ours
 006d57d0	FUN_006be830	57e1c66a571263a9	1fa,1bd>1d1|15e,ac>1b0,c0>f7,c5>181,c5>190,c5>193,c5>1a2,c5>1f7,c5>1ff,c5>207,c5>20f,175>1a6	rd2	the same
+006d5a50	FUN_006beaa0	34ba574027c5b949	5d-73,18e,226,6d8,778,811,49>a65,136>1a4,174>1a4,190>1a4,1cc>23c,20b>23c,228>23c,693>6ee,6bd>6ee,6da>6ee,6fb>704,71b>78e,75d>78e,77a>78e,79b>7a6,7de>827,7f6>827,813>827,834>83d,841>853,9c3>9e2|61-77,74c,4d>7e8	editor3	a window of the dialog given up is released as in the others; the rest is the font of a look found (its state looked for, or none), asked for by name of its own in ours and written out in the original
 006d7140	Class_0073cd9c::FUN_006c0250	66a3ec3ca1fb80d5	ed|10e	rd2	the same
 006dc4e0	Class_00730f90::FUN_006c58d0	12d378855d6a26bd	d>2d|d>31	audit2	the same, read whole; every block is run
 006e41b0	Class_0073cecc::FUN_006cdba0	627cd704f50e88db	5d,c8,ef-11c,1b4-1cc,1ff,15d>167,196>1a0,210>268,258>262,289>2a2|5d,ce,ed-129,1c5-1eb,21d,16a>174,1a9>1b3,1b3>1a9,22e>286,276>280,2a7>2c0	rd2	the same

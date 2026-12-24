@@ -12,7 +12,7 @@
 
 extern "C" int DAT_00a3d21c;            // how the views share the screen: 4 and up for none
 extern "C" Texture *DAT_00a3d1bc;            // the compass' texture
-extern "C" RECT DAT_00a3d240;           // the place of what's drawn
+extern "C" RECT DAT_00a3d240;           // the compass' place
 extern "C" Type_00752078 g_panels_shown;
 
 // The null camera the slots are cleared with

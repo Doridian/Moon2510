@@ -106,10 +106,22 @@ void delete_textures(int count, const unsigned *names)
     left_pictures.insert(left_pictures.end(), names, names + count);
 }
 
+bool show_later, to_show;               // see moon_show_later
+
+void finish()
+{
+    if (!show_later)
+        ((void (*)())gl_function("glFinish"))();
+}
+
 BOOL swap_buffers(HDC)
 {
     if (!moon_draws_here())
         return FALSE;
+    if (show_later) {
+        to_show = true;
+        return TRUE;
+    }
     show_frame();
     std::vector<unsigned> pictures;
     {
@@ -166,7 +178,7 @@ const Named OPENGL[] = {
     NAMED("wglSetPixelFormat", set_format), NAMED("wglCreateContext", create_context),
     NAMED("wglMakeCurrent", make_current), NAMED("wglDeleteContext", delete_context),
     NAMED("wglGetCurrentDC", current_dc), NAMED("wglGetCurrentContext", current_context),
-    NAMED("glDeleteTextures", delete_textures), NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
+    NAMED("glDeleteTextures", delete_textures), NAMED("glFinish", finish), NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
     {0, 0}
 };
 const Named USER[] = {
@@ -185,6 +197,24 @@ std::string library_name(LPCSTR file)
     return name;
 }
 
+}
+
+extern bool moon_mouse_counts;          // game_input.cpp: it's the replay
+
+// The original waits for the graphics card and shows the picture while it has
+// the turn, which the ticks wait for. A card that's busy with others, or that
+// waits for the monitor, held up the whole game with that. The window's loop
+// does both once the turn is given back
+void moon_show_later(bool later) { show_later = later && !moon_mouse_counts; }     // (not for the replay)
+
+void moon_show()
+{
+    show_later = false;
+    if (!to_show)
+        return;
+    to_show = false;
+    swap_buffers(0);
+    finish();                           // no more than this one is on its way
 }
 
 extern "C" {

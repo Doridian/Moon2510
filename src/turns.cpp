@@ -31,7 +31,7 @@ extern "C" DWORD g_own_player;          // this one
 extern "C" DWORD DAT_00a3ea18;          // the one that decides
 
 // The orders and the turns
-extern "C" Class_0064d910 g_sent_orders;    // given here, not yet sent
+extern "C" Class_0064d910 g_sent_orders;    // given, and in no turn yet
 extern "C" Class_0064d910 g_turns;          // the turns there are
 extern "C" int DAT_00a3e848;            // the next order's number
 
@@ -46,7 +46,7 @@ extern "C" int DAT_00759f20;            // the tick's time is taken anew
 // When, as FILETIMEs
 extern "C" unsigned __int64 DAT_00a3e828;   // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e9a0;   // and at first
-extern "C" unsigned __int64 DAT_00a3e838;   // this one last sent
+extern "C" unsigned __int64 DAT_00a3e838;   // this machine last sent any message
 extern "C" __int64 DAT_00a3e770;        // how long an order may wait
 extern "C" __int64 DAT_00a3e9c8;        // the least between two sendings
 extern "C" int DAT_00a3e840;            // the ticks until the next
@@ -147,20 +147,20 @@ extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
     if (g_turn_flags & TURNS_FOLLOWS) {
         Type_0064d910 order;
         order.field_0 = 0x80000000;
-        order.grow_by = size;
-        order.room = (BYTE *)allocate_cleared(size);
-        own_number(&order.count);
-        memcpy(order.room, message, size);
+        order.field_10 = size;
+        order.field_c = (BYTE *)allocate_cleared(size);
+        own_number(&order.field_8);
+        memcpy(order.field_c, message, size);
         g_sent_orders.add(order);
         if (DAT_00a3e838 > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
             DAT_00a3e838 = time_now() + (DAT_00a3e770 - DAT_00a3e9c8);
     } else {
         Type_0064d910 order;
         order.field_0 = DAT_00a3e848++;
-        order.grow_by = size;
-        own_number(&order.count);
-        order.room = (BYTE *)allocate_cleared(size);
-        memcpy(order.room, message, size);
+        order.field_10 = size;
+        own_number(&order.field_8);
+        order.field_c = (BYTE *)allocate_cleared(size);
+        memcpy(order.field_c, message, size);
         g_sent_orders.add(order);
     }
     if (held)
@@ -353,17 +353,4 @@ void Type_0068fbf0::deleting_destructor(unsigned flags)
     field_4.destroy();
     if (flags & 1)
         deallocate(this);
-}
-
-// --- the array --------------------------------------------------------------
-
-static __forceinline void construct_elements(Type_0064d910 *elements, int count)
-{
-    memset(elements, 0, count * sizeof(Type_0064d910));
-}
-static __forceinline void destruct_elements(Type_0064d910 *, int) {}
-
-void Class_0064d910::FUN_0064d910(int size, int grow, int release)
-{
-    array_set_size(this, size, grow, release);
 }

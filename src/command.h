@@ -34,7 +34,8 @@ public:
     BYTE parameters[6];                 // the parameters, as the type has them: a move's x, y
                                         // and z; the diplomacy natives' two players' numbers
     BYTE field_16[2];                   // not set by the constructor
-    DWORD field_18;                     // 0 at first
+    DWORD field_18;                     // one more parameter, as the type has it: a research item, a
+                                        // shield, a player's number; 0 at first
     int field_1c;                       // -1 at first
     int field_20;                       // -1 at first
     CountedObject *target_object;       // the target, held (an attack's, an escort's, ...);

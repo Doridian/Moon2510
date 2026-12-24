@@ -9,13 +9,9 @@ over Scripts\GameTypes\Single\_UncleSamMP.ecomp
 @me.#471(1)
 @foe.#461(1)
 @foe.#471(1)
-@me.SetAlly#553(@foe)
-@foe.SetAlly#553(@me)
-wait 5
-&car = @me.#497(36, 96, 0, "Transporter", "EDUTA1", 0, 0, 0, 0)
+&car = @me.#497(32, 98, 0, "Transporter", "EDUUT", "EDSUT", 0, 0, 0)
 &tank = @me.#497(36, 100, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 &other = @me.#497(39, 100, 0, "Tank", "EDUHT3", "EDWHL3", 0, "EDWSR3", 0)
-&theirs = @foe.#497(33, 100, 0, "Tank", "EDUHT3", "EDWEQ1", 0, 0, 0)
 n = @me.IsPointLocated#531(24, 97, 0)
 n = @me.IsPointLocated#531(120, 20, 0)
 n = @me.#538(1)
@@ -26,7 +22,12 @@ wait 20
 wait 60
 #414(24, 96, 18, 0, 0, 0, 0, 30, 1)
 show @me
-wait 700
+wait 20
+# The other one asks for an alliance, which the input agrees to
+@foe.SetAlly#553(@me)
+wait 900
 @foe.Defeat#529()
+wait 60
+@me.Victory#528()
 wait 100
 show @me

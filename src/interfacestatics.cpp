@@ -29,8 +29,8 @@ extern "C" Position DAT_00a3d1d8;           // where the mouse's buttons were pr
 extern "C" Position DAT_00a3d1d2;           // the middle
 extern "C" Position DAT_00a3d1c8;           // and the right
 extern "C" HANDLE DAT_00a3d1c0;
-extern "C" RECT DAT_00a3d240;               // the current view's right top corner
-extern "C" Texture *DAT_00a3d1bc;           // the cursors' texture
+extern "C" RECT DAT_00a3d240;               // the compass' place
+extern "C" Texture *DAT_00a3d1bc;           // the compass' texture
 
 extern "C" void LS_0065de70()
 {

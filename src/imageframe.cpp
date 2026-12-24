@@ -14,18 +14,18 @@
 extern "C" float DAT_009dd0ec[2];
 extern "C" float DAT_009dd0f4[2];
 
-// The part of the texture shown is colour's four numbers, from 0 to 1: from
-// left to right, then from top to bottom
-int Window::set_tiled_image(Texture *texture, const ImageColour *colour,
+// The part of the texture shown is four numbers, from 0 to 1: from left to
+// right, then from top to bottom
+int Window::set_tiled_image(Texture *texture, const ShownPart *part,
                             const ImageParts *parts, int filtered, int by_alpha)
 {
     RECT place = {0, 0, 0, 0};
     images.set_size(0);
     float shown[4];
-    shown[0] = colour->field_0;
-    shown[1] = colour->field_4;
-    shown[2] = colour->field_8;
-    shown[3] = colour->field_c;
+    shown[0] = part->field_0;
+    shown[1] = part->field_4;
+    shown[2] = part->field_8;
+    shown[3] = part->field_c;
     WindowLook *made = (WindowLook *)allocate_cleared(sizeof(WindowLook));
     if (!made || !(made = made->construct()))
         return 0;
