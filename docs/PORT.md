@@ -69,7 +69,7 @@ Counted from clang's errors, each place once, as the headers grew:
 | a temporary's address, or a reference to one | 70 | `TEMPORARY()` in `src/port.h`; an overload |
 | a loop's variable used after it (VC6's `for` scope) | 13 | declared before the loop |
 | `__try` | 20 | the block without its handler: "Faults caught" |
-| `__asm` | 8 | all `fistp`: `lrintf` |
+| `__asm` | 8 | all `fistp`: `moon_fistp()` in `port/include/msvc.h` |
 | the arguments found by the last named one's address | 11 | `ARGUMENTS_AFTER()`: `va_start`. It compiled and would have read garbage |
 | `long`, 64 bits wide on Linux | 32 | `LONG` and `DWORD` |
 | addresses in 32-bit integers | about 100, 37 of them only printed | the printed ones: `SHOWN_ADDRESS()`; the others are below |
@@ -420,6 +420,15 @@ different game (docs/PLATFORM.md, "Numbers").
   is a `float`. By its description that's the x87 at 53 bits but for the
   exponent's range, on processors that have no x87 too, with `src/` as it is.
   Not proven yet: no game has been played to its end with it.
+- A `float` made a 32-bit `int` that has no such value: the original's `_ftol`
+  makes 64 bits and takes the lower half, which is 0 for a NaN, an infinity and
+  what's beyond 64 bits too. A plain `(int)` gives 0x80000000 there, by both
+  compilers at both widths. Where a game can bring one (0 / 0 in a bar without a
+  range, the sun's height at sunrise) `src/` says `(int)(__int64)`: VC6's code is
+  the same, and the port gets the lower half (tried with g++ and clang++, 32 and
+  64 bits, `-O0` and `-O2`). The rounding `fistp` is the other way round: it
+  gives 0x80000000, and `lrintf`, whose `long` has 64 bits on Linux, didn't:
+  `moon_fistp()`. `port.py link --sanitize float-cast-overflow` finds them.
 - `port_width.py --kind float` lists the 825 places where it matters: 56
   compare the result of an operation on `float`s, 220 make a whole number of
   it, 179 a `double`, and 370 store, give or return the result of several.
