@@ -410,8 +410,9 @@
 00451060	[ecx+88]	0,0,1	the ticks to the next shot
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
 00454730	run	0042d320	a point handed over by its copy constructor
-00454730	[[ecx+50]+0]	749240	a vehicle's own vtable, whose slot 0x5bc always writes the angle
+00454730	[[ecx+50]+0]	=749240	a vehicle's own vtable, whose slot 0x5bc always writes the angle
 00454730	004b33b0>out arg1	0,20,40,c0	
+00454730	[[[ecx+50]+*]+0]	=749240	the same for the list's others
 00461700	size [[ecx+0]+b0] arg1	3	which way it stands: three bytes, the fourth what its slot held
 00464e60	run	715f20	it writes the text it is given and nothing beside it
 00464e60	00468f70>out arg0	900000	the saved game's path: it writes the text it is given and nothing beside it
@@ -498,6 +499,29 @@
 0047dfd0	[007a21a4]	0,1,0,2	how many the list has
 0047dfd0	[007a21b8]	0,1,0,2	how many the list has
 0047dfd0	[007a21cc]	0,1,0,2	how many the list has
+0047f7d0	[0077ade0]	=900000	the empty text, always there
+0047f7d0	[00900000]	=5	held by how many
+0047f7d0	[00900008]	0	its length
+0047f7d0	004c8bc0()	=910000	the player shown, always there while the interface is
+0047f7d0	[009100ec]	0,5,fffffff6	the temperature,
+0047f7d0	[ecx+374]	0,5,80000000	as shown last
+0047f7d0	[009100f0]	0,5,20	
+0047f7d0	[ecx+378]	0,5	
+0047f7d0	[009100f8]	0,1,3	
+0047f7d0	[0078d26c]	920000	how a temperature is written,
+0047f7d0	[0078d270]	0,1,1	looked up or not yet
+0047f7d0	[00920008]	0,3	
+0047f7d0	[0078dd5c]	0,1	
+0047f7d0	[00764038]	0,1	
+0047f7d0	[00a5e400]	0,930000	
+0047f7d0	004c8bd0()	=0,1	which player
+0047f7d0	[ecx+2cc]	=940000	the two's texts
+0047f7d0	[ecx+2d0]	=950000	
+0047f7d0	[ecx+380]	=960000	the one shown
+0047f7d0	[00960000]	1,2	
+0047f7d0	[00960008]	0,3	
+0047f7d0	lstrlenW()	0,3	
+0047f7d0	00736b40()	0,1	
 0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
 0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
 0047fd50	[[[[[ecx+*]+4]+0]+10]+7c]	1a,1a,1	its kind of building
@@ -1517,6 +1541,7 @@
 0056a110	[00930030]	0,0,1	
 0056a110	[[00920000]+0]()	c00101,c00101,400101	its kind
 0056a110	[[00930000]+0]()	c00101,c00101,400101	
+0056a110	run	0056a130	its second half, a function of its own in the map: the numbers begin again
 0056a240	run	00736570	memmove: the queue's shifted by it
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
 0056a240	[[00788c30]+8]	0,1	the level's edges
@@ -1538,7 +1563,14 @@
 0056d650	[007ab1fc]	0,1,2	and its left
 0056d650	[007ab1e*]	0,1,2	where the map stands
 0056d650	run	0056e5b0,0056e440,0056da00	in line in ours or called more often
-0056d650	returns	[[[009f1aa0]+0]+a4]	the window's inner place, a RECT returned
+0056d650	returns	0067aa00	the window's inner place, a RECT returned
+0056d650	0067aa00>arg0+0	0,1,10	a RECT, written whole
+0056d650	0067aa00>arg0+4	0,2	
+0056d650	0067aa00>arg0+8	3,4,20	
+0056d650	0067aa00>arg0+c	2,3,21	
+0056d650	[009f1aa0]	=940000	the list it's drawn in, with a real method in slot 0xa4
+0056d650	[00940000]	=941000	
+0056d650	[009410a4]	=67aa00	
 00578ff0	00578700>out arg1	5,0,64	what the weapon found is worth: set to 0 before anything else
 0057d920	00548c10>arg3+0	0,21000400	what's found: the object itself, for one with a vtable
 0057d920	[[ecx+0]+0]()	101,0	its kind
