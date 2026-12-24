@@ -540,15 +540,20 @@ def input_args(game: str) -> list[str]:
     return ["--pin", "clock", "--input", str(scratch("input.bin"))]
 
 
+def scripts_put() -> dict[str, str]:
+    """The scripts of ours in the run directory: their paths there, each with
+    its sha1 as it was written."""
+    listed = run_dir() / "scripts-of-ours.txt"
+    if not listed.exists():
+        return {}
+    return {name: digest for digest, name in (line.split("  ", 1) for line in listed.read_text().splitlines())}
+
+
 def clear_scripts() -> None:
     """The scripts of ours an earlier game was played with, taken out of the
     run directory: those listed there and still as they were written, and
     nothing else."""
-    listed = run_dir() / "scripts-of-ours.txt"
-    if not listed.exists():
-        return
-    for line in listed.read_text().splitlines():
-        digest, name = line.split("  ", 1)
+    for name, digest in scripts_put().items():
         file = run_dir() / name
         if not file.exists() or hashlib.sha1(file.read_bytes()).hexdigest() != digest:
             continue
@@ -557,7 +562,7 @@ def clear_scripts() -> None:
             if directory == run_dir() or any(directory.iterdir()):
                 break
             directory.rmdir()
-    listed.unlink()
+    (run_dir() / "scripts-of-ours.txt").unlink(missing_ok=True)
 
 
 def put_scripts(game: str) -> None:
@@ -600,11 +605,16 @@ def shown(log: Path) -> list[tuple[int, str]]:
     return out
 
 
+def input_log() -> Path:
+    """What the interface showed in this thread's run, as it changed."""
+    return scratch("input.log")
+
+
 def play_on(game: str) -> None:
     """The game is over: the rest of its input, played to its last frame."""
     last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
     deadline = time.monotonic() + 600
-    while not (log := shown(scratch("input.log"))) or log[-1][0] < last:
+    while not (log := shown(input_log())) or log[-1][0] < last:
         if time.monotonic() > deadline:
             brightness(scratch("shot.png"))
             raise ReplayError(f"{game}: frame {log[-1][0] if log else 0} of {last} after its end"
