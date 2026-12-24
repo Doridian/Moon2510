@@ -198,9 +198,9 @@ public:
     GUID script_id;                     // the script it's given: 0x5759f0's choose one of two,
                                         // by whether the computer plays (GUID_NULL at first;
                                         // 0x4b9680 compares it too)
-    struct {
+    struct Place {
         int equipment;                  // the equipment in the place: its entry, or -1
-        int record_id;                  // and what's in the equipment's own place
+        int entry_in_equipment;         // and what's in the equipment's own place
     } places[4];
     WideText record_name;               // its name
 };

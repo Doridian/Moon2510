@@ -10,6 +10,7 @@
 #include "params.h"
 #include "stream.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_0072f508 = 0;
@@ -86,7 +87,7 @@ int Class_0072f50c::FUN_0045dc30(int entry)
 void Class_0072f50c::FUN_0045dcc0(int a)
 {
     for (MapObject *object = parent; object; object = object->parent)
-        if ((object->class_bits() & 0x101) == 0x101) {
+        if (IS_A(object, OBJECT_ACTIVE)) {
             mounted_on = object;
             break;
         }
@@ -446,7 +447,7 @@ int Class_0072e3d8::FUN_0045c120()
 // --- 0x72eaac: 63 numbers ---------------------------------------------------
 
 extern "C" const Class_0072eaac::Values DAT_0072e9e0;
-extern "C" const int DAT_007452d0[];
+extern "C" const int DAT_007452d0[48];
 
 Class_0072eaac *Class_0072eaac::construct()
 {
@@ -672,7 +673,7 @@ int Class_0072c21c::FUN_00416e40(WORD players)
 }
 
 // The angles whose tangent is 0 to 256 256ths
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // The angle from a point to another: 0 up, 0x40 right
 static inline int angle_to(int from_x, int from_y, int to_x, int to_y)

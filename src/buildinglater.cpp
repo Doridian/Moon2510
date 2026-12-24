@@ -8,6 +8,10 @@
 #include "effects.h"
 #include "weapon.h"
 #include "interface.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
@@ -58,7 +62,7 @@ static __forceinline int distance(int x, int y)
 // opens). One without the building it goes with (+0x294) forgets that one.
 int Building::LS_00430bf0(ScriptedUnit *vehicle)
 {
-    if (building_kind != 0x1e && (!field_294 || !(field_294->flags & 2))) {
+    if (building_kind != BUILDING_RECYCLE_CENTER && (!field_294 || !(field_294->flags & 2))) {
         clear(field_294, DAT_0072c740);
         return 0;
     }
@@ -68,10 +72,10 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
         return 0;
     if (!field_298 && field_294 && field_294->state)
         return 0;
-    if (building_kind == 0x1e && state == 1)
+    if (building_kind == BUILDING_RECYCLE_CENTER && state == 1)
         return -1;
     if (mesh->frames(1) > 1 && state != 5) {
-        if (building_kind != 0x1e) {
+        if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
             field_294->state = 0x1c;
         }
@@ -81,7 +85,7 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
         return -1;
     }
     if (mesh->frames(1) <= 1) {
-        if (building_kind != 0x1e) {
+        if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
             field_294->state = 0x1c;
         }
@@ -90,9 +94,9 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
     }
     hold(leaving_vehicle, (CActive *)vehicle);
     state = 0x1a;
-    if (building_kind != 0x1e) {
+    if (building_kind != BUILDING_RECYCLE_CENTER) {
         UnitCommand *command = (UnitCommand *)vehicle->field_fc.object;
-        if (command && command->type == 0x1d && command->target_object == this
+        if (command && command->type == COMMAND_ENTER && command->target_object == this
             && (!(vehicle->command_flags & 4) || vehicle->command_index == vehicle->commands.count - 1))
             field_1d4 = 1;
         else
@@ -181,9 +185,9 @@ void Building::LS_00434e80()
             hold(*to, *from);
         for (int i = 0; i < carried->count; i++)
             ((Building *)carried->elements[i])->LS_00434e80();
-        if ((values()->kind == 0x19 || building_kind == 0x1a) && field_294)
+        if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && field_294)
             field_294->LS_00434e80();
-        if (player_part()->player->race == 3 && values()->field_c8 != -1
+        if (player_part()->player->race == RACE_LC && values()->field_c8 != -1
             && values()->field_ac == -1) {
             if (!(((BYTE *)&position.z)[1] & 0xe0)) {
                 switch_off();
@@ -289,7 +293,7 @@ void Building::LS_004353b0()
 
 static __forceinline int looks_itself(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return IS_A(object, OBJECT_WEAPON)
         && ((Weapon *)object)->FUN_00455670() == 10;
 }
 

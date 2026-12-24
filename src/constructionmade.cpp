@@ -468,7 +468,7 @@ void ConstructionDialog::FUN_004f95f0(Building *building, int added)
             }
         }
         item = old.places[i].field_10;
-        if (item != -1 && item != field_114.places[i].record_id) {
+        if (item != -1 && item != field_114.places[i].entry_in_equipment) {
             item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
             if (item != -1) {
                 changed = 1;
@@ -520,7 +520,7 @@ void ConstructionDialog::FUN_004fa240(int)
                 }
             }
             item = old.places[i].field_10;
-            if (item != -1 && item != field_114.places[i].record_id) {
+            if (item != -1 && item != field_114.places[i].entry_in_equipment) {
                 item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
                 if (item != -1) {
                     changed = 1;
@@ -637,7 +637,7 @@ void ConstructionDialog::FUN_004fa240(int)
                     }
                 }
                 if (old.places[i].field_10 != -1
-                    && (record->places[i].record_id ^ old.places[i].field_10) & 0xffff0000) {
+                    && (record->places[i].entry_in_equipment ^ old.places[i].field_10) & 0xffff0000) {
                     item = g_interface->get_part()->player->research->FUN_0052c0d0(
                         old.places[i].field_10);
                     if (item != -1) {
@@ -869,6 +869,174 @@ static __forceinline void empty_calling(A &list)
     }
 }
 
+static __forceinline void change_model(ConstructionDialog *dialog)
+{
+    if (dialog->field_248 && dialog->field_24c)
+        dialog->FUN_00504590();
+    else if (dialog->field_248)
+        dialog->FUN_00504010();
+    else if (dialog->field_24c) {
+        if (dialog->field_90 == 0)
+            dialog->FUN_00504590();
+        else
+            dialog->FUN_005047f0();
+    }
+}
+
+static __forceinline void show_whether_paused(Control *control)
+{
+    FORMAT(DAT_00780dec, DAT_00780df0, 1, FUN_004f9010,
+           "translateFullDialogInfoGamePaused")
+    WideText text;
+    text.init();
+    if (is_paused())
+        share_text(text, DAT_00780dec);
+    control->set_text(&text);
+    drop_text(text);
+}
+
+// A line up
+static __forceinline void scroll_up(ConstructionDialog *dialog)
+{
+    if (dialog->field_90)
+        dialog->FUN_004fe4f0(0);
+    else if (dialog->kind_tabs && dialog->kind_tabs->current()) {
+        ItemPage *page = (ItemPage *)dialog->kind_tabs->current();
+        if (page->first_item) {
+            page->first_item--;
+            page->FUN_004e6bb0();
+        }
+        page->FUN_004e6720();
+    }
+}
+
+static __forceinline void take_last_part_out(ConstructionDialog *dialog)
+{
+    dialog->FUN_00501a60();
+    if (dialog->chosen_part_kind > 0) {
+        dialog->field_2e4.elements[dialog->chosen_part_kind]->set_checked(0);
+        dialog->field_2e4.elements[dialog->chosen_part_kind - 1]->set_checked(1);
+        dialog->chosen_part_kind--;
+        dialog->FUN_00505cd0();
+    }
+}
+
+// The record changes places with the next
+static __forceinline void change_with_next(ConstructionDialog *dialog)
+{
+    int line = dialog->chosen_model;
+    if (line == -1)
+        return;
+    int page = dialog->field_194;
+    if (line >= ((ProductionItemPage *)dialog->kind_tabs->page(page))->field_260.count - 1)
+        return;
+    GameInterface *game = g_interface;
+    game->FUN_0048e240(
+        dialog->field_168,
+        ((ProductionItemPage *)dialog->kind_tabs->FUN_004f8f20(page))->FUN_0050b4f0(line + 1));
+}
+
+// And with the one before
+static __forceinline void change_with_one_before(ConstructionDialog *dialog)
+{
+    int line = dialog->chosen_model;
+    if (line == -1 || line <= 0)
+        return;
+    ProductionItemPage *page = (ProductionItemPage *)dialog->kind_tabs->page(dialog->field_194);
+    int id = dialog->field_168;
+    GameInterface *game = g_interface;
+    game->FUN_0048e240(page->FUN_0050b4f0(line - 1), id);
+}
+
+static __forceinline void closed(ConstructionDialog *dialog, int a, int b)
+{
+    int i;
+    if (dialog->kind_tabs) {
+        ItemPage *page;
+        for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
+            page->FUN_004e5c90(2, a, b);
+    }
+    empty_calling(g_models_shown);
+    dialog->field_40c.clear();
+    dialog->field_420.clear();
+    clear(DAT_00780e0c, DAT_00733cb0);
+    empty_calling(g_dialog_objects);
+    if (dialog->field_98)
+        pause_game(0);
+    DAT_00781454 = 0;
+    FUN_0050a480(1);
+}
+
+// A double click: a part, and the next kind
+static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
+{
+    int i;
+    if (commands_are_blocked())
+        return;
+    int count = dialog->field_2f8.count;
+    for (i = 0; i < count; i++) {
+        Window *control = dialog->control(i + 0x6980);
+        if (control && is_at(&control->screen_place, b)) {
+            dialog->FUN_004fed70(i, 1);
+            return;
+        }
+    }
+}
+
+// The right button released, not after a drag
+static __forceinline void release_right(ConstructionDialog *dialog, int a, int b)
+{
+    if (commands_are_blocked())
+        return;
+    if (dialog->field_400) {
+        dialog->field_3fc = 0;
+        dialog->field_400 = 0;
+        return;
+    }
+    if (is_at(&dialog->field_28c, b)) {     // the last part taken out
+        if (!dialog->field_94)
+            return;
+        take_last_part_out(dialog);
+        return;
+    }
+    if (dialog->kind_tabs && dialog->kind_tabs->current()
+        && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), b))
+        ((ItemPage *)dialog->kind_tabs->current())->FUN_004e5c90(0x205, a, b);
+}
+
+// A key pressed
+static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
+{
+    if ((BYTE)b == 0x1b) {
+        dialog->close(-1);
+        return;
+    }
+    if (commands_are_blocked())
+        return;
+    int paused = 0;
+    if (g_interface->FUN_00483a40(DAT_00a3d2a5, &paused)) {
+        if (!paused)
+            return;
+        Control *control = (Control *)dialog->control(0x603d);
+        if (control) {
+            show_whether_paused(control);
+        }
+        return;
+    }
+    if (DAT_0075e718 != -1 && FUN_00483c00(DAT_0075e718, DAT_00a3d2a5)) {
+        scroll_up(dialog);
+        return;
+    }
+    if (DAT_0075e71c != -1 && FUN_00483c00(DAT_0075e71c, DAT_00a3d2a5)) {
+        if (dialog->field_90)
+            dialog->FUN_004fe720(0);
+        else if (dialog->kind_tabs && dialog->kind_tabs->current())
+            ((ItemPage *)dialog->kind_tabs->current())->FUN_004e6a60(0);
+        return;
+    }
+    default_dialog_procedure(dialog, 0x101, a, b);
+}
+
 extern "C" int __stdcall FUN_004f83d0(Dialog *window, unsigned message, int a, int b)
 {
     ConstructionDialog *dialog = (ConstructionDialog *)window;
@@ -886,43 +1054,17 @@ extern "C" int __stdcall FUN_004f83d0(Dialog *window, unsigned message, int a, i
                 dialog->FUN_00504010();
             return 1;
         case 0x602c:
-            if (dialog->field_248 && dialog->field_24c)
-                dialog->FUN_00504590();
-            else if (dialog->field_248)
-                dialog->FUN_00504010();
-            else if (dialog->field_24c) {
-                if (dialog->field_90 == 0)
-                    dialog->FUN_00504590();
-                else
-                    dialog->FUN_005047f0();
-            }
+            change_model(dialog);
             return 1;
         case 0x6033:
             dialog->FUN_00503e30();
             return 1;
-        case 0x6035: {                  // the record changes places with the next
-            int line = dialog->chosen_model;
-            if (line == -1)
-                return 1;
-            int page = dialog->field_194;
-            if (line >= ((ProductionItemPage *)dialog->kind_tabs->page(page))->field_260.count - 1)
-                return 1;
-            GameInterface *game = g_interface;
-            game->FUN_0048e240(
-                dialog->field_168,
-                ((ProductionItemPage *)dialog->kind_tabs->FUN_004f8f20(page))->FUN_0050b4f0(line + 1));
+        case 0x6035:
+            change_with_next(dialog);
             return 1;
-        }
-        case 0x6036: {                  // or with the one before
-            int line = dialog->chosen_model;
-            if (line == -1 || line <= 0)
-                return 1;
-            ProductionItemPage *page = (ProductionItemPage *)dialog->kind_tabs->page(dialog->field_194);
-            int id = dialog->field_168;
-            GameInterface *game = g_interface;
-            game->FUN_0048e240(page->FUN_0050b4f0(line - 1), id);
+        case 0x6036:
+            change_with_one_before(dialog);
             return 1;
-        }
         case 0x6037:
             if (dialog->chosen_model == -1)
                 return 1;
@@ -967,113 +1109,23 @@ extern "C" int __stdcall FUN_004f83d0(Dialog *window, unsigned message, int a, i
             return 1;
         }
         }
-    case 2: {                           // closed
-        if (dialog->kind_tabs) {
-            ItemPage *page;
-            for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-                page->FUN_004e5c90(2, a, b);
-        }
-        empty_calling(g_models_shown);
-        dialog->field_40c.clear();
-        dialog->field_420.clear();
-        clear(DAT_00780e0c, DAT_00733cb0);
-        empty_calling(g_dialog_objects);
-        if (dialog->field_98)
-            pause_game(0);
-        DAT_00781454 = 0;
-        FUN_0050a480(1);
+    case 2:
+        closed(dialog, a, b);
         return 1;
-    }
-    case 0x101: {                       // a key
-        if ((BYTE)b == 0x1b) {
-            dialog->close(-1);
-            return 1;
-        }
-        if (commands_are_blocked())
-            return 1;
-        int paused = 0;
-        if (g_interface->FUN_00483a40(DAT_00a3d2a5, &paused)) {
-            if (!paused)
-                return 1;
-            Control *control = (Control *)dialog->control(0x603d);
-            if (control) {
-                FORMAT(DAT_00780dec, DAT_00780df0, 1, FUN_004f9010,
-                       "translateFullDialogInfoGamePaused")
-                WideText text;
-                text.init();
-                if (is_paused())
-                    share_text(text, DAT_00780dec);
-                control->set_text(&text);
-                drop_text(text);
-            }
-            return 1;
-        }
-        if (DAT_0075e718 != -1 && FUN_00483c00(DAT_0075e718, DAT_00a3d2a5)) {
-            if (dialog->field_90)
-                dialog->FUN_004fe4f0(0);
-            else if (dialog->kind_tabs && dialog->kind_tabs->current()) {
-                ItemPage *page = (ItemPage *)dialog->kind_tabs->current();
-                if (page->first_item) {
-                    page->first_item--;
-                    page->FUN_004e6bb0();
-                }
-                page->FUN_004e6720();
-            }
-            return 1;
-        }
-        if (DAT_0075e71c != -1 && FUN_00483c00(DAT_0075e71c, DAT_00a3d2a5)) {
-            if (dialog->field_90)
-                dialog->FUN_004fe720(0);
-            else if (dialog->kind_tabs && dialog->kind_tabs->current())
-                ((ItemPage *)dialog->kind_tabs->current())->FUN_004e6a60(0);
-            return 1;
-        }
-        default_dialog_procedure(dialog, 0x101, a, b);
+    case 0x101:
+        press_key(dialog, a, b);
         return 1;
-    }
-    case 0x203: {                       // a double click: a part, and the next kind
-        if (commands_are_blocked())
-            return 1;
-        int count = dialog->field_2f8.count;
-        for (i = 0; i < count; i++) {
-            Window *control = dialog->control(i + 0x6980);
-            if (control && is_at(&control->screen_place, b)) {
-                dialog->FUN_004fed70(i, 1);
-                return 1;
-            }
-        }
+    case 0x203:
+        choose_part_at(dialog, b);
         return 1;
-    }
     case 5:
     case 0x300:                         // the name edited
         if (!commands_are_blocked())
             dialog->FUN_004fee80();
         return 1;
-    case 0x205: {                       // the right button released, not after a drag
-        if (commands_are_blocked())
-            return 1;
-        if (dialog->field_400) {
-            dialog->field_3fc = 0;
-            dialog->field_400 = 0;
-            return 1;
-        }
-        if (is_at(&dialog->field_28c, b)) {     // the last part taken out
-            if (!dialog->field_94)
-                return 1;
-            dialog->FUN_00501a60();
-            if (dialog->chosen_part_kind > 0) {
-                dialog->field_2e4.elements[dialog->chosen_part_kind]->set_checked(0);
-                dialog->field_2e4.elements[dialog->chosen_part_kind - 1]->set_checked(1);
-                dialog->chosen_part_kind--;
-                dialog->FUN_00505cd0();
-            }
-            return 1;
-        }
-        if (dialog->kind_tabs && dialog->kind_tabs->current()
-            && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), b))
-            ((ItemPage *)dialog->kind_tabs->current())->FUN_004e5c90(0x205, a, b);
+    case 0x205:
+        release_right(dialog, a, b);
         return 1;
-    }
     case (unsigned)-0x228: {            // another tab
         if (dialog->kind_tabs) {
             ItemPage *page;

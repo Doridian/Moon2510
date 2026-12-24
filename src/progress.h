@@ -8,7 +8,7 @@
 extern "C" Dialog *DAT_00767a28;
 extern "C" int DAT_00767b38;
 extern "C" float DAT_007679f0;          // how far it is, in hundredths: a float, as
-extern "C" float DAT_007679f4[];        // each step adds its share of them
+extern "C" float DAT_007679f4[12];        // each step adds its share of them
 
 // Whose the window is while the scripts have it: 0x46b500 keeps it open after
 // the levels are read (DAT_00788cb4) and sets the first; 0x46b520 has it go
@@ -16,7 +16,8 @@ extern "C" float DAT_007679f4[];        // each step adds its share of them
 extern "C" int LSDAT_00763cfc;          // -1 for none
 extern "C" int LSDAT_00788cb4;
 extern "C" int LSDAT_00788cb8;
-extern "C" int LSDAT_00788cbc;
+extern "C" int LSDAT_00788cbc;          // 1: the briefing's picture is kept for the dialog that follows
+                                        // (src/statistics.cpp)
 extern "C" int __stdcall LS_0046b540();           // LSDAT_00788cbc
 extern "C" void LS_0051ba10();          // the briefing's window gone
 

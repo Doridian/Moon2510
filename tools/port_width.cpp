@@ -176,6 +176,7 @@ public:
 
     bool VisitExplicitCastExpr(ExplicitCastExpr *cast)
     {
+        cast_kept(cast);
         const Expr *from = cast->getSubExprAsWritten();
         if (cast->getType()->isDependentType() || from->getType()->isDependentType())
             return true;
@@ -287,6 +288,7 @@ public:
 
     bool VisitCallExpr(CallExpr *call)
     {
+        given_kept(call);
         const FunctionDecl *callee = call->getDirectCallee();
         if (!callee || call->isTypeDependent())
             return true;
@@ -444,6 +446,84 @@ public:
                 say_float(e->getBeginLoc(), isa<CallExpr>(outer) || isa<CXXConstructExpr>(outer) ? "given" : "stored", count);
             return true;
         }
+    }
+
+    // --- floats: what C++ rounds and VC6's code doesn't ---------------------------------
+
+    // Whether a value has more bits than a float's before it's made one
+    static bool computed(const Expr *e)
+    {
+        e = e->IgnoreParenCasts();
+        if (!e->getType()->isRealFloatingType())    // (a float has every number of 24 bits)
+            return e->getType()->isIntegerType() && (e->getType()->isSpecificBuiltinType(BuiltinType::LongLong)
+                                                     || e->getType()->isSpecificBuiltinType(BuiltinType::UInt)
+                                                     || e->getType()->isSpecificBuiltinType(BuiltinType::ULong));
+        if (const UnaryOperator *sign = dyn_cast<UnaryOperator>(e))
+            return sign->getOpcode() == UO_Minus && computed(sign->getSubExpr());
+        if (const ConditionalOperator *either = dyn_cast<ConditionalOperator>(e))
+            return computed(either->getTrueExpr()) || computed(either->getFalseExpr());
+        if (const BinaryOperator *sum = dyn_cast<BinaryOperator>(e))
+            return sum->isAdditiveOp() || sum->isMultiplicativeOp();
+        return !isa<FloatingLiteral>(e) && !is_float(e);
+    }
+    static bool in_place(const FunctionDecl *called)
+    {
+        const FunctionDecl *body = nullptr;
+        return called && called->hasBody(body) && body->isInlined();
+    }
+    void say_kept(const Expr *e, const char *use) { say_words("kept", e->getBeginLoc(), "", use); }
+
+    bool cast_kept(const ExplicitCastExpr *cast)
+    {
+        if (cast->isValueDependent() || cast->isTypeDependent() || !is_float(cast) || !computed(cast->getSubExpr()))
+            return true;
+        DynTypedNode node = DynTypedNode::create(*cast);
+        for (;;) {
+            auto parents = context.getParents(node);
+            if (parents.empty())
+                return true;
+            node = parents[0];
+            const Expr *outer = node.get<Expr>();
+            if (!outer)
+                return true;                // it's stored, or a result, which has its own line
+            if (isa<ParenExpr>(outer) || isa<ConditionalOperator>(outer) || isa<ImplicitCastExpr>(outer) && is_float(outer))
+                continue;
+            if (const BinaryOperator *two = dyn_cast<BinaryOperator>(outer))
+                if (two->getOpcode() == BO_Assign)
+                    return true;
+            if (!isa<CallExpr>(outer) && !isa<CXXConstructExpr>(outer) && !isa<InitListExpr>(outer))
+                say_kept(cast, "cast");
+            return true;
+        }
+    }
+
+    bool VisitReturnStmt(ReturnStmt *given)
+    {
+        const Expr *e = given->getRetValue();
+        if (!e || e->isValueDependent() || e->isTypeDependent() || !is_float(e) || !computed(e))
+            return true;
+        DynTypedNode node = DynTypedNode::create(*given);
+        while (!node.get<FunctionDecl>()) {
+            auto parents = context.getParents(node);
+            if (parents.empty())
+                return true;
+            node = parents[0];
+        }
+        say_kept(e, in_place(node.get<FunctionDecl>()) ? "result in place" : "result");
+        return true;
+    }
+
+    bool given_kept(const CallExpr *call)
+    {
+        const FunctionDecl *called = call->getDirectCallee();
+        if (call->isValueDependent() || call->isTypeDependent() || !in_place(called))
+            return true;
+        unsigned first = isa<CXXOperatorCallExpr>(call) && isa<CXXMethodDecl>(called) ? 1 : 0;
+        for (unsigned i = first; i < call->getNumArgs() && i - first < called->getNumParams(); i++)
+            if (bare(called->getParamDecl(i - first)->getType())->isSpecificBuiltinType(BuiltinType::Float)
+                && computed(call->getArg(i)))
+                say_kept(call->getArg(i), "given in place");
+        return true;
     }
 
     // What a virtual call gives back, where it's looked at

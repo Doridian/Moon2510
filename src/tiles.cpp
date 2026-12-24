@@ -6,6 +6,7 @@
 #include "resize.h"
 #include "index.h"
 #include "region.h"
+#include "objectkind.h"
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
 extern "C" GUID DAT_0091c8a8;               // the id of the file they're from
@@ -172,7 +173,7 @@ extern "C" WORD FUN_00567820()
             while (List<Inline>::next_live(g_cells[row * GRID_WIDTH + column], index)) {
                 MapObject *unit =
                     (MapObject *)g_cells[row * GRID_WIDTH + column]->elements[index];
-                if (!unit->parent && (unit->class_bits() & 0xc00101) == 0xc00101)
+                if (!unit->parent && IS_A(unit, OBJECT_VEHICLE))
                     ((Vehicle *)unit)->field_156 = 0;
             }
         }

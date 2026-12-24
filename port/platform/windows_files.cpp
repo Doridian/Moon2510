@@ -1,4 +1,5 @@
 // Windows' files, over files.h, and its registry, over settings.h
+#include "error.h"
 #include "windows_objects.h"
 #include "files.h"
 #include "settings.h"
@@ -18,6 +19,7 @@ const DWORD NOT_FOUND = 2, INVALID_HANDLE = 6, INVALID_PARAMETER = 87, MORE_DATA
 
 struct FileObject : Object {
     File *file() override { return &held; }
+    bool close() override { return held.close(); }
     File held;
 };
 
@@ -88,7 +90,9 @@ HANDLE CreateFileA(LPCSTR path, DWORD access, DWORD, void *, DWORD how, DWORD, H
     FileObject *made = new FileObject;
     File::Mode mode = !(access & GENERIC_WRITE) ? File::Read
                       : how == CREATE_ALWAYS ? File::Write : File::Change;
-    if (made->held.open(path, mode))
+    bool there = made->held.open(path, mode);
+    platform::note("%s %s%s", mode == File::Read ? "reads" : "writes", path, there ? "" : ": not there");
+    if (there)
         return static_cast<Object *>(made);
     delete made;
     set_windows_error(NOT_FOUND);
@@ -127,6 +131,16 @@ BOOL FlushFileBuffers(HANDLE handle)
     File *file = file_of(handle);
     return file && file->flush();
 }
+
+// What was written to a file isn't to take the old one's place (src/port.h)
+void __stdcall moon_give_up_file(HANDLE handle)
+{
+    if (File *file = file_of(handle))
+        file->give_up();
+}
+
+void __stdcall moon_files_together() { files_together(); }
+int __stdcall moon_files_placed() { return files_placed(); }
 
 BOOL DeleteFileA(LPCSTR path) { return delete_file(path); }
 

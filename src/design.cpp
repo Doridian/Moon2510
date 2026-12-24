@@ -13,6 +13,7 @@
 #include "unitbase.h"
 #include "widgets.h"
 #include "designstart.h"
+#include "objectkind.h"
 
 static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
 extern "C" float g_screen_scale;        // the screen's width in 640ths
@@ -203,7 +204,7 @@ void ConstructionDialog::FUN_00509770(ProductionRecord *record, int *cost, int *
         } else
             *b = -1;
         *c = values[0x40 / 4].word;
-        if ((values[0].word & 0xc00101) == 0xc00101)
+        if ((values[0].word & OBJECT_VEHICLE) == OBJECT_VEHICLE)
             *d = FUN_00509be0(values);
         else
             *d = -1;

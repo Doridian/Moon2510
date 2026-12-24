@@ -9,12 +9,11 @@
 #include "game.h"
 #include "serial.h"
 #include "vehicle.h"
+#include "objectkind.h"
 
 // What 0x56c310 looks up, by tile
 extern "C" int DAT_009d08b8;
 extern "C" DWORD g_tiles[256][256];
-extern "C" BYTE DAT_008ac8a0[][512][256];
-extern "C" BYTE DAT_008bc8a0[][512][256];
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE DAT_0078c0a0[256][256][2];
 extern "C" WORD DAT_007e80a0[256][256];
@@ -234,9 +233,9 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
     case 1:
         return DAT_0089c8a0[layer][0][y][x];
     case 2:
-        return DAT_008ac8a0[layer][y][x];
+        return DAT_0089c8a0[layer][1][y][x];
     case 3:
-        return DAT_008bc8a0[layer][y][x];
+        return DAT_0089c8a0[layer + 1][0][y][x];     // (in the tunnels past its end)
     case 4:
         return g_tiles[y][x] >> (layer * 3 + 12) & 7;
     case 5:
@@ -249,7 +248,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         CountedObject *object = DAT_0073a874;
         FUN_00549750(x, y, layer, &object);
         if (object) {
-            if ((object->class_bits() & 0xc00101) == 0xc00101) {
+            if (IS_A(object, OBJECT_VEHICLE)) {
                 if (object->flags & 0x4000)
                     result = 1;
                 if (object->flags & 0x8000)
@@ -266,7 +265,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         CountedObject *object = DAT_0073a874;
         FUN_00549750(x, y, layer, &object);
         if (object) {
-            if ((object->class_bits() & 0xc00101) == 0xc00101) {
+            if (IS_A(object, OBJECT_VEHICLE)) {
                 if (object->flags & 0x800000)
                     result = 1;
                 if (object->flags & 0x1000000)

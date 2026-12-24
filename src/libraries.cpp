@@ -13,9 +13,9 @@ struct Type_00752a00 {
 extern "C" HMODULE DAT_00a3e474;
 extern "C" HMODULE DAT_00a3e47c;
 extern "C" HMODULE DAT_00a3e484;
-extern "C" Type_00752a00 DAT_00752a00[];
-extern "C" Type_00752a00 DAT_00752a28[];
-extern "C" Type_00752a00 DAT_00752a48[];
+extern "C" Type_00752a00 DAT_00752a00[2];
+extern "C" Type_00752a00 DAT_00752a28[2];
+extern "C" Type_00752a00 DAT_00752a48[47];
 extern "C" int DAT_00a3e9b8;
 extern "C" int DAT_00a3e9bc;
 

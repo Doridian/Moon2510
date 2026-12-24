@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from names import Edit, Moved, Names, Row, aligned, old_elf, parameters, problems  # noqa: E402
+from names import Edit, Moved, Names, Row, aligned, old_elf, parameters, problems, wrapped  # noqa: E402
 
 ROWS = [
     Row("Class_00000010", "Building", "class", "00000010", "a test"),
@@ -72,6 +72,18 @@ def main() -> None:
     at = text.index("FUN")
     one = Edit(at, at + 12, "pay")
     cases.append(("a call's second line", Moved(text, [one, *aligned(text, [one])]).text.splitlines()[1][:9], "        b"))
+    long = "a_name_that_is_very_long_indeed"
+    for what, before, after, want_ in [
+        ("a long call", "    x->f(a, b, c);\n", f"    x->{long}({long}, {long}, {long});\n",
+         f"    x->{long}({long}, {long},\n{' ' * 39}{long});\n"),
+        ("a long condition's second line", "    if (a\n        && b && c && d) {\n",
+         f"    if (a\n        && {long} && {long} && {long} && {long}) {{\n",
+         f"    if (a\n        && {long} && {long}\n        && {long} && {long}) {{\n"),
+        ("a long text", "    f(1, 2);\n", f"    f(1, \"{long}, {long}, {long}, {long}\");\n", None),
+        ("a macro's long line", "#define A(x) \\\n    f(x, x)\n", f"#define A(x) \\\n    f({long}, {long}, {long}, {long})\n", None),
+        ("a long comment", "    f(1, 2);    // so\n", f"    f({long}, {long});    // {'so ' * 20}\n", None),
+    ]:
+        cases.append((what, wrapped(before, after)[0], after if want_ is None else want_))
     bad = [Row("Class_00000010", "building", "class", "-", "x"), Row("FUN_00000050", "Pay", "function", "-", "x"),
            Row("FUN_00000051", "delete", "function", "-", "x"), Row("FUN_00000052", "right", "function", "-", "")]
     cases.append(("a table's faults", len(problems(bad)), 4))

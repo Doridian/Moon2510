@@ -22,6 +22,7 @@ pixels of the 1024x768 screen run.py sets up.
                           the line given
   down    NAME            a key or a button pressed, and
   up      NAME            let go of
+  wheel   NOTCHES         the mouse's wheel turned: up above 0, down below
   camera  X,Y,Z,A,B       the camera put, as run.py's --camera
   statistics              the statistics opened over the level, as the end of a
                           campaign's mission does: no key does
@@ -37,7 +38,7 @@ from typing import NamedTuple
 MAGIC = b"E2IN"
 VERSION = 1
 RECORD = struct.Struct("<II5i")     # hook/input.h: InputRecord
-NOTHING, MOVE, BUTTON, KEY, CAMERA, STATISTICS = range(6)
+NOTHING, MOVE, BUTTON, KEY, CAMERA, STATISTICS, WHEEL = range(7)
 BUTTONS = {"left": 0, "right": 1, "middle": 2}
 # DirectInput's codes
 KEYS = {"escape": 0x01, "minus": 0x0C, "equals": 0x0D, "backspace": 0x0E, "tab": 0x0F,
@@ -54,6 +55,7 @@ KEYS |= {c: 0x1E + i for i, c in enumerate("asdfghjkl")}
 KEYS |= {c: 0x2C + i for i, c in enumerate("zxcvbnm")}
 KEYS |= {f"pad{n}": code for n, code in zip("7894561230", (0x47, 0x48, 0x49, 0x4B, 0x4C, 0x4D,
                                                           0x4F, 0x50, 0x51, 0x52))}
+KEYS |= {"right-ctrl": 0x9D, "right-alt": 0xB8, "print-screen": 0xB7}
 KEYS |= {f"f{i + 1}": 0x3B + i for i in range(10)} | {"f11": 0x57, "f12": 0x58}
 # A text's characters that aren't a key's name, on the keyboard Wine has
 CHARACTERS = {" ": "space", ".": "period", ",": "comma", "-": "minus", "=": "equals", "/": "slash",
@@ -112,6 +114,8 @@ def expand(frame: int, what: str, args: list[str]) -> list[Event]:
         values = tuple(int(v) for v in args[0].split(","))
         if len(values) == 5:
             return [Event(frame, CAMERA, values)]
+    if what == "wheel":
+        return [Event(frame, WHEEL, (int(args[0]) * 120,))]
     if what == "statistics":
         return [Event(frame, STATISTICS)]
     raise ValueError(what)

@@ -7,6 +7,7 @@
 #include "game.h"
 #include "state.h"
 #include "gamestart.h"
+#include "gamestate.h"
 
 extern "C" int DAT_00767b28;
 extern "C" int DAT_00767b2c;            // the interface's player's race
@@ -26,7 +27,7 @@ static __forceinline void destruct_elements(PartStatistics *elements, int count)
 
 extern "C" int __cdecl FUN_0046a400()
 {
-    g_game_state = 5;
+    g_game_state = GAME_NOT_YET;
     DAT_00767b28 = 0;
     DAT_00767b2c = 0;
     DAT_00767b30 = 0;

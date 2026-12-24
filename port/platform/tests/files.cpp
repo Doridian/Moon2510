@@ -68,8 +68,49 @@ void test_files()
     char text[16] = {};
     CHECK(file.read(text, 16) == 6 && !strcmp(text, "e!more") && file.read(text, 16) == 0);
     CHECK(file.close() && !file.is_open());
+    // Written anew: the old one stays until the new one is closed whole
     CHECK(file.open("U:\\players\\copy.txt", File::Write) && file.size() == 0);
-    file.close();
+    CHECK(file.write("half", 4));
+    CHECK(file_info("U:\\players\\copy.txt", &info) && info.size == 8);
+    CHECK(list_directory("U:\\players", &entries) && entries.size() == 1);
+    file.give_up();
+    GivenUp note;
+    CHECK(!take_given_up(&note));
+    CHECK(!file.close());
+    CHECK(take_given_up(&note) && note.name == "Copy.txt" && note.left == GivenUp::OldOne && !take_given_up(&note));
+    CHECK(file_info("U:\\players\\copy.txt", &info) && info.size == 8);
+    CHECK(file.open("U:\\players\\COPY.txt", File::Write) && file.write("new", 3) && file.close());
+    CHECK(file_info("U:\\players\\copy.txt", &info) && info.size == 3 && info.name == "Copy.txt");
+    // Two that belong together: both or none, and read as the new ones already
+    for (int whole = 0; whole < 2; whole++) {
+        files_together();
+        CHECK(file.open("U:\\players\\copy.txt", File::Write) && file.write("first", 5) && file.close());
+        CHECK(file_info("U:\\players\\copy.txt", &info) && info.size == 5);
+        CHECK(file.open("U:\\players\\copy.txt", File::Read) && file.size() == 5 && file.close());
+        CHECK(file.open("U:\\players\\second", File::Write) && file.write("2", 1));
+        if (!whole)
+            file.give_up();
+        CHECK(file.close() == (whole == 1) && !take_given_up(&note) && files_placed() == (whole == 1));
+        // Told of once for both
+        CHECK(take_given_up(&note) == !whole && !take_given_up(&note));
+        CHECK(note.name == "Copy.txt" && note.left == GivenUp::OldOne);
+        CHECK(file_info("U:\\players\\copy.txt", &info) && info.size == (whole ? 5 : 3));
+        CHECK(file_info("U:\\players\\second", &info) == (whole == 1));
+    }
+    CHECK(delete_file("U:\\players\\second"));
+    // The only one of them there is fails; then the second has its place taken
+    files_together();
+    CHECK(file.open("U:\\players\\second.mis", File::Write));
+    file.give_up();
+    CHECK(!file.close() && !files_placed());
+    CHECK(take_given_up(&note) && note.name == "second.mis" && note.left == GivenUp::NoneBefore && !take_given_up(&note));
+    files_together();
+    CHECK(file.open("U:\\players\\copy.txt", File::Write) && file.write("first", 5) && file.close());
+    CHECK(file.open("U:\\players\\second", File::Write) && file.write("2", 1) && file.close());
+    CHECK(make_directory("U:\\players\\second") && !files_placed());
+    CHECK(take_given_up(&note) && note.left == GivenUp::Half && !take_given_up(&note));
+    CHECK(remove_directory("U:\\players\\second"));
+    CHECK(list_directory("U:\\players", &entries) && entries.size() == 1);
     CHECK(!remove_directory("U:\\players"));
     CHECK(delete_file("U:\\players\\COPY.txt") && remove_directory("U:\\PLAYERS"));
     CHECK(!file.open("U:\\players\\copy.txt", File::Read));

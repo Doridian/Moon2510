@@ -15,6 +15,8 @@
 #include "research.h"
 #include "window.h"
 #include "names.h"
+#include "commandnumbers.h"
+#include "race.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -178,7 +180,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
             int on_id = g_parameters.find_entry(on_first);
             if (on_id == -1)
                 return 0;
-            record.places[0].record_id = on_id;
+            record.places[0].entry_in_equipment = on_id;
         }
     }
     if (!values[0x70 / 4]) {
@@ -205,7 +207,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
             int on_id = g_parameters.find_entry(on_second);
             if (on_id == -1)
                 return 0;
-            record.places[1].record_id = on_id;
+            record.places[1].entry_in_equipment = on_id;
         }
     }
     return make_from_record(&record, part);
@@ -333,14 +335,14 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
             for (int i = 0; i < field_1c.count; i++)
                 if (field_1c.elements[i].field_4.field_0 == x
                     && field_1c.elements[i].field_4.field_2 == y) {
-                    if (part->player->race == 3)
+                    if (part->player->race == RACE_LC)
                         field_e8--;
                     remove_at(&field_1c, i);
                     return;
                 }
             return;
         }
-        UnitCommand *command = make_command(0x121);
+        UnitCommand *command = make_command(COMMAND_BUILDING_ADD_PART);
         fill(command, x, y, c, d, entry);
         kept = command;
         add_command(this, building, command);
@@ -349,13 +351,13 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
             FUN_005856a0(x, y);
             return;
         }
-        if (part->player->race == 3) {
-            UnitCommand *command = make_command(0x160);
+        if (part->player->race == RACE_LC) {
+            UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
             fill(command, x, y, c, d, entry);
             kept = command;
             add_command(this, 0, command);
         } else {
-            UnitCommand *command = make_command(0x20);
+            UnitCommand *command = make_command(COMMAND_BUILD);
             fill(command, x, y, c, d, entry);
             kept = command;
             for (int i = 0; i < field_8.count; i++)

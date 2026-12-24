@@ -7,6 +7,8 @@
 #include "lists.h"
 #include "params.h"
 #include "effects.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -521,7 +523,8 @@ BYTE Building::FUN_0041e4c0(Building *building, int x, int y, int layer, int any
         return 0;
     if (!FUN_0041e6e0(x, y, own, height))
         return 0;
-    if (!building || building->building_kind == 0x17 || building->building_kind == 0x16)
+    if (!building || building->building_kind == BUILDING_SOLAR_BATTERY
+        || building->building_kind == BUILDING_GENERATOR)
         return 3;
     Position position((WORD)x, (WORD)y, own);
     return building->FUN_0042a030(&position, building->values()->field_d4);
@@ -569,8 +572,8 @@ int Building::FUN_0041e870(int x, int y, int layer, int height)
             if ((BYTE)(g_tiles[at_y][at_x] >> ((BYTE)layer * 3 + 12) & 7) != 4)
                 continue;
             FUN_00549010(at_x, at_y, layer, (CountedObject **)&found.object);
-            if (found.object && (found.object->class_bits() & 0x10101) == 0x10101) {
-                int at = found.object->building_kind == 0x24 ? found.object->field_260
+            if (found.object && IS_A(found.object, OBJECT_BUILDING)) {
+                int at = found.object->building_kind == BUILDING_WALL ? found.object->field_260
                                                          : found.object->position.z;
                 if (size_of(at - height) > 0x30)
                     return 1;
@@ -648,21 +651,24 @@ void Building::FUN_00429e00(int x, int y, int facing, int *a, int *b, int *c, in
     *b = -1;
     *a = -1;
     Position middle(x * 256 + 128, y * 256 + 128, 0);
-    if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7 || building_kind == 0x10
-        || building_kind == 0x19 || building_kind == 0x1e) {
+    if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
+        || building_kind == BUILDING_TELEPORT || building_kind == BUILDING_TUNNEL_ENTRANCE
+        || building_kind == BUILDING_RECYCLE_CENTER) {
         mesh->point_of_slot(0x2f, facing, &offset);
         if (offset.x != 0x8000) {
             *a = (WORD)(offset.x + middle.x) >> 8;
             *b = (WORD)(offset.y + middle.y) >> 8;
         }
-    } else if (building_kind == 0x1d) {
+    } else if (building_kind == BUILDING_TRANSPORT_CENTER) {
         mesh->point_of_slot(0x30, facing, &offset);
         if (offset.x != 0x8000) {
             *a = (WORD)(offset.x + middle.x) >> 8;
             *b = (WORD)(offset.y + middle.y) >> 8;
         }
-    } else if (building_kind == 9 || building_kind == 0x1f || building_kind == 0x20 || building_kind == 10
-               || building_kind == 0xb) {
+    } else if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
+        || building_kind == BUILDING_MINE_TRANSPORT_LC || building_kind == BUILDING_REFINERY
+        || building_kind == BUILDING_RESOURCE_TRANSPORT_BASE) {
         if (values()->field_f4 & 0x31) {
             mesh->point_of_slot(0x14, facing, &offset);
             if (offset.x != 0x8000) {

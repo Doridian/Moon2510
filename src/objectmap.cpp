@@ -7,6 +7,7 @@
 #include "lists.h"
 #include "objectmap.h"
 #include "game.h"
+#include "turnflags.h"
 
 // The number the next object without one gets
 extern "C" int DAT_00748ed8;
@@ -48,7 +49,7 @@ extern "C" void FUN_0054bf50()
 // In a multiplayer game, an object given a number, if it has none, and put in
 void PlacedObject::FUN_0054c020()
 {
-    if ((g_turn_flags & 4) && FUN_00546c50_s297()) {
+    if ((g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297()) {
         if (field_64 == -1)
             field_64 = DAT_00748ed8++;
         hold(DAT_00789cd0.at(field_64), (CountedObject *)this);
@@ -58,7 +59,7 @@ void PlacedObject::FUN_0054c020()
 // And taken out
 void PlacedObject::FUN_0054c140()
 {
-    if ((g_turn_flags & 4) && FUN_00546c50_s297())
+    if ((g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297())
         DAT_00789cd0.remove(field_64, (ByDestructor *)0, (Inline *)0);
 }
 

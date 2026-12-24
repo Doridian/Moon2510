@@ -16,6 +16,7 @@
 #include "player.h"
 #include "script.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_00754f0c = 0;
@@ -252,17 +253,17 @@ void Transporter::LS_00550890()
     }
 }
 
-void Transporter::LS_00550920(int *cursors)
+void Transporter::LS_00550920(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[7] = 0x12;
-    cursors[9] = 0x12;
-    cursors[11] = 0x12;
-    cursors[13] = 0x12;
-    cursors[15] = 0x12;
-    cursors[17] = 0x12;
-    cursors[19] = 0x12;
-    cursors[21] = 0x12;
+    cursors->field_4.field_0[6] = 0x12;
+    cursors->field_4.field_0[8] = 0x12;
+    cursors->field_4.field_0[10] = 0x12;
+    cursors->field_4.field_0[12] = 0x12;
+    cursors->field_4.field_0[14] = 0x12;
+    cursors->field_4.field_0[16] = 0x12;
+    cursors->field_4.field_0[18] = 0x12;
+    cursors->field_4.field_0[20] = 0x12;
 }
 
 void Transporter::LS_00550950(PlayerPart *part, int b)
@@ -820,7 +821,7 @@ int Transporter::LS_00552a20()
 int Transporter::LS_00552a70(int x, int y, int layer)
 {
     if (!transport_mount->carried() ||
-        (transport_mount->carried()->class_bits() & 0xc00101) != 0xc00101 ||
+        !IS_A(transport_mount->carried(), OBJECT_VEHICLE) ||
         occupant(x, y, layer))
         return 0;
     DWORD flags = transport_mount->carried()->entry_values[38];
@@ -869,7 +870,7 @@ int Transporter::LS_00552d20(int x, int y, int layer, int distance)
     if (LS_00479fd0_s311(x, y, layer))
         return found(x, y, layer);
     if (!transport_mount->carried() ||
-        (transport_mount->carried()->class_bits() & 0xc00101) != 0xc00101)
+        !IS_A(transport_mount->carried(), OBJECT_VEHICLE))
         return 0;
     DWORD kind = transport_mount->carried()->entry_values[38] >> 3 & 7;
     int on_ground = kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1;
@@ -944,7 +945,7 @@ void Transporter::LS_005534d0()
 
 void Transporter::LS_00553510(CountedObject *object)
 {
-    if (object && (object->class_bits() & 0x4040101) == 0x4040101 && flies() &&
+    if (object && IS_A(object, OBJECT_TRANSPORT) && flies() &&
         transport_mount->carried())
         return;
     LS_004b6820(object);

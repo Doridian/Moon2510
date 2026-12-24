@@ -15,6 +15,7 @@ struct Object {
     virtual Waitable *waited() { return nullptr; }
     virtual bool set(bool) { return false; }            // an event's
     virtual bool release(int) { return false; }         // a semaphore's
+    virtual bool close() { return true; }               // CloseHandle's answer
     virtual class File *file() { return nullptr; }
 };
 

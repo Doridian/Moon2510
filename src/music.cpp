@@ -9,6 +9,7 @@
 #include "serial.h"
 #include "names.h"
 #include "console.h"
+#include "gamestate.h"
 
 // A music entry's values (0x4c bytes). The group's first is the menus', one
 // for each race follows. Tracks are named by their file.
@@ -55,7 +56,7 @@ static __forceinline const Type_004b8880 *menu_tracks()
 extern "C" void __stdcall FUN_004b8930(int on)
 {
     DAT_00746398 = on;
-    if (g_game_state < 3 && g_interface) {
+    if (g_game_state < GAME_EDITOR && g_interface) {
         Class_00732ca4 *music = &g_interface->field_2dc;
         if (!on) {
             FUN_00675680();
@@ -66,7 +67,7 @@ extern "C" void __stdcall FUN_004b8930(int on)
         }
         return;
     }
-    if (g_game_state != 3) {
+    if (g_game_state != GAME_EDITOR) {
         if (!on) {
             DAT_00a3e160 = 0;
             FUN_00675680();

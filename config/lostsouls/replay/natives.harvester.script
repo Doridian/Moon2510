@@ -1,0 +1,7 @@
+# The game `natives` (natives.script): a harvester asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Harvester.ecomp
+wait 10
+n = 1
+&one = unit.#180()
+stir

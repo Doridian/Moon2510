@@ -13,6 +13,8 @@
 #include "script.h"
 #include "ai.h"
 #include "port.h"
+#include "commandnumbers.h"
+#include "objectkind.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -864,7 +866,7 @@ extern "C" void __stdcall GiveAllBuildingsTo_463(PlayerPart *player, PlayerPart 
 // A unit to the other player (slot 360, ChangePlayer's)
 extern "C" void __stdcall GiveTo(PlayerPart *player, PlayerPart *other, CActive *unit)
 {
-    if (player && other && unit && (unit->class_bits() & 0x101) == 0x101) {
+    if (player && other && unit && IS_A(unit, OBJECT_ACTIVE)) {
         unit->ChangePlayer(other, 1);
         return;
     }
@@ -907,7 +909,7 @@ extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer
         pt.y = y;
         if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
             PartAi *ai = player->get_ai();
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
@@ -926,7 +928,7 @@ extern "C" void __stdcall Attack_421(PlayerPart *player, CountedObject *target)
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
@@ -952,7 +954,7 @@ extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, in
         pt.y = y;
         if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
             PartAi *ai = player->get_ai();
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
@@ -974,7 +976,7 @@ extern "C" void __stdcall RussianAttack_420(PlayerPart *player, CountedObject *t
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
@@ -1196,7 +1198,7 @@ extern "C" int __stdcall GetDefaultUnitsRecyclePercent(PlayerPart *player)
 extern "C" void __stdcall AddUnitToSpecialTab(PlayerPart *player, CountedObject *unit, int added,
                                               int place)
 {
-    if (player && unit && (unit->class_bits() & 0x101) == 0x101
+    if (player && unit && IS_A(unit, OBJECT_ACTIVE)
         && static_cast<MapObject *>(unit)->player_part()->player->player_bit
             == player->player->player_bit) {
         player->player->LS_00475560(unit, added, place);

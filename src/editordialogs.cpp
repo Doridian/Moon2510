@@ -14,7 +14,6 @@ extern "C" const char DAT_007544c0[];   // teren8
 extern "C" const char DAT_007544c8[];   // "translateEditorNoname"
 extern "C" UnitCommand *g_kinds_command;    // the command a dialog gives as it's closed: the
 extern "C" UnitCommand *g_new_map_command;  // kinds' dialog, and the new map's
-extern "C" const GUID DAT_0091c8a8;     // the level's tiles, in the index
 extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
 extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
 extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer);
@@ -193,14 +192,7 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
                 copy.release();
                 name.release();
             }
-            ByteText bytes, name;
-            g_editor_level_name.to_bytes(&bytes);
-            name.copy(&bytes);
-            Level *level = g_current_level;
-            level->field_18.assign(name.buffer->text);
-            look_up_text(&level->field_1c, level->field_18.buffer->text);
-            name.release();
-            bytes.release();
+            name_level();
             FUN_006545c0();
             dialog->close(-1);
             break;
@@ -223,10 +215,8 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         height->field_88 = 0x1ff;
         height->field_8c = 0x1ff;
         height->set_value(g_current_level->field_2c);
-        ByteText tiles;                 // the set, by the number at the file's name's end
-        g_index.name_of_id(&tiles, &DAT_0091c8a8);
-        int dot = tiles.find_last('.', -1);
-        g_editor_kinds_set = atoi(&tiles.own_char(dot - 1)) - 1;
+        ByteText tiles;
+        g_editor_kinds_set = kinds_set_in_use(tiles);
         press(dialog, g_editor_kinds_set + 0x471, 1);
         switch (g_current_level->header.field_14) {
         case 0:
@@ -281,8 +271,12 @@ void MapEditor::menu_command(int id)
                 text.release();
                 break;
             }
+#ifdef PORT
+            save_map(g_editor_file_name.buffer->text);
+#else
             g_current_level->SaveLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
             SaveMisAndLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
+#endif
             break;
         }
         open_dialog(0x3c9d, save_dialog);

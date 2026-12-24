@@ -10,6 +10,8 @@
 #include "unit.h"
 #include "unitbase.h"
 #include "port.h"
+#include "turnflags.h"
+#include "objectkind.h"
 
 static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
 extern "C" float g_screen_scale;        // the screen's width in 640ths
@@ -54,7 +56,8 @@ static __forceinline void SetRect_(RECT *rect, int left, int top, int right, int
 int ConstructionDialog::FUN_004f8210(int made, MapObject *building)
 {
     RECT place = {0, 0, 0, 0};
-    if (!(g_turn_flags & 4) && !is_paused() && (made == 0 ? FUN_004913a0() : FUN_004913e0())) {
+    if (!(g_turn_flags & TURNS_NETWORK) && !is_paused()
+        && (made == 0 ? FUN_004913a0() : FUN_004913e0())) {
         pause_game(1);
         field_98 = 1;
     } else
@@ -142,8 +145,8 @@ int ConstructionDialog::FUN_004f94c0(int x, int y, unsigned keys, int parts)
 
 void ConstructionDialog::FUN_004f9c80(MapObject *object, int what)
 {
-    if (object && (object->class_bits() & 0x10101) == 0x10101 && field_90 == 1) {
-        if ((object->class_bits() & 0x10101) == 0x10101) {
+    if (object && IS_A(object, OBJECT_BUILDING) && field_90 == 1) {
+        if (IS_A(object, OBJECT_BUILDING)) {
             FUN_00500970(object);
             if (field_94 == 1) {
                 if (DAT_00780e0c == object) {

@@ -8,6 +8,7 @@
 #include "mesh.h"
 #include "params.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_0072fed4 = 0;
@@ -111,7 +112,7 @@ int GroundMark::FUN_0045ed20(int a)
                 ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
                 if ((left->class_bits() & 0x40401) == 0x40401)
                     ((Class_00730438 *)left)->FUN_00462650(&position, (Angles *)&heading);
-                else if ((left->class_bits() & 0x201) == 0x201)
+                else if (IS_A(left, OBJECT_SCENERY))
                     left->FUN_0049bd80(high_byte(position.x), high_byte(position.y),
                                        position.z >> 13, heading, 1);
                 else

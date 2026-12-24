@@ -14,6 +14,8 @@
 #include "string.h"
 #include "dialog.h"
 #include "playerdir.h"
+#include "turnflags.h"
+#include "objectkind.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
@@ -146,7 +148,7 @@ void GameInterface::FUN_0047d370()
         else if (shown == 2)
             FUN_00652a70(0);
     }
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         START_STATIC(DAT_0076cb94, DAT_0076cb98, 1, FUN_0047d620)
         START_STATIC(DAT_0076cb90, DAT_0076cb98, 2, FUN_0047d5f0)
         if (FUN_00494040(&DAT_0076cb94)) {
@@ -288,7 +290,7 @@ void GameInterface::FUN_0047e970()
 
 // --- the wind ---------------------------------------------------------------
 
-extern "C" const int g_arc_tangents[];  // arc tangents, by the tangent in 256ths
+extern "C" const int g_arc_tangents[257];  // arc tangents, by the tangent in 256ths
 
 // The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
 static __forceinline int angle_to(int x, int y)
@@ -406,22 +408,22 @@ void GameInterface::FUN_0047efc0()
             CActive *object;
             start(object, at(&selected[level], i));
             if (!(object->flags & 2)
-                    && !(is_kind(object, 0x20101)
+                    && !(is_kind(object, OBJECT_UNIT_LIST)
                          && ((UnitList *)object)->FUN_004c2f70())
-                || !(object->flags & 4) && !is_kind(object, 0x20101)
-                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, 0x20101)
+                || !(object->flags & 4) && !is_kind(object, OBJECT_UNIT_LIST)
+                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, OBJECT_UNIT_LIST)
                 || object->player_part()->get_level_index() != level) {
                 object->FUN_00410640(0, 1);
                 selected[level].FUN_0056cbf0(i);
                 i--;
                 if (level == level_index)
                     changed = 1;
-                if (is_kind(object, 0x10101) && object->entry_values[0x7c / 4] == 0x1a
+                if (is_kind(object, OBJECT_BUILDING) && object->entry_values[0x7c / 4] == 0x1a
                     && object->FUN_0054b6c0(bit_of(part))) {
                     Position place(&object->position);
                     FUN_00549010(place.x >> 8, place.y >> 8, place.z >> 13,
                                  &instead);
-                    if (!instead || !is_kind(instead, 0x10101))
+                    if (!instead || !is_kind(instead, OBJECT_BUILDING))
                         clear(instead, DAT_00730f8c);
                 }
             }
@@ -544,7 +546,7 @@ int GameInterface::FUN_0047e0b0(int a)
         return 1;
     if (field_20) {
         field_20 = 0;
-        if (g_turn_flags & 4)
+        if (g_turn_flags & TURNS_NETWORK)
             FUN_004939c0();
         else {
             START_STATIC(DAT_0076cb88, DAT_0076cb8c, 1, FUN_0047e940)
@@ -575,7 +577,7 @@ int GameInterface::FUN_0047e0b0(int a)
         order_marks.FUN_0053d590();
         field_27c = 0;
     }
-    if (!(g_turn_flags & 4) || field_86c)
+    if (!(g_turn_flags & TURNS_NETWORK) || field_86c)
         field_2a4.start();
     field_2dc.FUN_004b89c0();
     if (field_284-- <= 0) {

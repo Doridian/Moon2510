@@ -10,6 +10,7 @@
 #include "sessiongame.h"
 #include "names.h"
 #include "progress.h"
+#include "turnflags.h"
 
 extern "C" int DAT_0074119c;            // the resources are shown in steps of the first,
 extern "C" int DAT_007411a0;            // as the second each
@@ -330,7 +331,7 @@ static __forceinline void say(Dialog *page)
     page->LS_00637590(LINE_ID, g_empty_text);
     if (!typed.buffer->length)
         return;
-    if (g_turn_flags & 0x100000 && typed.own_char(0) == '/' && g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_LOBBY && typed.own_char(0) == '/' && g_turn_flags & TURNS_NETWORK) {
         ByteText bytes;
         typed.to_bytes(&bytes);
         ByteText command;
@@ -345,7 +346,7 @@ static __forceinline void say(Dialog *page)
         ByteText bytes;
         WideText own;
         own.buffer = 0;
-        if (g_turn_flags & 0x100000) {
+        if (g_turn_flags & TURNS_LOBBY) {
             bytes.copy(&DAT_00789da8);
         } else {
             own.copy(&DAT_00789db4);

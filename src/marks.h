@@ -21,7 +21,8 @@ class UnitCommand;
 class OrderedVehicle;
 
 // The marks' pictures, by the mark
-extern "C" int DAT_00a30474[63];        // cleared with each level; 0x53d720 and the editor fill it
+extern "C" int DAT_00a30474[63];        // by the mark; cleared with each level; 0x53d720 and the editor
+                                        // fill it
 
 // How far a building reaches (0x10 bytes; 0x53de20)
 struct Type_00544a00 {

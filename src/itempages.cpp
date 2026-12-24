@@ -14,6 +14,7 @@
 #include "builder.h"
 #include "looks.h"
 #include "port.h"
+#include "gamestate.h"
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
@@ -686,7 +687,7 @@ extern "C" void __stdcall FUN_004f7600(int width, int height, POINT *place)
     }
     if (g_production_panel && g_panels_shown & 0x20) {
         RECT panel = g_production_panel->screen_place;
-        int down = g_game_state < 4 && (g_panels_shown & 3) >= 2;   // above or below, not beside
+        int down = g_game_state < GAME_NONE && (g_panels_shown & 3) >= 2;   // above or below, not beside
         int side = ~g_panels_shown & 4;
         if (!down)
             side |= 8;

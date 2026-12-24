@@ -152,7 +152,11 @@ struct Colour {
 struct Type_005f3510 {
     ScreenPoint field_0;
     Colour field_c;
+#ifdef PORT
+    float fog;                          // 255 none, 0 nothing else (src/opengl.cpp)
+#else
     BYTE unknown_1c[4];
+#endif
     float field_20[2];                  // u, v, up to g_texture_scale
     int field_28;                       // 1: off the screen, or out of depth: its faces aren't drawn
     float field_2c[3];                  // the map's lights where it stands: red, green, blue
@@ -466,7 +470,7 @@ extern "C" void (__stdcall *g_set_fog)(int on);       // the fog
 extern "C" void (__stdcall *DAT_009dcfb8)(float near_z, float far_z);  // z's 0 to 1 is this part
                                                                        // of the depth
 extern "C" void (__stdcall *DAT_009dd074)(float red, float green, float blue);  // the gamma
-extern "C" int (__stdcall *DAT_009dd06c)();           // whether it can draw two textures at once
+extern "C" int (__stdcall *DAT_009dd06c)();           // whether it can draw a vertex's fog
 
 // The terrain
 //

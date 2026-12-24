@@ -25,6 +25,10 @@
 #include "mesh.h"
 #include "points.h"
 #include "serial.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0073675c = 0;
@@ -53,10 +57,12 @@ extern "C" Type_004812f0 DAT_007814b8[256];
 
 extern "C" int FUN_004911e0();          // whether it's as the camera shows it (src/interface.cpp)
 
-// By cell, players' bits as DAT_00767f70's
+// By cell, players' bits (a player's at its +0x30); whether a set one says that
+// the player sees the cell or, as DAT_00767f70's, that he doesn't isn't settled
 extern "C" WORD DAT_00769f70[GRID_WIDTH][GRID_WIDTH];
 
-// By tile: bits 0 to 2, 1 where an order's place can't be (0x53bad0)
+// By tile: the terrain's kinds, bits 0 to 2; 1 is where an order's place can't
+// be (0x53bad0)
 extern "C" BYTE DAT_008780a0[256][256];
 
 // The deleting destructors' vtables
@@ -565,7 +571,7 @@ void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *
             int index = -1;
             while (List<Inline>::next_live(list->array, index)) {
                 MapObject *unit = (MapObject *)list->array->elements[index];
-                if ((unit->class_bits() & 0x8c00101) == 0x8c00101 && unit->player_part() &&
+                if (IS_A(unit, OBJECT_MINELAYER) && unit->player_part() &&
                     g_interface->get_part()->player->player_bit ==
                         unit->player_part()->player->player_bit)
                     *kinds |= ground_kinds(unit);
@@ -1443,7 +1449,7 @@ void OrderMarks::FUN_00543cf0(int a)
     if (a) {
         if (!fits(field_9, marked_tile.z))
             return;
-        if (marked_tile.z == 0 || ((Building *)object)->building_kind == 25)
+        if (marked_tile.z == 0 || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)
             mark_building(1);
     }
 }
@@ -1454,11 +1460,11 @@ static __forceinline void gather_point(CActive *&unit, Position *point)
 {
     if (((Building *)unit)->FUN_0042ea00())
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 8)
+    else if (((Building *)unit)->building_kind == BUILDING_SUPPLY_CENTER)
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 0x1d)
+    else if (((Building *)unit)->building_kind == BUILDING_TRANSPORT_CENTER)
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 0x19)
+    else if (((Building *)unit)->building_kind == BUILDING_TUNNEL_ENTRANCE)
         ((Building *)unit)->FUN_004346e0(point);
     else
         ((Building *)unit)->FUN_004346e0(point);
@@ -1474,13 +1480,13 @@ BYTE OrderMarks::FUN_00543110(OrderedUnitMarks *orders)
         Position *last = &orders->marks.elements[0].last_tile;
         if (building->FUN_0042ea00())
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 8)
+        else if (building->building_kind == BUILDING_SUPPLY_CENTER)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x1d)
+        else if (building->building_kind == BUILDING_TRANSPORT_CENTER)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x19)
+        else if (building->building_kind == BUILDING_TUNNEL_ENTRANCE)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x10)
+        else if (building->building_kind == BUILDING_TELEPORT)
             building->FUN_004346e0(&now);
         else {
             if (last->x) {
@@ -1640,7 +1646,7 @@ int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
     if (mark->field_8)
         return 1;
     Position at(Position::unset);
-    if ((unit->class_bits() & 0x10c00101) == 0x10c00101) {
+    if (IS_A(unit, OBJECT_CARRIER)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
         if (mark->field_4 == 10) {
             if (!carrier->FUN_0045b620())
@@ -1666,7 +1672,7 @@ int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
             at.clear();
             carrier->FUN_0049b0f0(&at);
         }
-    } else if ((unit->class_bits() & 0x40c00101) == 0x40c00101) {
+    } else if (IS_A(unit, OBJECT_TRANSPORTER)) {
         Transporter *carrier = (Transporter *)unit;
         if (mark->field_4 == 10) {
             if (!carrier->LS_005522c0())
@@ -1811,7 +1817,7 @@ void OrderMarks::FUN_0053f480(OrderMark *mark, const OrderedVehicle *ordered, in
                                  ->FUN_0041e4c0((Building *)mark->field_10, mark->field_14,
                                                 mark->field_18, mark->field_1c, 1, own);
         mark->field_4 = 1;
-    } else if (((Building *)mark->field_10)->building_kind == 0x1b) {
+    } else if (((Building *)mark->field_10)->building_kind == BUILDING_LASER_WALL) {
         if (own)
             mark->field_24 = 1;
         else {
@@ -2785,14 +2791,14 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             int kind = ((BuildingValues *)object->entry_values)->kind;
             if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
                 field_48 = ((Building *)object)->FUN_00429c40(&marked_tile);
-            else if (b == -1 && marked_part->player->race != 3) {
+            else if (b == -1 && marked_part->player->race != RACE_LC) {
                 // Whether one of the builders selected can come to it
                 ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
                 MapObject *builder = 0;
                 int i = -1;
                 while (List<Inline>::next_live(*selected, i)) {
                     MapObject *object = (MapObject *)(*selected)->elements[i];
-                    if ((object->class_bits() & 0x2c00101) == 0x2c00101
+                    if (IS_A(object, OBJECT_BUILDER)
                         && object->player_part()
                         && g_interface->get_part()->player->player_bit
                                == object->player_part()->player->player_bit) {
@@ -2820,7 +2826,7 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             FUN_00543cf0(0);
         if (!fits(field_9, layer))
             return 0;
-        if (layer == 1 && ((Building *)object)->building_kind != 0x19)
+        if (layer == 1 && ((Building *)object)->building_kind != BUILDING_TUNNEL_ENTRANCE)
             return 0;
         mark_building(1);
         return field_48 != 0;
@@ -2877,7 +2883,7 @@ void OrderMarks::FUN_0053de20()
     Type_00544a00 reach;
     if (field_74.count > 0)
         field_74.count = 0;
-    if (marked_part->player->race == 3)
+    if (marked_part->player->race == RACE_LC)
         return;
     ObjectArray **sources = marked_part->FUN_004c82d0();
     int i = -1;
@@ -2981,7 +2987,7 @@ void OrderMarks::FUN_0053ea40()
     BYTE changed = 0;
     if (!field_8c)
         return;
-    if (marked_part->player->race == 3
+    if (marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);
@@ -3014,10 +3020,10 @@ void OrderMarks::FUN_0053ea40()
               || field_90 && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
               || is_of_kind(object, 0x10101)
                  && (((Building *)object)->FUN_0042ea00()
-                     || ((Building *)object)->building_kind == 8
-                     || ((Building *)object)->building_kind == 0x1d
-                     || ((Building *)object)->building_kind == 0x10
-                     || ((Building *)object)->building_kind == 0x19)))
+                     || ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER
+                     || ((Building *)object)->building_kind == BUILDING_TRANSPORT_CENTER
+                     || ((Building *)object)->building_kind == BUILDING_TELEPORT
+                     || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)))
             continue;
         int known = units.count;
         int k;
@@ -3401,7 +3407,7 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
 BYTE OrderMarks::FUN_00540cf0()
 {
     BYTE changed = 0;
-    if (field_8c && marked_part->player->race == 3
+    if (field_8c && marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);
@@ -3589,19 +3595,19 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
                              OrderMark *mark)
 {
     switch (command->type) {
-    case 0x20:
-    case 0x21:
-    case 0x22:
-    case 0x23:
+    case COMMAND_BUILD:
+    case COMMAND_DITCH:
+    case COMMAND_FLATTEN:
+    case COMMAND_WALL:
     case 0x24:
-    case 0x25:
-    case 0x26:
-    case 0x27:
-    case 0x28:
+    case COMMAND_WIDE_BRIDGE:
+    case COMMAND_NARROW_BRIDGE:
+    case COMMAND_WIDE_TUNNEL:
+    case COMMAND_NARROW_TUNNEL:
         if (unit && is_of_kind(unit, 0x2c00101))
             return mark_builder_order((BuilderVehicle *)unit, command, now, mark);
         return 0;
-    case 0x29:
+    case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
     case 0x2c:
@@ -3636,14 +3642,14 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
         mark->last_tile.z = command->parameters[2];
     }
     switch (command->type) {
-    case 7:
-    case 0x1d:
-    case 0x31:
-    case 0x33:
+    case COMMAND_MOVE:
+    case COMMAND_ENTER:
+    case COMMAND_TRANSPORTER_PUT_UNIT_TO_POINT:
+    case COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT:
         mark->field_28 = 10;
         return 1;
-    case 8:
-    case 9:
+    case COMMAND_ATTACK:
+    case COMMAND_ATTACK_ON_POINT:
         mark->field_28 = 0x1e;
         return 1;
     default:
@@ -3665,7 +3671,7 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
     BYTE kinds;
     int height;
     switch (command->type) {
-    case 0x20: {
+    case COMMAND_BUILD: {
         if (now && builder->FUN_00449f50())
             return 0;
         begin(mark, 0, command, now);
@@ -3686,9 +3692,9 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
                              ->FUN_00428630(&at, mark->field_20, 0, 1, &from);
         return 1;
     }
-    case 0x21:
-    case 0x22:
-    case 0x23:
+    case COMMAND_DITCH:
+    case COMMAND_FLATTEN:
+    case COMMAND_WALL:
     case 0x24:
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
@@ -3709,8 +3715,8 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         FUN_0053bad0(marked_part->get_level()->edges, marked_part->get_level()->border,
                      &mark->field_30, mark->field_1c, asks, kinds);
         return 1;
-    case 0x25:
-    case 0x26: {
+    case COMMAND_WIDE_BRIDGE:
+    case COMMAND_NARROW_BRIDGE: {
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
                 return 0;
@@ -3721,14 +3727,14 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         begin(mark, 4, command, 0);
         mark->field_1c = 0;
         TILES(from, to, command);
-        if (command->type == 0x25)
+        if (command->type == COMMAND_WIDE_BRIDGE)
             FUN_00440820(by_value(from), by_value(to), &mark->field_30, &height);
         else
             FUN_00441370(by_value(from), by_value(to), &mark->field_30, &height);
         return 1;
     }
-    case 0x27:
-    case 0x28: {
+    case COMMAND_WIDE_TUNNEL:
+    case COMMAND_NARROW_TUNNEL: {
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
                 return 0;
@@ -3741,7 +3747,7 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         TILES(from, to, command);
         // A bridge's number, which it never is here: every tunnel is marked
         // as one of 0x28's
-        if (command->type == 0x25)
+        if (command->type == COMMAND_WIDE_BRIDGE)
             FUN_00443d40(by_value(from), by_value(to), &mark->field_30);
         else
             FUN_00444080(by_value(from), by_value(to), &mark->field_30);
@@ -3756,7 +3762,7 @@ int OrderMarks::FUN_00540820(MineLayer *layer, UnitCommand *command, int now,
                              OrderMark *mark)
 {
     switch (command->type) {
-    case 0x29:
+    case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
         mark->field_4a.x = command->parameters[0];
