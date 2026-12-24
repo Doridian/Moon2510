@@ -14,8 +14,9 @@ What counts: "count" (another number of arguments), "kind" (an address where
 the other has a number, or a structure), and "class" (the function's class
 isn't among the bases of the vtable's: a body the linker shared between
 classes, right only as long as their layouts agree) and "result" (a number
-given back where the slot has an address, or the other way round). A function
-that looks at nothing it's given is fine whatever a slot says.
+given back where the slot has an address, or the other way round, or nothing:
+only in slots whose result a virtual call looks at, tools/port_width.py). A
+function that looks at nothing it's given is fine whatever a slot says.
 
 Of the shared bodies only those are listed whose object isn't laid out alike
 in both classes (`alike`): each field the original's code looks at has to be in

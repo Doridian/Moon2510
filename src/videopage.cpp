@@ -689,7 +689,10 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
             bytes.make(name);
             LSType_00715ff0 wide;
             bytes.LS_00717dd0(&wide);
-            box->field_6c->add_last(wide.field_0->field_c);
+            LSType_00715ff0 shown;      // passed by its value in the original
+            shown.copy(&wide);
+            box->field_6c->add_last(shown.field_0->field_c);
+            shown.release();
             wide.destroy();
             bytes.destroy();
         }
@@ -722,7 +725,7 @@ static __forceinline void close_page(Class_0073b1bc *window, DWORD bits)
 
 // The slider's place taken: the film goes on from there, and its texts from
 // the last one before it
-static __forceinline void go_to(Class_0073b1bc *window, int place)
+static __forceinline void go_to(Class_0073b1bc *window, unsigned place)
 {
     int before = DAT_007529a8;
     float at = place * 0.01f;

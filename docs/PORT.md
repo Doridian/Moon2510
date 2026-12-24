@@ -224,8 +224,21 @@ with one would run the base's function.
    its class. The five left are fine as they are: three of `Class_00731178`,
    which only ever is a local of `Found`'s and is neither saved nor deleted by
    its table; a base's deleting destructor (0x476970) that is its derived
-   class's; and 0x46c890, which only gives the elements' block back. Slots
-   filled by a C function aren't compared: their names have no types.
+   class's; and 0x46c890, which only gives the elements' block back.
+   Results too: 202 functions give nothing back in a slot declared with a
+   result, and where a caller reads it, it gets what the compiler left in the
+   register. In the original that was another function's answer. Four such
+   slots were read, one of them each time a weapon found a target (0x4b8bc0,
+   what the unit's script says to it), and `battle2` was another game with each
+   compiler. They give it back now. That the other 198 aren't read rests on
+   this check alone (`port_width.py --kind result`: the virtual calls whose
+   result is looked at, by the class that declares the slot), which can't see:
+   - a slot called by another declaration of it than the one the check
+     compares: the one the vtable's own class inherits or makes. A cast to a
+     class that isn't among its bases calls by that one's;
+   - a call through a stored pointer to a member or a function;
+   - slots filled by a C function: their names have no types;
+   - a result handed on by a function that is itself declared to give nothing.
 3. **Later, real overrides.** Derived functions renamed to the slot they fill
    and `set_vftable` replaced by constructors. That touches most of `src/`,
    VC6 would write its own vtable stores, and matches would move. It buys

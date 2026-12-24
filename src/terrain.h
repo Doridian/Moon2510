@@ -88,6 +88,21 @@ __forceinline double added(double a, double b, double c)
     sum += c;
     return sum;
 }
+__forceinline double added(double a, double b, double c, double d)
+{
+    double sum = added(a, b, c);
+    sum += d;
+    return sum;
+}
+
+// The same for a product
+__forceinline double multiplied(double a, double b, double c)
+{
+    double product = a;
+    product *= b;
+    product *= c;
+    return product;
+}
 
 // The layer the current view looks at: 0 the surface, else the tunnels
 __forceinline int view_layer()

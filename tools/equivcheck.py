@@ -801,6 +801,11 @@ def bits_of(some: int) -> int:
     return sum(0xFF << 8 * k for k in range(4) if some >> k & 1)
 
 
+def last_bits() -> int:
+    """How far apart two roundings of one number may be: --exact allows none."""
+    return 0 if os.environ.get("E2150_EQUIV_EXACT") else 16
+
+
 def rounded(a: int, b: int) -> bool:
     """Whether two dwords may be one number, the last bits of its rounding
     apart (the x87 adds up in the order the compiler chose), or both not a
@@ -808,7 +813,7 @@ def rounded(a: int, b: int) -> bool:
     x, y = a & 0x7FFFFFFF, b & 0x7FFFFFFF
     if x > 0x7F800000 and y > 0x7F800000 and 0x7FC00000 in (x, y):     # not any two small negative ints
         return True
-    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
+    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= last_bits()
 
 
 def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
@@ -1296,6 +1301,7 @@ class Case(Runner):
     def __post_init__(self) -> None:
         self.orig.flow(self.addr)       # finds where it ends
         self.run_real = self.run_real | load_hints().get(self.addr, Hints()).run
+        self.results = {**load_hints().get(self.addr, Hints()).returns, **self.results}
         self.ours = self.loaded or Loaded(self.orig, self.obj, self.name)
         self.pair_statics()
         self.build()
@@ -1835,8 +1841,10 @@ def load_hints() -> dict[int, Hints]:
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
-    run may do at most (a loop over a picture). What a virtual call returns is
-    its pointer's path, [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
+    run may do at most (a loop over a picture); or returns, with callees
+    (addresses, or a virtual one's path) that give back the place they were
+    told to write to. What a virtual call returns is its pointer's path,
+    [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
     out: dict[int, Hints] = {}
@@ -1851,6 +1859,9 @@ def load_hints() -> dict[int, Hints]:
             of = out.setdefault(addr, Hints())
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
+                continue
+            if path == "returns":
+                of.returns |= {v if v.startswith("[") else int(v, 16): "hidden" for v in values}
                 continue
             if path == "longer":
                 of.times = int(values[0], 16)
@@ -2935,9 +2946,13 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
+    ap.add_argument("--exact", action="store_true",
+                    help="floats to the last bit: with the original's own order of sums and roundings")
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.exact:
+        os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
         os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
     if args.real:

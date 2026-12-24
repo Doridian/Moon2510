@@ -1248,6 +1248,13 @@ static __forceinline WORD seen_with(Class_0072d8d4 *weapon, Class_0073d150 *obje
     return players |= (WORD)weapon->FUN_00477df0();
 }
 
+// The same, asked in the other order
+static __forceinline WORD seen_with_it(Class_0072d8d4 *weapon, Class_0073d150 *object)
+{
+    WORD players = (WORD)weapon->FUN_00477df0();
+    return players |= (WORD)((Class_00730aec *)object)->FUN_00477df0();
+}
+
 static __forceinline int is_hostile(Class_0072d8d4 *weapon, Class_0073d150 *object)
 {
     return is_unit(object)
@@ -1359,7 +1366,7 @@ BYTE Class_0072d8d4::FUN_004511b0(const Type_004127b0 *from, int *ticks)
             FUN_004552f0(&at, (const BYTE *)&angles);
             if (field_e8) {
                 if (field_e0 && is_unit(field_e0))
-                    field_dc->field_4[i]->FUN_0054b6f0(seen_with(this, field_e0));
+                    field_dc->field_4[i]->FUN_0054b6f0(seen_with_it(this, field_e0));
                 else
                     field_dc->field_4[i]->FUN_0054b6f0((WORD)FUN_00477df0());
                 field_dc->field_4[i]->FUN_0049cfe0(field_e0, &field_b4, field_ac, shielded);
@@ -1439,7 +1446,7 @@ BYTE Class_0072d8d4::FUN_004511b0(const Type_004127b0 *from, int *ticks)
                 shot->FUN_0049cd60(field_a8, field_ac);
             } else if (is_there(object)) {
                 if (is_unit(object))
-                    shot->FUN_0054b6f0(seen_with(this, object));
+                    shot->FUN_0054b6f0(seen_with_it(this, object));
                 else
                     shot->FUN_0054b6f0((WORD)FUN_00477df0());
                 shot->FUN_0049cd60(object, 0);
@@ -2042,10 +2049,10 @@ int Class_0072d8d4::FUN_0044df20(const Type_004127b0 *to)
     angles.field_1 = 0;
     angles.field_2 = 0;
     Type_004127b0 at(0, 0, 0);
-    signed char most = field_60;
-    signed char least = field_61;
     if (field_72 & 0x40) {
         FUN_0044e700(0, &at, &angles, 0);
+        signed char most = field_60;
+        signed char least = field_61;
         int x = magnitude(at.field_0 - to->field_0);
         int y = magnitude(at.field_2 - to->field_2);
         signed char angle = slope((to->field_4 & 0x1fff) - (at.field_4 & 0x1fff),
