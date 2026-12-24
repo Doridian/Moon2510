@@ -274,16 +274,20 @@ static __forceinline int height_of(const Class_00730aec *object)
 // doubles; which of what's between is rounded to a float goes by UP and SCALE,
 // rounded or double, and deep is z as the depth is made from it.
 #define ON_SCREEN(point, x, y, z, deep, UP, SCALE)                              \
+    ON_SCREEN_IN(point, 1, y, 0, x, z, deep, UP, SCALE)
+// The two that are added to z's, each with its row, in this order
+#define ON_SCREEN_IN(point, first, a, second, b, z, deep, UP, SCALE)            \
     {                                                                           \
-        double up = UP(DAT_009dc800.field_0[2][1] * (z) + DAT_009dc800.field_0[1][1] * (y) \
-                       + DAT_009dc800.field_0[0][1] * (x) + DAT_009dc800.field_0[3][1]); \
-        point.field_0[2] = rounded(DAT_009dc800.field_0[2][2] * (deep)          \
-                                   + DAT_009dc800.field_0[1][2] * (y)           \
-                                   + DAT_009dc800.field_0[0][2] * (x)           \
-                                   + DAT_009dc800.field_0[3][2]);               \
+        double up = UP(added(DAT_009dc800.field_0[2][1] * (z),                  \
+                             DAT_009dc800.field_0[first][1] * (a),              \
+                             DAT_009dc800.field_0[second][1] * (b), DAT_009dc800.field_0[3][1]));\
+        point.field_0[2] = rounded(added(DAT_009dc800.field_0[2][2] * (deep),   \
+                                         DAT_009dc800.field_0[first][2] * (a),  \
+                                         DAT_009dc800.field_0[second][2] * (b), \
+                                         DAT_009dc800.field_0[3][2]));          \
         double scale = SCALE((double)DAT_009dcd88 / point.field_0[2]);          \
-        point.field_0[0] = (float)((DAT_009dc800.field_0[1][0] * (y)            \
-                                    + DAT_009dc800.field_0[0][0] * (x)          \
+        point.field_0[0] = (float)((DAT_009dc800.field_0[first][0] * (a)        \
+                                    + DAT_009dc800.field_0[second][0] * (b)     \
                                     + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
         point.field_0[1] = (float)(scale * up + DAT_009dcd20);                  \
     }

@@ -172,7 +172,7 @@
 00610ff0	Class_0073af5c::FUN_00606290	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 006126d0	Class_0073af84::FUN_00607910	equivcheck, 1993 runs	80% of the blocks
 00614fd0	FUN_0060a2b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
-00615340	FUN_0060a630	read by mvui	whole, beside the original
+00615340	FUN_0060a630	read by mvui	the same operations; not the roundings and the order of its float sums
 00616840	FUN_0060bb70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00616ee0	FUN_0060c280	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00617720	FUN_0060cab0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects

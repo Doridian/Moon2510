@@ -100,16 +100,6 @@ void Class_0073cd9c::FUN_006bfee0(Class_0072c744 *building)
     building->give_up();
 }
 
-// A player's starting point, from the level's left edge: -1 without one
-static __forceinline int starting_x(Class_0073a940 *level, int player)
-{
-    const Type_00568a30::Start &start = level->field_48.field_24[player];
-    int x = !(start.field_4 & 1) ? -1 : start.field_0;
-    if (x >= 0)
-        x += level->field_8.left;
-    return x;
-}
-
 void Class_0073cd9c::FUN_006bfc50(int player)
 {
     Class_0073a940 *level = DAT_00767abc;

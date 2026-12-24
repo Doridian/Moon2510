@@ -503,6 +503,7 @@
 0042be60	Class_0072c744::FUN_0042be60	equiv	the same work in other instructions (only there: none; only ours: st 32:[0xc]); equivcheck: agrees, part, 69%, match 88%
 0042c0d0	Class_0072c744::FUN_0042c0d0	equiv	the early exit's emptying of the static is merged with the end's, so the static is referenced 7 times and not 8 and equivcheck can't pair it; read against the original; equivcheck: not run, 0%, match 45%
 0042cb30	Type_004127b0::FUN_0042cb30	match
+0042cb60	FUN_0042cb60	match
 0042cba0	Class_0072c744::FUN_0042cba0	equiv	the same work in other instructions (only there: add 0x24; add 0x5 x2; and 0xffff x2; call <FUN_0042d320> and more; only ours: add 0x6 x3; call <Type_0042cb30::Type_0042cb30> x2; ld 16:[-0x2]; ld 16:[-0x6] and more); equivcheck: agrees, part, 58%, match 22%
 0042d020	Class_0072c744::FUN_0042d020	equiv	the same work in other instructions (only there: add 0x24; and 0xffff x2; call <FUN_004131d0>; call <FUN_0042d320> and more; only ours: call <Type_0042cb30::Type_0042cb30> x2; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x2] and more); equivcheck: agrees, part, 49%, match 63%
 0042d460	Class_0072c744::FUN_0042d460	equiv	the positions handed over are both copied by a call, where the original builds one in place; the frame is 8 bytes larger; equivcheck: disagrees, 83%, match 55%

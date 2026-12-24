@@ -2246,7 +2246,9 @@ What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
 the fields, the bits of a field, what a field is compared with and the
 variables that only one side has, or the original more often. What was read
-goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
+item `*` is for all of a function's, where another check covers them (the two
+functions of SSE, by hand-check).
 
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
@@ -2258,6 +2260,18 @@ A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
+
+`make floats-check` (`tools/floatcheck.py`) follows the FPU through each side,
+every way into a place by itself, and lists the sums that are of the same terms
+in another order (`order`) or rounded to a float at another place (`round`).
+Both change the last bit, which `equivcheck` by itself lets pass (it allows 16
+in a float's last place), and a unit moved by one ends elsewhere after some
+minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
+(`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
+functions that are in no table. What was read and makes no difference goes into
+`config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
+can't be named, its sums are only counted. The proof is `equivcheck.py --exact
+NAME`, or hand-check.
 
 ## Whom they call
 
