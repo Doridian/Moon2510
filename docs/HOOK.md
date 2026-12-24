@@ -3014,9 +3014,30 @@ shows in the ticks.
 
 `config/lostsouls/replay/GAME.script` and `GAME.*.script` are written into
 the run directory before the game starts, where the game finds them before
-its archives, listed in `scripts-of-ours.txt` there, and taken out by that
-list when it ends. The player's files aren't touched. A person's recording
+its archives, listed with their sha1 in `scripts-of-ours.txt` there, and
+taken out by that list when it ends. The player's files aren't touched: with
+a file of the same name there already the game isn't played, and one that has
+changed since it was written stays. A person's recording
 (`tools/recording.py start`) has none: replay.py refuses its instance.
+`tools/scripts_test.py` (in `make selftest`) tries all of that in a made-up
+directory.
+
+## What the windows showed
+
+A game played by input leaves a log of what its interface showed
+(`build/replay/GAME-SIDE.input.log`): a line for each frame where it changed,
+with hashes of the windows' classes, places, states and texts, of the game's
+mode, the selection and the camera, and the mouse, what's under it and the
+dialog open. `replay.py check` compares the two logs line by line, as far as
+the shorter one goes (a game is stopped some ticks after those asked for), and
+says how many lines that was. It isn't what's drawn: a wrong picture, colour or
+mesh is in none of the lines, `make frames-check` is for those.
+`tools/shown_test.py` (in `make selftest`) plants a difference in every part of
+a line and wants each found; with two real logs it does so in those.
+
+A game in replay.py's `AFTER` is played on by its input when it has ended,
+through the statistics and the menus. There are no ticks there, so the log is
+all that's compared, and it has to reach the input's last frame.
 
 A script of ours can ask for what the game never does. A native that's
 given a unit where none was made returns 0 and does nothing, so a game that
