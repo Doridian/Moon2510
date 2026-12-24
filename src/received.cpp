@@ -15,6 +15,7 @@
 #include "string.h"
 #include "names.h"
 #include "commandnumbers.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -186,10 +187,10 @@ __forceinline int Type_00491cb0::same_command(Type_00491cb0_a given)
 
 void GameInterface::FUN_00491810(CommandArray *commands)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         for (int i = 0, count = commands->count; i < count; i++)
             part->FUN_004c9fb0(commands->elements[i], &selected[level_index]);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -254,9 +255,9 @@ void GameInterface::FUN_00491810(CommandArray *commands)
 
 void GameInterface::FUN_00491e60(const ProductionRecord *record)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c99a0(record);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -273,9 +274,9 @@ void GameInterface::FUN_00491e60(const ProductionRecord *record)
 
 void GameInterface::FUN_00491ef0(const ProductionRecord *record)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c9d00(record);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -721,7 +722,7 @@ void GameInterface::FUN_00494000(IdArray *ids, LSClass_0074facc *names)
 
 void GameInterface::FUN_00494020(IdArray *ids, Class_007309e0 *names, NumberArray *kinds)
 {
-    if (g_turn_flags & 4)
+    if (g_turn_flags & TURNS_NETWORK)
         *(volatile int *)&ids = ids->count;
 }
 

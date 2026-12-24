@@ -26,6 +26,7 @@
 #include "transporter.h"
 #include "view.h"
 #include "views.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -274,7 +275,7 @@ void GameInterface::FUN_004834d0(int index, int pages)
 // The construction dialog, for what's to be built
 void GameInterface::FUN_00484c40()
 {
-    if (g_turn_flags & 4 && !field_86c)
+    if (g_turn_flags & TURNS_NETWORK && !field_86c)
         return;
     if (dialog_open(this)
         && ((dialog->class_bits() == 10
@@ -758,7 +759,7 @@ extern "C" void FUN_00487a90();
 
 extern "C" void FUN_00487870()
 {
-    if (g_turn_flags & 4)
+    if (g_turn_flags & TURNS_NETWORK)
         return;
     WideText text;
     text.init();
@@ -862,7 +863,8 @@ static __forceinline void open_dialog_0x87(GameInterface *game)
 
 static __forceinline void open_units_script(GameInterface *game)
 {
-    if ((!(g_turn_flags & 4) || game->field_86c) && !dialog_open(game) && game->FUN_0047f640()) {
+    if ((!(g_turn_flags & TURNS_NETWORK) || game->field_86c) && !dialog_open(game)
+        && game->FUN_0047f640()) {
         game->FUN_00483400();
         drop_dialog(game);
         Class_00734fbc *dialog = make(&Class_00734fbc::construct);
@@ -873,7 +875,7 @@ static __forceinline void open_units_script(GameInterface *game)
 
 static __forceinline void open_save_dialog(GameInterface *game, int loads)
 {
-    if (!(g_turn_flags & 4) && !dialog_open(game)) {
+    if (!(g_turn_flags & TURNS_NETWORK) && !dialog_open(game)) {
         game->FUN_00483400();
         show_dialog(game, FUN_00520950(loads, -1, 0));
     }
@@ -881,7 +883,7 @@ static __forceinline void open_save_dialog(GameInterface *game, int loads)
 
 static __forceinline void save_quickly()
 {
-    if (!(g_turn_flags & 4) && FUN_004679e0()) {
+    if (!(g_turn_flags & TURNS_NETWORK) && FUN_004679e0()) {
         START_STATIC(DAT_0076c154, DAT_0076c158, 1, FUN_00484c10)
         if (DAT_0076c154.buffer->length == 0)
             look_up_text(&DAT_0076c154, "translateConsoleQuickSaveMessage");

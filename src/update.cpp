@@ -14,6 +14,7 @@
 #include "string.h"
 #include "dialog.h"
 #include "playerdir.h"
+#include "turnflags.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
@@ -146,7 +147,7 @@ void GameInterface::FUN_0047d370()
         else if (shown == 2)
             FUN_00652a70(0);
     }
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         START_STATIC(DAT_0076cb94, DAT_0076cb98, 1, FUN_0047d620)
         START_STATIC(DAT_0076cb90, DAT_0076cb98, 2, FUN_0047d5f0)
         if (FUN_00494040(&DAT_0076cb94)) {
@@ -544,7 +545,7 @@ int GameInterface::FUN_0047e0b0(int a)
         return 1;
     if (field_20) {
         field_20 = 0;
-        if (g_turn_flags & 4)
+        if (g_turn_flags & TURNS_NETWORK)
             FUN_004939c0();
         else {
             START_STATIC(DAT_0076cb88, DAT_0076cb8c, 1, FUN_0047e940)
@@ -575,7 +576,7 @@ int GameInterface::FUN_0047e0b0(int a)
         order_marks.FUN_0053d590();
         field_27c = 0;
     }
-    if (!(g_turn_flags & 4) || field_86c)
+    if (!(g_turn_flags & TURNS_NETWORK) || field_86c)
         field_2a4.start();
     field_2dc.FUN_004b89c0();
     if (field_284-- <= 0) {

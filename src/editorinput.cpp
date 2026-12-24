@@ -104,7 +104,8 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
     case COMMAND_VIEW_MODE:
         FUN_00652b50(!(g_panels_shown >> 7 & 1));
         break;
-    case COMMAND_EDITOR_TRASH_ON_OFF: case COMMAND_EDITOR_NEXT_BRUSH: case COMMAND_EDITOR_PREV_BRUSH: case COMMAND_EDITOR_RANGE_UP: case COMMAND_EDITOR_RANGE_DOWN:
+    case COMMAND_EDITOR_TRASH_ON_OFF: case COMMAND_EDITOR_NEXT_BRUSH:
+    case COMMAND_EDITOR_PREV_BRUSH: case COMMAND_EDITOR_RANGE_UP: case COMMAND_EDITOR_RANGE_DOWN:
         command->type = DAT_007422a8[place].field_0;
         queue_command(command);
         return 1;
@@ -123,12 +124,14 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
         command->field_18 = 1;
         queue_command(command);
         return 1;
-    case COMMAND_EDITOR_SELECT_BRUSH_FLAT: case COMMAND_EDITOR_SELECT_BRUSH_MIN_MAX: case COMMAND_EDITOR_SELECT_BRUSH_AVERAGE: case COMMAND_EDITOR_SELECT_BRUSH_ENLARGE_DIFFERENCES:
+    case COMMAND_EDITOR_SELECT_BRUSH_FLAT: case COMMAND_EDITOR_SELECT_BRUSH_MIN_MAX:
+    case COMMAND_EDITOR_SELECT_BRUSH_AVERAGE: case COMMAND_EDITOR_SELECT_BRUSH_ENLARGE_DIFFERENCES:
         command->type = COMMAND_TOOL;
         command->field_18 = number - 0x180;
         queue_command(command);
         return 1;
-    case COMMAND_EDITOR_SELECT_MODE_ALTITUDES:                         // the heights, the kinds and the noise, each with its page
+    // the heights, the kinds and the noise, each with its page
+    case COMMAND_EDITOR_SELECT_MODE_ALTITUDES:
         command->type = COMMAND_MODE;
         command->field_18 = 0x200;
         show_page(1);
@@ -159,7 +162,9 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
     case COMMAND_EDITOR_ZERO_LEVEL:
         bound_heights(0);
         break;
-    case COMMAND_EDITOR_TIME_MIDDAY: case COMMAND_EDITOR_TIME_EVENING: case COMMAND_EDITOR_PREV_MIDNIGHT: case COMMAND_EDITOR_PREV_MORNING:     // a time of the day
+    // a time of the day
+    case COMMAND_EDITOR_TIME_MIDDAY: case COMMAND_EDITOR_TIME_EVENING:
+    case COMMAND_EDITOR_PREV_MIDNIGHT: case COMMAND_EDITOR_PREV_MORNING:
         time = number == 0x18d ? 0x80 : number == 0x18e ? 0xc1 : number == 0x18f ? 0 : 0x41;
         FUN_00469930(time);
         let_go(command);

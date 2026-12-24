@@ -13,6 +13,7 @@
 #include "lists.h"
 #include "mapfind.h"
 #include "objectmap.h"
+#include "turnflags.h"
 
 extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 // An object put on its tiles and taken off them
@@ -119,7 +120,7 @@ void PlacedObject::FUN_005467b0(int a)
             parts[i]->FUN_0055afe0();
             clear(parts[i], DAT_007372a4);
         }
-    if (!a && (g_turn_flags & 4) && FUN_00546c50_s297())
+    if (!a && (g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297())
         DAT_00789cd0.remove(field_64, (ByDeleting *)0, (ByDeleting *)0);
     if (flags & 4)
         place_at(&position, &heading, 2);

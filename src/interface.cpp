@@ -20,6 +20,7 @@
 #include "dialog.h"
 #include "spans.h"
 #include "buildingkind.h"
+#include "turnflags.h"
 
 extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
@@ -252,7 +253,7 @@ extern "C" int FUN_00491400()
 // Whether a game of several machines is paused
 static __forceinline int stopped()
 {
-    if (is_paused() && g_turn_flags & 4)
+    if (is_paused() && g_turn_flags & TURNS_NETWORK)
         return 1;
     return 0;
 }
@@ -942,7 +943,8 @@ int GameInterface::FUN_00483a40(int key, int *paused)
             FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key) && !(g_turn_flags & 4)) {
+    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)
+        && !(g_turn_flags & TURNS_NETWORK)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -959,7 +961,7 @@ int GameInterface::FUN_00483980(unsigned key, BYTE state)
         FUN_00487ac0();
         return 1;
     }
-    if (is_paused() && g_turn_flags & 4
+    if (is_paused() && g_turn_flags & TURNS_NETWORK
         && !(DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)))
         return 1;
     return FUN_00483d00(key, 1);

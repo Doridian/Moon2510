@@ -12,6 +12,7 @@
 #include "dialog.h"
 #include "research.h"
 #include "serial.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -158,7 +159,7 @@ static __forceinline int order(PlayerResearch *research, ProductionRecordArray *
 void Class_00735100::FUN_00527560()
 {
     PlayerResearch *research = g_interface->get_part()->player->research;
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         IdArray ids;
         ids.elements = 0;
         ids.count = ids.room = ids.grow_by = 0;

@@ -20,6 +20,7 @@
 #include "transport.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "turnflags.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -99,7 +100,7 @@ static __forceinline int same(const Position &a, const Position &b)
 // machines
 static __forceinline int stopped()
 {
-    return is_paused() && g_turn_flags & 4;
+    return is_paused() && g_turn_flags & TURNS_NETWORK;
 }
 
 // The keys that change what a click does: control 1, alt 2

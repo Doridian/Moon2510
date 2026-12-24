@@ -21,6 +21,7 @@
 #include "string.h"
 #include "view.h"
 #include "commandnumbers.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -278,13 +279,13 @@ int GameInterface::FUN_0048a3a0(Dialog *window, unsigned message, int id, int pa
         int load;
         switch (id) {
         case MENU_SAVE:
-            if (g_turn_flags & 4 || is_open(dialog))
+            if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
                 return 1;
             FUN_00483400();
             load = 1;
             break;
         case MENU_LOAD:
-            if (g_turn_flags & 4 || is_open(dialog))
+            if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
                 return 1;
             FUN_00483400();
             load = 0;
@@ -322,7 +323,7 @@ int GameInterface::FUN_0048a3a0(Dialog *window, unsigned message, int id, int pa
     }
     }
 
-    if (is_paused() && g_turn_flags & 4)
+    if (is_paused() && g_turn_flags & TURNS_NETWORK)
         return 1;
     Dialog *page = tabs()->current();
     if (!page)
@@ -561,7 +562,7 @@ void GameInterface::FUN_0048c900(MenuCommand *command, int index)
             // one that's on or off: turned round
             given->parameters[0] = command->field_8 ? 0 : 0xff;
             give_command(given, 0);
-            if (!(g_turn_flags & 4))
+            if (!(g_turn_flags & TURNS_NETWORK))
                 field_284 = 0;
         } else {
             if (type->field_6 == 2 && index < field_240.count)
