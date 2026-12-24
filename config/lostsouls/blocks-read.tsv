@@ -295,6 +295,10 @@
 004bdfd0	Class_00732d58::FUN_004bd310	134bb267fd013d40	2f>47|2f>47	rb	the same
 004be8c0	Class_00733060::FUN_004bdda0	92ae1cd736d232bb	11a-139,1c3,89>236,a8>13c,ff>116,20a>233|126-145,1c7,90>23b,b4>148,10b>122,212>23b	rb	the same
 004bebd0	Class_00733060::FUN_004be0d0	b57c6faaf3eac154	bf>df,1a4>1d9|c0>e0,1a7>1dc	rb	the same
+004c3820	Class_00733594::FUN_004c2f90	08d63d242b42c2f1	18c,19c,1ea,24d,293>2ba,2ba>2d8,2d8>2f6|18c,19c,1ea,24d,293>2ba,2ba>2d8,2d8>2f6	table	the same: a name's copy into an unset string and a string left as it is
+004d8ce0	Class_00733ce4::FUN_004d80f0	7b8c4e66a10c3b2f	286,690,752-78c,11e>132,333>38b,348>370,73d>795,8dd>8fa|28b,68f,753-78f,124>138,33a>394,34f>373,73e>798,8db>8f4	table	the same: strings appended to an unset one, and a texture let go of and taken again
+004dac80	Class_00733ce4::FUN_004d9e10	6517d59ee2fc21db	4ba,53c,28e>2ab,3a6>3c3,41d>5a8|572,5f1,2a2>2bb,462>47b,4d5>657	table	the same: strings appended to an unset one; their tails are shared in another order
+004e0ff0	FUN_004e16a0	9dda349c8a38cb49	e5,331,339,3a9,421,4a5,588,5d4,644,717,787,19f>1c9,239>25a,3b1>3bd,429>442,665>6d0,7b1>81d,839>853|df,33c,344,3b4,42c,4b0,597,5fe,66e,73a,7aa,19d>1c2,23a>25d,3bc>3c8,434>44d,68f>6fa,7d4>842,857>871	table	the same: strings appended to an unset one, the tooltip's texts let go of
 004ffd90	Class_00734658::FUN_004ff290	acfd7a84971919aa	fb,2ca>305|fc,2fc	table	the same: where the value isn't found both go on to read through a null pointer
 005015a0	Class_00734658::FUN_00500970	58102572f9991542	40,77,de,249,261,7f>9a,a3>65,205>220,22c>252|40,9b,102,2c5,2e3,48>be,a3>be,c7>89,10a>be,281>29c,2a8>2ce,2ce>2ec,32f>be	rc	the same
 00502610	Class_00734658::FUN_00501a60	482e443af84c1cbf	189>1c3|19f>1d9	rc	the same
