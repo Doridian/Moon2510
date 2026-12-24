@@ -551,6 +551,22 @@ static __forceinline Button *new_button()
     return button ? button->construct() : 0;
 }
 
+static __forceinline void list_films(const Class_007309e0 *films, WideText &title, ByteText &key,
+                                     ComboBox *box)
+{
+    for (int i = 0; i < films->count; i++) {
+        {
+            ByteText name;
+            name.buffer = films->elements[i].buffer;
+            name.buffer->references++;
+            format_bytes(&key, "translate%s", name.buffer->text);
+            name.release();
+        }
+        look_up_text(&title, key.buffer->text);
+        box->list->add_last(title.buffer->text);
+    }
+}
+
 // Its controls made, with the films' names; or without any the film about the
 // player's race: 0 if there isn't one either
 extern "C" int __stdcall fill_films_page(Dialog *window, const Class_007309e0 *films)
@@ -633,17 +649,7 @@ extern "C" int __stdcall fill_films_page(Dialog *window, const Class_007309e0 *f
     box = box ? box->construct() : 0;
     box->FUN_00638060(alone ? 0x80000003 : 0x90000003, &place, window, VIDEO_LIST, 0);
     if (films) {
-        for (int i = 0; i < films->count; i++) {
-            {
-                ByteText name;
-                name.buffer = films->elements[i].buffer;
-                name.buffer->references++;
-                format_bytes(&key, "translate%s", name.buffer->text);
-                name.release();
-            }
-            look_up_text(&title, key.buffer->text);
-            box->list->add_last(title.buffer->text);
-        }
+        list_films(films, title, key, box);
         box->select_line(DAT_007529a4 >= 0 ? DAT_007529a4 : 0);
     } else {
         const char *name;

@@ -45,6 +45,7 @@ import fcompare  # noqa: E402
 import game  # noqa: E402
 import names  # noqa: E402
 import hook  # noqa: E402
+import hooktable  # noqa: E402
 import x86flow  # noqa: E402
 from emu import IMAGE, ITSELF, OURS, Input, mix  # noqa: E402
 
@@ -110,12 +111,12 @@ def left(missing: str, read: str) -> tuple[list[str], list[str]]:
 
 def covered(code: dict[str, str]) -> dict[str, tuple[bool, str]]:
     """For each of these functions, {name: its code's hash}, that equivcheck
-    ran as it's now: whether every block was run or read, and the ones neither
+    ran as it's now, or as it was before by same.tsv: whether every block was run or read, and the ones neither
     (its row's code is another's: all that weren't run)."""
     read = {(r.name, r.code): r.blocks for r in rows()}
     out = {}
     for name, (h, _, _, missing) in reached().items():
-        if code.get(name) == h:
+        if name in code and h in hooktable.versions(name, code[name]):
             some = left(missing, read.get((name, h), "-|-"))
             out[name] = not any(some), "|".join(",".join(x) or "-" for x in some)
     return out
@@ -160,7 +161,7 @@ def cmd_check() -> int:
     for r in got:
         now = equivcheck.codes(where[r.name]).get(r.name) if r.name in where else None
         at = table.get(r.name)
-        why = "isn't in src/" if now is None else "has changed since it was read: read it again" if now != r.code \
+        why = "isn't in src/" if now is None else "has changed since it was read: read it again" if r.code not in hooktable.versions(r.name, now) \
             else f"is at {at:08x}, not {r.addr}" if at is not None and f"{at:08x}" != r.addr else ""
         if why:
             print(f"{r.addr}  {r.name} {why} ({r.who})")
@@ -455,8 +456,8 @@ def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Ve
                 if want in into[side] and not t.done():
                     t.steer(side, x, want, 0)
         finally:
-            case.one.force(None)
-            case.two.force(None)
+            case.one.force()
+            case.two.force()
         ended = t.n - t.skipped - t.junk + (t.stopped[0] - t.reached[0] != set())
         ran = t.seen()[0] & into[0], t.seen()[1] & into[1]
         hard = [f for f in t.found.values() if not f[0].soft]

@@ -47,6 +47,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import fnmatch
+import functools
 import hashlib
 import os
 import re
@@ -68,6 +69,7 @@ ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
 PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
+SAME = game.CONFIG / "same.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
 NOTE = 92           # characters of a noted reason at most: the guard refuses a table over 512 KB
@@ -203,6 +205,26 @@ def read_ones() -> dict[tuple[str, str], str]:
     return {(r[0], r[1]): r[2] for r in rows}
 
 
+def versions(name: str, code: str) -> list[str]:
+    """The code, and what it was before by same.tsv (tools/samecheck.py), and
+    before that: what proves any of these proves this one."""
+    out = [code]
+    for c in out:
+        out += [b for b in before().get((name, c), []) if b not in out]
+    return out
+
+
+@functools.cache
+def before() -> dict[tuple[str, str], list[str]]:
+    """{(name, code): the codes it's shown to do the same as}"""
+    out: dict[tuple[str, str], list[str]] = {}
+    for line in SAME.read_text().splitlines() if SAME.exists() else []:
+        if line and not line.startswith("#"):
+            _, name, code, was, *_ = line.split("\t")
+            out.setdefault((name, code), []).append(was)
+    return out
+
+
 def cmd_read(args: argparse.Namespace) -> int:
     code = next((o.code for o in all_ours() if o.name == args.name), None)
     if code is None:
@@ -235,7 +257,8 @@ def shown(lines: Iterable[str]) -> Iterator[tuple[str, str, str]]:
 def cmd_check(args: argparse.Namespace) -> int:
     known = verdicts()
     todo = {o.name: o for o in all_ours()
-            if (o.name in args.function if args.function else not o.match and (o.name, o.code) not in known)}
+            if (o.name in args.function if args.function else
+                not o.match and not any((o.name, c) in known for c in versions(o.name, o.code)))}
     print(f"hooktable: {len(todo)} to check", flush=True)
     if not todo:
         return 0
@@ -462,7 +485,12 @@ def cmd_write(args: argparse.Namespace) -> int:
     lacking: Counter[str] = Counter()
     for o in ours:
         size = exe.sizes.get(o.addr, 5)
-        verdict, ran = known.get((o.name, o.code), ("not checked", ""))
+        # the newest version that was run or read against the original (same.tsv for the ones before)
+        codes = versions(o.name, o.code)
+        ran_as = next((c for c in codes if (o.name, c) in known), o.code)
+        read_as = next((c for c in codes if (o.name, c) in read), o.code)
+        verdict, ran = known.get((o.name, ran_as), ("not checked", ""))
+        carried = "" if ran_as == o.code else "; since then the same by samecheck"
         by = None if o.match else other.get(o.name)
         reached = verdict in AGREES and int(ran.split(", ")[1].split("%")[0]) >= LEAST
         if by and by[0].startswith(("read by ", "equivcheck")) and (
@@ -475,9 +503,10 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["left out: static in its file, so no hook finds it"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
-        elif not o.match and not by and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
+        elif not o.match and not by and verdict not in AGREES and (o.name, read_as) in read and size >= 5 \
                 and symbol[o.name] not in stuck and o.name not in listed:
-            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, o.code]}")
+            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, read_as]}"
+                        + ("" if read_as == o.code else "; since then the same by samecheck"))
             count["equiv, read"] += 1
             listed.add(o.name)
         elif not o.match and not by and verdict not in AGREES:
@@ -499,7 +528,7 @@ def cmd_write(args: argparse.Namespace) -> int:
                 differs = "other instructions"
             if len(differs) > NOTE or differs.endswith("..."):
                 long.append(f"{o.addr:08x}\t{o.name}\tequiv\t{differs}")
-            note = "" if o.match else "\t" + "; ".join(filter(None, (differs, by[0] if by else result(verdict, ran))))
+            note = "" if o.match else "\t" + "; ".join(filter(None, (differs, by[0] if by else result(verdict, ran) + carried)))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     if long:

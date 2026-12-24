@@ -419,6 +419,20 @@ static __forceinline void add_bar_tip(WideText &text, const char *key, int comma
     new_tip()->FUN_0063a7c0(text.buffer->text, button, 1, 0, 0);
 }
 
+// The next button's place, at the side that has room, and what's free then
+static __forceinline void take_side(RECT &part, RECT &free, int right, Look *look, int gap)
+{
+    if (!right) {
+        part.left = free.left;
+        part.right = part.left + look->width;
+        free.left = part.right + gap;
+    } else {
+        part.right = free.right;
+        part.left = part.right - look->width;
+        free.right = part.left - gap;
+    }
+}
+
 // The bar made, across the top of the screen or the bottom (g_panels_shown's
 // bit 3): the buttons of the map, the panel, the next level, the tunnels, the
 // view, the research and the constructor, from its left, the level's name
@@ -426,16 +440,8 @@ static __forceinline void add_bar_tip(WideText &text, const char *key, int comma
 // map's and the panel's go to the right when the panel is there
 extern "C" int FUN_00650240()
 {
-    RECT part;
-    part.left = 0;
-    part.top = 0;
-    part.right = 0;
-    part.bottom = 0;
-    RECT free;
-    free.left = 0;
-    free.top = 0;
-    free.right = g_screen_width;
-    free.bottom = g_screen_height;
+    RECT part = { 0, 0, 0, 0 };
+    RECT free = { 0, 0, g_screen_width, g_screen_height };
     WideText text;
     text.init();
     int right = 0;
@@ -472,15 +478,7 @@ extern "C" int FUN_00650240()
         add_bar_tip(text, "translateInterfaceBarMap", 214, button);
 
     look = g_looks[28];
-    if (!right) {
-        part.left = free.left;
-        part.right = part.left + look->width;
-        free.left = part.right + gap;
-    } else {
-        part.right = free.right;
-        part.left = part.right - look->width;
-        free.right = part.left - gap;
-    }
+    take_side(part, free, right, look, gap);
     button = new_bar_button(&part, 0x90000003, 0x2101, look);
     button->set_checked(g_panels_shown.bits & 0x10);
     if (DAT_00746584)
