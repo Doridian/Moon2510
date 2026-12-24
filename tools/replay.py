@@ -438,11 +438,12 @@ def records(path: Path) -> int:
 
 
 def first_setup(path: Path) -> str:
-    """The setup at the first traced tick of the game in the trace."""
+    """The setup at the first traced tick of the game in the trace: of its
+    first part, a fast game may have loaded its next one by now."""
     gs = trace.games(trace.load(path))
     if not gs:
         raise ReplayError(f"{path}: no game traced")
-    return gs[-1][0].start()
+    return gs[0][0].start()
 
 
 def play(game: str, path: Path, ticks: int, hooks_off: str | None,
