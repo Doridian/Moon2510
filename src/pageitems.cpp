@@ -511,6 +511,151 @@ static __forceinline void add_string(Strings &texts, const WideText *text)
         DAT_007810f0.append(DAT_007810ec.buffer->text);                        \
     }
 
+// The second bar of an item added
+static __forceinline void add_second_bar(ItemPage *page, int value_2, const RECT &inside,
+                                         MeshButton *button)
+{
+    RECT place;
+    ProgressBar *bar = new_bar();
+    if (g_items_have_tips && page->FUN_0071f1df()) {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int beside = 0;
+        if (page->FUN_0071f1df_s58())
+            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
+    } else {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int beside = 0;
+        if (page->FUN_0071f1df_s58())
+            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        int height = page->FUN_0071f1df_s62()->height;
+        place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
+    }
+    place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+    place.bottom = page->FUN_0071f1df_s63()->height + place.top;
+    bar->FUN_00630a10(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
+                      page->item_count + 0x647f, page->FUN_0071f1df_s63());
+    bar->set_range(0, 100);
+    if (value_2 >= 0)
+        bar->set_value(value_2);
+    int index = page->field_20c.count;
+    page->field_20c.set_size(index + 1);
+    page->field_20c.elements[index] = bar;
+}
+
+// How far it is, as a bar
+static __forceinline void add_first_bar(ItemPage *page, int value, const RECT &inside,
+                                        MeshButton *button)
+{
+    RECT place;
+    ProgressBar *bar = new_bar();
+    if (g_items_have_tips && page->FUN_0071f1df()) {
+        int margin = (int)(g_screen_scale * -2.0f);
+        place.left = inside.left - margin;
+        place.top = inside.top - margin;
+    } else {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int height = page->FUN_0071f1df_s62()->height;
+        place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
+    }
+    place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+    place.bottom = page->FUN_0071f1df_s62()->height + place.top;
+    bar->FUN_00630a10(value < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
+                      page->item_count + 0x63ff, page->FUN_0071f1df_s62());
+    bar->set_range(0, 100);
+    if (value >= 0)
+        bar->set_value(value);
+    page->field_1f8.add(bar);
+}
+
+// A text at the lower right
+static __forceinline void add_right_text(ItemPage *page, WideText *third, const RECT &inside,
+                                         const SIZE &size, MeshButton *button)
+{
+    RECT line;
+    line.left = inside.left;
+    line.right = inside.right;
+    line.top = inside.top;
+    line.bottom = inside.bottom;
+    line.left = (inside.right - inside.left) * 3 / 5 + inside.left;
+    int margin = (int)(g_screen_scale * 2.0f);
+    line.right -= margin;
+    line.top = line.bottom - size.cy - margin;
+    TextControl *label = new_label();
+    label->make_text(third->buffer->text, 0x90000002, &line, button->field_84,
+                     page->item_count + 0x637f, g_looks[52]);
+    page->field_1d0.add(label);
+}
+
+// A text at the lower left
+static __forceinline void add_left_text(ItemPage *page, WideText *second, const RECT &inside,
+                                        const SIZE &size, MeshButton *button)
+{
+    RECT line;
+    line.left = inside.left;
+    line.right = inside.right;
+    line.top = inside.top;
+    line.bottom = inside.bottom;
+    line.right = (inside.right - inside.left) * 3 / 5 + inside.left;
+    line.left += (int)(g_screen_scale * 2.0f);
+    line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
+    TextControl *label = new_label();
+    label->make_text(second->buffer->text, 0x90000000, &line, button->field_84,
+                     page->item_count + 0x62ff, g_looks[52]);
+    page->field_1bc.add(label);
+}
+
+// Its name, or the text its page gives it instead
+static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip,
+                                   const RECT &inside, const SIZE &size, MeshButton *button)
+{
+    RECT line;
+    if (page->FUN_0071f1df_s65() && tip->buffer->length) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
+        DAT_007810e8.ref(tip);
+        wrap_text(&DAT_007810e8, page->field_240, g_looks[52], -1, 1);
+        label->make_text(DAT_007810e8.buffer->text,
+                         page->FUN_0071f1df_s64() ? 0x9080000c
+                             : 0x9000000c, &line, button->field_84,
+                         page->item_count + 0x627f, g_looks[52]);
+        page->item_names.add(label);
+    } else if (!g_items_have_tips || !page->FUN_0071f1df()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
+        DAT_007810e4.ref(name);
+        wrap_text(&DAT_007810e4, page->field_240, g_looks[52], -1, 0);
+        label->make_text(DAT_007810e4.buffer->text,
+                         page->FUN_0071f1df_s64() ? 0x9080000c
+                             : 0x9000000c, &line, button->field_84,
+                         page->item_count + 0x627f, g_looks[52]);
+        page->item_names.add(label);
+    } else if (page->FUN_0071f1df_s65()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        WideText empty;
+        empty.init();
+        label->make_text(empty.buffer->text, page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
+                         &line, button->field_84, page->item_count + 0x627f, g_looks[52]);
+        empty.release();
+        page->item_names.add(label);
+    }
+}
+
 // An item added: what it is kept, and if there's room for it to be shown its
 // button, its texts, its tip and its bars made. value and value_2: its bars',
 // hidden below 0
@@ -621,124 +766,17 @@ int ItemPage::FUN_004ea200(WideText *name, WideText *second,
     }
 
     // Its name, or the text its page gives it instead
-    if (FUN_0071f1df_s65() && tip->buffer->length) {
-        line.left = inside.left;
-        line.right = inside.right;
-        line.top = inside.top;
-        line.bottom = inside.top + size.cy * 4;
-        TextControl *label = new_label();
-        field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
-        DAT_007810e8.ref(tip);
-        wrap_text(&DAT_007810e8, field_240, g_looks[52], -1, 1);
-        label->make_text(DAT_007810e8.buffer->text,
-                         FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line, button->field_84,
-                         item_count + 0x627f, g_looks[52]);
-        item_names.add(label);
-    } else if (!g_items_have_tips || !FUN_0071f1df()) {
-        line.left = inside.left;
-        line.right = inside.right;
-        line.top = inside.top;
-        line.bottom = inside.top + size.cy * 4;
-        TextControl *label = new_label();
-        field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
-        DAT_007810e4.ref(name);
-        wrap_text(&DAT_007810e4, field_240, g_looks[52], -1, 0);
-        label->make_text(DAT_007810e4.buffer->text,
-                         FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line, button->field_84,
-                         item_count + 0x627f, g_looks[52]);
-        item_names.add(label);
-    } else if (FUN_0071f1df_s65()) {
-        line.left = inside.left;
-        line.right = inside.right;
-        line.top = inside.top;
-        line.bottom = inside.top + size.cy * 4;
-        TextControl *label = new_label();
-        field_240 = inside.right - inside.left;
-        WideText empty;
-        empty.init();
-        label->make_text(empty.buffer->text, FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
-                         &line, button->field_84, item_count + 0x627f, g_looks[52]);
-        empty.release();
-        item_names.add(label);
-    }
+    add_name(this, name, tip, inside, size, button);
 
-    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43())) {
-        line.left = inside.left;
-        line.right = inside.right;
-        line.top = inside.top;
-        line.bottom = inside.bottom;
-        line.right = (inside.right - inside.left) * 3 / 5 + inside.left;
-        line.left += (int)(g_screen_scale * 2.0f);
-        line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
-        TextControl *label = new_label();
-        label->make_text(second->buffer->text, 0x90000000, &line, button->field_84,
-                         item_count + 0x62ff, g_looks[52]);
-        field_1bc.add(label);
-    }
-    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46())) {
-        line.left = inside.left;
-        line.right = inside.right;
-        line.top = inside.top;
-        line.bottom = inside.bottom;
-        line.left = (inside.right - inside.left) * 3 / 5 + inside.left;
-        int margin = (int)(g_screen_scale * 2.0f);
-        line.right -= margin;
-        line.top = line.bottom - size.cy - margin;
-        TextControl *label = new_label();
-        label->make_text(third->buffer->text, 0x90000002, &line, button->field_84,
-                         item_count + 0x637f, g_looks[52]);
-        field_1d0.add(label);
-    }
+    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43()))
+        add_left_text(this, second, inside, size, button);
+    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46()))
+        add_right_text(this, third, inside, size, button);
 
-    if (FUN_0071f1df_s58() && FUN_0071f1df_s62()) {
-        ProgressBar *bar = new_bar();
-        if (g_items_have_tips && FUN_0071f1df()) {
-            int margin = (int)(g_screen_scale * -2.0f);
-            place.left = inside.left - margin;
-            place.top = inside.top - margin;
-        } else {
-            place.left = inside.left - (int)(g_screen_scale * -2.0f);
-            int height = FUN_0071f1df_s62()->height;
-            place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
-        }
-        place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-        place.bottom = FUN_0071f1df_s62()->height + place.top;
-        bar->FUN_00630a10(value < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
-                          item_count + 0x63ff, FUN_0071f1df_s62());
-        bar->set_range(0, 100);
-        if (value >= 0)
-            bar->set_value(value);
-        field_1f8.add(bar);
-    }
-    if (FUN_0071f1df_s59() && FUN_0071f1df_s63() && (!FUN_0071f1df_s58() || FUN_0071f1df_s62())) {
-        ProgressBar *bar = new_bar();
-        if (g_items_have_tips && FUN_0071f1df()) {
-            place.left = inside.left - (int)(g_screen_scale * -2.0f);
-            int beside = 0;
-            if (FUN_0071f1df_s58())
-                beside = FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-            place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
-        } else {
-            place.left = inside.left - (int)(g_screen_scale * -2.0f);
-            int beside = 0;
-            if (FUN_0071f1df_s58())
-                beside = FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-            int height = FUN_0071f1df_s62()->height;
-            place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
-        }
-        place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-        place.bottom = FUN_0071f1df_s63()->height + place.top;
-        bar->FUN_00630a10(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
-                          item_count + 0x647f, FUN_0071f1df_s63());
-        bar->set_range(0, 100);
-        if (value_2 >= 0)
-            bar->set_value(value_2);
-        int index = field_20c.count;
-        field_20c.set_size(index + 1);
-        field_20c.elements[index] = bar;
-    }
+    if (FUN_0071f1df_s58() && FUN_0071f1df_s62())
+        add_first_bar(this, value, inside, button);
+    if (FUN_0071f1df_s59() && FUN_0071f1df_s63() && (!FUN_0071f1df_s58() || FUN_0071f1df_s62()))
+        add_second_bar(this, value_2, inside, button);
     return item_count - 1;
 }
 
@@ -749,6 +787,151 @@ STATIC_TEXT(DAT_00781100, FUN_004ea1a0)
 STATIC_TEXT(DAT_007810fc, FUN_004ea170)
 STATIC_TEXT(DAT_007810f8, FUN_004ea140)
 extern "C" BYTE DAT_00781108;
+
+// The second bar, beside the first at the top or above it at the bottom
+static __forceinline void make_second_bar(ItemPage *page, int i, const RECT &inside,
+                                          MeshButton *button)
+{
+    RECT place;
+    ProgressBar *bar = new_bar();
+    if (g_items_have_tips && page->FUN_0071f1df()) {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int beside = 0;
+        if (page->FUN_0071f1df_s58())
+            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
+    } else {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int beside = 0;
+        if (page->FUN_0071f1df_s58())
+            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        int height = page->FUN_0071f1df_s62()->height;
+        place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
+    }
+    place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+    place.bottom = page->FUN_0071f1df_s63()->height + place.top;
+    bar->FUN_00630a10(page->field_138.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
+                      button->field_84, i - page->first_item + 0x6480, page->FUN_0071f1df_s63());
+    bar->set_range(0, 100);
+    if (page->field_138.elements[i] >= 0)
+        bar->set_value(page->field_138.elements[i]);
+    int index = page->field_20c.count;
+    page->field_20c.set_size(index + 1);
+    page->field_20c.elements[index] = bar;
+}
+
+// How far it is, as a bar
+static __forceinline void make_first_bar(ItemPage *page, int i, const RECT &inside,
+                                         MeshButton *button)
+{
+    RECT place;
+    ProgressBar *bar = new_bar();
+    if (g_items_have_tips && page->FUN_0071f1df()) {
+        int margin = (int)(g_screen_scale * -2.0f);
+        place.left = inside.left - margin;
+        place.top = inside.top - margin;
+    } else {
+        place.left = inside.left - (int)(g_screen_scale * -2.0f);
+        int height = page->FUN_0071f1df_s62()->height;
+        place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
+    }
+    place.right = (inside.right - inside.left) * 2 / 3 + place.left;
+    place.bottom = page->FUN_0071f1df_s62()->height + place.top;
+    bar->FUN_00630a10(page->field_124.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
+                      button->field_84, i - page->first_item + 0x6400, page->FUN_0071f1df_s62());
+    bar->set_range(0, 100);
+    if (page->field_124.elements[i] >= 0)
+        bar->set_value(page->field_124.elements[i]);
+    page->field_1f8.add(bar);
+}
+
+// A text at the lower right
+static __forceinline void make_right_text(ItemPage *page, int i, const RECT &inside,
+                                          const SIZE &size, MeshButton *button)
+{
+    RECT line;
+    line.left = inside.left;
+    line.right = inside.right;
+    line.top = inside.top;
+    line.bottom = inside.bottom;
+    line.left = (inside.right - inside.left) * 3 / 5 + inside.left;
+    int margin = (int)(g_screen_scale * 2.0f);
+    line.right -= margin;
+    line.top = line.bottom - size.cy - margin;
+    TextControl *label = new_label();
+    label->make_text(page->field_fc.elements[i].buffer->text, 0x90000002, &line,
+                     button->field_84, i - page->first_item + 0x6380, g_looks[52]);
+    page->field_1d0.add(label);
+}
+
+// A text at the lower left
+static __forceinline void make_left_text(ItemPage *page, int i, const RECT &inside,
+                                         const SIZE &size, MeshButton *button)
+{
+    RECT line;
+    line.left = inside.left;
+    line.right = inside.right;
+    line.top = inside.top;
+    line.bottom = inside.bottom;
+    line.right = (inside.right - inside.left) * 3 / 5 + inside.left;
+    line.left += (int)(g_screen_scale * 2.0f);
+    line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
+    TextControl *label = new_label();
+    label->make_text(page->field_e8.elements[i].buffer->text, 0x90000000, &line,
+                     button->field_84, i - page->first_item + 0x6300, g_looks[52]);
+    page->field_1bc.add(label);
+}
+
+// Its name, or the text its page gives it instead
+static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, const SIZE &size,
+                                    MeshButton *button)
+{
+    RECT line;
+    if (page->FUN_0071f1df_s65() && i < page->field_d4.count
+        && page->field_d4.elements[i].buffer->length) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810fc, DAT_00781108, 4, FUN_004ea170)
+        DAT_007810fc.ref(&page->field_d4.elements[i]);
+        wrap_text(&DAT_007810fc, page->field_240, g_looks[52], -1, 1);
+        label->make_text(DAT_007810fc.buffer->text,
+                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+        page->item_names.add(label);
+    } else if (!g_items_have_tips || !page->FUN_0071f1df()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        START_STATIC(DAT_007810f8, DAT_00781108, 8, FUN_004ea140)
+        DAT_007810f8.ref(&page->field_c0.elements[i]);
+        wrap_text(&DAT_007810f8, page->field_240, g_looks[52], -1, 0);
+        label->make_text(DAT_007810f8.buffer->text,
+                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+        page->item_names.add(label);
+    } else if (page->FUN_0071f1df_s65()) {
+        line.left = inside.left;
+        line.right = inside.right;
+        line.top = inside.top;
+        line.bottom = inside.top + size.cy * 4;
+        TextControl *label = new_label();
+        page->field_240 = inside.right - inside.left;
+        WideText empty;
+        empty.init();
+        label->make_text(empty.buffer->text,
+                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+        empty.release();
+        page->item_names.add(label);
+    }
+}
 
 // The controls of the items it shows closed, and made again: buttons, texts,
 // tips and bars
@@ -844,126 +1027,18 @@ void ItemPage::FUN_004e8a80()
         }
 
         // Its name, or the text its page gives it instead
-        if (FUN_0071f1df_s65() && i < field_d4.count && field_d4.elements[i].buffer->length) {
-            line.left = inside.left;
-            line.right = inside.right;
-            line.top = inside.top;
-            line.bottom = inside.top + size.cy * 4;
-            TextControl *label = new_label();
-            field_240 = inside.right - inside.left;
-            START_STATIC(DAT_007810fc, DAT_00781108, 4, FUN_004ea170)
-            DAT_007810fc.ref(&field_d4.elements[i]);
-            wrap_text(&DAT_007810fc, field_240, g_looks[52], -1, 1);
-            label->make_text(DAT_007810fc.buffer->text,
-                             FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                             button->field_84, i - first_item + 0x6280, g_looks[52]);
-            item_names.add(label);
-        } else if (!g_items_have_tips || !FUN_0071f1df()) {
-            line.left = inside.left;
-            line.right = inside.right;
-            line.top = inside.top;
-            line.bottom = inside.top + size.cy * 4;
-            TextControl *label = new_label();
-            field_240 = inside.right - inside.left;
-            START_STATIC(DAT_007810f8, DAT_00781108, 8, FUN_004ea140)
-            DAT_007810f8.ref(&field_c0.elements[i]);
-            wrap_text(&DAT_007810f8, field_240, g_looks[52], -1, 0);
-            label->make_text(DAT_007810f8.buffer->text,
-                             FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                             button->field_84, i - first_item + 0x6280, g_looks[52]);
-            item_names.add(label);
-        } else if (FUN_0071f1df_s65()) {
-            line.left = inside.left;
-            line.right = inside.right;
-            line.top = inside.top;
-            line.bottom = inside.top + size.cy * 4;
-            TextControl *label = new_label();
-            field_240 = inside.right - inside.left;
-            WideText empty;
-            empty.init();
-            label->make_text(empty.buffer->text,
-                             FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                             button->field_84, i - first_item + 0x6280, g_looks[52]);
-            empty.release();
-            item_names.add(label);
-        }
+        make_name(this, i, inside, size, button);
 
-        if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43())) {
-            line.left = inside.left;
-            line.right = inside.right;
-            line.top = inside.top;
-            line.bottom = inside.bottom;
-            line.right = (inside.right - inside.left) * 3 / 5 + inside.left;
-            line.left += (int)(g_screen_scale * 2.0f);
-            line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
-            TextControl *label = new_label();
-            label->make_text(field_e8.elements[i].buffer->text, 0x90000000, &line,
-                             button->field_84, i - first_item + 0x6300, g_looks[52]);
-            field_1bc.add(label);
-        }
-        if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46())) {
-            line.left = inside.left;
-            line.right = inside.right;
-            line.top = inside.top;
-            line.bottom = inside.bottom;
-            line.left = (inside.right - inside.left) * 3 / 5 + inside.left;
-            int margin = (int)(g_screen_scale * 2.0f);
-            line.right -= margin;
-            line.top = line.bottom - size.cy - margin;
-            TextControl *label = new_label();
-            label->make_text(field_fc.elements[i].buffer->text, 0x90000002, &line,
-                             button->field_84, i - first_item + 0x6380, g_looks[52]);
-            field_1d0.add(label);
-        }
+        if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43()))
+            make_left_text(this, i, inside, size, button);
+        if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46()))
+            make_right_text(this, i, inside, size, button);
 
-        if (FUN_0071f1df_s58() && FUN_0071f1df_s62() && i < field_124.count) {
-            ProgressBar *bar = new_bar();
-            if (g_items_have_tips && FUN_0071f1df()) {
-                int margin = (int)(g_screen_scale * -2.0f);
-                place.left = inside.left - margin;
-                place.top = inside.top - margin;
-            } else {
-                place.left = inside.left - (int)(g_screen_scale * -2.0f);
-                int height = FUN_0071f1df_s62()->height;
-                place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
-            }
-            place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-            place.bottom = FUN_0071f1df_s62()->height + place.top;
-            bar->FUN_00630a10(field_124.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                              button->field_84, i - first_item + 0x6400, FUN_0071f1df_s62());
-            bar->set_range(0, 100);
-            if (field_124.elements[i] >= 0)
-                bar->set_value(field_124.elements[i]);
-            field_1f8.add(bar);
-        }
+        if (FUN_0071f1df_s58() && FUN_0071f1df_s62() && i < field_124.count)
+            make_first_bar(this, i, inside, button);
         if (FUN_0071f1df_s59() && FUN_0071f1df_s63()
-            && (!FUN_0071f1df_s58() || FUN_0071f1df_s62()) && i < field_138.count) {
-            ProgressBar *bar = new_bar();
-            if (g_items_have_tips && FUN_0071f1df()) {
-                place.left = inside.left - (int)(g_screen_scale * -2.0f);
-                int beside = 0;
-                if (FUN_0071f1df_s58())
-                    beside = FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-                place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
-            } else {
-                place.left = inside.left - (int)(g_screen_scale * -2.0f);
-                int beside = 0;
-                if (FUN_0071f1df_s58())
-                    beside = FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-                int height = FUN_0071f1df_s62()->height;
-                place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
-            }
-            place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-            place.bottom = FUN_0071f1df_s63()->height + place.top;
-            bar->FUN_00630a10(field_138.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                              button->field_84, i - first_item + 0x6480, FUN_0071f1df_s63());
-            bar->set_range(0, 100);
-            if (field_138.elements[i] >= 0)
-                bar->set_value(field_138.elements[i]);
-            int index = field_20c.count;
-            field_20c.set_size(index + 1);
-            field_20c.elements[index] = bar;
-        }
+            && (!FUN_0071f1df_s58() || FUN_0071f1df_s62()) && i < field_138.count)
+            make_second_bar(this, i, inside, button);
     }
     if (FUN_0071f1df_s48() && field_14c != -1)
         FUN_004eccd0(field_14c, field_150, field_154);
