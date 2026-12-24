@@ -76,7 +76,7 @@ Class_0073c8ac *Class_0073c8d0::LS_0063be90(int line, int index)
 
 int Class_0073c8d0::LS_0063bef0(Class_0073c8ac *character)
 {
-    const RECT &place = FUN_006676d0();
+    RECT place = FUN_006676d0();
     if ((DWORD)place.bottom < (DWORD)(field_48 + character->field_8.bottom)) {
         field_48 = place.bottom - character->field_8.bottom;
         LS_00404440();
@@ -98,7 +98,7 @@ void Class_0073c8d0::LS_0063bf40()
     Class_0073c8bc *shown = field_8.field_4[0];
     if (!shown->field_5c.field_8)
         return;
-    const RECT &place = FUN_006676d0();
+    RECT place = FUN_006676d0();
     field_40 = 0;
     field_44 = shown->field_5c.field_8;
     for (int line = 0; line < shown->field_5c.field_8; line++) {
