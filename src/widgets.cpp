@@ -272,7 +272,7 @@ int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
     return -1;
 }
 
-float Class_0073bf7c::FUN_00630150(float at, int step)
+KeptFloat Class_0073bf7c::FUN_00630150(float at, int step)
 {
     return at;
 }
@@ -347,7 +347,7 @@ void ScrollBar::FUN_006303e0(int low, int high, int redraw)
         update();
 }
 
-float ScrollBar::FUN_006304c0(float at, int step)
+KeptFloat ScrollBar::FUN_006304c0(float at, int step)
 {
     float range = (float)(field_84 - field_80);
     int value = (int)(range * at + field_80 + 0.5);
@@ -423,7 +423,7 @@ void Class_0073b690::set_value(int value)
     put((float)(value - field_90) / (field_94 - field_90));
 }
 
-float Class_0073b690::FUN_00630860(float at, int step)
+KeptFloat Class_0073b690::FUN_00630860(float at, int step)
 {
     float range = (float)(field_94 - field_90);
     int value = (int)(range * at + field_90 + 0.5);

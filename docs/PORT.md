@@ -107,17 +107,46 @@ make port-play          # builds it (make port-x11) and starts it, in a window
 The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
 names the install (`orig-lostsouls` with `make port-play`).
 
-- Settings (`moon2510.ini`), players and saved games go to
-  `~/.local/share/moon2510`, or to the directory `MOON_USER` names. The
-  install is only read.
-- The window is 1024 by 768 at first; the resolution is in the game's
-  options. The mouse is held while the window has the keyboard: alt and tab
-  lets it go. Closing the window ends the game.
+- Settings (`moon2510.ini`), players, saved games and the log
+  (`moon2510.log`, the one before it `moon2510.log.old`) go to
+  `$XDG_DATA_HOME/moon2510-player`, which is `~/.local/share/moon2510-player`
+  mostly, or to the directory `MOON_USER` names. Nothing else is in there:
+  the game's index goes through all of it at the start. The install is only
+  read. A link to a directory in either isn't gone into, and the log says so.
+- `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
+  `--window`, `--frames 20`: what's asked for is kept for the next time.
+  Without any the picture is the largest usual size that leaves the monitor
+  some room, or the monitor's own over the whole screen. The window can be
+  made any size: the picture keeps its own, and is drawn as large as fits.
+- Alt and return goes to the whole screen and back. The mouse is held while
+  the window has the keyboard: control, alt and G lets it go until a button
+  is pressed in the window, and alt and tab does too. It moves as far as the
+  desktop's does (the original goes by the picture's width). Closing the
+  window ends the game.
+- There are 60 frames a second: the original's 20, which it counts in many
+  places (panels that slide, marks that blink, water, rain, how fast the mouse
+  turns a view), and two between each two of them that only show the cameras
+  and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
+  without those.
 - Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
-- A function that isn't written ends the program with its name;
-  `MOON_GO_ON=1` goes on without it. A crash says where it was.
+- What isn't there yet is said, and the game goes on: films are skipped, the
+  main menu's network and editor answer with a message, and a function that
+  isn't written is a line of the log ("gone on without") and gives 0.
+  `MOON_GO_ON=0` ends the program there instead, as the replay does.
+- A crash writes where it was and the last hundred things done (keys, buttons,
+  files opened) into the log. For a game that stands still, control and `\` in
+  the terminal (SIGQUIT) writes where each thread is, and ends it.
+- For tests: `MOON_PACE=10` says the frames and ticks a second every ten
+  seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
+  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device,
+  `MOON_NO_XINPUT=1` does without XInput 2.
+
+Three libraries are looked for as it runs and done without: ALSA's
+(`libasound.so.2`: sound), XRandR's (`libXrandr.so.2`: which monitor is the
+first, else the whole display) and XInput's (`libXi.so.6`: the mouse's own
+movements, else the pointer's, which is put back into the middle).
 
 ## Linking
 
@@ -649,6 +678,37 @@ each, and every pixel. The window has 8 samples a pixel for that
 asks for none. Without it 0.4% of the pixels differ, most in two rows where
 the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
 says so.
+
+**What's played isn't quite that picture.** The original lays its interface
+out for Direct3D, whose pixels' middles are at whole numbers. OpenGL's are half
+a pixel further, and at its start the original measures, by drawing a picture and
+reading it back, what to add to the edges (0x609ed0): nothing by Direct3D, half a pixel less
+by OpenGL. Each picture then begins a column too far left, with what's beside
+its part of the texture: lines through the menus' panels and the minimap, coloured
+edges on the options' buttons. The port draws where Direct3D does and
+measures nothing (`PIXEL_MIDDLE` in `src/opengl.cpp`), so that every driver gives the
+same. The menus and the panel are then the original Direct3D's to a few levels
+of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
+to compare with it; `--frames` sets it.
+
+**The fog is Direct3D's too.** The game works out each cell's fog whatever
+draws, but the original's OpenGL doesn't draw it and says so, and the game then
+makes the fog of war black, without any haze. The port draws it by
+OpenGL 1.4's `glFogCoordf` and says that it can, so a new player gets the
+game's own default, "Environmental". Options that a player saved stay what they
+are: whoever has "Black" from before finds the other on the options' page
+Graphics. It's only in the picture: nothing that's played reads it.
+`MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
+
+**Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
+texture's smaller levels and never looks at them, so what's drawn smaller than
+its texture is noisy. The port blends the two nearest levels (`set_filter` in
+`src/opengl.cpp`).
+
+**Explosions fade.** The game gives shock waves, smoke, craters and tracks an
+alpha that goes down to nothing. The original's OpenGL leaves it out and draws
+them in full until they're gone. The port draws it, as Direct3D does
+(`SEND_FADED` in `src/opengl.cpp`).
 
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra

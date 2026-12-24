@@ -20,6 +20,7 @@
 #include "saved.h"
 #include "index.h"
 #include "globals.h"
+#include "gamestate.h"
 
 
 // --- the static strings and arrays ------------------------------------------
@@ -597,7 +598,7 @@ Type_00463280 *Type_00463280::construct()
     g_interface = 0;
     memset(g_levels, 0, 3 * sizeof *g_levels);
     memset(g_players, 0, 16 * sizeof *g_players);
-    g_game_state = 5;
+    g_game_state = GAME_NOT_YET;
     g_levels[3] = 0;
     FUN_00617070();
     FUN_00569070(0x1604, 0x1605);

@@ -52,7 +52,7 @@ extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit);
 // The turns
 extern "C" int DAT_00a3e9d4;            // a turn's length in ticks
 extern "C" int DAT_00a3e844;            // the ticks left of this one
-extern "C" int DAT_00a3e84c;            // this one's number
+extern "C" int DAT_00a3e84c;            // the number of the turn being carried out
 extern "C" int DAT_00a3e850;            // the next to carry out: its place, or its number for the one that decides
 extern "C" int DAT_00a3e754;            // how many are given out ahead
 extern "C" int DAT_00a3e758;            // the most to ask for ahead, in turns
@@ -62,7 +62,7 @@ extern "C" int DAT_00a3e848;            // the next order's number
 // The next order's number of each machine, INT_MIN for one not heard yet; of
 // one that follows the first is the turn at which the others wait
 extern "C" int DAT_00a3e854[16];
-extern "C" TurnOrdersArray g_sent_orders;    // the orders
+extern "C" TurnOrdersArray g_sent_orders;    // the orders in no turn yet
 extern "C" TurnOrdersArray g_turns;          // the turns
 extern "C" int DAT_00a3e7cc;            // the ticks after which the lobby is told that it goes on
 extern "C" int __stdcall FUN_006954b0(int a);
@@ -80,7 +80,7 @@ extern "C" BYTE DAT_00a3e820;           // the one that decided until now, 0xff 
 extern "C" unsigned __int64 DAT_00a3e828;   // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e9a0;   // and at first
 extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
-extern "C" unsigned __int64 DAT_00a3e838;   // and any
+extern "C" unsigned __int64 DAT_00a3e838;   // any message was last sent
 extern "C" int DAT_00a3e840;            // the ticks until the next
 extern "C" __int64 DAT_00a3e760;        // how long a turn asked for again may wait
 extern "C" __int64 DAT_00a3e768;        // an order

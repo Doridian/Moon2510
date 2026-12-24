@@ -13,6 +13,8 @@
 #include "player.h"
 #include "script.h"
 #include "serial.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -221,14 +223,14 @@ int Class_00731b44::FUN_00499120(Stream *stream)
     return 1;
 }
 
-void Class_00731b44::FUN_00499260(int *cursors)
+void Class_00731b44::FUN_00499260(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[6] = 4;
-    cursors[0x2c] = 7;
-    cursors[0x2d] = 7;
-    cursors[0x32] = 7;
-    cursors[0x33] = 7;
+    cursors->field_4.field_0[5] = 4;
+    cursors->field_4.field_0[0x2b] = 7;
+    cursors->field_4.field_0[0x2c] = 7;
+    cursors->field_4.field_0[0x31] = 7;
+    cursors->field_4.field_0[0x32] = 7;
 }
 
 void Class_00731b44::FUN_004992a0(PlayerPart *part, int b)
@@ -567,9 +569,12 @@ void Class_00731b44::FUN_0049a4e0()
 int Class_00731b44::FUN_0049a530(Building *building)
 {
     if (building != this->building) {
-        if ((building->class_bits() & 0x10101) == 0x10101 && building->entry_values[0xf4 / 4] & 0x20
-            && (building->building_kind == 10 || building->building_kind == 31 || building->building_kind == 11
-                || building->building_kind == 32)
+        if (IS_A(building, OBJECT_BUILDING)
+            && building->entry_values[0xf4 / 4] & 0x20
+            && (building->building_kind == BUILDING_REFINERY
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
             && is_friend_of(player_part(), building->player_part())) {
             Building *old;
             start(old, this->building);

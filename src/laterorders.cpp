@@ -12,6 +12,7 @@
 #include "dialog.h"
 #include "research.h"
 #include "serial.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -42,8 +43,8 @@ extern "C" void __stdcall FUN_005271d0(int index, const ProductionRecord *record
     for (int place = 0; place < 4; place++) {
         if (record->places[place].equipment != -1)
             made.places[place].equipment = record->places[place].equipment & 0xffff0000;
-        if (record->places[place].record_id != -1)
-            made.places[place].record_id = record->places[place].record_id & 0xffff0000;
+        if (record->places[place].entry_in_equipment != -1)
+            made.places[place].entry_in_equipment = record->places[place].entry_in_equipment & 0xffff0000;
     }
     records->add(made);
     made.FUN_004b9460();
@@ -158,7 +159,7 @@ static __forceinline int order(PlayerResearch *research, ProductionRecordArray *
 void Class_00735100::FUN_00527560()
 {
     PlayerResearch *research = g_interface->get_part()->player->research;
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         IdArray ids;
         ids.elements = 0;
         ids.count = ids.room = ids.grow_by = 0;

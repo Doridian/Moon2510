@@ -8,6 +8,7 @@
 #include "names.h"
 #include "progress.h"
 #include "stream.h"
+#include "turns.h"
 
 extern "C" int g_turn_flags;            // bits: 2 it's one of several machines, 20 another kind of
                                         // session, whose names are of bytes
@@ -372,7 +373,7 @@ BYTE GameSetup::LS_00655e30(Dialog *page)
     ByteText bytes;
     WideText wide;
     WideText name;
-    int its_kind = g_turn_flags & 0x100000;
+    int its_kind = g_turn_flags & TURNS_LOBBY;
     if (its_kind) {
         bytes.buffer = DAT_00789da8.buffer;
         bytes.buffer->references++;

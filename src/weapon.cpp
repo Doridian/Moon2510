@@ -11,13 +11,14 @@
 #include "research.h"
 #include "serial.h"
 #include "unitbase.h"
+#include "objectkind.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 static CountedObject *const DAT_0072d8d0 = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // The sine and cosine of a direction, 256 a turn
 extern "C" float g_cosines[256];
@@ -331,7 +332,7 @@ static __forceinline int is_enemy(PlayerPart *part, PlayerPart *other)
 
 static __forceinline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 // Its rockets put on it, as many as it shows
@@ -555,7 +556,7 @@ void Weapon::FUN_0044cab0(int number)
         weapon_flags |= 4;
     else
         weapon_flags &= ~4;
-    if ((mounted_on->class_bits() & 0x10101) == 0x10101) {
+    if (IS_A(mounted_on, OBJECT_BUILDING)) {
         FUN_00452990(1);
         weapon_flags |= 8;
     } else {

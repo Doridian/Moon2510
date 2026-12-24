@@ -11,6 +11,8 @@
 #include "building.h"
 #include "lists.h"
 #include "mission.h"
+#include "gamestate.h"
+#include "objectkind.h"
 
 extern "C" int __stdcall FUN_004692a0(Level *level, int a);             // a level drawn again
 extern "C" int __stdcall FUN_006a7d10(const char *text);
@@ -36,10 +38,10 @@ extern "C" int g_game_state;            // the game's state: 3 the editor
 // The object put with the mouse given to a player, by number
 extern "C" int __stdcall LS_006d7470(int number)
 {
-    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != 3)
+    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
     MapObject *object = (MapObject *)((MapEditor *)g_interface)->held_object;
-    if (!object || (object->class_bits() & 0x101) != 0x101)
+    if (!object || !IS_A(object, OBJECT_ACTIVE))
         return 0;
     object = (MapObject *)((MapEditor *)g_interface)->held_object;
     object->set_player_part(g_players[number]->part_in(0));
@@ -376,7 +378,7 @@ int MapEditor::FUN_006b2760(int a, int b, int c)
     return 1;
 }
 
-int MapEditor::FUN_006b2770(int a, int b)
+int MapEditor::FUN_006b2770(const Position *position, int b)
 {
     if (field_23c) {
         field_23c = 0;
@@ -550,12 +552,18 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
         invalid.release();
     }
     if (name.buffer->length) {
+#ifdef PORT
+        ByteText map;
+        save_map(name.to_bytes(&map)->buffer->text);
+        map.release();
+#else
         ByteText land;
         g_current_level->SaveLnd(name.to_bytes(&land)->buffer->text, &g_no_guid, 0);
         land.release();
         ByteText mission;
         SaveMisAndLnd(name.to_bytes(&mission)->buffer->text, &g_no_guid, 0);
         mission.release();
+#endif
     }
     dialog->close(-1);
     name.release();
@@ -623,7 +631,7 @@ void MapEditor::refresh_buildings(PlayerPart *part)
 void MapEditor::level_left(Level *level, int a)
 {
     if (object_line >= 0 && race > 0 && chosen
-        && (chosen->class_bits() & 0x10101) == 0x10101)
+        && IS_A(chosen, OBJECT_BUILDING))
         order_marks.FUN_0053b500();
     FUN_0047fe90(0, 1);
     clear(held_object, DAT_0073cd98);
@@ -643,15 +651,13 @@ void MapEditor::level_left(Level *level, int a)
 
 // --- its functions' statics, ended ------------------------------------------
 
-extern "C" LSClass_0074fc38 DAT_00a40260;   // two arrays of strings 0x6b37e0 fills: UTF-16,
-extern "C" Class_0072b690 DAT_00a40278;     // and bytes
 
 extern "C" void FUN_006b4a10()
 {
-    end(&DAT_00a40260);
+    DAT_00a40260.destruct();
 }
 
 extern "C" void FUN_006b4a60()
 {
-    end(&DAT_00a40278);
+    end((Class_0072b690 *)&DAT_00a40278);
 }

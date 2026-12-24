@@ -1552,7 +1552,8 @@ Class_00732c54::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of
 Class_00732c54::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_00732c54::field_8	count	field	+8	how many elements
 Class_00732c54::field_c	room	field	+c	for how many elements there is memory
-Class_00732cc0::field_0	equipment	field	+0	the entry of the equipment in the place, or -1
+Class_00732cc0::Place::field_0	equipment	field	+0	the entry of the equipment in the place, or -1
+Class_00732cc0::Place::field_4	entry_in_equipment	field	+4	the entry of what's in the equipment's own place, or -1 (production.cpp:1084 looks it up in g_parameters)
 Class_00732cc0::field_18	shield	field	+18	which of the entry's shields, or -1
 Class_00732cc0::field_1c	script_id	field	+1c	the GUID of the script it's given
 Class_00732cc0::field_2c	places	field	+2c	for each place of a design: the equipment in it, and what's in the equipment's own place
@@ -2318,10 +2319,6 @@ Type_00644e90::field_2cc	place_numbers	field	+2cc	the player's number in each pl
 Type_00644e90::field_e4	game_script	field	+e4	the running copy of the script of the game's kind
 Type_0064d4c0::field_14	transfer_number	field	+14	the transfer's number
 Type_0064d4c0::field_18	transfer_flags	field	+18	bit 8: it's sent; bit 9: it comes
-Type_0064d910::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
-Type_0064d910::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
-Type_0064d910::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
-Type_0064d910::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
 Type_0065de70::Glyph::field_2	glyph_width	field	+2	how wide it is, less the shadow
 Type_0065de70::field_52060	line_height	field	+52060	the height of a line, less the shadow
 Type_0065de70::field_5c	glyphs	field	+5c	by the UTF-16 character

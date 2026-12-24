@@ -7,6 +7,7 @@
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
+#include "port.h"
 
 // The sine and cosine of a direction, 256 a turn (0x604410's and the
 // renderers' too)
@@ -600,7 +601,7 @@ static const float DOTS = 28.0f;
 
 void Type_00605270::FUN_00605270(float x1, float y1, float x2, float y2, float x3, float y3)
 {
-    float tall = field_8c - field_88;
+    KeptFloat tall = field_8c - field_88;
     float wide = field_84 - field_80;
     FUN_00605350((int)((x1 - field_80) * DOTS / wide) + 2, (int)((y1 - field_88) * DOTS / tall) + 2,
                  (int)((x2 - field_80) * DOTS / wide) + 2, (int)((y2 - field_88) * DOTS / tall) + 2,

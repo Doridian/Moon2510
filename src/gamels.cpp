@@ -14,6 +14,7 @@
 #include "lists.h"
 #include "serial.h"
 #include "state.h"
+#include "commandnumbers.h"
 
 extern "C" int g_panels_shown;          // bits; 4: a tab is chosen as the selection changes
 
@@ -49,12 +50,12 @@ void GameInterface::LS_00490220()
 void GameInterface::FUN_0048af30(int on)
 {
     if (!on) {
-        UnitCommand *command = make_command(0x11b);
+        UnitCommand *command = make_command(COMMAND_END_RECORD);
         give_command(command, 0);
         release(command);
         field_28c = 0;
     } else if (FUN_0047f640()) {
-        UnitCommand *command = make_command(0x11a);
+        UnitCommand *command = make_command(COMMAND_BEGIN_RECORD);
         give_command(command, 0);
         release(command);
         field_28c = 1;
@@ -66,12 +67,12 @@ void GameInterface::FUN_0048af30(int on)
 void GameInterface::FUN_0048b010(int on)
 {
     if (!on) {
-        UnitCommand *command = make_command(0x11e);
+        UnitCommand *command = make_command(COMMAND_END_QUICK_RECORD);
         give_command(command, 0);
         release(command);
         field_28c = 0;
     } else if (FUN_0047f640()) {
-        UnitCommand *command = make_command(0x11d);
+        UnitCommand *command = make_command(COMMAND_BEGIN_QUICK_RECORD);
         give_command(command, 0);
         release(command);
         field_28c = 2;

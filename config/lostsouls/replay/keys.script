@@ -1,0 +1,33 @@
+# The game `keys` (tools/replay.py; tools/scriptmake.py has the words): a
+# skirmish on Duel's map with an ally, whose commands are given by keys
+# (keys.input.tsv); the script allies the two players, turns the view and, at
+# the end, has the other one lose.
+over Scripts\GameTypes\Single\_UncleSamMP.ecomp
+@me = mission.GetPlayer#1110(0)
+@foe = mission.GetPlayer#1110(1)
+@me.#461(1)
+@me.#471(1)
+@foe.#461(1)
+@foe.#471(1)
+&car = @me.#497(32, 98, 0, "Transporter", "EDUUT", "EDSUT", 0, 0, 0)
+&tank = @me.#497(36, 100, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
+&other = @me.#497(39, 100, 0, "Tank", "EDUHT3", "EDWHL3", 0, "EDWSR3", 0)
+n = @me.IsPointLocated#531(24, 97, 0)
+n = @me.IsPointLocated#531(120, 20, 0)
+n = @me.#538(1)
+n = @me.#542()
+@me.#527(28, 95, 18, 40, 10, 0)
+wait 20
+@me.#526(26, 97, 20, 20, 15, 0, 40, 0)
+wait 60
+#414(24, 96, 18, 0, 0, 0, 0, 30, 1)
+show @me
+wait 20
+# The other one asks for an alliance, which the input agrees to
+@foe.SetAlly#553(@me)
+wait 900
+@foe.Defeat#529()
+wait 60
+@me.Victory#528()
+wait 100
+show @me

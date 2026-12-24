@@ -13,6 +13,8 @@
 #include "lists.h"
 #include "mapfind.h"
 #include "objectmap.h"
+#include "turnflags.h"
+#include "objectkind.h"
 
 extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 // An object put on its tiles and taken off them
@@ -119,7 +121,7 @@ void PlacedObject::FUN_005467b0(int a)
             parts[i]->FUN_0055afe0();
             clear(parts[i], DAT_007372a4);
         }
-    if (!a && (g_turn_flags & 4) && FUN_00546c50_s297())
+    if (!a && (g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297())
         DAT_00789cd0.remove(field_64, (ByDeleting *)0, (ByDeleting *)0);
     if (flags & 4)
         place_at(&position, &heading, 2);
@@ -374,7 +376,7 @@ int PlacedObject::FUN_00546c60(const Position *position, const BYTE *directions,
 void PlacedObject::FUN_00547a70()
 {
     if ((entry_values[0x50 / 4] & 3) && !(flags & 0x8000000)) {
-        if ((class_bits() & 0xc00101) == 0xc00101) {
+        if (IS_A(this, OBJECT_VEHICLE)) {
             int kind = entry_values[0x98 / 4] >> 3 & 7;
             if (kind == 3 || kind == 4 || kind == 5)
                 return;
@@ -568,14 +570,15 @@ void PlacedObject::FUN_00547380(int what, int x, int y, int layer, int facing)
 Type_00547ba0 PlacedObject::FUN_00547ba0(int kind)
 {
     Type_00547ba0 height = FUN_00561e90;
-    if ((class_bits() & 0xc00101) == 0xc00101) {
+    if (IS_A(this, OBJECT_VEHICLE)) {
         if ((kind == 8 && (entry_values[0x8c / 4] || entry_values[0x98 / 4] & 0x1000))
             || ((kind == 9 || kind == 10)
                 && (entry_values[0x90 / 4] || entry_values[0x98 / 4] & 0x1000)))
             height = FUN_00561f70;
         if (kind == 6 && (entry_values[0x8c / 4] || entry_values[0x98 / 4] & 0x1000))
             return FUN_00548450;
-    } else if ((class_bits() & 0x801) == 0x801 && (kind == 8 || kind == 9 || kind == 10))
+    } else if (IS_A(this, OBJECT_MINE)
+        && (kind == 8 || kind == 9 || kind == 10))
         return FUN_00561f70;
     return height;
 }
@@ -658,7 +661,7 @@ static __forceinline bool is_blocked(DWORD tile, int layer)
 
 void PlacedObject::FUN_00547570()
 {
-    if ((class_bits() & 0xc00101) == 0xc00101)
+    if (IS_A(this, OBJECT_VEHICLE))
         return;
     int x = high_byte(position.x);
     int y = high_byte(position.y);
@@ -966,7 +969,7 @@ void PlacedObject::FUN_0054a070(const Position *position, int slot)
     else
         FUN_00549f90(slot, &at);
     puffs->place_at(&at, &heading, 1);
-    if ((class_bits() & 0xc00101) == 0xc00101 || FUN_0049bd90_s45()) {
+    if (IS_A(this, OBJECT_VEHICLE) || FUN_0049bd90_s45()) {
         puffs->FUN_00546110();
         puffs->FUN_00545d80(this);
     }

@@ -12,6 +12,7 @@
 #include "serial.h"
 #include "mission.h"
 #include "levels.h"
+#include "objectkind.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static void *const DAT_00730ae8 = 0;
@@ -401,7 +402,7 @@ extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int a)
 // Whether it's a weapon of another kind than 2 and 9
 static __forceinline bool is_weapon(MapObject *part)
 {
-    return (part->class_bits() & 0x102) == 0x102
+    return IS_A(part, OBJECT_WEAPON)
         && part->entry_values[26] != 2 && part->entry_values[26] != 9;
 }
 
@@ -445,25 +446,25 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
     case 0x4c00101:
         *id = first ? DAT_00748d48[0][4] : DAT_00748d48[1][4];
         break;
-    case 0x40c00101:
+    case OBJECT_TRANSPORTER:
         *id = first ? DAT_00748d48[0][10] : DAT_00748d48[1][10];
         break;
-    case 0x20c00101:
+    case OBJECT_REPAIR_VEHICLE:
         *id = first ? DAT_00748d48[0][5] : DAT_00748d48[1][5];
         break;
-    case 0x10c00101:
+    case OBJECT_CARRIER:
         *id = first ? DAT_00748d48[0][2] : DAT_00748d48[1][2];
         break;
-    case 0x8c00101:
+    case OBJECT_MINELAYER:
         *id = first ? DAT_00748d48[0][6] : DAT_00748d48[1][6];
         break;
-    case 0x1c00101:
+    case OBJECT_SUPPLY_VEHICLE:
         *id = first ? DAT_00748d48[0][7] : DAT_00748d48[1][7];
         break;
-    case 0x2c00101:
+    case OBJECT_BUILDER:
         *id = first ? DAT_00748d48[0][3] : DAT_00748d48[1][3];
         break;
-    case 0xc00101:
+    case OBJECT_VEHICLE:
         if (weapon) {
             if (b)
                 *id = first ? DAT_00748d48[0][8] : DAT_00748d48[1][8];
@@ -501,28 +502,28 @@ extern "C" int __stdcall FUN_00476690(MapObject *object, int sort)
 extern "C" int __stdcall LS_004780f0(unsigned kind, int sort, int weapon, int b)
 {
     switch (kind) {
-    case 0xc00101:
+    case OBJECT_VEHICLE:
         if (weapon) {
             if (b)
                 return sort == 9;
             return sort == 2;
         }
         return sort == 10;
-    case 0x20101:
+    case OBJECT_UNIT_LIST:
         return sort == 11;
-    case 0x1c00101:
+    case OBJECT_SUPPLY_VEHICLE:
         return sort == 7;
-    case 0x2c00101:
+    case OBJECT_BUILDER:
         return sort == 8;
     case 0x4c00101:
         return sort == 4;
-    case 0x20c00101:
+    case OBJECT_REPAIR_VEHICLE:
         return sort == 6;
-    case 0x10c00101:
+    case OBJECT_CARRIER:
         return sort == 5;
-    case 0x8c00101:
+    case OBJECT_MINELAYER:
         return sort == 3;
-    case 0x40c00101:
+    case OBJECT_TRANSPORTER:
         return sort == 16;
     }
     return 0;

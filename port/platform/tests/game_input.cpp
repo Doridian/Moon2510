@@ -13,6 +13,8 @@ extern "C" const float LSDAT_00771760 = 8, LSDAT_00771764 = 1;
 extern "C" const Type_007717d0 LSDAT_00771770[] = {{0x47, 0x67}, {0, 0}};
 extern "C" const Type_007717d0 LSDAT_007717d0[] = {{0xc8, 0x26}, {0, 0}};
 
+void moon_tell_pace(int, int) {}             // port/runtime/pace.cpp's
+
 namespace {
 
 struct Told {

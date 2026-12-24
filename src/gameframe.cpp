@@ -18,6 +18,7 @@
 #include "production.h"
 #include "serial.h"
 #include "stream.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -171,7 +172,7 @@ static __forceinline MenuWindow *game_menu()
 {
     if (levels_open() >= 2 || other_levels())
         return make_menu(MENU_LEVELS);
-    if (g_turn_flags & 4)
+    if (g_turn_flags & TURNS_NETWORK)
         return make_menu(MENU_MACHINES);
     if (DAT_009d0944)
         return make_menu(MENU_CAMPAIGN);
@@ -394,7 +395,7 @@ void GameInterface::FUN_0047c130()
         field_340 = game_menu();
     if (levels_open() < 2)
         FUN_00490f90();
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         for (int i = 0; i < PLAYERS; i++) {
             forget_files(&field_4ac[i]);
             if (g_players[i] && g_players[i]->field_4c == 1)
@@ -635,18 +636,22 @@ found:
         close_tip(this);
     if (!all) {
         order_marks.LS_005398b0(level);
-        for (i = 0; i < groups.count; i++) {
-            OrderArray *group = &groups.elements[i].objects;
-            for (int j = 0; j < group->count; )
-                if (is_in(group->elements[j], level))
-                    List<ByDestructor>::remove_at(group, j);
-                else
+        int count = groups.count;
+        for (i = 0; i < count; i++) {
+            int left = groups.elements[i].objects.count;
+            for (int j = 0; j < left; )
+                if (is_in(groups.elements[i].objects.elements[j], level)) {
+                    List<ByDestructor>::remove_at(&groups.elements[i].objects, j);
+                    left--;
+                } else
                     j++;
         }
-        for (i = 0; i < field_e8.count; )
-            if (is_in(field_e8.elements[i].field_0, level))
+        count = field_e8.count;
+        for (i = 0; i < count; )
+            if (is_in(field_e8.elements[i].field_0, level)) {
                 field_e8.remove_at_out(i);
-            else
+                count--;
+            } else
                 i++;
         if (g_selected_object && is_in(g_selected_object, level)) {
             let_go_slot(g_selected_object);
@@ -658,15 +663,17 @@ found:
         for (i = 0; i < VEHICLE_LISTS; i++)
             if (g_vehicles_by_sort[i].count > 0 && is_in(g_vehicles_by_sort[i].elements[0], level))
                 empty_calling(g_vehicles_by_sort[i]);
-        for (i = 0; i < DAT_00780ee0.count; ) {
-            Type_00780ee4 *shown = &DAT_00780ee0.elements[i];
-            if (shown->field_0 && is_in(shown->field_0, level)) {
+        count = DAT_00780ee0.count;
+        for (i = 0; i < count; ) {
+            if (DAT_00780ee0.elements[i].field_0
+                && is_in(DAT_00780ee0.elements[i].field_0, level)) {
                 int move = DAT_00780ee0.count - i - 1;
-                shown->LS_00498710();
+                DAT_00780ee0.elements[i].LS_00498710();
                 if (move)
                     memcpy(&DAT_00780ee0.elements[i], &DAT_00780ee0.elements[i + 1],
-                           move * sizeof *shown);
+                           move * sizeof *DAT_00780ee0.elements);
                 DAT_00780ee0.count--;
+                count--;
             } else
                 i++;
         }

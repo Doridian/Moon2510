@@ -5,6 +5,7 @@
 #include "gamesetup.h"
 #include "sessionstream.h"
 #include "network.h"
+#include "turns.h"
 
 extern "C" DWORD g_turn_flags;          // bits: 0-3 what the machine is: 0xc the host's game, 0xd
                                         // a guest's
@@ -26,7 +27,8 @@ extern "C" int LSDAT_00775eb8;
 extern "C" int LSDAT_00775ebc;
 extern "C" int LSDAT_00775ec0;
 
-// The machines' ticks and what they send each other for them
+// The machines' ticks and what they send each other for them: a run of globals
+// (src/turnqueue.cpp has them one by one), cleared here together
 struct Type_00a3e838 {
     int field_0;
     int field_4;
@@ -36,8 +38,8 @@ struct Type_00a3e838 {
     int field_14;
     int field_18;
     int field_1c[16];                   // by place
-    TurnOrdersArray field_5c;             // the orders awaited,
-    TurnOrdersArray field_70;             // and those of the ticks to come
+    TurnOrdersArray field_5c;            // the orders in no turn yet (g_sent_orders),
+    TurnOrdersArray field_70;            // and the turns (g_turns)
 };
 
 extern "C" Type_00a3e838 DAT_00a3e838;
@@ -73,7 +75,7 @@ struct OwnName : public ByteText {
 extern "C" int __stdcall make_host_player(int host)
 {
     OwnName name;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         ByteText bytes;
         bytes.copy(&DAT_00789da8);
         name.ref(&bytes);

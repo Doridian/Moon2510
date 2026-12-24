@@ -4,15 +4,16 @@
 #include <windows.h>
 #include "vehicleway.h"
 #include "player.h"
+#include "objectkind.h"
 
 extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
 extern "C" const signed char DAT_0073a880[8];   // and in y
 extern "C" Type_00564e10 DAT_0076cc4c;          // its speeds, for the search
-extern "C" const WORD DAT_00746388[];
+extern "C" const WORD DAT_00746388[8];
 
 static __forceinline int is_vehicle(Vehicle *object)
 {
-    return object && (object->class_bits() & 0xc00101) == 0xc00101;
+    return object && IS_A(object, OBJECT_VEHICLE);
 }
 
 #define KIND() (entry_values[38] >> 3 & 1)

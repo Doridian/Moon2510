@@ -255,7 +255,8 @@ class Machine:
 
     def win_FindClose(self, find: int) -> int:
         del self.finds[find]
-        return 1
+        self.closed += 1
+        return int(self.closed != self.unclosing)
 
     def win_CreateFileA(self, path: int, access: int, share: int, security: int, how: int, flags: int,
                         template: int) -> int:
@@ -346,6 +347,8 @@ class Machine:
     unset = 0
     failing = 0                         # which opening of a file fails, 0 none
     opened = 0
+    unclosing = 0                       # which search isn't closed, 0 none
+    closed = 0
     user = False                        # the values are the user's, not the machine's
 
     def call(self, name: str, this: int, *args: int) -> int:
@@ -411,14 +414,15 @@ class Machine:
 
 
 Way = tuple[str, str, bool, bytes]       # the search list, the data directory, the user's or not, the key
-Step = tuple[str, str]                  # what's done after the building: "add" or "remove", and the name
+# What's done after the building: "add" or "remove" and the name, or "write", which gives the file other contents
+Step = tuple[str, str] | tuple[str, str, File]
 
 
 def run(orig: equivcheck.Original, ours: bool, files: Files, steps: list[Step], later: Files,
         way: Way | None = None, unset: int = 0,
-        failing: int = 0) -> tuple[dict[str, object], Machine]:
+        failing: int = 0, unclosing: int = 0) -> tuple[dict[str, object], Machine]:
     m = Machine(orig, ours, files)
-    m.unset, m.failing = unset, failing
+    m.unset, m.failing, m.unclosing = unset, failing, unclosing
     key = KEY[:-1]
     if way:
         m.search, m.directory, m.user, key = way
@@ -429,8 +433,10 @@ def run(orig: equivcheck.Original, ours: bool, files: Files, steps: list[Step], 
         m.call("FUN_006f6940", at, m.give(b"Program"), m.give(b"Title"),
                m.give(str(uuid.UUID(int=77)).encode()), 5, m.give(key), m.give(SEARCH[:-1]), m.give(DATA[:-1]))
         m.files = files | later
-        for what, name in steps:
-            if what == "add":
+        for what, name, *contents in steps:
+            if what == "write":
+                m.files = m.files | {name: contents[0]}
+            elif what == "add":
                 m.call("FUN_006f8570", at, m.give(DIRECTORY.encode()), m.give(name.encode()))
             else:
                 m.call("FUN_006fc3d0", at, m.give(name.encode()))
@@ -532,6 +538,49 @@ def made(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
     return files, steps, later, way
 
 
+def small(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
+    """An index of a few names, ids and stamps, often emptied, its files
+    written anew between: what's added meets what's there, and the last of
+    a table is taken out."""
+    names = r.sample(["a.txt", "e.wd", *BESIDE], r.randrange(1, 5))
+    ids = r.sample([b"\x01" * 16, b"\x02" * 16, *IDS_BESIDE], r.randrange(1, 4))
+    stamps = (100, 101, 102 + (1 << 32))
+
+    def optional(kind: int) -> tuple[int, bytes | None, int | None, bytes | None]:
+        named = r.random() < .5
+        with_id = r.random() < .8
+        return (wd.NAME * named | wd.ID * with_id | kind, r.choice((b"n", b"a longer name")) if named else None,
+                wd.MAGIC if kind else None, r.choice(ids) if with_id else None)
+
+    def one() -> File:
+        stamp, body = r.choice(stamps), bytes(r.randrange(20))
+        if r.random() < .4:
+            entries, contents = [], []
+            for n in [r.choice(names) for _ in range(r.randrange(1, 4))]:
+                flags, title, _, id_ = optional(0)
+                archive = r.choice((b"C:\\Game\\e.wd", b"none.wd", b"other.wd")) if r.random() < .3 else None
+                entries.append(wd.Entry(n.encode(), flags | wd.ARCHIVE * (archive is not None), name=title, id=id_,
+                                        archive=archive))
+                contents.append(None if archive else body)
+            flags, title, value, id_ = optional(wd.VALUE)
+            data = wd.build(wd.Header(flags, title, value, id_), r.choice(stamps), entries, contents, zlib.compress)
+            if r.random() < .2:             # its members end early: the count says one more
+                cut = data[:-4] + struct.pack("<I", struct.unpack("<I", data[-4:])[0] - 1)
+                data = cut[:-5] + cut[-4:]
+            return File(data, stamp)
+        flags, title, _, id_ = optional(0)
+        return File(wd.Header(flags, title, None, id_).pack() + body, stamp)
+
+    steps: list[Step] = [("remove", "Program")] * (r.random() < .8)
+    for _ in range(r.randrange(2, 9)):
+        n = r.choice(names)
+        if r.random() < .15:
+            steps.append(("remove", n))
+        else:
+            steps += [("write", n, one()), ("add", n)]
+    return {}, steps, {}, (DIRECTORY[:-1] + "/>", DIRECTORY[:-1], False, KEY[:-1])
+
+
 # --- the comparison -----------------------------------------------------------
 
 def differs(a: dict[str, object], b: dict[str, object]) -> str:
@@ -586,7 +635,7 @@ def coverage(orig: equivcheck.Original, seen: list[set[int]]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--install", action="store_true")
-    ap.add_argument("--runs", type=int, default=400)
+    ap.add_argument("--runs", type=int, default=800)
     ap.add_argument("--first", type=int, default=0, help="the first run's number")
     ap.add_argument("--missed", action="store_true", help="the original's blocks not run")
     args = ap.parse_args()
@@ -612,8 +661,10 @@ def main() -> int:
               coverage(orig, [got[0][1].blocks]))
         return 1 if lost else 0
     for n in range(args.first, args.first + args.runs):
-        files, steps, later, way = made(random.Random(n))
-        got = [run(orig, side, dict(files), steps, later, way, n * 37 & 0xFF, n % 5 and n // 5 % 24) for side in (False, True)]
+        few = n % 2 == 1
+        files, steps, later, way = (small if few else made)(random.Random(n))
+        got = [run(orig, side, dict(files), steps, later, way, n * 37 & 0xFF, 0 if few else n % 5 and n // 5 % 24,
+                   n // 2 % 7 if few and n % 5 == 0 else 0) for side in (False, True)]
         for i in (0, 1):
             seen[i] |= got[i][1].blocks
         if d := differs(got[0][0], got[1][0]):

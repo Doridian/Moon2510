@@ -1,0 +1,12 @@
+# The game `goals` (goals.script): the menu's page of goals, the briefings' beside it, and back.
+#
+# frame	what	args
+0	move	500,300
+20	move	500,310
+60	click	650,755
+80	click	650,684
+110	click	200,98
+130	click	290,98
+160	move	500,320
+200	click	510,672
+230	move	500,300

@@ -6,6 +6,7 @@
 #include "controls.h"
 #include "globals.h"
 #include "views.h"
+#include "gamestate.h"
 
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall FUN_00668980(Window *window);              // taken off the screen
@@ -326,7 +327,7 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
         DAT_00a3d2b0.FUN_0063b4f0(last + 1, -1, 1);
     assign_window(DAT_00a3d2b0.elements[last], this);
     update();
-    if (dialog_flags & 0x200000 && g_game_state < 4)
+    if (dialog_flags & 0x200000 && g_game_state < GAME_NONE)
         FUN_00652cd0(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
     style |= 0x20;
     // One that doesn't slide in is there at once
@@ -419,7 +420,7 @@ void Dialog::FUN_00629e30(int upright, int to, int from)
 // Whether a window can slide from an edge: the panels are on one
 __forceinline int is_free(int edge)
 {
-    return g_game_state >= 4 || (g_panels_shown.bits & 3) != (DWORD)edge;
+    return g_game_state >= GAME_NONE || (g_panels_shown.bits & 3) != (DWORD)edge;
 }
 
 int Dialog::FUN_00629e80(const RECT *place, int *upright)

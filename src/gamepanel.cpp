@@ -20,6 +20,10 @@
 #include "part.h"
 #include "string.h"
 #include "view.h"
+#include "commandnumbers.h"
+#include "turnflags.h"
+#include "race.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -120,7 +124,7 @@ static __forceinline void show_tile(int x, int y, int layer)
 // The object, or the one that holds the unit
 static __forceinline CountedObject *outermost(CountedObject *object)
 {
-    if (is_kind(object, 0x20101))
+    if (is_kind(object, OBJECT_UNIT_LIST))
         return ((UnitList *)object)->FUN_004c2f70();
     return object;
 }
@@ -177,7 +181,7 @@ void GameInterface::FUN_0048a8d0()
     int tab = 0;
     field_358[0] = tab++;
     selection_page->FUN_004d38e0(tabs(), field_358[0]);
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         take_page(field_348, make(&Class_00733ed4::construct));
         field_358[1] = tab++;
         field_348->FUN_004edee0(tabs(), field_358[1]);
@@ -277,13 +281,13 @@ int GameInterface::FUN_0048a3a0(Dialog *window, unsigned message, int id, int pa
         int load;
         switch (id) {
         case MENU_SAVE:
-            if (g_turn_flags & 4 || is_open(dialog))
+            if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
                 return 1;
             FUN_00483400();
             load = 1;
             break;
         case MENU_LOAD:
-            if (g_turn_flags & 4 || is_open(dialog))
+            if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
                 return 1;
             FUN_00483400();
             load = 0;
@@ -321,7 +325,7 @@ int GameInterface::FUN_0048a3a0(Dialog *window, unsigned message, int id, int pa
     }
     }
 
-    if (is_paused() && g_turn_flags & 4)
+    if (is_paused() && g_turn_flags & TURNS_NETWORK)
         return 1;
     Dialog *page = tabs()->current();
     if (!page)
@@ -471,7 +475,7 @@ void GameInterface::FUN_0048c410(int id)
         order_marks.FUN_00539290(1, 0x161);
     } else {
         field_210 = 7;
-        click_command = 0x160;
+        click_command = COMMAND_BUILD_FROM_ORBIT;
         field_208 = 0x15;
         order_marks.FUN_00539510(id, 1);
         field_20c = 0;
@@ -484,11 +488,11 @@ void GameInterface::FUN_0048c410(int id)
 void GameInterface::FUN_0048c550(int id)
 {
     leave_order();
-    const CommandType *type = FUN_00458a60(0x20);
+    const CommandType *type = FUN_00458a60(COMMAND_BUILD);
     order_marks.FUN_00539510(id, type ? type->field_5 : 3);
     mouse_state = 4;
     field_210 = 7;
-    click_command = 0x20;
+    click_command = COMMAND_BUILD;
     field_208 = 0x15;
     field_20c = 0;
     FUN_004891f0(0);
@@ -504,7 +508,7 @@ void GameInterface::FUN_0048c620(int order)
     CActive *unit = (CActive *)selected[level_index].array->elements[0];
     if (!unit || !unit->player_part()
         || unit->player_part()->player->player_bit != part->player->player_bit
-        || (!is_kind(unit, 0xc00101) && !is_kind(unit, 0x20101)))
+        || (!is_kind(unit, OBJECT_VEHICLE) && !is_kind(unit, OBJECT_UNIT_LIST)))
         return;
     UnitList *vehicle = (UnitList *)unit;
     if (order < 0 || order >= vehicle->commands.count)
@@ -560,7 +564,7 @@ void GameInterface::FUN_0048c900(MenuCommand *command, int index)
             // one that's on or off: turned round
             given->parameters[0] = command->field_8 ? 0 : 0xff;
             give_command(given, 0);
-            if (!(g_turn_flags & 4))
+            if (!(g_turn_flags & TURNS_NETWORK))
                 field_284 = 0;
         } else {
             if (type->field_6 == 2 && index < field_240.count)
@@ -596,7 +600,7 @@ void GameInterface::FUN_0048c900(MenuCommand *command, int index)
     case 6: {
         // a builder's: for one alone that can carry more
         CActive *builder = (CActive *)only_selected(this);
-        if (builder && is_kind(builder, 0x10101)
+        if (builder && is_kind(builder, OBJECT_BUILDING)
             && !((Building *)builder)->FUN_0041ef80()
             && ((Building *)builder)->FUN_0041ea40()) {
             BEGIN(8);

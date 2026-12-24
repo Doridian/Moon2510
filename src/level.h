@@ -45,7 +45,7 @@ public:
     int field_38;                       // and ends
     BYTE field_3c;                      // 0 growing, 1 staying, 2 fading
     int field_40;                       // the ticks it had at the last step,
-    int field_44;                       // and has now
+    int field_44;                       // its age, in ticks
     int field_48;                       // the tick of the next step
     int field_4c;                       // its strength now
     int field_50;                       // whether it overlaps another

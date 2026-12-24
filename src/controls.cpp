@@ -453,7 +453,7 @@ int ImageControl::FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned c
     return 1;
 }
 
-void ImageControl::FUN_0062c1b0(Texture *texture, const ImageColour *colour, const ImageParts *parts)
+void ImageControl::FUN_0062c1b0(Texture *texture, const ShownPart *part, const ImageParts *parts)
 {
     if (texture)
         hold_texture(field_84, texture);
@@ -461,8 +461,8 @@ void ImageControl::FUN_0062c1b0(Texture *texture, const ImageColour *colour, con
         Texture *none = 0;
         set_texture(field_84, none);
     }
-    if (colour) {
-        field_68 = *colour;
+    if (part) {
+        field_68 = *part;
     }
     if (field_84->texture_images.count != 1) {
         if (parts)

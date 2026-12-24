@@ -13,13 +13,15 @@
 #include "weapon.h"
 #include "resize.h"
 #include "serial.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const DAT_00732684 = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // What slot 112 found (0x4b6060): the angle, the layer, y and x, which slots
 // 113 to 115 return
@@ -39,7 +41,7 @@ extern "C" int DAT_0076cc74;
 // A weapon among the mounts
 static inline int is_weapon(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102;
+    return IS_A(object, OBJECT_WEAPON);
 }
 
 static inline int is_mount_802(MapObject *object)
@@ -49,7 +51,7 @@ static inline int is_mount_802(MapObject *object)
 
 static inline int is_building(CountedObject *object)
 {
-    return (object->class_bits() & 0x10101) == 0x10101;
+    return IS_A(object, OBJECT_BUILDING);
 }
 
 // How high an object's mesh is, in its first cell
@@ -347,7 +349,8 @@ void Vehicle::FUN_004a8a40()
             CountedObject *object = 0;
             FUN_00549010(tile_x(), tile_y(), layer(), &object);
             if (object) {
-                if (is_building(object) && ((Building *)object)->building_kind == 8) {
+                if (is_building(object)
+                    && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     Position position(0, 0, 0);
                     int angle;
                     ((Building *)object)->FUN_004310b0(&position, &angle);
@@ -390,48 +393,48 @@ void Vehicle::FUN_004a9150()
 // By the kind of thing a click is on, what it would do: 8 and 9 with
 // weapons, 16 without one
 
-void Vehicle::FUN_004a9160(int *cursors)
+void Vehicle::FUN_004a9160(Class_0072eaac *cursors)
 {
     if (entry_values[32] > 0 && !entry_values[37]) {
-        cursors[1] = 8;
-        cursors[3] = 8;
-        cursors[6] = 8;
-        cursors[29] = 9;
-        cursors[31] = 9;
-        cursors[33] = 9;
-        cursors[63] = 8;
-        cursors[34] = 9;
-        cursors[35] = 9;
-        cursors[36] = 10;
-        cursors[37] = 10;
-        cursors[56] = 9;
+        cursors->field_4.field_0[0] = 8;
+        cursors->field_4.field_0[2] = 8;
+        cursors->field_4.field_0[5] = 8;
+        cursors->field_4.field_0[28] = 9;
+        cursors->field_4.field_0[30] = 9;
+        cursors->field_4.field_0[32] = 9;
+        cursors->field_4.field_0[62] = 8;
+        cursors->field_4.field_0[33] = 9;
+        cursors->field_4.field_0[34] = 9;
+        cursors->field_4.field_0[35] = 10;
+        cursors->field_4.field_0[36] = 10;
+        cursors->field_4.field_0[55] = 9;
     }
     if (entry_values[35] > 0)
-        cursors[4] = 8;
+        cursors->field_4.field_0[3] = 8;
     if (entry_values[36] > 0)
-        cursors[5] = 8;
+        cursors->field_4.field_0[4] = 8;
     if (entry_values[37] > 0) {
-        cursors[1] = 8;
-        cursors[2] = 8;
-        cursors[3] = 8;
-        cursors[4] = 8;
-        cursors[5] = 8;
-        cursors[6] = 8;
-        cursors[63] = 8;
-        cursors[36] = 10;
-        cursors[37] = 10;
-        cursors[56] = 9;
+        cursors->field_4.field_0[0] = 8;
+        cursors->field_4.field_0[1] = 8;
+        cursors->field_4.field_0[2] = 8;
+        cursors->field_4.field_0[3] = 8;
+        cursors->field_4.field_0[4] = 8;
+        cursors->field_4.field_0[5] = 8;
+        cursors->field_4.field_0[62] = 8;
+        cursors->field_4.field_0[35] = 10;
+        cursors->field_4.field_0[36] = 10;
+        cursors->field_4.field_0[55] = 9;
     }
     if (field_c2 & 1) {
-        cursors[17] = 16;
-        cursors[18] = 16;
-        cursors[19] = 16;
-        cursors[20] = 16;
-        cursors[21] = 16;
-        cursors[22] = 16;
-        cursors[27] = 16;
-        cursors[28] = 16;
-        cursors[60] = 16;
+        cursors->field_4.field_0[16] = 16;
+        cursors->field_4.field_0[17] = 16;
+        cursors->field_4.field_0[18] = 16;
+        cursors->field_4.field_0[19] = 16;
+        cursors->field_4.field_0[20] = 16;
+        cursors->field_4.field_0[21] = 16;
+        cursors->field_4.field_0[26] = 16;
+        cursors->field_4.field_0[27] = 16;
+        cursors->field_4.field_0[59] = 16;
     }
 }
 
@@ -896,7 +899,7 @@ void Vehicle::FUN_004b5ca0(CActive *object)
         FUN_00535ef0(3, position.x >> 8, position.y >> 8, position.z >> 13);
         return;
     }
-    if ((object->class_bits() & 0x4040101) == 0x4040101) {
+    if (IS_A(object, OBJECT_TRANSPORT)) {
         if (flies()) {
             Position position(Position::unset);
             position.copy(object->position);
@@ -1376,7 +1379,8 @@ int Vehicle::FUN_004b7810()
 {
     CountedObject *object = 0;
     FUN_00549010(tile_x(), tile_y(), layer(), &object);
-    if (object && is_building(object) && ((Building *)object)->building_kind == 8) {
+    if (object && is_building(object)
+        && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
         // Its words as they are, not in tiles
         Position position(0, 0, 0);
         ((Building *)object)->FUN_004346e0(&position);
@@ -1410,7 +1414,7 @@ int Vehicle::FUN_004b79a0()
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }
@@ -1427,7 +1431,7 @@ int Vehicle::FUN_004b7ab0(int x, int y, int z)
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }
@@ -1603,7 +1607,7 @@ int Vehicle::LS_004b7150()
 // Whether something it carries is a weapon with bit 0x100 of its +0x72
 static __forceinline int is_marked(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return IS_A(object, OBJECT_WEAPON)
            && static_cast<Weapon *>(object)->weapon_flags & 0x100;
 }
 

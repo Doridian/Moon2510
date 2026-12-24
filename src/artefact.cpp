@@ -6,6 +6,7 @@
 #include "mesh.h"
 #include "stream.h"
 #include "serial.h"
+#include "objectkind.h"
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int DAT_0074112c;            // artefactRespawnDivide
@@ -166,7 +167,7 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
 
 int Class_0072bcf8::FUN_00416710(CActive *unit)
 {
-    if (!unit || (unit->class_bits() & 0x101) != 0x101)
+    if (!unit || !IS_A(unit, OBJECT_ACTIVE))
         return 1;
     return take(unit);
 }

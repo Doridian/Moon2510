@@ -81,8 +81,9 @@ HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id)
 BOOL CloseHandle(HANDLE handle)
 {
     Object *object = object_of(handle);
+    bool good = object && object->close();
     delete object;
-    return object != 0;
+    return good;
 }
 
 BOOL SetEvent(HANDLE handle)

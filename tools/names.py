@@ -830,6 +830,79 @@ def aligned(text: str, edits: list[Edit]) -> list[Edit]:
     return out
 
 
+WIDTH = 110         # what a renaming keeps lines to
+MASKED = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
+BREAK = re.compile(r"(?P<after>[,;]) (?=\S)| (?P<before>&&|\|\||\?|[-+*/|&]|<<|>>|[<>!=]=) ")
+
+
+def split(line: str, bare: str, continued: bool) -> list[str] | None:
+    """A line in two or more, each WIDTH at most: at a comma or an operator,
+    the least deep in parentheses and then the last that fits, the rest
+    under the parenthesis it stands in. None: no such place."""
+    indent = len(bare) - len(bare.lstrip(" "))
+    open_at: list[int] = []
+    inside: list[list[int] | None] = []     # what's open before each column; None: one of a line before is closed
+    below = False
+    for c in bare:
+        inside.append(None if below else list(open_at))
+        if c in "([{":
+            open_at.append(len(inside) - 1)
+        elif c in ")]}":
+            if open_at:
+                open_at.pop()
+            else:
+                below = True
+    best: tuple[int, int, int] | None = None
+    for m in BREAK.finditer(bare):
+        at = m.end() if m["after"] else m.start() + 1
+        here = inside[at]
+        if here is None or at <= indent or len(bare[:at].rstrip()) > WIDTH:
+            continue
+        if any(o >= at and bare[o] != "{" for o in open_at):    # the lines after are lined up with one that would move
+            continue
+        if m["after"] == ";" and (not here or bare[here[-1]] == "{"):   # another statement
+            continue
+        to = here[-1] + 1 if here else indent if continued else indent + 4
+        if best is None or (-len(here), at) > (-best[0], best[1]):
+            best = len(here), at, to
+    if best is None:
+        return None
+    _, at, to = best
+    rest, rest_bare = " " * to + line[at:], " " * to + bare[at:]
+    if len(rest) >= len(line):
+        return None
+    if len(rest) <= WIDTH:
+        return [line[:at].rstrip(" "), rest]
+    more = split(rest, rest_bare, True)
+    return None if more is None else [line[:at].rstrip(" "), *more]
+
+
+def wrapped(before: str, after: str) -> tuple[str, list[int]]:
+    """The text with the lines that a renaming made longer than WIDTH in
+    several, and the numbers of those it leaves: a macro's, a comment's, one
+    with no good place. Nothing but spaces between tokens changes."""
+    bare = MASKED.sub(lambda m: re.sub(r"[^\n]", "_" if m[0][0] in "\"'" else "\0", m[0]), after).split("\n")
+    lines = after.split("\n")
+    out: list[str] = []
+    left: list[int] = []
+    for n, (a, b) in enumerate(zip(before.split("\n"), lines, strict=True)):
+        if len(b) <= WIDTH or len(a) > WIDTH:
+            out.append(b)
+            continue
+        parts = None
+        macro = b.lstrip().startswith("#") or b.endswith("\\") or n and lines[n - 1].endswith("\\")
+        if not macro and "\0" not in bare[n]:
+            last = next((x for i in range(n - 1, -1, -1) if (x := bare[i].replace("\0", "").rstrip())), ";")
+            parts = split(b, bare[n], last[-1] not in ";{}:" and not last.lstrip().startswith("#"))
+        if parts is None:
+            left.append(len(out) + 1)
+        out += parts or [b]
+    text = "\n".join(out)
+    if text.split() != after.split():
+        raise NamesError("wrapping changed more than spaces")
+    return text, left
+
+
 def textual(known: Names, code: Code) -> dict[str, str]:
     """{address name: ours} for those that mean one thing wherever they stand."""
     found: dict[str, set[str]] = defaultdict(set)
@@ -1077,10 +1150,20 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
     count = sum(len(e) for e in edits.values())
     print(f"names: {count} places in {len(edits)} files, {sum(map(len, clear.values()))} made clear by this-> or ::;"
           " every name stands for what it did")
-    long = [f"{f}:{n}" for f, m in moved.items() if f.endswith((".cpp", ".h"))
-            for n, (a, b) in enumerate(zip(_text(f).splitlines(), m.text.splitlines()), 1) if len(b) > 110 >= len(a)]
+    long: list[str] = []
+    count = 0
+    for f, m in moved.items():
+        if f.endswith((".cpp", ".h")):
+            text, left = wrapped(originals[f] if f in originals else m.text, m.text)
+            long += [f"{f}:{n}" for n in left]
+            if text != m.text:
+                count += text.count("\n") - m.text.count("\n")
+                (ROOT / f).write_text(text, encoding="utf-8")
+    if count:
+        print(f"names: {count} lines more, as those over {WIDTH} characters are wrapped")
     if long:
-        print(f"names: {len(long)} lines are over 110 characters now: {', '.join(long[:20])}")
+        print(f"names: {len(long)} lines are over {WIDTH} characters now (macros, comments, no good place to wrap):"
+              f" {', '.join(long[:20])}")
 
 
 # --- the proof --------------------------------------------------------------------

@@ -1,0 +1,26 @@
+# The game `natives` (natives.script): a repairer asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Repairer.ecomp
+wait 10
+n = 1
+unit.#228(30)
+unit.#229(30)
+unit.#230(30)
+n = unit.#238(unit)
+n = unit.#241()
+n = unit.#242()
+n = unit.#243()
+n = unit.#244()
+n = unit.#245()
+n = unit.#246()
+n = unit.#247()
+n = unit.#248()
+stir
+wait 3
+n = unit.#249()
+n = unit.#250()
+n = unit.#251()
+unit.#253(unit)
+unit.#254(unit, 30)
+unit.#255(unit)
+stir

@@ -12,6 +12,7 @@
 #include "stream.h"
 #include "views.h"
 #include "game.h"
+#include "turnflags.h"
 
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
@@ -796,8 +797,8 @@ void GameSetup::FUN_00649b40(Dialog *page)
         DAT_00a3d178++;
         if (DAT_00a3d178 % 5 == 0) {
             DAT_00a3d178 = 0;
-            Dialog *line = (Dialog *)page->control(MISSING_ID);
-            box(page, MISSING_ID)->set_shown(~line->field_64 & 0x4000 ? 0 : 5);
+            Control *line = (Control *)page->control(MISSING_ID);
+            box(page, MISSING_ID)->set_shown(~line->control_flags & 0x4000 ? 0 : 5);
         }
     }
     text.release();
@@ -924,7 +925,7 @@ static __forceinline void show_own(ComboBox *who, int called)
     bytes.buffer = 0;
     made.buffer = 0;
     text.buffer = 0;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         bytes.copy(&DAT_00789da8);
         its = &bytes;
     } else {
@@ -2154,7 +2155,7 @@ BYTE GameSetup::FUN_00645940(Dialog *page)
     name.buffer = 0;
     WideText wide, own;
     wide.buffer = 0;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         name.copy(&DAT_00789da8);
         own.copy(name.to_wide(&wide));
     } else {
@@ -2219,7 +2220,7 @@ BYTE GameSetup::FUN_00645dc0(Dialog *page)
 {
     if ((g_turn_flags & 0xf) == 4) {
         int size = FUN_00696c90(field_310, field_314);
-        if (g_turn_flags & 0x100000) {
+        if (g_turn_flags & TURNS_LOBBY) {
             field_310[0] = 'B';
             tell_session(DAT_00751f54);
         } else if (g_turn_flags & 0x400000) {
@@ -2231,7 +2232,7 @@ BYTE GameSetup::FUN_00645dc0(Dialog *page)
         field_320 = 0;
     } else if ((g_turn_flags & 0xf) == 5) {
         flags |= 0x10;
-        if (g_turn_flags & 0x100000)
+        if (g_turn_flags & TURNS_LOBBY)
             tell_session(DAT_00751f3c);
     }
     ((ListControl *)page->control(LINES_ID))->clear();
@@ -2359,7 +2360,7 @@ BYTE GameSetup::FUN_00646fb0(Dialog *page)
     flags = 5 << 24 | 0x100;
     MemoryStream stream(&bytes, &size, WRITE_BYTES);
     int length = FUN_00696c90(field_310, field_314);
-    if (g_turn_flags & 0x100000)
+    if (g_turn_flags & TURNS_LOBBY)
         field_310[0] = 'C';
     else if (g_turn_flags & 0x400000)
         field_310[0] = 'c';
@@ -2423,7 +2424,7 @@ BYTE GameSetup::FUN_006473b0(Dialog *page)
             }
         }
     }
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         ByteText line;
         line.copy(&DAT_0075a028);
         ByteText room;

@@ -12,6 +12,9 @@
 #include "game.h"
 #include "lists.h"
 #include "arrays.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
@@ -122,14 +125,14 @@ int PlayerPart::FUN_004c86b0(int a)
                 UnitCommand *command = DAT_0076cfc0.elements[k].field_4;
                 if (command->type >= 0x151 && command->type <= 0x167) {
                     switch (command->type) {
-                    case 0x151:
+                    case COMMAND_CREATE_PLATOON:
                     case 0x15d:
                     case 0x15f:
-                    case 0x166:
-                    case 0x167:
+                    case COMMAND_ADD_UNIT_TO_SPECIAL_TAB:
+                    case COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB:
                         FUN_004c9910(command, &DAT_0076cfc0.elements[k].field_8);
                         break;
-                    case 0x152:
+                    case COMMAND_RESEARCH_ITEM:
                     case 0x153:
                     case 0x154:
                     case 0x155:
@@ -141,7 +144,7 @@ int PlayerPart::FUN_004c86b0(int a)
                     case 0x15b:
                     case 0x15c:
                     case 0x15e:
-                    case 0x160:
+                    case COMMAND_BUILD_FROM_ORBIT:
                     case 0x161:
                     case 0x162:
                     case 0x163:
@@ -181,7 +184,7 @@ int PlayerPart::FUN_004c86b0(int a)
             DAT_0076cfc0.count = 0;
         }
     }
-    if (player->race == 3) {
+    if (player->race == RACE_LC) {
         int time = g_world_tick >> 6 & 0xff;
         if (time != (int)field_4c) {
             field_4c = time;
@@ -318,11 +321,11 @@ static __forceinline void remove_all(NumberArray *array)
 static __forceinline int units_group(int race)
 {
     switch (race) {
-    case 1:
+    case RACE_UCS:
         return 6;
-    case 2:
+    case RACE_ED:
         return 5;
-    case 3:
+    case RACE_LC:
         return 7;
     }
     return 5;
@@ -418,7 +421,7 @@ void PlayerPart::FUN_004ca340(OrderArray *objects)
     if (objects->count == 0)
         return;
     CActive *first = (CActive *)objects->elements[0];
-    if ((first->class_bits() & 0x10101) == 0x10101)
+    if (IS_A(first, OBJECT_BUILDING))
         return;
     if (first->player_part()
         && first->player_part()->player->player_bit != player->player_bit)
@@ -445,7 +448,7 @@ void PlayerPart::FUN_004ca340(OrderArray *objects)
                 if (object)
                     ++object->references;
                 release(before);
-                if ((object->class_bits() & 0x20101) == 0x20101) {
+                if (IS_A(object, OBJECT_UNIT_LIST)) {
                     if (!commanded) {
                         commanded = 1;
                         kinds |= 1 << object->FUN_00410c30();

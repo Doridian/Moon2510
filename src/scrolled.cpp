@@ -15,11 +15,19 @@ __forceinline ScreenPicture *character(const WindowLook *image, int line, int in
     return image->characters.elements[image->glyphs.elements[line].elements[index]];
 }
 
+#ifdef PORT
+extern int moon_frames_between;         // the frames that only show one again
+#endif
+
 void Window::LS_0063bc80(int how)
 {
     int i;
     if (field_3c)
+#ifdef PORT
+        LS_0067db50(g_frame_number - moon_frames_between, field_4c);
+#else
         LS_0067db50(g_frame_number, field_4c);
+#endif
     g_dither(1);
     for (i = 0; i < image(this)->field_c.count; i++)
         image(this)->field_c.elements[i]->LS_0066ee90(how);

@@ -95,7 +95,7 @@ extern "C" float DAT_009dd080;
 extern "C" int DAT_0075124c;            // the pictures' edges aren't the settings'
 extern "C" LightColour g_light_everywhere;  // the sun's light,
 extern "C" LightColour g_ambient_light;  // the light everywhere,
-extern "C" LightColour DAT_009dcfe8;    // and the two together
+extern "C" LightColour DAT_009dcfe8;    // and that one as the hour has it, kept while an object changes it
 
 extern "C" void __stdcall FUN_005f0960(int window);
 extern "C" void __stdcall FUN_005daba0(int window);
@@ -281,10 +281,23 @@ extern "C" int FUN_005fff70()
         }
     }
 #ifdef PORT
-    // There's no setup program that chooses: the first device, in the mode
-    // it has from the start
-    if (DAT_009dcfd0.count > 0 && ((Class_0073acdc *)DAT_009dcfd0.elements[0])->field_14)
+    // There's no setup program that chooses, and a window can have any size,
+    // not only the four a device is given: the first device, in a mode of the
+    // settings' size
+    if (DAT_009dcfd0.count > 0) {
+        Class_0073acdc *device = (Class_0073acdc *)DAT_009dcfd0.elements[0];
+        Class_0073ac88 *mode = (Class_0073ac88 *)allocate_cleared(sizeof(Class_0073ac88));
+        mode->construct();
+        mode->field_c = chosen.read_or(DAT_007514cc, 1024);
+        mode->field_10 = chosen.read_or(DAT_007514d0, 768);
+        mode->field_14 = 32;
+        mode->more();
+        if (device->field_14)
+            device->field_14->release_reference();
+        device->field_14 = mode;
+        device->field_18 = chosen.read_or(DAT_007514d8, 0);
         return 0;
+    }
 #endif
     return -1;
 }
@@ -335,6 +348,22 @@ extern "C" void FUN_005fef40()
 {
     if (!DAT_0075124c)
         return;
+#ifdef PORT
+    // Direct3D's answer, for either filter: the edges where they are, and the
+    // image half of one of its 32 pixels further. OpenGL's was half a pixel
+    // before both, by how the driver settled the edges on pixels' middles, and
+    // the picture tried can't show that it's wrong. The port draws as Direct3D
+    // does (src/opengl.cpp), and doesn't ask the driver
+    if (!original_pixels()) {
+        for (int linear = 0; linear < 2; linear++) {
+            DAT_009dd0dc[linear] = DAT_009dd0e4[linear] = 0.0f;
+            DAT_009dd0ec[linear] = DAT_009dd0f4[linear] = 1.0f / 64 + 1.0f / 65536;
+        }
+        DAT_009dd150(1, 0);
+        DAT_0075124c = 0;
+        return;
+    }
+#endif
     Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
     float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
     float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};

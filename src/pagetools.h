@@ -56,9 +56,10 @@ static __forceinline void close_tip_called(ControlTip *&tip)
         for (int i = 0; i < count; i++) {                                      \
             if (tips.elements[i] && tips.elements[i]->FUN_00546c50_s3())       \
                 tips.elements[i]->FUN_0063aa60();                              \
-            if (tips.elements[i])                                              \
-                tips.elements[i]->release_reference();                         \
-            tips.elements[i] = 0;                                              \
+            HeldReference *tip = (HeldReference *)&tips.elements[i];           \
+            if (tip->held)                                                     \
+                tip->held->release_reference();                                \
+            tip->held = 0;                                                     \
         }                                                                      \
         if (tips.count > 0) {                                                  \
             HeldReference *tip = (HeldReference *)tips.elements;               \

@@ -11,6 +11,7 @@
 #include "unitbase.h"
 #include "pagetools.h"
 #include "designstart.h"
+#include "race.h"
 
 extern "C" MapObject *DAT_00780e0c;         // the unit it changes, or 0
 extern "C" ObjectArray g_models_shown;      // the models shown
@@ -638,7 +639,7 @@ void ConstructionDialog::FUN_004fb020()
         military->FUN_0050a7b0(kind_tabs, 0, 0x10);
         ProductionItemPage *civil = new_page();
         civil->FUN_0050a7b0(kind_tabs, 1, 0x20);
-        if (g_interface->get_part()->player->race != 3) {
+        if (g_interface->get_part()->player->race != RACE_LC) {
             for (int i = 0; i < 4; i++) {
                 if (g_levels[i] && g_levels[i]->header.field_14 == 1) {
                     ProductionItemPage *ships = new_page();

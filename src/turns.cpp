@@ -31,7 +31,7 @@ extern "C" DWORD g_own_player;          // this one
 extern "C" DWORD DAT_00a3ea18;          // the one that decides
 
 // The orders and the turns
-extern "C" TurnOrdersArray g_sent_orders;    // given here, not yet sent
+extern "C" TurnOrdersArray g_sent_orders;    // given, and in no turn yet
 extern "C" TurnOrdersArray g_turns;          // the turns there are
 extern "C" int DAT_00a3e848;            // the next order's number
 
@@ -46,7 +46,7 @@ extern "C" int DAT_00759f20;            // the tick's time is taken anew
 // When, as FILETIMEs
 extern "C" unsigned __int64 DAT_00a3e828;   // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e9a0;   // and at first
-extern "C" unsigned __int64 DAT_00a3e838;   // this one last sent
+extern "C" unsigned __int64 DAT_00a3e838;   // this machine last sent any message
 extern "C" __int64 DAT_00a3e770;        // how long an order may wait
 extern "C" __int64 DAT_00a3e9c8;        // the least between two sendings
 extern "C" int DAT_00a3e840;            // the ticks until the next
@@ -354,4 +354,3 @@ void Type_0068fbf0::deleting_destructor(unsigned flags)
     if (flags & 1)
         deallocate(this);
 }
-

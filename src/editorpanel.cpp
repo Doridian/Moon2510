@@ -12,6 +12,9 @@
 #include "marks.h"
 #include "mesh.h"
 #include "editorshown.h"
+#include "race.h"
+#include "editorcontrols.h"
+#include "editorpoints.h"
 
 extern "C" const WCHAR DAT_007536a8[];  // %u
 extern "C" const WCHAR LSDAT_00764114[];    // %d
@@ -23,20 +26,6 @@ extern "C" const char DAT_007547f8[];   // "translateEditorMarkers"
 extern "C" const char DAT_00754810[];   // "translateEditorArtefacts"
 extern "C" const char DAT_0075482c[];   // "translateEditorStartingPoints"
 extern "C" const char DAT_0075484c[];   // "translateEditorMarker"
-
-// The panel's controls, by their pages
-enum {
-    // the objects
-    BUTTON_LIFE_25 = 0x455, BUTTON_LIFE_50 = 0x456, BUTTON_LIFE_100 = 0x457,
-    EDIT_NUMBER = 0x500, LIST_ENTRIES = 0x528, COMBO_RACE = 0x52a, COMBO_GROUP = 0x52b, TEXT_NUMBER = 0x55d,
-    // the heights' shapes, the ground's kinds, and whether each is painted over
-    BUTTON_SHAPE = 0x430, BUTTON_KIND = 0x4d8, BUTTON_OVER = 0x4e1,
-    // what's laid or put on the ground
-    BUTTON_RESOURCES = 0x4e0, BUTTON_GROUP_B = 0x4e9, BUTTON_GROUP_A = 0x4ee, BUTTON_WATER = 0x4f3,
-    BUTTON_SINGLE = 0x506, BUTTON_LAID = 0x51f,
-    // the tunnels: which sixteen, which of those, and how wide
-    BUTTON_TUNNELS = 0x4b9, BUTTON_TUNNEL = 0x4bd, BUTTON_TUNNEL_SIZE = 0x4cd
-};
 
 static __forceinline Button *button(Dialog *page, int id)
 {
@@ -309,9 +298,9 @@ void MapEditor::combo_chosen(Dialog *window, int id)
         }
         switch (race) {
         case 0: DAT_00a30474[0] = 0x3b; break;
-        case 1: DAT_00a30474[0] = 0x38; break;
-        case 2: DAT_00a30474[0] = 0x39; break;
-        case 3: DAT_00a30474[0] = 0x3a; break;
+        case RACE_UCS: DAT_00a30474[0] = 0x38; break;
+        case RACE_ED: DAT_00a30474[0] = 0x39; break;
+        case RACE_LC: DAT_00a30474[0] = 0x3a; break;
         default: DAT_00a30474[0] = 0; break;
         }
         break;
@@ -641,17 +630,6 @@ void MapEditor::button_pressed(Dialog *window, int id)
 
 // --- the buttons that do something at once ----------------------------------
 
-enum {
-    BUTTON_SCATTER = 0x41c, BUTTON_UNSCATTER = 0x41d, BUTTON_ALIVE = 0x454, BUTTON_PAINT_ALL = 0x490,
-    BUTTON_SMOOTH = 0x4d4, BUTTON_WATER_BACK = 0x4d6, BUTTON_MARK_TUNNELS = 0x4d7, BUTTON_ADD = 0x4f4,
-    BUTTON_4F5 = 0x4f5, BUTTON_LESS = 0x501, BUTTON_MORE = 0x502, BUTTON_KINDS_BY_HEIGHT = 0x516,
-    BUTTON_517 = 0x517, BUTTON_FRACTAL = 0x518, SLIDER_HEIGHT = 0x519, BUTTON_NOISE = 0x51a,
-    SLIDER_ROUGHNESS = 0x51b, BUTTON_CAMERA_BORDER = 0x51c, BUTTON_CAMERA_FAR = 0x51d,
-    BUTTON_CAMERA_NEAR = 0x51e, BUTTON_DIG = 0x524, BUTTON_ADDED = 0x525, BUTTON_526 = 0x526,
-    BUTTON_HEIGHTS_BACK = 0x529, BUTTON_52C = 0x52c, TEXT_WORTH = 0x52d, BUTTON_PLAYERS = 0x52f,
-    BUTTON_NO_WATER = 0x56d
-};
-
 extern "C" const char DAT_00740cb0[];   // %d
 extern "C" const char DAT_00754864[];   // %1.1f,%1.1f
 extern "C" int DAT_007510a0;            // the camera's: whether it stays within the level's border,
@@ -696,32 +674,6 @@ static __forceinline void choose_entry(Dialog *window, int line)
     ((ListControl *)window->control(LIST_ENTRIES))->select_line(line);
 }
 
-// Which line of the list a marker's is: -1 if there's no such marker
-static __forceinline int marker_line(int number)
-{
-    int x, y;
-    unsigned z;
-    WORD w;
-    int line = -1;
-    if (g_current_level->FUN_00562890(number, &x, &y, &z, &w))
-        for (int i = 0; i <= number; i++)
-            if (g_current_level->FUN_00562890(i, &x, &y, &z, &w))
-                line++;
-    return line;
-}
-
-// And a player's starting point's
-static __forceinline int point_line(int player)
-{
-    Level *level = g_current_level;
-    int line = -1;
-    if (starting_x(level, player) >= 0)
-        for (int i = 0; i <= player; i++)
-            if (starting_x(level, i) >= 0)
-                line++;
-    return line;
-}
-
 // The number of the marker or the player to put with, one more or less
 __forceinline void MapEditor::change_number(Dialog *window, int more)
 {
@@ -741,32 +693,105 @@ __forceinline void MapEditor::change_number(Dialog *window, int more)
     window->LS_00637590(EDIT_NUMBER, text);
 }
 
+// The resources laid from now on, in place of what was pressed
+static __forceinline void put_resources(MapEditor *editor, Dialog *window)
+{
+    unpress(window, BUTTON_GROUP_A, 5);
+    unpress(window, BUTTON_GROUP_B, 5);
+    unpress(window, BUTTON_LAID, 4);
+    press(window, BUTTON_WATER, 0);
+    press(window, BUTTON_SINGLE + 1, 0);
+    press(window, BUTTON_SINGLE, 0);
+    press(window, BUTTON_SINGLE + 2, 0);
+    if (!(g_editor_bits & MODE_RESOURCES))
+        editor->set_mode(MODE_RESOURCES);
+    g_brush_size = editor->laid_brush;
+}
+
+// The same for water
+static __forceinline void put_water(MapEditor *editor, Dialog *window)
+{
+    unpress(window, BUTTON_GROUP_A, 5);
+    unpress(window, BUTTON_GROUP_B, 5);
+    unpress(window, BUTTON_LAID, 4);
+    press(window, BUTTON_RESOURCES, 0);
+    press(window, BUTTON_SINGLE + 1, 0);
+    press(window, BUTTON_SINGLE, 0);
+    press(window, BUTTON_SINGLE + 2, 0);
+    if (!(g_editor_bits & MODE_WATER))
+        editor->set_mode(MODE_WATER);
+}
+
+// The same another way
+static __forceinline void make_noise_ground(MapEditor *editor, Dialog *window)
+{
+    float height = (float)slider(window, SLIDER_HEIGHT)->field_98;
+    float rough = slider(window, SLIDER_ROUGHNESS)->field_98 * 0.027f + 0.22f;
+    keep_heights();
+    editor->add_noise(8, height, rough, !is_pressed(window, BUTTON_ADDED));
+    editor->settle_ground();
+}
+
+// A tunnel dug from one tile to another
+static __forceinline void dig_or_stop(MapEditor *editor, Dialog *window)
+{
+    if (is_pressed(window, BUTTON_DIG)) {
+        editor->is_marking = 1;
+        if (editor->tunnel_size > 1)
+            editor->order_marks.FUN_00539450(2);
+        else
+            editor->order_marks.FUN_00539490(2);
+    } else {
+        editor->order_marks.FUN_0053b500();
+        editor->is_marking = 0;
+        DAT_00a30474[0] = 12;
+        DAT_00a30474[1] = 13;
+        DAT_00a30474[2] = 12;
+    }
+}
+
+// The heights as they were kept
+static __forceinline void heights_back(MapEditor *editor, Dialog *window)
+{
+    int x, y;
+    Level *level = g_current_level;
+    for (y = level->edges.top; y < level->edges.bottom; y++)
+        for (x = level->edges.left; x < level->edges.right; x++)
+            set_ground(x, y, g_kept_heights[y][x]);
+    g_current_level->ground_changed(&level->edges, 0);
+    press(window, BUTTON_HEIGHTS_BACK, 0);
+}
+
+static __forceinline void take_points_away(MapEditor *editor)
+{
+    int x, y;
+    RECT edges = g_current_level->edges;
+    for (y = edges.top; y < edges.bottom; y++)
+        for (x = edges.left; x < edges.right; x++)
+            FUN_006acc90(-1, 0, x, y);
+}
+
+// The ground made at random, by its height and how rough it is
+static __forceinline void make_fractal_ground(MapEditor *editor, Dialog *window)
+{
+    int height = slider(window, SLIDER_HEIGHT)->field_98;
+    int rough = slider(window, SLIDER_ROUGHNESS)->field_98;
+    char text[40];
+    sprintf(text, DAT_00754864, 1.26f - rough * 0.06f, (double)height);
+    keep_heights();
+    add_fractal_ground(text, !is_pressed(window, BUTTON_ADDED));
+    editor->settle_ground();
+}
+
 void MapEditor::do_button(Dialog *window, int id)
 {
     int x, y;
     switch ((unsigned)id) {
     case BUTTON_RESOURCES:
-        unpress(window, BUTTON_GROUP_A, 5);
-        unpress(window, BUTTON_GROUP_B, 5);
-        unpress(window, BUTTON_LAID, 4);
-        press(window, BUTTON_WATER, 0);
-        press(window, BUTTON_SINGLE + 1, 0);
-        press(window, BUTTON_SINGLE, 0);
-        press(window, BUTTON_SINGLE + 2, 0);
-        if (!(g_editor_bits & MODE_RESOURCES))
-            set_mode(MODE_RESOURCES);
-        g_brush_size = laid_brush;
+        put_resources(this, window);
         break;
     case BUTTON_WATER:
-        unpress(window, BUTTON_GROUP_A, 5);
-        unpress(window, BUTTON_GROUP_B, 5);
-        unpress(window, BUTTON_LAID, 4);
-        press(window, BUTTON_RESOURCES, 0);
-        press(window, BUTTON_SINGLE + 1, 0);
-        press(window, BUTTON_SINGLE, 0);
-        press(window, BUTTON_SINGLE + 2, 0);
-        if (!(g_editor_bits & MODE_WATER))
-            set_mode(MODE_WATER);
+        put_water(this, window);
         break;
     case BUTTON_ADD:
         if (g_editor_bits & 0x10)
@@ -810,13 +835,9 @@ void MapEditor::do_button(Dialog *window, int id)
             }
         break;
     }
-    case BUTTON_UNSCATTER: {            // and none
-        RECT edges = g_current_level->edges;
-        for (y = edges.top; y < edges.bottom; y++)
-            for (x = edges.left; x < edges.right; x++)
-                FUN_006acc90(-1, 0, x, y);
+    case BUTTON_UNSCATTER:
+        take_points_away(this);
         break;
-    }
     case BUTTON_SMOOTH:
         FUN_006c3d80(g_current_level->edges, 0, 0x200);
         break;
@@ -841,24 +862,12 @@ void MapEditor::do_button(Dialog *window, int id)
         press(window, BUTTON_517, 0);
         break;
     }
-    case BUTTON_FRACTAL: {              // the ground made at random: its height and how rough
-        int height = slider(window, SLIDER_HEIGHT)->field_98;
-        int rough = slider(window, SLIDER_ROUGHNESS)->field_98;
-        char text[40];
-        sprintf(text, DAT_00754864, 1.26f - rough * 0.06f, (double)height);
-        keep_heights();
-        add_fractal_ground(text, !is_pressed(window, BUTTON_ADDED));
-        settle_ground();
+    case BUTTON_FRACTAL:
+        make_fractal_ground(this, window);
         break;
-    }
-    case BUTTON_NOISE: {
-        float height = (float)slider(window, SLIDER_HEIGHT)->field_98;
-        float rough = slider(window, SLIDER_ROUGHNESS)->field_98 * 0.027f + 0.22f;
-        keep_heights();
-        add_noise(8, height, rough, !is_pressed(window, BUTTON_ADDED));
-        settle_ground();
+    case BUTTON_NOISE:
+        make_noise_ground(this, window);
         break;
-    }
     case BUTTON_CAMERA_BORDER:
         DAT_007510a0 = is_pressed(window, BUTTON_CAMERA_BORDER);
         break;
@@ -882,35 +891,17 @@ void MapEditor::do_button(Dialog *window, int id)
         }
         break;
     }
-    case BUTTON_DIG:                    // a tunnel dug from one tile to another
-        if (is_pressed(window, BUTTON_DIG)) {
-            is_marking = 1;
-            if (tunnel_size > 1)
-                order_marks.FUN_00539450(2);
-            else
-                order_marks.FUN_00539490(2);
-        } else {
-            order_marks.FUN_0053b500();
-            is_marking = 0;
-            DAT_00a30474[0] = 12;
-            DAT_00a30474[1] = 13;
-            DAT_00a30474[2] = 12;
-        }
+    case BUTTON_DIG:
+        dig_or_stop(this, window);
         break;
     case BUTTON_526:
         keep_heights();
         FUN_006bd520(0);
         FUN_006c3d80(g_current_level->edges, 0, 0x200);
         break;
-    case BUTTON_HEIGHTS_BACK: {
-        Level *level = g_current_level;
-        for (y = level->edges.top; y < level->edges.bottom; y++)
-            for (x = level->edges.left; x < level->edges.right; x++)
-                set_ground(x, y, g_kept_heights[y][x]);
-        g_current_level->ground_changed(&level->edges, 0);
-        press(window, BUTTON_HEIGHTS_BACK, 0);
+    case BUTTON_HEIGHTS_BACK:
+        heights_back(this, window);
         break;
-    }
     case BUTTON_52C:
         field_f94 = is_pressed(window, BUTTON_52C);
         break;
@@ -950,9 +941,9 @@ void MapEditor::show_chosen()
             return;
         ByteTextArray *names;
         switch (race) {
-        case 1: names = &field_1020; break;
-        case 2: names = &field_1034; break;
-        case 3: names = &field_1048; break;
+        case RACE_UCS: names = &field_1020; break;
+        case RACE_ED: names = &field_1034; break;
+        case RACE_LC: names = &field_1048; break;
         default: return;
         }
         int length;
@@ -971,9 +962,9 @@ void MapEditor::show_chosen()
         return;
     ByteTextArray *lines;
     switch (race) {
-    case 1: lines = &field_105c; break;
-    case 2: lines = &field_1070; break;
-    case 3: lines = &field_1084; break;
+    case RACE_UCS: lines = &field_105c; break;
+    case RACE_ED: lines = &field_1070; break;
+    case RACE_LC: lines = &field_1084; break;
     default: return;
     }
     Mesh *mesh = 0;
