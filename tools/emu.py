@@ -268,7 +268,7 @@ class Input:
     seed: int
     set: dict[Key, int] = field(default_factory=dict)
     small: int = 1          # how much the numbers lean to small ones
-    change: bool = False    # the calls change memory
+    change: int = 0         # the calls change memory; another number, other cells
     clobber: bool = False   # the calls write where their arguments point into the frame
     junk: int = 1
 
@@ -608,7 +608,7 @@ class Side:
         call = 0
         if self.inp.change:
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(self.trace.calls[i - 1].target).quiet:
                     call = i
                     break
@@ -788,7 +788,7 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and (self.image.real(a) is None):
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(t.calls[i - 1].target).quiet:
                     call = i
                     break

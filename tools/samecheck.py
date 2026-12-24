@@ -55,7 +55,7 @@ import hook  # noqa: E402
 import hooktable  # noqa: E402
 import x86dead  # noqa: E402
 import x86flow  # noqa: E402
-from emu import CELL, CODES, FLOAT, GLOBAL, HEAP, IMAGE, ITSELF, M32, OURS, UNKNOWN, World, Callee, Key, Kind, Input, Layout, Limit, Side, Trace, Wild, in_frame, mix  # noqa: E402
+from emu import CODES, FLOAT, HEAP, IMAGE, ITSELF, M32, OURS, UNKNOWN, World, Callee, Key, Kind, Input, Layout, Limit, Side, Trace, Wild, in_frame, mix  # noqa: E402
 from equivcheck import CantRun, Case, Difference, Loaded, Original, Search  # noqa: E402
 
 ROOT = fcompare.ROOT
@@ -259,8 +259,10 @@ class Twins(Case):
     def check(self, inp: Input) -> tuple[str, Trace, Trace | None, Difference | None, Input]:
         got, o, u, d, inp = super().check(inp)
         for _ in range(8):
-            if not (got == "differs" and inp.change and u is not None and self.kept_over(o, u, inp)):
+            if not (got == "differs" and inp.change and u is not None and (new := self.kept_over(o, u, inp))):
                 break
+            for c in new:
+                self.kept[c] = self.kept.get(c, 0) + 1
             got, o, u, d, inp = super().check(inp)
         if got == "ok" and u is not None:
             self.in_order(o, u, inp)
@@ -319,73 +321,6 @@ class Twins(Case):
             if free:
                 s.tryout(inp.but(set={**inp.set, **free}))
                 s.tryout(inp.but(set={**inp.set, **{k: v if kinds.get(t.paths[k]) == FLOAT else ~v & M32 for k, v in free.items()}}))
-
-    def kept_over(self, o: Trace, u: Trace, inp: Input) -> bool:
-        """Where the two differ only since a call changed something that one
-        version loads again after it and the other has kept: which call, which
-        cell. From then on that callee doesn't change it, so that what comes
-        after is compared too; whether it may is asked in what's told."""
-        if super().check(inp.but(change=False))[0] == "differs":
-            return False
-        had = set(self.layout.steady)
-        changed = {(t.paths[k], t.calls[k[2] - 1].target): None for t in (o, u) for k in t.reads
-                   if k[0] == CELL and 0 < k[2] <= len(t.calls)}
-        some = [c for c in changed if c not in had]
-        self.layout.steady |= set(some)
-        if not some or super().check(inp)[0] == "differs":
-            self.layout.steady = had
-            return False
-        parts = [some]          # as few as do it: halves left out while it stays so
-        while parts:
-            part = parts.pop()
-            self.layout.steady -= set(part)
-            if super().check(inp)[0] == "differs":
-                self.layout.steady |= set(part)
-                if len(part) > 1:
-                    parts += [part[:len(part) // 2], part[len(part) // 2:]]
-        for c in self.layout.steady - had:
-            self.kept[c] = self.kept.get(c, 0) + 1
-        return True
-
-    def may_change(self, kind: Kind, target: int) -> str:
-        """Whether a callee, or what it calls, has a store that may be to
-        such a cell: by the address, or by the offset in an object. Empty if
-        it has none."""
-        o = self.orig
-        if not o.text[0] <= target < o.text[1]:
-            return "Windows or a virtual function"
-        shape, off = kind
-        seen: set[int] = set()
-        work = [target]
-        unseen = 0
-        while work:
-            a = work.pop()
-            if a in seen:
-                continue
-            seen.add(a)
-            if len(seen) > 400:
-                return "it calls too much to tell"
-            for i in o.flow(a).ins.values():
-                t = i.target()
-                if i.name in ("call", "jmp"):
-                    if t is not None and o.text[0] <= t < o.text[1] and (i.name == "call" or t not in o.flow(a).ins):
-                        work.append(t)
-                    elif t is None and i.name == "call" and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base:
-                        unseen += 1
-                    continue
-                for n, op in enumerate(i.ops):
-                    if op.type == x86.X86_OP_IMM and shape == GLOBAL and 0 <= off - (op.imm & M32) < 0x1000 \
-                            and op.imm & M32 >= o.image.fixed[1]:
-                        return f"{a:08x} has its address"
-                    if op.type != x86.X86_OP_MEM or n or i.name in ("cmp", "test", "push") or i.name.startswith(("fld", "fcom", "fild")):
-                        continue
-                    d = op.mem.disp & M32
-                    if shape == GLOBAL:
-                        if d & ~3 == off or op.mem.index | op.mem.base and d >= IMAGE[0] and 0 <= off - d < 0x40000:
-                            return f"{a:08x} stores there"
-                    elif d < 0x10000 and d & ~3 == off and op.mem.base not in (x86.X86_REG_ESP, x86.X86_REG_EBP):
-                        return f"{a:08x} stores at +{off:x}"
-        return f"{unseen} virtual calls below it" if unseen else ""
 
     def in_order(self, o: Trace, u: Trace, inp: Input) -> None:
         """Whether the bytes outside the frame were stored in the same order

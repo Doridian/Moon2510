@@ -2472,6 +2472,17 @@ back the place they're told to make something in: each has then made it there.
 `size CALLEE argN`, with a number, says how many bytes the callee reads of what
 argument N points at, so that what lies past them isn't compared.
 
+**An `agrees` is one sample.** The inputs come from one seed and go where the
+two codes they're given lead, so another sweep may find what this one never
+tried: `--seed N` makes other inputs, `--lead ours` goes after our branches and
+comparisons first, and `--change N` adds N inputs on which the calls change
+memory. There, what one side keeps over a call and the other loads again after
+it is told by itself (`only ours loads [ecx+dc] again after ...`), with the
+stores the callee has to such a cell: each is read, since it's a slip of ours
+where the callee may change it. `--beside TREE` takes two versions of ours, and
+runs the inputs that a check of either chooses on both: whether a difference is
+new, or was there and not come upon.
+
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
 bytes of ours were broken, up to seven ways each, one at a time:

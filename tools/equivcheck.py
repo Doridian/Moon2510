@@ -1575,6 +1575,86 @@ class Case(Runner):
     def more(self, s: Search) -> None:
         """Further runs at the end of a search."""
 
+    def kept_over(self, o: Trace, u: Trace, inp: Input) -> list[tuple[Kind, int]]:
+        """Where the two differ only since a call changed something that one
+        version loads again after it and the other has kept: which cells, and
+        which callees. From then on those don't change them, so that what comes
+        after is compared too; whether they may is asked in what's told."""
+        if Case.check(self, inp.but(change=0))[0] == "differs":
+            return []
+        had = set(self.layout.steady)
+        changed = {(t.paths[k], t.calls[k[2] - 1].target): None for t in (o, u) for k in t.reads
+                   if k[0] == CELL and 0 < k[2] <= len(t.calls)}
+        some = [c for c in changed if c not in had]
+        self.layout.steady |= set(some)
+        if not some or Case.check(self, inp)[0] == "differs":
+            self.layout.steady = had
+            return []
+        parts = [some]          # as few as do it: halves left out while it stays so
+        while parts:
+            part = parts.pop()
+            self.layout.steady -= set(part)
+            if Case.check(self, inp)[0] == "differs":
+                self.layout.steady |= set(part)
+                if len(part) > 1:
+                    parts += [part[:len(part) // 2], part[len(part) // 2:]]
+        return sorted(self.layout.steady - had)
+
+    def may_change(self, kind: Kind, target: int) -> str:
+        """Whether a callee, or what it calls, has a store that may be to
+        such a cell: by the address, or by the offset in an object. Empty if
+        it has none. (One through a pointer to the cell, or by rep movs, isn't seen.)"""
+        o = self.orig
+        if not o.text[0] <= target < o.text[1]:
+            return "Windows or a virtual function"
+        shape, off = kind
+        seen: set[int] = set()
+        work = [target]
+        unseen = 0
+        while work:
+            a = work.pop()
+            if a in seen:
+                continue
+            seen.add(a)
+            if len(seen) > 400:
+                return "it calls too much to tell"
+            for i in o.flow(a).ins.values():
+                t = i.target()
+                if i.name in ("call", "jmp"):
+                    if t is not None and o.text[0] <= t < o.text[1] and (i.name == "call" or t not in o.flow(a).ins):
+                        work.append(t)
+                    elif t is None and i.name == "call" and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base:
+                        unseen += 1
+                    continue
+                for n, op in enumerate(i.ops):
+                    if op.type == x86.X86_OP_IMM and shape == GLOBAL and 0 <= off - (op.imm & M32) < 0x1000 \
+                            and op.imm & M32 >= o.image.fixed[1]:
+                        return f"{a:08x} has its address"
+                    if op.type != x86.X86_OP_MEM or n or i.name in ("cmp", "test", "push") or i.name.startswith(("fld", "fcom", "fild")):
+                        continue
+                    d = op.mem.disp & M32
+                    if shape == GLOBAL:
+                        if d & ~3 == off or op.mem.index | op.mem.base and d >= IMAGE[0] and 0 <= off - d < 0x40000:
+                            return f"{a:08x} stores there"
+                    elif d < 0x10000 and d & ~3 == off and op.mem.base not in (x86.X86_REG_ESP, x86.X86_REG_EBP):
+                        return f"{a:08x} stores at +{off:x}"
+        return f"{unseen} virtual calls below it" if unseen else ""
+
+    def told_kept(self, o: Trace, u: Trace, kind: Kind, target: int) -> str:
+        """Which of the two loads such a cell again after such a call, and whether the call may change it."""
+        after = [{k[2] for k in t.reads if k[0] == CELL and 0 < k[2] <= len(t.calls)
+                  and t.paths[k] == kind and t.calls[k[2] - 1].target == target} for t in (o, u)]
+        cell, call = self.layout.path(kind), self.target(target)
+        who = f"only the original loads {cell} again after {call}, ours keeps it" if after[0] and not after[1] else \
+            f"only ours loads {cell} again after {call}, the original keeps it" if after[1] and not after[0] else \
+            f"{cell} is loaded before {call} in one and after it in the other"
+        may = self.may_change(kind, target)
+        if target >= CODES:     # a virtual one: the methods that there are at the slot
+            there = self.orig.at_slot(self.layout.code_kinds[(target - CODES) // 16][1])
+            does = [f"{a:08x}: {m}" for a in there[:200] if (m := self.may_change(kind, a))]
+            may = f"{len(does)} of the {len(there)} methods at that slot may: {'; '.join(does[:3])}" if does else ""
+        return f"{who} ({may or 'no store to it found in it'})"
+
     def may_run(self, target: int) -> bool:
         """Whether a callee that only one side calls may be run rather than stood in for."""
         return True
@@ -2075,6 +2155,14 @@ class Result:
 LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
+# what makes one sweep another (--seed, --lead, --change): the made-up inputs' seed, 0 the function's own; the
+# side whose blocks and comparisons are gone after first, 0 the original's; and how many inputs more on which the
+# calls change memory
+SEED = int(os.environ.get("E2150_EQUIV_SEED", "0"))
+LEAD = int(os.environ.get("E2150_EQUIV_LEAD", "0"))
+CHANGING = int(os.environ.get("E2150_EQUIV_CHANGE", "0"))
+
+
 SETTLING = 600      # runs before what stands between the tool and a verdict is looked at
 
 
@@ -2096,7 +2184,7 @@ class Search:
         self.until = until          # the time to stop at
         self.limit = runs
         self.stop_at_first = stop_at_first
-        self.seed = seed or case.addr
+        self.seed = seed or (mix(case.addr, SEED) if SEED else case.addr)
         self.n = self.skipped = self.junk = 0
         self.stops: Counter[str] = Counter()
         self.taught: dict[Kind, list[int]] = {}     # values that led somewhere new, by where they're read
@@ -2111,7 +2199,7 @@ class Search:
         self.found: dict[tuple[str, str, str], tuple[Difference, int, Input]] = {}
         self.corpus: list[Input] = []
         self.dead: dict[tuple[int, int, int], int] = {}         # a way: the rounds of steering that failed
-        self.deepest: dict[int, tuple[int, Input]] = {}         # by the original's block: most blocks
+        self.deepest: dict[int, tuple[int, Input]] = {}         # by the block of the side that leads: most blocks
         self.sizes: dict[tuple[str, str, str], int] = {}
 
     def kind_of_run(self, inp: Input) -> str:
@@ -2147,9 +2235,11 @@ class Search:
             nan = self.no_number(self.case, inp)
         if d and not nan and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
-            plain = self.case.check(inp.but(change=False, clobber=self.always))
+            plain = self.case.check(inp.but(change=0, clobber=self.always))
             if plain[0] == "differs":
                 got, o, u, d, inp = plain
+            elif not d.soft and u is not None and inp.change and (over := self.kept(o, u, inp)) is not None:
+                got, o, u, d, inp = over        # with those as they were
             elif not d.soft and u is not None and not self.calls_doing(inp, o, u, d, plain[1:3]):
                 shown = False
         new = False
@@ -2157,7 +2247,7 @@ class Search:
             if t is None:
                 continue
             for b in t.blocks:
-                if side == 0 and len(t.blocks) > self.deepest.get(b, (0, inp))[0]:
+                if side == LEAD and len(t.blocks) > self.deepest.get(b, (0, inp))[0]:
                     self.deepest[b] = len(t.blocks), inp
                 if b not in self.reached[side]:
                     self.reached[side].add(b)
@@ -2183,6 +2273,26 @@ class Search:
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
         return new
+
+    def kept(self, o: Trace, u: Trace, inp: Input) -> tuple[str, Trace, Trace | None, Difference | None, Input] | None:
+        """What's left of a difference once calls don't change what one side
+        kept over them; that itself is told as a difference of its own."""
+        case, got = self.case, None
+        assert isinstance(case, Case)
+        for _ in range(8):
+            some = case.kept_over(o, u, inp)
+            if not some:
+                break
+            for kind, target in some:
+                d = Difference("kept", f"{case.layout.path(kind)}:{case.target(target)}",
+                               case.told_kept(o, u, kind, target), len(o.calls), soft=True)
+                self.found["calls change memory", d.what, d.where] = d, 1, inp
+            got = case.check(inp)
+            _, o, now, d2, inp = got
+            if got[0] != "differs" or d2 is None or d2.soft or now is None:
+                break
+            u = now
+        return got
 
     def no_number(self, case: Case, inp: Input) -> bool:
         """Whether a difference is there only because the two compilers' code
@@ -2370,7 +2480,13 @@ class Search:
                 break
             b = base[j % len(base)]
             self.tryout(b.but(seed=b.seed if j % 5 == 0 else mix(self.seed, 1000 + j), small=j % 3,
-                              change=j % 4 == 1, clobber=self.always or j % 4 == 2))
+                              change=int(j % 4 == 1), clobber=self.always or j % 4 == 2))
+        until = time.process_time() + LONGEST / 4
+        for j in range(CHANGING if isinstance(self.case, Case) else 0):
+            if self.full or time.process_time() > until or sum(v[1] for v in self.found.values()) > 60:
+                break
+            b = base[j % len(base)]
+            self.tryout(b.but(seed=b.seed if j % 2 else mix(self.seed, 7000 + j), change=2 + j, clobber=self.always))
         if isinstance(self.case, Case):
             self.case.more(self)
 
@@ -2415,7 +2531,7 @@ class Search:
     def edges(self) -> None:
         """Each comparison's own edge: equal, one more, one less, on the
         input that got furthest through its block."""
-        s = self.case.one
+        s = (self.case.one, self.case.two)[LEAD]
         for block, (_, inp) in sorted(self.deepest.items()):
             end = s.flow.last(block)
             if len(s.flow.succ.get(end, [])) < 2:
@@ -2428,6 +2544,8 @@ class Search:
             s.set_probe(ins)
             try:
                 t, w, inp = self.case.first(inp)
+                if LEAD and t.status == "ok":
+                    t = self.case._go(s, w)
             except Limit:
                 self.full = True
                 return
@@ -2452,7 +2570,7 @@ class Search:
                 if b in s.flow.ins:
                     out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone
                             and (t not in self.reached[side] or isinstance(self.case, Case))]
-        return sorted(out, key=lambda f: f[2] in self.reached[f[0]])
+        return sorted(out, key=lambda f: (f[2] in self.reached[f[0]], f[0] != LEAD))
 
     def steer(self, side: int, block: int, want: int, round_: int) -> bool:
         case = self.case
@@ -2740,6 +2858,43 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
         res.notes.append(str(e))
     res.seconds = time.process_time() - began
     return res
+
+
+def beside(orig: Original, addr: int, name: str, obj: Path, other: Path, runs: int) -> list[str]:
+    """Two versions of ours, on the same inputs: those a check of the one
+    chooses run on the other too, then the other way round. A check goes
+    where the code it's given leads, so an input that one's check finds and
+    the other's never tries tells nothing until both have run it."""
+    out: list[str] = []
+    for mine, its, who, whose in ((obj, other, "this", "the other"), (other, obj, "the other", "this")):
+        settled: list[tuple[Case, Search]] = []
+        res = examine(orig, addr, name, "equiv", mine, runs, settled)
+        out.append(f"{addr:08x}  {who}: {res.verdict}, {res.runs - res.skipped - res.junk} of {res.runs} runs ended: {name}")
+        if not settled:
+            out += [f"        {n.splitlines()[0]}" for n in res.notes]
+            continue
+        case, s = settled[0]
+        k = Case(orig, addr, name, its, set(case.run_real), dict(case.results))
+        k.layout = k.one.layout = k.two.layout = case.layout        # the same objects, or the inputs mean others
+        some = {id(i): i for i in [v[2] for v in s.found.values()] + s.corpus}
+        tally: Counter[str] = Counter()
+        for inp in some.values():
+            told: list[str] = []
+            for c in (case, k):
+                try:
+                    how, _, _, d, _ = c.check(inp)
+                except Limit:
+                    how, d = "skip", None
+                told.append(d.text if d and not d.soft else "" if how in ("ok", "differs") else how)
+            a, b = told
+            tally["both agree" if not a and not b else "both differ, the same" if a == b else "both differ" if a and b else
+                  f"only {who} differs" if a else f"only {whose} differs"] += 1
+            if a or b:
+                out.append(f"        {'calls change memory: ' if inp.change else ''}{who}: {a or 'agrees'} | {whose}: {b or 'agrees'}")
+        out.append("        " + ", ".join(f"{v} {n}" for n, v in tally.most_common()))
+        case.close()
+        k.close()
+    return out
 
 
 def only_unwritten(case: Case, d: Difference, inp: Input) -> bool:
@@ -3205,7 +3360,7 @@ def block_line(r: Result) -> str:
 
 
 def main() -> int:
-    global LONGEST
+    global LONGEST, SEED, LEAD, CHANGING
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("function", nargs="*", type=names.old)
     ap.add_argument("--obj", help="every function of one object, by its name")
@@ -3216,6 +3371,13 @@ def main() -> int:
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
     ap.add_argument("--numbers", action="store_true",
                     help="no made-up value that isn't a number as a float (nor -1): whether a difference is only there")
+    ap.add_argument("--seed", type=int, default=0, help="other made-up inputs: an 'agrees' is one sample of them")
+    ap.add_argument("--lead", choices=("original", "ours"), default="original",
+                    help="whose branches the inputs are chosen by first, and whose comparisons' edges")
+    ap.add_argument("--change", type=int, default=0, metavar="N",
+                    help="N inputs more on which the calls change memory: what one side keeps over a call")
+    ap.add_argument("--beside", type=Path, metavar="TREE",
+                    help="with another checkout's objects: each side's inputs run on both, what differs in one only")
     ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
@@ -3233,6 +3395,9 @@ def main() -> int:
         LONGEST = 240 * float(args.time)        # and this process, which checks a single function itself
     if args.real:
         os.environ["E2150_EQUIV_REAL"] = args.real
+    SEED, LEAD, CHANGING = args.seed, int(args.lead == "ours"), args.change
+    for name, v in (("SEED", SEED), ("LEAD", LEAD), ("CHANGE", CHANGING)):
+        os.environ["E2150_EQUIV_" + name] = str(v)
     if not fcompare.EXE.exists():
         raise SystemExit(f"equivcheck: {game.missing()}")
     if args.tree:
@@ -3241,6 +3406,12 @@ def main() -> int:
     jobs = pick(args)
     if args.breaks:
         show_breaks(jobs, args.breaks, args.jobs, args.tree)
+        return 0
+    if args.beside:
+        other = args.beside.resolve() / game.THIS.build.relative_to(ROOT) / "hook" / "obj" / "src"
+        for addr, name, _, obj, runs in jobs:
+            for line in beside(original(), addr, name, obj, other / obj.name, runs):
+                print(line, flush=True)
         return 0
     results: list[Result] = []
 
