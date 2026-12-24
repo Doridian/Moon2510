@@ -1210,23 +1210,103 @@ enum {
     SEND_NO_NEW = 4                     // a player without a place is put out
 };
 
-int GameSetup::send_state(Dialog *page, DWORD what, int more)
+// What's said of each transfer: a file that comes, one that's to be sent or stopped
+static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, ByteText &name)
 {
-    unsigned char *bytes = 0;
-    int result = 0;
-    int i, j;
-    SessionGame game;
-    int size = 0;
-    MemoryStream stream(&bytes, &size, WRITE_BYTES);
+    int i;
+    for (i = 0; i < setup->transfers.count; i++) {
+        FileTransfer *transfer = &setup->transfers.elements[i];
+        if (transfer->field_1c == 2)
+            continue;
+        if (transfer->transfer_flags & TRANSFER_SENT) {
+            if (transfer->field_1c == 1) {
+                write_number(&stream, transfer->field_10);
+                write_number(&stream, SAY_COMES);
+                write_number(&stream, setup->transfers.elements[i].transfer_number);
+                write_number(&stream,
+                    (int)(setup->transfers.elements[i].transfer_flags & TRANSFER_KIND));
+                write_name(&stream, &name, &setup->transfers.elements[i].field_0);
+            } else if (transfer->field_1c == 3) {
+                write_number(&stream, transfer->field_10);
+                write_number(&stream, SAY_COMES_AGAIN);
+                write_number(&stream, setup->transfers.elements[i].transfer_number);
+                write_number(&stream,
+                    (int)(setup->transfers.elements[i].transfer_flags & TRANSFER_KIND));
+                stream.write(&setup->transfers.elements[i].field_0, sizeof(GUID));
+                write_name(&stream, &name, &setup->transfers.elements[i].field_0);
+            }
+        } else if (transfer->transfer_flags & TRANSFER_COMES) {
+            write_number(&stream, transfer->field_10);
+            if (setup->transfers.elements[i].field_1c == 0) {
+                write_number(&stream, SAY_SEND);
+                stream.write(&setup->transfers.elements[i].field_0, sizeof(GUID));
+            } else if (setup->transfers.elements[i].field_1c == 1) {
+                write_number(&stream, SAY_STOP);
+                write_number(&stream, setup->transfers.elements[i].transfer_number);
+                setup->transfers.elements[i].field_1c = 2;
+            }
+        }
+    }
+}
 
-    // Each player is in one place, and none but those there are
+// The transfers with those that left given up
+static __forceinline void give_up_transfers(GameSetup *setup)
+{
+    int i;
+    for (i = setup->transfers.count - 1; i >= 0; i--) {
+        if (player_index(setup->transfers.elements[i].field_10) >= g_session_players.count) {
+            FUN_00697ce0(setup->transfers.elements[i].transfer_number,
+                taker(&setup->transfers.elements[i]));
+            setup->transfers.remove_at(i);
+        }
+    }
+}
+
+// The files of those that left dropped
+static __forceinline void drop_files_of_gone(GameSetup *setup)
+{
+    int i;
+    for (i = setup->player_files.count - 1; i >= 0; i--) {
+        if (player_index(setup->player_files.elements[i].field_0) >= g_session_players.count) {
+            int move = setup->player_files.count - i - 1;
+            setup->player_files.elements[i].field_8.destruct();
+            if (move)
+                memcpy(&setup->player_files.elements[i], &setup->player_files.elements[i + 1],
+                       move * sizeof *setup->player_files.elements);
+            setup->player_files.count--;
+        }
+    }
+}
+
+// Those not heard of for 45 seconds
+static __forceinline void drop_silent(GameSetup *setup)
+{
+    int i, j;
+    for (i = 1; i < g_session_players.count; i++) {
+        if (now() - g_session_players.elements[i].field_10 > 450000000) {
+            for (j = 0; j < GameSetup::PLACES; j++) {
+                if (setup->place_numbers[j] == g_session_players.elements[i].field_0) {
+                    setup->place_numbers[j] = 0;
+                    setup->place_owners[j] = 0;
+                }
+            }
+            FUN_00696f40(i);
+            i--;
+        }
+    }
+}
+
+// Each player is in one place, and none but those there are
+static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD what)
+{
+    int i, j;
     for (i = 0; i < g_session_players.count; i++) {
         int found = 0;
-        for (j = 0; j < PLACES; j++) {
-            if (place_numbers[j] == g_session_players.elements[i].field_0) {
+        for (j = 0; j < GameSetup::PLACES; j++) {
+            if (setup->place_numbers[j] == g_session_players.elements[i].field_0) {
                 if (found) {
-                    place_owners[j] = 0;
-                    place_numbers[j] = 0;
+                    setup->place_owners[j] = 0;
+                    setup->place_numbers[j] = 0;
                 } else {
                     found = 1;
                 }
@@ -1239,76 +1319,57 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
             i--;
             continue;
         }
-        for (j = 0; j < PLACES; j++) {
-            if (place_owners[j] == 0) {
-                place_owners[j] = 0x100;
-                place_numbers[j] = g_session_players.elements[i].field_0;
-                if (!game_script || call_script_event(game_script, 9))
-                    box(page, RACES_ID + j)->select_line(0);
+        for (j = 0; j < GameSetup::PLACES; j++) {
+            if (setup->place_owners[j] == 0) {
+                setup->place_owners[j] = 0x100;
+                setup->place_numbers[j] = g_session_players.elements[i].field_0;
+                if (!setup->game_script || call_script_event(setup->game_script, 9))
+                    box(page, setup->RACES_ID + j)->select_line(0);
                 break;
             }
         }
     }
-    for (j = 0; j < PLACES; j++) {
-        if (place_numbers[j] == 0) {
-            if (place_owners[j] == 0x100)
-                place_owners[j] = 0;
-        } else if (player_index(place_numbers[j]) >= g_session_players.count) {
-            place_numbers[j] = 0;
-            place_owners[j] = 0;
-        } else if (place_owners[j] != 0x100) {
-            place_owners[j] = 0x100;
+    for (j = 0; j < GameSetup::PLACES; j++) {
+        if (setup->place_numbers[j] == 0) {
+            if (setup->place_owners[j] == 0x100)
+                setup->place_owners[j] = 0;
+        } else if (player_index(setup->place_numbers[j]) >= g_session_players.count) {
+            setup->place_numbers[j] = 0;
+            setup->place_owners[j] = 0;
+        } else if (setup->place_owners[j] != 0x100) {
+            setup->place_owners[j] = 0x100;
         }
     }
-    // Those not heard of for 45 seconds
-    for (i = 1; i < g_session_players.count; i++) {
-        if (now() - g_session_players.elements[i].field_10 > 450000000) {
-            for (j = 0; j < PLACES; j++) {
-                if (place_numbers[j] == g_session_players.elements[i].field_0) {
-                    place_numbers[j] = 0;
-                    place_owners[j] = 0;
-                }
-            }
-            FUN_00696f40(i);
-            i--;
-        }
-    }
-    for (i = player_files.count - 1; i >= 0; i--) {
-        if (player_index(player_files.elements[i].field_0) >= g_session_players.count) {
-            int move = player_files.count - i - 1;
-            player_files.elements[i].field_8.destruct();
-            if (move)
-                memcpy(&player_files.elements[i], &player_files.elements[i + 1],
-                       move * sizeof *player_files.elements);
-            player_files.count--;
-        }
-    }
+}
 
-    // The state, its places by the order the players' names follow in
-    fill_session_game(&game, page);
-    game.field_0 |= more;
-    int order[PLACES + 1];
+// The places as the others are told them: a player's by where its name comes in the list
+// that follows, what else there is by its number
+static __forceinline void number_places(GameSetup *setup, SessionGame &game)
+{
+    int i, j;
+    int order[GameSetup::PLACES + 1];
     int count = 0;
     for (i = 0; i < g_session_players.count; i++) {
-        for (j = 0; j < PLACES; j++) {
-            if (place_owners[j] == 0x100 && place_numbers[j] == g_session_players.elements[i].field_0) {
-                order[count++] = place_numbers[j];
+        for (j = 0; j < GameSetup::PLACES; j++) {
+            if (setup->place_owners[j] == 0x100
+                && setup->place_numbers[j] == g_session_players.elements[i].field_0) {
+                order[count++] = setup->place_numbers[j];
                 break;
             }
         }
     }
     order[count] = 0;
-    for (j = 0; j < PLACES; j++) {
-        int who = place_owners[j];
+    for (j = 0; j < GameSetup::PLACES; j++) {
+        int who = setup->place_owners[j];
         if (who == 0x100) {
             i = 0;
-            while (i < count && order[i] != place_numbers[j])
+            while (i < count && order[i] != setup->place_numbers[j])
                 i++;
             if (i < count) {
                 game.field_24[j] = i + 0x100;
             } else {
-                place_owners[j] = 0;
-                place_numbers[j] = 0;
+                setup->place_owners[j] = 0;
+                setup->place_numbers[j] = 0;
                 game.field_24[j] = 0;
             }
         } else if (who > 0xff) {
@@ -1317,25 +1378,47 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
             game.field_24[j] = who;
         }
     }
-    game.FUN_0063b7f0(&stream);
+}
+
+// The players' numbers and names, by the places
+static __forceinline void write_names(GameSetup *setup, MemoryStream &stream)
+{
+    int i, j;
     for (i = 0; i < g_session_players.count; i++) {
-        for (j = 0; j < PLACES; j++) {
-            if (place_owners[j] == 0x100 && g_session_players.elements[i].field_0 == place_numbers[j]) {
+        for (j = 0; j < GameSetup::PLACES; j++) {
+            if (setup->place_owners[j] == 0x100
+                && g_session_players.elements[i].field_0 == setup->place_numbers[j]) {
                 write_number(&stream, g_session_players.elements[i].field_0);
                 write_text(&stream, g_session_players.elements[i].field_4.buffer->text);
                 break;
             }
         }
     }
+}
+
+int GameSetup::send_state(Dialog *page, DWORD what, int more)
+{
+    unsigned char *bytes = 0;
+    int result = 0;
+    int i;
+    SessionGame game;
+    int size = 0;
+    MemoryStream stream(&bytes, &size, WRITE_BYTES);
+
+    match_places(this, page, what);
+    drop_silent(this);
+    drop_files_of_gone(this);
+
+    // The state, its places by the order the players' names follow in
+    fill_session_game(&game, page);
+    game.field_0 |= more;
+    number_places(this, game);
+    game.FUN_0063b7f0(&stream);
+    write_names(this, stream);
     write_number(&stream, 0);
 
     // What's said to each: first the transfers with those that left given up
-    for (i = transfers.count - 1; i >= 0; i--) {
-        if (player_index(transfers.elements[i].field_10) >= g_session_players.count) {
-            FUN_00697ce0(transfers.elements[i].transfer_number, taker(&transfers.elements[i]));
-            transfers.remove_at(i);
-        }
-    }
+    give_up_transfers(this);
     int any = transfers.any(TRANSFER_SENT);
     if ((flags & 8) && !any)
         flags = flags & ~8 | 0x10;
@@ -1346,37 +1429,7 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
         FUN_0064ae60();
     ByteText name;
     name.copy(&DAT_0075a028);
-    for (i = 0; i < transfers.count; i++) {
-        FileTransfer *transfer = &transfers.elements[i];
-        if (transfer->field_1c == 2)
-            continue;
-        if (transfer->transfer_flags & TRANSFER_SENT) {
-            if (transfer->field_1c == 1) {
-                write_number(&stream, transfer->field_10);
-                write_number(&stream, SAY_COMES);
-                write_number(&stream, transfers.elements[i].transfer_number);
-                write_number(&stream, (int)(transfers.elements[i].transfer_flags & TRANSFER_KIND));
-                write_name(&stream, &name, &transfers.elements[i].field_0);
-            } else if (transfer->field_1c == 3) {
-                write_number(&stream, transfer->field_10);
-                write_number(&stream, SAY_COMES_AGAIN);
-                write_number(&stream, transfers.elements[i].transfer_number);
-                write_number(&stream, (int)(transfers.elements[i].transfer_flags & TRANSFER_KIND));
-                stream.write(&transfers.elements[i].field_0, sizeof(GUID));
-                write_name(&stream, &name, &transfers.elements[i].field_0);
-            }
-        } else if (transfer->transfer_flags & TRANSFER_COMES) {
-            write_number(&stream, transfer->field_10);
-            if (transfers.elements[i].field_1c == 0) {
-                write_number(&stream, SAY_SEND);
-                stream.write(&transfers.elements[i].field_0, sizeof(GUID));
-            } else if (transfers.elements[i].field_1c == 1) {
-                write_number(&stream, SAY_STOP);
-                write_number(&stream, transfers.elements[i].transfer_number);
-                transfers.elements[i].field_1c = 2;
-            }
-        }
-    }
+    say_transfers(this, stream, name);
     for (i = 0; i < g_session_players.count; i++) {
         if (!(g_session_players.elements[i].field_18 & 1)) {
             write_number(&stream, g_session_players.elements[i].field_0);

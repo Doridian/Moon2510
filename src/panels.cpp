@@ -176,14 +176,215 @@ static __forceinline int has_dialog(const char *name)
     return found && LoadResource(DAT_00759ee0, found);
 }
 
-// A page of the main menu shown: its low five bits are which one, the three
-// above its race's, from 1, with some pages' own beyond (0x84, 0x99, 0xa4).
-// 0xe0 to 0xfe are the slides, an image each with texts on it. -1: the page
-// after a mission; -2: the current one again
 // The slide show's texts measured
 STATIC_TEXT(LSDAT_00a5e374, LS_00660170)
 extern "C" BYTE LSDAT_00a5e378;
 
+// A slide's texts: each a place, a look's number or a star, and the text on the lines
+// below
+static __forceinline void add_slide_texts(int page)
+{
+    RECT rect;
+    int number = 1;
+    ByteText key;
+    key.init();
+    WideText text;
+    text.init();
+    for (;;) {
+        format_bytes(&key, "translateSlideShow_%X_%X", page, number);
+        if (!FUN_006ee020(&text, key.buffer->text))
+            break;
+        WCHAR *rest = wcschr(text.buffer->text, '\n');
+        if (!rest)
+            break;
+        int x, y;
+        WCHAR look_text[16];     // the game's bug: a longer one goes past it
+        if (swscanf(text.buffer->text, L"%d,%d,%s\n", &x, &y, look_text) != 3)
+            break;
+        int look;
+        if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
+            || look >= DAT_00a3d2f0 || !g_looks[look])
+            look = 2;
+        WideText shown;
+        shown.make(rest + 1);
+        text.ref(&shown);
+        shown.release();
+        SIZE size = measure_text(text.buffer->text, 0,
+                                 g_looks[look]->found_font_freed(0), -1, 0);
+        TextControl *label = new_label();
+        rect.left = (int)(x * g_screen_scale);
+        rect.top = (int)(y * DAT_00a3d2dc);
+        rect.right = size.cx + rect.left;
+        rect.bottom = size.cy + rect.top;
+        label->make_text(text.buffer->text, 0x90800000, &rect, DAT_00a3d208, 0,
+                         g_looks[look]);
+        number++;
+    }
+    DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
+    text.release();
+    text.buffer = 0;
+    key.release();
+}
+
+// A page of its own making over the picture (0x67d8a0's)
+static __forceinline void show_empty_page()
+{
+    Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
+    dialog = dialog ? dialog->FUN_00626d60() : 0;
+    RECT whole;
+    whole.left = 0;
+    whole.top = 0;
+    whole.right = g_screen_width;
+    whole.bottom = g_screen_height;
+    dialog->FUN_00626f20(0x10000001, &whole, 0);
+    DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
+    assign_window(DAT_00a3d228, dialog);
+    DAT_00a3d228->set_procedure(FUN_00654da0, 0, 1, 0);
+    dialog->give_up();
+}
+
+// The page's picture, or the one of all races, or the first page's
+static __forceinline void show_page_image(int page, RECT &rect, ImageControl *image)
+{
+    if (has_image(page))
+        show_image(image, &rect, page);
+    else if (has_image(page & ~0xe0))
+        show_image(image, &rect, page & ~0xe0);
+    else
+        show_image(image, &rect, 0);
+}
+
+// The missions there are to play
+static __forceinline void show_missions_page(int page, RECT &rect)
+{
+    play_page_music(page);
+    BackgroundWindow *background = new_background();
+    background->FUN_00519e40(&rect, page, page - 1, 0);
+    take_called(DAT_00a3d208, FUN_00520950(1, page - 1, background));
+    if (background)
+        background->release_reference();
+}
+
+// The films
+static __forceinline void show_films_page(int page, RECT &rect)
+{
+    BackgroundWindow *background = new_background();
+    background->FUN_00519e40(&rect, page, page - 2, 0);
+    take_called(DAT_00a3d208, open_films_page(page - 2, background));
+    if (background)
+        background->release_reference();
+}
+
+// Who made the game; the first page again if there's nothing to show of it
+static __forceinline void show_credits_page(RECT &rect)
+{
+    BackgroundWindow *background = new_background();
+    background->FUN_00519e40(&rect, 0x99, 0, 0);
+    take_called(DAT_00a3d208, FUN_00625620(background));
+    if (!DAT_00a3d208) {
+        background->close(-1);
+        BackgroundWindow *none = 0;
+        if (background)
+            background->release_reference();
+        background = none;
+        FUN_0064f300(0);
+    }
+    if (background)
+        background->release_reference();
+}
+
+// The page's dialog from the resources over its picture, its own or the one of all
+// races. Some have none
+static __forceinline void show_resource_page(int page, ByteText &name)
+{
+    ByteText format;
+    load_text(format, 0x1601);
+    format_bytes(&name, format.buffer->text, page);
+    format.release();
+    if (!has_dialog(name.buffer->text)) {
+        ByteText format;
+        load_text(format, 0x1601);
+        format_bytes(&name, format.buffer->text, page & ~0xe0);
+        format.release();
+    }
+    if (has_dialog(name.buffer->text)) {
+        Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
+        dialog = dialog ? dialog->FUN_00626db0(name.buffer->text, 0) : 0;
+        if (dialog->style & 0x200) {
+            DAT_00a3d208->FUN_0062a030(dialog);
+            DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
+        } else {
+            DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
+            assign_window(DAT_00a3d228, dialog);
+            DAT_00a3d228->set_procedure(FUN_00654da0, 0, 1, 0);
+        }
+        dialog->give_up();
+    } else {
+        DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
+    }
+}
+
+// A slide's button to another
+static __forceinline void put_slide_button(Button *button, const char *key, int page,
+                                           const RECT &rect)
+{
+    WideText text;
+    text.buffer = 0;
+    look_up_text(&text, key);
+    button->LS_00639810(text.buffer->text, 0x90000000, &rect, DAT_00a3d208, page, 0);
+    text.release();
+}
+
+// A slide: at the bottom the button that ends the game, the ones to the slides before
+// and after it, where there are any; its texts
+static __forceinline void show_slide(int page, RECT &rect)
+{
+    int gap = (int)(g_screen_scale * 7.0f);
+    SIZE size;
+    START_STATIC(LSDAT_00a5e374, LSDAT_00a5e378, 1, LS_00660170)
+    look_up_text(&LSDAT_00a5e374, "translateSlideShowPrev");
+    size = measure_text(LSDAT_00a5e374.buffer->text, 0, g_looks[3]->found_font(0), -1,
+                        0);
+    int back = size.cx * 2;
+    look_up_text(&LSDAT_00a5e374, "translateSlideShowNext");
+    size = measure_text(LSDAT_00a5e374.buffer->text, 0, g_looks[3]->found_font(0), -1,
+                        0);
+    look_up_text(&LSDAT_00a5e374, "translateSlideShowExit");
+    SIZE last = measure_text(LSDAT_00a5e374.buffer->text, 0,
+                             g_looks[3]->found_font(0), -1, 0);
+    int out = last.cx + size.cx * 2;
+    int previous = has_image(page - 1);
+    int next = has_image(page + 1);
+    if (page == 0xe0)
+        previous = 0;
+    else if (page == 0xfe)
+        next = 0;
+    rect.bottom -= last.cy;
+    rect.top = rect.bottom - last.cy;
+    Button *button = new_button();
+    rect.left = gap;
+    rect.right = gap + out;
+    button->LS_00639810(LSDAT_00a5e374.buffer->text, 0x90000000, &rect, DAT_00a3d208,
+                        0x10b, 0);
+    if (previous) {
+        Button *button = new_button();
+        rect.left = out + gap * 2;
+        rect.right = back + rect.left;
+        put_slide_button(button, "translateSlideShowPrev", page - 1, rect);
+    }
+    if (next) {
+        Button *button = new_button();
+        rect.left = gap + (out + gap * 2) + back;
+        rect.right = rect.left + size.cx * 2;
+        put_slide_button(button, "translateSlideShowNext", page + 1, rect);
+    }
+    add_slide_texts(page);
+}
+
+// A page of the main menu shown: its low five bits are which one, the three
+// above its race's, from 1, with some pages' own beyond (0x84, 0x99, 0xa4).
+// 0xe0 to 0xfe are the slides, an image each with texts on it. -1: the page
+// after a mission; -2: the current one again
 extern "C" int __stdcall FUN_0064f300(int page)
 {
     ByteText name;
@@ -216,176 +417,26 @@ extern "C" int __stdcall FUN_0064f300(int page)
     }
     g_panels_shown.bits = (g_panels_shown.bits & 0xffff00ff) | page << 8;
     if (page == 0x23 || page == 0x43 || page == 0x63 || page == 0xa4) {
-        play_page_music(page);
-        BackgroundWindow *background = new_background();
-        background->FUN_00519e40(&rect, page, page - 1, 0);
-        take_called(DAT_00a3d208, FUN_00520950(1, page - 1, background));
-        if (background)
-            background->release_reference();
+        show_missions_page(page, rect);
     } else if (page == 0x24 || page == 0x44 || page == 0x64) {
-        BackgroundWindow *background = new_background();
-        background->FUN_00519e40(&rect, page, page - 2, 0);
-        take_called(DAT_00a3d208, open_films_page(page - 2, background));
-        if (background)
-            background->release_reference();
+        show_films_page(page, rect);
     } else if (page == 0x99) {
-        BackgroundWindow *background = new_background();
-        background->FUN_00519e40(&rect, 0x99, 0, 0);
-        take_called(DAT_00a3d208, FUN_00625620(background));
-        if (!DAT_00a3d208) {
-            background->close(-1);
-            BackgroundWindow *none = 0;
-            if (background)
-                background->release_reference();
-            background = none;
-            FUN_0064f300(0);
-        }
-        if (background)
-            background->release_reference();
+        show_credits_page(rect);
     } else {
         Dialog *made = (Dialog *)allocate_cleared(sizeof *made);
         made = made ? made->FUN_00626e10(0x10400001, &rect, g_looks[2]) : 0;
         take_called(DAT_00a3d208, made);
         ImageControl *image = (ImageControl *)allocate_cleared(sizeof *image);
         image = image ? image->construct() : 0;
-        if (has_image(page))
-            show_image(image, &rect, page);
-        else if (has_image(page & ~0xe0))
-            show_image(image, &rect, page & ~0xe0);
-        else
-            show_image(image, &rect, 0);
-        int kind = page & ~0xe0;
-        if (kind == 12) {
+        show_page_image(page, rect, image);
+        if ((page & ~0xe0) == 12) {
             play_page_music(page);
-            Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
-            dialog = dialog ? dialog->FUN_00626d60() : 0;
-            RECT whole;
-            whole.left = 0;
-            whole.top = 0;
-            whole.right = g_screen_width;
-            whole.bottom = g_screen_height;
-            dialog->FUN_00626f20(0x10000001, &whole, 0);
-            DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
-            assign_window(DAT_00a3d228, dialog);
-            DAT_00a3d228->set_procedure(FUN_00654da0, 0, 1, 0);
-            dialog->give_up();
+            show_empty_page();
         } else if (page < 0xe0) {
             play_page_music(page);
-            ByteText format;
-            load_text(format, 0x1601);
-            format_bytes(&name, format.buffer->text, page);
-            format.release();
-            if (!has_dialog(name.buffer->text)) {
-                ByteText format;
-                load_text(format, 0x1601);
-                format_bytes(&name, format.buffer->text, kind);
-                format.release();
-            }
-            if (has_dialog(name.buffer->text)) {
-                Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
-                dialog = dialog ? dialog->FUN_00626db0(name.buffer->text, 0) : 0;
-                if (dialog->style & 0x200) {
-                    DAT_00a3d208->FUN_0062a030(dialog);
-                    DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
-                } else {
-                    DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
-                    assign_window(DAT_00a3d228, dialog);
-                    DAT_00a3d228->set_procedure(FUN_00654da0, 0, 1, 0);
-                }
-                dialog->give_up();
-            } else {
-                DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
-            }
+            show_resource_page(page, name);
         } else {
-            int gap = (int)(g_screen_scale * 7.0f);
-            SIZE size;
-            START_STATIC(LSDAT_00a5e374, LSDAT_00a5e378, 1, LS_00660170)
-            look_up_text(&LSDAT_00a5e374, "translateSlideShowPrev");
-            size = measure_text(LSDAT_00a5e374.buffer->text, 0, g_looks[3]->found_font(0), -1,
-                                0);
-            int back = size.cx * 2;
-            look_up_text(&LSDAT_00a5e374, "translateSlideShowNext");
-            size = measure_text(LSDAT_00a5e374.buffer->text, 0, g_looks[3]->found_font(0), -1,
-                                0);
-            look_up_text(&LSDAT_00a5e374, "translateSlideShowExit");
-            SIZE last = measure_text(LSDAT_00a5e374.buffer->text, 0,
-                                     g_looks[3]->found_font(0), -1, 0);
-            int out = last.cx + size.cx * 2;
-            int previous = has_image(page - 1);
-            int next = has_image(page + 1);
-            if (page == 0xe0)
-                previous = 0;
-            else if (page == 0xfe)
-                next = 0;
-            rect.bottom -= last.cy;
-            rect.top = rect.bottom - last.cy;
-            Button *button = new_button();
-            rect.left = gap;
-            rect.right = gap + out;
-            button->LS_00639810(LSDAT_00a5e374.buffer->text, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
-            if (previous) {
-                Button *button = new_button();
-                rect.left = out + gap * 2;
-                rect.right = back + rect.left;
-                WideText text;
-                text.buffer = 0;
-                look_up_text(&text, "translateSlideShowPrev");
-                button->LS_00639810(text.buffer->text, 0x90000000, &rect, DAT_00a3d208,
-                                     page - 1, 0);
-                text.release();
-            }
-            if (next) {
-                Button *button = new_button();
-                rect.left = gap + (out + gap * 2) + back;
-                rect.right = rect.left + size.cx * 2;
-                WideText text;
-                text.buffer = 0;
-                look_up_text(&text, "translateSlideShowNext");
-                button->LS_00639810(text.buffer->text, 0x90000000, &rect, DAT_00a3d208,
-                                     page + 1, 0);
-                text.release();
-            }
-            // Its texts: each a place, a look's number or a star, and the
-            // text on the lines below
-            int number = 1;
-            ByteText key;
-            key.init();
-            WideText text;
-            text.init();
-            for (;;) {
-                format_bytes(&key, "translateSlideShow_%X_%X", page, number);
-                if (!FUN_006ee020(&text, key.buffer->text))
-                    break;
-                WCHAR *rest = wcschr(text.buffer->text, '\n');
-                if (!rest)
-                    break;
-                int x, y;
-                WCHAR look_text[16];     // the game's bug: a longer one goes past it
-                if (swscanf(text.buffer->text, L"%d,%d,%s\n", &x, &y, look_text) != 3)
-                    break;
-                int look;
-                if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
-                    || look >= DAT_00a3d2f0 || !g_looks[look])
-                    look = 2;
-                WideText shown;
-                shown.make(rest + 1);
-                text.ref(&shown);
-                shown.release();
-                SIZE size = measure_text(text.buffer->text, 0,
-                                         g_looks[look]->found_font_freed(0), -1, 0);
-                TextControl *label = new_label();
-                rect.left = (int)(x * g_screen_scale);
-                rect.top = (int)(y * DAT_00a3d2dc);
-                rect.right = size.cx + rect.left;
-                rect.bottom = size.cy + rect.top;
-                label->make_text(text.buffer->text, 0x90800000, &rect, DAT_00a3d208, 0,
-                                 g_looks[look]);
-                number++;
-            }
-            DAT_00a3d208->set_procedure(FUN_00654da0, 0, 1, 0);
-            text.release();
-            text.buffer = 0;
-            key.release();
+            show_slide(page, rect);
         }
     }
     FUN_006681b0(*(DAT_00a3d228 ? &DAT_00a3d228 : &DAT_00a3d208), 0);
@@ -395,16 +446,14 @@ extern "C" int __stdcall FUN_0064f300(int page)
 
 // A button of the bar's with its tip: its text, and its command's keys on a
 // line of their own
-static __forceinline Button *new_bar_button(const RECT *place, unsigned style, int id,
-                                            Look *look)
+static __forceinline Button *new_bar_button(const RECT *place, unsigned style, int id, Look *look)
 {
     Button *button = new_button();
     button->make_button(g_empty_text, style, place, g_top_bar, id, look);
     return button;
 }
 
-static __forceinline void add_bar_tip(WideText &text, const char *key, int command,
-                                      Control *button)
+static __forceinline void add_bar_tip(WideText &text, const char *key, int command, Control *button)
 {
     look_up_text(&text, key);
     int place = DAT_0075e3c8[command];
@@ -778,6 +827,176 @@ static __forceinline void close_menu(Dialog *window, int id)
     }
 }
 
+// Whether what the main menu's choice needs isn't there: a video, the films, or
+// missions to play, which is said
+static __forceinline int is_refused(int id, ByteTextArray &lines)
+{
+    if ((id & ~0xe0) == 8) {
+        const char *name;
+        switch ((unsigned)id >> 5 & 7) {
+        case 1:
+            name = "VideoUCS";
+            break;
+        case 2:
+            name = "VideoED";
+            break;
+        case 3:
+            name = "VideoLC";
+            break;
+        default:
+            return 1;
+        }
+        if (!has_video(name))
+            return 1;
+    } else if (id == 0x99) {
+        if (!has_video("credits"))
+            return 1;
+    } else if (id == 0x24 || id == 0x44 || id == 0x64) {
+        if (!DAT_00789d50.count)
+            return 1;
+    }
+    if (id == 0x21 || id == 0x41 || id == 0x61 || id == 0xa1) {
+        int locked;
+        if (id == 0xa1)
+            locked = no_mission();
+        else
+            locked = no_campaign(lines, (id >> 5) - 1, (id >> 5) + 2);
+        if (locked) {
+            say_locked();
+            return 1;
+        }
+    } else if (id >= 0x101 && id <= 0x106) {
+        Campaigns found(lines, id - 0x101);
+        if (!found.names.count) {
+            say_locked();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The campaigns of a list found: with one it begins, with more they're shown to choose
+// from, with none it's the first page again
+static __forceinline void open_campaigns(ByteTextArray &lines, int param)
+{
+    char buffer[256];
+    load_list(lines, 0x1807, buffer);
+    ByteTextArray names;
+    names.FUN_006fff60();
+    load_list(names, 0x1808, buffer);
+    Class_00730a00 a;
+    LSClass_0074faa4 b, c;
+    a.construct();
+    b.construct();
+    set_vftable(&b, &LSClass_0074facc::vftable);
+    c.construct();
+    set_vftable(&c, &LSClass_0074facc::vftable);
+    FUN_004639f0(lines.elements[param - 0x101].buffer->text,
+                 names.elements[param - 0x101].buffer->text, &a, &b, &c);
+    if (a.count <= 1) {
+        if (!a.count || !FUN_00463580(a.elements[0].buffer->text)) {
+            g_panels_shown.bits &= 0xffff00ff;
+            FUN_0064f300(0);
+        }
+    } else {
+        BackgroundWindow *background =
+            (BackgroundWindow *)allocate_cleared(sizeof *background);
+        background = background ? background->FUN_00519df0() : 0;
+        RECT rect;
+        rect.left = 0;
+        rect.top = 0;
+        rect.right = g_screen_width;
+        rect.bottom = g_screen_height;
+        int page = (BYTE)(g_panels_shown.bits >> 8);
+        background->FUN_00519e40(&rect, page + 3, page, 0);
+        Dialog *made = FUN_005241f0(&a, &b, &c, (unsigned)param - 0x101 < 3,
+                                    background);
+        if (DAT_00a3d208)
+            DAT_00a3d208->give_up();
+        DAT_00a3d208 = made;
+        if (background)
+            background->give_up();
+    }
+    c.destruct();
+    b.destruct();
+    a.destruct();
+    names.destruct();
+}
+
+// The next level there is, shown where the last one was
+static __forceinline void view_next_level()
+{
+    Level *level =
+        g_levels[view_camera(g_views[g_view_index]).field_88];
+    do {
+        int next = level_index(level) + 1;
+        while (next <= level_index(level) + 4 && !g_levels[next % 4])
+            next++;
+        level = g_levels[next % 4];
+    } while (!(1 << level_index(level) & FUN_005729d0()));
+    if (level != g_levels[view_camera(g_views[g_view_index]).field_88])
+        bring_view_to(level, current_view(), 0);
+}
+
+// What the players wrote, shown
+static __forceinline void show_told_lines()
+{
+    WideTextArray told;
+    told.LS_00718670();
+    FUN_0069ec00(&told);
+    for (int i = 0; i < told.count; i++)
+        show_message(told.elements[i].buffer->text);
+    told.destruct();
+}
+
+// The game's result: given up, or as its mission says
+static __forceinline void leave_game(int answer)
+{
+    if (g_game_state == 1 && !DAT_009d0944 || g_game_state == 2) {
+        int result = 0;
+        int number;
+        if (answer == 6) {
+            send_game_line(0);
+            number = g_interface->get_part()->player_number;
+        } else {
+            if (g_levels[0] && g_levels[0]->mission)
+                result = g_levels[0]->mission->field_78;
+            number = -1;
+        }
+        FUN_0046a1c0(result, number);
+    }
+}
+
+// A button of the game's bar
+static __forceinline void take_bar_button(int id)
+{
+    if (id == 0x2100) {
+        FUN_00652810(~g_panels_shown.bits >> 6 & 1);
+    } else if (id == 0x2101) {
+        FUN_00652910(~g_panels_shown.bits >> 4 & 1);
+    } else if (id == 0x2102) {
+        FUN_00652b50(~g_panels_shown.bits >> 7 & 1);
+    } else if (id == 0x2103) {
+        view_next_level();
+    } else if (id == 0x2105) {
+        int surface = current_view() ? view_camera(current_view()).field_84 == 0 : 0;
+        if (current_view())
+            FUN_006544c0(surface == 0, current_view(), 0);
+    } else if (id == 0x2106) {
+        if (!commands_are_blocked())
+            g_interface->FUN_00483e00(0x99, 0, 0);
+    } else if (id == 0x2107) {
+        if (!commands_are_blocked())
+            g_interface->FUN_00483e00(0x98, 0, 0);
+    } else if (id == 0x2108) {
+        FUN_00654070(1, 2);
+    } else if (id == 0x2109) {
+        FUN_00654070(1, 0);
+    } else if (id == 0x210a) {
+        FUN_00654070(2, 0);
+    }
+}
+
 // The procedure of the main menu's pages and of the game's bar. Messages: 0 a
 // control's chosen, by its id; 1 it's made; 2 it's closed, param the choice;
 // 0x111 a menu's entry; 0x113 the time, or a question answered
@@ -828,60 +1047,9 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
                 return 1;
             }
 #endif
-            if ((id & ~0xe0) == 8) {
-                const char *name;
-                switch ((unsigned)id >> 5 & 7) {
-                case 1:
-                    name = "VideoUCS";
-                    break;
-                case 2:
-                    name = "VideoED";
-                    break;
-                case 3:
-                    name = "VideoLC";
-                    break;
-                default:
-                    LEAVE();
-                    return 1;
-                }
-                if (!has_video(name)) {
-                    LEAVE();
-                    return 1;
-                }
-            } else if (id == 0x99) {
-                if (!has_video("credits")) {
-                    LEAVE();
-                    return 1;
-                }
-            } else if (id == 0x24 || id == 0x44 || id == 0x64) {
-                if (!DAT_00789d50.count) {
-                    LEAVE();
-                    return 1;
-                }
-            }
-            if (id == 0x21 || id == 0x41 || id == 0x61 || id == 0xa1) {
-                int locked;
-                if (id == 0xa1)
-                    locked = no_mission();
-                else
-                    locked = no_campaign(lines, (id >> 5) - 1, (id >> 5) + 2);
-                if (locked) {
-                    say_locked();
-                    LEAVE();
-                    return 1;
-                }
-            } else if (id >= 0x101 && id <= 0x106) {
-                int none;
-                {
-                    Campaigns found(lines, id - 0x101);
-                    none = !found.names.count;
-                    if (none)
-                        say_locked();
-                }
-                if (none) {
-                    LEAVE();
-                    return 1;
-                }
+            if (is_refused(id, lines)) {
+                LEAVE();
+                return 1;
             }
             close_menu(window, id);
         } else if (message == 2) {
@@ -895,50 +1063,8 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
             }
             if (param == 0x10a || param == 0x10b)
                 PostQuitMessage(0);
-            if ((unsigned)param >= 0x101 && (unsigned)param <= 0x106) {
-                char buffer[256];
-                load_list(lines, 0x1807, buffer);
-                ByteTextArray names;
-                names.FUN_006fff60();
-                load_list(names, 0x1808, buffer);
-                Class_00730a00 a;
-                LSClass_0074faa4 b, c;
-                a.construct();
-                b.construct();
-                set_vftable(&b, &LSClass_0074facc::vftable);
-                c.construct();
-                set_vftable(&c, &LSClass_0074facc::vftable);
-                FUN_004639f0(lines.elements[param - 0x101].buffer->text,
-                             names.elements[param - 0x101].buffer->text, &a, &b, &c);
-                if (a.count <= 1) {
-                    if (!a.count || !FUN_00463580(a.elements[0].buffer->text)) {
-                        g_panels_shown.bits &= 0xffff00ff;
-                        FUN_0064f300(0);
-                    }
-                } else {
-                    BackgroundWindow *background =
-                        (BackgroundWindow *)allocate_cleared(sizeof *background);
-                    background = background ? background->FUN_00519df0() : 0;
-                    RECT rect;
-                    rect.left = 0;
-                    rect.top = 0;
-                    rect.right = g_screen_width;
-                    rect.bottom = g_screen_height;
-                    int page = (BYTE)(g_panels_shown.bits >> 8);
-                    background->FUN_00519e40(&rect, page + 3, page, 0);
-                    Dialog *made = FUN_005241f0(&a, &b, &c, (unsigned)param - 0x101 < 3,
-                                                background);
-                    if (DAT_00a3d208)
-                        DAT_00a3d208->give_up();
-                    DAT_00a3d208 = made;
-                    if (background)
-                        background->give_up();
-                }
-                c.destruct();
-                b.destruct();
-                a.destruct();
-                names.destruct();
-            }
+            if ((unsigned)param >= 0x101 && (unsigned)param <= 0x106)
+                open_campaigns(lines, param);
             if (param == 0x107 && !FUN_004648e0()) {
                 g_panels_shown.bits &= 0xffff00ff;
                 FUN_0064f300(0);
@@ -961,19 +1087,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
                 int answer = DAT_00a3d1e8;
                 DAT_00a3d1e8 = -1;
                 FUN_0066c120();
-                if (g_game_state == 1 && !DAT_009d0944 || g_game_state == 2) {
-                    int result = 0;
-                    int number;
-                    if (answer == 6) {
-                        send_game_line(0);
-                        number = g_interface->get_part()->player_number;
-                    } else {
-                        if (g_levels[0] && g_levels[0]->mission)
-                            result = g_levels[0]->mission->field_78;
-                        number = -1;
-                    }
-                    FUN_0046a1c0(result, number);
-                }
+                leave_game(answer);
                 FUN_00469a40(4);
                 LEAVE_INLINE();
                 return 1;
@@ -981,12 +1095,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
             DAT_00a3d1e8 = -1;
         }
         if (g_game_state == 2 && DAT_00a3d224) {
-            WideTextArray told;
-            told.LS_00718670();
-            FUN_0069ec00(&told);
-            for (int i = 0; i < told.count; i++)
-                show_message(told.elements[i].buffer->text);
-            told.destruct();
+            show_told_lines();
         }
     }
     if (FUN_00654860(window, message, id, param)) {
@@ -1014,41 +1123,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
         }
         break;
     case 0:
-        if (id == 0x2100) {
-            FUN_00652810(~g_panels_shown.bits >> 6 & 1);
-        } else if (id == 0x2101) {
-            FUN_00652910(~g_panels_shown.bits >> 4 & 1);
-        } else if (id == 0x2102) {
-            FUN_00652b50(~g_panels_shown.bits >> 7 & 1);
-        } else if (id == 0x2103) {
-            // The next level there is
-            Level *level =
-                g_levels[view_camera(g_views[g_view_index]).field_88];
-            do {
-                int next = level_index(level) + 1;
-                while (next <= level_index(level) + 4 && !g_levels[next % 4])
-                    next++;
-                level = g_levels[next % 4];
-            } while (!(1 << level_index(level) & FUN_005729d0()));
-            if (level != g_levels[view_camera(g_views[g_view_index]).field_88])
-                bring_view_to(level, current_view(), 0);
-        } else if (id == 0x2105) {
-            int surface = current_view() ? view_camera(current_view()).field_84 == 0 : 0;
-            if (current_view())
-                FUN_006544c0(surface == 0, current_view(), 0);
-        } else if (id == 0x2106) {
-            if (!commands_are_blocked())
-                g_interface->FUN_00483e00(0x99, 0, 0);
-        } else if (id == 0x2107) {
-            if (!commands_are_blocked())
-                g_interface->FUN_00483e00(0x98, 0, 0);
-        } else if (id == 0x2108) {
-            FUN_00654070(1, 2);
-        } else if (id == 0x2109) {
-            FUN_00654070(1, 0);
-        } else if (id == 0x210a) {
-            FUN_00654070(2, 0);
-        }
+        take_bar_button(id);
         break;
     }
     int result = g_interface->FUN_0048a3a0(window, message, id, param);

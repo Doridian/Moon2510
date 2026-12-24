@@ -50,6 +50,29 @@ static __forceinline unsigned frame_of(const Mesh *mesh, int animation)
     return mesh->field_18 >> (24 - animation * 8) & 0xff;
 }
 
+// Turned by the angle of what is drawn
+static __forceinline void turn_part()
+{
+    float sine = g_sines[DAT_009dcd9c];
+    float cosine = g_cosines[DAT_009dcd9c];
+    for (int axis = 0; axis < 3; axis++) {
+        double x = g_node_to_map.rows[0][axis];
+        double y = g_node_to_map.rows[1][axis];
+        g_node_to_map.rows[0][axis] = x * sine - y * cosine;
+        g_node_to_map.rows[1][axis] = x * cosine + y * sine;
+    }
+}
+
+// Drawn again with the snow that lies on it
+static __forceinline void draw_snow(MeshNode *node)
+{
+    DAT_009dd18c(node, 0.0f, 1.0f, 0.0f, 1.0f);
+    int image = DAT_009dd094;
+    DAT_009dd094 = DAT_009dd098;
+    DAT_009dd128(DAT_009dc4f8, &node->field_30, 2);
+    DAT_009dd094 = image;
+}
+
 unsigned __stdcall GeometryMesh::draw(MapObject *object)
 {
     unsigned under_mouse = 0;
@@ -89,16 +112,8 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 } else {
                     move_from_x(node->field_84);
                 }
-                if (node->node_flags & 0x400) {
-                    float sine = g_sines[DAT_009dcd9c];
-                    float cosine = g_cosines[DAT_009dcd9c];
-                    for (int axis = 0; axis < 3; axis++) {
-                        double x = g_node_to_map.rows[0][axis];
-                        double y = g_node_to_map.rows[1][axis];
-                        g_node_to_map.rows[0][axis] = x * sine - y * cosine;
-                        g_node_to_map.rows[1][axis] = x * cosine + y * sine;
-                    }
-                }
+                if (node->node_flags & 0x400)
+                    turn_part();
                 if (node->field_6c.count)
                     g_node_to_map.multiply(
                         &node->field_6c.elements[frame_of(this, node->field_80)]);
@@ -124,11 +139,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
         DAT_009dd128(node->field_2c, &node->field_30, 1);
         if (DAT_00750e44 && (unsigned)DAT_009dd098 > 0 && !(node->field_2c->texture_flags & 0xa8)
             && !node->field_2c->field_10) {
-            DAT_009dd18c(node, 0.0f, 1.0f, 0.0f, 1.0f);
-            int image = DAT_009dd094;
-            DAT_009dd094 = DAT_009dd098;
-            DAT_009dd128(DAT_009dc4f8, &node->field_30, 2);
-            DAT_009dd094 = image;
+            draw_snow(node);
         }
 
         if (node->node_flags & 0xf000) {
