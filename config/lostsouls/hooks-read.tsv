@@ -33,6 +33,7 @@ Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a Na
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
 Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
+Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours reads the rectangle through the pointer that the window's call gives back, the original where it lies itself; the made-up call doesn't give back its argument
 Class_00751cc0::FUN_0061b4c0	330ca1c7ada166a2	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751ce0::FUN_0061b5c0	7f4168643fbfedce	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at

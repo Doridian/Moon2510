@@ -208,6 +208,7 @@
 00646940	Class_0073b97c::FUN_00637120	read by wr7	whole, beside the original
 006497e0	Class_0073b520::FUN_00639fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
 00651760	FUN_00641970	read by calls	whole, beside the original
+006529e0	Type_00644e90::FUN_006423d0	read by high	whole, beside the original: the same; equivcheck runs out of its time on what it calls
 0065e670	FUN_0064e960	read by mvunit	whole, beside the original
 006665d0	FUN_006561a0	read by mvunit	whole, beside the original
 0066ff20	Type_0065de70::LS_0066ff20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects

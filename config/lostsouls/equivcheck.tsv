@@ -1913,6 +1913,7 @@
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
+0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0,717940,7178c0,7179c0,717a00	the lists grow, the texts take their room, the name is cut at its last sign
 0064c760	returns	00717dd0,00717940,007178c0,00717cd0,00464420,0070f610,00408250	the texts' functions give back the text they were told to make
 0064c760	[00717dd0().out0+0]	920000	a text made wide
 0064c760	[00717940().out0+0]	930000	the end of a text
@@ -1950,7 +1951,6 @@
 0064c760	[00910004]	0	no room
 0064c760	[00910008]	0	no length
 0064c760	[0091000c]	0	its end
-0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0	the lists grow, the texts take their room
 0064c760	[ecx+228]	0	the players' lines, none yet
 0064c760	[ecx+22c]	0	none
 0064c760	[ecx+230]	0	and no room
