@@ -449,7 +449,7 @@ Type_006fe590 *Type_006fe590::FUN_006ff4c0(Type_006fe590 *out, int count)
 
 int Type_006fe590::FUN_006ff540(char c, int start)
 {
-    char *found = strchr(field_0->field_c + start + 1, (unsigned char)c);
+    char *found = strchr(field_0->field_c + start + 1, c);
     if (!found)
         return -1;
     return found - field_0->field_c;
@@ -457,7 +457,7 @@ int Type_006fe590::FUN_006ff540(char c, int start)
 
 int Type_006fe590::FUN_006ff580(char c, int start)
 {
-    char *found = strrchr(field_0->field_c + start + 1, (unsigned char)c);
+    char *found = strrchr(field_0->field_c + start + 1, c);
     if (!found)
         return -1;
     return found - field_0->field_c;
