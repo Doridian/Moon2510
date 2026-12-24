@@ -27,6 +27,12 @@ extern "C" void FUN_0066ef40(InputEvent *from)
     platform::Event event = {};
     event.kind = platform::Event::Button;
     event.time = from->time;
+    if (from->what == 8) {              // DIMOFS_Z
+        event.kind = platform::Event::Wheel;
+        event.x = (int)from->data;
+        tell_event(event);
+        return;
+    }
     event.key = (int)from->what - 0xc;
     event.down = (from->data & 0x80) != 0;
     tell_event(event);
