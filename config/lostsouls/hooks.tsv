@@ -4825,7 +4825,7 @@
 00557bd0	Class_00738d7c::FUN_00554a90	match
 00557d50	Class_00738d7c::FUN_00554c30	equiv	registers and order; agrees: 176 of 176 runs, 100%
 00557e60	Class_00738d7c::FUN_00554d60	equiv	the same work in other instructions (only ...; agrees: 1804 of 1824 runs, 100%
-00558320	Class_00738d7c::FUN_00555100	equiv	read block by block beside the original; ...; agrees, part: 1817 runs, 77%
+00558320	Class_00738d7c::FUN_00555100	equiv	read block by block beside the original; ...; agrees, part: 1817 runs, 77%; since then the same by samecheck
 005593f0	Type_006ff9e0::LS_005593f0	match
 00559410	Class_00738d7c::FUN_00555a50	equiv	registers and order; agrees: 86 of 86 runs, 100%
 00559520	Class_00738d7c::FUN_00555b30	equiv	the same work in other instructions (only ...; agrees: 5525 of 6000 runs, 100%

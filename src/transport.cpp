@@ -694,181 +694,238 @@ static __forceinline BYTE gone(const CountedObject *object)
     return (BYTE)~(object->flags >> 1) & 1;
 }
 
+// field_108
+enum BuildingTransportState {
+    BUILDING_TRANSPORT_LOWERS = 1,      // down to the place, with a new building or for one
+    BUILDING_TRANSPORT_THERE = 2,
+    BUILDING_TRANSPORT_LEAVES = 3       // up, with the building if it takes it away
+};
+
+// field_10c, if a building ordered it
+enum BuildingTransportOrder {
+    ORDER_REPLACE = 1,                  // brings another in its place
+    ORDER_TAKE_AWAY = 2
+};
+
+static __forceinline void drop_all_lights(BuildingTransport *transport)
+{
+    transport->drop_light(DAT_00738d78);
+    if (transport->field_118)
+        transport->field_118->drop_light(DAT_00738d78);
+    if (transport->field_11c)
+        transport->field_11c->drop_light(DAT_00738d78);
+}
+
+static __forceinline void forget_gone_helpers(BuildingTransport *transport)
+{
+    if (transport->field_118 && gone(transport->field_118))
+        clear(transport->field_118, DAT_00738d78);
+    if (transport->field_11c && gone(transport->field_11c))
+        clear(transport->field_11c, DAT_00738d78);
+}
+
+static __forceinline void level_helpers(BuildingTransport *transport)
+{
+    transport->level_with(transport->field_118);
+    transport->level_with(transport->field_11c);
+}
+
+// The building it takes away went on the way up, or one of the helpers did
+static __forceinline void give_up_leaving(BuildingTransport *transport)
+{
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->has_load())
+        transport->transported_building->LS_00435370();
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->transported_building) {
+        transport->told_taken(0);
+        clear(transport->transported_building, DAT_00738d78);
+    }
+    forget_gone_helpers(transport);
+    if (transport->field_10c == ORDER_TAKE_AWAY)
+        drop_all_lights(transport);
+}
+
+static __forceinline void rise_further(BuildingTransport *transport)
+{
+    if (transport->has_load() && transport->field_10c == ORDER_TAKE_AWAY) {
+        Building *building = transport->transported_building;
+        Position position(building->position.x, building->position.y,
+                          building->position.z + transport->field_100);
+        BYTE angles[3] = {building->heading, building->field_2b, building->field_2c};
+        transport->transported_building->FUN_0041b270(&position, angles);
+    }
+    forget_gone_helpers(transport);
+    level_helpers(transport);
+}
+
+// High enough: its player is paid for the building it took away, by what it
+// cost and the hit points it has left, and all of them go off the map
+static __forceinline void leave_with_building(BuildingTransport *transport)
+{
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->has_load()) {
+        DWORD amount = transport->transported_building->entry_values[0x10 / 4]
+            * transport->transported_building->LS_00415d20();
+        if (transport->transported_building->max_hp())
+            amount = transport->transported_building->GetHP() * amount / transport->transported_building->max_hp();
+        amount /= 100;
+        transport->transported_building->player_part()->LS_004c9a60(amount);
+        transport->told_taken(1);
+        transport->transported_building->LS_004353b0();
+        clear(transport->transported_building, DAT_00738d78);
+        drop_all_lights(transport);
+    }
+    int count = 1;
+    if (transport->field_118) {
+        count++;
+        transport->field_118->FUN_00476a20(0);
+    }
+    if (transport->field_11c) {
+        count++;
+        transport->field_11c->FUN_00476a20(0);
+    }
+    transport->player_part()->FUN_004ce310(transport, count, transport->field_100);
+    transport->FUN_00476a20(0);
+}
+
+static __forceinline void tick_leaving(BuildingTransport *transport)
+{
+    if ((transport->field_10c == ORDER_TAKE_AWAY && transport->transported_building
+         && gone(transport->transported_building))
+        || (transport->field_118 && gone(transport->field_118))
+        || (transport->field_11c && gone(transport->field_11c)))
+        give_up_leaving(transport);
+    if (transport->FUN_005543f0())
+        rise_further(transport);
+    else
+        leave_with_building(transport);
+}
+
+// The building to take away hangs under it now, in its light and the helpers'
+static __forceinline void take_building(BuildingTransport *transport)
+{
+    if (!transport->has_load())
+        return;
+    transport->transported_building->LS_00435120();
+    transport->light_on(transport->transported_building);
+    if (transport->field_118) {
+        Building *load = transport->transported_building;
+        transport->field_118->light_on(load);
+    }
+    if (transport->field_11c) {
+        Building *load = transport->transported_building;
+        transport->field_11c->light_on(load);
+    }
+}
+
+static __forceinline void put_building_down(BuildingTransport *transport)
+{
+    transport->building_to_place->FUN_0041ad80(transport->field_130, transport->field_134, transport->field_138);
+    if (transport->building_to_place->building_kind == BUILDING_LASER_WALL)
+        transport->building_to_place->FUN_0042d920(transport->field_13c, transport->field_140,
+                                                   transport->field_144, transport->field_148);
+    clear(transport->building_to_place, DAT_00738d78);
+    clear(transport->transported_building, DAT_00738d78);
+    drop_all_lights(transport);
+}
+
+// Down there: whoever ordered it is told, and it leaves again
+static __forceinline void do_work(BuildingTransport *transport)
+{
+    if (transport->building_to_place)
+        transport->told(1);
+    else if (transport->transported_building && transport->field_10c != ORDER_TAKE_AWAY)
+        transport->told_taken(1);
+    if (transport->field_10c == ORDER_REPLACE && transport->transported_building) {
+        hold(transport->building_to_place->carrier, transport->transported_building);
+        transport->transported_building->FUN_0041eae0(transport->field_130, transport->field_134);
+    }
+    if (transport->field_10c == ORDER_TAKE_AWAY)
+        take_building(transport);
+    else
+        put_building_down(transport);
+    transport->FUN_005543b0();
+    transport->field_100 = transport->field_10c == ORDER_TAKE_AWAY
+        ? transport->entry_values[0x7c / 4] : transport->entry_values[0x7c / 4] * 2;
+    transport->field_108 = BUILDING_TRANSPORT_LEAVES;
+}
+
+// One of the buildings or the helpers went on the way down: nothing comes of it
+static __forceinline void give_up_lowering(BuildingTransport *transport)
+{
+    if (transport->building_to_place && transport->building_to_place->entry_values[0x7c / 4] != 0x1b)
+        transport->told_ai();
+    if (transport->building_to_place)
+        transport->told(0);
+    else if (transport->transported_building && transport->field_10c == ORDER_TAKE_AWAY)
+        transport->told_taken(0);
+    if (transport->transported_building && transport->field_10c != ORDER_TAKE_AWAY)
+        transport->transported_building->FUN_0041eae0(transport->field_130, transport->field_134);
+    clear(transport->transported_building, DAT_00738d78);
+    if (transport->building_to_place && (transport->building_to_place->flags & 2)) {
+        transport->building_to_place->FUN_0041a7a0(transport->field_12c);
+        clear(transport->building_to_place, DAT_00738d78);
+    }
+    forget_gone_helpers(transport);
+    drop_all_lights(transport);
+    transport->go();
+}
+
+// Down with the new building under it, which it tells once that's near the ground
+static __forceinline void lower_building(BuildingTransport *transport)
+{
+    Position position(0, 0, 0);
+    BYTE angles[3] = {0, 0, 0};
+    position.copy(transport->building_to_place->position);
+    angles[0] = transport->building_to_place->heading;
+    angles[1] = transport->building_to_place->field_2b;
+    angles[2] = transport->building_to_place->field_2c;
+    int goes_down = transport->FUN_00554300();
+    if (goes_down)
+        position.z = transport->field_100 < position.z ? position.z - transport->field_100 : 0;
+    else
+        position.z = transport->field_12c > 0 ? transport->field_12c : 0;
+    transport->building_to_place->FUN_0041b270(&position, angles);
+    level_helpers(transport);
+    if (!goes_down)
+        transport->field_108 = BUILDING_TRANSPORT_THERE;
+    if (!transport->field_128 && position.z - transport->field_12c <= 30) {
+        transport->field_128 = 1;
+        transport->building_to_place->FUN_0041a7d0(transport->field_130, transport->field_134, 0,
+                                                   transport->field_138);
+    }
+}
+
+static __forceinline void tick_lowering(BuildingTransport *transport)
+{
+    if ((transport->building_to_place && gone(transport->building_to_place))
+        || (transport->transported_building && gone(transport->transported_building))
+        || (transport->field_118 && gone(transport->field_118))
+        || (transport->field_11c && gone(transport->field_11c))) {
+        give_up_lowering(transport);
+    } else if (transport->building_to_place) {
+        lower_building(transport);
+    } else {
+        int goes_down = transport->FUN_00554300();
+        level_helpers(transport);
+        if (!goes_down)
+            transport->field_108 = BUILDING_TRANSPORT_THERE;
+    }
+}
+
+// A tick, by its state; a helper's (state 4) is its leader's to do
 int BuildingTransport::FUN_00555100(int a)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
     FUN_0040e6e0();
     switch (field_108) {
-    case 3:
-        if ((field_10c == 2 && transported_building && gone(transported_building)) || (field_118 && gone(field_118))
-            || (field_11c && gone(field_11c))) {
-            if (field_10c == 2 && has_load())
-                transported_building->LS_00435370();
-            if (field_10c == 2 && transported_building) {
-                told_taken(0);
-                clear(transported_building, DAT_00738d78);
-            }
-            if (field_118 && gone(field_118))
-                clear(field_118, DAT_00738d78);
-            if (field_11c && gone(field_11c))
-                clear(field_11c, DAT_00738d78);
-            if (field_10c == 2) {
-                drop_light(DAT_00738d78);
-                if (field_118)
-                    field_118->drop_light(DAT_00738d78);
-                if (field_11c)
-                    field_11c->drop_light(DAT_00738d78);
-            }
-        }
-        if (FUN_005543f0()) {
-            if (has_load() && field_10c == 2) {
-                Position position(transported_building->position.x, transported_building->position.y,
-                                  transported_building->position.z + field_100);
-                BYTE angles[3] = {transported_building->heading, transported_building->field_2b, transported_building->field_2c};
-                transported_building->FUN_0041b270(&position, angles);
-            }
-            if (field_118 && gone(field_118))
-                clear(field_118, DAT_00738d78);
-            if (field_11c && gone(field_11c))
-                clear(field_11c, DAT_00738d78);
-            level_with(field_118);
-            level_with(field_11c);
-        } else {
-            if (field_10c == 2 && has_load()) {
-                // What it's worth, by its hit points
-                DWORD amount = transported_building->entry_values[0x10 / 4] * transported_building->LS_00415d20();
-                if (transported_building->max_hp())
-                    amount = transported_building->GetHP() * amount / transported_building->max_hp();
-                amount /= 100;
-                transported_building->player_part()->LS_004c9a60(amount);
-                told_taken(1);
-                transported_building->LS_004353b0();
-                clear(transported_building, DAT_00738d78);
-                drop_light(DAT_00738d78);
-                if (field_118)
-                    field_118->drop_light(DAT_00738d78);
-                if (field_11c)
-                    field_11c->drop_light(DAT_00738d78);
-            }
-            int count = 1;
-            if (field_118) {
-                count++;
-                field_118->FUN_00476a20(0);
-            }
-            if (field_11c) {
-                count++;
-                field_11c->FUN_00476a20(0);
-            }
-            player_part()->FUN_004ce310(this, count, field_100);
-            FUN_00476a20(0);
-        }
+    case BUILDING_TRANSPORT_LOWERS:
+        tick_lowering(this);
         break;
-    case 2:
-        if (building_to_place)
-            told(1);
-        else if (transported_building && field_10c != 2)
-            told_taken(1);
-        if (field_10c == 1 && transported_building) {
-            hold(building_to_place->carrier, transported_building);
-            transported_building->FUN_0041eae0(field_130, field_134);
-        }
-        if (field_10c == 2) {
-            if (has_load()) {
-                transported_building->LS_00435120();
-                light_on(transported_building);
-                if (field_118) {
-                    Building *load = transported_building;
-                    field_118->light_on(load);
-                }
-                if (field_11c) {
-                    Building *load = transported_building;
-                    field_11c->light_on(load);
-                }
-            }
-        } else {
-            building_to_place->FUN_0041ad80(field_130, field_134, field_138);
-            if (building_to_place->building_kind == BUILDING_LASER_WALL)
-                building_to_place->FUN_0042d920(field_13c, field_140, field_144, field_148);
-            clear(building_to_place, DAT_00738d78);
-            clear(transported_building, DAT_00738d78);
-            drop_light(DAT_00738d78);
-            if (field_118)
-                field_118->drop_light(DAT_00738d78);
-            if (field_11c)
-                field_11c->drop_light(DAT_00738d78);
-        }
-        FUN_005543b0();
-        field_100 = field_10c == 2 ? entry_values[0x7c / 4] : entry_values[0x7c / 4] * 2;
-        field_108 = 3;
+    case BUILDING_TRANSPORT_THERE:
+        do_work(this);
         break;
-    case 1:
-        if ((!building_to_place || !gone(building_to_place)) && (!transported_building || !gone(transported_building))
-            && (!field_118 || !gone(field_118)) && (!field_11c || !gone(field_11c))) {
-            if (!building_to_place) {
-                if (FUN_00554300()) {
-                    level_with(field_118);
-                    level_with(field_11c);
-                } else {
-                    level_with(field_118);
-                    level_with(field_11c);
-                    field_108 = 2;
-                }
-                break;
-            }
-            Position position(0, 0, 0);
-            BYTE angles[3] = {0, 0, 0};
-            position.copy(building_to_place->position);
-            angles[0] = building_to_place->heading;
-            angles[1] = building_to_place->field_2b;
-            angles[2] = building_to_place->field_2c;
-            if (FUN_00554300()) {
-                if (field_100 < position.z)
-                    position.z -= field_100;
-                else
-                    position.z = 0;
-                building_to_place->FUN_0041b270(&position, angles);
-                level_with(field_118);
-                level_with(field_11c);
-            } else {
-                if (field_12c > 0)
-                    position.z = field_12c;
-                else
-                    position.z = 0;
-                building_to_place->FUN_0041b270(&position, angles);
-                level_with(field_118);
-                level_with(field_11c);
-                field_108 = 2;
-            }
-            if (!field_128 && position.z - field_12c <= 30) {
-                field_128 = 1;
-                building_to_place->FUN_0041a7d0(field_130, field_134, 0, field_138);
-            }
-            break;
-        }
-        if (building_to_place && building_to_place->entry_values[0x7c / 4] != 0x1b)
-            told_ai();
-        if (building_to_place)
-            told(0);
-        else if (transported_building && field_10c == 2)
-            told_taken(0);
-        if (transported_building && field_10c != 2)
-            transported_building->FUN_0041eae0(field_130, field_134);
-        clear(transported_building, DAT_00738d78);
-        if (building_to_place && (building_to_place->flags & 2)) {
-            building_to_place->FUN_0041a7a0(field_12c);
-            clear(building_to_place, DAT_00738d78);
-        }
-        if (field_118 && gone(field_118))
-            clear(field_118, DAT_00738d78);
-        if (field_11c && gone(field_11c))
-            clear(field_11c, DAT_00738d78);
-        drop_light(DAT_00738d78);
-        if (field_118)
-            field_118->drop_light(DAT_00738d78);
-        if (field_11c)
-            field_11c->drop_light(DAT_00738d78);
-        go();
+    case BUILDING_TRANSPORT_LEAVES:
+        tick_leaving(this);
         break;
     }
     return 1;
