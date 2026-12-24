@@ -54,6 +54,7 @@ KEYS |= {c: 0x1E + i for i, c in enumerate("asdfghjkl")}
 KEYS |= {c: 0x2C + i for i, c in enumerate("zxcvbnm")}
 KEYS |= {f"pad{n}": code for n, code in zip("7894561230", (0x47, 0x48, 0x49, 0x4B, 0x4C, 0x4D,
                                                           0x4F, 0x50, 0x51, 0x52))}
+KEYS |= {"right-ctrl": 0x9D, "right-alt": 0xB8}
 KEYS |= {f"f{i + 1}": 0x3B + i for i in range(10)} | {"f11": 0x57, "f12": 0x58}
 # A text's characters that aren't a key's name, on the keyboard Wine has
 CHARACTERS = {" ": "space", ".": "period", ",": "comma", "-": "minus", "=": "equals", "/": "slash",

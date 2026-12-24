@@ -60,6 +60,17 @@ The games:
   battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
             armies of every race made by the console out of battle.*.con, set
             on each other, and saved and loaded in the fight
+  goals     Lost Souls' tutorial map under a script of ours (config/replay/
+            goals.script, made by tools/scriptmake.py): every RegisterGoal the
+            shipped scripts leave out, and the goals' page opened
+  natives   Lost Souls': the skirmish under scripts of ours (natives.script and
+            the units' natives.*.script), which call the natives of players,
+            units, buildings, weather and views that the shipped ones don't
+  keys      Lost Souls': the skirmish with an ally, its commands given by keys,
+            and its end, the statistics
+  ed, ucs   Lost Souls': the Eurasian Dynasty's and the UCS' campaign, each its
+            base and its first mission, chosen on the globe; in ed the transport
+            between the two
 
 For save and savelc `check` compares the traces before and after the load, and
 the saved games: the harness's and the game's own, kept in build/replay/.
@@ -89,7 +100,10 @@ for one that plays differently.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import tempfile
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -106,6 +120,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 import names  # noqa: E402
 import inputs  # noqa: E402
+import scriptmake  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -164,17 +179,25 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["skirmish"]
+    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
+    SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2624:414b6ce1"
     SETUP["mission"] = SETUP["lc"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3")     # the games on the skirmish's menus: no briefings
+    SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
+    SETUP["ucs"] = "unknown yet"
+    SETUP["goals"] = SETUP["tutorial"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys")     # the games on the skirmish's menus: no briefings
+TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(SETUP)
-LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350, "ucs": 900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
+CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
+RECORDING = "record"           # the instance of tools/recording.py start
 
 # Parts of the screen, as magick's crop takes them: what a key or a click
 # changes. Nothing in them moves but the cursor, some 160 pixels of it
@@ -517,6 +540,95 @@ def input_args(game: str) -> list[str]:
     return ["--pin", "clock", "--input", str(scratch("input.bin"))]
 
 
+def clear_scripts() -> None:
+    """The scripts of ours an earlier game was played with, taken out of the
+    run directory: those listed there and still as they were written, and
+    nothing else."""
+    listed = run_dir() / "scripts-of-ours.txt"
+    if not listed.exists():
+        return
+    for line in listed.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        file = run_dir() / name
+        if not file.exists() or hashlib.sha1(file.read_bytes()).hexdigest() != digest:
+            continue
+        file.unlink()
+        for directory in file.parents:
+            if directory == run_dir() or any(directory.iterdir()):
+                break
+            directory.rmdir()
+    listed.unlink()
+
+
+def put_scripts(game: str) -> None:
+    """The scripts of ours a game is played with (config/replay/GAME.script,
+    GAME.*.script; tools/scriptmake.py), where the game finds them: in the run
+    directory, where they take the place of its own. None is ever put into a
+    person's recording (tools/recording.py start), nor over a file that's
+    there already."""
+    texts = sorted([*ORDERS.glob(f"{game}.script"), *ORDERS.glob(f"{game}.*.script")])
+    if texts and instance() == RECORDING:
+        raise ReplayError(f"{game} has scripts of ours: not in the instance a person plays in ({RECORDING})")
+    clear_scripts()
+    with tempfile.TemporaryDirectory() as made:
+        try:
+            files = {f.relative_to(made): f.read_bytes()
+                     for text in texts for f in scriptmake.write(text, Path(made))[0]}
+        except scriptmake.TextError as e:
+            raise ReplayError(str(e)) from None
+    there = [f for f in files if (run_dir() / f).exists()]
+    if there:
+        raise ReplayError(f"{run_dir() / there[0]}: there's one already, and it isn't ours")
+    if not files:
+        return
+    (run_dir() / "scripts-of-ours.txt").write_text(
+        "".join(f"{hashlib.sha1(d).hexdigest()}  {f}\n" for f, d in files.items()))
+    for f, d in files.items():
+        (run_dir() / f).parent.mkdir(parents=True, exist_ok=True)
+        (run_dir() / f).write_bytes(d)
+
+
+def shown(log: Path) -> list[tuple[int, str]]:
+    """What the interface showed in a game played by input, by its frame
+    (build/replay/INSTANCE.input.log, a line when it changes), without the mouse's buttons:
+    those the machine itself reports are in it."""
+    out: list[tuple[int, str]] = []
+    for line in log.read_text().splitlines():
+        frame, _, rest = line.partition(" ")
+        if frame.isdigit() and rest:
+            out.append((int(frame), re.sub(r"(mouse -?\d+,-?\d+) \S+", r"\1", rest)))
+    return out
+
+
+def play_on(game: str) -> None:
+    """The game is over: the rest of its input, played to its last frame."""
+    last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
+    deadline = time.monotonic() + 600
+    while not (log := shown(scratch("input.log"))) or log[-1][0] < last:
+        if time.monotonic() > deadline:
+            brightness(scratch("shot.png"))
+            raise ReplayError(f"{game}: frame {log[-1][0] if log else 0} of {last} after its end"
+                              f" ({scratch('shot.png')})")
+        time.sleep(1)
+
+
+def compare_shown(game: str, ours: Path, original: Path) -> int:
+    """What a game's windows showed after its end, where there are no ticks to
+    hold it: 1 if it isn't the same with ours and with the original's."""
+    last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
+    a, b = ([x for x in shown(p) if x[0] <= last] for p in (ours, original))
+    for x, y in zip(a, b):
+        if x != y:
+            print(f"replay: {game}: the windows differ:\n  ours:     {x[0]} {x[1]}\n  original: {y[0]} {y[1]}")
+            return 1
+    if len(a) != len(b) or not a or a[-1][0] < last:
+        print(f"replay: {game}: the windows: {len(a)} changes with ours, {len(b)} without, to frame"
+              f" {a[-1][0] if a else 0} of {last}")
+        return 1
+    print(f"replay: {game}: its windows agree over {len(a)} changes, to frame {last}")
+    return 0
+
+
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None, save: Path | None = None) -> None:
@@ -541,6 +653,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
     if calls:
         start += ["--calls", str(calls)]
     start += input_args(game)
+    put_scripts(game)
     start += START_ARGS
     run(*start)
     try:
@@ -556,7 +669,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         if game in SKIRMISHES:
             skirmish_menus()
         else:
-            campaign_menus("l", TUTORIAL if game == "tutorial" else START_NEW)
+            campaign_menus(CAMPAIGN_KEYS.get(game, "l"), TUTORIAL if game in TUTORIALS else START_NEW)
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
@@ -593,8 +706,11 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
             time.sleep(2)
         check_saves(orders or [])
+        if game in AFTER:
+            play_on(game)
     finally:
         run("stop")
+        clear_scripts()
     print(f"replay: {path}: {records(path)} ticks")
 
 
@@ -854,6 +970,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     counted: dict[str, int] = {}
     for game in games:
         if compare_game(game, ticks_of(game, args), off, ran):
+            return 1
+        if game in AFTER and compare_shown(game, OUT / f"{game}-ours.input.log", OUT / f"{game}-original.input.log"):
             return 1
         if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
             return 1
