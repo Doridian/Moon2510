@@ -596,8 +596,11 @@ class Original:
                           and layout.object_at(v)[0] + SLOT_BASE in at for k2, path in t.paths.items())
             # an argument's slot, once handed to a call as an output, holds something else
             given_out = {v for c in t.calls for v in (c.ecx, *c.args[:c.takes // 4 or 8])}
-            shared |= any(key[0] == CELL and key[1] in given_out and HEAP[0] <= w.values.get(key, 0) < HEAP[1]
-                          for key, path in t.paths.items() if path[0] == ARGS)
+            # (what the other arguments point at is told apart all the same)
+            for key, path in t.paths.items():
+                if path[0] == ARGS and key[0] == CELL and key[1] in given_out and HEAP[0] <= (v := w.values.get(key, 0)) < HEAP[1]:
+                    at.pop(layout.object_at(v)[0] + SLOT_BASE, None)
+                    got.setdefault(path[1], Through()).known = False
             if shared:
                 continue        # whose is it, and where in it?
 

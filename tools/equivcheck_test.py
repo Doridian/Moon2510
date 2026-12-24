@@ -595,6 +595,13 @@ def through_calls(callee: int) -> MadeUp:
     return MadeUp(build([b"\x8B\x44\x24\x04\x50", callee, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], FUNCTION))
 
 
+def slot_again(callee: int) -> dict[int, bool]:
+    """What's known to be written by void f(int *out, int *p) { *p; callee(&p); *out = 7; }"""
+    # mov ecx, [esp+8]; mov ecx, [ecx]; lea eax, [esp+8]; push eax; call; pop ecx; mov eax, [esp+4]; mov [eax], 7
+    return MadeUp(build([b"\x8B\x4C\x24\x08\x8B\x09\x8D\x44\x24\x08\x50", callee,
+                         b"\x59\x8B\x44\x24\x04\xC7\x00" + d(7), RET], FUNCTION)).writes(FUNCTION, 0)
+
+
 def callers(after: bytes) -> int | None:
     """What's said of FUNCTION's result with a caller that does this after the call."""
     made = MadeUp(RET)
@@ -885,6 +892,8 @@ def main() -> int:
                      [b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS), ZERO, RET])[0].startswith("agrees")),
             ("what another callee has written there for it isn't what was there",
              [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
+            ("an argument's slot used again leaves the other arguments known",
+             [slot_again(c) for c in (SETS, READS)] == [{0: True}] * 2),
             ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
             ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),

@@ -73,7 +73,7 @@ Class_00733ce4::FUN_004da780	62dfdf3a8b0ff35d	shown by other runs, one kind of b
 Class_00733da8::FUN_004ed490	713b09aa9ca5c9d4	seen in both listings: in runs that stop: the original gives a tip up through 00526200, ours has its test for none in line and calls 00464400; the two do the same
 Class_00733ed4::FUN_004ee0f0	f52bc7990b5d2dae	seen in both listings: what differs at +4 and +8 lies past the 4 bytes of the text the argument points at
 Class_007341ec::FUN_004f0ea0	0d97c958925ef559	seen in the callees' listings (audit2): 004e9930 reads only +0 of what argument 3 points at, and +4 differ
-Class_007341ec::FUN_004f1ff0	ae6d6ff4f02dd4af	seen in the callees' listings (audit2): 004e9930 reads only +0 of what argument 3 points at, and +4 differ
+Class_007341ec::FUN_004f1ff0	ae6d6ff4f02dd4af	seen in the callees' listings (audit2): 004e9930 reads only +0 of what argument 3 points at, and +4 differ; the unit asked slot 0x98 is taken from the list again after slot 0x514 there, kept in ours: both of slot 0x514's methods (00410620, 00557310) are getters
 Class_007343b0::FUN_004f35f0	347dbd1ed5e1f045	seen in both listings: the list is reached through a register in the original, through DAT_007a2090 again after 00735d24 in ours; that only frees memory
 Class_00734448::FUN_004f5480	029f062e3d9c0068	seen in both listings: the text passed to 004eba10 is given up from a register in the original, from the place passed in ours; that place is only read there
 Class_00734550::FUN_004f6600	4e9ac7bd7593d26e	seen in both listings: the texts passed to 004e4d40 are given up from registers in the original, from the places passed in ours; those are only read there
