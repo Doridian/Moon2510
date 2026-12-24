@@ -253,7 +253,7 @@ FUN_00651900	3d333cad323ea4b7	seen in both listings: the new window is kept in a
 FUN_00651a10	6c2651b757beda5e	seen in both listings: a bit of the options, a global, is read after the window's allocation in the original, before it in ours
 FUN_00651d20	ab286d9b5ff58847	read by table, 23 Dec: the line's font is looked up after the window's allocation in the original, before it in ours; every block run
 FUN_00653ea0	2b0011c2a107fef3	seen in both listings: the second corner is made of the globals after the first PtInRect in one version, before it in the other
-FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
+FUN_00654da0	ac6a361aedd55ca1	seen in the listings (audit3): argument 3 of 0x4652f0 is an array of 0x14 bytes on the stack and argument 1 of 0x714460 a string's 4 bytes: +14 and +4 lie past them
 FUN_006561a0	a544ee9f12a8165a	seen in both listings: whom it's told, a global, is read after 006af430 in the original, before it in ours; that makes the text sent and doesn't set it
 FUN_006570d0	e20f46e1bcc8154b	seen in both listings: the arguments that differ are slot 0x38's BYTE (00484a50), above which only what the register held differs, and slot 0x50's second, whose method (00489f40) reads none
 FUN_006598d0	d886bdeb2a7171a0	seen in the callees' listings (audit2): 00716c10 only writes what argument 0 points at, which nobody has set before; 00716ca0 only writes what argument 0 points at, which nobody has set before
