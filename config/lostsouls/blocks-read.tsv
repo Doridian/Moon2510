@@ -1,42 +1,9 @@
 # Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
-# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
+# one that was reached to another.
 # Columns: address	name	code	blocks	who	found
 00405650	FUN_00405520	45b6d79aa89880bb	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
-005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
-005f8090	FUN_005ece90	c31426cb7817f886	183,21c-234,2d0-2d7|17f,22c-243,30c-313	agent high	the same: the table's array emptied and grown (its new size is never 0)
-005fa880	FUN_005ef7a0	520693a562451627	aa,137|aa,137,18e	agent high	the same, side by side; registers
-00610470	Class_0073af5c::FUN_00605700	fe47138d8d7e3481	1ce|281	agent high	the same, side by side; registers
-006126d0	Class_0073af84::FUN_00607910	5dba9c7d5a0dbd5d	250,3d1,547-566|262,3f5,570-58f	agent high	the same, side by side; registers
-00624860	FUN_00619e40	6ff2a0de03974721	87,166-1ab|87,19a-1df	agent high	the same, side by side; registers
-00625070	Type_0061a5b0::FUN_0061a670	eb4078aca85a7d4d	170-183,198,1e3,202-220|155-168,17d,1c8,1e7-205	agent high	the same: an array's memory made and grown, side by side
-006254b0	Type_0061a5b0::FUN_0061aaf0	d64115180b24e3fe	99,e8,127|a0,eb,12a	agent high	the same, side by side; registers
-00635200	Class_0073b1bc::FUN_00629520	0ee725d16dc85a89	103-135,201|109-149,21a	agent high	the same: a window let go of, its count written out in place
-0063b100	Class_0073b264::FUN_0062df50	15f55d3c3985a2a0	b0,dc-114|b0,dc-114	agent high	the same, side by side; registers
-006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
-00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
-00670290	Type_0065de70::LS_00670290	1ad18d37aea6aedc	264,3a9,4b7,5e6,69c|290,37c,4e1,5fb,68b	agent high	the same, side by side; registers
-00670980	Type_0065de70::FUN_0065e970	387491e539bb3260	2f|2f	agent high	the same, side by side; registers
-006788a0	FUN_00665b70	943199c1b180dd3a	bf-292,2c6|cf-2b0,2e9	agent high	the same: a paragraph's part of the text; pointers for indexes
-00678e70	FUN_00665ed0	f440b821a0005ea1	127,201-2a3,3dd,469,4ac-4c7,4da,515-518,566,581-5b1,5e6,5fb-617,63f,654-6c9|130,190-22b,368,3f4,477,48c,4a7-4d7,511,523-53f,56a,581-5f9	agent high	the same: a font's number, a picture's size, whose side is read once for both forms, a paragraph's mark
-00679880	Class_0073c8d0::FUN_00666320	6fd47560e013b9f2	40f-411,431|37f-381,3a1	agent high	the same: a number added at the end of an array
-0067f240	Class_0073c9f8::FUN_00669d50	5360bb4fbc14e0e7	66-be|65-bd	agent high	the same: a state held, its count in place
-00680810	Class_0073ca8c::FUN_0066b330	9291bd47bae55381	d4,106,144,183|f3,129,167,1a7	agent high	the same, side by side; registers
-00688fa0	FUN_00674190	c2df5d296fcbf579	261,37f,3e2-4e2|2b1-3a6,46e	agent high	the same; the original's call of slot 14 is behind the very flag that was found clear to get there: never made
-0068a380	FUN_00675a30	bff26f64e25275be	94-ae|1a1-1bb	agent high	the same, side by side; registers
-0068b6b0	FUN_00676d50	d52b203c3c000700	b7-d1|ab-c7,24a	agent high	the same; one jump's block of ours only loads a register again
-005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
-005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
-005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
-005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
-005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
-005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
-005db930	FUN_005d0600	da79f8f0bf294a2d	-|-	scene	the same: a mesh with no shadow made yet has one made
-005dcac0	FUN_005d17b0	7a9d9374a2444df1	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
-005e2760	FUN_005d7010	8c9baeb534a7710c	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
-005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
-005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
-005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line
 00408410	FUN_00408150	7592daf45e372b64	88,280,3b2|89,28a,3b4,4d5-4e0	low	the same: strings kept in room made elsewhere, one given by value held once more now
 00410ce0	Class_0072b6fc::FUN_00410d60	b5e2863a064cab64	468-475|475-482	low	the same: the last reference let go of
 004131f0	Class_0072b6fc::FUN_00413240	efc479b9427ab86c	2c4-2d1,327|2da-2e7,33d	low	the same: references let go of
@@ -54,3 +21,110 @@
 00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
 00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
+005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
+005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
+005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
+005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
+005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
+005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
+005db930	FUN_005d0600	da79f8f0bf294a2d	-|-	scene	the same: a mesh with no shadow made yet has one made
+005dcac0	FUN_005d17b0	7a9d9374a2444df1	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
+005e2760	FUN_005d7010	8c9baeb534a7710c	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
+005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
+005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
+005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line
+005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
+005f8090	FUN_005ece90	c31426cb7817f886	183,21c-234,2d0-2d7|17f,22c-243,30c-313	agent high	the same: the table's array emptied and grown (its new size is never 0)
+005fa880	FUN_005ef7a0	520693a562451627	aa,137|aa,137,18e	agent high	the same, side by side; registers
+00607cb0	Class_0073aec8::FUN_005fcc20	cb67efbd9e2e25c7	27>8a,a4>127,e4>11e,14f>1d4,191>1cb,1e8>1da,312>34c|27>8a,a7>141,f0>139,169>200,1af>1f8,214>206,342>38b	rd	the same: 14 fields of a new element, in another order
+00609b20	FUN_005feb80	b59cdedd81f4bd2c	227>23b|-	rd	the same: the longest frame, in 64 bits; the original's jb after test never jumps
+0060a660	FUN_005ff700	62c1214abefb3a42	b6>bf|c2>cb	rd	the same: the ways never taken, side by side
+0060a740	FUN_005ff7e0	574f922c12ef5282	a2>ab|ae>b7	rd	the same: the ways never taken, side by side
+0060aea0	FUN_005fff70	cf2d1ea3192ebfd4	504,511,541,54e,23d>29f,2ac>55b,42c>44f,458>470|52e,53b,56b,578,23b>2a0,2a0>464,42d>450,453>464,482>498	rd	the same: the registry's keys closed, no mode found
+0060c1c0	FUN_006012c0	6fb2210d679babfd	27d,1d6>1e6,22d>2f5|286,1d9>1ed,237>259	rd	the same: an array's growth, 1024 at most
+0060c930	FUN_00601a50	f296d7114759781f	113|115	rd	the same: an array's growth, 1024 at most
+0060d690	Class_0073af5c::FUN_006027a0	ca174f79db0471e9	2d8-2df,558,55a>569,9e5>abe|2f4-2fb,9e5>ad0	rd	the same: 1/x worked out before the loop's test; an array's growth
+0060eee0	Class_0073af5c::FUN_006041c0	a72557e7d04532ed	d2,17f,6f>81,100>10c|eb,1a9,6a>193,84>96,121>12d	rd	the same: ours counts a level nothing reads
+006100a0	Type_00605270::FUN_00605350	23868ccd995966f9	cd,d8|-	rd	the same: two absolute values, by neg or by cdq
+00610470	Class_0073af5c::FUN_00605700	d08bb589d0b36001	1ce,1d0>358|281,1c5>332	rd	the same: an empty list, and a node with no strip; the bounds' tests turned round
+00611fe0	Class_0073af5c::FUN_00607220	09f2349a00622aa6	5d,cc,12a,154,26e>27b,29f>2a9|66,d2,12a,151,29e>2ab,2cf>2d9	rd	the same: negative remainders, and a turn past 3
+006126d0	Class_0073af84::FUN_00607910	5dba9c7d5a0dbd5d	250,3d1,547-566|262,3f5,570-58f	agent high	the same, side by side; registers
+00613120	Class_0073af94::FUN_00608380	25f9707e9d93c13f	dc|d8	rd	the same: an array's growth, 1024 at most
+00616840	FUN_0060bb70	277e75d2d0be307c	b6-cf,176-17d,20b-224,359,46c,51c,27b>28e,2b8>322,2c2>322,2fd>313,406>43e,54e>56e|a0-b9,160-167,1f5-20e,343,484,591,265>278,2a2>30c,2ac>30c,2e7>2fd,354>3f2,3d6>3e9,571>598,59a>552	rd	the same: ours runs the flakes' constructor when the array grows, the original doesn't; 00616ed0 does nothing
+0061bbc0	FUN_00610ff0	918047939ccb22c7	138,1e3|130	rd	the same: the point on the triangle's other side
+0061d7f0	FUN_00612c80	520fb3cf033fefdf	ab-c6,22d,25b,289|8e-c2,246,274,2a2	rd	the same: a square's cut by its corners, the textures loaded once
+00622e30	Class_0073a940::FUN_00618500	37a31aaee12000fc	120-1a6|128-1ae	rd	the same: the normals' lengths, instruction for instruction
+00623620	Class_0073b080::FUN_00618b90	f31e385b6008c43c	ea-f1|e6-ed	rd	the same: an array's growth
+00623e40	FUN_006193f0	ef2431a756a096fc	d6,23c|cd,236	rd	the same, side by side; a float loaded earlier
+00624860	FUN_00619e40	6ff2a0de03974721	87,166-1ab|87,19a-1df	agent high	the same, side by side; registers
+00624cb0	Type_0061a5b0::FUN_0061a2b0	8dbb9e431047a2c4	198-199|199-19a	rd	the same: the mipmaps' sizes added up; ebx points at +c or +14, each side its own
+00625070	Type_0061a5b0::FUN_0061a670	eb4078aca85a7d4d	170-183,198,1e3,202-220|155-168,17d,1c8,1e7-205	agent high	the same: an array's memory made and grown, side by side
+006254b0	Type_0061a5b0::FUN_0061aaf0	d64115180b24e3fe	99,e8,127|a0,eb,12a	agent high	the same, side by side; registers
+00625650	Type_0061a5b0::FUN_0061ac90	185eb983ad12750b	ae,ff,139-140,82>95|b5,102,13c-143,89>9c	rd	the same: an array's growth, inline in both
+00625810	Type_0061a5b0::FUN_0061ae50	4ce53777361d61e1	180>180,180>1bc|184>184,184>1ba	rd	the same: a power by a loop, the product in another register
+006305f0	LS_006305f0	b978e057832b1fa3	e4,220,313,335,68>98,ec>f8,2d0>2e8,2e8>382,301>31c,31c>33e,349>364|f7,231,2f7,319,0>35,69>9c,c1>58,ff>10b,2e5>300,300>322,32d>348	rd	the same: the text's room made, the strings let go of
+00632580	FUN_00626cd0	e1ae1ef1d57f29ec	79,39>3f,5e>70,84>8a|79,39>3f,5e>70,84>8a	rd	the same; jbe for je after a test of a word with itself
+00634fd0	Class_0073b1bc::FUN_00629300	719771bbd5c3e307	e8|ec-f0	rd	the same; a null test of ours alone
+00635200	Class_0073b1bc::FUN_00629520	0ee725d16dc85a89	103-135,201|109-149,21a	agent high	the same: a window let go of, its count written out in place
+006354d0	Class_0073b1bc::LS_006354d0	672fc034215735ca	2b6,1b6>1d0,1d4>1d0,215>264|1f4,141>f4,1a0>1bb,1d4>23a,204>1bb,20e>1bb	rd	the same: the flag's arms joined elsewhere, the scroll's place cleared by a mask
+006357d0	Class_0073b1bc::FUN_00629a10	6782e6db60cb4859	99>b4,b8>b4|a1>bc,e6>bc,1e3>212,1f7>212,246>212	rd	the same: the hash table's lookup, blocks in another order
+006372a0	Class_0073b1bc::FUN_0062adb0	024fe6665b61fce1	6c,80-96,57>9a|60,72-8c	rd	the same: a control let go of; a count up and down again without an effect
+00637b80	Class_0073badc::FUN_0062b350	106709ea327d8507	7f|84	rd	the same, side by side; registers
+00638770	Class_0073b310::LS_00638770	44f7e43b87e601cb	148>163,163>185,171>185|8a>a5,a5>c7,b3>c7	rd	the same: the ways never taken, side by side
+00638c00	Class_0073b474::FUN_0062be60	827f7d806857c3e3	3c>52|3c>56	rd	the same: the ways never taken, side by side
+00638d40	Class_0073b474::FUN_0062bec0	a2c8b37292b0e7d0	c2,17b,f8>113,193>1ae|c2,18e,f9>114,1aa>1c5,1c5>1e0	rd	the same: the two strings' places swapped; null tests of ours alone
+00639270	Class_0073b3c8::FUN_0062c2b0	77a766aa3426c9b9	4d>63|4d>67	rd	the same: the ways never taken, side by side
+0063a640	Class_0073b264::FUN_0062d470	80c79b43fd4b6a27	7c,fb|7c,f5	rd	the same; the flag tested in its byte
+0063a9e0	Class_0073b264::FUN_0062d820	2cb6608367d98bbd	7c,e0,84>e8|7c,e0,84>e8	rd	the same, side by side
+0063aed0	Class_0073b264::FUN_0062dd10	131bc7fb129c5314	c3,158,1bf|af,1b7,1cb	rd	the same, side by side; registers
+0063b100	Class_0073b264::FUN_0062df50	15f55d3c3985a2a0	b0,dc-114|b0,dc-114	agent high	the same, side by side; registers
+0063b4c0	Class_0073bd58::FUN_0062e2f0	c9118fc33df717da	16c-175,152>15e|17a-187,152>16c,162>16c	rd	the same; a null test of ours alone
+0063c3c0	Class_0073bd58::FUN_0062ee60	4797e4ec570479e6	42,127>15c|42,12d>162	rd	the same, side by side; registers
+0063ca70	Class_0073bf7c::FUN_0062f6d0	96c420ed4610dcae	40>56|44>5e	rd	the same: the ways never taken, side by side
+0063cfa0	Class_0073bf7c::FUN_0062fc00	d21fa658d4da7fed	127|129	rd	the same; a comparison with NaN goes the other way
+0063d110	Class_0073bf7c::FUN_0062fd70	b8d354eea5265b87	e9|e9	rd	the same; a comparison with NaN goes the other way
+0063d240	Class_0073bf7c::FUN_0062fe90	ea0e577ebe551e7d	266|282	rd	the same; a comparison with NaN goes the other way
+0063db50	Class_0073b690::FUN_006307c0	0a3474972fde8ba3	98|98	rd	the same; a comparison with NaN goes the other way
+0063ddf0	Class_0073b5e8::FUN_00630a10	240597dbe8a6c6a6	-|4c>64	rd	the same; ours leaves at once where the original reads through a null pointer
+0063fb90	Class_0073bf7c::FUN_0062f660	50c44590d5e326ed	43>59|47>61	rd	the same: the ways never taken, side by side
+00642de0	Class_0073b8b0::FUN_006348e0	68ae52c4e677898b	126>1da|121>2a8,1c5>1ea	rd	the same: a chosen row of -1 is left alone, no key leads there
+00643140	Class_0073b8b0::FUN_00634b80	8554934fe89da580	ff,16>34|fd,16>35	rd	the same, side by side; registers
+006436b0	Class_0073b8b0::LS_006436b0	caa0adccc6db8121	22>4b|22>48,96>bb	rd	the same: the way never taken; a null test of ours alone
+00643fb0	Class_0073b97c::FUN_00635700	f75c7c22da5eb5ea	ac>c2|bc>d6	rd	the same: the ways never taken, side by side
+006440a0	Class_0073b97c::FUN_006357c0	6cbc369a4e200cd2	27f|290,24d>1dd	rd	the same: a font that isn't there
+006444b0	Class_0073b97c::FUN_00635bc0	c76ce151c69943da	e4,10a|ed,132	rd	the same: the last line's letter, its two arms the other way round
+00644670	Class_0073b97c::LS_00644670	85445cad73bb12ab	3b,166,c1>104,d3>104,f0>104,227>24f|3b,1dd,c1>108,d3>108,f4>108,227>24f	rd	the same; the string's own copy made after the font is looked up, not before
+00646150	Class_0073b97c::FUN_00636a50	667d889fdaf2548d	f4,38>56|f9,37>56	rd	the same, side by side; registers
+00647130	Class_0073b97c::FUN_00637980	f3b3dec5643d4382	-|12e>189	rd	the same; null tests of ours alone
+00648e00	Class_0073b520::FUN_00639560	825aaf8b6896583b	11f>15b,12e>158,14e>158|f5>189,109>186,13f>66,166>186	rd	the same: the hash table's lookup; a count up and down again without an effect
+006494d0	Class_0073b520::FUN_00639cd0	85abfbb533717eb5	15a|160	rd	the same, side by side; registers
+0064ab70	Class_0073ae40::FUN_0063b300	08acde4afc55feea	93>9d,be>e0,d0>da,ef>e3,198>1a2|c2>e3	rd	the same: the original sets the zeroed room to zero again
+0064ad40	Class_0073c8c0::FUN_00668e80	6bf20fb3563c9889	c6>180|c6>ed	rd	the same: an array's end deleted from the last
+0064b100	Type_0063b7f0::FUN_0063b960	2b8ad7c886c40ebb	187-18e,210>23c|18a-191,213>23f	rd	the same: an array's growth
+0064b3a0	FUN_0063bc30	420293e52eebb482	89>96|89>96	rd	the same: the ways never taken, side by side
+00653db0	Type_00644e90::FUN_00643920	004cbd637af9ef23	34f>3c3,3c3>43d,4d9>50e,575>59d|18d>1c2,228>250,250>267,417>474,474>4e9,4e9>4f9,585>59c	rd	the same: a session's list of none, a null address passed over
+00655c20	Type_00644e90::FUN_00645440	9d7e10dc41a32142	1b3,143>161,174>a5,19b>1aa|175,167>170	rd	the same: two tests of the original's that the one before rules out
+00655e30	Type_00644e90::LS_00655e30	5916bd1590386844	d9>f3,f8>116,122>13d|ab>c6,c6>e1	rd	the same: strings counted up and down once more or less, the same in the end
+00656040	Type_00644e90::FUN_006456c0	e09d559ca06af993	168>1df|ea>10d,167>1e3	rd	the same; null tests of ours alone
+006579d0	Type_00644e90::FUN_00646fb0	b1fcf44e925361bb	8b,102,302|8b,115,318	rd	the same: strings let go of
+00658680	Type_00644e90::FUN_00647d70	ae91e55db56a5130	c4>b6,13d>146,1ce>1e9|c3>b5,13c>145,1d5>1f0	rd	the same: the ways never taken, side by side
+00659000	Type_00644e90::FUN_006486f0	e9201fb950c21e8b	93>bf,121>24b,215>241|a3>241,10b>13d,20b>237	rd	the same; the count kept in another register
+00659ec0	Type_00644e90::FUN_00649500	47664599afc7d252	170,1ac,26c,279,35>a6,a6>105,105>164,19f>1a3,1b3>1b7|258,265,35>a6,a6>105,105>164,196>19b,19f>1a4,1a8>1ad	rd	the same: the changed bits tested one by one or both at once
+0065a1c0	Type_00644e90::FUN_00649800	40108ae6f8260e57	124|141	rd	the same: a string let go of
+0065a6c0	Type_00644e90::FUN_00649d30	6f4037af28fbd214	8c>12f|97>13a	rd	the same: the ways never taken, side by side
+0065a800	Type_00644e90::FUN_00649e60	61c74da3d9550857	289,1c0>1d9,234>31c|-	rd	the same: SetSize called where the original has it inline
+0065acb0	Type_00644e90::FUN_0064a320	1ea5e36085bbee1f	222,49a,504,55a,5c4,159>17b,180>179,1a5>26a,22b>246,2c9>427|218,48f,58f,147>169,16e>167,193>259,204>221,221>23c,2b4>41c,3a6>3d7	rd	the same: a path with no text, SetSize inline in the original
+0065b9e0	Type_00644e90::FUN_0064b080	f3d4661d44494628	-|146>16f,16f>197,238>253	rd	the same; null tests of ours alone
+0065d070	SessionsArray::FUN_0064cee0	2d5e154e599d3481	bc>cd,f7>14d,135>147,15e>150,268>279|c5>da,101>15b,140>155,16c>15e,27e>293	rd	the same: strings of the new elements, the null test on the string's own address
+006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
+00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
+00670290	Type_0065de70::LS_00670290	1ad18d37aea6aedc	264,3a9,4b7,5e6,69c|290,37c,4e1,5fb,68b	agent high	the same, side by side; registers
+00670980	Type_0065de70::FUN_0065e970	387491e539bb3260	2f|2f	agent high	the same, side by side; registers
+006788a0	FUN_00665b70	943199c1b180dd3a	bf-292,2c6|cf-2b0,2e9	agent high	the same: a paragraph's part of the text; pointers for indexes
+00678e70	FUN_00665ed0	f440b821a0005ea1	127,201-2a3,3dd,469,4ac-4c7,4da,515-518,566,581-5b1,5e6,5fb-617,63f,654-6c9|130,190-22b,368,3f4,477,48c,4a7-4d7,511,523-53f,56a,581-5f9	agent high	the same: a font's number, a picture's size, whose side is read once for both forms, a paragraph's mark
+00679880	Class_0073c8d0::FUN_00666320	6fd47560e013b9f2	40f-411,431|37f-381,3a1	agent high	the same: a number added at the end of an array
+0067f240	Class_0073c9f8::FUN_00669d50	5360bb4fbc14e0e7	66-be|65-bd	agent high	the same: a state held, its count in place
+00680810	Class_0073ca8c::FUN_0066b330	9291bd47bae55381	d4,106,144,183|f3,129,167,1a7	agent high	the same, side by side; registers
+00688fa0	FUN_00674190	c2df5d296fcbf579	261,37f,3e2-4e2|2b1-3a6,46e	agent high	the same; the original's call of slot 14 is behind the very flag that was found clear to get there: never made
+0068a380	FUN_00675a30	bff26f64e25275be	94-ae|1a1-1bb	agent high	the same, side by side; registers
+0068b6b0	FUN_00676d50	d52b203c3c000700	b7-d1|ab-c7,24a	agent high	the same; one jump's block of ours only loads a register again
