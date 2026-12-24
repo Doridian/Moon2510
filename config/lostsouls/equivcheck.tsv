@@ -2888,6 +2888,12 @@
 006745b0	lstrlenW()	3,8	
 006745b0	[arg1+78]	1,2	its characters
 006745b0	[arg1+34]	0,1,2	and lines
+00674fb0	[arg1+48]	950100	its selected parts, and
+00674fb0	[arg1+74]	950180	its characters: the ones copied
+00674fb0	[[arg1+48]+0]	950200	different ones
+00674fb0	[[arg1+48]+4]	950240	different ones
+00674fb0	[[arg1+74]+0]	950280	different ones
+00674fb0	[[arg1+74]+4]	9502c0	different ones
 00674fb0	[arg1+40]	@[[ecx+0]+34](),@[[ecx+0]+34](),0	what the caret and the selection were: the same again
 00674fb0	[[ecx+0]+34]()	3ff,0,100401,3ff00000	the caret, the first and the last selected
 00674fb0	returns	[[ecx+0]+a4]	the window's place
