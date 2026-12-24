@@ -20,14 +20,36 @@
 00461700	Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	-|-	low	every block was reached
 00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
 00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
+00473050	Class_00730a1c::FUN_00471870	e2c5276f4d52169b	206-296,2c0-3f7,406,418-445,4a2,597-5bd,5f0,509>514,546>589,578>583,604>690,67f>68a,68a>67f|1ab,210-2d5,2fa-42f,43e,450-47f,4e0,5d1-5f0,62a,543>54e,5b2>5bd,5bd>5b2,63b>6c7,6b6>6c1,6c1>6b6	loose2	the same
+0047dfd0	Class_00730f90::FUN_0047cfa0	42fa4ca0378fb43c	53-61,8b-99,33a,b0>c5,1fc>225|4e-61,76-84,34f,8b>ca,20d>236	loose2	the same
+00483990	Class_00730f90::FUN_00482ac0	aa40c60792b21005	36c,41c,4e4,594,5ec,186>193,425>5f5,55a>582,59d>5f5,772>87d,79b>7a8,7b1>7d8,7d8>7f1|36b,415,46e,50c,5b6,614,189>196,576>59e,5c2>61d,5d4>5fc,79f>8ae,7c8>7d5,7de>805,805>822	loose2	the same
 00489f80	Class_00730f90::FUN_00488460	1df1078739aad10d	4ca|4d6	loose	the same, or joined on one side
 0048a510	Class_00730f90::FUN_004889f0	053af894cc743180	eb,186>1c5,1cc>194,22c>239|eb,185>19a,1a1>1b0,236>243	loose	the same, or joined on one side
+0049c4a0	Class_00731b44::FUN_0049b120	e97e18b8dbca000a	1a3,1b3,201,211,264,274>28a,2aa>2d1,2d1>2ef,2ef>30d|1a3,1b3,201,211,264,274>28a,2aa>2d1,2d1>2ef,2ef>30d	loose2	the same
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
 004b2e20	Class_00732688::FUN_004b26f0	8be927ca30c8ecc5	fe,a7>af|ea>104	loose	the same, or joined on one side
+004b47b0	Class_00732688::FUN_004b3c20	80b696d037fee2e0	f6-116,1ad,3c2-416,448,472-54c,c6>d8,26a>339,285>293,307>339,329>339,35b>39f,383>38b,395>39f,3ab>3ba,3b0>3ba,54f>56d,563>56d,568>575,5c0>54f|111-137,166,1a9-27c,2e4-300,394,56c,aa>ee,d2>da,e4>ee,fa>109,ff>109,18c>56f,2b8>2cc,485>493,506>54b	loose2	the same
+004b4d90	Class_00732688::FUN_004b4190	6981ffbfcc2d3fd1	255,32b,448-466,4e8-574,653-65c,738-741,815,859,8eb,98c-9df,9fd,a24-a40,ea>181,3cf>3e2,7ca>7d7,a06>a1d|134-1c7,2ab-2b4,36d-376,57e-587,65e-667,802,835,8c0,964-9b7,9d5,9fc-a18,40e>4af,70e>721,798>7a5,9de>9f5	loose2	the same
+004c40d0	Class_00733594::FUN_004c3840	deeb015374fdc639	511-51e,2ec>2f2,4fe>527,527>555,53f>54c|4ba-4c7,2cf>2d5,4d0>4fb,4e5>4f2	loose2	the same
+004c4b50	Class_00733594::FUN_004c42c0	49786643cdb5ceba	1d4-3f6,42>7d|1bc-370,3f>6c	loose2	the same; a kind the original works out from field_108 is never used there
+004ce290	Class_00733b90::FUN_004cdc20	34c994e13cd2938b	1ef,259-282,29c-2b0,2f8-3ae,d4>9e,d8>118|19b-1c1,1f7,26a-298,2b2-2c2,308-3bd,c9>96,cd>110	loose2	the same; a list just made is empty, so nothing is ever put in before another there
 004dac80	Class_00733ce4::FUN_004d9e10	6517d59ee2fc21db	4ba,53c,28e>2ab,2c2>2df,41d>5a8,5a8>5d6|572,5f1,272>28b,2a2>2bb,4d5>657,657>685	loose	the same, or joined on one side
+004e3710	Class_00733ce4::FUN_004e3fa0	bfaedbd9e0b91c58	308,37c,4b6-4ec,509-547,59b-5b7,5e6-5ee,6b0-6b9,b2>6d4,199>1b6,20d>22a,281>29e,2f4>311,368>385,57d>587,600>665,655>65f,65f>655|2e0,350,476-4b6,4d3-511,56b-58e,5be-5c5,684-68d,9d>6a5,181>19a,1f1>20a,261>27a,2d0>2e9,340>359,539>55d,54d>557,557>54d,5d6>63b,62b>635,635>62b	loose2	the same
+004e6380	Class_00733da8::FUN_004e6bb0	723fd2a9dc8c2e8c	3ed,527,661,908,57>6d,5f>76,31c>321,4ac>4c8,52f>551,5e6>602,669>68b,8ab>9ae,8cf>9ae,93f>96d|3b0,4e7,620,8c1,53>69,5b>72,2e6>2eb,46f>48a,4ef>511,5a8>5c3,628>64a,865>963,888>963,8f8>922	loose2	the same
 004e6fc0	Class_00733da8::FUN_004e7800	d6789d9b4ac5a406	452,58c,6c6,3d7>408,82b>859|415,54a,683,92b,39f>3cc,7e7>811,8f2>9c1,930>969	loose	the same, or joined on one side
+004ebe10	Class_00733da8::FUN_004ec680	4bfd087cbef13e67	28a,3b7,4e4,1be>1c3|268,38b,4ae,1a7>1ac	loose2	the same
+004f42c0	Class_007343b0::FUN_004f4270	28a65e4c579a1b27	1bc-1d5,1f8,22d-246,440-459,508-52e,55d-565,627-630,bc>649,206>32b,32b>348,4a4>4ae,4ea>4f4,577>5dc,5cc>5d6,5d6>5cc|19a,30e-327,3e2-3fe,434-43b,4f9-502,ab>516,1fe>217,217>23f,376>380,3c1>3cb,3cb>3c1,44c>4ad,49d>4a7,4a7>49d	loose2	the same
+004f4c10	Class_00734448::FUN_004f4d60	d5b03c5e03beb97c	148,19f,1bd,265,283,32b,349,35d-417,10c>13c,16c>198,1d1>201,201>231,231>25e|159,1bb,1e3,295,2bd,36f,397,3aa-479,d0>eb,eb>113,11d>14d,17d>1a9,1a9>1c4,1c4>1ec,1f6>226,226>256,256>283,283>29e,29e>2c6,35d>378,378>3a0,486>4c7,4c7>4e2	loose2	the same
 00502020	Class_00734658::FUN_00501470	80c89a60a35be648	1a0,207>21a,29b>2ad|97>49,159>1b1	loose	the same, or joined on one side
+005027e0	Class_00734658::FUN_00501c40	bad61fa5282240b5	1df,468,7a3,a26,d0a-d3c,d87-db9,e2a-e32,298>2f0,2ad>2d5,521>579,85c>8b4,871>899,8fe>922,adf>b37,b85>30c,c63>ca2,cd0>de1|184,318-34a,492,7d1,a58,d6c-d9d,e1c-e24,23f>299,254>278,54d>5a7,88c>8e6,8a1>8c5,930>954,b13>b6d,bbb>2b5,d33>dd3	loose2	the same
+00506c70	Class_00734658::FUN_00506420	ac7cad18f67c2614	13d,1a4-1a8|13b,1a2-1a7	loose2	the same
 0050ecf0	Class_007348b4::FUN_0050dd40	73e4dfef7ba0deda	21b,269|22d,27c	loose	the same, or joined on one side
+0050fa60	Class_00734964::FUN_0050ec70	686b8b4945bbe238	195,3a4,a3f,aae,3ce>42e,714>75c,730>75c,76c>775,9b7>9d4,a4f>a7e,a9a>ab7|197,3d7,a77,ae6,2d6>2ee,401>461,742>78b,75d>78b,77d>78b,798>7a1,7a5>7b7,82a>860,9ef>a0c,a87>ab6,ad2>aef	loose2	the same
+00516de0	Class_00734a04::FUN_005158e0	37538b9a3400c6a2	3c7-3d7,454-45b,469,28a>1a8,372>37b,41e>4c4,436>460|3a2-3b5,43b-442,450,289>1ae,352>35b,402>414,41c>447	loose2	the same
+00520ab0	Class_00734e68::FUN_0051f460	91948bce4628d98e	60-6b|60	loose2	the same
+00520c50	Class_00734e68::FUN_0051f5f0	7a2fc461e88d56e0	12d,271,35f,456,7db,a86,bf7,c1a-c57,dac-dca,3f0>40d,4c1>509,789>7cc,7bc>7cc,7f8>833,cf8>d0f,d75>d91|133,278,366,459,71a,a89,c19,c37-c6d,dc0-de2,3f7>410,4c4>50c,6c7>70b,6fc>70b,739>7fc,d02>d19,d7f>da5	loose2	the same
+0053f330	Type_005381f0::FUN_0053ea40	776ff3142cc6fa79	429,480-483,4b2-4ce,77>bb,439>446,542>550|f0-10c,44c-46a,505-523,88>ce	loose2	the same; the original's copy of a made order's object and parts, inline, has none to copy
+00584210	Class_0073ab3c::FUN_00582160	a1052ad1693fff0b	4b8,58c-59f,694,6b3,77a-79e,7ba,7cb-7dc,7ec-801,901,912-923,933-948,995-ad8,b75-c76,eb7-eca,ed6-10d7,0>1156,2a9>2bb,2d3>2e3,2fc>35c,375>385,39e>412,42b>44b,46c>4ca,4e6>519,535>546,55f>570,5d5>6eb,65d>67a,695>68f,69b>6eb,6b4>6ae,6ba>6eb,71a>832,735>76e,7a4>7c1,7e2>832,861>979,87c>8b5,8b5>8eb,8eb>908,b5c>cad,cf5>e1b,e47>10ed,e66>10ed,e72>10ed,110b>1156|4d4,5a8-5bb,6ab,6cf,796-7b7,7d1,7e2-7f3,808-81d,918,929-93a,94f-964,9b1-af6,b93-c96,ee6-f23,f43-f56,f62-1149,0>11c8,2ad>2bf,2d9>2e9,302>362,37b>38b,3a8>42e,447>467,488>4e6,502>535,551>562,57b>58c,5f1>707,676>691,6ac>6a6,6b2>707,6d0>6ca,6d6>707,736>84e,751>78a,7bd>7d8,7f9>84e,87d>995,898>8d1,8d1>904,904>91f,b7a>ccd,d15>e68,e94>115f,eb3>115f,ebf>115f,117d>11c8	loose2	the same
 005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
 005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
@@ -65,8 +87,11 @@
 006ae370	FUN_006974e0	d0acbd5c5a1569c9	ae|a9	loose	the same, or joined on one side
 006ae740	FUN_006978a0	1780ae557bab6a87	1a4,1d9,218,c0>18f,18f>1ad,1ad>1e2,203>221,268>28a,2da>2fc|1a8,1dd,220,c2>193,193>1b1,1b1>1e6,1e6>20b,20b>229,270>292,2e2>304,323>36f	loose	the same, or joined on one side
 006aee30	FUN_00697fd0	c1e12fe3150095c6	312,255>2cb,269>27f|339,27b>2f3,28f>2a5	loose	the same, or joined on one side
+006af720	FUN_00698820	86be161aff649d5c	7e,114,236,2db,3e3,49c,502,524,561,586,5c4,627,6bd,7df,8fa,a1c,8e>93,25b>2a5,2eb>2f0,43e>444,4c1>50b,50b>52d,56a>58f,5cc>5d8,637>63c,804>84e,874>879,989>9c2,a24>a30,a6a>a8b,a93>abd,abd>adb,adb>af9|7e,114,23a,2df,3f3,4ac,514,532,56d,592,5d0,63e,656,6ec,812,8a4,93a,a60,8e>93,25f>2a9,2ef>2f4,449>44f,4d1>51d,51d>53b,576>59b,5d8>5e4,5f5>acf,666>66b,837>881,8b4>8b9,9cd>a06,a68>a74,a85>acf,ad7>aff,aff>b1a,b1a>b35	loose2	the same
 006b30e0	FUN_0069b640	5ed825845c07fc39	1bd-1c3,287-2ac,2d8,6d6,762-783,af>122,12b>145,195>19d,217>222,222>217,241>383,271>27c,352>35d,4ea>7b3,591>7b3,5e0>623,5ea>609,6b6>703,6e7>6fc|1ac-1b2,27e-29b,2cd,6c0,74b-76c,a0>113,11c>134,184>18c,206>211,211>206,262>26d,347>352,3ed>417,4e3>79c,58f>79c,5f1>633,5fb>619,6a7>6eb,6ab>6d1,6d1>6e5,79c>7b6	loose	the same: an array set smaller, its count stored after, at another place in ours
 006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4,c6>ef,123>1eb,161>188,1ab>1f1,2b3>2e5|10b>16d,181>1c3	loose	the same, or joined on one side
 006c5d30	FUN_006aec60	db16b759899d2d64	da,eb,f9,108,48f,121>229|-	loose	bits tested right after they're cleared, never set; then only whether any was set counts, as in ours
+006cc100	FUN_006b5040	e092fe0f1bfa9969	ed,135-19f,97>f6,1a8>1cd|112,150-194,bc>11b,19d>1c1	loose2	the same; the original holds the path once more during each save
+006d20e0	FUN_006bb010	52ec6d4889b0e158	1a8,401,4df-4ee,5c6,2e3>573|170,3c4,493-4ab,579	loose2	the same
 006d2e00	FUN_006bbd40	dd8631e5b1c71c20	118-124,13f,23a,25f-295,2aa,32e,428,45b,4eb,4fc-51d,52a,5b9,5e0,6b5,6dc,91>187,c6>165,151>f6,165>c6,24b>2b5,2be>381,30c>33a,360>30c,381>399,3a8>48b,405>43a,473>405,48b>625,4d7>535,4ef>535,53e>610,5f2>597,610>625,634>1eb,6a2>6c1,6ee>693|14e-153,1a1,1d5,1fa,cb>d9,d0>d9,114>183,174>12d,183>114,1ac>20b	loose	whole function read beside the original: its bits of the square kept from cell to cell, ours looks at the square again for each
 006e55f0	FUN_006cf060	60656cbb6dca475c	24a-24e,1aa>1bc,1bc>1aa|229,19a>1af,1af>19a	loose	the same, a table's entry found or not
