@@ -676,6 +676,11 @@ texture's smaller levels and never looks at them, so what's drawn smaller than
 its texture is noisy. The port blends the two nearest levels (`set_filter` in
 `src/opengl.cpp`).
 
+**Explosions fade.** The game gives shock waves, smoke, craters and tracks an
+alpha that goes down to nothing. The original's OpenGL leaves it out and draws
+them in full until they're gone. The port draws it, as Direct3D does
+(`SEND_FADED` in `src/opengl.cpp`).
+
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
 bits on the x87 even when it's cast to `float`.

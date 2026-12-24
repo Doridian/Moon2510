@@ -130,6 +130,22 @@ static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
     g_glTexCoord2fv((v).field_20); \
     g_glColor3f((v).field_c.red(), (v).field_c.green(), (v).field_c.blue()); \
     g_glVertex3fv((v).field_0.parts)
+// The same with its colour's alpha, by which explosions, smoke and marks fade
+// away under Direct3D. The original's OpenGL draws them in full to their end.
+#ifdef PORT
+#define SEND_FADED(v) \
+    FOG((v).fog); \
+    g_glTexCoord2fv((v).field_20); \
+    if (original_pixels()) \
+        g_glColor3fv((v).field_c.parts); \
+    else \
+        g_glColor4fv((v).field_c.parts); \
+    g_glVertex3fv((v).field_0.parts)
+#define SET_ALPHA(v, alpha) (v)->field_c.parts[3] = alpha
+#else
+#define SEND_FADED(v) SEND(v)
+#define SET_ALPHA(v, alpha)
+#endif
 
 extern "C" void __stdcall FUN_005f0b00(Texture *texture, const Class_0073afa4 *faces, int mask)
 {
@@ -177,9 +193,9 @@ extern "C" void __stdcall FUN_005f0b00(Texture *texture, const Class_0073afa4 *f
                     int first = face->field_0[0];
                     int third = face->field_0[2];
                     g_glBegin(GL_TRIANGLES);
-                    SEND(DAT_009dcf68.elements[first]);
-                    SEND(DAT_009dcf68.elements[third]);
-                    SEND(DAT_009dcf68.elements[second]);
+                    SEND_FADED(DAT_009dcf68.elements[first]);
+                    SEND_FADED(DAT_009dcf68.elements[third]);
+                    SEND_FADED(DAT_009dcf68.elements[second]);
                     g_glEnd();
                 }
             }
@@ -594,9 +610,9 @@ extern "C" void __stdcall FUN_005f3b20(int unused)
             DAT_009dd0b0++;
             g_glBegin(GL_TRIANGLES);
             int middle = i * 3 + 1;
-            SEND(DAT_009dcf50.elements[middle - 1]);
-            SEND(DAT_009dcf50.elements[middle + 1]);
-            SEND(DAT_009dcf50.elements[middle]);
+            SEND_FADED(DAT_009dcf50.elements[middle - 1]);
+            SEND_FADED(DAT_009dcf50.elements[middle + 1]);
+            SEND_FADED(DAT_009dcf50.elements[middle]);
             g_glEnd();
         }
     }
@@ -1442,6 +1458,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
         PROJECT_UP(v, x, y, z, float, rounded);
         CLIP(v, 0.001f);
         SET_FOG(v, NO_FOG);
+        SET_ALPHA(v, g_colour_scale);
         v->field_38 = g_colour_scale;
     }
     for (i = 0; i < count; i++) {
@@ -1774,6 +1791,7 @@ extern "C" int __stdcall FUN_005f24d0(const MeshNode *node)
         }
         }
         SET_FOG(v, map_fog(x, y));
+        SET_ALPHA(v, g_colour_scale);
         CLIP(v, 0.001f);
         if (left > v->field_0.parts[0])
             left = v->field_0.parts[0];
@@ -2147,27 +2165,28 @@ struct Type_005f8c60 {
 
 // A cell's two triangles: its corners are 0, then 1 along x, 2 along y and
 // 3 both, cut from 1 to 2 or from 0 to 3
-#define CELL(cut, corners) \
+#define CELL_BY(send, cut, corners) \
     if (cut) { \
         g_glBegin(GL_TRIANGLES); \
-        SEND(corners[0]); \
-        SEND(corners[1]); \
-        SEND(corners[2]); \
-        SEND(corners[1]); \
-        SEND(corners[3]); \
-        SEND(corners[2]); \
+        send(corners[0]); \
+        send(corners[1]); \
+        send(corners[2]); \
+        send(corners[1]); \
+        send(corners[3]); \
+        send(corners[2]); \
     } else { \
         g_glBegin(GL_TRIANGLES); \
-        SEND(corners[0]); \
-        SEND(corners[3]); \
-        SEND(corners[2]); \
-        SEND(corners[1]); \
-        SEND(corners[3]); \
-        SEND(corners[0]); \
+        send(corners[0]); \
+        send(corners[3]); \
+        send(corners[2]); \
+        send(corners[1]); \
+        send(corners[3]); \
+        send(corners[0]); \
     } \
     g_glEnd(); \
     DAT_009dd0ac += 2; \
     DAT_009dd0b0 += 2
+#define CELL(cut, corners) CELL_BY(SEND, cut, corners)
 
 extern "C" void __stdcall FUN_005f8c60(Type_005f8c60 *corners, int x, int y, int cut, int which)
 {
@@ -2721,7 +2740,7 @@ extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[3], at + g_corner_row + 1);
                 CLEAR_FOG(corners, fogged);
                 TURNED_UV(MIRRORED, rounded, rounded);
-                CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
+                CELL_BY(SEND_FADED, DAT_0091c8b8[j][i] & 0x8000, corners);
             }
         }
     }
@@ -2751,7 +2770,7 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
                 LIT(corners[1], at + g_corner_row);
                 LIT(corners[2], at + 1);
                 LIT(corners[3], at + g_corner_row + 1);
-                CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
+                CELL_BY(SEND_FADED, DAT_0091c8b8[j][i] & 0x8000, corners);
             }
         }
     }
