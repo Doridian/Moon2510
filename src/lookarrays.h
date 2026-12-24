@@ -56,7 +56,7 @@ __forceinline void destroy_elements(Class_0073ae70 **elements, int count)
 // MFC's SetSize of the looks', fonts' and sounds' arrays: S is an element
 // as MFC makes one
 struct NoSlot {
-    int field_0;
+    void *field_0;
 };
 
 template <class A, class S>

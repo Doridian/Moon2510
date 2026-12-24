@@ -373,6 +373,13 @@ static DWORD pixel_size(DWORD format, DWORD type)
     }
 }
 
+// The calls are caught by their arguments on the stack, 4 bytes each: x86-64
+// has them in registers, and records no frames
+#if !defined(PORT) || defined(__i386__)
+#define CATCHES_GL
+#endif
+
+#ifdef CATCHES_GL
 // glTexImage2D's image, and it folded into its texture's hash
 static DWORD image_hash(const DWORD *a)
 {
@@ -509,6 +516,7 @@ static __declspec(naked) void gl_entry()
     }
 }
 #endif
+#endif
 
 // --- installing ----------------------------------------------------------------
 
@@ -527,6 +535,7 @@ static Kind kind_of(const char *name)
     return OTHER;
 }
 
+#ifdef CATCHES_GL
 // The executable's GetProcAddress: for g_OpenGLProcs' names from OpenGL,
 // their stubs
 static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
@@ -542,13 +551,18 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
             }
     return p;
 }
+#endif
 
 #ifdef PORT
 // The linker sends the game's calls of the two here (tools/port.py, PROBED)
 extern "C" FARPROC __real_GetProcAddress(HMODULE module, LPCSTR name);
 extern "C" FARPROC __wrap_GetProcAddress(HMODULE module, LPCSTR name)
 {
-    return g_getProcAddress ? get_proc_address(module, name) : __real_GetProcAddress(module, name);
+#ifdef CATCHES_GL
+    if (g_getProcAddress)
+        return get_proc_address(module, name);
+#endif
+    return __real_GetProcAddress(module, name);
 }
 
 static unsigned __int64 pinned_clock();
@@ -648,6 +662,9 @@ void frames_install()
     pins_install();
     if (!GetEnvironmentVariableA("E2150_FRAMES", text, sizeof text))
         return;
+#ifndef CATCHES_GL
+    say("hook: frames: only the 32-bit build records them\r\n");
+#else
     const char *p = text;
     while (g_wantedCount < MAX_FRAMES && number(p, n))
         g_wanted[g_wantedCount++] = (DWORD)n;
@@ -702,6 +719,7 @@ void frames_install()
     wsprintfA(line, "hook: %d frames to record, pins %lu%s\r\n", g_wantedCount, g_pins,
               g_cameraSet ? ", the camera put" : "");
     say(line);
+#endif
 }
 
 void clock_step()

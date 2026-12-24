@@ -22,8 +22,7 @@ extern "C" WORD DAT_008180a0[256][256];
 extern "C" int __stdcall FUN_0043fc90(int work, int x, int y, int layer,
                                       const Type_004127b0 *position, const RECT *edges, int own,
                                       int any);
-extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
-                                      const RECT *edges, int *height, float *volume);
+extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height, float *volume);
 extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall FUN_0054a320(unsigned __int64 bits, int x, int y, RECT *edges);
 
@@ -499,8 +498,7 @@ int Class_0072d2e4::FUN_0044aa20()
                      field_1a5 - (footprint >> 28 & 3) - 1, &edges);
         int height = field_1a6 == 0 ? DAT_0099c8b8[field_1a5][field_1a4] : 0x800;
         float volume;
-        FUN_006ae180(edges.left, edges.top, edges.right, edges.bottom,
-                     (const RECT *)&FUN_00477690()->FUN_004c82b0()->field_8, &height, &volume);
+        FUN_006ae180(edges, &FUN_00477690()->FUN_004c82b0()->field_8, &height, &volume);
         int a;
         int b;
         int c;

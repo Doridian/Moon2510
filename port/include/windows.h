@@ -32,6 +32,7 @@ typedef const WCHAR *LPCWSTR;
 typedef WCHAR *LPWSTR;
 typedef DWORD *LPDWORD;
 typedef uintptr_t UINT_PTR;
+typedef intptr_t INT_PTR;
 
 typedef void *HANDLE;
 #define MOON_HANDLE(name) typedef struct name##_opaque *name

@@ -456,7 +456,7 @@ def readings() -> list[tuple[list[str], list[str]]]:
                 "-fms-compatibility-version=12.00", "-std=c++98", "-isystem", str(vc6() / "include")]
     native = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").glob("*.cpp"))]
     native += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
-    freetype = port.freetype_flags(ROOT / "port" / "platform" / "x.cpp")
+    freetype = port.own_flags(ROOT / "port" / "platform" / "x.cpp")
     return [(ours, original + resource),
             *((native, port.flags("clang++", bits) + freetype + resource) for bits in (32, 64))]
 

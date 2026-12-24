@@ -2320,9 +2320,9 @@ Class_0073b744 *Class_0073c490::FUN_00637f40()
     return field_98;
 }
 
-void Class_0073c490::FUN_00637f50(int message, int param)
+int Class_0073c490::FUN_00637f50(int message, int param)
 {
-    field_98->FUN_006392d0(message, param);
+    return field_98->FUN_006392d0(message, param);
 }
 
 // --- combo boxes ----------------------------------------------------------------------
@@ -2954,7 +2954,7 @@ Class_0073c5d0 *Class_0073c5d0::FUN_0063a4a0(int a, Class_0073c898 *look)
     set_vftable(this, &vftable);
     if (!look)
         look = DAT_00a3d2ec[21];
-    FUN_00627070(a, look);
+    FUN_00627070((const char *)(size_t)a, look);
     return this;
 }
 

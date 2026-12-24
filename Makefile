@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width
 
 all: check
 
@@ -171,8 +171,9 @@ port-missing:
 	$(PY) tools/port.py missing
 
 # the i386 program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
+port port-replay: BITS ?= 32
 port:
-	$(PY) tools/port.py link
+	$(PY) tools/port.py link --bits $(BITS)
 
 # the native game with a window of X11's, to play (docs/PORT.md, "Playing it")
 port-x11:
@@ -186,16 +187,20 @@ port-originals:
 	$(PY) tools/port_replay.py --play-original $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL))
 
 # the replay's games by the native build, against the original's traces (make port-originals;
-# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
+# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; BITS=64): docs/PORT.md, "The replay"
 port-replay:
-	$(PY) tools/port.py link --window x11 --harness --again
-	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+	$(PY) tools/port.py link --bits $(BITS) --window x11 --harness --again
+	$(PY) tools/port_replay.py --bits $(BITS) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:
 	$(PY) tools/port.py slots
 port-types:
 	$(PY) tools/port.py types
+
+# where src/ counts on addresses of 4 bytes (KIND=cut,abi,...): each a question; needs clang's headers
+port-width:
+	$(PY) tools/port_width.py $(if $(KIND),--kind $(KIND))
 
 # how much of the game's own code is in config/hooks.tsv, by functions and bytes
 progress:

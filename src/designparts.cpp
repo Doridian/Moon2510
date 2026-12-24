@@ -277,7 +277,7 @@ template <class T, class Array>
 static __forceinline void add_control(Array &controls, T *control)
 {
     int index = controls.field_8;
-    ((Class_00731084 *)&controls)->FUN_00496090(index + 1, -1, 1);
+    SET_SIZE_BY(Class_00731084, &controls, index + 1, -1, 1);
     controls.field_4[index] = control;
 }
 

@@ -929,7 +929,7 @@ public:
     int FUN_005358c0(int a);
     void FUN_00535960(int event);
     void FUN_00535980(int event, int a);
-    void FUN_005359a0(int event, int a, int b);
+    int FUN_005359a0(int event, int a, int b);
     void FUN_005359c0(int event, int a, int b);
 
     // Its own functions in the base's slots 77 (Wait), 78 (IsWaiting) and

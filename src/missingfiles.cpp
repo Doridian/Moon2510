@@ -115,7 +115,7 @@ extern "C" void __stdcall LS_00666f00()
         Class_0073b1bc *dialog = (Class_0073b1bc *)FUN_006f32e0(sizeof *dialog);
         if (dialog)
             dialog = dialog->FUN_00626d60();
-        dialog->FUN_00627070(DIALOG, DAT_00a3d2ec[58]);
+        dialog->FUN_00627070((const char *)(size_t)DIALOG, DAT_00a3d2ec[58]);
         dialog->FUN_00629420(LS_00666d10, 0, 1, 0);
         dialog->FUN_00629d30((dialog->field_20.left - dialog->field_20.right + DAT_00a3d238) / 2,
                              (dialog->field_20.top - dialog->field_20.bottom + DAT_00a3d23c) / 2,

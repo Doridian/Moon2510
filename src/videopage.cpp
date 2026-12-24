@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "address.h"
 #include "array.h"
 #include "controls.h"
 #include "dialog.h"
@@ -214,7 +215,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_00679470(int page, Class_00734d1c *back
     window->FUN_00629fb0();
     window->FUN_00629d30(place.left, place.top, 0);
     window->FUN_00629520(SW_SHOW);
-    window->FUN_00629420(FUN_00679ff0, (int)&DAT_00a3e238, 1, 0);
+    window->FUN_00629420(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
     close.destroy();
     return window;
 }
@@ -292,7 +293,7 @@ extern "C" void __stdcall FUN_00679930(const Class_007309e0 *films, int film)
     DAT_007529a4 = film;
     Class_0073b1bc *window = (Class_0073b1bc *)FUN_006f32e0(sizeof *window);
     window = window ? window->FUN_00626e10(0x10400101, &place, 0) : 0;
-    window->FUN_00629420(FUN_00679ff0, (int)&DAT_00a3e238, 1, 0);
+    window->FUN_00629420(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
     window->give_up();
 }
 
@@ -827,7 +828,7 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
             FUN_00679ff0(window, WM_KEYDOWN, 0, VK_ESCAPE);
         break;
     case WM_CREATE:
-        if (!FUN_0067af20(window, (const Class_007309e0 *)param)) {
+        if (!FUN_0067af20(window, WORD_ADDRESS(const Class_007309e0 *, param))) {
             if (DAT_00745420 == 4)
                 FUN_0064f300(0);
             return 0;
