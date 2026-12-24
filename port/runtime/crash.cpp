@@ -140,7 +140,8 @@ static void say_all(int, siginfo_t *, void *)
                 continue;
             written = 0;
             syscall(SYS_tgkill, getpid(), thread, SIGUSR2);
-            for (int i = 0; i < 100 && !written; i++)
+            // (a driver's own threads don't answer)
+            for (int i = 0; i < 20 && !written; i++)
                 usleep(5000);
         }
     _exit(3);

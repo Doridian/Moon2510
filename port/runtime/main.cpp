@@ -127,7 +127,7 @@ static const char usage[] =
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
-    "$MOON_USER, or $XDG_DATA_HOME/moon2510 (~/.local/share/moon2510).\n";
+    "$MOON_USER, or $XDG_DATA_HOME/moon2510-player (~/.local/share/moon2510-player).\n";
 
 struct Asked {
     const char *directory;
@@ -236,6 +236,9 @@ int main(int count, char **arguments)
         return 2;
     }
     platform::log_start((user + "/moon2510.log").c_str());
+    // Said at once: until there's a window the game looks through all its files
+    platform::log_line("Moon2510 starts with the game in %s;", moon_install);
+    platform::log_line("players, saved games, settings and moon2510.log are in %s", user.c_str());
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     write_first_settings();

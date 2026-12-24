@@ -59,6 +59,19 @@ int Type_006790b0::FUN_00678e40(int) { return 0; }          // going on, or held
 
 extern "C" {
 
+// The main menu's choices without anything behind them yet (src/panels.cpp)
+const WCHAR *moon_not_there(int choice)
+{
+    platform::note("the menu's %#x", choice);
+    switch (choice) {
+    case 0x107:
+        return L"The editor isn't in Moon2510 yet.";
+    case 0x81:
+        return L"Playing over a network isn't in Moon2510 yet.";
+    }
+    return 0;
+}
+
 // Windows is told not to put the machine to sleep, or that it may again:
 // the platform's window sees to that
 void FUN_00700ef0(unsigned) {}
