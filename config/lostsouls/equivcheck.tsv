@@ -244,6 +244,7 @@
 00435500	[[00715f20().out0+0]+10]	420041	
 0043a8a0	0043b310>ecx+4	900000	the array made larger: its items, over statics
 0043aba0	00416590>ecx+4	900000	the array made larger: its items, over statics
+0043b310	run	43b2b0,431b80	an array's constructor and destructor, in line in ours
 0043d880	004a8be0()	0,0,0,1	whether that is all for the tick
 0043d880	[ecx+198]	1,2,3,4,5,6,7,8,9	the work
 0043d880	[ecx+1c4]	1,2,3,0	how many points
@@ -1140,6 +1141,7 @@
 0054aed0	arg9	ffffffff,ffffffff,f,10	and another
 0054aed0	arg10	ffffffff,f,10	
 0054aed0	[arg4+0]	11000f80,14800f80,8001000	the point
+0054f310	run	43b2e0	an array's destructor, in line in ours
 00550ae0	[ecx+24]	3000200,3000200,3000200,2000200,3000100,2000100	its tile
 00550ae0	[ecx+28]	0,0,0,100,2000	
 00550ae0	[[ecx+10]+98]	0,0,1,18,20,28	how it moves
@@ -1669,6 +1671,7 @@
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
+00616840	longer	4	a loop over the views' cells: ours goes through a block more each time round, so it reached the limit first
 00617720	[00a51a40]	1	the weather is on
 00617720	[0077085c]	1	
 00617720	0056a9a0()	1	
@@ -1832,11 +1835,13 @@
 0063f040	[ecx+6c]	0,0,990000	a button, made up
 0063f040	arg0	0,5,9,9	the first
 0063f040	arg1	6,9,5,9	the last
+00640380	run	00640fe0	a line's text copied, inlined in ours
 00641a50	00641ec0>arg0+0	64,0	the place, which it only reads (const): the same values for both
 00641a50	00641ec0>arg0+4	32,0	its top
 00641a50	00641ec0>arg0+8	c8,40	its right
 00641a50	00641ec0>arg0+c	96,60	its bottom
 00641a50	returns	[[ecx+0]+a4]	the list's place
+00641d10	returns	[[ecx+0]+a4]	the list's place
 00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
 00644ce0	[00a60128]	3f800000,40000000	the interface's scale
 00644ce0	[ecx+90]	00040000,000c0000,0	whether it is dragged
@@ -2819,6 +2824,7 @@
 00670980	[0097200c]	100,80	
 00670980	[00972010]	100,80,40	
 00670980	[0097202c]	973000	
+00671240	run	004969b0	a look's first value, called in ours and inlined in the original
 00671830	arg1	0,0,0,0,0,0,0,@arg0	an image to take it from
 00671830	[ecx+20]	0,0,10	its place
 00671830	[ecx+24]	0,0,20	
