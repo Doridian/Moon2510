@@ -735,6 +735,7 @@ class Turner:
         self.case, self.s, self.until = case, s, until
         self.asked = Asked(case, s)
         self.out = Forced()
+        self.each = until
         self.reach = {k: list(v) for k, v in s.reach.items()}
         self.tried: set[tuple[tuple[Way, ...], tuple[Way, ...]]] = set()
 
@@ -755,14 +756,18 @@ class Turner:
             return self.out
         inputs = list({id(i): i for i in [*s.corpus, *(i for _, i in s.deepest.values()),
                                           *(i for v in s.reach.values() for i in v[:1])]}.values())[:300]
-        self.asked.run(inputs, self.until)
-        self.asked.run([i.but(seed=mix(i.seed, 91, n), small=n % 3) for n, i in enumerate(inputs[:150])], self.until)
+        now = time.process_time()
+        self.asked.run(inputs, now + (self.until - now) / 6)
+        self.asked.run([i.but(seed=mix(i.seed, 91, n), small=n % 3) for n, i in enumerate(inputs[:150])], now + (self.until - now) / 4)
         under: dict[tuple[int, int], tuple[tuple[Way, ...], tuple[Way, ...]]] = {}      # (side, block): what had it come to
         for _ in range(12):
             progress = False
-            for side, way in self.open_ways():
-                if time.process_time() > self.until:
+            todo = self.open_ways()
+            for n, (side, way) in enumerate(todo):
+                now = time.process_time()
+                if now > self.until:
                     break
+                self.each = now + max(1.0, 2 * (self.until - now) / (len(todo) - n))    # none takes the others' time
                 if way in self.out.ways[side]:
                     continue
                 progress |= self.turn(side, way, under)
@@ -802,7 +807,18 @@ class Turner:
         if not ways:
             self.out.why[key] = why
             return False
-        mine_, theirs = ((at, way[1]),), tuple(ways)
+        # one jump of the other's may stand for several of this one's (an object let
+        # go of in line here and there, by shared code there): all go the same way
+        same_: dict[int, int] = {at: way[1]}
+        for p, to in ways:
+            other = asked.jumps[1 - side][p]
+            for q in asked.partners(1 - side, p):
+                got, _ = asked.ask_alike(*((q, p) if side == 0 else (p, q)))
+                also = asked.jumps[side][q]
+                if q not in same_ and got is not None and not also.table and not other.table:
+                    k = other.targets.index(to)
+                    same_[q] = also.targets[k if got else 1 - k]
+        mine_, theirs = tuple(same_.items()), tuple(ways)
         new = (mine_, theirs) if side == 0 else (theirs, mine_)
         turned = tuple(tuple(dict([*b, *n]).items()) for b, n in zip(before, new))
         pair_ = turned[0], turned[1]
@@ -879,7 +895,7 @@ class Turner:
 
     def forced_run(self, turned: tuple[tuple[Way, ...], tuple[Way, ...]], starts: list[Input]) -> Search:
         case = self.case
-        t = Search(case, 160, seed=self.s.seed, until=self.until)
+        t = Search(case, 160, seed=self.s.seed, until=min(self.until, self.each))
         t.taught = self.s.taught
 
         def go() -> None:
