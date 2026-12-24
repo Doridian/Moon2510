@@ -1,0 +1,12 @@
+# The game `natives` (natives.script): a carrier asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Carrier.ecomp
+wait 10
+n = 1
+&one = unit.#202()
+&one = unit.#203()
+n = unit.#206(30, 100, 0)
+n = unit.#207(30, 100, 0)
+n = unit.#208(30, 100, 0)
+unit.#222(30, 100, 0)
+stir

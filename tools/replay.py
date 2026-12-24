@@ -106,6 +106,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 import names  # noqa: E402
 import inputs  # noqa: E402
+import scriptmake  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -165,10 +166,13 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
     SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["skirmish"]
+    SETUP["natives"] = "players=0:1,1:1 cells=0,0-40,40 objects=0:0"    # its script puts the units there
     SETUP["mission"] = SETUP["lc"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3")     # the games on the skirmish's menus: no briefings
+    SETUP["goals"] = SETUP["tutorial"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives")     # the games on the skirmish's menus: no briefings
+TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(SETUP)
-LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 600} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
@@ -517,6 +521,18 @@ def input_args(game: str) -> list[str]:
     return ["--pin", "clock", "--input", str(scratch("input.bin"))]
 
 
+def put_scripts(game: str) -> None:
+    """The scripts of ours a game is played with (config/replay/GAME.script,
+    GAME.*.script; tools/scriptmake.py), where the game finds them: they take
+    the place of its own. An earlier run's are cleared away."""
+    shutil.rmtree(run_dir() / "scripts", ignore_errors=True)
+    for path in sorted([*ORDERS.glob(f"{game}.script"), *ORDERS.glob(f"{game}.*.script")]):
+        try:
+            scriptmake.write(path, run_dir())
+        except scriptmake.TextError as e:
+            raise ReplayError(str(e)) from None
+
+
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None, save: Path | None = None) -> None:
@@ -541,6 +557,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
     if calls:
         start += ["--calls", str(calls)]
     start += input_args(game)
+    put_scripts(game)
     start += START_ARGS
     run(*start)
     try:
@@ -556,7 +573,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         if game in SKIRMISHES:
             skirmish_menus()
         else:
-            campaign_menus("l", TUTORIAL if game == "tutorial" else START_NEW)
+            campaign_menus("l", TUTORIAL if game in TUTORIALS else START_NEW)
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
