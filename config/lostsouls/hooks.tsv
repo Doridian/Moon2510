@@ -826,7 +826,7 @@
 00451060	Class_0072d8d4::FUN_0044f560	equiv	read block by block; the walks over the shots in another form; agrees, but 2376/2547, 78%; since then the same by samecheck
 00452740	Class_0072d8d4::FUN_00450b40	equiv	other instructions; agrees 518/544, 100%
 004529e0	Class_0072d8d4::FUN_00450e20	equiv	other instructions; read by agent low and loose3
-00452da0	Class_0072d8d4::FUN_004511b0	equiv	read block by block; the two sides' players asked for in the other order in two places; agrees, but 4120/5000, 74%; since then the same by samecheck
+00452da0	Class_0072d8d4::FUN_004511b0	equiv	read block by block; a shot is looked up before the players that see it are asked for, as in the original; agrees, but 2590/3000, 72%; since then the same by samecheck
 00454210	Class_0072d8d4::FUN_004526f0	equiv	other instructions; agrees 1199/1273, 100%
 00454460	Class_0072d8d4::FUN_00452990	equiv	other instructions; agrees 1290/1296, 100%
 00454640	Class_0072d8d4::FUN_00452b90	match

@@ -1275,26 +1275,35 @@ static __forceinline void shorten(Position &end, const Position &from, int range
 // who see either end
 static __forceinline void send_shot(Weapon *weapon, const Position *from, int shielded, int i)
 {
+    // The shot is looked up before the players are asked for, as the original does
     if (weapon->field_e8) {
-        if (weapon->weapon_target && is_unit(weapon->weapon_target))
-            weapon->shots->elements[i]->set_seen_by(seen_with_it(weapon, weapon->weapon_target));
-        else
-            weapon->shots->elements[i]->set_seen_by((WORD)weapon->FUN_00477df0());
+        if (weapon->weapon_target && is_unit(weapon->weapon_target)) {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0()
+                              | (WORD)((MapObject *)weapon->weapon_target)->FUN_00477df0());
+        } else {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        }
         weapon->shots->elements[i]->FUN_0049cfe0(weapon->weapon_target, &weapon->field_b4,
             weapon->field_ac, shielded);
     } else if (weapon->field_e4 && is_there(weapon->weapon_target)) {
         if (is_unit(weapon->weapon_target)) {
+            Shot *shot = weapon->shots->elements[i];
             WORD players = (WORD)((MapObject *)weapon->weapon_target)->FUN_00477df0();
-            weapon->shots->elements[i]->set_seen_by(players | (WORD)weapon->FUN_00477df0());
-        } else
-            weapon->shots->elements[i]->set_seen_by((WORD)weapon->FUN_00477df0());
+            shot->set_seen_by(players | (WORD)weapon->FUN_00477df0());
+        } else {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        }
         Position aim(0, 0, 0);
         BYTE part = (BYTE)((MapObject *)weapon->weapon_target)->FUN_004777d0(from, &aim);
         weapon->shots->elements[i]->FUN_0049cfe0(weapon->weapon_target, &weapon->field_b4, part,
             shielded);
     } else {
         WORD seen = seen_by(weapon->field_b4);
-        weapon->shots->elements[i]->set_seen_by((WORD)weapon->FUN_00477df0() | seen);
+        Shot *shot = weapon->shots->elements[i];
+        shot->set_seen_by((WORD)weapon->FUN_00477df0() | seen);
         weapon->shots->elements[i]->FUN_0049ca20(&weapon->field_b4);
     }
 }
