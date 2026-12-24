@@ -25,6 +25,7 @@ Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same;
 Class_0073af5c::FUN_00605700	8ba76737beed8e89	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
+Class_0073b264::FUN_0062d9c0	bc41ce2c9eecb7bb	read whole by high, 23 Dec: the same; the original holds a control while it looks at its bits and lets go of it, which would free one that nothing holds: not one in a window's list. All blocks reached without that hint, and no other difference
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
@@ -62,6 +63,8 @@ FUN_006279d0	744500e2c8d97497	read by wr7, every block the same; the original is
 FUN_0064dc30	44a6d7e6782511a2	read by high, 23 Dec: the same nine commands in the same order; what differs is +14 and +18 of a command (its limits), which no constructor of these kinds writes (00708aa0, 007088e0, 007081e0 read), so what the stack held is copied
 FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
 FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
+FUN_0066d960	2f1675ca8c228a0e	read by high, 23 Dec: differs only for a NaN, which the original's compiler takes as not less and ours as less; none in runs with numbers
+FUN_0066dfa0	504c37684e68ce86	read by high, 23 Dec: differs only for a NaN, which the original's compiler takes as not less and ours as less; none in runs with numbers
 FUN_0067b780	bfc6e5aaf94a10fb	read by high, 23 Dec, whole beside the original: the same but for more than ten lines, where the original writes on past its array of eleven and ours stops at ten; hand-check video: 1000 runs the same, 73 of 85 blocks
 FUN_006abd00	1d71ddc6bad87a78	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't
 FUN_006acc90	aeeb73aa28da24bd	read by wr6 whole, every block the same; what differs is past the four corners' kinds that calls are given, stack that neither has set, and tiles past the 16 there's room for, when the call says 0x30

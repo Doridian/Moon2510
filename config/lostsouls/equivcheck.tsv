@@ -1790,6 +1790,10 @@
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+0063ab80	[[[[ecx+58]+7c]+0]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+4]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+8]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+c]+4]	1,2	held by the window at least
 0063bef0	returns	[[ecx+0]+a4]	the window's place
 0063bf40	returns	[[ecx+0]+a4]	the window's place
 0063f040	[[[ecx+0]+a4]()+0]	0	
@@ -2272,6 +2276,7 @@
 006579d0	[[ecx+26c]+44]	0,1,2,3	how far they are
 006579d0	[[ecx+26c]+48]	0,3	
 006579d0	[[ecx+26c]+4c]	0,3	
+00658250	0070f610>out arg0	950100,950140	the name found, always set
 00658680	[00a61a18]	1,2,3	how many players there are
 00658680	[00a61a3c]	1,1,2	this machine's
 00658680	[[00a61a14]+0]	1	their numbers
