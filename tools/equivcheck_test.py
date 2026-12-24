@@ -661,7 +661,10 @@ def no_number() -> list[tuple[str, bool]]:
     fld = b"\x8B\x4C\x24\x0C\x8B\x41\x04\xD9\x41\x04\xD9\x59\x08"      # arg1->b = arg1->a, as floats, after a look at it
     # fld [esp]; fldz; fcompp; fnstsw ax; and eax, 100h: x > 0, or no number
     sign = b"\xD9\x04\x24\xD9\xEE\xDE\xD9\xDF\xE0\x25"
+    # x - x, which is none for infinity (compared with here, so that it's tried)
     inf = b"\x81\x3C\x24" + d(0x7F800000) + b"\xD9\x04\x24\xD8\x24\x24\xD9\xEE\xDE\xD9\xDF\xE0"
+    # x / x: fld [esp]; fdiv [esp]; fldz; fcompp; fnstsw ax
+    ratio = b"\xD9\x04\x24\xD8\x34\x24\xD9\xEE\xDE\xD9\xDF\xE0"
     # x > 1e20: push 1e20; fld [esp + 4]; fcomp [esp]; fnstsw ax; pop ecx; and eax, 4500h
     far = b"\x68" + d(0x60AD78EC) + b"\xD9\x44\x24\x04\xD8\x1C\x24\xDF\xE0\x59\x25" + d(0x4500)
     double = b"\x8B\x4C\x24\x08\x8B\x41\x04\x50\x8B\x01\x50\xD9\xE8\xDC\x1C\x24\xDF\xE0"     # 1 against a double copied
@@ -680,7 +683,7 @@ def no_number() -> list[tuple[str, bool]]:
                                                BITS + OVER + IS_OVER + keep + is_int(4, 6)) == "disagrees"),
         # !(x <= 0) against x is no number: the same for that, and not for numbers over 0
         ("one that's wrong for some numbers besides", v(BITS + sign + d(0x100), BITS + sign + d(0x400)) == "disagrees"),
-        # inf - inf: fld [esp]; fsub [esp]; fldz; fcompp; fnstsw ax
+        ("one worked out from numbers: 0 / 0", v(BITS + ratio + NOT_UNDER, BITS + ratio + IS_OVER) == "agrees, but"),
         ("one worked out from what's no number yet", v(BITS + inf + NOT_UNDER, BITS + inf + IS_OVER) == "agrees, but"),
         ("a number far off isn't one", v(BITS + far + b"\x0F\x94\xC0", BITS + far + ZERO) == "disagrees"),
         ("a call left out where one is", v(BITS + OVER + NOT_UNDER + b"\x74\x05" + call(FUNCTION + 0x13, STORE),

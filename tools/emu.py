@@ -496,14 +496,10 @@ class Side:
         self.args_at: dict[int, int] = {}   # return address: bytes a caller takes off after it
         self.sites: dict[int, Site] = {}
         self.floats: set[int] = set()
-        self.doubles: set[int] = set()
-        self.watch = False                  # whether to note what the x87 loads that's no number:
-        self.no_numbers: set[Key] = set()   # the cells it loads itself,
-        self.copied: set[int] = set()       # the dwords it loads from where the function put them,
-        self.unordered = False              # and whether it compared one, or one it worked out
+        self.unordered = False              # with ordered(): whether a comparison came out unordered
+        self.order_hooks: list[int] = []
         for f in flows:
             self.floats |= f.float_reads()
-            self.doubles |= f.float_reads(8)
             self.pushes.update(f.pushed)
             for i in f.ins.values():
                 if i.name == "call":
@@ -679,44 +675,26 @@ class Side:
                 lo, hi = max(addr, a) - a, min(addr + size, a + 4) - a
                 self.trace.bytes[a] = self.trace.bytes.get(a, 0) | (1 << hi) - (1 << lo)
                 a += 4
-            if self.watch and size in (4, 8):
-                self._load(addr, size)
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
 
-    def _load(self, addr: int, size: int) -> None:
-        """Notes a float or a double that's no number, or so far off (2 ** 63)
-        that sums with it may give none, by its dword with the exponent."""
-        if self.uc.reg_read(ux.UC_X86_REG_EIP) not in (self.floats if size == 4 else self.doubles):
-            return
-        a = addr + size - 4
-        v = int.from_bytes(self.uc.mem_read(a, 4), "little")
-        if v & 0x7FFFFFFF > 0x5F000000:
-            cells = [k for k in self.synced.get(a, []) if self.world.values.get(k) == v]
-            self.no_numbers.update(cells)
-            if not cells:
-                self.copied.add(v)
-
-    def watched(self, world: World, regs: dict[int, int]) -> Trace:
-        """run(), with what the x87 is given that's no number noted."""
-        self.no_numbers, self.copied, self.unordered, self.watch = set(), set(), False, True
-        # after a comparison, its result: all of C0, C2 and C3 where one of the two was no number
-        at = [i.addr for f in self.flows for i in f.ins.values() if i.name == "fnstsw"]
-
+    def ordered(self, on: bool) -> None:
+        """Have each comparison with what's no number (C0, C2 and C3 all set
+        where the code asks for its result) come out equal, and note that
+        there was one; or no more."""
         def look(uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
-            self.unordered |= uc.reg_read(ux.UC_X86_REG_FPSW) & 0x4500 == 0x4500
+            status = uc.reg_read(ux.UC_X86_REG_FPSW)
+            if status & 0x4500 == 0x4500:
+                self.unordered = True
+                uc.reg_write(ux.UC_X86_REG_FPSW, status & ~0x4500 | 0x4000)
 
+        at = [i.addr for f in self.flows for i in f.ins.values() if i.name == "fnstsw"]
+        for h in self.order_hooks:
+            self.uc.hook_del(h)
+        self.unordered = False
+        self.order_hooks = [self.uc.hook_add(unicorn.UC_HOOK_CODE, look, begin=a, end=a) for a in at] if on else []
         for a in at:
             self.uc.ctl_remove_cache(a & ~0xFFF, (a & ~0xFFF) + 0x2000)
-        hooks = [self.uc.hook_add(unicorn.UC_HOOK_CODE, look, begin=a, end=a) for a in at]
-        try:
-            return self.run(world, regs)
-        finally:
-            self.watch = False
-            for h in hooks:
-                self.uc.hook_del(h)
-            for a in at:
-                self.uc.ctl_remove_cache(a & ~0xFFF, (a & ~0xFFF) + 0x2000)
 
     def _on_write(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> None:
         try:

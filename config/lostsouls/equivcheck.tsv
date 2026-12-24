@@ -1485,6 +1485,7 @@
 00566170	[[[008bb298]+*]+34]	0,1,2,4	and room for
 00566170	[[[008bb298]+*]+38]	0,0,2	how it grows
 00566170	00566fa0()	1,5,0,c001	the way between them, or none
+005683e0	00567540>arg2+8	0,1,2	how many regions: never below 0
 00569920	arg0	8,9,1f	where from
 00569920	arg1	8,9,1f	
 00569920	arg2	0,1	the layer
@@ -1512,7 +1513,8 @@
 0056cbf0	0056e440>arg1+0	0,1,5	the first row
 0056cbf0	0056e440>out arg2	3,5,1f,0	the last column: always written before it's read, unless it returns -1
 0056cbf0	0056e440>out arg3	2,5,1f,0	the last row, likewise
-0056d650	[[009f1aa4]+24]	=1,4,fffffffc,1	the map's scale: at 0 0056e5b0 leaves its last two unset, and both use what lay there
+0056d650	[009f1aa4]	=900000	the map's window: without one the same two are left unset
+0056d650	[00900024]	=1,4,fffffffc,1	the map's scale: at 0 0056e5b0 leaves its last two unset, and both use what lay there
 0056d650	[0077088*]	0,1,2,3	what's drawn
 0056d650	[007ab20*]	0,1,2,3	what was lit
 0056d650	[007ab1fc]	0,1,2	and its left
@@ -1999,6 +2001,7 @@
 0063ab80	[[[[ecx+58]+7c]+4]+4]	1,2	held by the window at least
 0063ab80	[[[[ecx+58]+7c]+8]+4]	1,2	held by the window at least
 0063ab80	[[[[ecx+58]+7c]+c]+4]	1,2	held by the window at least
+0063b790	[ecx+0]	=758b48	its class's own vtable: no other has it
 0063bef0	returns	[[ecx+0]+a4]	the window's place
 0063bf40	returns	[[ecx+0]+a4]	the window's place
 0063f040	[[[ecx+0]+a4]()+0]	0	
@@ -2891,7 +2894,7 @@
 0066e190	[00a60138]	0,1,4	their room
 0066e190	[00a60148]	0,1	how many fonts
 0066e190	0066f400()	0,1,1,1	a font read
-0066e190	run	0067dd40	a font put in the list: in line in ours some of the time
+0066e190	run	0067dd40,0067dcf0	a font put in the list: in line in ours some of the time
 0066f400	[arg0+4]	1	a stream open for reading
 0066f400	[arg0+8]	0	and good
 0066f400	run	0070c020	a stream's read itself: some of two bytes and of one, wherever each side has them
@@ -3667,6 +3670,7 @@
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
 0070ff60	run	715780	what a name's entry holds let go: called in the original, inline in ours
+0070ff60	run	0070b6a0,0070c840,0070b6f0,00526200,005c1400	in line on one side or the other
 00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
 00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
 00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
