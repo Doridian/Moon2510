@@ -1668,6 +1668,7 @@
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
+00616840	longer	4	a loop over the views' cells: ours goes through a block more each time round, so it reached the limit first
 00617720	[00a51a40]	1	the weather is on
 00617720	[0077085c]	1	
 00617720	0056a9a0()	1	
@@ -1831,11 +1832,13 @@
 0063f040	[ecx+6c]	0,0,990000	a button, made up
 0063f040	arg0	0,5,9,9	the first
 0063f040	arg1	6,9,5,9	the last
+00640380	run	00640fe0	a line's text copied, inlined in ours
 00641a50	00641ec0>arg0+0	64,0	the place, which it only reads (const): the same values for both
 00641a50	00641ec0>arg0+4	32,0	its top
 00641a50	00641ec0>arg0+8	c8,40	its right
 00641a50	00641ec0>arg0+c	96,60	its bottom
 00641a50	returns	[[ecx+0]+a4]	the list's place
+00641d10	returns	[[ecx+0]+a4]	the list's place
 00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
 00644ce0	[00a60128]	3f800000,40000000	the interface's scale
 00644ce0	[ecx+90]	00040000,000c0000,0	whether it is dragged
