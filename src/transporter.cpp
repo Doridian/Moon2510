@@ -333,59 +333,163 @@ static __forceinline int can_be_taken(Vehicle *unit)
     return !unit->IsMoving();
 }
 
+// The turn over what's to be taken, or what's to be put down, and the height it
+// needs; what's only dropped needs none
+static __forceinline int begin_turn(Transporter *transporter)
+{
+    Vehicle *unit;
+    if (transporter->field_19c == PUTS) {
+        unit = transporter->transport_mount->carried();
+    } else if (transporter->field_19c == DROPS) {
+        unit = transporter->transport_mount->carried();
+    } else {
+        Vehicle *held;
+        find(transporter->target_position.x, transporter->target_position.y,
+            transporter->target_position.z, held);
+        unit = can_be_carried(held) ? held : 0;
+        release(held);
+    }
+    if (transporter->flies()) {
+        if (transporter->field_19c == DROPS) {
+            transporter->transport_mount->FUN_0045c070();
+            transporter->set_action_state(STATE_DOWN);
+            return 1;
+        }
+        if (!unit)
+            return transporter->give_up();
+        if (transporter->field_19c == TAKES) {
+            transporter->LS_00552090(0);
+            BYTE angle = transporter->way_to_tile(unit);
+            Position point(0, 0, 0);
+            unit->mesh->point_of_slot(0x2c, 0, &point);
+            transporter->turn_in_place(
+                angle, transporter->transport_mount->entry_values[0x64 / 4] + unit->position.z -
+                                    transporter->transport_mount->LS_005500c0().z + point.z);
+        } else {
+            BYTE angle = transporter->heading;
+            int x = transporter->target_position.x;
+            int y = transporter->target_position.y;
+            int layer = transporter->target_position.z;
+            Position point(0, 0, 0);
+            unit->mesh->point_of_slot(0x2c, 0, &point);
+            transporter->turn_in_place(angle, transporter->transport_mount->entry_values[0x64 / 4] -
+                                    transporter->transport_mount->LS_005500c0().z +
+                                    unit->FUN_00547c50(x, y, layer) + point.z);
+        }
+    } else {
+        if (transporter->field_19c == TAKES && unit)
+            unit->FUN_00547ac0_s108((BYTE)(
+                transporter->transport_mount->entry_values[0x60 / 4] +
+                (angle_of(transporter->tile_x() - transporter->target_position.x,
+                          transporter->tile_y() - transporter->target_position.y) & 0xe0)));
+        transporter->turn_in_place(transporter->way_to_tile(unit), 0);
+    }
+    transporter->set_action_state(STATE_TURNING);
+    return 1;
+}
+
+// Down to the unit it takes once that stands still
+static __forceinline void wait_for_unit(Transporter *transporter)
+{
+    Vehicle *unit;
+    find(transporter->target_position.x, transporter->target_position.y,
+        transporter->target_position.z, unit);
+    if (unit && unit->entry_values[38] & 0x100) {
+        if (can_be_taken(unit) && (unit->action_state == 0 || unit->action_state == 1)) {
+            transporter->transport_mount->FUN_0045bfc0();
+            transporter->set_action_state(STATE_DOWN);
+        } else {
+            transporter->set_action_state(STATE_WAIT);
+        }
+    } else {
+        transporter->give_up();
+    }
+    release(unit);
+}
+
+// The unit it came for taken, and up again
+static __forceinline void take_unit(Transporter *transporter)
+{
+    if (!transporter->transport_mount->carried() && transporter->near_tile()) {
+        Vehicle *unit;
+        find(transporter->target_position.x, transporter->target_position.y,
+            transporter->target_position.z, unit);
+        if (unit && unit->entry_values[38] & 0x100 && can_be_taken(unit)) {
+            if (unit->action_state != 0 && unit->action_state != 1) {
+                transporter->set_action_state(STATE_HOLD);
+                release(unit);
+                return;
+            }
+            unit->heading -= (BYTE)(transporter->transport_mount->mesh->slot(9).field_6
+                                    + transporter->heading);
+            transporter->transport_mount->FUN_00630160_s34(unit, 0);
+            unit->FUN_00476a20(1);
+            unit->flags |= 0x4000000;
+            transporter->set_changed();
+        }
+        release(unit);
+    }
+    transporter->transport_mount->FUN_0045c000();
+    transporter->set_action_state(STATE_UP);
+}
+
+// What it carries put on the tile it was told
+static __forceinline void put_unit(Transporter *transporter)
+{
+    transporter->LS_00552190(transporter->target_position.x, transporter->target_position.y,
+        transporter->target_position.z, 0);
+    if (transporter->near_tile()) {
+        Vehicle *unit;
+        start(unit, transporter->transport_mount->carried());
+        transporter->transport_mount->carried()->field_60 = 0;
+        transporter->transport_mount->FUN_005463a0_s35(0);
+        unit->flags &= ~0x4000000;
+        Position position((transporter->target_position.x << 8) + 0x80,
+            (transporter->target_position.y << 8) + 0x80, transporter->target_position.z);
+        BYTE facing[3] = {0, 0, 0};
+        facing[0] = unit->heading + transporter->heading & 0xe0;
+        unit->FUN_004b32c0(&position, facing, 0);
+        transporter->set_changed();
+        release(unit);
+    }
+    transporter->transport_mount->FUN_0045c0b0();
+    transporter->set_action_state(STATE_UP);
+}
+
+// What it carries let go where it is in the air
+static __forceinline void drop_unit(Transporter *transporter)
+{
+    if ((WORD)transporter->layer() == transporter->target_position.z
+        && transporter->tile_x() == transporter->target_position.x
+        && transporter->tile_y() == transporter->target_position.y) {
+        Vehicle *unit;
+        start(unit, transporter->transport_mount->carried());
+        transporter->transport_mount->carried()->field_60 = 0;
+        transporter->transport_mount->FUN_005463a0_s35(0);
+        unit->flags &= ~0x4000000;
+        Position point(0, 0, 0);
+        unit->mesh->point_of_slot(0x2c, 0, &point);
+        Position position(transporter->position.x, transporter->position.y,
+                          transporter->transport_mount->LS_005500c0().z -
+                                   transporter->transport_mount->entry_values[0x64 / 4] - point.z +
+                                   transporter->position.z);
+        BYTE facing[3] = {0, 0, 0};
+        facing[0] = unit->heading + transporter->heading & 0xe0;
+        unit->LS_004b3bc0(&position, facing);
+        transporter->set_changed();
+        release(unit);
+    }
+    transporter->transport_mount->FUN_0045c0b0();
+    transporter->set_action_state(STATE_UP);
+}
+
 int Transporter::LS_00550ae0()
 {
     if (FUN_004a7ef0())
         return 1;
     switch (action_state) {
-    case STATE_TURN: {
-        Vehicle *unit;
-        if (field_19c == PUTS) {
-            unit = transport_mount->carried();
-        } else if (field_19c == DROPS) {
-            unit = transport_mount->carried();
-        } else {
-            Vehicle *held;
-            find(target_position.x, target_position.y, target_position.z, held);
-            unit = can_be_carried(held) ? held : 0;
-            release(held);
-        }
-        if (flies()) {
-            if (field_19c == DROPS) {
-                transport_mount->FUN_0045c070();
-                set_action_state(STATE_DOWN);
-                return 1;
-            }
-            if (!unit)
-                return give_up();
-            if (field_19c == TAKES) {
-                LS_00552090(0);
-                BYTE angle = way_to_tile(unit);
-                Position point(0, 0, 0);
-                unit->mesh->point_of_slot(0x2c, 0, &point);
-                turn_in_place(angle, transport_mount->entry_values[0x64 / 4] + unit->position.z -
-                                        transport_mount->LS_005500c0().z + point.z);
-            } else {
-                BYTE angle = heading;
-                int x = target_position.x;
-                int y = target_position.y;
-                int layer = target_position.z;
-                Position point(0, 0, 0);
-                unit->mesh->point_of_slot(0x2c, 0, &point);
-                turn_in_place(angle, transport_mount->entry_values[0x64 / 4] -
-                                        transport_mount->LS_005500c0().z +
-                                        unit->FUN_00547c50(x, y, layer) + point.z);
-            }
-        } else {
-            if (field_19c == TAKES && unit)
-                unit->FUN_00547ac0_s108((BYTE)(
-                    transport_mount->entry_values[0x60 / 4] +
-                    (angle_of(tile_x() - target_position.x, tile_y() - target_position.y) & 0xe0)));
-            turn_in_place(way_to_tile(unit), 0);
-        }
-        set_action_state(STATE_TURNING);
-        return 1;
-    }
+    case STATE_TURN:
+        return begin_turn(this);
     case STATE_TURNING:
     case STATE_TURN_ONLY:
         if (FUN_004a90d0())
@@ -410,22 +514,9 @@ int Transporter::LS_00550ae0()
         }
     case STATE_STOP:
         return give_up();
-    case STATE_WAIT: {
-        Vehicle *unit;
-        find(target_position.x, target_position.y, target_position.z, unit);
-        if (unit && unit->entry_values[38] & 0x100) {
-            if (can_be_taken(unit) && (unit->action_state == 0 || unit->action_state == 1)) {
-                transport_mount->FUN_0045bfc0();
-                set_action_state(STATE_DOWN);
-            } else {
-                set_action_state(STATE_WAIT);
-            }
-        } else {
-            give_up();
-        }
-        release(unit);
+    case STATE_WAIT:
+        wait_for_unit(this);
         return 1;
-    }
     case STATE_DOWN:
         if (field_19c == PUTS) {
             if (!transport_mount->FUN_0045c0e0())
@@ -439,67 +530,13 @@ int Transporter::LS_00550ae0()
         }
         return 1;
     case STATE_HOLD:
-        if (!transport_mount->carried() && near_tile()) {
-            Vehicle *unit;
-            find(target_position.x, target_position.y, target_position.z, unit);
-            if (unit && unit->entry_values[38] & 0x100 && can_be_taken(unit)) {
-                if (unit->action_state != 0 && unit->action_state != 1) {
-                    set_action_state(STATE_HOLD);
-                    release(unit);
-                    return 1;
-                }
-                unit->heading -= (BYTE)(transport_mount->mesh->slot(9).field_6 + heading);
-                transport_mount->FUN_00630160_s34(unit, 0);
-                unit->FUN_00476a20(1);
-                unit->flags |= 0x4000000;
-                set_changed();
-            }
-            release(unit);
-        }
-        transport_mount->FUN_0045c000();
-        set_action_state(STATE_UP);
+        take_unit(this);
         return 1;
     case STATE_PUT:
-        LS_00552190(target_position.x, target_position.y, target_position.z, 0);
-        if (near_tile()) {
-            Vehicle *unit;
-            start(unit, transport_mount->carried());
-            transport_mount->carried()->field_60 = 0;
-            transport_mount->FUN_005463a0_s35(0);
-            unit->flags &= ~0x4000000;
-            Position position((target_position.x << 8) + 0x80,
-                              (target_position.y << 8) + 0x80, target_position.z);
-            BYTE facing[3] = {0, 0, 0};
-            facing[0] = unit->heading + heading & 0xe0;
-            unit->FUN_004b32c0(&position, facing, 0);
-            set_changed();
-            release(unit);
-        }
-        transport_mount->FUN_0045c0b0();
-        set_action_state(STATE_UP);
+        put_unit(this);
         return 1;
     case STATE_DROP:
-        if ((WORD)layer() == target_position.z && tile_x() == target_position.x &&
-            tile_y() == target_position.y) {
-            Vehicle *unit;
-            start(unit, transport_mount->carried());
-            transport_mount->carried()->field_60 = 0;
-            transport_mount->FUN_005463a0_s35(0);
-            unit->flags &= ~0x4000000;
-            Position point(0, 0, 0);
-            unit->mesh->point_of_slot(0x2c, 0, &point);
-            Position position(this->position.x, this->position.y,
-                              transport_mount->LS_005500c0().z -
-                                       transport_mount->entry_values[0x64 / 4] - point.z +
-                                       this->position.z);
-            BYTE facing[3] = {0, 0, 0};
-            facing[0] = unit->heading + heading & 0xe0;
-            unit->LS_004b3bc0(&position, facing);
-            set_changed();
-            release(unit);
-        }
-        transport_mount->FUN_0045c0b0();
-        set_action_state(STATE_UP);
+        drop_unit(this);
         return 1;
     case STATE_UP:
         if (field_19c == PUTS || field_19c == DROPS) {
