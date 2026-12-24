@@ -149,8 +149,11 @@ Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours 
 Class_0073c8d0::LS_006745b0	e349d6effa15f9d8	equivcheck's few runs differ in a line's left edge after a made-up call of 0x675800, which gets the window's place and only reads it; with the game's own functions under it both make the same images (hand-check layout, 800 texts)
 Class_0073ca8c::FUN_0066afa0	93803d1049a06c99	seen in both listings: the direction, the caller's, is loaded again in one version and kept in the other over 006803b0 and 006806a0, which get its value and measure
 Class_0073ca8c::FUN_0066b580	1a5850519bd56e73	seen in both listings: field_64 is kept over 0067f220 in the original, read again after it in ours; it only follows field_64 to the last
+Class_0073cd9c::FUN_006a1f80	8e00e294b72db0ff	read whole (editor3): the line's first four bytes are 0 before it's read in the original, its first in ours; read_line sets the first itself and nothing reads the others
+Class_0073cd9c::FUN_006afac0	860e794dfb502a38	read (editor3): InterlockedIncrement takes one argument, the others are what lay on the stack
 Class_0073cd9c::FUN_006b0480	c1b9f3835cefecc5	seen in the callees' listings (audit2): 00408f00 reads only +0, in 00716140 of what argument 0 points at, and +4, +8, +c differ
-Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read whole by loose: the same; equivcheck: ours copies the rectangle through a temporary and by the address its callee returns, which the stand-in gives no memory; the original hands on its own
+Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read (editor3): ours has the brush's rectangle in one of its own and copies it, the original has the callee write it where it goes: the same rectangle
+Class_0073cd9c::FUN_006b8bf0	2ac4fd7c1093ec04	read (editor3): ceil takes two words, the third is what lay on the stack; the rest is where a made-up callee writes over its arguments; hand-check panel: the same controls
 Class_0073d17c::FUN_00700030	f96e6a7a1e02a5ef	seen in the callees' listings (audit2): 007178c0 only writes what argument 0 points at, which nobody has set before
 FUN_00408ca0	58bf5e6033bab0b2	seen in the callees' listings (audit2): 00408ca0 reads only +0 of what argument 3 points at, and +4, +8, +c differ
 FUN_0040a980	61f25cd008e407ca	seen in both listings: a global is read before GetCurrentThreadId in the original, after it in ours
@@ -242,6 +245,8 @@ FUN_00674190	c2df5d296fcbf579	seen in both listings: what differs at +4 lies pas
 FUN_0067b780	bfc6e5aaf94a10fb	read by high, 23 Dec, whole beside the original: the same but for more than ten lines, where the original writes on past its array of eleven and ours stops at ten; hand-check video: 1000 runs the same, 73 of 85 blocks
 FUN_006abd00	b3a3d36d99dadf42	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't
 FUN_006acc90	aeeb73aa28da24bd	read by wr6 whole, every block the same; what differs is past the four corners' kinds that calls are given, stack that neither has set, and tiles past the 16 there's room for, when the call says 0x30
+FUN_006b63e0	d690e8d8c1274d9b	read (editor3): fourier_transform reads two sizes (dimensions is 2), what differs lies behind them
+FUN_006b9be0	273aa5acd180b331	read (editor3): a height that is no number (only made-up values of the console's command give one) stays out in the original and not in ours: VC6 takes > for not <=
 FUN_006edd60	ec23ae59f97f667e	seen in both listings: in runs that stop: the original adds the map's entry in line, ours in 006b86d0, so the map's count is one behind at a call that ours makes in another order
 LSClass_00754f10::LS_00550ae0	8fbc311de5c86db6	seen in both listings: the argument that differs is 004a9bc0's BYTE, a match with it declared so: only what's above it differs, what the register held
 LSClass_00754f10::LS_00552340	80f85181a56662ea	every block the same; no run ends: a script's 133 commands, each with its texts
