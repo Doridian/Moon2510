@@ -120,8 +120,7 @@ static __forceinline const char *title_of(const char *name)
 
 // A path's file name without its extension, as a text; the name itself, with
 // it, in name
-static __forceinline void take_name(const ByteText &path, int slash, ByteText *name,
-                                    WideText *text)
+static __forceinline void take_name(const ByteText &path, int slash, ByteText *name, WideText *text)
 {
     ByteText part;
     name->ref(((ByteText &)path).right(&part, path.buffer->length - slash - 1));
@@ -155,6 +154,160 @@ static __forceinline int sorted_place(const T &paths, const ByteText &path)
     return i;
 }
 
+// The maps by their names in the player's code page, the least of what's left put
+// first again and again; and shown
+static __forceinline void show_sorted_maps(GameSetup *setup, Dialog *page, WideTextArray &maps)
+{
+    ByteText least;
+    least.init();
+    ByteText other;
+    other.init();
+    int count = maps.count;
+    for (int i = 0; i < count - 1; i++) {
+        {
+            ByteText bytes;
+            least.ref(maps.elements[i].to_bytes(&bytes));
+            bytes.release();
+        }
+        int found = -1;
+        for (int j = i + 1; j < count; j++) {
+            {
+                ByteText bytes;
+                other.ref(maps.elements[j].to_bytes(&bytes));
+                bytes.release();
+            }
+            if (strcmp(other.buffer->text, least.buffer->text) < 0) {
+                least.ref(&other);
+                found = j;
+            }
+        }
+        if (found != -1) {
+            {
+                ByteText bytes;
+                other.ref(maps.elements[i].to_bytes(&bytes));
+                bytes.release();
+            }
+            maps.elements[i].ref(&maps.elements[found]);
+            {
+                WideText wide;
+                maps.elements[found].ref(other.to_wide(&wide));
+                wide.release();
+            }
+            GUID id = setup->field_e8.elements[i];
+            setup->field_e8.elements[i] = setup->field_e8.elements[found];
+            setup->field_e8.elements[found] = id;
+        }
+    }
+    ((ListControl *)page->control(MAPS_ID))->FUN_00635070((LSClass_00759cf0 *)&maps);
+    other.release();
+    least.release();
+}
+
+// The maps for two players or more
+static __forceinline void list_maps(GameSetup *setup, ByteText &path, ByteText &name,
+                                    WideText &text, int search, WideTextArray &maps,
+                                    Type_00568f70 &header)
+{
+    do {
+        if (path.find('!', -1) >= 0)
+            continue;
+        GUID id = file_id(path.buffer->text, false);
+        if (!FUN_005602e0(&id, &header, 0) || header.header.FUN_00568b50() < 2)
+            continue;
+        name.assign(header.field_a4.buffer->text);
+        if (!name.buffer->length)
+            take_name(path, path.find('\\', -1), &path, &text);
+        else
+            look_up_text(&text, name.buffer->text);
+        add_line(maps, text.buffer->text);
+        int index = setup->field_e8.count;
+        setup->field_e8.FUN_004741c0(index + 1, -1, 1);
+        setup->field_e8.elements[index] = id;
+    } while (!g_index.find_next(search, &path));
+    g_index.find_close(search);
+}
+
+// The kinds of games, those of a player's own marked as such
+static __forceinline void list_kinds(GameSetup *setup, PathArray &paths,
+                                     LSClass_0074facc &titles, ByteText &path, ByteText &name,
+                                     WideText &text, int search)
+{
+    do {
+        if (value_of(path.buffer->text) != VALUE_KIND)
+            continue;
+        name.assign(title_of(path.buffer->text));
+        GUID id = *id_in_index(path.buffer->text);
+        if (!name.buffer->length)
+            take_name(path, path.find_last('\\', -1), &path, &text);
+        else
+            look_up_text(&text, name.buffer->text);
+        int i;
+        for (i = 0; i < setup->field_110.count; i++)
+            if (setup->field_110.elements[i] == id)
+                break;
+        if (i >= setup->field_110.count) {
+            Text marked;
+            FUN_00407fa0(&marked, "translateUserGameTypeFormat", text.buffer->text);
+            text.ref(&marked);
+        }
+        i = sorted_place(paths, path);
+        insert_text(paths, i, path);
+        insert_text(titles, i, text);
+        insert_id(setup->field_fc, i, id);
+    } while (!g_index.find_next(search, &path));
+    g_index.find_close(search);
+}
+
+// The computer's players, by their scripts' files
+static __forceinline void list_computers(GameSetup *setup, PathArray &paths, ByteText &path,
+                                         ByteText &name, WideText &text, int first, int search)
+{
+    do {
+        name.assign(title_of(path.buffer->text));
+        GUID id = *id_in_index(path.buffer->text);
+        if (!name.buffer->length)
+            take_name(path, path.find_last('\\', -1), &name, &text);
+        else
+            look_up_text(&text, name.buffer->text);
+        int i = sorted_place(paths, path);
+        insert_text(paths, i, path);
+        insert_line(setup->field_224, first + i, text.buffer->text);
+        insert_id(setup->field_138, i, id);
+        setup->field_308++;
+    } while (!g_index.find_next(search, &path));
+    g_index.find_close(search);
+}
+
+// The lines above them: none, or a place that's closed, and the player's own
+static __forceinline void list_first_lines(GameSetup *setup, int session, WideText &text)
+{
+    look_up_text(&text, "translateInterfacePlayerNone");
+    add_line(setup->field_224, text.buffer->text);
+    if (session) {
+        look_up_text(&text, "translateMultiplayerSlotClosed");
+        add_line(setup->field_224, text.buffer->text);
+        add_player(setup->field_224);
+    }
+}
+
+// The first kind's script begun, and the choices it has shown
+static __forceinline void show_first_script(GameSetup *setup, Dialog *page)
+{
+    Type_006ce670_0 nobody;
+    nobody.player = 0;
+    setup->game_script = start_script_copy(setup->field_e0.field_0, nobody);
+    call_script_handler(setup->game_script, 2);
+    int shown = 0;
+    for (int slot = FIRST_CHOICE; slot < FIRST_CHOICE + CHOICES; slot++) {
+        if (!has_choice(setup->game_script, slot))
+            continue;
+        box(page, CHOICE_TITLES_ID + shown)->set_shown(5);
+        box(page, CHOICES_ID + shown)->set_shown(5);
+        show_choice(page, setup->game_script, slot, shown);
+        shown++;
+    }
+}
+
 int GameSetup::FUN_0063d070(Dialog *page, int session)
 {
     PathArray paths;                    // what's found, sorted
@@ -176,13 +329,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
 
     // The players' lines: none, or a place that's closed, the scripts', and
     // the player's own
-    look_up_text(&text, "translateInterfacePlayerNone");
-    add_line(field_224, text.buffer->text);
-    if (session) {
-        look_up_text(&text, "translateMultiplayerSlotClosed");
-        add_line(field_224, text.buffer->text);
-        add_player(field_224);
-    }
+    list_first_lines(this, session, text);
     int first = field_224.count;
     field_308 = 0;
     int search;
@@ -194,20 +341,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
     }
     if (search < 0)
         goto end;
-    do {
-        name.assign(title_of(path.buffer->text));
-        GUID id = *id_in_index(path.buffer->text);
-        if (!name.buffer->length)
-            take_name(path, path.find_last('\\', -1), &name, &text);
-        else
-            look_up_text(&text, name.buffer->text);
-        int i = sorted_place(paths, path);
-        insert_text(paths, i, path);
-        insert_line(field_224, first + i, text.buffer->text);
-        insert_id(field_138, i, id);
-        field_308++;
-    } while (!g_index.find_next(search, &path));
-    g_index.find_close(search);
+    list_computers(this, paths, path, name, text, first, search);
     if (!session)
         add_player(field_224);
 
@@ -224,30 +358,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
     search = g_index.find_first(pattern.buffer->text, &path);
     if (search < 0)
         goto end;
-    do {
-        if (value_of(path.buffer->text) != VALUE_KIND)
-            continue;
-        name.assign(title_of(path.buffer->text));
-        GUID id = *id_in_index(path.buffer->text);
-        if (!name.buffer->length)
-            take_name(path, path.find_last('\\', -1), &path, &text);
-        else
-            look_up_text(&text, name.buffer->text);
-        int i;
-        for (i = 0; i < field_110.count; i++)
-            if (field_110.elements[i] == id)
-                break;
-        if (i >= field_110.count) {
-            Text marked;
-            FUN_00407fa0(&marked, "translateUserGameTypeFormat", text.buffer->text);
-            text.ref(&marked);
-        }
-        i = sorted_place(paths, path);
-        insert_text(paths, i, path);
-        insert_text(titles, i, text);
-        insert_id(field_fc, i, id);
-    } while (!g_index.find_next(search, &path));
-    g_index.find_close(search);
+    list_kinds(this, paths, titles, path, name, text, search);
     {
         for (int i = 0; i < titles.count; i++) {
             const WCHAR *title = titles.elements[i].buffer->text;
@@ -281,21 +392,8 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         field_e0.take(load_script_by_path(file.buffer->text));
         file.release();
     }
-    if (field_e0.field_0) {
-        Type_006ce670_0 nobody;
-        nobody.player = 0;
-        game_script = start_script_copy(field_e0.field_0, nobody);
-        call_script_handler(game_script, 2);
-        int shown = 0;
-        for (int slot = FIRST_CHOICE; slot < FIRST_CHOICE + CHOICES; slot++) {
-            if (!has_choice(game_script, slot))
-                continue;
-            box(page, CHOICE_TITLES_ID + shown)->set_shown(5);
-            box(page, CHOICES_ID + shown)->set_shown(5);
-            show_choice(page, game_script, slot, shown);
-            shown++;
-        }
-    }
+    if (field_e0.field_0)
+        show_first_script(this, page);
     memset(place_owners, 0, sizeof place_owners);
 
     // The maps for two players or more, by their names
@@ -313,67 +411,8 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
             made.release();
         }
         if (search >= 0) {
-            do {
-                if (path.find('!', -1) >= 0)
-                    continue;
-                GUID id = file_id(path.buffer->text, false);
-                if (!FUN_005602e0(&id, &header, 0) || header.header.FUN_00568b50() < 2)
-                    continue;
-                name.assign(header.field_a4.buffer->text);
-                if (!name.buffer->length)
-                    take_name(path, path.find('\\', -1), &path, &text);
-                else
-                    look_up_text(&text, name.buffer->text);
-                add_line(maps, text.buffer->text);
-                int index = field_e8.count;
-                field_e8.FUN_004741c0(index + 1, -1, 1);
-                field_e8.elements[index] = id;
-            } while (!g_index.find_next(search, &path));
-            g_index.find_close(search);
-
-            ByteText least;
-            least.init();
-            ByteText other;
-            other.init();
-            int count = maps.count;
-            for (int i = 0; i < count - 1; i++) {
-                {
-                    ByteText bytes;
-                    least.ref(maps.elements[i].to_bytes(&bytes));
-                    bytes.release();
-                }
-                int found = -1;
-                for (int j = i + 1; j < count; j++) {
-                    {
-                        ByteText bytes;
-                        other.ref(maps.elements[j].to_bytes(&bytes));
-                        bytes.release();
-                    }
-                    if (strcmp(other.buffer->text, least.buffer->text) < 0) {
-                        least.ref(&other);
-                        found = j;
-                    }
-                }
-                if (found != -1) {
-                    {
-                        ByteText bytes;
-                        other.ref(maps.elements[i].to_bytes(&bytes));
-                        bytes.release();
-                    }
-                    maps.elements[i].ref(&maps.elements[found]);
-                    {
-                        WideText wide;
-                        maps.elements[found].ref(other.to_wide(&wide));
-                        wide.release();
-                    }
-                    GUID id = field_e8.elements[i];
-                    field_e8.elements[i] = field_e8.elements[found];
-                    field_e8.elements[found] = id;
-                }
-            }
-            ((ListControl *)page->control(MAPS_ID))->FUN_00635070((LSClass_00759cf0 *)&maps);
-            other.release();
-            least.release();
+            list_maps(this, path, name, text, search, maps, header);
+            show_sorted_maps(this, page, maps);
             result = 1;
         }
         header.field_b8.release();
