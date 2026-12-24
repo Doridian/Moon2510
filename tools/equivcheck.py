@@ -904,9 +904,11 @@ def coff(path: Path) -> fcompare.Coff:
 
 class Loaded:
     """Our function out of its object, at OURS, bound to the original's
-    addresses as tools/hook.py binds them."""
+    addresses as tools/hook.py binds them; but for those in own (the
+    original's addresses), which are the object's too."""
 
-    def __init__(self, orig: Original, obj: Path, name: str) -> None:
+    def __init__(self, orig: Original, obj: Path, name: str, own: frozenset[int] = frozenset(),
+                 first: int = OURS[0] + 0x1000) -> None:
         c = coff(obj)
         found = [f for f in c.functions() if fcompare.plain(f.name) == name]
         if not found:
@@ -919,7 +921,7 @@ class Loaded:
         self.text: list[tuple[int, int]] = []
         self.items: list[int] = []              # where each thing in its data starts, and its data ends
         self.own: list[tuple[int, tuple[int, int], int]] = []   # (a place, what of its own it refers to, + this)
-        next_at = OURS[0] + 0x1000
+        next_at = first
         work = [found[0].sec]
         while work:
             n = work.pop()
@@ -930,7 +932,8 @@ class Loaded:
             next_at += len(sec.data) + 0x40 & ~0xF
             for si, _ in sec.relocs.values():
                 s = c.symbols[si]
-                if s.sec > 0 and (s.sec == found[0].sec or not self._original(orig, s, c)):
+                theirs = self._original(orig, s, c) if s.sec > 0 and s.sec != found[0].sec else None
+                if s.sec > 0 and (not theirs or theirs in own):
                     work.append(s.sec)
         for n, at in self.sections.items():
             sec = c.sections[n - 1]
@@ -946,8 +949,8 @@ class Loaded:
                     if typ == REL32 and s.sec == found[0].sec and s.value == found[0].start \
                             and data[off - 1] == 0xE8:
                         v = ITSELF
-                    elif typ != REL32 and s.sec == found[0].sec and s.value == found[0].start:
-                        v = hook.resolve(s.name, orig.imports, orig.named) or v
+                    elif typ != REL32 and (s.sec == found[0].sec and s.value == found[0].start or own):
+                        v = self._original(orig, s, c) or v
                 elif a is not None:
                     v = a
                     self.symbols[a] = s.name
@@ -1161,7 +1164,8 @@ class Runner:
                 continue
             b, i = op.mem.base, op.mem.index
             if b in REGISTERS:
-                regs.append((side.uc.reg_read(REGISTERS[b]), IMAGE[0] <= op.mem.disp < IMAGE[1]))
+                regs.append((side.uc.reg_read(REGISTERS[b]), IMAGE[0] <= op.mem.disp < IMAGE[1]
+                             or OURS[0] <= op.mem.disp < OURS[1]))
             if i in REGISTERS:
                 regs.append((side.uc.reg_read(REGISTERS[i]), op.mem.scale > 1 or b == 0))
         if ins.name.startswith("rep"):
@@ -1444,6 +1448,11 @@ class Case(Runner):
                         self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
         for s in (self.one, self.two):
             o.sites(s)
+        self.known(f1, f2)
+
+    def known(self, f1: x86flow.Flow, f2: x86flow.Flow) -> None:
+        """What our declaration, the hints and the two flows say of the function."""
+        o = self.orig
         m = mangled(self.ours.symbol)
         self.result = m[0] if m else source_results().get(self.name, "H")
         conv = m[2] if m else ("I" if self.ours.symbol.startswith("@") else "")
@@ -1468,6 +1477,18 @@ class Case(Runner):
         self.dead = x.blocks(), y.blocks()          # blocks no state leads to
         self.dead_ways = x.ways(), y.ways()         # and ways from the others
         self.total = (len(f1.leaders) - len(self.dead[0]), len(f2.leaders) - len(self.dead[1]))
+
+    def again(self, run: set[int], results: dict[int | str, str],
+              takes: tuple[dict[int, int], dict[int, int]]) -> Case:
+        """The same with other assumptions."""
+        return Case(self.orig, self.addr, self.name, self.obj, run, results, takes, self.loaded)
+
+    def more(self, s: Search) -> None:
+        """Further runs at the end of a search."""
+
+    def may_run(self, target: int) -> bool:
+        """Whether a callee that only one side calls may be run rather than stood in for."""
+        return True
 
     def _named(self, callee: int | str) -> int:
         """A hint's callee: its address, or an import's stub by its name."""
@@ -2219,6 +2240,8 @@ class Search:
             b = base[j % len(base)]
             self.tryout(b.but(seed=b.seed if j % 5 == 0 else mix(self.seed, 1000 + j), small=j % 3,
                               change=j % 4 == 1, clobber=self.always or j % 4 == 2))
+        if isinstance(self.case, Case):
+            self.case.more(self)
 
     def together(self) -> None:
         """For the blocks still not reached: the values that led somewhere, or
@@ -2413,7 +2436,7 @@ class Search:
                                 if (part == have) != exact:
                                     continue
                                 new = need if exact else part + need - have & m
-                                new = v & ~(m << sh) & M32 | new << sh
+                                new = v & ~(m << sh) & M32 | new << sh & M32
                                 if new != v:
                                     yield key, new
         reads = list(dict.fromkeys(reversed(t.reads)))[:10 + 10 * round_]
@@ -2492,14 +2515,15 @@ def unrun_calls(case: Case, reached: tuple[set[int], set[int]]) -> list[str]:
 
 
 def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: int,
-            settled: list[tuple[Case, Search]] | None = None, loaded: Loaded | None = None) -> Result:
+            settled: list[tuple[Case, Search]] | None = None, loaded: Loaded | None = None,
+            start: Callable[[], Case] | None = None) -> Result:
     """Check one function, settling first what stands between the tool and
     a verdict: callees one side has inline (run in both), what a call takes
     off the stack or returns."""
     began = time.process_time()
     res = Result(addr, name, status)
     try:
-        case = Case(orig, addr, name, obj, loaded=loaded)
+        case = start() if start else Case(orig, addr, name, obj, loaded=loaded)
         for round_ in range(14):
             # fewer runs show what has to be settled first; more, once nothing has
             s = Search(case, min(runs, SETTLING), until=began + LONGEST)
@@ -2621,14 +2645,12 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
     if one makes that disagreement go away."""
     orig = case.orig
 
-    def again(run: set[int], results: dict[int | str, str],
-              takes: tuple[dict[int, int], dict[int, int]]) -> Case:
-        return Case(orig, case.addr, case.name, case.obj, run, results, takes, case.loaded)
+    again = case.again
 
     def can_run(t: int) -> bool:
         """Whether t is a function of the game's own that isn't run yet."""
         return orig.text[0] <= t < orig.text[1] and t not in case.run_real and t != case.addr \
-            and orig.end(t) - t < 3000 and len(case.run_real) < 12 and orig.region(t) in ("game", "")
+            and orig.end(t) - t < 3000 and len(case.run_real) < 12 and orig.region(t) in ("game", "") and case.may_run(t)
 
     def tried(c: Case) -> tuple[int, float, int]:
         """A short search, the inputs found first: how many disagreements, how

@@ -13,6 +13,54 @@
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_007355dc = 0;
 
+// action_state. It turns to the object, turns its part there, reaches out,
+// works on the object and draws the part in again; if the object has moved to
+// another tile meanwhile, all that begins again there
+enum RepairerState {
+    REPAIRER_IDLE = 0,
+    REPAIRER_BEGIN = 42,
+    REPAIRER_TURN = 43,
+    REPAIRER_END_TURN = 44,             // given up: only the turn is ended
+    REPAIRER_TURN_PART = 45,
+    REPAIRER_REACH_OUT = 46,
+    REPAIRER_REPAIR = 47,
+    REPAIRER_CAPTURE = 48,
+    REPAIRER_PAINT = 49,
+    REPAIRER_BETTER = 50,
+    REPAIRER_DRAW_IN = 51,
+    REPAIRER_DRAW_IN_THEN_BEGIN = 52,
+    REPAIRER_END = 53
+};
+
+// field_1a4: which of the four it does
+enum RepairerWork {
+    WORK_NONE = 0,
+    WORK_REPAIR = 1,
+    WORK_CAPTURE = 2,
+    WORK_PAINT = 3,
+    WORK_BETTER = 4
+};
+
+// The part's values: what a repair gives each time, how many ticks each work
+// takes, and the frames of its animation, each with the one it ends at after it
+enum RepairPartValue {
+    REPAIR_AMOUNT = 0x50 / 4,           // 0x40ff20's first two
+    REPAIR_AMOUNT_2 = 0x54 / 4,
+    REPAIR_TIME = 0x58 / 4,
+    CAPTURE_TIME = 0x5c / 4,            // a vehicle; the next one is for a building
+    CAPTURE_BUILDING_TIME = 0x60 / 4,
+    CAPTURE_WORKING_TIME = 0x64 / 4,    // and of those that aren't disabled
+    CAPTURE_WORKING_BUILDING_TIME = 0x68 / 4,
+    PAINT_TIME = 0x6c / 4,
+    PAINT_BUILDING_TIME = 0x70 / 4,
+    BETTER_TIME = 0x74 / 4,
+    FRAMES_OUT = 0x78 / 4,
+    FRAMES_WORK = 0x80 / 4,
+    FRAMES_IN = 0x88 / 4,
+    PAINT_FRAMES_OUT = 0xa8 / 4,
+    PAINT_FRAMES_IN = 0xb8 / 4
+};
+
 // The tile slot 217 found, which 218 and 219 return the rest of
 extern "C" Position DAT_00781468;
 
@@ -284,7 +332,7 @@ RepairVehicle *RepairVehicle::construct()
     field_1aa.copy(Position(0, 0, 0));
     set_vftable(this, &vftable);
     field_c2 |= 2;
-    field_1a4 = 0;
+    field_1a4 = WORK_NONE;
     field_1b4 = 0;
     field_1b8 = 0;
     field_1a6 = 0;
@@ -481,13 +529,13 @@ __forceinline void RepairVehicle::better(CActive *object)
 }
 
 // Whether the object it works on is still there, with a player and in its level
-__forceinline int RepairVehicle::has_object()
+static __forceinline int has_object(RepairVehicle *vehicle)
 {
-    CActive *object = (CActive *)work_object;
+    CActive *object = (CActive *)vehicle->work_object;
     if (!object || !(object->flags & 2) || !(object->flags & 4) || !object->player_part())
         return 0;
-    CActive *same = (CActive *)work_object;
-    Level *level = player_part()->get_level();
+    CActive *same = (CActive *)vehicle->work_object;
+    Level *level = vehicle->player_part()->get_level();
     return same->player_part()->get_level() == level;
 }
 
@@ -529,25 +577,254 @@ __forceinline int RepairVehicle::captures(CActive *object)
 
 // The object moved: followed (field_1b4) if it can be worked on from here,
 // or let go of
-__forceinline void RepairVehicle::follow(CActive *object)
+static __forceinline void follow(RepairVehicle *vehicle, CActive *object)
 {
-    if (reaches(object)) {
-        field_1b4 = 1;
+    if (vehicle->reaches(object)) {
+        vehicle->field_1b4 = 1;
     } else {
-        clear(work_object, DAT_007355dc);
-        field_1b4 = 0;
+        clear(vehicle->work_object, DAT_007355dc);
+        vehicle->field_1b4 = 0;
     }
 }
 
 // The part's animation, by what it does, run back
 __forceinline void RepairVehicle::draw_in()
 {
-    if (field_1a4 == 1 || field_1a4 == 4)
+    if (field_1a4 == WORK_REPAIR || field_1a4 == WORK_BETTER)
         repair_part->FUN_0052e510();
-    else if (field_1a4 == 2)
+    else if (field_1a4 == WORK_CAPTURE)
         repair_part->FUN_0052e600();
     else
         repair_part->FUN_0052e700();
+}
+
+static __forceinline void end_action(RepairVehicle *vehicle)
+{
+    vehicle->set_done(1);
+    vehicle->set_action_state(REPAIRER_IDLE);
+}
+
+// How many frames one of the part's animations has
+static __forceinline int frames_of(RepairVehicle *vehicle, int first)
+{
+    return vehicle->repair_part->entry_values[first + 1] - vehicle->repair_part->entry_values[first];
+}
+
+// The object's script is told (its event 5), with a number of ticks: by what
+// it's made of, about how long this step of the work takes
+static __forceinline void tell_object(RepairVehicle *vehicle, int ticks)
+{
+    ((CActive *)vehicle->work_object)->FUN_005463a0_s342(ticks);
+}
+
+// Where the object is, and the turn there: its own, unless its part can turn
+// that far
+static __forceinline void begin_work(RepairVehicle *vehicle)
+{
+    if (!has_object(vehicle)) {
+        clear(vehicle->work_object, DAT_007355dc);
+        vehicle->field_1a4 = WORK_NONE;
+        vehicle->repair_part->FUN_0052e850();
+        end_action(vehicle);
+        return;
+    }
+    if (vehicle->field_1a4 == WORK_REPAIR || vehicle->field_1a4 == WORK_BETTER)
+        tell_object(vehicle, frames_of(vehicle, FRAMES_OUT) * 2 + 40);
+    else if (vehicle->field_1a4 == WORK_PAINT)
+        tell_object(vehicle, frames_of(vehicle, PAINT_FRAMES_OUT) * 2 + 40);
+    Position position(0, 0, 0);
+    position.assign(&((CActive *)vehicle->work_object)->position);
+    vehicle->field_1aa.x = position.x >> 8;
+    vehicle->field_1aa.y = position.y >> 8;
+    vehicle->field_1aa.z = position.z >> 13;
+    vehicle->field_1b0 = ((CActive *)vehicle->work_object)
+        ->FUN_0054b2a0(vehicle->tile_x(), vehicle->tile_y(), vehicle->layer());
+    if (vehicle->repair_part->FUN_0052e7b0(vehicle->field_1b0)) {
+        vehicle->set_action_state(REPAIRER_TURN_PART);
+        return;
+    }
+    vehicle->FUN_004a9070(vehicle->field_1b0 - vehicle->repair_part->field_57 & 0xe0);
+    vehicle->set_action_state(REPAIRER_TURN);
+}
+
+static __forceinline void turn_part(RepairVehicle *vehicle)
+{
+    if (!vehicle->repair_part->FUN_0052e800(vehicle->field_1b0)) {
+        vehicle->set_action_state(REPAIRER_TURN_PART);
+        return;
+    }
+    if (vehicle->field_1a4 == WORK_REPAIR || vehicle->field_1a4 == WORK_BETTER)
+        vehicle->repair_part->FUN_0052e490();
+    else if (vehicle->field_1a4 == WORK_CAPTURE)
+        vehicle->repair_part->FUN_0052e560();
+    else
+        vehicle->repair_part->FUN_0052e660();
+    vehicle->set_action_state(REPAIRER_REACH_OUT);
+}
+
+static __forceinline void begin_repair(RepairVehicle *vehicle)
+{
+    if (vehicle->work_object)
+        tell_object(vehicle, frames_of(vehicle, FRAMES_WORK) + 10);
+    vehicle->repair_part->FUN_0052e4d0();
+    vehicle->field_1a6 = (short)vehicle->repair_part->entry_values[REPAIR_TIME];
+    vehicle->field_1b4 = 0;
+    vehicle->set_action_state(REPAIRER_REPAIR);
+}
+
+// A part that can capture what isn't disabled takes another time for it
+static __forceinline void begin_capture(RepairVehicle *vehicle)
+{
+    vehicle->repair_part->FUN_0052e5b0();
+    if (vehicle->work_object && !(vehicle->work_object->flags >> 3 & 1)
+        && (vehicle->repair_part->LS_00557310_s245() || vehicle->repair_part->LS_00557310_s244()))
+        vehicle->field_1a6 = (short)(is_building(vehicle->work_object)
+            ? vehicle->repair_part->entry_values[CAPTURE_WORKING_BUILDING_TIME]
+            : vehicle->repair_part->entry_values[CAPTURE_WORKING_TIME]);
+    else
+        vehicle->field_1a6 = (short)(is_building(vehicle->work_object)
+            ? vehicle->repair_part->entry_values[CAPTURE_BUILDING_TIME]
+            : vehicle->repair_part->entry_values[CAPTURE_TIME]);
+    vehicle->set_action_state(REPAIRER_CAPTURE);
+}
+
+static __forceinline void begin_painting(RepairVehicle *vehicle)
+{
+    int time = vehicle->work_object && is_building(vehicle->work_object)
+        ? vehicle->repair_part->entry_values[PAINT_BUILDING_TIME]
+        : vehicle->repair_part->entry_values[PAINT_TIME];
+    if (vehicle->work_object)
+        tell_object(vehicle, time + magnitude(frames_of(vehicle, PAINT_FRAMES_IN)));
+    vehicle->repair_part->FUN_0052e6b0();
+    vehicle->field_1a6 = (short)time;
+    vehicle->field_1b4 = 0;
+    vehicle->set_action_state(REPAIRER_PAINT);
+}
+
+static __forceinline void begin_bettering(RepairVehicle *vehicle)
+{
+    if (vehicle->work_object)
+        tell_object(vehicle, vehicle->repair_part->entry_values[BETTER_TIME]
+                                 + magnitude(frames_of(vehicle, FRAMES_IN)));
+    vehicle->repair_part->FUN_0052e4d0();
+    vehicle->field_1a6 = (short)vehicle->repair_part->entry_values[BETTER_TIME];
+    vehicle->field_1b4 = 0;
+    vehicle->set_action_state(REPAIRER_BETTER);
+}
+
+// Every so many ticks some of its hit points, until it needs no more
+static __forceinline void repair_object(RepairVehicle *vehicle)
+{
+    if (vehicle->field_1b4 || --vehicle->field_1a6 > 0)
+        return;
+    vehicle->field_1a6 = (short)vehicle->repair_part->entry_values[REPAIR_TIME];
+    if (!has_object(vehicle) || !needs_repair((CActive *)vehicle->work_object)) {
+        clear(vehicle->work_object, DAT_007355dc);
+        return;
+    }
+    CActive *object = (CActive *)vehicle->work_object;
+    if (!in_tile(object->position, vehicle->field_1aa)) {
+        follow(vehicle, object);
+        return;
+    }
+    vehicle->field_1b8 = !vehicle->field_1b8;
+    if (object->FUN_0040ff20((WORD)vehicle->repair_part->entry_values[REPAIR_AMOUNT],
+                             vehicle->repair_part->entry_values[REPAIR_AMOUNT_2], vehicle->field_1b8))
+        clear(vehicle->work_object, DAT_007355dc);
+}
+
+static __forceinline void capture_object(RepairVehicle *vehicle)
+{
+    if (!has_object(vehicle)) {
+        clear(vehicle->work_object, DAT_007355dc);
+        return;
+    }
+    CActive *object = (CActive *)vehicle->work_object;
+    if (!(object->flags & 8) && !vehicle->repair_part->LS_00557310_s244()
+        && !vehicle->repair_part->LS_00557310_s245()) {
+        clear(vehicle->work_object, DAT_007355dc);
+    } else if (vehicle->field_1a6 > 0) {
+        vehicle->field_1a6--;
+    } else {
+        object->ChangePlayer(vehicle->player_part(), 0);
+        if (vehicle->work_object->flags & 8)
+            ((CActive *)vehicle->work_object)->FUN_00410200();
+        clear(vehicle->work_object, DAT_007355dc);
+    }
+}
+
+// A tick of a work that's done all at once at its end: whether that's now
+static __forceinline int is_due(RepairVehicle *vehicle)
+{
+    if (vehicle->field_1b4)
+        return 0;
+    if (!has_object(vehicle)) {
+        clear(vehicle->work_object, DAT_007355dc);
+        return 0;
+    }
+    CActive *object = (CActive *)vehicle->work_object;
+    if (!in_tile(object->position, vehicle->field_1aa)) {
+        follow(vehicle, object);
+        return 0;
+    }
+    if (vehicle->field_1a6 > 0) {
+        vehicle->field_1a6--;
+        return 0;
+    }
+    return 1;
+}
+
+static __forceinline void paint_or_better(RepairVehicle *vehicle)
+{
+    CActive *object = (CActive *)vehicle->work_object;
+    if (vehicle->action_state == REPAIRER_PAINT) {
+        object->FUN_0040deb0(vehicle->field_1b1);
+        clear(vehicle->work_object, DAT_007355dc);
+    } else {
+        vehicle->better(object);
+    }
+}
+
+// The end of the part's animation: once more while there's work, else in
+// again, and if the object has moved, after it. STATE is REPAIRER_REPAIR,
+// _PAINT or _BETTER
+static __forceinline void work_on(RepairVehicle *vehicle, int state)
+{
+    if (vehicle->repair_part->FUN_0052e760())
+        return;
+    if (vehicle->work_object && !vehicle->field_1b4) {
+        if (state == REPAIRER_PAINT)
+            vehicle->repair_part->FUN_0052e6b0();
+        else
+            vehicle->repair_part->FUN_0052e4d0();
+        if (state == REPAIRER_REPAIR)
+            tell_object(vehicle, frames_of(vehicle, FRAMES_WORK) + 10);
+        vehicle->set_action_state(state);
+        return;
+    }
+    if (state == REPAIRER_PAINT)
+        vehicle->repair_part->FUN_0052e700();
+    else
+        vehicle->repair_part->FUN_0052e510();
+    if (!vehicle->work_object) {
+        vehicle->set_action_state(REPAIRER_DRAW_IN);
+        return;
+    }
+    tell_object(vehicle, magnitude(frames_of(vehicle, state == REPAIRER_PAINT ? PAINT_FRAMES_IN : FRAMES_IN)) * 2);
+    vehicle->set_action_state(REPAIRER_DRAW_IN_THEN_BEGIN);
+}
+
+static __forceinline void work_on_capture(RepairVehicle *vehicle)
+{
+    if (vehicle->repair_part->FUN_0052e760())
+        return;
+    if (vehicle->work_object) {
+        vehicle->repair_part->FUN_0052e5b0();
+        vehicle->set_action_state(REPAIRER_CAPTURE);
+    } else {
+        vehicle->repair_part->FUN_0052e600();
+        vehicle->set_action_state(REPAIRER_DRAW_IN);
+    }
 }
 
 int RepairVehicle::advance_repairer()
@@ -555,252 +832,62 @@ int RepairVehicle::advance_repairer()
     if (FUN_004a7ef0())
         return 1;
     switch (action_state) {
-    case 42:
-        if (has_object()) {
-            if (field_1a4 == 1 || field_1a4 == 4)
-                ((CActive *)work_object)->FUN_005463a0_s342(
-                    (repair_part->entry_values[0x7c / 4] - repair_part->entry_values[0x78 / 4]) * 2 + 40);
-            else if (field_1a4 == 3)
-                ((CActive *)work_object)->FUN_005463a0_s342(
-                    (repair_part->entry_values[0xac / 4] - repair_part->entry_values[0xa8 / 4]) * 2 + 40);
-            Position position(0, 0, 0);
-            position.assign(&((CActive *)work_object)->position);
-            field_1aa.x = position.x >> 8;
-            field_1aa.y = position.y >> 8;
-            field_1aa.z = position.z >> 13;
-            field_1b0 = ((CActive *)work_object)->FUN_0054b2a0(tile_x(), tile_y(), layer());
-            if (repair_part->FUN_0052e7b0(field_1b0)) {
-                set_action_state(45);
-                return 1;
-            }
-            FUN_004a9070(field_1b0 - repair_part->field_57 & 0xe0);
-            set_action_state(43);
-            return 1;
-        }
-        clear(work_object, DAT_007355dc);
-        field_1a4 = 0;
-        repair_part->FUN_0052e850();
-        set_done(1);
-        set_action_state(0);
+    case REPAIRER_BEGIN:
+        begin_work(this);
         return 1;
-    case 43:
-    case 44:
+    case REPAIRER_TURN:
+        if (!FUN_004a90d0())
+            set_action_state(REPAIRER_TURN_PART);
+        return 1;
+    case REPAIRER_TURN_PART:
+        turn_part(this);
+        return 1;
+    case REPAIRER_REACH_OUT:
+        if (repair_part->FUN_0052e760())
+            return 1;
+        if (field_1a4 == WORK_REPAIR)
+            begin_repair(this);
+        else if (field_1a4 == WORK_CAPTURE)
+            begin_capture(this);
+        else if (field_1a4 == WORK_PAINT)
+            begin_painting(this);
+        else
+            begin_bettering(this);
+        return 1;
+
+    case REPAIRER_REPAIR:
+        repair_object(this);
+        work_on(this, REPAIRER_REPAIR);
+        return 1;
+    case REPAIRER_CAPTURE:
+        capture_object(this);
+        work_on_capture(this);
+        return 1;
+    case REPAIRER_PAINT:
+    case REPAIRER_BETTER:
+        if (is_due(this))
+            paint_or_better(this);
+        work_on(this, action_state);
+        return 1;
+
+    case REPAIRER_DRAW_IN:
+        if (!repair_part->FUN_0052e760()) {
+            repair_part->FUN_0052e850();
+            end_action(this);
+        }
+        return 1;
+    case REPAIRER_DRAW_IN_THEN_BEGIN:
+        if (!repair_part->FUN_0052e760()) {
+            repair_part->FUN_0052e850();
+            set_action_state(REPAIRER_BEGIN);
+        }
+        return 1;
+
+    case REPAIRER_END_TURN:
         if (FUN_004a90d0())
             return 1;
-        if (action_state == 43) {
-            set_action_state(45);
-            return 1;
-        }
-    case 53:
-        set_done(1);
-        set_action_state(0);
-        return 1;
-    case 45:
-        if (repair_part->FUN_0052e800(field_1b0)) {
-            if (field_1a4 == 1 || field_1a4 == 4)
-                repair_part->FUN_0052e490();
-            else if (field_1a4 == 2)
-                repair_part->FUN_0052e560();
-            else
-                repair_part->FUN_0052e660();
-            set_action_state(46);
-        } else {
-            set_action_state(45);
-        }
-        return 1;
-    case 46:
-        if (repair_part->FUN_0052e760())
-            return 1;
-        if (field_1a4 == 1) {
-            if (work_object)
-                ((CActive *)work_object)->FUN_005463a0_s342(
-                    repair_part->entry_values[0x84 / 4] - repair_part->entry_values[0x80 / 4] + 10);
-            repair_part->FUN_0052e4d0();
-            field_1a6 = (short)repair_part->entry_values[0x58 / 4];
-            field_1b4 = 0;
-            set_action_state(47);
-        } else if (field_1a4 == 2) {
-            repair_part->FUN_0052e5b0();
-            if (work_object && !(work_object->flags >> 3 & 1)
-                && (repair_part->LS_00557310_s245() || repair_part->LS_00557310_s244()))
-                field_1a6 = (short)(is_building(work_object) ? repair_part->entry_values[0x68 / 4]
-                                                           : repair_part->entry_values[0x64 / 4]);
-            else
-                field_1a6 = (short)(is_building(work_object) ? repair_part->entry_values[0x60 / 4]
-                                                           : repair_part->entry_values[0x5c / 4]);
-            set_action_state(48);
-        } else if (field_1a4 == 3) {
-            int time = work_object && is_building(work_object) ? repair_part->entry_values[0x70 / 4]
-                                                           : repair_part->entry_values[0x6c / 4];
-            if (work_object)
-                ((CActive *)work_object)->FUN_005463a0_s342(
-                    time
-                    + magnitude(repair_part->entry_values[0xbc / 4] - repair_part->entry_values[0xb8 / 4]));
-            repair_part->FUN_0052e6b0();
-            field_1a6 = (short)time;
-            field_1b4 = 0;
-            set_action_state(49);
-        } else {
-            if (work_object)
-                ((CActive *)work_object)->FUN_005463a0_s342(
-                    repair_part->entry_values[0x74 / 4]
-                    + magnitude(repair_part->entry_values[0x8c / 4] - repair_part->entry_values[0x88 / 4]));
-            repair_part->FUN_0052e4d0();
-            field_1a6 = (short)repair_part->entry_values[0x74 / 4];
-            field_1b4 = 0;
-            set_action_state(50);
-        }
-        return 1;
-    case 47:                            // repairs it, a part of it each time
-        if (!field_1b4 && --field_1a6 <= 0) {
-            field_1a6 = (short)repair_part->entry_values[0x58 / 4];
-            if (has_object()) {
-                CActive *object = (CActive *)work_object;
-                if (needs_repair(object)) {
-                    object = (CActive *)work_object;
-                    if (in_tile(object->position, field_1aa)) {
-                        field_1b8 = !field_1b8;
-                        if (object->FUN_0040ff20((WORD)repair_part->entry_values[0x50 / 4],
-                                                 repair_part->entry_values[0x54 / 4], field_1b8))
-                            clear(work_object, DAT_007355dc);
-                    } else {
-                        follow(object);
-                    }
-                } else {
-                    clear(work_object, DAT_007355dc);
-                }
-            } else {
-                clear(work_object, DAT_007355dc);
-            }
-        }
-        if (repair_part->FUN_0052e760())
-            return 1;
-        if (!work_object) {
-            repair_part->FUN_0052e510();
-            set_action_state(51);
-            return 1;
-        }
-        if (!field_1b4) {
-            repair_part->FUN_0052e4d0();
-            ((CActive *)work_object)->FUN_005463a0_s342(
-                repair_part->entry_values[0x84 / 4] - repair_part->entry_values[0x80 / 4] + 10);
-            set_action_state(47);
-            return 1;
-        }
-        repair_part->FUN_0052e510();
-        ((CActive *)work_object)->FUN_005463a0_s342(
-            magnitude(repair_part->entry_values[0x8c / 4] - repair_part->entry_values[0x88 / 4]) * 2);
-        set_action_state(52);
-        return 1;
-    case 48:                            // captures it
-        if (has_object()) {
-            CActive *object = (CActive *)work_object;
-            if (object->flags & 8 || repair_part->LS_00557310_s244()
-                || repair_part->LS_00557310_s245()) {
-                if (field_1a6 > 0) {
-                    field_1a6--;
-                } else {
-                    object->ChangePlayer(player_part(), 0);
-                    if (work_object->flags & 8)
-                        ((CActive *)work_object)->FUN_00410200();
-                    clear(work_object, DAT_007355dc);
-                }
-            } else {
-                clear(work_object, DAT_007355dc);
-            }
-        } else {
-            clear(work_object, DAT_007355dc);
-        }
-        if (repair_part->FUN_0052e760())
-            return 1;
-        if (work_object) {
-            repair_part->FUN_0052e5b0();
-            set_action_state(48);
-        } else {
-            repair_part->FUN_0052e600();
-            set_action_state(51);
-        }
-        return 1;
-    case 49:                            // paints it
-        if (!field_1b4) {
-            if (has_object()) {
-                CActive *object = (CActive *)work_object;
-                if (in_tile(object->position, field_1aa)) {
-                    if (field_1a6 > 0) {
-                        field_1a6--;
-                    } else {
-                        object->FUN_0040deb0(field_1b1);
-                        clear(work_object, DAT_007355dc);
-                    }
-                } else {
-                    follow(object);
-                }
-            } else {
-                clear(work_object, DAT_007355dc);
-            }
-        }
-        if (repair_part->FUN_0052e760())
-            return 1;
-        if (!work_object) {
-            repair_part->FUN_0052e700();
-            set_action_state(51);
-            return 1;
-        }
-        if (!field_1b4) {
-            repair_part->FUN_0052e6b0();
-            set_action_state(49);
-            return 1;
-        }
-        repair_part->FUN_0052e700();
-        ((CActive *)work_object)->FUN_005463a0_s342(
-            magnitude(repair_part->entry_values[0xbc / 4] - repair_part->entry_values[0xb8 / 4]) * 2);
-        set_action_state(52);
-        return 1;
-    case 50:                            // betters it
-        if (!field_1b4) {
-            if (has_object()) {
-                CActive *object = (CActive *)work_object;
-                if (in_tile(object->position, field_1aa)) {
-                    if (field_1a6 > 0) {
-                        field_1a6--;
-                    } else {
-                        better(object);
-                    }
-                } else {
-                    follow(object);
-                }
-            } else {
-                clear(work_object, DAT_007355dc);
-            }
-        }
-        if (repair_part->FUN_0052e760())
-            return 1;
-        if (!work_object) {
-            repair_part->FUN_0052e510();
-            set_action_state(51);
-            return 1;
-        }
-        if (!field_1b4) {
-            repair_part->FUN_0052e4d0();
-            set_action_state(50);
-            return 1;
-        }
-        repair_part->FUN_0052e510();
-        ((CActive *)work_object)->FUN_005463a0_s342(
-            magnitude(repair_part->entry_values[0x8c / 4] - repair_part->entry_values[0x88 / 4]) * 2);
-        set_action_state(52);
-        return 1;
-    case 51:
-    case 52:
-        if (repair_part->FUN_0052e760())
-            return 1;
-        repair_part->FUN_0052e850();
-        if (action_state == 51) {
-            set_done(1);
-            set_action_state(0);
-        } else {
-            set_action_state(42);
-        }
+    case REPAIRER_END:
+        end_action(this);
         return 1;
     }
     return 0;
@@ -810,12 +897,12 @@ void RepairVehicle::FUN_0052fea0()
 {
     int action = asked_action.action;
     if (action >= 19 && action <= 22) {
-        if (action_state == 0 || action_state > 41 && action_state <= 53)
+        if (action_state == REPAIRER_IDLE || action_state > REPAIRER_BEGIN - 1 && action_state <= REPAIRER_END)
             FUN_0052fef0();
         else
             FUN_004a8980();
     } else {
-        if (action_state >= 42 && action_state <= 53)
+        if (action_state >= REPAIRER_BEGIN && action_state <= REPAIRER_END)
             FUN_00530850(0);
         else
             FUN_004a8980();
@@ -828,9 +915,9 @@ __forceinline void RepairVehicle::take_up(CountedObject *object, BYTE what)
     set_done(0);
     if (is_out()) {
         draw_in();
-        set_state(52);
+        set_state(REPAIRER_DRAW_IN_THEN_BEGIN);
     } else {
-        set_state(42);
+        set_state(REPAIRER_BEGIN);
     }
     hold(work_object, object);
     field_1a4 = what;
@@ -843,12 +930,12 @@ __forceinline void RepairVehicle::refuse()
     if (is_out()) {
         draw_in();
         set_done(0);
-        set_state(51);
+        set_state(REPAIRER_DRAW_IN);
     } else {
         set_done(1);
-        set_state(0);
+        set_state(REPAIRER_IDLE);
     }
-    field_1a4 = 0;
+    field_1a4 = WORK_NONE;
 }
 
 void RepairVehicle::FUN_0052fef0()
@@ -868,7 +955,7 @@ void RepairVehicle::FUN_0052fef0()
             && (is_building(object) && repair_part->FUN_0049bd90_s229()
                 || repair_part->FUN_0049bd90_s228())
             && reaches(object))
-            what = 1;
+            what = WORK_REPAIR;
         break;
     case 20:
         if (object && IS_A(object, OBJECT_ACTIVE) && object != this
@@ -876,18 +963,18 @@ void RepairVehicle::FUN_0052fef0()
                 || player_part()->is_neutral(object->player_part()))
             && captures(object)
             && reaches(object))
-            what = 2;
+            what = WORK_CAPTURE;
         break;
     case 21:
         if (object && IS_A(object, OBJECT_ACTIVE) && object != this
             && player_part()->is_friend(object->player_part())
             && repair_part->FUN_0049bd90_s232() && action.field_e < player_count()
             && reaches(object))
-            what = 3;
+            what = WORK_PAINT;
         break;
     case 22:
         if (object && FUN_005463a0_s237(object) && reaches(object))
-            what = 4;
+            what = WORK_BETTER;
         break;
     default:
         release(action.action_object.object);
@@ -895,7 +982,7 @@ void RepairVehicle::FUN_0052fef0()
     }
     if (what) {
         take_up(object, what);
-        if (what == 3)
+        if (what == WORK_PAINT)
             field_1b1 = (BYTE)action.field_e;
     } else {
         refuse();
@@ -907,30 +994,30 @@ void RepairVehicle::FUN_00530850(int done)
 {
     repair_part->FUN_0052e850();
     switch (action_state) {
-    case 42:
-    case 45:
-        set_state(53);
+    case REPAIRER_BEGIN:
+    case REPAIRER_TURN_PART:
+        set_state(REPAIRER_END);
         break;
-    case 43:
-        set_state(44);
+    case REPAIRER_TURN:
+        set_state(REPAIRER_END_TURN);
         break;
-    case 46:
-    case 47:
-    case 48:
-    case 49:
-    case 50:
-        if (field_1a4 == 1 || field_1a4 == 4)
+    case REPAIRER_REACH_OUT:
+    case REPAIRER_REPAIR:
+    case REPAIRER_CAPTURE:
+    case REPAIRER_PAINT:
+    case REPAIRER_BETTER:
+        if (field_1a4 == WORK_REPAIR || field_1a4 == WORK_BETTER)
             repair_part->FUN_0052e510();
-        else if (field_1a4 == 2)
+        else if (field_1a4 == WORK_CAPTURE)
             repair_part->FUN_0052e600();
         else
             repair_part->FUN_0052e700();
-    case 52:
-        set_state(51);
+    case REPAIRER_DRAW_IN_THEN_BEGIN:
+        set_state(REPAIRER_DRAW_IN);
         break;
     }
     if (done)
-        field_1a4 = 0;
+        field_1a4 = WORK_NONE;
 }
 
 void RepairVehicle::FUN_00530900()
@@ -964,22 +1051,22 @@ void RepairVehicle::FUN_00530d80(CountedObject *object)
 
 int RepairVehicle::FUN_00530dc0()
 {
-    return field_1a4 == 1 && (is_working() || action_state == 47 || is_ending());
+    return field_1a4 == WORK_REPAIR && (is_working() || action_state == REPAIRER_REPAIR || is_ending());
 }
 
 int RepairVehicle::FUN_00530e20()
 {
-    return field_1a4 == 2 && (is_working() || action_state == 48 || is_ending());
+    return field_1a4 == WORK_CAPTURE && (is_working() || action_state == REPAIRER_CAPTURE || is_ending());
 }
 
 int RepairVehicle::FUN_00530e80()
 {
-    return field_1a4 == 3 && (is_working() || action_state == 49 || is_ending());
+    return field_1a4 == WORK_PAINT && (is_working() || action_state == REPAIRER_PAINT || is_ending());
 }
 
 int RepairVehicle::FUN_00530ee0()
 {
-    return field_1a4 == 4 && (is_working() || action_state == 50 || is_ending());
+    return field_1a4 == WORK_BETTER && (is_working() || action_state == REPAIRER_BETTER || is_ending());
 }
 
 int RepairVehicle::FUN_00530f40()

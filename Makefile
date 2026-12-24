@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test
 
 all: check
 
@@ -245,6 +245,16 @@ blocks: hook-objects
 
 blocks-check:
 	$(PY) tools/blocks.py check
+	$(PY) tools/samecheck.py check
+
+# functions of ours as they are beside what they were at a commit, in the emulator (tools/samecheck.py, docs/HOOK.md,
+# "Two versions of ours"); BASE=COMMIT, FN=NAME|ADDRESS (none: each whose compiled code has changed)
+samecheck: hook-objects
+	$(PY) tools/samecheck.py --base $(or $(BASE),HEAD) $(FN)
+
+# its reading of the jumps' conditions against the processor's (the venv, but neither the game nor VC6)
+samecheck-test:
+	$(PY) tools/samecheck_test.py
 
 # and which fields, bits, bounds and variables only one side has (tools/constcheck.py); FN, ALL=1 as above
 consts-check: hook-objects

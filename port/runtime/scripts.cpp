@@ -87,7 +87,7 @@ void script_text_linked(Class_00751cc0 *code, unsigned place)
     memcpy(code->elements + place, &offset, 4);
 }
 
-// Every text a native takes is the script's own: none gives one
+// Every such text a native takes is the script's own: none gives one
 const char *cell_text(const ScriptCells &cells, int cell)
 {
     unsigned offset = (unsigned)cell - TEXTS_AT;
@@ -98,6 +98,15 @@ const char *cell_text(const ScriptCells &cells, int cell)
         return "";
     }
     return cells.strings + offset;
+}
+
+// One of 16-bit characters is the script's own or what a native gave, a
+// player's name (GetName), which is an address as an object's is
+const WCHAR *cell_wide_text(const ScriptCells &cells, int cell)
+{
+    if ((unsigned)cell - TEXTS_AT < cells.strings_size)
+        return (const WCHAR *)cell_text(cells, cell);
+    return WORD_ADDRESS(const WCHAR *, cell);
 }
 
 void *cell_variable(const ScriptCells &cells, int cell)

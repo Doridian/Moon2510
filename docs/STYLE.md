@@ -76,6 +76,10 @@ reached read again beside the original (`make blocks FN=`), `make tellcheck`,
 `make calls-check`, the replay, and its rows in `hooks-read.tsv`,
 `blocks-read.tsv` and `proven.tsv` renewed by who read it. Collect the changes one wants there and make them at once.
 
+If the version before had all that, comparing the two versions of ours is
+enough: `make samecheck BASE=COMMIT FN=NAME`, the blocks it lists read, and the
+row kept with `--keep` (docs/HOOK.md, "Two versions of ours").
+
 ## Macros
 
 A macro is right for what a function can't do: a `case` label (`TEN`), a string

@@ -484,7 +484,9 @@ is compiled into the port.
 
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
 32-bit words"); a text and a variable's address are offsets from a base of
-their own. A function is a place in the code (`Type_006ce670_f`, the offset +
+their own. A text of 16-bit characters can be either: the game's scripts only
+hand on a player's name, which a native gave them, but one of ours (`goals`)
+gives texts of its own. A function is a place in the code (`Type_006ce670_f`, the offset +
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't

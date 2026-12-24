@@ -1,7 +1,7 @@
 # The game `weapons` (tools/replay.py; tools/scriptmake.py has the words): the
 # superweapons and the weather, out of buildings the console makes
 # (weapons.ours.con), and buildings built by those that carry others: a
-# launcher at its centre. A builder, a minelayer and tanks for the orders that
+# launcher at its centre. A builder and tanks for the orders that
 # need them, and an ally for a while, who's given money.
 over Scripts\GameTypes\Single\_UncleSamMP.ecomp
 @me = mission.GetPlayer#1110(0)
@@ -15,10 +15,13 @@ fy = @foe.GetStartingPointY#532()
 LookAt#416(x, y, 20, 0, 0, 0, 0)
 @me.CreateDefaultUnit#495(x, y, 0)
 @foe.CreateDefaultUnit#495(fx, fy, 0)
+@me.EnableMilitaryUnitsLimit#519(1)
+@me.SetMilitaryUnitsLimit#518(300000)
+@foe.SetMilitaryUnitsLimit#518(300000)
+wait 5
 &tank = @me.#497(28, 100, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 &builder = @me.#497(31, 104, 0, "Builder", "UCSUBU1", 0, 0, 0, 0)
-&sapper = @me.#497(25, 104, 0, "Sapper", "UCSUMI1", 0, 0, 0, 0)
-&theirs = @foe.#497(33, 56, 0, "Tank", "EDUHT3", "EDWHL3", 0, 0, 0)
+&theirs = @foe.#497(34, 64, 0, "Tank", "EDUHT3", "EDWHL3", 0, 0, 0)
 wait 240
 @me.SetAlly#553(@foe)
 @foe.SetAlly#553(@me)
