@@ -17,6 +17,7 @@ Class_0072d8d4::FUN_00452c80	ca0486e8ed7be9f4	the byte its slot 0x5bc's methods 
 Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
 Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run or read
 Class_00732688::FUN_004a6000	026bb7d9963c0731	past the pointer 00549ba0 and 00549df0 write what they found to
+Class_00732688::FUN_004ae810	5e15d1efac81635b	read by rb, 23 Dec: whether the third try has searched is never set in the original where it's asked: the slot holds the ground's height at a corner of the vehicle, never 0 on the maps, or 0 after a route given up; ours sets it so. In the user's recording it's called 93,167 times, the game the same
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
 Class_00733ce4::FUN_004da780	62dfdf3a8b0ff35d	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
@@ -36,6 +37,7 @@ Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	a leftover ecx where the renderer'
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
+Class_0073af5c::FUN_006027a0	b8dd11e5d2ab51e1	880e879's sscanf left its outputs as each frame held them; with them written, 1,336 runs agree
 Class_0073af5c::FUN_00605700	c336a57bba07d3c0	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
@@ -45,6 +47,7 @@ Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same;
 Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
 Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
+Class_0073bd58::FUN_0062e5b0	6adc1ce89c0939f4	ours copies the place a slot gives back, which the check keeps in the heap for the original and in the frame for ours (the checker's agent)
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
 Class_00751cc0::FUN_0061b4c0	330ca1c7ada166a2	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
@@ -63,6 +66,7 @@ FUN_005522d0	518d4b5b6f8a812c	read by table, 23 Dec, every block run: what lies 
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
 FUN_0056af50	99f284bc943ef424	read, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+FUN_005be4d0	fb7a6227e4e5e385	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_005d17b0	8a79b9eaaaa7c40b	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005d1c90	ff273e7dfa6c7148	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 937 runs with the same arguments
 FUN_005d2df0	df8065c9eacfdad6	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 2,100 runs with the same arguments
@@ -80,7 +84,9 @@ FUN_005f3510	c1b96a5d70ae71e1	read by wr7, every block the same; NaNs and last b
 FUN_005f7130	a16418b1bddbf317	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, the same arguments
 FUN_00601830	22f56aca23b4df14	read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
 FUN_0060cab0	a407d3fd6edb38cd	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
+FUN_0060d7a0	7f6678dcbdf6a96d	what a number that isn't one does: < 0 is false for it there, true in ours; with none among the made-up values all runs agree (the checker's agent)
 FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
+FUN_006111e0	80006240c69bf1ed	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_006279d0	1232e30297db8a22	read by wr7, every block the same; the original is still at work when a run's time is up

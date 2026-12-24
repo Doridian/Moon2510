@@ -63,7 +63,7 @@ PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
-NOTE = 60           # characters of a noted reason: the guard refuses a table over 512 KB
+NOTE = 48           # characters of a noted reason: the guard refuses a table over 512 KB
 AGREES = ("agrees", "agrees, part", "agrees, but")
 SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of (\d+) runs ended: (.*)")
 # Agreements that say too little: with what the virtual calls pop guessed again
