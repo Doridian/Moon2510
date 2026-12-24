@@ -44,7 +44,9 @@ The games:
             no orders; its briefings closed the same way
   mission   the campaign's base, then its mission 0, chosen at a tick by
             config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
-            trace holds both levels
+            trace holds both levels. Lost Souls': its mission 1 instead, won
+            by input and ended, then the next, chosen on the globe, saved and
+            loaded
   save      the skirmish again, saved at a tick and that save loaded at a
             later one (config/replay/save.tsv; docs/HOOK.md, "Orders"): the
             trace goes on from the save's tick
@@ -162,11 +164,12 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["skirmish"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2")     # the games on the skirmish's menus: no briefings
+    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["skirmish"]
+    SETUP["mission"] = SETUP["lc"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
-LONGER = {"ui": 6550, "ui2": 5000, "battle": 5000, "battle2": 3900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
-PLAYED = {"ui2": 3, "battle": 2, "battle2": 2}             # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
+LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
@@ -575,11 +578,12 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         deadline = time.monotonic() + 180 + 3 * ticks / TICK_RATE
         last, last_change = 0, time.monotonic()
         closed = 0
+        by_input = (ORDERS / f"{game}.input.tsv").exists()     # its input closes the briefings, at a frame
         while (n := records(path)) < ticks:
             now = time.monotonic()
             if n != last:
                 last, last_change = n, now
-            elif game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
+            elif not by_input and game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
                 run("key", "Return")        # a briefing: closed
                 closed += 1
                 last_change = now

@@ -446,7 +446,7 @@ run beside the first game.
 ```
 MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
 MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
-MOON_GAME=lostsouls make replay-check               # nine games, each played twice, tick for tick
+MOON_GAME=lostsouls make replay-check               # eleven games, each played twice, tick for tick
 MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
 ```
 
@@ -517,10 +517,10 @@ bare `ret`). All six games play with it.
 ### The game `ui`
 
 The skirmish by mouse and keyboard (`config/lostsouls/replay/ui.input.tsv`),
-6,550 ticks: the design, research, alliance, save, load and options dialogs,
-building, producing, groups, a platoon and the statistics. With 6,849
-functions ours and with the original's it agrees in every tick; it calls 2,592
-of them.
+7,310 ticks: the design, research, alliance, save, load and options dialogs,
+building, producing, groups, a platoon and the statistics. With 7,763
+functions ours and with the original's it agrees in every tick, also after its
+save is loaded; it calls 3,254 of them.
 
 A listed function of ours calls the probe that its original has on a call
 (tools/hook.py, `probed_calls`): the original's own call doesn't run any more.
@@ -529,7 +529,7 @@ A listed function of ours calls the probe that its original has on a call
 and the other way round, and each its own as a control: all agree for `save` and
 `savelc`, but for one random generator that no save holds.
 
-### The nine games
+### The eleven games
 
 `skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
 `config/lostsouls/replay/`. The skirmish is on the menu's first map with its
@@ -561,10 +561,22 @@ Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
 - `battle2`: what `battle` leaves out: the transporters that carry a vehicle, a
   builder's bridge, artefacts, artillery, earthquakes, capture, and a save
   loaded again.
+- `battle3`: supply depots and the vehicles that bring ammunition, a mine and a
+  harvester, minelayers' areas, lines and points, repairers' modes, a tunnel's
+  entrance and a tunnel dug below it, a pair of teleports, and a save loaded
+  while that goes on. The console's `camera` brings the view back to the
+  surface; Tab goes below. An area is two clicks, not a drag. An entrance the
+  console makes has nothing below it: a builder's has. A supplier works for a
+  depot once it's selected and the depot clicked.
+- `mission`: a mission of the Lunar Corporation's campaign played to its end.
+  `mission.tsv` sends the player there, the console's cheats take the enemy's
+  base away, the script sees its goals reached, and the button that ends it
+  shows the statistics. The next is chosen on the globe, saved and loaded.
 
 `battle` (5,000 ticks) and `battle2` (3,900) agree with the original's in every
-tick with 7,687 functions ours. The nine games call 4,180 of the 7,687
-between them.
+tick with 7,687 functions ours; `ui` (7,310), `mission` (2,820) and `battle3`
+(4,420) with 7,763. The eleven games call 4,457 of the 7,763 between them; a
+recorded skirmish of 117,955 ticks (docs/HOOK.md, "Recordings") calls 131 more.
 
 **A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
 function that says how high the ground is, and 0x548020 and 0x548200 compare

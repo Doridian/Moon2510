@@ -1768,9 +1768,11 @@ OpenGL renderer's own was ours yet.
 Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
 weather, effects, campaign and tutorial, 125 frames with the base's five
 (`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
-meshes with SSE functions when there's SSE, and those aren't written
-(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
-(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+meshes with SSE functions when there's SSE, whose last bits are others
+(docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` has them, for both of what's compared. The
+game takes them on Intel's processors only, by the name `cpuid` gives, so
+`--sse` also says that there's SSE (the recorder's pin `sse`). The menus are given their
 keys by the clock: with a hundred other programs at work a capture may not get
 through them, and says so; and one that got through at a second try can differ
 in the texture of the text at the bottom left, not in a pixel. Neither is a
@@ -1788,13 +1790,21 @@ them and the scene's own drawing ours (`src/scene.h` and the files that include
 it: the light, the objects gathered, their shadows, meshes, trees and marks),
 every call and pixel is still the original's.
 
+The scene beams shows what goes from one place to another: a builder's light on
+what it builds, the building's laser wall and an electrical cannon's flashes,
+by two orders of the harness's: 0xffee a beam between two units, 0xffed a shot,
+each by its entry in the parameters (`hook/scene.h`).
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to
 a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
 (a `double` here), the order a sum is made in, and which of two copies of a
 value, the stored one or the kept one, a later product takes. The original's
-`FST` against `FSTP` tells the last. equivcheck lets a last bit
+`FST` against `FSTP` tells the last. And VC6 adds up in its own order whatever
+the parentheses say, unless each addition is a statement (`added` in
+`src/terrain.h`), and works out `1 / 31.0f` when it compiles to a double where
+the original loads the float: such a number is written out. equivcheck lets a last bit
 pass ("agrees, but"), so only the frames show it.
 
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
@@ -2236,7 +2246,9 @@ What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
 the fields, the bits of a field, what a field is compared with and the
 variables that only one side has, or the original more often. What was read
-goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
+item `*` is for all of a function's, where another check covers them (the two
+functions of SSE, by hand-check).
 
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
@@ -2248,6 +2260,18 @@ A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
+
+`make floats-check` (`tools/floatcheck.py`) follows the FPU through each side,
+every way into a place by itself, and lists the sums that are of the same terms
+in another order (`order`) or rounded to a float at another place (`round`).
+Both change the last bit, which `equivcheck` by itself lets pass (it allows 16
+in a float's last place), and a unit moved by one ends elsewhere after some
+minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
+(`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
+functions that are in no table. What was read and makes no difference goes into
+`config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
+can't be named, its sums are only counted. The proof is `equivcheck.py --exact
+NAME`, or hand-check.
 
 ## Whom they call
 
@@ -2311,7 +2335,7 @@ the function's own depths can be explained without.
 
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
-end; the result; the saved registers and the stack. The order of stores
+end; the result (both halves of one of 64 bits); the saved registers and the stack. The order of stores
 between two calls, and what's left in the frame, don't count.
 
 - A narrow argument or result counts only in the bytes its type has: VC6
@@ -2339,6 +2363,11 @@ between two calls, and what's left in the frame, don't count.
   function that does (0x428600 only passes its `this` to 0x428630).
 - An output the callee's code writes on every path to its return is always
   filled; one it writes on some paths is, in some runs.
+- What Windows fills in is filled whole (`FILLS` in the tool): that the call may
+  fail isn't tried.
+- `ecx` and `edx` hold something else after each call, but where the function
+  goes on with what it had there and the callee never touches it (VC6 knows
+  what the functions of its own file use), or where the result has 64 bits.
 - Two addresses of constants are the same if all the bytes there are, never
   if the game writes to them. A difference prints the strings.
 - A static of ours is paired with the original's from where the two
@@ -2368,7 +2397,9 @@ that needs two functions together. A block it doesn't reach (some can't be:
 the inlined half of a `SetSize(0)`, say); the `.txt` lists them. A loop that
 runs for thousands of blocks. The upper bytes of a result we declare
 narrow, or a `void` function's that only virtual calls use. Whether a declared type is right, if both
-sides move the same bytes. Two statics of the same kind exchanged throughout.
+sides move the same bytes. (Which results have two halves was checked otherwise:
+the functions after whose calls the original's callers read `edx` are those we
+declare so, and no others, December 2026.) Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
@@ -2393,7 +2424,8 @@ before it writes it, so that what was there isn't compared: read all of the
 callee before giving one. Where a run shows that it does read it, it's compared
 all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
-a `memmove` that shifts a queue).
+a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
+many times as much as the longest otherwise: a loop over a picture's pixels.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -2558,11 +2590,15 @@ tools/blocks.py check                     # rows whose code has changed since (m
 tools/blocks.py take FILE                 # what equivcheck --blocks printed on another machine
 ```
 
+After the holes come the ways: where runs came to a block and to one it leads
+to, but never went from the one to the other. A wrong turn there shows in no
+block.
+
 A row has the address, the name, the hash of our code, the blocks (offsets,
-the original's `|` ours), who read them and what was found. It holds for the
+the original's `|` ours; `50>75` is a way), who read them and what was found. It holds for the
 code with that hash only. A later run that reaches more leaves it as it is; one
 that stops elsewhere shows the blocks that weren't read. Runs of the same code
-add up in `build/lostsouls/equivcheck/reached.tsv`.
+add up in `build/lostsouls/equivcheck/unreached.tsv`.
 
 Two kinds of block aren't left to the reader. `tools/x86dead.py` works out, for
 each version by itself, which blocks no state leads to (VC6 leaves many where a

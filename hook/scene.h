@@ -42,6 +42,13 @@ const WORD STATED = 0xFFEF;
 enum { STATE_HP, STATE_SHIELD_KIND, STATE_SHIELD, STATE_ELECTRONICS, STATE_TEMPERATURE, STATE_RANK,
        STATE_HIT_NOW, STATE_SEEN };      // the last: by which players, by bit
 
+// A beam between two of the units, by its entry (group, index): the light a
+// builder has on its building (Class_0072c21c)
+const WORD JOINED = 0xFFEE;
+// A shot of nobody's (Class_00732114), by its entry: from a tile's x and y and
+// a height in 1/256ths of a tile, to a tile's x and y on the ground
+const WORD SHOT = 0xFFED;
+
 // Whether it was one of these; its units are the objects, count of them
 bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, int count);
 

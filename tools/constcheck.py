@@ -406,9 +406,8 @@ def original() -> fcompare.Exe:
     return fcompare.Exe()
 
 
-@functools.lru_cache(maxsize=None)
-def there(addr: int) -> Side:
-    """A function of the original's."""
+def names_there(addr: int) -> tuple[Names, Constant]:
+    """What the numbers in a function of the original's are."""
     exe = original()
     size = tellcheck.whole_size(addr)
 
@@ -424,11 +423,17 @@ def there(addr: int) -> Side:
 
     def constant(off: int, val: int, n: int) -> bytes | None:
         return exe.data(val & M32, n) if rdata()[0] <= val & M32 < rdata()[1] else None
-    return read(exe.read(addr, size), addr, names, constant)
+    return names, constant
 
 
-def here(obj: fcompare.Coff, fn: fcompare.Function, theirs: frozenset[str], code: bytes | None = None) -> Side:
-    """One of ours, with the original's addresses (theirs: those that the other side has, of several)."""
+@functools.lru_cache(maxsize=None)
+def there(addr: int) -> Side:
+    """A function of the original's."""
+    return read(original().read(addr, tellcheck.whole_size(addr)), addr, *names_there(addr))
+
+
+def names_here(obj: fcompare.Coff, fn: fcompare.Function, theirs: frozenset[str]) -> tuple[Names, Constant]:
+    """The same for one of ours, by the original's addresses (theirs: those that the other side has, of several)."""
     exe = original()
     sec = obj.sections[fn.sec - 1]
 
@@ -463,7 +468,14 @@ def here(obj: fcompare.Coff, fn: fcompare.Function, theirs: frozenset[str], code
             if rdata()[0] <= p + add & M32 < rdata()[1]:
                 return exe.data(p + add & M32, n)
         return None
-    return read(code if code is not None else sec.data[fn.start:fn.end], 0, names, constant)
+    return names, constant
+
+
+def here(obj: fcompare.Coff, fn: fcompare.Function, theirs: frozenset[str], code: bytes | None = None) -> Side:
+    """One of ours."""
+    if code is None:
+        code = obj.sections[fn.sec - 1].data[fn.start:fn.end]
+    return read(code, 0, *names_here(obj, fn, theirs))
 
 
 # --- what only one side has --------------------------------------------------------
@@ -676,9 +688,7 @@ def main() -> int:
     args = ap.parse_args()
     if not fcompare.EXE.exists():
         raise SystemExit(f"constcheck: {game.missing()}")
-    wanted = tellcheck.rows()
-    if args.names:
-        wanted = {n: a for n, a in wanted.items() if n in args.names or f"{a:08x}" in args.names}
+    wanted = tellcheck.chosen(args.names)
     objects = sorted(str(p) for p in tellcheck.OBJECTS.glob("*.obj"))
     found: list[Difference] = []
     seen: Counter[str] = Counter()
@@ -687,7 +697,8 @@ def main() -> int:
             found += ds
             seen += s
     read_before = known()
-    left = [d for d in found if (args.all or not d.weak) and (d.addr, d.item) not in read_before]
+    left = [d for d in found if (args.all or not d.weak) and (d.addr, d.item) not in read_before
+            and (d.addr, "*") not in read_before]
     for d in sorted(left, key=lambda d: (WAYS.index(d.way), d.addr, d.item)):
         print(f"{d.way:7s} {d.addr:08x} {d.name} ({d.obj}): {d.item}: {d.there} in the original, {d.here} in ours"
               + (f" ({d.weak})" if d.weak else ""))

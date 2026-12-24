@@ -51,12 +51,15 @@ public:
         set_vftable(this, &Class_0072b394::vftable);
     }
     Class_0072b680 *FUN_006fd800(unsigned flags);   // slot 3: the deleting destructor
-    __forceinline void add(Type_006fe590 text)      // MFC's Add
+    __forceinline void add(const Type_006fe590 &text)   // MFC's Add, of one given by value
     {
+        Type_006fe590 given;
+        given.copy(&text);
         int index = field_8;
         if (index >= field_8)
             FUN_004095a0(index + 1, -1, 1);
-        field_4[index].ref(&text);
+        field_4[index].ref(&given);
+        given.release();
     }
 };
 
@@ -1247,7 +1250,8 @@ extern "C" void __stdcall FUN_00408150(Class_0073b1bc *page, Class_0072b680 *sch
     Type_006fe590 key;
     key.init();
     Class_0073b744 *box = (Class_0073b744 *)page->FUN_0062a140(0x4eb);
-    Text title;
+    LSType_00715ff0 title;
+    title.init();
     int current = 0;
     Class_0073d17c files;
     files.FUN_006fff60();

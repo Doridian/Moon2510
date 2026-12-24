@@ -650,6 +650,23 @@ def rows() -> dict[str, int]:
     return out
 
 
+def chosen(names: list[str]) -> dict[str, int]:
+    """The functions to look at: the table's, or those named, by name or
+    address, in the table or in src/ alone. A name that's neither is an
+    error: a check that looked at nothing says nothing."""
+    table = rows()
+    if not names:
+        return table
+    import equivcheck       # which finds an object's functions by the addresses in their names
+    written = {n: game.named(n) for n in equivcheck.objects() if equivcheck.ADDRESS_NAME.search(n)}
+    every = {**{n: a for n, a in written.items() if a is not None}, **table}
+    want = {f"{int(w, 16):08x}" if re.fullmatch(r"(0x)?[0-9a-fA-F]{1,8}", w) else w for w in names}
+    out = {n: a for n, a in every.items() if n in want or f"{a:08x}" in want}
+    if missing := want - set(out) - {f"{a:08x}" for a in out.values()}:
+        raise SystemExit(f"no function of ours: {' '.join(sorted(missing))}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("names", nargs="*", type=names.old)
@@ -659,9 +676,7 @@ def main() -> int:
     args = ap.parse_args()
     if not fcompare.EXE.exists():
         raise SystemExit(f"tellcheck: {game.missing()}")
-    wanted = rows()
-    if args.names:
-        wanted = {n: a for n, a in wanted.items() if n in args.names or f"{a:08x}" in args.names}
+    wanted = chosen(args.names)
     objects = sorted(str(p) for p in OBJECTS.glob("*.obj"))
     found: list[Difference] = []
     with cf.ProcessPoolExecutor(args.j) as pool:

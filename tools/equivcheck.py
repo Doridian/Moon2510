@@ -43,7 +43,8 @@ import x86dead  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
     ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
-    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    COMPUTED,
+    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -66,6 +67,16 @@ ANSWERS = (("FUN_006f7a70", 0),     # both its ways to the end make the string t
 SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
 # and those that get as many dwords at one as another argument says: (name, the pointer, how many)
 COUNTED = (("FUN_004aa490", 1, 0),)
+
+
+# what Windows fills in, all of it: an import's argument and the bytes there. Of the second kind it reads what's
+# there first
+FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "FindFirstFileA": {1: 320},
+         "FindNextFileA": {1: 320}, "GetFileTime": {1: 8, 2: 8, 3: 8}, "GetLocalTime": {0: 16}, "GetStartupInfoA": {0: 68},
+         "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
+         "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
+         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
+CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
 
 class CantRun(Exception):
@@ -338,6 +349,31 @@ class Original:
                         return self.known(i)
         return n
 
+    @functools.cache
+    def leaves(self, target: int, reg: int, deep: int = 0) -> bool:
+        """Whether target never touches reg, nor what it calls."""
+        if not self.text[0] <= target < self.text[1] or deep > 2:
+            return False
+        f = self.flow(target)
+        for i in f.ins.values():
+            t = i.target()
+            if i.name == "call" or i.name == "jmp" and i.addr not in f.tables and t not in f.ins:
+                if t is None or not self.leaves(t, reg, deep + 1):
+                    return False
+            elif reg in i.writes:
+                return False
+        return True
+
+    def sites(self, side: Side) -> None:
+        """Mark the calls after which the function goes on with an ecx or edx
+        from before, where the callee leaves it."""
+        for i in side.flow.ins.values():
+            t = i.target()
+            if i.name == "call" and t is not None and t != ITSELF:
+                for reg, name in ((x86.X86_REG_ECX, "ecx_kept"), (x86.X86_REG_EDX, "edx_kept")):
+                    if side.flow.read_after(i.end, reg) and self.leaves(t, reg):
+                        setattr(side.sites[i.end], name, True)
+
     def reads_this(self, target: int, deep: int = 0) -> bool:
         """Whether target reads ecx as it's called, itself or in a function it
         calls with it still there (0x428600 hands its this to 0x428630)."""
@@ -461,6 +497,8 @@ class Original:
 
     def writes(self, target: int, arg: int) -> dict[int, bool]:
         """{offset it writes: whether it always does}"""
+        if name := self.image.stub_names.get(target):
+            return dict.fromkeys(range(0, {**FILLS, **CHANGES}.get(name, {}).get(arg, 0), 4), True)
         if not self.text[0] <= target < self.text[1]:
             return {}
         t = self.through(target, arg)
@@ -489,7 +527,7 @@ class Original:
             for k2, path in t.paths.items():
                 if path[0] in (ARGS, REGS) and k2 in w.values and HEAP[0] <= w.values[k2] < HEAP[1]:
                     v = w.values[k2]
-                    base = v - (v - HEAP[0]) % SLOT + SLOT_BASE
+                    base = layout.object_at(v)[0] + SLOT_BASE
                     shared |= base in at or v != base
                     at[base] = path[1] if path[0] == ARGS else -1, v
             if shared:
@@ -499,7 +537,7 @@ class Original:
                 """The argument whose object v points into, where, and which argument."""
                 if not HEAP[0] <= v < HEAP[1]:
                     return None
-                base = v - (v - HEAP[0]) % SLOT + SLOT_BASE
+                base = layout.object_at(v)[0] + SLOT_BASE
                 if base not in at:
                     return None
                 arg, start = at[base]
@@ -764,6 +802,11 @@ def bits_of(some: int) -> int:
     return sum(0xFF << 8 * k for k in range(4) if some >> k & 1)
 
 
+def last_bits() -> int:
+    """How far apart two roundings of one number may be: --exact allows none."""
+    return 0 if os.environ.get("E2150_EQUIV_EXACT") else 16
+
+
 def rounded(a: int, b: int) -> bool:
     """Whether two dwords may be one number, the last bits of its rounding
     apart (the x87 adds up in the order the compiler chose), or both not a
@@ -771,7 +814,7 @@ def rounded(a: int, b: int) -> bool:
     x, y = a & 0x7FFFFFFF, b & 0x7FFFFFFF
     if x > 0x7F800000 and y > 0x7F800000 and 0x7FC00000 in (x, y):     # not any two small negative ints
         return True
-    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
+    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= last_bits()
 
 
 def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
@@ -797,7 +840,7 @@ def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
 
 
 C_TYPES = {"void": "X", "bool": "_N", "BYTE": "E", "char": "D", "WORD": "G", "short": "F", "float": "M",
-           "double": "N"}
+           "double": "N", "__int64": "_K", "SIZE": "_K", "POINT": "_K"}      # two dwords by value: edx has the second
 
 
 @functools.cache
@@ -956,14 +999,13 @@ class Difference:
     uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
-def used(t: Trace, value: int) -> bool:
+def used(layout: Layout, t: Trace, value: int) -> bool:
     """Whether a run read or wrote through a pointer it was given, or called
     a code address."""
     if value >= CODES:
         return any(c.target == value for c in t.calls)
-    lo = value - (value - HEAP[0]) % SLOT
-    return any(k[0] == CELL and lo <= k[1] < lo + SLOT for k in t.paths) \
-        or any(lo <= a < lo + SLOT for st in t.stores for a in st)
+    lo, hi = layout.object_at(value)
+    return any(k[0] == CELL and lo <= k[1] < hi for k in t.paths) or any(lo <= a < hi for st in t.stores for a in st)
 
 
 class Runner:
@@ -993,7 +1035,7 @@ class Runner:
         t.paths.update(paths)
         if t.probed:
             t.probed = [(a, b, n + len(paths)) for a, b, n in t.probed]
-        t.blocks = side.reached()
+        t.blocks, t.ways = side.reached(), side.went()
         return t
 
     def first(self, inp: Input) -> tuple[Trace, World, Input]:
@@ -1009,11 +1051,18 @@ class Runner:
         self.unmended = t
         kinds = self.layout.kinds
         for _ in range(120):
+            if self.layout.grown is not None:
+                self.layout.grow()
+                if guess and guess[4] in self.layout.moved:
+                    guess = *guess[:4], self.layout.moved[guess[4]]
+                w = self.world(inp)
+                t = self._go(self.one, w)
+                continue
             if guess:
                 # a pointer or a code address is one if it was used as one
                 key, path, before, had, value = guess
                 guess = None
-                if not used(t, value):
+                if not used(self.layout, t, value):
                     if before is None:
                         kinds.pop(path, None)
                     else:
@@ -1031,7 +1080,7 @@ class Runner:
                     return t, w, inp
                 for k in list(dict.fromkeys(t.reads))[:200]:
                     v, kind = w.values.get(k, 0), kinds.get(t.paths[k], 0)
-                    if kind == POINTER and k[0] != REG_KEY and HEAP[0] <= v < HEAP[1] and not used(t, v):
+                    if kind == POINTER and k[0] != REG_KEY and HEAP[0] <= v < HEAP[1] and not used(self.layout, t, v):
                         kinds.pop(t.paths[k], None)     # taken for a pointer, but a count
                     elif v > 40 and kind in (0, 3):
                         inp.set[k] = v % 4
@@ -1044,6 +1093,9 @@ class Runner:
                 path = t.paths[key]
                 if how == "small":
                     inp.set[key] = mix(at, eip) % 3
+                elif how == "more":
+                    inp.set[key] = 1 + mix(at, eip) % 3
+                    tried.add((eip, path, 0))
                 else:
                     before, had, old = kinds.get(path), dict(inp.set), w.values.get(key, 0)
                     tried.add((eip, path, 0))
@@ -1075,6 +1127,16 @@ class Runner:
             return None
         ins = next((f.ins[eip] for f in side.flows if eip in f.ins), None)
         if ins is None:
+            if any(lo <= eip < lo + len(code) for lo, code in COMPUTED.values()):     # a string that isn't one
+                text = side.uc.reg_read(ux.UC_X86_REG_ECX)
+                return next(((k, "pointer") for k in reads if w.values.get(k) == text
+                             and (eip, t.paths[k], 0) not in tried), None)
+            return None
+        if ins.name in ("div", "idiv") and "exception" in t.why.lower():
+            by = side._operand(ins.ops[0])
+            for k in reads:
+                if (eip, t.paths[k], 0) not in tried and w.values.get(k) == by and self.layout.kinds.get(t.paths[k], 0) == 0:
+                    return k, "more" if by == 0 else "small"
             return None
         regs: list[tuple[int, bool]] = []       # value, is an index
         for op in ins.ops:
@@ -1098,6 +1160,10 @@ class Runner:
                         return k, "pointer"
                     if v > 4:
                         return k, "small"
+        if ins.name.startswith("rep"):      # more than there's room for: its count was worked out from one
+            for k in reads[:12]:
+                if self.layout.kinds.get(t.paths[k], 0) == 0 and 0x400 < w.values.get(k, 0) < HEAP[0] and k not in w.inp.set:
+                    return k, "small"
         # not a value as it was read: near one, or worked out from one
         for k in reads[:12]:
             got = w.values.get(k, 0)
@@ -1193,6 +1259,7 @@ class CalleeRun(Runner):
                     if HEAP[0] <= w.values.get(key, 0) < HEAP[1]:
                         was.add(path[1])
         left = cells.keys() - was
+        self.runs = 0           # what the search took doesn't count for these
         for arg in sorted(left):
             key, path = cells[arg]
             had = self.layout.kinds.get(path)
@@ -1201,7 +1268,10 @@ class CalleeRun(Runner):
                 self.layout.kinds[path] = POINTER
                 value = inp.set[key] = self.layout.object(key, path)
                 before = len(self.ended)
-                self.check(inp)
+                try:
+                    self.check(inp)
+                except Limit:
+                    return set(left)
                 if len(self.ended) > before:
                     if self.ended[-1][1].values.get(key) == value:
                         left = left - {arg}
@@ -1232,6 +1302,7 @@ class Case(Runner):
     def __post_init__(self) -> None:
         self.orig.flow(self.addr)       # finds where it ends
         self.run_real = self.run_real | load_hints().get(self.addr, Hints()).run
+        self.results = {**load_hints().get(self.addr, Hints()).returns, **self.results}
         self.ours = self.loaded or Loaded(self.orig, self.obj, self.name)
         self.pair_statics()
         self.build()
@@ -1354,6 +1425,8 @@ class Case(Runner):
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
                         self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
+        for s in (self.one, self.two):
+            o.sites(s)
         m = mangled(self.ours.symbol)
         self.result = m[0] if m else source_results().get(self.name, "H")
         conv = m[2] if m else ("I" if self.ours.symbol.startswith("@") else "")
@@ -1365,9 +1438,15 @@ class Case(Runner):
         self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items()}
         self.layout.unread = {self._named(c): v for c, v in hints.unread.items()}
         self.layout.stub_names = self.orig.image.stub_names
+        for stub, name in self.layout.stub_names.items():
+            if name in FILLS:
+                self.layout.unread.setdefault(stub, set()).update((arg, off) for arg, size in FILLS[name].items()
+                                                                  for off in range(0, size, 4))
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
-        self.dead = x86dead.dead(f1), x86dead.dead(f2)      # blocks no state leads to
+        x, y = x86dead.Dead(f1), x86dead.Dead(f2)
+        self.dead = x.blocks(), y.blocks()          # blocks no state leads to
+        self.dead_ways = x.ways(), y.ways()         # and ways from the others
         self.total = (len(f1.leaders) - len(self.dead[0]), len(f2.leaders) - len(self.dead[1]))
 
     def _named(self, callee: int | str) -> int:
@@ -1398,7 +1477,7 @@ class Case(Runner):
                 m = mangled(sym)
                 name = fcompare.plain(sym)
                 if m is None and name in source_args():
-                    m = ({"X": "X"}.get(source_results().get(name, ""), ""), source_args()[name], "")
+                    m = ({"X": "X", "_K": "_K"}.get(source_results().get(name, ""), ""), source_args()[name], "")
                 if m:
                     masks = masks_of(m[1], m[0] == "hidden")
                     if c.masks is not None:
@@ -1407,7 +1486,7 @@ class Case(Runner):
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
                     c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
                 else:
-                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(name, ""), ""))
+                    c = dataclasses.replace(c, result={"X": "X", "_K": "_K"}.get(source_results().get(name, ""), ""))
             how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
             if how:
                 c = dataclasses.replace(c, result=how)
@@ -1603,6 +1682,11 @@ class Case(Runner):
         if mask and differs(a, b, [j.regs["eax"] for j in junk], mask):
             return Difference("result", "eax", f"the result is {a & mask:x} in the original, {b & mask:x} in ours",
                               len(o.calls))
+        a, b = o.regs["edx"], u.regs["edx"]
+        if self.result in ("_J", "_K") and differs(a, b, [j.regs["edx"] for j in junk]):
+            return Difference("result", "edx", f"the result's upper half is {a:x} in the original, {b:x} in ours",
+                              len(o.calls))
+        a, b = o.regs["eax"], u.regs["eax"]
         if self.result == "X" and differs(a, b, [j.regs["eax"] for j in junk]):
             read = self.orig.result_read(self.addr)
             if read:
@@ -1664,9 +1748,9 @@ class Case(Runner):
         d = self._judge(o, u, others, w)
         return ("differs" if d else "ok"), o, u, d, inp
 
-    def check_stopped(self, inp: Input) -> tuple[set[int], set[int], Difference | None] | None:
+    def check_stopped(self, inp: Input) -> tuple[list[set[int]], list[set[Way]], Difference | None] | None:
         """Both on an input the original doesn't get through, as it is: a null
-        pointer used, a loop of billions. The blocks of each that count, if
+        pointer used, a loop of billions. The blocks and ways of each that count, if
         both stop at the same: they've done the same by then, or what differs.
         In a loop without an end, only what came before the last call both
         made; where both stop at one address, what's stored since the last
@@ -1691,7 +1775,7 @@ class Case(Runner):
         def cut(t: Trace, n: int, last: set[int]) -> Trace:
             stores = [*t.stores[:n], {a: v for a, v in (t.stores[n] if n < len(t.stores) else {}).items() if a in last}]
             return dataclasses.replace(t, calls=t.calls[:n], stores=stores, regs=dict.fromkeys(
-                ("ebx", "esi", "edi", "ebp", "fs:[0]", "esp", "eax"), 0), st0=0)
+                ("ebx", "esi", "edi", "ebp", "fs:[0]", "esp", "eax", "edx"), 0), st0=0)
 
         w = self.world(inp)
         got = go(1)
@@ -1700,6 +1784,7 @@ class Case(Runner):
         o, u, n, same = got
         both = o.stores[n].keys() & u.stores[n].keys() if same else set()
         blocks = [side.reached(None if same else n) for side in (self.one, self.two)]
+        ways = [side.went(None if same else n) for side in (self.one, self.two)]
         self.ours_again, self.junk_at = None, []
         d = self.compare(cut(o, n, both), cut(u, n, both), [])
         if d:
@@ -1715,7 +1800,7 @@ class Case(Runner):
             if go(1) is None:
                 return None
             d = self.compare(cut(o, n, both), cut(u, n, both), others)
-        return blocks[0], blocks[1], d
+        return blocks, ways, d
 
     def _stored(self, stores: list[dict[int, int]], a: int, k: int) -> int:
         for s in range(k, -1, -1):
@@ -1756,8 +1841,11 @@ def load_hints() -> dict[int, Hints]:
     import by its name;
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
-    run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
-    its name: lstrlenW(). A dword
+    run themselves, as with --real; or longer, with how many times what a
+    run may do at most (a loop over a picture); or returns, with callees
+    (addresses, or a virtual one's path) that give back the place they were
+    told to write to. What a virtual call returns is its pointer's path,
+    [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
     out: dict[int, Hints] = {}
@@ -1772,6 +1860,12 @@ def load_hints() -> dict[int, Hints]:
             of = out.setdefault(addr, Hints())
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
+                continue
+            if path == "returns":
+                of.returns |= {v if v.startswith("[") else int(v, 16): "hidden" for v in values}
+                continue
+            if path == "longer":
+                of.times = int(values[0], 16)
                 continue
             m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
@@ -1824,10 +1918,16 @@ class Result:
 LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
+SETTLING = 600      # runs before what stands between the tool and a verdict is looked at
+
+
 def reading() -> float:
     """Seconds for the runs that tell what one callee does with its arguments."""
     return LONGEST / 8
 
+
+
+Way = tuple[int, int]       # from a block to the next
 
 
 class Search:
@@ -1847,9 +1947,13 @@ class Search:
         self.full = False           # no room left for the objects its pointers point at
         self.reached: tuple[set[int], set[int]] = (set(), set())
         self.stopped: tuple[set[int], set[int]] = (set(), set())    # only in runs that stop, both at the same
+        # the same for the ways from block to block: a wrong one may lead to a block other runs came to
+        self.ways: tuple[set[Way], set[Way]] = (set(), set())
+        self.stopped_ways: tuple[set[Way], set[Way]] = (set(), set())
         self.reach: dict[tuple[int, int], list[Input]] = {}     # (side, block): inputs that get there
         self.found: dict[tuple[str, str, str], tuple[Difference, int, Input]] = {}
         self.corpus: list[Input] = []
+        self.dead: dict[tuple[int, int, int], int] = {}         # a way: the rounds of steering that failed
         self.deepest: dict[int, tuple[int, Input]] = {}         # by the original's block: most blocks
         self.sizes: dict[tuple[str, str, str], int] = {}
 
@@ -1864,7 +1968,8 @@ class Search:
         try:
             got, o, u, d, inp = self.case.check(inp)
             if isinstance(self.case, Case) and self.case.unmended.status != "ok" \
-                    and self.case.unmended.blocks - self.reached[0] - self.stopped[0]:
+                    and (self.case.unmended.blocks - self.reached[0] - self.stopped[0]
+                         or self.case.unmended.ways - self.ways[0] - self.stopped_ways[0]):
                 self.stop_alike(self.case, given)
         except Limit as e:
             self.full = True
@@ -1896,6 +2001,9 @@ class Search:
                 k = self.reach.setdefault((side, b), [])
                 if len(k) < 4:
                     k.append(inp)
+            if t.ways - self.ways[side]:
+                self.ways[side].update(t.ways)
+                new |= isinstance(self.case, Case)      # of a callee, only what each of its blocks does is asked
         if new:
             self.corpus.append(inp)
         if d:
@@ -1914,13 +2022,18 @@ class Search:
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""
-        if (got := case.check_stopped(inp)) is None:
+        try:
+            got = case.check_stopped(inp)
+        except Wild:            # its stack is gone: nothing to compare
             return
-        *blocks, d = got
+        if got is None:
+            return
+        blocks, ways, d = got
         if d is None or d.soft:
             for side in (0, 1):
                 self.stopped[side].update(blocks[side])
-        elif blocks[0] - self.reached[0] - self.stopped[0]:
+                self.stopped_ways[side].update(ways[side])
+        elif blocks[0] - self.reached[0] - self.stopped[0] or ways[0] - self.ways[0] - self.stopped_ways[0]:
             key = ("runs that stop", d.what, d.where)
             old = self.found.get(key)
             self.found[key] = (old[0], old[1] + 1, old[2]) if old else (d, 1, inp)
@@ -1928,6 +2041,18 @@ class Search:
     def seen(self) -> tuple[set[int], set[int]]:
         """Each side's blocks that runs came to, those that stop there too."""
         return self.reached[0] | self.stopped[0], self.reached[1] | self.stopped[1]
+
+    def untaken(self) -> tuple[list[Way], list[Way]]:
+        """Each side's ways that no run took between blocks that runs came
+        to, but those no state leads to."""
+        assert isinstance(self.case, Case)
+        out: tuple[list[Way], list[Way]] = [], []
+        for side, s in ((0, self.case.one), (1, self.case.two)):
+            f, seen = s.flow, self.seen()[side]
+            gone = self.ways[side] | self.stopped_ways[side] | self.case.dead_ways[side]
+            out[side].extend((b, t) for b in f.leaders if b in seen and len(f.succ.get(f.last(b), [])) > 1
+                             for t in f.succ[f.last(b)] if t in seen and (b, t) not in gone)
+        return out
 
     def done(self) -> bool:
         return self.full or time.process_time() > self.until or self.n >= self.limit or (self.stop_at_first and any(not k[0] and not v[0].soft
@@ -1939,27 +2064,34 @@ class Search:
         comparisons' edges, and the last seeds."""
         return time.process_time() > self.until + LONGEST / 8
 
-    def search(self) -> None:
+    def search(self, rounds: int = 4) -> None:
+        """Up to so many rounds of steering for each way not taken; called
+        again, it goes on from where it was."""
         k = 0
+        first = self.n
+        times = load_hints().get(self.case.addr, Hints()).times
+        if times:
+            self.case.layout.limits = (LONG[0] * times, LONG[1] * times, LONG[2] * times)
         while k < 12 and not self.done():
-            self.tryout(Input(mix(self.seed, k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
+            self.tryout(Input(mix(self.seed, first + k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
             k += 1
-            if k == 6 and self.skipped == k:
+            if k == 6 and self.skipped == self.n and not times:
                 self.case.layout.limits = LONG
-            if k == 9 and self.skipped == k and not self.always:
+            if k == 9 and self.skipped == self.n and not self.always:
                 # it needs what a call writes over a local set before
                 self.always = True
                 k = 0
-        dead: dict[tuple[int, int, int], int] = {}
+        dead = self.dead
         while not self.done():
-            # where only runs that stop get to, once more is enough
-            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[2] in self.stopped[f[0]] else 4)]
+            # where only runs that stop get to, once more is enough; the blocks first, then the ways between
+            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[1:] in self.stopped_ways[f[0]] else rounds)]
+            open_ = [f for f in open_ if f[2] not in self.reached[f[0]]] or open_
             if not open_:
                 break
             for f in open_:
                 if self.done():
                     break
-                if f[2] in self.reached[f[0]]:
+                if f[1:] in self.ways[f[0]]:
                     continue
                 if not self.steer(*f, dead.get(f, 0)):
                     dead[f] = dead.get(f, 0) + 1
@@ -1985,14 +2117,14 @@ class Search:
                         and op.imm > 0 and op.imm & op.imm - 1 == 0})
         for side, block, want in self.frontiers()[:24]:
             starts = self.reach.get((side, block), [])
-            if want in self.reached[side] | self.stopped[side] or not starts:
+            if (block, want) in self.ways[side] | self.stopped_ways[side] or not starts:
                 continue
             for j in range(24):
                 # past the limit on runs, as the edges are
                 if self.full or time.process_time() > self.until or sum(f[1] for f in self.found.values()) > 60 \
                         or self.stop_at_first and self.done():
                     return
-                if want in self.reached[side]:
+                if (block, want) in self.ways[side]:
                     break
                 try:
                     t, w, inp = self.case.first(starts[j % len(starts)])
@@ -2046,14 +2178,15 @@ class Search:
                 self.tryout(inp.but(set={**inp.set, key: v}))
 
     def frontiers(self) -> list[tuple[int, int, int]]:
-        """(side, a reached block, one it leads to that hasn't been)"""
+        """(side, a reached block, one it leads to where no run has gone from it), but those no state leads to"""
         out: list[tuple[int, int, int]] = []
         for side, s in ((0, self.case.one), (1, self.case.two)):
-            r = self.reached[side] | (self.case.dead[side] if isinstance(self.case, Case) else set())
-            for b in sorted(r):
+            gone = self.ways[side] | (self.case.dead_ways[side] if isinstance(self.case, Case) else set())
+            for b in sorted(self.reached[side]):
                 if b in s.flow.ins:
-                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if t not in r]
-        return out
+                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone
+                            and (t not in self.reached[side] or isinstance(self.case, Case))]
+        return sorted(out, key=lambda f: f[2] in self.reached[f[0]])
 
     def steer(self, side: int, block: int, want: int, round_: int) -> bool:
         case = self.case
@@ -2077,7 +2210,7 @@ class Search:
         if t.status != "ok":
             return False
         tries = 0
-        cap = (24, 60, 90, 120)[round_]
+        cap = (24, 60, 90, 120)[min(round_, 3)]
         done: set[tuple[Key, int]] = set()
         changes = self.guesses(s, ins, t, w, end, round_)
         if round_ >= 2:
@@ -2090,7 +2223,7 @@ class Search:
             if tries > cap or self.done():
                 break
             self.tryout(inp.but(set={**inp.set, change[0]: change[1]}))
-            if want in self.reached[side]:
+            if (block, want) in self.ways[side]:
                 if (kind := t.paths.get(change[0])) is not None:
                     self.taught.setdefault(kind, []).append(change[1])
                 return True
@@ -2099,7 +2232,7 @@ class Search:
             if self.done():
                 break
             self.tryout(inp.but(seed=mix(self.seed, block, want, round_, j), small=j % 3))
-            if want in self.reached[side]:
+            if (block, want) in self.ways[side]:
                 return True
         return False
 
@@ -2256,8 +2389,12 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     try:
         case = Case(orig, addr, name, obj, loaded=loaded)
         for round_ in range(14):
-            s = Search(case, runs, until=began + LONGEST)
+            # fewer runs show what has to be settled first; more, once nothing has
+            s = Search(case, min(runs, SETTLING), until=began + LONGEST)
             s.search()
+            if runs > SETTLING and time.process_time() < s.until and all(d.soft for d, _, _ in s.found.values()):
+                s.limit = runs
+                s.search(10)
             if time.process_time() > s.until:
                 res.notes.append(f"stopped after {LONGEST / 60:g} minutes")
                 break
@@ -2296,8 +2433,12 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes.append(f"{only} of the blocks only in runs that stop, both versions at the same")
         res.total = case.total
         res.missing = sorted(set(case.one.flow.leaders) - seen[0] - case.dead[0])
-        res.unreached = "|".join(spans([b - f.entry for b in f.leaders if b not in x | y], [b - f.entry for b in f.leaders if b in x | y])
-                                 for f, x, y in zip((case.one.flow, case.two.flow), seen, case.dead))
+        more = ["".join(f",{b - f.entry:x}>{t - f.entry:x}" for b, t in x)
+                for f, x in zip((case.one.flow, case.two.flow), s.untaken())]
+        if any(more):
+            res.notes.append(f"{more[0].count('>')} and {more[1].count('>')} ways not taken between blocks that were reached")
+        res.unreached = "|".join((spans([b - f.entry for b in f.leaders if b not in x | y], [b - f.entry for b in f.leaders if b in x | y]) + w).removeprefix("-,")
+                                 for f, x, y, w in zip((case.one.flow, case.two.flow), seen, case.dead, more))
         # what only a run could show, however few the blocks are: a call or a store none came to
         does = [b for b in res.missing if any(i.name == "call" or i.ops and i.ops[0].type == x86.X86_OP_MEM
                                               and i.name.startswith("mov") for i in case.one.flow.body(b))]
@@ -2698,10 +2839,10 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
 
 
 def add_reached(lines: Iterable[str]) -> int:
-    """Add to reached.tsv what no run of a function reached: of the same code
+    """Add to unreached.tsv what no run of a function reached: of the same code
     the runs add up. Only agreements count, so a run that disagrees replaces
     nothing but another."""
-    path = OUT / "reached.tsv"
+    path = OUT / "unreached.tsv"
     known = {line.split("\t")[0]: line.split("\t") for line in path.read_text().splitlines()} if path.exists() else {}
     added = 0
     for line in lines:
@@ -2721,18 +2862,33 @@ def add_reached(lines: Iterable[str]) -> int:
 
 
 def both(a: str, b: str) -> str:
-    """What's in both of two functions' blocks (original's|ours)."""
+    """What's in both of two runs' blocks and ways not come to (original's|ours)."""
+    def missed(way: Way, text: str) -> bool:        # named, or from or to a block that wasn't reached
+        return way in ways_of(text) or any(p <= z <= q for z in way for p, q in ranges(text))
+
     out = []
     for x, y in zip(a.split("|"), b.split("|")):
         # a range of one can only be cut by blocks the other reached
-        got = [(max(p, r), min(q, s)) for p, q in ranges(x) for r, s in ranges(y) if max(p, r) <= min(q, s)]
-        out.append(",".join(f"{p:x}" if p == q else f"{p:x}-{q:x}" for p, q in sorted(got)) or "-")
+        got = sorted((max(p, r), min(q, s)) for p, q in ranges(x) for r, s in ranges(y) if max(p, r) <= min(q, s))
+        ways = {w for one, other in ((x, y), (y, x)) for w in ways_of(one) if "?" in other or missed(w, other)}
+        # an older version's (?) doesn't say how the blocks that only it reached were come to
+        unknown = "?" in x and "?" in y or any("?" in one and sorted(ranges(other)) != got for one, other in ((x, y), (y, x)))
+        out.append(",".join([f"{p:x}" if p == q else f"{p:x}-{q:x}" for p, q in got]
+                            + [f"{b:x}>{t:x}" for b, t in sorted(ways)
+                               if not any(p <= z <= q for z in (b, t) for p, q in got)]
+                            + ["?"] * unknown) or "-")
     return "|".join(out)
 
 
 def ranges(text: str) -> list[tuple[int, int]]:
     """spans() read back."""
-    return [(int(p[0], 16), int(p[-1], 16)) for part in text.split(",") if part != "-" for p in [part.split("-")]]
+    return [(int(p[0], 16), int(p[-1], 16)) for part in text.split(",") if part not in ("-", "?") and ">" not in part
+            for p in [part.split("-")]]
+
+
+def ways_of(text: str) -> list[Way]:
+    """The ways beside the blocks: 50>75."""
+    return [(int(b, 16), int(t, 16)) for part in text.split(",") if ">" in part for b, t in [part.split(">")]]
 
 
 def write(results: list[Result]) -> None:
@@ -2775,7 +2931,7 @@ def show(r: Result) -> None:
 
 
 def block_line(r: Result) -> str:
-    """A line for reached.tsv (tools/blocks.py)."""
+    """A line for unreached.tsv (tools/blocks.py)."""
     return "\t".join((r.name, r.code, r.verdict, str(r.runs - r.skipped - r.junk), r.unreached))
 
 
@@ -2788,12 +2944,16 @@ def main() -> int:
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
     ap.add_argument("--time", type=float, metavar="N", help="N times the time for a function, on a slower machine")
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
-    ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
+    ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
+    ap.add_argument("--exact", action="store_true",
+                    help="floats to the last bit: with the original's own order of sums and roundings")
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.exact:
+        os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
         os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
     if args.real:
@@ -2812,7 +2972,7 @@ def main() -> int:
     def told(r: Result) -> None:
         show(r)
         if args.blocks and r.unreached:
-            print("blocks\t" + block_line(r), flush=True)
+            print("unreached\t" + block_line(r), flush=True)
 
     if len(jobs) == 1 or args.jobs == 1:
         for r in map(work, jobs):

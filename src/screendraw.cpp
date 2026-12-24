@@ -395,8 +395,9 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
     texture->FUN_005ed240(0, 0x1000);
     DAT_009dd150(0, 0);
     int size = DAT_009db8d8 * ZOOMED;
-    float from = 1.0f / DAT_009db8d8 * DAT_009dd0ec[0];
-    float to = 1.0f / DAT_009db8d8 * DAT_009dd0f4[0] + 1.0f;
+    double part = 1.0f / DAT_009db8d8;
+    float to = part * DAT_009dd0f4[0] + 1.0f;
+    float from = (double)rounded(part) * DAT_009dd0ec[0];
     DAT_009dd064(DAT_009dd0dc[0] + at, (float)(size + (int)at) + DAT_009dd0e4[0],
                  DAT_009dd0dc[0] + 100.0f, (float)(size + 100) + DAT_009dd0dc[0],
                  from, to, from, to, WHITE, NEAREST);
@@ -415,16 +416,16 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
     int back = image->field_18[2];
     if (!ticks)
         ticks = 1;
-    float left = image->field_18[0] * width * (1 / 32.0f);
-    float right = width - left;
-    float below = (32 - image->field_18[1]) * height * (1 / 32.0f);
-    float above = height - below;
+    double left = (double)image->field_18[0] * width * (1 / 32.0f);
+    float right = rounded(width - left);
+    float below = rounded((double)(32 - image->field_18[1]) * height * (1 / 32.0f));
+    float above = rounded((double)height - below);
 
     Type_005f12e0 a, b, c, d;
     a.field_0[0] = c.field_0[0] = (float)(int)(x - left);
-    a.field_0[1] = b.field_0[1] = (float)(int)(below + y);
-    b.field_0[0] = d.field_0[0] = (float)(int)(right + x);
-    c.field_0[1] = d.field_0[1] = (float)(int)(y - above);
+    a.field_0[1] = b.field_0[1] = (float)(int)((double)below + y);
+    b.field_0[0] = d.field_0[0] = (float)(int)((double)right + x);
+    c.field_0[1] = d.field_0[1] = (float)(int)((double)y - above);
     a.field_0[2] = b.field_0[2] = c.field_0[2] = d.field_0[2] = NEAREST;
     Type_005f0a20 white;
     white.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
@@ -446,12 +447,13 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
         step &= 3;
 
     float half = DAT_009dd0c0 * 0.5f;
-    float u = (step & 1) * half;
-    float v = (step >> 1 & 1) * half;
+    double u = (step & 1) * half;
+    float v = rounded((step >> 1 & 1) * half);
+    double far_side = (double)DAT_009dd0f4[1] - 1 / 64.0f;
     float u_left = DAT_009dd0ec[1] + u + 1 / 64.0f;
-    float u_right = ((step & 1) + 1.0f) * half + (DAT_009dd0f4[1] - 1 / 64.0f);
+    float u_right = ((step & 1) + 1.0f) * half + far_side;
     float v_top = DAT_009dd0ec[1] + v + 1 / 64.0f;
-    float v_bottom = ((step >> 1 & 1) + 1.0f) * half + (DAT_009dd0f4[1] - 1 / 64.0f);
+    float v_bottom = ((step >> 1 & 1) + 1.0f) * half + far_side;
     DAT_009dd160(&a, &white, u_left, v_bottom, 255.0f, &b, &white, u_right, v_bottom, 255.0f,
                  &c, &white, u_left, v_top, 255.0f);
     DAT_009dd160(&b, &white, u_right, v_bottom, 255.0f, &d, &white, u_right, v_top, 255.0f,
@@ -475,9 +477,10 @@ extern "C" void __stdcall FUN_005d88a0(Class_00730aec *object)
     if (DAT_009db8b8)
         width = height = (float)DAT_009db8b8;
     DAT_009dc7f8 = (float)(DAT_00a3d530 / 8);
-    DAT_009dc7f4 = (float)(DAT_00a3d534 / 8);
+    double down = DAT_00a3d534 / 8;
     if (DAT_009dd034 > 0)
-        DAT_009dc7f4 = DAT_009dcfc4 - DAT_009dc7f4;
+        down = DAT_009dcfc4 - down;
+    DAT_009dc7f4 = (float)down;
     if (DAT_009db8d8 > 0 && DAT_009db8d8 < 5) {
         draw_zoomed(0, 0, 200.0f);
         draw_zoomed(1, ZOOMED - 1, 400.0f);

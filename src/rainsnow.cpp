@@ -192,11 +192,11 @@ static __forceinline void fallen(Type_0073b090 *flakes, Type_0073b090_flake *fla
 
 // Where the camera sees a point: summed from z to x, unrounded
 #define CAMERA_UP(x, y, z)                                                      \
-    ((double)DAT_009dc800.field_0[2][1] * (z) + (double)DAT_009dc800.field_0[1][1] * (y) \
-     + (double)DAT_009dc800.field_0[0][1] * (x) + DAT_009dc800.field_0[3][1])
+    added((double)DAT_009dc800.field_0[2][1] * (z), (double)DAT_009dc800.field_0[1][1] * (y), \
+          (double)DAT_009dc800.field_0[0][1] * (x), DAT_009dc800.field_0[3][1])
 #define CAMERA_DEPTH(x, y, z)                                                   \
-    ((double)DAT_009dc800.field_0[2][2] * (z) + (double)DAT_009dc800.field_0[1][2] * (y) \
-     + (double)DAT_009dc800.field_0[0][2] * (x) + DAT_009dc800.field_0[3][2])
+    added((double)DAT_009dc800.field_0[2][2] * (z), (double)DAT_009dc800.field_0[1][2] * (y), \
+          (double)DAT_009dc800.field_0[0][2] * (x), DAT_009dc800.field_0[3][2])
 #define CAMERA_ACROSS(x, y)                                                     \
     ((double)DAT_009dc800.field_0[1][0] * (y) + (double)DAT_009dc800.field_0[0][0] * (x) \
      + DAT_009dc800.field_0[3][0])
