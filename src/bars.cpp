@@ -12,6 +12,7 @@
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
+#include "objectkind.h"
 
 extern "C" MapObject **DAT_009db434;        // the objects in the view,
 extern "C" int DAT_009db438;                // and how many
@@ -292,8 +293,9 @@ extern "C" void __stdcall draw_bars(MapObject *under_mouse)
             draw_object_bars(object, 1, hidden, is_first(object));
         else if (object == under_mouse && object->FUN_00546c50() && DAT_007501c8)
             draw_object_bars(object, 0, hidden, is_first(under_mouse));
-        else if (LSDAT_009fca4c && (object->class_bits() & 0x101) == 0x101 && object->FUN_00546c50()
-                 && (unsigned)(object->LS_0040e020() + LSDAT_009fc73c) > g_world_tick)
+        else if (LSDAT_009fca4c && IS_A(object, OBJECT_ACTIVE)
+            && object->FUN_00546c50()
+            && (unsigned)(object->LS_0040e020() + LSDAT_009fc73c) > g_world_tick)
             draw_object_bars(object, 0, hidden, is_first(object));
     }
 }

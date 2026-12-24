@@ -13,6 +13,7 @@
 #include "arrays.h"
 #include "serial.h"
 #include "progress.h"
+#include "race.h"
 
 // The null voice a slot is set to: 0, in .rdata
 static MessageSoundArray *const DAT_00733b8c = 0;
@@ -209,13 +210,13 @@ int PlayerPart::FUN_004c77c0(Stream *stream)
     if (player->field_54) {
         int entry = -1;
         switch (player->race) {
-        case 1:
+        case RACE_UCS:
             entry = g_parameters.FUN_004ba710(0xb);
             break;
-        case 2:
+        case RACE_ED:
             entry = g_parameters.FUN_004ba710(0xa);
             break;
-        case 3:
+        case RACE_LC:
             entry = g_parameters.FUN_004ba710(0xc);
             break;
         }

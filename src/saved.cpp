@@ -20,6 +20,7 @@
 #include "playerdir.h"
 #include "arrays.h"
 #include "port.h"
+#include "gamestate.h"
 
 extern "C" HINSTANCE g_instance;        // the game's module
 extern "C" const char g_empty_text[];   // ""
@@ -645,7 +646,7 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
     for (part = 0; part < PROGRESS_PARTS; part++)
         counted[part] = 1;
     memset(DAT_007679f4, 0, PROGRESS_PARTS * sizeof *DAT_007679f4);
-    if (g_game_state == 4) {
+    if (g_game_state == GAME_NONE) {
         DAT_007679f4[0] = 0;
         counted[0] = 0;
     }
@@ -662,7 +663,7 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
     for (part = 0; part < PROGRESS_PARTS; part++)
         if (counted[part])
             shares[part] = 100.0f / sum * weights[part];
-    if (g_game_state != 4)
+    if (g_game_state != GAME_NONE)
         DAT_007679f4[0] = shares[0];
     if (memcmp(&DAT_0091c8a8, terrain, sizeof *terrain))
         DAT_007679f4[1] = shares[1];
@@ -786,7 +787,7 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
             share_progress(&terrain, levels, &DAT_007679b0, players);
             int state;
             read_field(&stream, &state);
-            if (g_game_state != 4) {
+            if (g_game_state != GAME_NONE) {
                 destroy_all(CALLS_DESTROY);
                 g_world_tick = 0;
                 FUN_00658e90(4, 0);
@@ -794,7 +795,7 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
                 FUN_00697de0(4);
                 FUN_0040af20(0);
                 FUN_0040b2c0(DAT_00740f18, 5);
-                g_game_state = 4;
+                g_game_state = GAME_NONE;
             }
             step_progress();
             if (FUN_00465d30(&stream)) {
@@ -1100,7 +1101,7 @@ extern "C" int FUN_00464b20()
     make_once(DAT_007679d0, DAT_007679d4, 1, FUN_00464d70);
     make_once(DAT_007679cc, DAT_007679d4, 2, FUN_00464d40);
     make_once(DAT_007679c8, DAT_007679d4, 4, FUN_00464d10);
-    if (g_game_state == 2 || g_game_state == 3) {
+    if (g_game_state == 2 || g_game_state == GAME_EDITOR) {
         file.release();
         return 0;
     }

@@ -2166,7 +2166,7 @@
 004ab1b0	Class_00732688::FUN_004aa490	equiv	the same work, its instructions, registers ...; agrees: 5799 of 5960 runs, 97%
 004ad940	Class_00732688::FUN_004acf50	equiv	8168 has the curve's arms and the roll's ...; agrees, but: 5025 of 5728 runs, 100%
 004adf70	Class_00732688::FUN_004ad420	equiv	read block by block beside the original, the ...; agrees, but: 4954 of 5000 runs, 80%
-004af2b0	Class_00732688::FUN_004ae810	equiv	8168 has the heights' loops and the releases ...; agrees, but: 4907 of 5000 runs, 79%
+004af2b0	Class_00732688::FUN_004ae810	equiv	8168 has the heights' loops and the releases ...; agrees, but: 4909 of 5000 runs, 80%
 004b21e0	Class_00732688::FUN_004b1b70	equiv	read block by block beside the original, the ...; agrees, part: 767 of 794 runs, 66%
 004b2480	Class_00732688::FUN_004b1e30	equiv	the same work in other instructions (only ...; agrees: 1060 of 1356 runs, 100%
 004b2800	Class_00732688::LS_004b2800	match

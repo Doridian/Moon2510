@@ -12,6 +12,9 @@
 #include "mapfind.h"
 #include "interface.h"
 #include "port.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "objectkind.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_00738d78 = 0;
@@ -499,8 +502,8 @@ void Class_0073933c::FUN_00556bb0(Building *building)
     }
     FUN_00554250(&position, angles);
     switch (field_110->building_kind) {
-    case 0xb:
-    case 0x20:
+    case BUILDING_RESOURCE_TRANSPORT_BASE:
+    case BUILDING_MINE_TRANSPORT_LC:
         field_108 = 1;
         break;
     default:
@@ -785,7 +788,7 @@ int BuildingTransport::FUN_00555100(int a)
             }
         } else {
             building_to_place->FUN_0041ad80(field_130, field_134, field_138);
-            if (building_to_place->building_kind == 0x1b)
+            if (building_to_place->building_kind == BUILDING_LASER_WALL)
                 building_to_place->FUN_0042d920(field_13c, field_140, field_144, field_148);
             clear(building_to_place, DAT_00738d78);
             clear(transported_building, DAT_00738d78);
@@ -887,7 +890,7 @@ int BuildingTransport::FUN_00555a50()
 {
     if (transported_building)
         return transported_building->FUN_0041e4c0(building_to_place, field_130, field_134, 0, 1, 0) != 0;
-    if (building_to_place->building_kind != 0x1b)
+    if (building_to_place->building_kind != BUILDING_LASER_WALL)
         return entrance_fits(building_to_place, Position(field_130, field_134, 0), field_138 >> 6);
     return tile_fits(field_130, field_134, Position(0, 0, 0),
                      &player_part()->get_level()->edges)
@@ -930,7 +933,8 @@ int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Buil
             if (from) {
                 from->FUN_0041eae0(field_130, field_134);
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, from);
-            } else if (building_to_place->building_kind != 0x1b && building_to_place->entry_values[0x7c / 4] != 0x1b) {
+            } else if (building_to_place->building_kind != BUILDING_LASER_WALL
+                && building_to_place->entry_values[0x7c / 4] != 0x1b) {
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
             }
             return 0;
@@ -1240,11 +1244,11 @@ void Transport::FUN_00557840()
 int Transport::FUN_00557920(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x14a:
-    case 0x14b:
-    case 0x14c:
-    case 0x14d:
-    case 0x14e:
+    case COMMAND_TRANSPORTER_UNLOAD:
+    case COMMAND_TRANSPORTER_MOVE_TO_MISSION:
+    case COMMAND_TRANSPORTER_MOVE_TO_MAIN_BASE:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_1:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_2:
         if ((transport_state == 3 && (field_120 == 4 || field_120 == 5 || field_120 == 6))
             || (transport_state == 4 && (field_120 == 8 || field_120 == 9 || field_120 == 10)))
             hold(field_124, command);
@@ -1673,7 +1677,7 @@ void Transport::FUN_00558a20(Vehicle *vehicle)
     vehicle->FUN_004b32c0(&position, angles, player_part());
     vehicle->set_seen_by(FUN_00477df0());
     vehicle->FUN_00414ec0();
-    UnitCommand *command = make_command(7);
+    UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)field_144.x;
     command->parameters[1] = (BYTE)field_144.y;
     command->parameters[2] = 0;
@@ -1727,7 +1731,7 @@ int Transport::FUN_00558b70()
 void Transport::FUN_00558cf0(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x14a:
+    case COMMAND_TRANSPORTER_UNLOAD:
         if (transport_state == 3 && carried_vehicles.count > 0) {
             transport_state = 4;
             set_changed();
@@ -1735,10 +1739,10 @@ void Transport::FUN_00558cf0(UnitCommand *command)
             FUN_0055ac10();
         }
         break;
-    case 0x14b:
-    case 0x14c:
-    case 0x14d:
-    case 0x14e: {
+    case COMMAND_TRANSPORTER_MOVE_TO_MISSION:
+    case COMMAND_TRANSPORTER_MOVE_TO_MAIN_BASE:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_1:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_2: {
         int level = command->parameters[0];
         PlayerPart *own = player_part();
         if (!own->player->FUN_004729c0(level) || !transport_state)
@@ -1877,7 +1881,7 @@ int Transport::FUN_0055a4a0(CountedObject **object)
     int i = -1;
     while (List<Inline>::next_live(cell, i)) {
         Vehicle *vehicle = (Vehicle *)cell->elements[i];
-        if ((vehicle->class_bits() & 0xc00101) == 0xc00101 && vehicle->tile_x() == x &&
+        if (IS_A(vehicle, OBJECT_VEHICLE) && vehicle->tile_x() == x &&
             vehicle->tile_y() == y && vehicle->layer() == layer && !vehicle->IsMoving() &&
             same_players(vehicle) && landed(vehicle)) {
             hold(*object, (CountedObject *)vehicle);
@@ -1902,7 +1906,7 @@ static __forceinline int tiles_apart(const Position &to, int x, int y)
 
 static __forceinline UnitCommand *move_command(const Position &to)
 {
-    UnitCommand *command = make_command(7);
+    UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)to.x;
     command->parameters[1] = (BYTE)to.y;
     command->parameters[2] = 0;
@@ -1918,7 +1922,7 @@ void Transport::FUN_0055a720()
     int i = -1;
     while (List<Inline>::next_live(cell, i)) {
         Vehicle *vehicle = (Vehicle *)cell->elements[i];
-        if ((vehicle->class_bits() & 0xc00101) != 0xc00101 || vehicle->tile_x() != x ||
+        if (!IS_A(vehicle, OBJECT_VEHICLE) || vehicle->tile_x() != x ||
             vehicle->tile_y() != y || vehicle->layer() != layer ||
             !same_players(vehicle))
             continue;
@@ -1942,22 +1946,22 @@ void Transport::FUN_0055a720()
         }
         UnitCommand *given = (UnitCommand *)vehicle->field_fc.object;
         if (!(vehicle->command_flags & 3) && commands.count < 10 && given &&
-            given->type == 0x1d && given->target_object == this) {
+            given->type == COMMAND_ENTER && given->target_object == this) {
             UnitCommand *first = move_command(to);
             vehicle->FUN_0040df70(first);
-            UnitCommand *second = make_command(0x11d);
+            UnitCommand *second = make_command(COMMAND_BEGIN_QUICK_RECORD);
             vehicle->FUN_0040df70(second);
-            UnitCommand *third = make_command(0x1d);
+            UnitCommand *third = make_command(COMMAND_ENTER);
             hold(third->target_object, (CountedObject *)this);
             vehicle->FUN_0040df70(third);
-            UnitCommand *fourth = make_command(0x11e);
+            UnitCommand *fourth = make_command(COMMAND_END_QUICK_RECORD);
             vehicle->FUN_0040df70(fourth);
             release(fourth);
             release(third);
             release(second);
             release(first);
         } else {
-            if (given && given->type == 7 && given->parameters[0] == (BYTE)field_144.x &&
+            if (given && given->type == COMMAND_MOVE && given->parameters[0] == (BYTE)field_144.x &&
                 given->parameters[1] == (BYTE)field_144.y)
                 continue;
             UnitCommand *command = move_command(to);
@@ -1989,9 +1993,9 @@ void Transport::FUN_0055ac10()
             break;
         for (int x = left; x <= left + 2; x++) {
             FUN_00549010(x, y, 0, (CountedObject **)&building);
-            if (building && building->player_part() &&
-                same_part(building) &&
-                (building->class_bits() & 0x10101) == 0x10101 && building->building_kind == 0x1d) {
+            if (building && building->player_part() && same_part(building)
+                && IS_A(building, OBJECT_BUILDING)
+                && building->building_kind == BUILDING_TRANSPORT_CENTER) {
                 building->FUN_00434600(&place, &direction);
                 if (place.x == position.x && place.y == position.y) {
                     building->FUN_004346e0(&field_144);

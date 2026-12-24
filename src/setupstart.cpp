@@ -5,6 +5,7 @@
 #include "gamesetup.h"
 #include "sessionstream.h"
 #include "network.h"
+#include "turnflags.h"
 
 extern "C" DWORD g_turn_flags;          // bits: 0-3 what the machine is: 0xc the host's game, 0xd
                                         // a guest's
@@ -82,7 +83,7 @@ struct OwnName : public ByteText {
 extern "C" int __stdcall make_host_player(int host)
 {
     OwnName name;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         ByteText bytes;
         bytes.copy(&DAT_00789da8);
         name.ref(&bytes);

@@ -9,6 +9,7 @@
 #include "command.h"
 #include "lists.h"
 #include "arrays.h"
+#include "commandnumbers.h"
 
 // How far a line between two places has come: the walk's own (0x411ea0)
 extern "C" void __stdcall FUN_0043fbe0(int kind, PositionArray *points, Type_0042cb30 from,
@@ -59,7 +60,7 @@ static __forceinline void remove_points()
 void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
 {
     switch (command->type) {
-    case 0x160: {
+    case COMMAND_BUILD_FROM_ORBIT: {
         OrderedVehicle order;
         const OrderedVehicle *made = order.construct(command, part, 0, -1, -1, -1, -1, 0);
         int index = ordered_vehicles.count;
@@ -102,7 +103,7 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
                 break;
             last.x = DAT_00767b58.elements[0].x;
             last.y = DAT_00767b58.elements[0].y;
-            UnitCommand *one = make_command(0x160);
+            UnitCommand *one = make_command(COMMAND_BUILD_FROM_ORBIT);
             one->parameters[0] = (BYTE)DAT_00767b58.elements[0].x;
             one->parameters[1] = (BYTE)DAT_00767b58.elements[0].y;
             one->parameters[2] = 0;

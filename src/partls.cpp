@@ -7,6 +7,7 @@
 #include "building.h"
 #include "mission.h"
 #include "lists.h"
+#include "race.h"
 
 extern "C" int LSDAT_00a60fb0;          // set, and the messages 9 to 11 aren't said
 
@@ -33,7 +34,7 @@ void PlayerPart::LS_004c9dd0()
         if (building->FUN_00410c90())
             building->FUN_00411b10();
     }
-    if (player->race == 3) {
+    if (player->race == RACE_LC) {
         i = -1;
         while (List<Inline>::next_live(field_280, i)) {
             Building *building = (Building *)field_280->elements[i];

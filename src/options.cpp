@@ -26,6 +26,7 @@
 #include "interface.h"
 #include "port.h"
 #include "address.h"
+#include "gamestate.h"
 
 // An array of strings again, with a vtable of its own
 class Class_0072b680 : public Class_0072b690 {
@@ -376,7 +377,7 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
     DAT_007518bc = 0.5f;
     DAT_007518c4 = (float)options->field_14;
     DAT_007510ac = options->field_18;
-    if (g_game_state != 3 && options->interface_bits & 0x40) {
+    if (g_game_state != GAME_EDITOR && options->interface_bits & 0x40) {
         FUN_0064f0f0(!(options->interface_bits & 0x10), options->field_24, options->interface_bits & 0x20);
         options->interface_bits &= ~0x40;
     }
@@ -406,7 +407,7 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
         DAT_00789db0.assign(options->field_6c);
         if (DAT_00789db0.is(DAT_00740cdc) || DAT_00789db0.is(g_empty_text))
             DAT_00789db0.assign(DAT_00740ccc);
-        if (g_game_state < 4)
+        if (g_game_state < GAME_NONE)
             FUN_0064edb0(g_screen_width, g_screen_height, DAT_00789db0.chars(), 0);
         options->interface_bits &= ~0x10000;
     }
@@ -462,13 +463,13 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
         FUN_005fb680(0);
     LSDAT_00a60fb0 = options->field_40 & 8;
     if (DAT_00a3e9d4 != options->field_5c) {
-        if (g_game_state < 4 && g_interface)
+        if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_004865d0(options->field_5c);
         else
             FUN_0069ed10(options->field_5c);
     }
     if (DAT_00a3e9d0 != options->field_60) {
-        if (g_game_state < 4 && g_interface)
+        if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_00486640(options->field_60);
         else
             DAT_00a3e9d0 = options->field_60;
@@ -648,6 +649,300 @@ static __forceinline void give_up_key(ListControl *names, ListControl *keys,
 }
 
 // The window's messages
+#pragma inline_depth(255)
+// The pages' controls as the options are, and further down the options as the
+// controls are
+static __forceinline void fill_graphics_page(Dialog *page)
+{
+    button(page, 0x2418)->set_checked(g_options->graphics_bits & 0x80);
+    button(page, 0x2419)->set_checked(g_options->graphics_bits & 0x100);
+    button(page, 0x2414)->set_checked(g_options->graphics_bits & 8);
+    button(page, 0x4ec)->set_checked(g_options->graphics_bits & 0x10);
+    button(page, 0x4ed)->set_checked(g_options->graphics_bits & 1);
+    button(page, 0x4ee)->set_checked(g_options->graphics_bits & 2);
+    button(page, 0x4eb)->set_checked(g_options->graphics_bits & 4);
+    button(page, 0x2417)->set_checked(g_options->graphics_bits & 0x400);
+    button(page, 0x2415)->set_checked(g_options->graphics_bits & 0x20);
+    button(page, 0x2416)->set_checked(g_options->graphics_bits & 0x40);
+    button(page, 0x241b)->set_checked(g_options->graphics_bits & 0x1000);
+    button(page, 0x241a)->set_checked(g_options->graphics_bits & 0x2000);
+    slider(page, 0x4fa)->set_range(0, 255, 0);
+    slider(page, 0x4fa)->set_value(g_options->field_14 > 255 ? 255
+                                                                   : g_options->field_14);
+    slider(page, 0x4fe)->set_range(10, 30, 0);
+    slider(page, 0x4fe)->set_value((int)g_options->field_18);
+    slider(page, 0x4fb)->set_range(0, 100, 0);
+    slider(page, 0x4fb)->set_value((int)(g_options->field_10 * 100.0f));
+}
+
+// The gamma's three sliders, tied to begin with; hidden if the renderer has none
+static __forceinline void fill_gamma(Dialog *window, Dialog *page)
+{
+    if (DAT_009dd0d8) {
+        button(window, 0x4fd)->set_checked(1);
+        slider(page, 0x4fc)->set_range(5, 100, 0);
+        slider(page, 0x4fc)->set_value((int)(g_options->field_4 * 25.0f));
+        slider(page, 0x495)->set_range(5, 100, 0);
+        slider(page, 0x495)->set_value((int)(g_options->field_8 * 25.0f));
+        slider(page, 0x496)->set_range(5, 100, 0);
+        slider(page, 0x496)->set_value((int)(g_options->field_c * 25.0f));
+        DAT_00759ea4 = (int)(g_options->field_4 * 25.0f);
+        DAT_00759ea0 = (int)(g_options->field_8 * 25.0f);
+        DAT_00759e9c = (int)(g_options->field_c * 25.0f);
+    } else {
+        hide(window, 0x598);
+        hide(window, 0x4fc);
+        hide(window, 0x495);
+        hide(window, 0x496);
+        hide(window, 0x4fd);
+        hide(window, 0x4ff);
+    }
+}
+
+static __forceinline void fill_interface_page(Dialog *page)
+{
+    if (g_options->interface_bits & 0x10)
+        button(page, 0x2407)->set_checked(1);
+    else
+        button(page, 0x2408)->set_checked(1);
+    if (g_options->interface_bits & 0x20)
+        button(page, 0x2405)->set_checked(1);
+    else
+        button(page, 0x2406)->set_checked(1);
+    switch (g_options->field_24) {
+    case 0:
+        button(page, 0x2401)->set_checked(1);
+        break;
+    case 1:
+        button(page, 0x2402)->set_checked(1);
+        break;
+    case 2:
+        button(page, 0x2403)->set_checked(1);
+        break;
+    case 3:
+        button(page, 0x2404)->set_checked(1);
+        break;
+    }
+    if (g_options->interface_bits & 4)
+        button(page, 0x241e)->set_checked(1);
+    if (g_options->interface_bits & 1)
+        button(page, 0x241c)->set_checked(1);
+    if (g_options->interface_bits & 2)
+        button(page, 0x241d)->set_checked(1);
+    slider(page, 0x4ec)->set_range(1, 16, 0);
+    slider(page, 0x4ec)->set_value(g_options->field_28);
+    slider(page, 0x4ea)->set_range(1, 600, 0);
+    slider(page, 0x4ea)->set_value(g_options->field_2c);
+}
+
+static __forceinline void fill_game_page(Dialog *page)
+{
+    button(page, 0x240c)->set_checked(g_options->shown_in_game & 1);
+    button(page, 0x240d)->set_checked(g_options->shown_in_game & 2);
+    button(page, 0x240f)->set_checked(g_options->shown_in_game & 4);
+    button(page, 0x2410)->set_checked(g_options->shown_in_game & 8);
+    button(page, 0x2411)->set_checked(g_options->shown_in_game & 0x10);
+    button(page, 0x240e)->set_checked(g_options->shown_in_game & 0x20);
+    button(page, 0x2413)->set_checked(g_options->shown_in_game & 0x40);
+    button(page, 0x59a)->set_checked(g_options->shown_in_game & 0x800000);
+    if (g_options->shown_in_game & 0x100)
+        button(page, 0x2415)->set_checked(1);
+    else
+        button(page, 0x2409)->set_checked(1);
+    button(page, 0x2414)->set_checked(g_options->shown_in_game & 0x200);
+    button(page, 0x2416)->set_checked(g_options->shown_in_game & 0x400);
+    button(page, 0x2417)->set_checked(g_options->shown_in_game & 0x800);
+    if (g_options->interface_bits & 0x80)
+        button(page, 0x241f)->set_checked(1);
+    if (g_options->shown_in_game & 0x1000)
+        button(page, 0x2418)->set_checked(1);
+    else
+        button(page, 0x240a)->set_checked(1);
+    if (g_options->shown_in_game & 0x40000)
+        button(page, 0x570)->set_checked(1);
+    else if (g_options->shown_in_game & 0x20000)
+        button(page, 0x56f)->set_checked(1);
+    else
+        button(page, 0x56e)->set_checked(1);
+    if (g_options->shown_in_game & 0x4000)
+        button(page, 0x56d)->set_checked(1);
+    if (g_options->shown_in_game & 0x8000)
+        button(page, 0x419)->set_checked(1);
+    if (g_options->shown_in_game & 0x10000)
+        button(page, 0x41a)->set_checked(1);
+}
+
+static __forceinline void fill_controls_page(Dialog *page)
+{
+    slider(page, 0x2409)->set_range(5, 50, 0);
+    slider(page, 0x2409)->set_value(g_options->field_3c);
+    slider(page, 0x2409)->field_8c = 5;
+    slider(page, 0x2409)->field_88 = 5;
+    slider(page, 0x240a)->set_range(58, 240, 0);
+    slider(page, 0x240a)->set_value((int)(g_options->field_34 * 100.0f + 0.5f));
+    slider(page, 0x240b)->set_range(1, 16, 0);
+    slider(page, 0x240b)->set_value((int)(g_options->field_38 * 4.0f + 0.5f));
+    slider(page, 0x240c)->set_range(1, 100, 0);
+    slider(page, 0x240c)->set_value((int)(g_options->field_64 * 26.6f - 5.6f));
+    button(page, 0x240d)->set_checked(g_options->interface_bits & 0x100);
+}
+
+static __forceinline void fill_sound_page(Dialog *page)
+{
+    slider(page, 0x4f4)->set_range(0, 255, 0);
+    slider(page, 0x4f4)->set_value(g_options->field_44);
+    slider(page, 0x4f5)->set_range(0, 255, 0);
+    slider(page, 0x4f5)->set_value(g_options->field_48);
+    slider(page, 0x4f6)->set_range(0, 255, 0);
+    slider(page, 0x4f6)->set_value(g_options->field_4c);
+    slider(page, 0x4f7)->set_range(0, 255, 0);
+    slider(page, 0x4f7)->set_value(g_options->field_50);
+    slider(page, 0x4fa)->set_range(0, 255, 0);
+    slider(page, 0x4fa)->set_value(g_options->field_54);
+    slider(page, 0x4fd)->set_range(0, 255, 0);
+    slider(page, 0x4fd)->set_value(g_options->field_58);
+    button(page, 0x4f9)->set_checked(g_options->field_40 & 2);
+    button(page, 0x4fc)->set_checked(g_options->field_40 & 4);
+    button(page, 0x4fe)->set_checked(g_options->field_40 & 8);
+    button(page, 0x555)->set_checked(g_options->field_68 & 1);
+    button(page, 0x4fb)->set_checked(g_options->field_68 & 2);
+}
+
+static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
+{
+    g_options->graphics_bits = 0;
+    if (button(page, 0x2418)->is_checked())
+        g_options->graphics_bits |= 0x80;
+    if (button(page, 0x2419)->is_checked())
+        g_options->graphics_bits |= 0x100;
+    if (button(page, 0x2414)->is_checked())
+        g_options->graphics_bits |= 8;
+    if (button(page, 0x4ec)->is_checked())
+        g_options->graphics_bits |= 0x10;
+    if (button(page, 0x4ed)->is_checked())
+        g_options->graphics_bits |= 1;
+    if (button(page, 0x4ee)->is_checked())
+        g_options->graphics_bits |= 2;
+    if (button(page, 0x4eb)->is_checked())
+        g_options->graphics_bits |= 4;
+    if (button(page, 0x2417)->is_checked())
+        g_options->graphics_bits |= 0x400;
+    if (button(page, 0x2415)->is_checked())
+        g_options->graphics_bits |= 0x20;
+    if (button(page, 0x2416)->is_checked())
+        g_options->graphics_bits |= 0x40;
+    if (button(page, 0x241b)->is_checked())
+        g_options->graphics_bits |= 0x1000;
+    if (button(page, 0x241a)->is_checked())
+        g_options->graphics_bits |= 0x2000;
+    g_options->field_14 = slider(window, 0x4fa)->field_98;
+    g_options->field_18 = (float)slider(window, 0x4fe)->field_98;
+    g_options->field_10 = slider(window, 0x4fb)->field_98 * 0.01f;
+}
+
+static __forceinline void take_controls_page(Dialog *page)
+{
+    g_options->field_3c = slider(page, 0x2409)->field_98;
+    g_options->field_34 = slider(page, 0x240a)->field_98 * 0.01f;
+    g_options->field_38 = slider(page, 0x240b)->field_98 * 0.25f;
+    g_options->field_64 = slider(page, 0x240c)->field_98 * 0.0375f + 0.2125f;
+    if (button(page, 0x240d)->is_checked())
+        g_options->interface_bits |= 0x100;
+}
+
+// The options in force; what was shown with the old ones made anew
+static __forceinline void put_into_force()
+{
+    FUN_00404db0(g_options);
+    if (DAT_00759ed8 && !(g_options->interface_bits & 0x40)
+        && !(g_options->interface_bits & 0x10000) && g_game_state < GAME_NONE)
+        FUN_006501e0();
+    View *view = view_by_index(-1);
+    int level = view && view->cameras[view->camera_index]
+        ? g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_88
+        : 0;
+    FUN_0066c290(view_by_index(-1) == g_views[0], level);
+}
+
+static __forceinline void set_first_gamma(Dialog *window)
+{
+    DAT_00759ea4 = DAT_00759ea0 = DAT_00759e9c = 25;
+    slider(window, 0x4fc)->set_value(DAT_00759ea4);
+    slider(window, 0x495)->set_value(DAT_00759ea0);
+    slider(window, 0x496)->set_value(DAT_00759e9c);
+    set_gamma(1.0f, 1.0f, 1.0f);
+}
+
+// The interface's scheme chosen
+static __forceinline void take_scheme(Dialog *page)
+{
+    int line = ((ComboBox *)page->control(0x4eb))->list->selection();
+    if (line != -1 && line < DAT_00759eb0.count) {
+        strcpy(g_options->field_6c, DAT_00759eb0.elements[line].chars());
+        if (strcmp(g_options->field_6c, DAT_00789db0.chars()))
+            g_options->interface_bits |= 0x10000;
+    }
+}
+
+// Cancelled: what was set while the window was open as it was
+static __forceinline void put_back()
+{
+    set_options_gamma(g_options);
+    LSDAT_00771764 = g_options->field_64;
+    set_tunnels(g_options->field_10);
+    set_music(g_options->field_44);
+}
+
+// A line selected in one of the keys' lists: the same in the other
+static __forceinline void select_same_line(Dialog *window, int id)
+{
+    if (id == 0x51b) {
+        Options *options = g_options;
+        ListControl *names = list(window, 0x537);
+        ListControl *keys = list(window, 0x51b);
+        names->select_line(keys->selection());
+        give_up_key(names, keys, options);
+    } else if (id == 0x537) {
+        Options *options = g_options;
+        ListControl *names = list(window, 0x537);
+        ListControl *keys = list(window, 0x51b);
+        keys->select_line(names->selection());
+        give_up_key(names, keys, options);
+    }
+}
+
+// The sliders' gamma, once in a while
+static __forceinline void apply_moved_gamma()
+{
+    if (DAT_00759ed0) {
+        set_gamma(DAT_00759ea4 * 0.04f, DAT_00759ea0 * 0.04f, DAT_00759e9c * 0.04f);
+        DAT_00759ed0 = 0;
+    }
+}
+
+// The message for a camera set further away than 16, once
+static __forceinline void warn_of_camera()
+{
+    if (!LSDAT_0075eae0) {
+        LSDAT_0075eae0 = -1;
+        Text text;
+        look_up_text(&text, LSDAT_0075eb08);
+        show_message_box(text.chars(), 0, 0, 0, 0, 0, 0);
+    }
+}
+
+// A command's line: the next key pressed is given to it
+static __forceinline void wait_for_key(Dialog *window, int id)
+{
+    if (id == 0x537 || id == 0x51b) {
+        ListControl *names = list(window, 0x537);
+        ListControl *keys = list(window, 0x51b);
+        int line = names->selection();
+        if (line != -1 && !DAT_00759ed4)
+            FUN_004090d0(names, keys, line);
+    }
+}
+
 extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, int param)
 {
     if (!(DAT_00759ec4 & 1)) {
@@ -667,125 +962,26 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         if (!tabs->insert_page(0, page, name.chars(), 0))
             return 0;
         page->give_up();
-        button(page, 0x2418)->set_checked(g_options->graphics_bits & 0x80);
-        button(page, 0x2419)->set_checked(g_options->graphics_bits & 0x100);
-        button(page, 0x2414)->set_checked(g_options->graphics_bits & 8);
-        button(page, 0x4ec)->set_checked(g_options->graphics_bits & 0x10);
-        button(page, 0x4ed)->set_checked(g_options->graphics_bits & 1);
-        button(page, 0x4ee)->set_checked(g_options->graphics_bits & 2);
-        button(page, 0x4eb)->set_checked(g_options->graphics_bits & 4);
-        button(page, 0x2417)->set_checked(g_options->graphics_bits & 0x400);
-        button(page, 0x2415)->set_checked(g_options->graphics_bits & 0x20);
-        button(page, 0x2416)->set_checked(g_options->graphics_bits & 0x40);
-        button(page, 0x241b)->set_checked(g_options->graphics_bits & 0x1000);
-        button(page, 0x241a)->set_checked(g_options->graphics_bits & 0x2000);
-        slider(page, 0x4fa)->set_range(0, 255, 0);
-        slider(page, 0x4fa)->set_value(g_options->field_14 > 255 ? 255
-                                                                       : g_options->field_14);
-        slider(page, 0x4fe)->set_range(10, 30, 0);
-        slider(page, 0x4fe)->set_value((int)g_options->field_18);
-        slider(page, 0x4fb)->set_range(0, 100, 0);
-        slider(page, 0x4fb)->set_value((int)(g_options->field_10 * 100.0f));
-        if (DAT_009dd0d8) {
-            button(window, 0x4fd)->set_checked(1);
-            slider(page, 0x4fc)->set_range(5, 100, 0);
-            slider(page, 0x4fc)->set_value((int)(g_options->field_4 * 25.0f));
-            slider(page, 0x495)->set_range(5, 100, 0);
-            slider(page, 0x495)->set_value((int)(g_options->field_8 * 25.0f));
-            slider(page, 0x496)->set_range(5, 100, 0);
-            slider(page, 0x496)->set_value((int)(g_options->field_c * 25.0f));
-            DAT_00759ea4 = (int)(g_options->field_4 * 25.0f);
-            DAT_00759ea0 = (int)(g_options->field_8 * 25.0f);
-            DAT_00759e9c = (int)(g_options->field_c * 25.0f);
-        } else {
-            hide(window, 0x598);
-            hide(window, 0x4fc);
-            hide(window, 0x495);
-            hide(window, 0x496);
-            hide(window, 0x4fd);
-            hide(window, 0x4ff);
-        }
+        fill_graphics_page(page);
+        fill_gamma(window, page);
 
         look_up_text(&name, DAT_00740ddc);
         page = new_page(0x3ca1);
         if (!tabs->insert_page(1, page, name.chars(), 0))
             return 0;
         page->give_up();
-        if (g_options->interface_bits & 0x10)
-            button(page, 0x2407)->set_checked(1);
-        else
-            button(page, 0x2408)->set_checked(1);
-        if (g_options->interface_bits & 0x20)
-            button(page, 0x2405)->set_checked(1);
-        else
-            button(page, 0x2406)->set_checked(1);
-        switch (g_options->field_24) {
-        case 0:
-            button(page, 0x2401)->set_checked(1);
-            break;
-        case 1:
-            button(page, 0x2402)->set_checked(1);
-            break;
-        case 2:
-            button(page, 0x2403)->set_checked(1);
-            break;
-        case 3:
-            button(page, 0x2404)->set_checked(1);
-            break;
-        }
-        if (g_options->interface_bits & 4)
-            button(page, 0x241e)->set_checked(1);
-        if (g_options->interface_bits & 1)
-            button(page, 0x241c)->set_checked(1);
-        if (g_options->interface_bits & 2)
-            button(page, 0x241d)->set_checked(1);
-        slider(page, 0x4ec)->set_range(1, 16, 0);
-        slider(page, 0x4ec)->set_value(g_options->field_28);
-        slider(page, 0x4ea)->set_range(1, 600, 0);
-        slider(page, 0x4ea)->set_value(g_options->field_2c);
+        fill_interface_page(page);
         FUN_00408150(page, &DAT_00759eb0);
 
         int index = 2;
-        if (g_game_state != 3) {
+        if (g_game_state != GAME_EDITOR) {
             look_up_text(&name, DAT_00740dbc);
             page = new_page(0x3c9f);
             index = 3;
             if (!tabs->insert_page(2, page, name.chars(), 0))
                 return 0;
             page->give_up();
-            button(page, 0x240c)->set_checked(g_options->shown_in_game & 1);
-            button(page, 0x240d)->set_checked(g_options->shown_in_game & 2);
-            button(page, 0x240f)->set_checked(g_options->shown_in_game & 4);
-            button(page, 0x2410)->set_checked(g_options->shown_in_game & 8);
-            button(page, 0x2411)->set_checked(g_options->shown_in_game & 0x10);
-            button(page, 0x240e)->set_checked(g_options->shown_in_game & 0x20);
-            button(page, 0x2413)->set_checked(g_options->shown_in_game & 0x40);
-            button(page, 0x59a)->set_checked(g_options->shown_in_game & 0x800000);
-            if (g_options->shown_in_game & 0x100)
-                button(page, 0x2415)->set_checked(1);
-            else
-                button(page, 0x2409)->set_checked(1);
-            button(page, 0x2414)->set_checked(g_options->shown_in_game & 0x200);
-            button(page, 0x2416)->set_checked(g_options->shown_in_game & 0x400);
-            button(page, 0x2417)->set_checked(g_options->shown_in_game & 0x800);
-            if (g_options->interface_bits & 0x80)
-                button(page, 0x241f)->set_checked(1);
-            if (g_options->shown_in_game & 0x1000)
-                button(page, 0x2418)->set_checked(1);
-            else
-                button(page, 0x240a)->set_checked(1);
-            if (g_options->shown_in_game & 0x40000)
-                button(page, 0x570)->set_checked(1);
-            else if (g_options->shown_in_game & 0x20000)
-                button(page, 0x56f)->set_checked(1);
-            else
-                button(page, 0x56e)->set_checked(1);
-            if (g_options->shown_in_game & 0x4000)
-                button(page, 0x56d)->set_checked(1);
-            if (g_options->shown_in_game & 0x8000)
-                button(page, 0x419)->set_checked(1);
-            if (g_options->shown_in_game & 0x10000)
-                button(page, 0x41a)->set_checked(1);
+            fill_game_page(page);
             Button *saves = button(page, 0x574);
             if (saves) {
                 if (g_options->shown_in_game & 0x80000)
@@ -833,41 +1029,15 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         if (!tabs->insert_page(index++, page, name.chars(), 0))
             return 0;
         page->give_up();
-        slider(page, 0x2409)->set_range(5, 50, 0);
-        slider(page, 0x2409)->set_value(g_options->field_3c);
-        slider(page, 0x2409)->field_8c = 5;
-        slider(page, 0x2409)->field_88 = 5;
-        slider(page, 0x240a)->set_range(58, 240, 0);
-        slider(page, 0x240a)->set_value((int)(g_options->field_34 * 100.0f + 0.5f));
-        slider(page, 0x240b)->set_range(1, 16, 0);
-        slider(page, 0x240b)->set_value((int)(g_options->field_38 * 4.0f + 0.5f));
-        slider(page, 0x240c)->set_range(1, 100, 0);
-        slider(page, 0x240c)->set_value((int)(g_options->field_64 * 26.6f - 5.6f));
-        button(page, 0x240d)->set_checked(g_options->interface_bits & 0x100);
+        fill_controls_page(page);
 
-        if (g_game_state != 3) {
+        if (g_game_state != GAME_EDITOR) {
             look_up_text(&name, DAT_00740d04);
             page = new_page(0x3ca4);
             if (!tabs->insert_page(index++, page, name.chars(), 0))
                 return 0;
             page->give_up();
-            slider(page, 0x4f4)->set_range(0, 255, 0);
-            slider(page, 0x4f4)->set_value(g_options->field_44);
-            slider(page, 0x4f5)->set_range(0, 255, 0);
-            slider(page, 0x4f5)->set_value(g_options->field_48);
-            slider(page, 0x4f6)->set_range(0, 255, 0);
-            slider(page, 0x4f6)->set_value(g_options->field_4c);
-            slider(page, 0x4f7)->set_range(0, 255, 0);
-            slider(page, 0x4f7)->set_value(g_options->field_50);
-            slider(page, 0x4fa)->set_range(0, 255, 0);
-            slider(page, 0x4fa)->set_value(g_options->field_54);
-            slider(page, 0x4fd)->set_range(0, 255, 0);
-            slider(page, 0x4fd)->set_value(g_options->field_58);
-            button(page, 0x4f9)->set_checked(g_options->field_40 & 2);
-            button(page, 0x4fc)->set_checked(g_options->field_40 & 4);
-            button(page, 0x4fe)->set_checked(g_options->field_40 & 8);
-            button(page, 0x555)->set_checked(g_options->field_68 & 1);
-            button(page, 0x4fb)->set_checked(g_options->field_68 & 2);
+            fill_sound_page(page);
         }
         if (g_game_state == 2) {
             look_up_text(&name, DAT_00740ce8);
@@ -890,15 +1060,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
     }
     case 2:                             // closed
         if (DAT_00759ecc) {
-            FUN_00404db0(g_options);
-            if (DAT_00759ed8 && !(g_options->interface_bits & 0x40)
-                && !(g_options->interface_bits & 0x10000) && g_game_state < 4)
-                FUN_006501e0();
-            View *view = view_by_index(-1);
-            int level = view && view->cameras[view->camera_index]
-                ? g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_88
-                : 0;
-            FUN_0066c290(view_by_index(-1) == g_views[0], level);
+            put_into_force();
         }
         deallocate(g_options);
         FUN_00553750();
@@ -914,11 +1076,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
     case 0:                             // a button
         switch (id) {
         case 0x4ff:                     // the gamma as it was at first
-            DAT_00759ea4 = DAT_00759ea0 = DAT_00759e9c = 25;
-            slider(window, 0x4fc)->set_value(DAT_00759ea4);
-            slider(window, 0x495)->set_value(DAT_00759ea0);
-            slider(window, 0x496)->set_value(DAT_00759e9c);
-            set_gamma(1.0f, 1.0f, 1.0f);
+            set_first_gamma(window);
             break;
         case 0x538:
             FUN_004088b0(window, g_options);
@@ -927,34 +1085,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             DAT_00759ecc = 1;
             TabControl *tabs = (TabControl *)window->control(0x4ee);
             Dialog *page = tabs->page(0);
-            g_options->graphics_bits = 0;
-            if (button(page, 0x2418)->is_checked())
-                g_options->graphics_bits |= 0x80;
-            if (button(page, 0x2419)->is_checked())
-                g_options->graphics_bits |= 0x100;
-            if (button(page, 0x2414)->is_checked())
-                g_options->graphics_bits |= 8;
-            if (button(page, 0x4ec)->is_checked())
-                g_options->graphics_bits |= 0x10;
-            if (button(page, 0x4ed)->is_checked())
-                g_options->graphics_bits |= 1;
-            if (button(page, 0x4ee)->is_checked())
-                g_options->graphics_bits |= 2;
-            if (button(page, 0x4eb)->is_checked())
-                g_options->graphics_bits |= 4;
-            if (button(page, 0x2417)->is_checked())
-                g_options->graphics_bits |= 0x400;
-            if (button(page, 0x2415)->is_checked())
-                g_options->graphics_bits |= 0x20;
-            if (button(page, 0x2416)->is_checked())
-                g_options->graphics_bits |= 0x40;
-            if (button(page, 0x241b)->is_checked())
-                g_options->graphics_bits |= 0x1000;
-            if (button(page, 0x241a)->is_checked())
-                g_options->graphics_bits |= 0x2000;
-            g_options->field_14 = slider(window, 0x4fa)->field_98;
-            g_options->field_18 = (float)slider(window, 0x4fe)->field_98;
-            g_options->field_10 = slider(window, 0x4fb)->field_98 * 0.01f;
+            take_graphics_page(window, page);
             if (DAT_009dd0d8) {
                 g_options->field_4 = slider(window, 0x4fc)->field_98 * 0.04f;
                 g_options->field_8 = slider(window, 0x495)->field_98 * 0.04f;
@@ -990,14 +1121,9 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
                 g_options->interface_bits |= 2;
             g_options->field_28 = slider(page, 0x4ec)->field_98;
             g_options->field_2c = slider(page, 0x4ea)->field_98;
-            int line = ((ComboBox *)page->control(0x4eb))->list->selection();
-            if (line != -1 && line < DAT_00759eb0.count) {
-                strcpy(g_options->field_6c, DAT_00759eb0.elements[line].chars());
-                if (strcmp(g_options->field_6c, DAT_00789db0.chars()))
-                    g_options->interface_bits |= 0x10000;
-            }
+            take_scheme(page);
 
-            if (g_game_state != 3) {
+            if (g_game_state != GAME_EDITOR) {
                 page = tabs->page(index++);
                 g_options->shown_in_game = 0;
                 if (button(page, 0x240c)->is_checked())
@@ -1052,14 +1178,9 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
 
             index++;                    // the page of keys, whose changes are in already
             page = tabs->page(index++);
-            g_options->field_3c = slider(page, 0x2409)->field_98;
-            g_options->field_34 = slider(page, 0x240a)->field_98 * 0.01f;
-            g_options->field_38 = slider(page, 0x240b)->field_98 * 0.25f;
-            g_options->field_64 = slider(page, 0x240c)->field_98 * 0.0375f + 0.2125f;
-            if (button(page, 0x240d)->is_checked())
-                g_options->interface_bits |= 0x100;
+            take_controls_page(page);
 
-            if (g_game_state != 3) {
+            if (g_game_state != GAME_EDITOR) {
                 page = tabs->page(index++);
                 g_options->field_40 = 0;
                 g_options->field_44 = slider(page, 0x4f4)->field_98;
@@ -1089,48 +1210,25 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         }
         case IDCANCEL:                  // what was set while it was open as it was
             DAT_00759ecc = 0;
-            set_options_gamma(g_options);
-            LSDAT_00771764 = g_options->field_64;
-            set_tunnels(g_options->field_10);
-            set_music(g_options->field_44);
+            put_back();
             window->close(-1);
             break;
         }
         break;
     case 0x11:                          // a line of the keys' lists selected: the other's too
-        if (id == 0x51b) {
-            Options *options = g_options;
-            ListControl *names = list(window, 0x537);
-            ListControl *keys = list(window, 0x51b);
-            names->select_line(keys->selection());
-            give_up_key(names, keys, options);
-        } else if (id == 0x537) {
-            Options *options = g_options;
-            ListControl *names = list(window, 0x537);
-            ListControl *keys = list(window, 0x51b);
-            keys->select_line(names->selection());
-            give_up_key(names, keys, options);
-        }
+        select_same_line(window, id);
         break;
     case WM_KEYUP: {
         int page = 3;
-        if (g_game_state == 3)
+        if (g_game_state == GAME_EDITOR)
             page = 2;
         if (((TabControl *)window->outermost()->control(0x4ee))->page_index == page)
             assign_pressed_key(window, g_options, param & 0xff);
         break;
     }
     case WM_TIMER:
-        if (DAT_00759ed0) {
-            set_gamma(DAT_00759ea4 * 0.04f, DAT_00759ea0 * 0.04f, DAT_00759e9c * 0.04f);
-            DAT_00759ed0 = 0;
-        }
-        if (!LSDAT_0075eae0) {
-            LSDAT_0075eae0 = -1;
-            Text text;
-            look_up_text(&text, LSDAT_0075eb08);
-            show_message_box(text.chars(), 0, 0, 0, 0, 0, 0);
-        }
+        apply_moved_gamma();
+        warn_of_camera();
         break;
     case WM_VSCROLL:                    // the keys' lists scrolled: the other too
         if (id == 0x537) {
@@ -1181,7 +1279,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         }
         break;
     case WM_LBUTTONUP: {                // the minutes' slider pressed: its halves
-        if (g_game_state == 3)
+        if (g_game_state == GAME_EDITOR)
             break;
         TabControl *tabs = (TabControl *)window->outermost()->control(0x4ee);
         if (!g_options || !tabs || tabs->page_index != 2)
@@ -1211,13 +1309,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         break;
     }
     case WM_LBUTTONDBLCLK:              // a command's line: its key is waited for
-        if (id == 0x537 || id == 0x51b) {
-            ListControl *names = list(window, 0x537);
-            ListControl *keys = list(window, 0x51b);
-            int line = names->selection();
-            if (line != -1 && !DAT_00759ed4)
-                FUN_004090d0(names, keys, line);
-        }
+        wait_for_key(window, id);
         break;
     }
     return default_dialog_procedure(window, message, id, param);

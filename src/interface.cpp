@@ -19,6 +19,10 @@
 #include "pages.h"
 #include "dialog.h"
 #include "spans.h"
+#include "buildingkind.h"
+#include "turnflags.h"
+#include "gamestate.h"
+#include "objectkind.h"
 
 extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
@@ -170,7 +174,7 @@ extern "C" int FUN_004911e0()
 // What the panel shows of the weather, the time and the console, unknown
 static __forceinline void show_again()
 {
-    if (g_game_state < 4 && g_interface) {
+    if (g_game_state < GAME_NONE && g_interface) {
         g_interface->field_374 = 0x80000000;
         g_interface->field_378 = 0x80000000;
         g_interface->field_384 = 0xff;
@@ -251,7 +255,7 @@ extern "C" int FUN_00491400()
 // Whether a game of several machines is paused
 static __forceinline int stopped()
 {
-    if (is_paused() && g_turn_flags & 4)
+    if (is_paused() && g_turn_flags & TURNS_NETWORK)
         return 1;
     return 0;
 }
@@ -287,7 +291,8 @@ void GameInterface::FUN_004894d0(CountedObject *object)
 
 void GameInterface::FUN_00489510(Building *building, int a)
 {
-    if (building->building_kind == 1 || building->building_kind == 3) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_ENERGY_TRANSMITTER) {
         if (field_32c >= 0) {
             if (!a)
                 field_330 = 0;
@@ -397,11 +402,11 @@ void GameInterface::FUN_00489aa0(CActive *unit, int a)
 {
     if (selection_page)
         selection_page->FUN_004da730(unit, a);
-    if (field_34c && (unit->class_bits() & 0x10101) == 0x10101
+    if (field_34c && IS_A(unit, OBJECT_BUILDING)
         && ((BYTE)a == 1 || (BYTE)a == 2))
         field_34c->FUN_004eefd0();
     if (OPEN() && DIALOG(10) && ((ConstructionDialog *)dialog)->FUN_004f83c0()
-        && (unit->class_bits() & 0x10101) == 0x10101)
+        && IS_A(unit, OBJECT_BUILDING))
         ((ConstructionDialog *)dialog)->FUN_004f9c80(unit, a);
 }
 
@@ -556,7 +561,7 @@ void GameInterface::FUN_0048f360()
 
 void GameInterface::FUN_0048f370()
 {
-    if (g_game_state != 3 && child(g_top_bar, 0x2110) && child(g_top_bar, 0x2111)) {
+    if (g_game_state != GAME_EDITOR && child(g_top_bar, 0x2110) && child(g_top_bar, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
         field_36c = part->money;
         format_wide(&DAT_0076c094, L"%d", field_36c);
@@ -838,8 +843,8 @@ int GameInterface::FUN_0047f640()
         MapObject *object = (MapObject *)selected[level_index].array->elements[i];
         if (object->player_part()
             && bit_of(object->player_part()) == bit_of(part)
-            && ((object->class_bits() & 0xc00101) == 0xc00101
-                || (object->class_bits() & 0x20101) == 0x20101))
+            && (IS_A(object, OBJECT_VEHICLE)
+                || IS_A(object, OBJECT_UNIT_LIST)))
             return 1;
     }
     return 0;
@@ -906,7 +911,7 @@ extern "C" int __stdcall FUN_00483c00(int place, int key)
 // Whether a command's key is down, by its number
 extern "C" BYTE __stdcall LS_004849b0(int number)
 {
-    if (!DAT_00a3d2c4 && g_game_state < 4 && DAT_0075e3c8[number] != -1
+    if (!DAT_00a3d2c4 && g_game_state < GAME_NONE && DAT_0075e3c8[number] != -1
         && DAT_0075eb70[DAT_0075e3c8[number]].field_4)
         return g_keyboard[DAT_0075eb70[DAT_0075e3c8[number]].field_4] >> 7;
     return 0;
@@ -940,7 +945,8 @@ int GameInterface::FUN_00483a40(int key, int *paused)
             FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key) && !(g_turn_flags & 4)) {
+    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)
+        && !(g_turn_flags & TURNS_NETWORK)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -957,7 +963,7 @@ int GameInterface::FUN_00483980(unsigned key, BYTE state)
         FUN_00487ac0();
         return 1;
     }
-    if (is_paused() && g_turn_flags & 4
+    if (is_paused() && g_turn_flags & TURNS_NETWORK
         && !(DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)))
         return 1;
     return FUN_00483d00(key, 1);
