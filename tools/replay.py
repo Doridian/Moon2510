@@ -180,7 +180,7 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
     SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
-    SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2624:414b6ce1"
+    SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
     SETUP["mission"] = SETUP["lc"]
     SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
     SETUP["ucs"] = "unknown yet"
