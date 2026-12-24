@@ -3707,7 +3707,7 @@
 00514100	FUN_00512e60	match
 00514130	FUN_00512e90	match
 00514160	Class_00734a04::FUN_00512ec0	match
-00514170	FUN_00512ed0	equiv	the same work in other instructions (only ...; agrees: 6172 of 6256 runs, 100%
+00514170	FUN_00512ed0	equiv	the same work in other instructions (only ...; agrees: 6172 of 6256 runs, 100%; since then the same by samecheck
 00514920	Class_00734a04::FUN_005136c0	match
 00514b60	Class_00734a04::FUN_005138f0	equiv	the same work in other instructions (only ...; agrees: 121 of 150 runs, 100%
 00514c90	Class_00734a04::FUN_00513a50	match
@@ -3839,7 +3839,7 @@
 0051c750	FUN_0051b1b0	match
 0051c780	Class_00734e68::FUN_0051b1e0	match
 0051c850	Class_00734e68::FUN_0051b2a0	match
-0051c980	Class_00734e68::FUN_0051b3c0	equiv	the same work in other instructions; agrees, part: 1730 of 1922 runs, 76%
+0051c980	Class_00734e68::FUN_0051b3c0	equiv	the same work in other instructions; agrees, part: 1730 of 1922 runs, 76%; since then the same by samecheck
 0051ff90	FUN_0051e9a0	match
 0051ffc0	FUN_0051e9d0	match
 0051fff0	FUN_0051ea00	match
@@ -6633,7 +6633,7 @@
 00632830	Class_0073b1bc::FUN_00626e70	equiv	registers and order; agrees: 132 of 140 runs, 100%
 006328f0	Class_0073b1bc::FUN_00626f10	match
 00632900	Class_0073b1bc::FUN_00626f20	equiv	agrees: 1087 of 1120 runs, 100%
-00632a80	Class_0073b1bc::FUN_00627070	equiv	the buffers' and texts' inlining; agrees, but: 6019 of 6128 runs, 99%
+00632a80	Class_0073b1bc::FUN_00627070	equiv	the buffers' and texts' inlining; agrees, but: 6019 of 6128 runs, 99%; since then the same by samecheck
 00633400	LS_00633400	match
 00633440	Class_0073b1bc::FUN_006278e0	equiv	the same work in other instructions (only ...; agrees: 109 of 110 runs, 100%
 00633500	Class_0073b1bc::FUN_00627990	match
