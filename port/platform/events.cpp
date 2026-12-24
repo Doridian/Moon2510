@@ -66,6 +66,17 @@ bool next_input_event(Event *event)
     return true;
 }
 
+void unread_motion(int *x, int *y)
+{
+    pump_events();
+    *x = *y = 0;
+    for (const Event &event : input_events)
+        if (event.kind == Event::Motion) {
+            *x += event.x;
+            *y += event.y;
+        }
+}
+
 void drop_input()
 {
     Event event;

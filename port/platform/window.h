@@ -43,6 +43,8 @@ inline bool is_input(const Event &event) { return event.kind >= Event::Key; }
 // apart, as the game does, and neither loses the other's
 bool next_window_event(Event *event);
 bool next_input_event(Event *event);
+// How far the mouse has gone by the input's events that haven't been read
+void unread_motion(int *x, int *y);
 void push_event(const Event &event);    // as if it had come (headless: a replay's, a test's)
 void drop_input();                      // what has come of the input's, unread
 

@@ -121,8 +121,8 @@ static const char usage[] =
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
-    "  --frames      at most so many a second: 60, as it is without this; the\n"
-    "                original's are 20. The game's own speed isn't changed by it\n"
+    "  --frames      so many a second: 60, as it is without this; 20, as the\n"
+    "                original has. The game's speed is the same with any\n"
     "These are kept for the next time.\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
@@ -153,7 +153,7 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->directory = *++at;
         else if (!strcmp(*at, "--size") && at[1] && (!strcmp(at[1], "fit") || read_size(at[1], &size)))
             asked->size = *++at;
-        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 5 && atoi(at[1]) <= 1000)
+        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 20 && atoi(at[1]) <= 240)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
@@ -205,11 +205,7 @@ static void write_size(const Asked &asked)
     write_number(Root::Player, game.c_str(), "FullScreen", whole);
 }
 
-extern "C" int DAT_00740f1c;            // at least so many frames a second
-extern "C" void __stdcall FUN_0040b2c0(int rate, int second);
-
-// As the console's command does. The cameras go by the time and the ticks by
-// their own clock, so only how smooth it looks depends on it
+// How many frames there are with those between the original's
 static void set_frames()
 {
     char root[256];
@@ -217,7 +213,7 @@ static void set_frames()
     platform::Setting value;
     bool there = platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(),
                                         "Frames", &value);
-    FUN_0040b2c0(there && value.number >= 5 ? value.number : 60, DAT_00740f1c);
+    moon_frames = there ? value.number : 60;
 }
 
 int main(int count, char **arguments)
