@@ -3039,6 +3039,11 @@ A game in replay.py's `AFTER` is played on by its input when it has ended,
 through the statistics and the menus. There are no ticks there, so the log is
 all that's compared, and it has to reach the input's last frame.
 
+The port runs a script's code by a machine that knows the instructions of the
+game's own script compiler and stops at any other, so ours are made of those.
+`tools/scriptmake.py test TEXT...` runs every state as i386 code, by that
+machine and as the port's C, and compares.
+
 A script of ours can ask for what the game never does. A native that's
 given a unit where none was made returns 0 and does nothing, so a game that
 agrees proves only what was called with something: look at the units in the
