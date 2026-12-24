@@ -1881,6 +1881,136 @@ __forceinline GameFont *Look::called_font_freed(WORD state)
 // bit 2; bit 3: Ctrl); or a character put in. key: its number, and the
 // characters it makes in the second and third bytes. The window is told
 // first, and can refuse it
+// The caret in the line above, as far from its start, or at its end
+static __forceinline void line_up(EditControl *edit, int &previous)
+{
+    int i = 0;
+    if (edit->caret > 0) {
+        int line = 0, lines = 0;
+        for (; i < edit->caret; i++) {
+            if (edit->text.own_char(i) == '\n') {
+                lines++;
+                previous = line;
+                line = i + 1;
+            }
+        }
+        if (lines) {
+            if (edit->caret - line >= line - previous)
+                edit->caret = line - 1;
+            else
+                edit->caret = edit->caret - line + previous;
+        }
+    }
+}
+
+// The same in the line below
+static __forceinline void line_down(EditControl *edit, int &previous)
+{
+    int i = 0;
+    if (edit->caret >= 0) {
+        for (previous = 0; i < edit->caret; i++)
+            if (edit->text.own_char(i) == '\n')
+                previous = i + 1;
+        int next = -1;
+        for (i = edit->caret; i < (int)edit->text.buffer->length + 1; i++) {
+            if (i == (int)edit->text.buffer->length || edit->text.own_char(i) == '\n') {
+                if (next >= 0) {
+                    if (edit->caret - previous > i - next)
+                        edit->caret = i;
+                    else
+                        edit->caret = edit->caret - previous + next;
+                    break;
+                }
+                next = i + 1;
+            }
+        }
+    }
+}
+
+// The caret at the start of its line
+static __forceinline void line_start(EditControl *edit)
+{
+    if (edit->caret > 0) {
+        int line = 0;
+        for (int i = 0; i < edit->caret; i++)
+            if (edit->text.own_char(i) == '\n')
+                line = i + 1;
+        if (line != edit->caret)
+            edit->caret = line;
+    }
+}
+
+// The caret at the end of its line
+static __forceinline void line_end(EditControl *edit)
+{
+    if (edit->caret >= 0) {
+        for (int i = edit->caret; i < (int)edit->text.buffer->length + 1; i++) {
+            if (i == (int)edit->text.buffer->length || edit->text.own_char(i) == '\n') {
+                if (edit->caret != i)
+                    edit->caret = i;
+                break;
+            }
+        }
+    }
+}
+
+// The caret moved: with Shift down what is selected goes along with it, else nothing is
+static __forceinline void select_to_caret(EditControl *edit, int keys, int caret)
+{
+    if (keys & 4) {
+        if (edit->field_7c > edit->field_80) {
+            if (caret < edit->caret) {
+                edit->field_7c = caret;
+                edit->field_80 = edit->caret;
+            } else {
+                edit->field_7c = edit->caret;
+                edit->field_80 = caret;
+            }
+        } else {
+            if (edit->field_7c == caret)
+                edit->field_7c = edit->caret;
+            else
+                edit->field_80 = edit->caret;
+            if (edit->field_7c == edit->field_80) {
+                edit->field_7c = 0;
+                edit->field_80 = -1;
+            } else if (edit->field_7c > edit->field_80) {
+                int last = edit->field_7c;
+                edit->field_7c = edit->field_80;
+                edit->field_80 = last;
+            }
+        }
+    } else {
+        edit->field_7c = 0;
+        edit->field_80 = -1;
+    }
+}
+
+// The character after the caret deleted
+static __forceinline void delete_after(EditControl *edit, WideText &text)
+{
+    WideText part;
+    text.ref(edit->text.right(&part, edit->text.buffer->length - edit->caret - 1));
+    part.release();
+    edit->text.ref(edit->text.left(&part, edit->caret));
+    part.release();
+    edit->text.append(text.buffer->text);
+    edit->FUN_00637120(1);
+}
+
+// And the one before it
+static __forceinline void delete_before(EditControl *edit, WideText &text)
+{
+    WideText part;
+    edit->caret--;
+    text.ref(edit->text.right(&part, edit->text.buffer->length - edit->caret - 1));
+    part.release();
+    edit->text.ref(edit->text.left(&part, edit->caret));
+    part.release();
+    edit->text.append(text.buffer->text);
+    edit->FUN_00637120(1);
+}
+
 int EditControl::FUN_00635ff0(int key, int keys)
 {
     WideText text;
@@ -1912,62 +2042,13 @@ int EditControl::FUN_00635ff0(int key, int keys)
             if (this->caret < (int)this->text.buffer->length && this->caret >= 0)
                 this->caret++;
         } else if (key == VK_UP) {
-            int i = 0;
-            if (this->caret > 0) {
-                int line = 0, lines = 0;
-                for (; i < this->caret; i++) {
-                    if (this->text.own_char(i) == '\n') {
-                        lines++;
-                        previous = line;
-                        line = i + 1;
-                    }
-                }
-                if (lines) {
-                    if (this->caret - line >= line - previous)
-                        this->caret = line - 1;
-                    else
-                        this->caret = this->caret - line + previous;
-                }
-            }
+            line_up(this, previous);
         } else if (key == VK_DOWN) {
-            int i = 0;
-            if (this->caret >= 0) {
-                for (previous = 0; i < this->caret; i++)
-                    if (this->text.own_char(i) == '\n')
-                        previous = i + 1;
-                int next = -1;
-                for (i = this->caret; i < (int)this->text.buffer->length + 1; i++) {
-                    if (i == (int)this->text.buffer->length || this->text.own_char(i) == '\n') {
-                        if (next >= 0) {
-                            if (this->caret - previous > i - next)
-                                this->caret = i;
-                            else
-                                this->caret = this->caret - previous + next;
-                            break;
-                        }
-                        next = i + 1;
-                    }
-                }
-            }
+            line_down(this, previous);
         } else if (key == VK_HOME) {
-            if (this->caret > 0) {
-                int line = 0;
-                for (int i = 0; i < this->caret; i++)
-                    if (this->text.own_char(i) == '\n')
-                        line = i + 1;
-                if (line != this->caret)
-                    this->caret = line;
-            }
+            line_start(this);
         } else if (key == VK_END) {
-            if (this->caret >= 0) {
-                for (int i = this->caret; i < (int)this->text.buffer->length + 1; i++) {
-                    if (i == (int)this->text.buffer->length || this->text.own_char(i) == '\n') {
-                        if (this->caret != i)
-                            this->caret = i;
-                        break;
-                    }
-                }
-            }
+            line_end(this);
         } else if (key == VK_PRIOR) {
             if (this->caret > 0)
                 this->caret = 0;
@@ -1976,45 +2057,13 @@ int EditControl::FUN_00635ff0(int key, int keys)
                 this->caret = this->text.buffer->length;
         }
         if (this->caret != caret) {
-            if (keys & 4) {
-                if (field_7c > field_80) {
-                    if (caret < this->caret) {
-                        field_7c = caret;
-                        field_80 = this->caret;
-                    } else {
-                        field_7c = this->caret;
-                        field_80 = caret;
-                    }
-                } else {
-                    if (field_7c == caret)
-                        field_7c = this->caret;
-                    else
-                        field_80 = this->caret;
-                    if (field_7c == field_80) {
-                        field_7c = 0;
-                        field_80 = -1;
-                    } else if (field_7c > field_80) {
-                        int last = field_7c;
-                        field_7c = field_80;
-                        field_80 = last;
-                    }
-                }
-            } else {
-                field_7c = 0;
-                field_80 = -1;
-            }
+            select_to_caret(this, keys, caret);
         }
         if (key == VK_DELETE && keys & 4 || key == VK_INSERT && keys & 8)
             if (field_7c < field_80)
                 FUN_00637b10();
         if (key == VK_DELETE && field_7c >= field_80 && this->caret >= 0) {
-            WideText part;
-            text.ref(this->text.right(&part, this->text.buffer->length - this->caret - 1));
-            part.release();
-            this->text.ref(this->text.left(&part, this->caret));
-            part.release();
-            this->text.append(text.buffer->text);
-            FUN_00637120(1);
+            delete_after(this, text);
         }
         if (key == VK_DELETE || key == VK_INSERT && keys & 4) {
             if (field_7c < field_80) {
@@ -2031,14 +2080,7 @@ int EditControl::FUN_00635ff0(int key, int keys)
                 FUN_00637120(1);
                 update();
             } else {
-                WideText part;
-                this->caret--;
-                text.ref(this->text.right(&part, this->text.buffer->length - this->caret - 1));
-                part.release();
-                this->text.ref(this->text.left(&part, this->caret));
-                part.release();
-                this->text.append(text.buffer->text);
-                FUN_00637120(1);
+                delete_before(this, text);
             }
         }
         if (key == VK_INSERT && !(keys & 0xc))
