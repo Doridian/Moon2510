@@ -41,6 +41,9 @@ ELF = {
     "_ZN4HeldI8BuildingE4takeEv": "_ZN4HeldI14Class_00000010E12FUN_00000080Ev",
     ".Lswitch.table._ZN8Building3payEv": ".Lswitch.table._ZN14Class_0000001012FUN_00000040Ev",
     "measure_text": "FUN_00000050",
+    ".rodata..Lswitch.table.measure_text.1": ".rodata..Lswitch.table.FUN_00000050.1",
+    ".text.moon_without_object__ZN8Building3payEv": ".text.moon_without_object__ZN14Class_0000001012FUN_00000040Ev",
+    ".rodata.measure_text.str1.4": ".rodata.FUN_00000050.str1.4",
     ".rodata..L__const.measure_text.pay": ".rodata..L__const.FUN_00000050.pay",
     "strlen": "strlen",
 }

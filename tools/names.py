@@ -843,6 +843,9 @@ def textual(known: Names, code: Code) -> dict[str, str]:
             and ("*" in owners[token] or code.declaring.get(token, set()) <= owners[token])}
 
 
+STRINGS = re.compile(r'//[^\n]*|/\*.*?\*/|\'(?:\\.|[^\'\\\n])+\'|("(?:\\.|[^"\\\n])*")', re.S)
+
+
 def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, str], str]) -> dict[str, list[Edit]]:
     """The edits of each file that put the table's names in, and those of
     others: {(a class by its address name or "-", a name src/ has): its new one}."""
@@ -860,7 +863,11 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
         name, text = str(path.relative_to(ROOT)), path.read_text(encoding="utf-8")
         if name in ("docs/NAMING.md", "port/include/windows.h"):
             continue
+        # a text of the program's is no name: the hook's table goes by address names
+        strings_ = [m.span() for m in STRINGS.finditer(text) if m[1]] if path.suffix in (".cpp", ".h") else []
         for m in TOKEN.finditer(text):
+            if any(a <= m.start() < b for a, b in strings_):
+                continue
             if ours := everywhere.get(m[2]):
                 edits[name].add(Edit(m.start(2), m.end(2), ours))
             elif m[2] in several and text[:m.start()].endswith("::"):   # Class_x::field_4, in a comment too
@@ -1080,8 +1087,11 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
 
 def old_elf(known: Names, symbol: str) -> str:
     """A symbol of clang's or gcc's with address names."""
+    if (thunk := "moon_without_object_") in symbol:     # tools/port_link.py's
+        head, _, last = symbol.rpartition(thunk)
+        return head + thunk + old_elf(known, last)
     found = re.match(r"((?:\.(?:text|data|rodata|bss|rel|group|data\.rel\.ro|Lswitch\.table|L__const)[\w.]*?\.)|)(_Z.*)$", symbol)
-    if found is None and (m := re.match(r"(.*\.L__const\.)(\w+)(\..*)$", symbol)):     # a function's local, as clang keeps it
+    if found is None and (m := re.match(r"(.*\.L__const\.|.*\.Lswitch\.table\.|\.rodata\.)(\w+)(\..*)$", symbol)):    # what a function keeps
         return m[1] + known.flat.get(m[2], m[2]) + m[3]
     if found is None:
         head, _, last = symbol.rpartition(".") if symbol.startswith(".") else ("", "", symbol)

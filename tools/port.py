@@ -417,7 +417,7 @@ def cmd_link(args: argparse.Namespace) -> int:
             elif kind != "w":
                 defined.add(name)
     wanted: dict[str, list[str]] = {}
-    for name in sorted(set(users) - defined):
+    for name in sorted(set(users) - defined, key=port_link.by_address):
         for user in users[name]:
             wanted.setdefault(user, []).append(name)
     sizes: dict[str, int] = {}          # as the original has them
@@ -442,7 +442,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1], "__alignof__"),
                               wanted.items()):
             numbers |= {name for name, alignment in found.items() if alignment < 4}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers, numbers,
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in map(names.shown, PROBED)] if args.harness else []
