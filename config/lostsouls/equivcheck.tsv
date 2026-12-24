@@ -4186,6 +4186,7 @@
 006c47b0	[[00788c30]+c]	0	
 006c47b0	[[00788c30]+10]	8	
 006c47b0	[[00788c30]+14]	8	
+006c76f0	returns	006c7860,006c7bf0	the tiles' rectangle, given back where it's told to be made
 006ca600	arg1	0,1,0,2,203,0,1	the message
 006ca600	arg2	572,571,46a,1,2,572	the button
 006ca600	[00a632a4]	3,2,1	the lists' lengths
