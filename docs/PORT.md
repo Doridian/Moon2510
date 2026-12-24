@@ -14,8 +14,7 @@ end give them again.
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
 - It's drawn by the original's OpenGL backend, on a window of X11's: the same
-  calls as the original's but for the last bits of some colours
-  ("The pictures"). What isn't written is a stub that says its name and stops.
+  calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
 - **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
   pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
   with.
@@ -508,12 +507,17 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
-| skirmish | 2429 | the same: every object, player and random state |
-| lc | 2403 | the same |
-| tutorial | 2402 | the same |
-| save | 2400 | the same, before the save and after it's loaded |
-| savelc | 2409 | the same, before and after |
-| battle, battle2 | | not yet: see below |
+| skirmish | 2423 | the same: every object, player and random state, and what the interface shows |
+| lc | 2402 | the same |
+| tutorial | 2406 | the same |
+| save | 2405 | the same, before the save and after it's loaded |
+| savelc | 2423 | the same, before and after |
+| ui | 7301 | the same |
+| ui2 | 5007 | the same |
+| battle | 5001 | the same |
+| battle2 | 3902 | the same |
+| battle3 | 4402 | the same |
+| mission | 2810 | the same |
 
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
@@ -551,12 +555,12 @@ tables already had (each was a difference or a crash in one of these games):
 records frames as `tools/frames.py capture` does, with the same code
 (`hook/frames.cpp`), and `tools/frames.py diff` compares the two: every OpenGL
 call with its arguments, the vertices, colours and textures, and the picture.
-Five frames of the
-skirmish are the original's: all 6,400 to 6,900 records, and every pixel.
-For the pixels the window has 8 samples a pixel there (`MOON_SAMPLES=8`):
-that's the format Wine gives the original, though the game asks for none.
-Without it 0.4% of the pixels differ, most in two rows where the terrain's
-pieces meet. A player's window has none unless `MOON_SAMPLES` says so.
+Five frames of the skirmish are the original's: all 6,400 to 6,900 records of
+each, and every pixel. The window has 8 samples a pixel for that
+(`MOON_SAMPLES=8`): Wine gives the original such a format, though the game
+asks for none. Without it 0.4% of the pixels differ, most in two rows where
+the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
+says so.
 
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
