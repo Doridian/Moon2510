@@ -4916,7 +4916,7 @@
 0055ee30	Class_0073a940::LS_0055ee30	equiv	the same calls, constants and addresses, in ...; agrees: 51 of 92 runs, 100%
 0055efb0	Class_0073a940::ReadLnd	equiv	other registers; agrees: 1669 of 1680 runs, 95%
 0055f5a0	Class_0073a940::FUN_0055c5d0	equiv	other registers; agrees: 1088 of 1088 runs, 92%
-0055f890	Class_0073a940::SaveLnd	equiv	other registers; the end where the land ...; agrees, but: 195 of 200 runs, 85%
+0055f890	Class_0073a940::SaveLnd	equiv	other registers; the end where the land ...; agrees: 5185 of 5232 runs, 100%
 0055fd50	Class_0073a940::FUN_0055cdb0	equiv	the same calls, constants and addresses, in ...; agrees: 791 of 1072 runs, 96%
 00560260	Class_0073a940::FUN_0055d300	match
 00560280	Class_0073a940::FUN_0055d320	match
