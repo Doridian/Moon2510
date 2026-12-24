@@ -117,19 +117,6 @@ static __forceinline const char *title_of(const char *name)
     return title;
 }
 
-static __forceinline const GUID *id_of(const char *name)
-{
-    IndexRecord entry;
-    entry.construct();
-    if (!g_index.find_file(name, &entry)) {
-        entry.destruct();
-        return &DAT_00730960;
-    }
-    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
-    entry.destruct();
-    return id;
-}
-
 // A path's file name without its extension, as a text; the name itself, with
 // it, in name
 static __forceinline void take_name(const ByteText &path, int slash, ByteText *name,

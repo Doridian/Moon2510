@@ -20,6 +20,7 @@ const int PLAYERS = 16;
 const int IN_COLUMN = 8;                // the players in the first of the two columns
 const int RACES = 3;                    // numbered from 1
 
+const unsigned RADIO = 9;               // a button of which only one in its group is pressed
 const int BUTTON_RACE = 0x51b;          // three a player, for those there are
 const int BUTTON_REMOVE = 0x560;        // one a player, by its number
 
@@ -92,11 +93,11 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
         format_wide(&text, LSDAT_00764114, i);
         number->make_text(text.buffer->text, VISIBLE | 1, &place, window, 0, g_looks[LOOK_LABEL]);
         step_right(place, race_width);
-        new_button()->make_button(g_empty_text, VISIBLE | FIRST | ONE_OF, &place, window, BUTTON_RACE + button, 0);
+        new_button()->make_button(g_empty_text, VISIBLE | FIRST | RADIO, &place, window, BUTTON_RACE + button, 0);
         step_right(place, race_width);
-        new_button()->make_button(g_empty_text, VISIBLE | ONE_OF, &place, window, BUTTON_RACE + 1 + button, 0);
+        new_button()->make_button(g_empty_text, VISIBLE | RADIO, &place, window, BUTTON_RACE + 1 + button, 0);
         step_right(place, race_width);
-        new_button()->make_button(g_empty_text, VISIBLE | ONE_OF, &place, window, BUTTON_RACE + 2 + button, 0);
+        new_button()->make_button(g_empty_text, VISIBLE | RADIO, &place, window, BUTTON_RACE + 2 + button, 0);
         step_right(place, remove_width);
         Button *removed = new_button();
         look_up_text(&text, DAT_007547b4);

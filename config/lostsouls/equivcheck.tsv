@@ -3825,6 +3825,11 @@
 006c47b0	[[00788c30]+c]	0	
 006c47b0	[[00788c30]+10]	8	
 006c47b0	[[00788c30]+14]	8	
+006ca600	arg1	0,1,0,2,203,0,1	the message
+006ca600	arg2	572,571,46a,1,2,572	the button
+006ca600	[00a632a4]	3,2,1	the lists' lengths
+006ca600	[00a63290]	3,2,1	
+006ca600	[00a632ac]	3	both lists constructed
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
@@ -3837,6 +3842,37 @@
 006d0ca0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006d0ca0	0070aca0()	0093da98	room for the spectrum: a global that's as large
 006d0ca0	run	006cdaa0	the transform itself (agrees by its own check)
+006d3600	arg0	2,3,4,5	a few cells, at the edges or not
+006d3600	arg1	2,3,4,5	
+006d3600	arg2	4,5,6,7,8	up to past the last
+006d3600	arg3	4,5,6,7,8	
+006d3600	[[00788c30]+8]	2,2,1	the edges
+006d3600	[[00788c30]+c]	2,2,1	the edges
+006d3600	[[00788c30]+10]	7,8	the edges
+006d3600	[[00788c30]+14]	7,8	the edges
+006d3600	[[00788c30]+34]	0,0,1,2	the border
+006d3600	00565130()	1,2,3,4,5,7,10	so many tiles, as src/tiles.cpp has them: never more than there is room for
+006d3600	[00775eb4]	0,1,2,3039,12d687,7fffffff	random numbers that start none with 0x7fff, past the last tile by the division
+006d3600	arg4	61,1,18,ffff,10,6	what to work out again
+006d46b0	arg0	0,1,2,3,0,1	what
+006d46b0	arg1	0,1,2,3,0,4	whose
+006d46b0	[ecx+1028]	2,1	the lists' lengths
+006d46b0	[ecx+103c]	2,1	
+006d46b0	[ecx+1050]	2,1	
+006d46b0	[ecx+1064]	2,1	
+006d46b0	[ecx+1078]	2,1	
+006d46b0	[ecx+108c]	2,1	
+006d46b0	[ecx+10a0]	2,1	
+006d46b0	[ecx+10b4]	2,1	
+006d46b0	00735dfc()	5,2,1,3,4,0	how many names were read: five are asked for
+006d46b0	00735dfc>out arg2	61,6261	the names read
+006d46b0	00735dfc>out arg3	61,614061,40	
+006d46b0	00735dfc>out arg4	61,614061,0	
+006d46b0	00735dfc>out arg5	61,0	
+006d46b0	00735dfc>out arg6	61,0	
+006d46b0	004bb340()	0,1,10000,ffffffff	an entry's id
+006d46b0	run	00735d40	strchr
+006d46b0	005655a0>out arg1	1,2,3ff	a marker's number
 006da210	arg0	40005,40004,50005	the tile
 006da210	arg1	200	its height
 006da210	[00a89a44]	1,1,4,4,5	what's put

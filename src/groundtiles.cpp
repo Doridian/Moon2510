@@ -681,6 +681,146 @@ static __forceinline void close_way(int x, int y, int way)
     g_tiles[y][x] &= ~(1 << (way % 2 + (way / 4 + 2) * 2));
 }
 
+// A cell's corners' heights, around it, and which is the highest and the lowest
+struct Cell_heights {
+    int height[4];
+    int highest;
+    int lowest;
+
+    __forceinline void take(int x, int y)
+    {
+        int i;
+        const WORD *ground = &g_ground_height[y][x];
+        height[0] = ground[0];
+        height[1] = ground[1];
+        height[2] = ground[0x101];
+        height[3] = ground[0x100];
+        highest = 0;
+        lowest = 0;
+        for (i = 1; i < 4; i++)
+            if (height[highest] < height[i])
+                highest = i;
+        for (i = 1; i < 4; i++)
+            if (height[i] < height[lowest])
+                lowest = i;
+    }
+};
+
+// The tiles there are for a cell's corners: how many. Without any its corners
+// are painted, one of them if that helps
+static __forceinline int find_candidates(int x, int y, int *kinds, const Cell_heights &corners, int second,
+                                         WORD *candidates)
+{
+    int direction = 0;
+    if (alike(kinds, 1)) {
+        int highest = corners.highest;
+        int before = highest - 1 < 0 ? 3 : highest - 1;
+        direction = corners.height[highest + 1 & 3] < corners.height[before] ? before : highest;
+    }
+    int count = FUN_00562620(kinds, second, candidates, direction);
+    if (count == 0 && second)
+        count = FUN_00562620(kinds, 0, candidates, direction);
+    if (count == 0) {
+        if (FUN_006acc90(kinds[1], 0, x, y) || FUN_006acc90(kinds[2], 0, x + 1, y)
+            || FUN_006acc90(kinds[3], 0, x + 1, y + 1)
+            || FUN_006acc90(kinds[0], 0, x, y + 1))
+            kinds_around(x, y, kinds);
+        else {
+            clear_kind(x, y);
+            clear_kind(x + 1, y);
+            clear_kind(x + 1, y + 1);
+            clear_kind(x, y + 1);
+            kinds[0] = kinds[1] = kinds[2] = kinds[3] = 0;
+        }
+        count = FUN_00562620(kinds, 0, candidates, direction);
+    }
+    return count;
+}
+
+// One of the tiles by chance (at the edges the original takes one more than
+// there are)
+static __forceinline int candidate_by_chance(int count)
+{
+    int random = land_random();
+    int step = 0x7fff / count;
+    int chosen = 0;
+    for (int reached = step; reached <= random; reached += step)
+        chosen++;
+    return chosen >= count ? 0 : chosen;
+}
+
+// A cell cut between the corners that are high and those that are low, by how
+// the one before it is
+static __forceinline void turn_cut(int &turn, const Cell_heights &corners)
+{
+    int low = corners.height[corners.lowest], high = corners.height[corners.highest];
+    int lows = 0;
+    for (int i = 0; i < 4; i++)
+        if (magnitude(corners.height[i] - low) <= magnitude(corners.height[i] - high))
+            lows |= 1 << i;
+    switch (lows) {
+    case 1:
+    case 4:
+    case 11:
+    case 14:
+        turn = 3;
+        break;
+    case 3:
+    case 6:
+    case 9:
+    case 12:
+        if (!(turn & 1))
+            turn = ~turn & 3;
+        turn |= 1;
+        break;
+    case 5:
+    case 10:
+        if (!(turn & 1))
+            turn = ~turn & 3;
+        turn &= ~1;
+        break;
+    default:
+        turn = 1;
+    }
+}
+
+// A cell shown with a tile, cut one way or the other
+static __forceinline void show_tile(int x, int y, WORD tile, int turn)
+{
+    if (turn & 2) {
+        DAT_0091c8b8[y][x] = tile | 0x8000;
+        DAT_008780a0[y][x] |= 0x80;
+    } else {
+        DAT_0091c8b8[y][x] = tile;
+        DAT_008780a0[y][x] &= 0x7f;
+    }
+}
+
+// Whether one can go over a cell, by its slope and its corners' kinds
+static __forceinline void set_passable(const Level *level, int x, int y, int *kinds, int low, int high,
+                                       int some, int most)
+{
+    const RECT &edges = level->edges;
+    if (high - low > some)
+        set_cell(x, y, high - low > most ? BLOCKED : slope(kinds));
+    else if (DAT_00a66a20 && corners_kind(kinds) == BLOCKED)
+        set_cell(x, y, GROUND);
+    else
+        set_cell(x, y, corners_kind(kinds));
+    if (DAT_00a66a20 && is_blocked(x, y) && !alike(kinds, 1)) {
+        paint(1, x, y);
+        kinds[0] = kinds[1] = kinds[2] = kinds[3] = 1;
+    }
+    if (can_leave(g_tiles[y][x]) && is_under(edges, x, y, high)) {
+        set_cell(x, y, slope(kinds));
+        if (DAT_00a66a20 && !alike(kinds, 3))
+            paint(2, x, y);
+    }
+    if (y <= edges.top + level->border || y >= edges.bottom - level->border - 1
+        || x <= edges.left + level->border || x >= edges.right - level->border - 1)
+        set_cell(x, y, OUTSIDE);
+}
+
 // What the ground of some tiles is, on a layer: the tunnels' only their
 // walls. Whether anything has changed that others need to know.
 extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
@@ -702,63 +842,20 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
     for (y = tiles.top; y < tiles.bottom; y++) {
         int turn = 0;                   // how the cell is cut: goes on from the one before it
         for (x = tiles.left; x < tiles.right; x++) {
-            BYTE *own = &DAT_008780a0[y][x];
-            int second = *own & 8;
+            int second = DAT_008780a0[y][x] & 8;
             int kinds[4];
             kinds_around(x, y, kinds);
-            const WORD *ground = &g_ground_height[y][x];
-            int height[4];
-            height[0] = ground[0];
-            height[1] = ground[1];
-            height[2] = ground[0x101];
-            height[3] = ground[0x100];
-            int highest = 0, lowest = 0;
-            for (i = 1; i < 4; i++)
-                if (height[highest] < height[i])
-                    highest = i;
-            for (i = 1; i < 4; i++)
-                if (height[i] < height[lowest])
-                    lowest = i;
-
-            // The tiles there are for its corners. Without any its corners
-            // are painted, one of them if that helps
-            int direction = 0;
-            if (alike(kinds, 1)) {
-                int before = highest - 1 < 0 ? 3 : highest - 1;
-                direction = height[highest + 1 & 3] < height[before] ? before : highest;
-            }
+            Cell_heights corners;
+            corners.take(x, y);
             WORD candidates[16];
-            int count = FUN_00562620(kinds, second, candidates, direction);
-            if (count == 0 && second)
-                count = FUN_00562620(kinds, 0, candidates, direction);
-            if (count == 0) {
-                if (FUN_006acc90(kinds[1], 0, x, y) || FUN_006acc90(kinds[2], 0, x + 1, y)
-                    || FUN_006acc90(kinds[3], 0, x + 1, y + 1)
-                    || FUN_006acc90(kinds[0], 0, x, y + 1))
-                    kinds_around(x, y, kinds);
-                else {
-                    clear_kind(x, y);
-                    clear_kind(x + 1, y);
-                    clear_kind(x + 1, y + 1);
-                    clear_kind(x, y + 1);
-                    kinds[0] = kinds[1] = kinds[2] = kinds[3] = 0;
-                }
-                count = FUN_00562620(kinds, 0, candidates, direction);
-            }
+            int count = find_candidates(x, y, kinds, corners, second, candidates);
 
             // The one it has, or another by chance, not that of a cell next to it
             DWORD *shown = &DAT_0091c8b8[y][x];
             WORD tile = (WORD)*shown & 0x7fff;
             // (without any even now the original divides by 0)
             if (count && (whole || !is_among(candidates, count, tile))) {
-                int random = land_random();
-                int step = 0x7fff / count;
-                int chosen = 0;
-                for (int reached = step; reached <= random; reached += step)
-                    chosen++;
-                // (at the edges the original takes one more than there are)
-                if (chosen >= count)
-                    chosen = 0;
+                int chosen = candidate_by_chance(count);
                 if (x > edges.left && y > edges.top) {
                     int least = 10;
                     for (i = 0; i < count; i++) {
@@ -784,65 +881,11 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
                 tile = candidates[chosen];
             }
 
-            // Cut between the corners that are high and those that are low
-            int low = height[lowest], high = height[highest];
-            int lows = 0;
-            for (i = 0; i < 4; i++)
-                if (magnitude(height[i] - low) <= magnitude(height[i] - high))
-                    lows |= 1 << i;
-            switch (lows) {
-            case 1:
-            case 4:
-            case 11:
-            case 14:
-                turn = 3;
-                break;
-            case 3:
-            case 6:
-            case 9:
-            case 12:
-                if (!(turn & 1))
-                    turn = ~turn & 3;
-                turn |= 1;
-                break;
-            case 5:
-            case 10:
-                if (!(turn & 1))
-                    turn = ~turn & 3;
-                turn &= ~1;
-                break;
-            default:
-                turn = 1;
-            }
-            if (turn & 2) {
-                *shown = tile | 0x8000;
-                *own |= 0x80;
-            } else {
-                *shown = tile;
-                *own &= 0x7f;
-            }
-
-            // Whether one can go over it
-            if (cell_is(g_tiles[y][x]) == BUILT)
-                continue;
-            if (high - low > some)
-                set_cell(x, y, high - low > most ? BLOCKED : slope(kinds));
-            else if (DAT_00a66a20 && corners_kind(kinds) == BLOCKED)
-                set_cell(x, y, GROUND);
-            else
-                set_cell(x, y, corners_kind(kinds));
-            if (DAT_00a66a20 && is_blocked(x, y) && !alike(kinds, 1)) {
-                paint(1, x, y);
-                kinds[0] = kinds[1] = kinds[2] = kinds[3] = 1;
-            }
-            if (can_leave(g_tiles[y][x]) && is_under(edges, x, y, high)) {
-                set_cell(x, y, slope(kinds));
-                if (DAT_00a66a20 && !alike(kinds, 3))
-                    paint(2, x, y);
-            }
-            if (y <= edges.top + level->border || y >= edges.bottom - level->border - 1
-                || x <= edges.left + level->border || x >= edges.right - level->border - 1)
-                set_cell(x, y, OUTSIDE);
+            turn_cut(turn, corners);
+            show_tile(x, y, tile, turn);
+            if (cell_is(g_tiles[y][x]) != BUILT)
+                set_passable(level, x, y, kinds, corners.height[corners.lowest], corners.height[corners.highest],
+                             some, most);
         }
     }
     int changed = mark_steep_cells(tiles);
@@ -885,4 +928,131 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
     changed |= FUN_0054b730(&tiles, layer);
     FUN_0054ba20(&tiles, layer);
     return changed;
+}
+
+// --- redrawn by the map editor --------------------------------------------------------
+
+// The tiles a cell shows for its corners' kinds, another one if there's none
+// of them now: by chance, but the one the fewest next to it have
+static __forceinline WORD choose_tile(const RECT &edges, int x, int y, const WORD *candidates, int count,
+                                      int &turn)
+{
+    const DWORD *shown = &DAT_0091c8b8[y][x];
+    WORD tile = (WORD)*shown & 0x7fff;
+    if (count == 0 || is_among(candidates, count, tile))
+        return tile;
+    int chosen = candidate_by_chance(count);
+    if (x > edges.left && x < edges.right && y > edges.top) {
+        int least = 10;
+        for (int i = 0; i < count; i++, chosen++) {
+            if (chosen >= count)
+                chosen = 0;
+            int same = 0;
+            if ((shown[-0x101] & 0x7fff) == candidates[chosen])
+                same++;
+            if ((shown[-1] & 0x7fff) == candidates[chosen])
+                same++;
+            if ((shown[-0x100] & 0x7fff) == candidates[chosen])
+                same++;
+            if ((shown[-0xff] & 0x7fff) == candidates[chosen])
+                same++;
+            if (same < least) {
+                least = same;
+                turn = chosen;          // the original's: it has one variable for both
+            }
+            if (same == 0)
+                break;
+        }
+        chosen = turn;
+    }
+    return candidates[chosen];
+}
+
+// What the water over a cell makes of it, and which ways from it are under
+// water too
+static __forceinline void set_water_cell(const RECT &tiles, int x, int y, int bare)
+{
+    DWORD *cell = &g_tiles[y][x];
+    if (cell_is(*cell) == BUILT)
+        return;
+    int a = over_water(x, y), b = over_water(x + 1, y);
+    int c = over_water(x + 1, y + 1), d = over_water(x, y + 1);
+    if (a < 0 && b < 0 && c < 0 && d < 0) {
+        if (y > tiles.top)
+            set_way(cell, -0x100, NORTH, bare);
+        if (x > tiles.left)
+            set_way(cell, -1, WEST, bare);
+        if (y > tiles.top && x > tiles.left)
+            set_way(cell, -0x101, NORTH_WEST, bare);
+        if (y > tiles.top && x < tiles.right)
+            set_way(cell, -0xff, NORTH_EAST, bare);
+        if (-lower(lower(lower(a, b), c), d) < DAT_0074942c)
+            set_cell(x, y, bare ? SHALLOW : BLOCKED);
+        else
+            set_cell(x, y, bare ? DEEP : BLOCKED);
+    } else if ((a < 0 || b < 0 || c < 0 || d < 0) && cell_is(*cell) != BLOCKED) {
+        set_cell(x, y, bare ? SHORE : BLOCKED);
+        if (!bare)
+            for (int way = 0; way < 8; way++)
+                close_way(x, y, way);
+    }
+}
+
+// Tiles the editor has changed, worked out again: by the bits their kinds and
+// heights (1 or 0x20), what's too steep (8), the water (0x10), which are roomy
+// (2), the ways between them (4), and first the ground's light (0x40)
+void MapEditor::redraw_tiles(RECT tiles, unsigned what)
+{
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
+    int x, y;
+    if (what & REDRAW_LIGHT)
+        level->FUN_00618500(&tiles, 0);
+    at_most(tiles.right, edges.right - 1);
+    at_most(tiles.bottom, edges.bottom - 1);
+    if (what & (REDRAW_GROUND | 0x20)) {
+        int most = DAT_00749424, some = DAT_00749428;
+        for (y = tiles.top; y < tiles.bottom; y++) {
+            int turn = 0;               // how the cell is cut: goes on from the one before it
+            for (x = tiles.left; x < tiles.right; x++) {
+                int second = DAT_008780a0[y][x] & 8;
+                int kinds[4];
+                kinds_around(x, y, kinds);
+                Cell_heights corners;
+                corners.take(x, y);
+                WORD candidates[16];
+                int count = find_candidates(x, y, kinds, corners, second, candidates);
+                WORD tile = choose_tile(edges, x, y, candidates, count, turn);
+                turn_cut(turn, corners);
+                show_tile(x, y, tile, turn);
+                if (cell_is(g_tiles[y][x]) != BUILT)
+                    set_passable(level, x, y, kinds, corners.height[corners.lowest],
+                                 corners.height[corners.highest], some, most);
+            }
+        }
+    }
+    if (what & REDRAW_STEEP) {
+        mark_steep_cells(tiles);
+        FUN_0054b730(&tiles, 0);
+    }
+    if (what & REDRAW_WATER) {
+        int bare = level->header.field_14 != 2;
+        FUN_006b1f60(tiles);
+        tiles.top--;
+        tiles.left--;
+        tiles.right++;
+        tiles.bottom++;
+        at_least(tiles.top, edges.top + level->border + 1);
+        at_least(tiles.left, edges.left + level->border + 1);
+        at_most(tiles.right, edges.right - level->border - 1);
+        at_most(tiles.bottom, edges.bottom - level->border - 1);
+        for (y = tiles.top; y <= tiles.bottom; y++)
+            for (x = tiles.left; x <= tiles.right; x++)
+                set_water_cell(tiles, x, y, bare);
+    }
+    if (what & REDRAW_ROOMY)
+        mark_roomy_cells(tiles, level->field_3c);
+    if (what & REDRAW_WAYS)
+        FUN_006bb010(tiles);
+    FUN_0054ba20(&tiles, 0);
 }

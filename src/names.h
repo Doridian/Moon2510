@@ -52,4 +52,18 @@ static __forceinline const GUID &file_id(const char *name, bool deep)
     return id;
 }
 
+// The same with the entry's destructor called
+static __forceinline const GUID *id_of(const char *name)
+{
+    IndexRecord entry;
+    entry.construct();
+    if (!g_index.find_file(name, &entry)) {
+        entry.destruct();
+        return &DAT_00730960;
+    }
+    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
+    entry.destruct();
+    return id;
+}
+
 #endif

@@ -55,6 +55,8 @@ enum {
 extern "C" DWORD g_tiles[256][256];
 extern "C" CountedObject *g_editor_commands[5];  // the commands to do at the next tick, held
 extern "C" Dialog *g_editor_preview;            // the dialog it has open, held, or 0
+extern "C" WideTextArray DAT_00a40260;           // the maps the dialog to open one lists (0x6b37e0):
+extern "C" ByteTextArray DAT_00a40278;           // their titles, and their files' names
 extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
 extern "C" ByteText g_editor_file_name;
 extern "C" WideText g_editor_level_name;
@@ -197,10 +199,21 @@ static __forceinline void set_start(Level *level, int player, int x, int y)
     level->header.FUN_00568b00(player, x, y);
 }
 
+// What of some tiles is to be worked out again (redraw_tiles)
+enum {
+    REDRAW_GROUND = 1,                  // what their corners' kinds and heights make of them
+    REDRAW_ROOMY = 2,
+    REDRAW_WAYS = 4,
+    REDRAW_STEEP = 8,
+    REDRAW_WATER = 0x10,
+    REDRAW_LIGHT = 0x40
+};
+
 // What the editor's commands are, by their type (a UnitCommand's +0xc);
 // one of another type is as the game's
 enum {
     COMMAND_NEW_MAP = 0x1001,           // the parameter is a New_map
+    COMMAND_OPEN_MAP = 0x1002,          // the parameter: the map's name, allocated
     COMMAND_KINDS = 0x1004,             // the parameter: which set of the ground's kinds
     COMMAND_PLAYERS = 0x1005,           // the parameter: the players to be removed, by bit
     COMMAND_MODE = 0x172,               // the parameter: the mode's bit
@@ -328,7 +341,7 @@ public:
     int FUN_006c3d80(RECT tiles, int a, unsigned mode);
     void refresh_buildings(PlayerPart *part);   // a player's buildings brought up to date
     void show_points();                 // the points of the level shown as objects
-    void FUN_006bd650(int line, int entry);
+    void FUN_006bd650(int what, int race);     // the lines of the panel's list made again
     void redraw_tiles(RECT tiles, unsigned what);   // tiles changed: what's drawn of them again
     void mark_at(int x, int y);         // inline: what's held at the mouse marked at a tile
     void show_chosen();                 // what's chosen shown in the window beside the panel

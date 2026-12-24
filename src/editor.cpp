@@ -643,15 +643,13 @@ void MapEditor::level_left(Level *level, int a)
 
 // --- its functions' statics, ended ------------------------------------------
 
-extern "C" LSClass_0074fc38 DAT_00a40260;   // two arrays of strings 0x6b37e0 fills: UTF-16,
-extern "C" Class_0072b690 DAT_00a40278;     // and bytes
 
 extern "C" void FUN_006b4a10()
 {
-    end(&DAT_00a40260);
+    DAT_00a40260.destruct();
 }
 
 extern "C" void FUN_006b4a60()
 {
-    end(&DAT_00a40278);
+    end((Class_0072b690 *)&DAT_00a40278);
 }
