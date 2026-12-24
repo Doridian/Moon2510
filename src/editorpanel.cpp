@@ -458,6 +458,73 @@ static __forceinline void unpress_ground(Dialog *page)
     press(page, BUTTON_WATER, 0);
 }
 
+// The second group used, and no other
+static __forceinline void use_group_b(MapEditor *editor, Dialog *window)
+{
+    if (!(g_editor_bits & MODE_GROUP_B)) {
+        editor->set_mode(MODE_GROUP_B);
+        unpress(window, BUTTON_GROUP_A, 5);
+        unpress(window, BUTTON_SINGLE, 3);
+        unpress(window, BUTTON_LAID, 4);
+        unpress_ground(window);
+    }
+}
+
+// The preview shows what's chosen: the first in the middle, up to four others around it
+static __forceinline void show_pressed(MapEditor *editor)
+{
+    int i;
+    if (!g_editor_preview)
+        editor->open_preview(0x10000000);
+    float turned = 0;
+    int entries[5] = {-1, -1, -1, -1, -1};
+    if (g_editor_bits & MODE_GROUP_A) {
+        turned = 1;
+        for (i = 0; i < 5; i++)
+            if (editor->group_a_pressed & 1 << i)
+                entries[i] = g_parameters.find_entry(editor->group_a_names[i].field_0[0]);
+    } else if (g_editor_bits & MODE_GROUP_B) {
+        for (i = 0; i < 5; i++)
+            if (editor->group_b_pressed & 1 << i)
+                entries[i] = g_parameters.find_entry(editor->group_b_names[i].field_0[0]);
+    } else if (g_editor_bits & MODE_SINGLE)
+        entries[0] = g_parameters.find_entry(editor->field_e08[editor->single].field_0[0]);
+    else if (g_editor_bits & MODE_LAID)
+        entries[0] = g_parameters.find_entry(editor->field_f98[editor->laid]);
+    MeshButton *view = (MeshButton *)g_editor_preview->control(0x3e8);
+    NineMeshes middle, around;
+    int count = 0;
+    for (i = 0; i < 5; i++)
+        view->FUN_0062f060(i);
+    for (i = 0; i < 5; i++) {
+        if (entries[i] == -1)
+            continue;
+        ParameterValue *values = g_parameters.values_by_id(entries[i]);
+        if (!values || !hold_mesh(middle.field_0[0] ? around.field_0[count++]
+            : middle.field_0[0], values[1].text)) {
+            around.drop();
+            middle.drop();
+            return;
+        }
+    }
+    view->FUN_0062ec80(middle.field_0, 0, 6.0f, 0, turned, 0, 0.8f);
+    while (--count >= 0) {
+        float across, down;
+        switch (count) {
+        case 0: across = -0.5f; down = 0.5f; break;
+        case 1: across = 0.5f; down = 0.5f; break;
+        case 2: across = 0.5f; down = -0.5f; break;
+        case 3: across = -0.5f; down = -0.5f; break;
+        default: across = 0; down = 0; break;
+        }
+        view->FUN_0062ee60(count, around.field_0[count], 0, 0, 0, across, down, 0);
+    }
+    view->FUN_0062ed00(-0.1f, 0, 0);
+    g_editor_preview->set_shown(5);
+    around.drop();
+    middle.drop();
+}
+
 // A button of the panel pressed. Those of the ground's things show what's
 // chosen in the window beside it: the first in the middle, up to four others
 // around it
@@ -482,13 +549,7 @@ void MapEditor::button_pressed(Dialog *window, int id)
             press(window, id, 0);
             return;
         }
-        if (!(g_editor_bits & MODE_GROUP_B)) {
-            set_mode(MODE_GROUP_B);
-            unpress(window, BUTTON_GROUP_A, 5);
-            unpress(window, BUTTON_SINGLE, 3);
-            unpress(window, BUTTON_LAID, 4);
-            unpress_ground(window);
-        }
+        use_group_b(this, window);
         if (is_pressed(window, id))
             group_b_pressed |= 1 << i;
         else
@@ -577,55 +638,7 @@ void MapEditor::button_pressed(Dialog *window, int id)
             g_editor_preview->set_shown(0);
         return;
     }
-
-    if (!g_editor_preview)
-        open_preview(0x10000000);
-    float turned = 0;
-    int entries[5] = {-1, -1, -1, -1, -1};
-    if (g_editor_bits & MODE_GROUP_A) {
-        turned = 1;
-        for (i = 0; i < 5; i++)
-            if (group_a_pressed & 1 << i)
-                entries[i] = g_parameters.find_entry(group_a_names[i].field_0[0]);
-    } else if (g_editor_bits & MODE_GROUP_B) {
-        for (i = 0; i < 5; i++)
-            if (group_b_pressed & 1 << i)
-                entries[i] = g_parameters.find_entry(group_b_names[i].field_0[0]);
-    } else if (g_editor_bits & MODE_SINGLE)
-        entries[0] = g_parameters.find_entry(field_e08[single].field_0[0]);
-    else if (g_editor_bits & MODE_LAID)
-        entries[0] = g_parameters.find_entry(field_f98[laid]);
-    MeshButton *view = (MeshButton *)g_editor_preview->control(0x3e8);
-    NineMeshes middle, around;
-    int count = 0;
-    for (i = 0; i < 5; i++)
-        view->FUN_0062f060(i);
-    for (i = 0; i < 5; i++) {
-        if (entries[i] == -1)
-            continue;
-        ParameterValue *values = g_parameters.values_by_id(entries[i]);
-        if (!values || !hold_mesh(middle.field_0[0] ? around.field_0[count++] : middle.field_0[0], values[1].text)) {
-            around.drop();
-            middle.drop();
-            return;
-        }
-    }
-    view->FUN_0062ec80(middle.field_0, 0, 6.0f, 0, turned, 0, 0.8f);
-    while (--count >= 0) {
-        float across, down;
-        switch (count) {
-        case 0: across = -0.5f; down = 0.5f; break;
-        case 1: across = 0.5f; down = 0.5f; break;
-        case 2: across = 0.5f; down = -0.5f; break;
-        case 3: across = -0.5f; down = -0.5f; break;
-        default: across = 0; down = 0; break;
-        }
-        view->FUN_0062ee60(count, around.field_0[count], 0, 0, 0, across, down, 0);
-    }
-    view->FUN_0062ed00(-0.1f, 0, 0);
-    g_editor_preview->set_shown(5);
-    around.drop();
-    middle.drop();
+    show_pressed(this);
 }
 
 // --- the buttons that do something at once ----------------------------------
