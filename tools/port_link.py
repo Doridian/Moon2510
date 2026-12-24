@@ -542,10 +542,14 @@ class Linker:
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
+                if self.bits == 64 and self.room(e) >= 16 and self.at(owner, e.address - owner.address) % 16:
+                    self.note("aliases of 16 bytes or more that aren't at 16", f"{e.symbol} in {owner.symbol}")
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
             owner = e
-            data += [self.section(e.symbol, "bss"), f".balign {min(16, max(4, e.address & -e.address))}",
+            # On x86-64 the compilers count on an array of 16 bytes or more being at 16
+            aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
+            data += [self.section(e.symbol, "bss"), f".balign {aligned}",
                      f".globl {e.symbol}", f"{e.symbol}:", f".skip {max(self.reach(e, entries), 1)}"]
         for address, size in sorted(self.texts.items()):
             name = f"moon_text_{address:08x}"

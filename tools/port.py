@@ -68,8 +68,10 @@ def flags(cxx: str, bits: int) -> list[str]:
     found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h", f"-m{bits}"]
     if bits == 32:
         found += ["-march=i686", "-mno-sse"]
-    elif kind == "gnu":                 # the x87 as at 32 bits (docs/PORT.md, "Numbers"); clang can't
+    elif kind == "gnu":                 # the x87 as at 32 bits (docs/PORT.md, "Numbers")
         found += ["-mfpmath=387", "-fexcess-precision=standard"]
+    else:                               # floats computed as doubles, on any processor
+        found.append("-ffp-eval-method=double")
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
             continue
@@ -81,12 +83,14 @@ def flags(cxx: str, bits: int) -> list[str]:
     return found
 
 
-def freetype_flags(source: Path) -> list[str]:
-    """Where FreeType's headers are, for the port's own files."""
+def own_flags(source: Path) -> list[str]:
+    """What a file outside src/ takes more: where FreeType's headers are, and
+    for the hook DLL's the rest of Windows' that it uses."""
     if source.parent == ROOT / "src":
         return []
     asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
-    return asked.stdout.split()
+    more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
+    return [*asked.stdout.split(), *more]
 
 
 def replaced() -> set[str]:
@@ -163,8 +167,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *more, *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
@@ -205,17 +208,22 @@ def nm(obj: Path) -> list[tuple[str, str]]:
     return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
 
 
+def source_named(file: str) -> Path:
+    """A source by its path without the ending; a name alone is src/'s."""
+    return ROOT / f"{file}.cpp" if "/" in file else ROOT / "src" / f"{file}.cpp"
+
+
 def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "sizeof") -> dict[str, int]:
     """The size of each of the original's globals as a file declares it (or
     with __alignof__ its alignment): an array of that size defined beside it,
     for nm to tell."""
     out = objects(cxx, bits)
-    probe, obj = out / f"{source.stem}.sizes.cpp", out / f"{source.stem}.sizes.o"
+    probe, obj = (object_of(out, source).with_suffix(f".sizes.{kind}") for kind in ("cpp", "o"))
     while names:
         text = [f'#include "{source}"']
         text += [f'extern "C" char size_of_{n}[{of}({n})]; char size_of_{n}[{of}({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
-        r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-c", str(probe), "-o", str(obj)],
+        r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-c", str(probe), "-o", str(obj)],
                            capture_output=True, text=True)
         if r.returncode == 0:
             break
@@ -233,10 +241,10 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "siz
 def types_probe(cxx: str, bits: int, source: Path, names: list[str]) -> Path | None:
     """An object whose debugging information has the types of a file's globals."""
     out = objects(cxx, bits)
-    probe, obj = out / f"{source.stem}.types.cpp", out / f"{source.stem}.types.o"
+    probe, obj = (object_of(out, source).with_suffix(f".types.{kind}") for kind in ("cpp", "o"))
     probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
     whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
-    r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
+    r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
                        capture_output=True, text=True)
     if r.returncode:
         print(r.stderr[:1000])
@@ -314,7 +322,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
                 wanted.setdefault(user, []).append(symbol)
     sizes: dict[str, int] = {}
     with ThreadPoolExecutor(16) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1]),
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
@@ -368,7 +376,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
         a = places.get(name)
         return sizes.get(name) or (min(after[a] - a, 0x40000) if a in after else 4)
 
-    return port_layout.layouts({ROOT / "src" / f"{file}.cpp": names for file, names in wanted.items()},
+    return port_layout.layouts({source_named(file): names for file, names in wanted.items()},
                                lambda source, names, bits: types_probe(cxx, bits, source, names), room,
                                sorted(more | {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
                                        re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{",
@@ -400,8 +408,9 @@ def cmd_link(args: argparse.Namespace) -> int:
     for obj in objs:
         for kind, name in nm(obj):
             if kind == "U":
-                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", name) and source_of[obj].parent.name == "src":
-                    users.setdefault(name, []).append(obj.stem)
+                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", name):
+                    # (port/'s declarations count too: one can be the only one with the whole size)
+                    users.setdefault(name, []).append(str(source_of[obj].relative_to(ROOT).with_suffix("")))
             elif kind != "w":
                 defined.add(name)
     wanted: dict[str, list[str]] = {}
@@ -411,7 +420,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     sizes: dict[str, int] = {}          # as the original has them
     objects(args.cxx, 32).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(16) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, 32, ROOT / "src" / f"{w[0]}.cpp", w[1]),
+        for found in pool.map(lambda w: sizes_of(args.cxx, 32, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
@@ -427,7 +436,7 @@ def cmd_link(args: argparse.Namespace) -> int:
                for name in re.findall(r'^extern (?:"C" )?(?:const )?(?:int|unsigned|DWORD|float|double|__int64|unsigned __int64|GUID)'
                                       r" ((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
     with ThreadPoolExecutor(16) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1], "__alignof__"),
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1], "__alignof__"),
                               wanted.items()):
             numbers |= {name for name, alignment in found.items() if alignment < 4}
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers, numbers,
