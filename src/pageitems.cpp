@@ -44,13 +44,12 @@ extern "C" const WCHAR g_empty_wide_text[];  // and one of UTF-16
     A_LINE(field_e8, item, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)    \
     A_LINE(field_fc, item, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
 
-static __forceinline ControlTip *new_tip(const WCHAR *text, MeshButton *button, int on)
+// A tip made with new_tip() first: its text and its button are looked up after that
+static __forceinline void open_tip(ControlTip *tip, const WCHAR *text, MeshButton *button, int on)
 {
-    ControlTip *tip = new_tip();
     tip->FUN_0063a7c0(text, button, 0, 0, 0);
     if (!on)
         tip->FUN_0063ac10(0);
-    return tip;
 }
 
 // --- its arrows and its room ------------------------------------------------
@@ -244,7 +243,9 @@ void ItemPage::FUN_004e6bb0()
             WideText &tip = DAT_00781130;
             WideText &line = DAT_0078112c;
             TIP_TEXT(first_item + i)
-            item_tips.add_window(new_tip(tip.buffer->text, item_buttons.elements[i], on));
+            ControlTip *made = new_tip();
+            open_tip(made, tip.buffer->text, item_buttons.elements[i], on);
+            item_tips.add_window(made);
         }
         if (FUN_0071f1df_s65() && first_item + i < field_d4.count
             && field_d4.elements[first_item + i].buffer->length) {
@@ -305,7 +306,9 @@ void ItemPage::FUN_004e7800()
                 WideText &tip = DAT_00781118;
                 WideText &line = DAT_00781114;
                 TIP_TEXT(first_item + i)
-                item_tips.add_window(new_tip(tip.buffer->text, item_buttons.elements[i], on));
+                ControlTip *made = new_tip();
+                open_tip(made, tip.buffer->text, item_buttons.elements[i], on);
+                item_tips.add_window(made);
             }
             if (FUN_0071f1df_s65() && first_item + i < field_d4.count
                 && field_d4.elements[first_item + i].buffer->length) {
@@ -380,7 +383,8 @@ void ItemPage::FUN_004eb8f0(int index, WideText *text)
         }
         A_LINE(field_e8, index, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)
         A_LINE(field_fc, index, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
-        ControlTip *made = new_tip(tip.buffer->text, button, on);
+        ControlTip *made = new_tip();
+        open_tip(made, tip.buffer->text, button, on);
         assign_window(item_tips.elements[index - first_item], made);
     }
     if (FUN_0071f1df_s65() && index < field_d4.count
@@ -430,7 +434,8 @@ void ItemPage::FUN_004ec680(int index, WideText *text)
     WideText &tip = DAT_007810a8;
     WideText &line = DAT_007810a4;
     TIP_TEXT(index)
-    ControlTip *made = new_tip(tip.buffer->text, item_buttons.elements[index - first_item], on);
+    ControlTip *made = new_tip();
+    open_tip(made, tip.buffer->text, item_buttons.elements[index - first_item], on);
     assign_window(item_tips.elements[index - first_item], made);
 }
 
@@ -455,7 +460,8 @@ void ItemPage::FUN_004ed490()
         WideText &tip = DAT_0078109c;
         WideText &line = DAT_00781098;
         TIP_TEXT(i)
-        ControlTip *made = new_tip(tip.buffer->text, item_buttons.elements[i - first_item], on);
+        ControlTip *made = new_tip();
+        open_tip(made, tip.buffer->text, item_buttons.elements[i - first_item], on);
         ADD_TIP(item_tips, made)
     }
 }
@@ -599,7 +605,9 @@ int ItemPage::FUN_004ea200(WideText *name, WideText *second,
         }
         LINE_ADDED(second, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)
         LINE_ADDED(third, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
-        item_tips.add_window(new_tip(DAT_007810f0.buffer->text, button, on));
+        ControlTip *made = new_tip();
+        open_tip(made, DAT_007810f0.buffer->text, button, on);
+        item_tips.add_window(made);
     }
 
     // Its name, or the text its page gives it instead
@@ -820,7 +828,9 @@ void ItemPage::FUN_004e8a80()
             WideText &tip = DAT_00781104;
             WideText &line = DAT_00781100;
             TIP_TEXT(i)
-            item_tips.add_window(new_tip(tip.buffer->text, item_buttons.elements[i - first_item], on));
+            ControlTip *made = new_tip();
+            open_tip(made, tip.buffer->text, item_buttons.elements[i - first_item], on);
+            item_tips.add_window(made);
         }
 
         // Its name, or the text its page gives it instead

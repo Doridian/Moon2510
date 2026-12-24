@@ -3175,7 +3175,7 @@
 004e3060	FUN_004e38a0	match
 004e3090	FUN_004e38d0	equiv	registers; agrees: 76 of 76 runs, 100%
 004e30d0	Class_00733ce4::FUN_004e3910	match
-004e3100	Class_00733ce4::FUN_004e3940	equiv	agrees, but: 1387 of 1448 runs, 98%
+004e3100	Class_00733ce4::FUN_004e3940	equiv	agrees: 5693 of 6016 runs, 100%
 004e3460	Class_00733ce4::FUN_004e3c90	equiv	the same work in other instructions (only ...; agrees: 114 of 126 runs, 100%
 004e3530	Class_00733ce4::FUN_004e3d80	equiv	the same work in other instructions (only ...; agrees: 102 of 117 runs, 100%
 004e3600	Class_00733ce4::FUN_004e3e70	match
@@ -3229,7 +3229,7 @@
 004eafb0	FUN_004eb860	match
 004eafe0	FUN_004eb890	match
 004eb010	FUN_004eb8c0	match
-004eb040	Class_00733da8::FUN_004eb8f0	equiv	agrees, but: 6213 of 6352 runs, 97%
+004eb040	Class_00733da8::FUN_004eb8f0	equiv	agrees: 6213 of 6352 runs, 97%
 004eb920	FUN_004ec190	match
 004eb950	FUN_004ec1c0	match
 004eb980	FUN_004ec1f0	match
@@ -3244,7 +3244,7 @@
 004ec480	Class_00733da8::FUN_004eccd0	equiv	agrees: 754 of 816 runs, 98%
 004ec890	Class_00733da8::FUN_004ed0d0	equiv	agrees: 1250 of 1377 runs, 97%
 004ecb90	Class_00733da8::FUN_004ed3c0	equiv	agrees: 188 of 220 runs, 100%
-004ecc50	Class_00733da8::FUN_004ed490	equiv	agrees, but: 1174 runs, 79%
+004ecc50	Class_00733da8::FUN_004ed490	equiv	agrees, but: 1608 of 1792 runs, 80%
 004ed430	FUN_004edc50	match
 004ed460	FUN_004edc80	match
 004ed490	Class_00733da8::FUN_004edcb0	match
@@ -3433,7 +3433,7 @@
 004f7610	FUN_004f7910	match
 004f76a0	Class_00734658::FUN_004f79b0	equiv	agrees: 139 of 156 runs, 100%
 004f7b20	Class_00734658::FUN_004f7e30	match
-004f7b50	Class_00734658::FUN_004f7e60	equiv	agrees, but: 336 of 452 runs, 100%
+004f7b50	Class_00734658::FUN_004f7e60	equiv	agrees: 5237 of 5728 runs, 100%
 004f7f00	Class_00734658::FUN_004f8210	equiv	registers and order; agrees: 173 of 181 runs, 100%
 004f8090	Class_00734658::FUN_004f83a0	match
 004f80a0	Class_00734658::FUN_004f83b0	match
