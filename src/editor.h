@@ -206,6 +206,7 @@ enum {
     REDRAW_WAYS = 4,
     REDRAW_STEEP = 8,
     REDRAW_WATER = 0x10,
+    REDRAW_HEIGHTS = 0x20,              // the same as the first: the heights have changed
     REDRAW_LIGHT = 0x40
 };
 

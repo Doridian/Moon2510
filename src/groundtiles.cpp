@@ -999,7 +999,7 @@ static __forceinline void set_water_cell(const RECT &tiles, int x, int y, int ba
 }
 
 // Tiles the editor has changed, worked out again: by the bits their kinds and
-// heights (1 or 0x20), what's too steep (8), the water (0x10), which are roomy
+// heights, what's too steep (8), the water (0x10), which are roomy
 // (2), the ways between them (4), and first the ground's light (0x40)
 void MapEditor::redraw_tiles(RECT tiles, unsigned what)
 {
@@ -1010,7 +1010,7 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
         level->FUN_00618500(&tiles, 0);
     at_most(tiles.right, edges.right - 1);
     at_most(tiles.bottom, edges.bottom - 1);
-    if (what & (REDRAW_GROUND | 0x20)) {
+    if (what & (REDRAW_GROUND | REDRAW_HEIGHTS)) {
         int most = DAT_00749424, some = DAT_00749428;
         for (y = tiles.top; y < tiles.bottom; y++) {
             int turn = 0;               // how the cell is cut: goes on from the one before it

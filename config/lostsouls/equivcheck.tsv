@@ -3787,6 +3787,22 @@
 00714320	00735dfc()	b,b,b,a,0	how many numbers are there
 00658250	returns	0070f610	gives back the text it was told to make
 006745b0	returns	[[ecx+0]+a4]	the window's place
+006bfa60	[ecx+878]	0,1,2,3,4,5,6,7,8,9,a	the tool
+006bfa60	[ecx+87c]	3,5,2	the brush's size
+006bfa60	[ecx+89c]	14,5,32	its force
+006bfa60	arg0	12,20,10,1d	the tiles: left,
+006bfa60	arg1	12,20,10,1d	top,
+006bfa60	arg2	15,23,13,20	right,
+006bfa60	arg3	15,23,13,20	bottom
+006bfa60	arg4	1,2,1,2,0,3	the buttons
+006bfa60	[[00788c30]+8]	10,12	the level's edges
+006bfa60	[[00788c30]+c]	10,12	
+006bfa60	[[00788c30]+10]	20,30	
+006bfa60	[[00788c30]+14]	20,30	
+006bfa60	[00a89a44]	0,2	whether the heights take up all the room
+006bfa60	[00772f48]	700,0,2000,100	the height picked
+006bfa60	[00772f4c]	13,14,22	where it was sunk last
+006bfa60	[00772f50]	13,14,22	
 006c19c0	arg0	8,1,4	the tiles
 006c19c0	arg1	8,1,4	
 006c19c0	arg2	c,5,3	
