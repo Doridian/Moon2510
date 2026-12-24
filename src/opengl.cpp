@@ -1369,10 +1369,12 @@ extern "C" int __stdcall FUN_005f30e0(const Class_0073af84 *node, const Type_005
             double across = x - column;
             double along = y - row;
             float rest = rounded(1.0f - across);
-            double bright = along * rest * cells[at + DAT_009dcf7c].field_c;
-            bright += across * (1.0f - along) * cells[at + 1].field_c;
-            bright += (1.0f - along) * rest * cells[at].field_c;
-            bright += along * across * cells[at + DAT_009dcf7c + 1].field_c;
+            double less = 1.0f - along;
+            float along_kept = rounded(along), across_kept = rounded(across);
+            double bright = multiplied(along_kept, rest, cells[at + DAT_009dcf7c].field_c);
+            bright += multiplied(less, across_kept, cells[at + 1].field_c);
+            bright += multiplied(less, rest, cells[at].field_c);
+            bright += multiplied(along_kept, across_kept, cells[at + DAT_009dcf7c + 1].field_c);
             v->field_38 = bright;
             break;
         }
@@ -1598,9 +1600,10 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
             const Type_00612c80 *d = &cells[at + DAT_009dcf7c + 1];
             float rest = rounded(1.0f - across);
             double part[4];
-            part[3] = along * across;
-            part[1] = across * (1.0f - along);
-            part[2] = along * rest;
+            float along_kept = rounded(along), across_kept = rounded(across);
+            part[3] = along_kept * (double)across_kept;
+            part[1] = across_kept * (1.0f - along);
+            part[2] = along_kept * (double)rest;
             part[0] = rest * (1.0f - along);
             double sum = b->field_0.field_0[0] * part[1] + cells[at].field_0.field_0[0] * part[0];
             sum += d->field_0.field_0[0] * part[3];
@@ -2160,11 +2163,12 @@ __forceinline float in_range(float depth)
         * (DAT_009dcd88 / depth) + DAT_009dcd20
 
 #define PLACE_BELOW(v, height) \
-    depth = STORED(camera.field_0[2][2] * height * 0.00390625f + camera.field_0[1][2] + across.field_0[2]); \
+    depth = STORED(added(across.field_0[2], camera.field_0[1][2], \
+                         camera.field_0[2][2] * height * 0.00390625f)); \
     v.field_0.field_0[0] = (across.field_0[0] + camera.field_0[1][0]) * (DAT_009dcd88 / depth) \
         + DAT_009dcd1c; \
-    v.field_0.field_0[1] = (camera.field_0[2][1] * height * 0.00390625f + camera.field_0[1][1] \
-                            + across.field_0[1]) \
+    v.field_0.field_0[1] = added(camera.field_0[2][1] * height * 0.00390625f, camera.field_0[1][1], \
+                                 across.field_0[1]) \
         * (DAT_009dcd88 / depth) + DAT_009dcd20
 
 #define NEXT_CELL \
@@ -2459,20 +2463,20 @@ __forceinline void corner(Type_005f8c60 *v, int at)
 // from its middle: SIDE takes its u as it is or from the far side. (What's a
 // float and what's a double is what the original stores and what it keeps in
 // the FPU.)
-#define TURNED_UV(SIDE) \
+#define TURNED_UV(SIDE, NEAR, FAR) \
     float x_far = rounded((float)i + 1.0f - x); \
     double y_near = (float)j - y; \
     double u_part = y_near * u_y; \
     corners[2].field_20[0] = SIDE(x_far * u_x - u_part); \
     double x_near = (float)i - x; \
-    double u_near = x_near * u_x; \
+    double u_near = NEAR(x_near) * u_x; \
     float x_kept = rounded(x_near); \
     corners[0].field_20[0] = SIDE(u_near - u_part); \
     float x_past = rounded((float)i + 1.0f - x); \
     float y_past = rounded((float)j + 1.0f - y); \
     corners[3].field_20[0] = SIDE(x_past * u_x - y_past * u_y); \
     float y_far = rounded((float)j + 1.0f - y); \
-    corners[1].field_20[0] = SIDE(u_near - y_far * u_y); \
+    corners[1].field_20[0] = SIDE(u_near - FAR((float)j + 1.0f - y) * u_y); \
     corners[3].field_20[1] = y_past * v_y + x_past * v_x; \
     double v_part = y_near * v_y; \
     corners[2].field_20[1] = x_far * v_x + v_part; \
@@ -2487,8 +2491,8 @@ extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, 
                                        float left, float top, float right, float bottom)
 {
     DAT_009dd118(0);
-    float wide = -1.0f / (right - left);
-    float tall = -1.0f / (bottom - top);
+    double wide = -1.0f / (right - left);
+    double tall = -1.0f / (bottom - top);
     float u_x = DAT_00a69900[angle] * wide;
     u_x *= DAT_009dd0c0;
     float v_y = DAT_00a69900[angle] * tall;
@@ -2511,7 +2515,7 @@ extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[1], at + DAT_00a2041c);
                 corner(&corners[2], at + 1);
                 corner(&corners[3], at + DAT_00a2041c + 1);
-                TURNED_UV(AS_IS);
+                TURNED_UV(AS_IS, (double), (double));
                 CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
             }
         }
@@ -2545,7 +2549,7 @@ extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[1], at + DAT_00a2041c);
                 corner(&corners[2], at + 1);
                 corner(&corners[3], at + DAT_00a2041c + 1);
-                TURNED_UV(MIRRORED);
+                TURNED_UV(MIRRORED, rounded, rounded);
                 CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
             }
         }
@@ -2570,7 +2574,7 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[1], at + DAT_00a2041c);
                 corner(&corners[2], at + 1);
                 corner(&corners[3], at + DAT_00a2041c + 1);
-                TURNED_UV(MIRRORED);
+                TURNED_UV(MIRRORED, (double), rounded);
                 LIT(corners[0], at);
                 LIT(corners[1], at + DAT_00a2041c);
                 LIT(corners[2], at + 1);

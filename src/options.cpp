@@ -1250,7 +1250,8 @@ extern "C" void __stdcall FUN_00408150(Class_0073b1bc *page, Class_0072b680 *sch
     Type_006fe590 key;
     key.init();
     Class_0073b744 *box = (Class_0073b744 *)page->FUN_0062a140(0x4eb);
-    Text title;
+    LSType_00715ff0 title;
+    title.init();
     int current = 0;
     Class_0073d17c files;
     files.FUN_006fff60();
