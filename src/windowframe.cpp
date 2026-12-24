@@ -62,8 +62,7 @@ static __forceinline int called_image(Look *look, WORD state, int index)
 }
 
 // Whether a piece is of the image given
-static __forceinline int is_of(Look *look, WORD state, int index,
-                               Texture *texture, int number)
+static __forceinline int is_of(Look *look, WORD state, int index, Texture *texture, int number)
 {
     return called_texture(look, state, index) == texture
         && called_image(look, state, index) == number;
@@ -76,6 +75,359 @@ static __forceinline unsigned starts(Look *look)
     return (bits >> 6 & 3) << 4 | bits >> 4 & 3;
 }
 
+// A look like another's: its pictures copied
+static __forceinline void copy_look(WindowLook *made, const WindowLook *of)
+{
+    for (int i = 0; i < of->field_c.count; i++) {
+        ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
+        copy = copy ? copy->LS_0066ec20(of->field_c.elements[i]) : 0;
+        int last = made->field_c.count;
+        made->field_c.FUN_00668e80(last + 1, -1, 1);
+        made->field_c.elements[last] = copy;
+    }
+}
+
+// The sides and the corners the middle's image goes on in: those are drawn with it
+static __forceinline void find_sides_with_middle(Window *window, int state, unsigned &bits,
+                                                 int left, int top, int right, int bottom,
+                                                 Texture *texture, int number)
+{
+    if (!left || (!(bits & STRETCHED) && is_of(window->look, state, LEFT, texture, number)
+        && called(window->look, state, LEFT).right == called(window->look, state, MIDDLE).left))
+        bits |= WITH_LEFT;
+    if (!right || (!(bits & (STRETCHED | CUT)) && is_of(window->look, state, RIGHT, texture, number)
+                   && called(window->look, state, RIGHT).left
+                       == called(window->look, state, MIDDLE).right))
+        bits |= WITH_RIGHT;
+    if (!top || (!(bits & STRETCHED_DOWN) && is_of(window->look, state, TOP, texture, number)
+        && called(window->look, state, TOP).bottom == called(window->look, state, MIDDLE).top
+        && (!left || !(bits & WITH_LEFT)
+        || (is_of(window->look, state, TOP_LEFT, texture, number)
+        && called(window->look, state, TOP_LEFT).right == called(window->look, state, MIDDLE).left
+        && called(window->look, state, TOP_LEFT).bottom == called(window->look, state,
+        MIDDLE).top)) && (!right || !(bits & WITH_RIGHT)
+        || (is_of(window->look, state, TOP_RIGHT, texture, number)
+        && called(window->look, state, TOP_RIGHT).left == called(window->look, state, MIDDLE).right
+        && called(window->look, state, TOP_RIGHT).bottom == called(window->look, state,
+        MIDDLE).top))))
+        bits |= WITH_TOP | (bits & WITH_LEFT) << 4 | (bits & WITH_RIGHT) << 5;
+    // Of the lower corners it's the bottoms that are compared, with the middle's
+    // top, as of the upper ones: the original's own slip
+    if (!bottom || (!(bits & (STRETCHED_DOWN | CUT_DOWN))
+                    && is_of(window->look, state, BOTTOM, texture, number)
+                    && called(window->look, state, BOTTOM).top
+                        == called(window->look, state, MIDDLE).bottom
+                    && (!left || !(bits & WITH_LEFT)
+                        || (is_of(window->look, state, BOTTOM_LEFT, texture, number)
+                            && called(window->look, state, BOTTOM_LEFT).right
+                                == called(window->look, state, MIDDLE).left
+                            && called(window->look, state, BOTTOM_LEFT).bottom
+                                == called(window->look, state, MIDDLE).top))
+                    && (!right || !(bits & WITH_RIGHT)
+                        || (is_of(window->look, state, BOTTOM_RIGHT, texture, number)
+                            && called(window->look, state, BOTTOM_RIGHT).left
+                                == called(window->look, state, MIDDLE).right
+                            && called(window->look, state, BOTTOM_RIGHT).bottom
+                                == called(window->look, state, MIDDLE).top))))
+        bits |= WITH_BOTTOM | (bits & WITH_LEFT) << 5 | (bits & WITH_RIGHT) << 6;
+}
+
+// How the middle fills its place: stretched, cut off, or put side by side, by its
+// texture's own wrapping where the piece is as wide as that
+static __forceinline void choose_filling(Window *window, const RECT &place, unsigned &bits,
+                                         int across, int down)
+{
+    if (place.right - place.left != across && across) {
+        if (window->look->field_4 & 4)
+            bits = STRETCHED;
+        else if (place.right - place.left < across)
+            bits = CUT;
+        else if (window->look->held_piece(0, MIDDLE).left == 0
+                 && window->look->held_piece(0, MIDDLE).right
+                     == state_texture(window->look, 0, MIDDLE)->texture_images.elements->field_c)
+            bits = WRAPS;
+        else
+            bits = REPEATED;
+    }
+    if (place.bottom - place.top != down && down) {
+        if (window->look->field_4 & 8) {
+            bits |= STRETCHED_DOWN;
+        } else if (place.bottom - place.top < down) {
+            bits |= CUT_DOWN;
+        } else {
+            int wraps = 0;
+            if (window->look->held_piece(0, MIDDLE).top == 0) {
+                int whole = window->look->held_piece(0, MIDDLE).bottom;
+                Texture *texture = called_texture(window->look, 0, MIDDLE);
+                wraps = whole
+                    == texture->texture_images.elements[texture->FUN_00569a10(0)].field_10;
+            }
+            bits |= wraps ? WRAPS_DOWN : REPEATED_DOWN;
+        }
+    }
+
+}
+
+// One of the two sides, with the corners above and below it that its image goes on in
+static __forceinline void put_side(Window *window, WindowLook *made, int state, unsigned &bits,
+                                   int left, int top, int right, int bottom, int side, int upper,
+                                   unsigned with_upper, int lower, unsigned with_lower)
+{
+    Look *look = window->look;
+    RECT place = {0, 0, 0, 0};
+    RECT from = {0, 0, 0, 0};
+    Texture *texture = called_texture(look, state, side);
+    int number = called_image(look, state, side);
+    if (!top || (is_of(look, state, upper, texture, number) && !(bits & STRETCHED_DOWN)
+                 && called(look, state, upper).left == called(look, state, side).left
+                 && called(look, state, upper).bottom == called(look, state, side).top)) {
+        bits |= with_upper;
+        place.top = window->screen_place.top;
+        from.top = called(look, state, upper).top;
+    } else {
+        place.top = window->screen_place.top + top;
+        from.top = called(look, state, side).top;
+    }
+    if (!bottom || (is_of(look, state, lower, texture, number) && !(bits & STRETCHED_DOWN)
+                 && called(look, state, lower).left == called(look, state, side).left
+                 && called(look, state, lower).top == called(look, state, side).bottom)) {
+        bits |= with_lower;
+        place.bottom = window->screen_place.bottom;
+        from.bottom = called(look, state, lower).bottom;
+    } else {
+        place.bottom = window->screen_place.bottom - bottom;
+        from.bottom = called(look, state, side).bottom;
+    }
+    if (side == LEFT) {
+        place.left = window->screen_place.left;
+        place.right = place.left + left;
+    } else {
+        place.right = window->screen_place.right;
+        place.left = place.right - right;
+    }
+    from.left = called(look, state, side).left;
+    from.right = called(look, state, side).right;
+    if (!(bits & REPEATED_DOWN))
+        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
+                             starts(look) | bits & STRETCHED_DOWN);
+    else
+        window->FUN_006668e0(&made->field_c, &place, &from, texture, number,
+                             window->screen_place.top - place.top + top,
+                             place.bottom - window->screen_place.bottom + bottom,
+                             starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+}
+
+// The top or the bottom, with the corners its image goes on in that aren't drawn yet
+static __forceinline void put_edge(Window *window, WindowLook *made, int state, unsigned &bits,
+                                   int left, int top, int right, int bottom, int edge, int first,
+                                   unsigned with_first, int last, unsigned with_last)
+{
+    Look *look = window->look;
+    RECT place = {0, 0, 0, 0};
+    RECT from = {0, 0, 0, 0};
+    Texture *texture = look->FUN_00663550(state, edge);
+    int number = look->FUN_006635f0(state, edge);
+    if (!(bits & with_first)
+        && (!left || (look->FUN_00663550(state, first) == texture
+                      && look->FUN_006635f0(state, first) == number && !(bits & STRETCHED)
+                      && look->FUN_006634e0(state, first)->top
+                          == look->FUN_006634e0(state, edge)->top
+                      && look->FUN_006634e0(state, first)->right
+                          == look->FUN_006634e0(state, edge)->left))) {
+        place.left = window->screen_place.left;
+        bits |= with_first;
+        from.left = look->FUN_006634e0(state, first)->left;
+    } else {
+        place.left = window->screen_place.left + left;
+        from.left = look->FUN_006634e0(state, edge)->left;
+    }
+    if (!(bits & with_last)
+        && (!right || (look->FUN_00663550(state, last) == texture
+                      && look->FUN_006635f0(state, last) == number && !(bits & STRETCHED)
+                      && look->FUN_006634e0(state, last)->top
+                          == look->FUN_006634e0(state, edge)->top
+                      && look->FUN_006634e0(state, last)->left
+                          == look->FUN_006634e0(state, edge)->right))) {
+        place.right = window->screen_place.right;
+        bits |= with_last;
+        from.right = look->FUN_006634e0(state, last)->right;
+    } else {
+        place.right = window->screen_place.right - right;
+        from.right = look->FUN_006634e0(state, edge)->right;
+    }
+    if (edge == TOP) {
+        place.top = window->screen_place.top;
+        place.bottom = place.top + top;
+    } else {
+        place.bottom = window->screen_place.bottom;
+        place.top = place.bottom - bottom;
+    }
+    from.top = look->FUN_006634e0(state, edge)->top;
+    from.bottom = look->FUN_006634e0(state, edge)->bottom;
+    if (!(bits & REPEATED))
+        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
+                             starts(look) | bits & STRETCHED);
+    else
+        window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
+                             window->screen_place.left - place.left + left,
+                             place.right - window->screen_place.right + right,
+                             starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+}
+
+// A row of the middle put side by side, with what the two sides go on in
+static __forceinline void put_row(Window *window, WindowLook *made, int state, RECT &place,
+                                  RECT &from, unsigned bits, int left, int right,
+                                  Texture *texture, int number)
+{
+    Look *look = window->look;
+    if (bits & WITH_LEFT) {
+        place.left = window->screen_place.left;
+        from.left = called(look, state, LEFT).left;
+    } else {
+        from.left = called(look, state, MIDDLE).left;
+    }
+    if (bits & WITH_RIGHT) {
+        place.right = window->screen_place.right;
+        from.right = called(look, state, RIGHT).right;
+    } else {
+        from.right = called(look, state, MIDDLE).right;
+    }
+    window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
+                         window->screen_place.left - place.left + left,
+                         place.right - window->screen_place.right + right,
+                         starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+}
+
+// The middle, with the sides it goes with: stretched, or once and again across and
+// down
+static __forceinline void put_middle(Window *window, WindowLook *made, int state, RECT &place,
+                                     unsigned bits, int down, int left, int top, int right,
+                                     int bottom, Texture *texture, int number)
+{
+    RECT from = {0, 0, 0, 0};
+    if (!(bits & REPEATED) && !(bits & REPEATED_DOWN)) {
+        if (bits & WITH_LEFT) {
+            place.left -= left;
+            from.left = called(window->look, state, LEFT).left;
+        } else {
+            from.left = called(window->look, state, MIDDLE).left;
+        }
+        if (bits & WITH_RIGHT) {
+            place.right += right;
+            from.right = called(window->look, state, RIGHT).right;
+        } else {
+            from.right = called(window->look, state, MIDDLE).right;
+        }
+        if (bits & WITH_TOP) {
+            place.top -= top;
+            from.top = called(window->look, state, TOP).top;
+        } else {
+            from.top = called(window->look, state, MIDDLE).top;
+        }
+        if (bits & WITH_BOTTOM) {
+            place.bottom += bottom;
+            from.bottom = called(window->look, state, BOTTOM).bottom;
+        } else {
+            from.bottom = called(window->look, state, MIDDLE).bottom;
+        }
+        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
+                     starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+    } else if (!(bits & REPEATED)) {
+        from.left = called(window->look, state, MIDDLE).left;
+        from.right = called(window->look, state, MIDDLE).right;
+        if (bits & WITH_TOP) {
+            place.top -= top;
+            from.top = called(window->look, state, TOP).top;
+        } else {
+            from.top = called(window->look, state, MIDDLE).top;
+        }
+        if (bits & WITH_BOTTOM) {
+            place.bottom = window->screen_place.bottom;
+            from.bottom = called(window->look, state, BOTTOM).bottom;
+        } else {
+            from.bottom = called(window->look, state, MIDDLE).bottom;
+        }
+        window->FUN_006668e0(&made->field_c, &place, &from, texture, number,
+                     window->screen_place.top - place.top + top,
+                         place.bottom - window->screen_place.bottom + bottom,
+                     starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+    } else if (!(bits & REPEATED_DOWN)) {
+        from.top = called(window->look, state, MIDDLE).top;
+        from.bottom = called(window->look, state, MIDDLE).bottom;
+        if (bits & WITH_LEFT) {
+            place.left -= left;
+            from.left = called(window->look, state, LEFT).left;
+        } else {
+            from.left = called(window->look, state, MIDDLE).left;
+        }
+        if (bits & WITH_RIGHT) {
+            place.right = window->screen_place.right;
+            from.right = called(window->look, state, RIGHT).right;
+        } else {
+            from.right = called(window->look, state, MIDDLE).right;
+        }
+        window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
+                     window->screen_place.left - place.left + left,
+                         place.right - window->screen_place.right + right,
+                     starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+    } else {
+        // Row after row: the first with the top's, the last with the bottom's
+        if (bits & WITH_TOP) {
+            place.top -= top;
+            from.top = called(window->look, state, TOP).top;
+        } else {
+            from.top = called(window->look, state, MIDDLE).top;
+        }
+        from.bottom = called(window->look, state, MIDDLE).bottom;
+        place.bottom = from.bottom - from.top + place.top;
+        put_row(window, made, state, place, from, bits, left, right, texture, number);
+        from.top = called(window->look, state, MIDDLE).top;
+        while (place.bottom + down <= window->screen_place.bottom - bottom) {
+            place.top = place.bottom;
+            place.bottom += down;
+            put_row(window, made, state, place, from, bits, left, right, texture, number);
+        }
+        place.top = place.bottom;
+        if (bits & WITH_BOTTOM) {
+            place.bottom = window->screen_place.bottom;
+            from.bottom = called(window->look, state, BOTTOM).bottom;
+            from.top = from.bottom - place.bottom + place.top;
+        } else {
+            place.bottom = window->screen_place.bottom - bottom;
+            from.bottom = from.top - place.top + place.bottom;
+        }
+        put_row(window, made, state, place, from, bits, left, right, texture, number);
+    }
+}
+
+// The corners that weren't drawn with anything else
+static __forceinline void put_corners(Window *window, WindowLook *made, int state, unsigned bits,
+                                      int left, int top, int right, int bottom)
+{
+    if (!(bits & WITH_TOP_LEFT)) {
+        RECT corner = {window->screen_place.left, window->screen_place.top,
+            window->screen_place.left + left, window->screen_place.top + top};
+        window->FUN_00663690(&made->field_c, &corner, state, TOP_LEFT);
+    }
+    if (!(bits & WITH_TOP_RIGHT)) {
+        RECT corner = {window->screen_place.right - right, window->screen_place.top,
+            window->screen_place.right, window->screen_place.top + top};
+        window->FUN_00663690(&made->field_c, &corner, state, TOP_RIGHT);
+    }
+    if (!(bits & WITH_BOTTOM_LEFT)) {
+        RECT corner = {window->screen_place.left, window->screen_place.bottom - bottom,
+            window->screen_place.left + left,
+                       window->screen_place.bottom};
+        window->FUN_00663690(&made->field_c, &corner, state, BOTTOM_LEFT);
+    }
+    if (!(bits & WITH_BOTTOM_RIGHT)) {
+        RECT corner = {window->screen_place.right - right, window->screen_place.bottom - bottom,
+            window->screen_place.right,
+                       window->screen_place.bottom};
+        window->FUN_00663690(&made->field_c, &corner, state, BOTTOM_RIGHT);
+    }
+}
+
 int Window::LS_00671830(WindowLook *made, const WindowLook *of)
 {
     int state = this->state();
@@ -84,13 +436,7 @@ int Window::LS_00671830(WindowLook *made, const WindowLook *of)
     unsigned bits = 0;
     made->field_8 = state;
     if (of) {
-        for (int i = 0; i < of->field_c.count; i++) {
-            ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-            copy = copy ? copy->LS_0066ec20(of->field_c.elements[i]) : 0;
-            int last = made->field_c.count;
-            made->field_c.FUN_00668e80(last + 1, -1, 1);
-            made->field_c.elements[last] = copy;
-        }
+        copy_look(made, of);
         return 1;
     }
 
@@ -111,302 +457,24 @@ int Window::LS_00671830(WindowLook *made, const WindowLook *of)
     place.top = screen_place.top + top;
     place.bottom = screen_place.bottom - bottom;
 
-    if (place.right - place.left != across && across) {
-        if (look->field_4 & 4)
-            bits = STRETCHED;
-        else if (place.right - place.left < across)
-            bits = CUT;
-        else if (look->held_piece(0, MIDDLE).left == 0
-                 && look->held_piece(0, MIDDLE).right
-                     == state_texture(look, 0, MIDDLE)->texture_images.elements->field_c)
-            bits = WRAPS;
-        else
-            bits = REPEATED;
-    }
-    if (place.bottom - place.top != down && down) {
-        if (look->field_4 & 8) {
-            bits |= STRETCHED_DOWN;
-        } else if (place.bottom - place.top < down) {
-            bits |= CUT_DOWN;
-        } else {
-            int wraps = 0;
-            if (look->held_piece(0, MIDDLE).top == 0) {
-                int whole = look->held_piece(0, MIDDLE).bottom;
-                Texture *texture = called_texture(look, 0, MIDDLE);
-                wraps = whole == texture->texture_images.elements[texture->FUN_00569a10(0)].field_10;
-            }
-            bits |= wraps ? WRAPS_DOWN : REPEATED_DOWN;
-        }
-    }
-
-    // The sides and the corners the middle's image goes on in
+    choose_filling(this, place, bits, across, down);
     Texture *texture = called_texture(look, state, MIDDLE);
     int number = called_image(look, state, MIDDLE);
-    if (!left || (!(bits & STRETCHED) && is_of(look, state, LEFT, texture, number)
-                  && called(look, state, LEFT).right == called(look, state, MIDDLE).left))
-        bits |= WITH_LEFT;
-    if (!right || (!(bits & (STRETCHED | CUT)) && is_of(look, state, RIGHT, texture, number)
-                   && called(look, state, RIGHT).left
-                       == called(look, state, MIDDLE).right))
-        bits |= WITH_RIGHT;
-    if (!top || (!(bits & STRETCHED_DOWN) && is_of(look, state, TOP, texture, number)
-                 && called(look, state, TOP).bottom == called(look, state, MIDDLE).top
-                 && (!left || !(bits & WITH_LEFT)
-                     || (is_of(look, state, TOP_LEFT, texture, number)
-                         && called(look, state, TOP_LEFT).right
-                             == called(look, state, MIDDLE).left
-                         && called(look, state, TOP_LEFT).bottom
-                             == called(look, state, MIDDLE).top))
-                 && (!right || !(bits & WITH_RIGHT)
-                     || (is_of(look, state, TOP_RIGHT, texture, number)
-                         && called(look, state, TOP_RIGHT).left
-                             == called(look, state, MIDDLE).right
-                         && called(look, state, TOP_RIGHT).bottom
-                             == called(look, state, MIDDLE).top))))
-        bits |= WITH_TOP | (bits & WITH_LEFT) << 4 | (bits & WITH_RIGHT) << 5;
-    // Of the lower corners it's the bottoms that are compared, with the middle's
-    // top, as of the upper ones: the original's own slip
-    if (!bottom || (!(bits & (STRETCHED_DOWN | CUT_DOWN))
-                    && is_of(look, state, BOTTOM, texture, number)
-                    && called(look, state, BOTTOM).top
-                        == called(look, state, MIDDLE).bottom
-                    && (!left || !(bits & WITH_LEFT)
-                        || (is_of(look, state, BOTTOM_LEFT, texture, number)
-                            && called(look, state, BOTTOM_LEFT).right
-                                == called(look, state, MIDDLE).left
-                            && called(look, state, BOTTOM_LEFT).bottom
-                                == called(look, state, MIDDLE).top))
-                    && (!right || !(bits & WITH_RIGHT)
-                        || (is_of(look, state, BOTTOM_RIGHT, texture, number)
-                            && called(look, state, BOTTOM_RIGHT).left
-                                == called(look, state, MIDDLE).right
-                            && called(look, state, BOTTOM_RIGHT).bottom
-                                == called(look, state, MIDDLE).top))))
-        bits |= WITH_BOTTOM | (bits & WITH_LEFT) << 5 | (bits & WITH_RIGHT) << 6;
-
-    if (across && down) {
-        if (!(bits & REPEATED) && !(bits & REPEATED_DOWN)) {
-            if (bits & WITH_LEFT) {
-                place.left -= left;
-                from.left = called(look, state, LEFT).left;
-            } else {
-                from.left = called(look, state, MIDDLE).left;
-            }
-            if (bits & WITH_RIGHT) {
-                place.right += right;
-                from.right = called(look, state, RIGHT).right;
-            } else {
-                from.right = called(look, state, MIDDLE).right;
-            }
-            if (bits & WITH_TOP) {
-                place.top -= top;
-                from.top = called(look, state, TOP).top;
-            } else {
-                from.top = called(look, state, MIDDLE).top;
-            }
-            if (bits & WITH_BOTTOM) {
-                place.bottom += bottom;
-                from.bottom = called(look, state, BOTTOM).bottom;
-            } else {
-                from.bottom = called(look, state, MIDDLE).bottom;
-            }
-            FUN_00666320(&made->field_c, &place, &from, texture, number,
-                         starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
-        } else if (!(bits & REPEATED)) {
-            from.left = called(look, state, MIDDLE).left;
-            from.right = called(look, state, MIDDLE).right;
-            if (bits & WITH_TOP) {
-                place.top -= top;
-                from.top = called(look, state, TOP).top;
-            } else {
-                from.top = called(look, state, MIDDLE).top;
-            }
-            if (bits & WITH_BOTTOM) {
-                place.bottom = screen_place.bottom;
-                from.bottom = called(look, state, BOTTOM).bottom;
-            } else {
-                from.bottom = called(look, state, MIDDLE).bottom;
-            }
-            FUN_006668e0(&made->field_c, &place, &from, texture, number,
-                         screen_place.top - place.top + top, place.bottom - screen_place.bottom + bottom,
-                         starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
-        } else if (!(bits & REPEATED_DOWN)) {
-            from.top = called(look, state, MIDDLE).top;
-            from.bottom = called(look, state, MIDDLE).bottom;
-            if (bits & WITH_LEFT) {
-                place.left -= left;
-                from.left = called(look, state, LEFT).left;
-            } else {
-                from.left = called(look, state, MIDDLE).left;
-            }
-            if (bits & WITH_RIGHT) {
-                place.right = screen_place.right;
-                from.right = called(look, state, RIGHT).right;
-            } else {
-                from.right = called(look, state, MIDDLE).right;
-            }
-            FUN_00666a10(&made->field_c, &place, &from, texture, number,
-                         screen_place.left - place.left + left, place.right - screen_place.right + right,
-                         starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
-        } else {
-            // Row after row: the first with the top's, the last with the bottom's
-#define PUT_ROW()                                                                                  \
-    if (bits & WITH_LEFT) {                                                                        \
-        place.left = screen_place.left;                                                            \
-        from.left = called(look, state, LEFT).left;                                                \
-    } else {                                                                                       \
-        from.left = called(look, state, MIDDLE).left;                                              \
-    }                                                                                              \
-    if (bits & WITH_RIGHT) {                                                                       \
-        place.right = screen_place.right;                                                          \
-        from.right = called(look, state, RIGHT).right;                                             \
-    } else {                                                                                       \
-        from.right = called(look, state, MIDDLE).right;                                            \
-    }                                                                                              \
-    FUN_00666a10(&made->field_c, &place, &from, texture, number,                                   \
-                 screen_place.left - place.left + left, place.right - screen_place.right + right,  \
-                 starts(look) | bits & (STRETCHED | STRETCHED_DOWN))
-            if (bits & WITH_TOP) {
-                place.top -= top;
-                from.top = called(look, state, TOP).top;
-            } else {
-                from.top = called(look, state, MIDDLE).top;
-            }
-            from.bottom = called(look, state, MIDDLE).bottom;
-            place.bottom = from.bottom - from.top + place.top;
-            PUT_ROW();
-            from.top = called(look, state, MIDDLE).top;
-            while (place.bottom + down <= screen_place.bottom - bottom) {
-                place.top = place.bottom;
-                place.bottom += down;
-                PUT_ROW();
-            }
-            place.top = place.bottom;
-            if (bits & WITH_BOTTOM) {
-                place.bottom = screen_place.bottom;
-                from.bottom = called(look, state, BOTTOM).bottom;
-                from.top = from.bottom - place.bottom + place.top;
-            } else {
-                place.bottom = screen_place.bottom - bottom;
-                from.bottom = from.top - place.top + place.bottom;
-            }
-            PUT_ROW();
-#undef PUT_ROW
-        }
-    }
-
-    // A side down, with the corners its image goes on in
-#define PUT_SIDE(SIDE, UPPER, WITH_UPPER, LOWER, WITH_LOWER, PLACED)                               \
-    texture = called_texture(look, state, SIDE);                                                   \
-    number = called_image(look, state, SIDE);                                                      \
-    if (!top || (is_of(look, state, UPPER, texture, number) && !(bits & STRETCHED_DOWN)            \
-                 && called(look, state, UPPER).left == called(look, state, SIDE).left              \
-                 && called(look, state, UPPER).bottom == called(look, state, SIDE).top)) {         \
-        bits |= WITH_UPPER;                                                                        \
-        place.top = screen_place.top;                                                              \
-        from.top = called(look, state, UPPER).top;                                                 \
-    } else {                                                                                       \
-        place.top = screen_place.top + top;                                                        \
-        from.top = called(look, state, SIDE).top;                                                  \
-    }                                                                                              \
-    if (!bottom || (is_of(look, state, LOWER, texture, number) && !(bits & STRETCHED_DOWN)         \
-                    && called(look, state, LOWER).left == called(look, state, SIDE).left           \
-                    && called(look, state, LOWER).top                                              \
-                        == called(look, state, SIDE).bottom)) {                                    \
-        bits |= WITH_LOWER;                                                                        \
-        place.bottom = screen_place.bottom;                                                        \
-        from.bottom = called(look, state, LOWER).bottom;                                           \
-    } else {                                                                                       \
-        place.bottom = screen_place.bottom - bottom;                                               \
-        from.bottom = called(look, state, SIDE).bottom;                                            \
-    }                                                                                              \
-    PLACED;                                                                                        \
-    from.left = called(look, state, SIDE).left;                                                    \
-    from.right = called(look, state, SIDE).right;                                                  \
-    if (!(bits & REPEATED_DOWN))                                                                   \
-        FUN_00666320(&made->field_c, &place, &from, texture, number,                               \
-                     starts(look) | bits & STRETCHED_DOWN);                                        \
-    else                                                                                           \
-        FUN_006668e0(&made->field_c, &place, &from, texture, number,                               \
-                     screen_place.top - place.top + top, place.bottom - screen_place.bottom + bottom, \
-                     starts(look) | bits & (STRETCHED | STRETCHED_DOWN))
-    if (!(bits & WITH_LEFT)) {
-        PUT_SIDE(LEFT, TOP_LEFT, WITH_TOP_LEFT, BOTTOM_LEFT, WITH_BOTTOM_LEFT,
-                 (place.left = screen_place.left, place.right = place.left + left));
-    }
-    if (!(bits & WITH_RIGHT)) {
-        PUT_SIDE(RIGHT, TOP_RIGHT, WITH_TOP_RIGHT, BOTTOM_RIGHT, WITH_BOTTOM_RIGHT,
-                 (place.right = screen_place.right, place.left = place.right - right));
-    }
-#undef PUT_SIDE
-
-    // And one across, with those that aren't drawn yet
-#define PUT_EDGE(EDGE, FIRST, WITH_FIRST, LAST, WITH_LAST, PLACED)                                 \
-    texture = look->FUN_00663550(state, EDGE);                                                     \
-    number = look->FUN_006635f0(state, EDGE);                                                      \
-    if (!(bits & WITH_FIRST)                                                                       \
-        && (!left || (look->FUN_00663550(state, FIRST) == texture                                  \
-                      && look->FUN_006635f0(state, FIRST) == number && !(bits & STRETCHED)         \
-                      && corner(state, FIRST)->top == corner(state, EDGE)->top                     \
-                      && corner(state, FIRST)->right == corner(state, EDGE)->left))) {             \
-        place.left = screen_place.left;                                                            \
-        bits |= WITH_FIRST;                                                                        \
-        from.left = corner(state, FIRST)->left;                                                    \
-    } else {                                                                                       \
-        place.left = screen_place.left + left;                                                     \
-        from.left = corner(state, EDGE)->left;                                                     \
-    }                                                                                              \
-    if (!(bits & WITH_LAST)                                                                        \
-        && (!right || (look->FUN_00663550(state, LAST) == texture                                  \
-                       && look->FUN_006635f0(state, LAST) == number && !(bits & STRETCHED)         \
-                       && corner(state, LAST)->top == corner(state, EDGE)->top                     \
-                       && corner(state, LAST)->left == corner(state, EDGE)->right))) {             \
-        place.right = screen_place.right;                                                          \
-        bits |= WITH_LAST;                                                                         \
-        from.right = corner(state, LAST)->right;                                                   \
-    } else {                                                                                       \
-        place.right = screen_place.right - right;                                                  \
-        from.right = corner(state, EDGE)->right;                                                   \
-    }                                                                                              \
-    PLACED;                                                                                        \
-    from.top = corner(state, EDGE)->top;                                                           \
-    from.bottom = corner(state, EDGE)->bottom;                                                     \
-    if (!(bits & REPEATED))                                                                        \
-        FUN_00666320(&made->field_c, &place, &from, texture, number,                               \
-                     starts(look) | bits & STRETCHED);                                             \
-    else                                                                                           \
-        FUN_00666a10(&made->field_c, &place, &from, texture, number,                               \
-                     screen_place.left - place.left + left, place.right - screen_place.right + right, \
-                     starts(look) | bits & (STRETCHED | STRETCHED_DOWN))
-#define corner(state, index) look->FUN_006634e0(state, index)
-    if (!(bits & WITH_TOP)) {
-        PUT_EDGE(TOP, TOP_LEFT, WITH_TOP_LEFT, TOP_RIGHT, WITH_TOP_RIGHT,
-                 (place.top = screen_place.top, place.bottom = place.top + top));
-    }
-    if (!(bits & WITH_BOTTOM)) {
-        PUT_EDGE(BOTTOM, BOTTOM_LEFT, WITH_BOTTOM_LEFT, BOTTOM_RIGHT, WITH_BOTTOM_RIGHT,
-                 (place.bottom = screen_place.bottom, place.top = place.bottom - bottom));
-    }
-#undef corner
-#undef PUT_EDGE
-
-    if (!(bits & WITH_TOP_LEFT)) {
-        RECT corner = {screen_place.left, screen_place.top, screen_place.left + left, screen_place.top + top};
-        FUN_00663690(&made->field_c, &corner, state, TOP_LEFT);
-    }
-    if (!(bits & WITH_TOP_RIGHT)) {
-        RECT corner = {screen_place.right - right, screen_place.top, screen_place.right, screen_place.top + top};
-        FUN_00663690(&made->field_c, &corner, state, TOP_RIGHT);
-    }
-    if (!(bits & WITH_BOTTOM_LEFT)) {
-        RECT corner = {screen_place.left, screen_place.bottom - bottom, screen_place.left + left,
-                       screen_place.bottom};
-        FUN_00663690(&made->field_c, &corner, state, BOTTOM_LEFT);
-    }
-    if (!(bits & WITH_BOTTOM_RIGHT)) {
-        RECT corner = {screen_place.right - right, screen_place.bottom - bottom, screen_place.right,
-                       screen_place.bottom};
-        FUN_00663690(&made->field_c, &corner, state, BOTTOM_RIGHT);
-    }
+    find_sides_with_middle(this, state, bits, left, top, right, bottom, texture, number);
+    if (across && down)
+        put_middle(this, made, state, place, bits, down, left, top, right, bottom, texture, number);
+    if (!(bits & WITH_LEFT))
+        put_side(this, made, state, bits, left, top, right, bottom, LEFT, TOP_LEFT, WITH_TOP_LEFT,
+                 BOTTOM_LEFT, WITH_BOTTOM_LEFT);
+    if (!(bits & WITH_RIGHT))
+        put_side(this, made, state, bits, left, top, right, bottom, RIGHT, TOP_RIGHT,
+                 WITH_TOP_RIGHT, BOTTOM_RIGHT, WITH_BOTTOM_RIGHT);
+    if (!(bits & WITH_TOP))
+        put_edge(this, made, state, bits, left, top, right, bottom, TOP, TOP_LEFT, WITH_TOP_LEFT,
+                 TOP_RIGHT, WITH_TOP_RIGHT);
+    if (!(bits & WITH_BOTTOM))
+        put_edge(this, made, state, bits, left, top, right, bottom, BOTTOM, BOTTOM_LEFT,
+                 WITH_BOTTOM_LEFT, BOTTOM_RIGHT, WITH_BOTTOM_RIGHT);
+    put_corners(this, made, state, bits, left, top, right, bottom);
     return 1;
 }

@@ -7271,7 +7271,7 @@
 00671020	Class_0073c8d0::FUN_0065f100	match
 006711e0	LS_006711e0	match
 00671240	Class_0073c8d0::FUN_0065f2c0	equiv	equivcheck: agrees, part, 66% (its own empty ...; agrees, but: 949 runs, 74%
-00671830	Class_0073c8d0::LS_00671830	equiv	agrees, but: 5850 of 7760 runs, 97%
+00671830	Class_0073c8d0::LS_00671830	equiv	agrees, but: 5850 of 7760 runs, 97%; since then the same by samecheck
 00674270	Class_0073c898::FUN_00663550	equiv	registers and order; agrees: 977 of 1072 runs, 100%
 00674310	Class_0073c898::FUN_006635f0	equiv	registers and order; agrees: 281 of 377 runs, 100%
 006743a0	Class_0073c8d0::FUN_00663690	equiv	the same work in other instructions (only ...; agrees: 5373 of 5688 runs, 100%
