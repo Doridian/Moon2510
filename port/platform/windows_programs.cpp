@@ -18,7 +18,13 @@ namespace {
 char opengl_library, user_library;      // their handles are these ones' addresses
 char gl_context;                        // so is OpenGL's context
 bool context_current;
-unsigned context_thread;                // the one that draws
+unsigned context_thread;                // the one that draws, 0 without a context
+
+}
+
+bool moon_draws_here() { return !context_thread || current_thread() == context_thread; }
+
+namespace {
 
 // --- opengl32's own functions, which SDL has otherwise ------------------------------
 
@@ -75,6 +81,7 @@ BOOL make_current(HDC, HGLRC context)
 BOOL delete_context(HGLRC)
 {
     context_current = false;
+    context_thread = 0;
     end_context();
     return TRUE;
 }
@@ -91,7 +98,7 @@ std::vector<unsigned> left_pictures;
 void delete_textures(int count, const unsigned *names)
 {
     auto drop = (void (*)(int, const unsigned *))gl_function("glDeleteTextures");
-    if (current_thread() == context_thread) {
+    if (moon_draws_here()) {
         drop(count, names);
         return;
     }
@@ -101,11 +108,16 @@ void delete_textures(int count, const unsigned *names)
 
 BOOL swap_buffers(HDC)
 {
+    if (!moon_draws_here())
+        return FALSE;
     show_frame();
-    std::lock_guard<std::mutex> held(left_lock);
-    if (!left_pictures.empty())
-        delete_textures((int)left_pictures.size(), left_pictures.data());
-    left_pictures.clear();
+    std::vector<unsigned> pictures;
+    {
+        std::lock_guard<std::mutex> held(left_lock);
+        pictures.swap(left_pictures);
+    }
+    if (!pictures.empty())
+        delete_textures((int)pictures.size(), pictures.data());
     return TRUE;
 }
 

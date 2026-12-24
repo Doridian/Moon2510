@@ -710,11 +710,21 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
+#ifdef PORT
+// port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
+// progress of a level a script loads, and nothing is seen of it in the original
+bool moon_draws_here();
+#endif
+
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = DAT_00759f34;
     if (!DAT_009dd09c || GetForegroundWindow() != window)
         return;
+#ifdef PORT
+    if (!moon_draws_here())
+        return;
+#endif
     __int64 time = game_clock();
     if (DAT_009db8f0) {
         g_frame_number++;

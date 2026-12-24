@@ -1,7 +1,9 @@
-// What the log says of the program's end where that's a mistake: a fault, or
-// a function nobody has written.
+// What the log says of the program's end where that's a mistake: a fault, a
+// function nobody has written, or a game that stands still and is told to end.
 #include "../platform/error.h"
+#include <dirent.h>
 #include <execinfo.h>
+#include <fcntl.h>
 #include <initializer_list>
 #include <signal.h>
 #include <stdio.h>
@@ -107,6 +109,43 @@ static void say_fault(int number, siginfo_t *about, void *state)
     raise(number);
 }
 
+// For a game that stands still: SIGQUIT (control and \\ in the terminal, or
+// kill -QUIT) writes where each of its threads is, and ends it
+static volatile sig_atomic_t written;
+
+static void say_thread(int, siginfo_t *, void *)
+{
+    void *callers[48];
+    int count = backtrace(callers, 48);
+    char what[80];
+    snprintf(what, sizeof what, "thread %ld:\n", (long)syscall(SYS_gettid));
+    for (int file : {STDERR_FILENO, platform::log_file()})
+        if (file >= 0) {
+            say(file, what);
+            backtrace_symbols_fd(callers + 2, count - 2, file);
+        }
+    written = 1;
+}
+
+static void say_all(int, siginfo_t *, void *)
+{
+    static char entries[16384];
+    report("moon2510: told to end (SIGQUIT); its threads:\n", 0);
+    int tasks = open("/proc/self/task", O_RDONLY | O_DIRECTORY);
+    long own = syscall(SYS_gettid), size;
+    while (tasks >= 0 && (size = syscall(SYS_getdents64, tasks, entries, sizeof entries)) > 0)
+        for (long at = 0; at < size; at += ((dirent64 *)(entries + at))->d_reclen) {
+            long thread = atol(((dirent64 *)(entries + at))->d_name);
+            if (thread <= 0 || thread == own)
+                continue;
+            written = 0;
+            syscall(SYS_tgkill, getpid(), thread, SIGUSR2);
+            for (int i = 0; i < 100 && !written; i++)
+                usleep(5000);
+        }
+    _exit(3);
+}
+
 void moon_watch_faults()
 {
     void *once[1];
@@ -122,4 +161,9 @@ void moon_watch_faults()
     action.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
     for (int number : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
         sigaction(number, &action, 0);
+    action.sa_sigaction = say_all;
+    sigaction(SIGQUIT, &action, 0);
+    action.sa_sigaction = say_thread;
+    action.sa_flags = SA_SIGINFO | SA_RESTART;
+    sigaction(SIGUSR2, &action, 0);
 }
