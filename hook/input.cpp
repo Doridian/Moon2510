@@ -212,13 +212,16 @@ static void see()
         return;
     last = s;
     const Class_00730f90 *g = DAT_00767a68;
+    Type_004127b0 at(0, 0, 0);
+    if (DAT_009dcd10)
+        at = DAT_009dcd10->field_24;
     char line[320];
     DWORD n;
     wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
-                    " mouse %d,%d %02x over %08lx tile %d,%d doing %d command %d dialog %d\r\n",
+                    " mouse %d,%d %02x over %08lx at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
               g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
               s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
-              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, DAT_009dcd8c, DAT_009dcd90,
+              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, at.field_0, at.field_2, at.field_4, DAT_009dcd8c, DAT_009dcd90,
               g ? g->field_204 : 0, g ? g->field_214 : 0,
               g && g->field_33c ? g->field_33c->FUN_00404110() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);

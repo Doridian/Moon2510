@@ -14,7 +14,9 @@
                     there are. --play-original: the original's are made
                     instead, by its OpenGL renderer, which needs Wine and the
                     hook DLL. (replay.py check's are Direct3D's, which finds
-                    another object under the mouse at times.) --shot: the screen at the end.
+                    another object under the mouse at times.) Both at the same
+                    --speed: the pinned clock's step, which seeds the shaking
+                    of the view, is by it. --shot: the screen at the end.
                     --frames: the frames of these ticks into DIR, TICK.gl and
                     TICK.bmp, pinned and with the camera as tools/frames.py
                     has them, whose diff compares them
