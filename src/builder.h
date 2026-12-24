@@ -111,7 +111,7 @@ public:
     void FUN_0043a3b0();                // 14 and 15: let go of by a level
     void FUN_0043a540(Level *level);
     void FUN_0043a730(int a);           // 16
-    void FUN_0043ae70(int *cursors);    // 350
+    void FUN_0043ae70(class Class_0072eaac *cursors); // 350
     void FUN_0043ae80(PlayerPart *part, int b);         // 360, ChangePlayer
     void FUN_0043aed0();                // 355
     void FUN_0043af70();                // 356
