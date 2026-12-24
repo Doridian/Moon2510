@@ -107,6 +107,7 @@
 005d3730	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
 005dd1d0	004126d0	a place's constructor called in ours, in line there
 005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
+005e1c00	005e22c0	called once on both sides
 005e3c60	005f8430	the loop over three lines unrolled there
 005e3c60	009fe210	the loop over three lines unrolled there
 005e3c60	009fe2b4	the loop over three lines unrolled there
@@ -115,10 +116,10 @@
 005e51a0	00715ff0	the loops over the five marks unrolled there
 005e51a0	007160c0	the loops over the five marks unrolled there
 0060bb90	005f84b0	the textures let go of in line at two exits there, by 0060ae70 in ours
-0060e1f0	0060ec50	the node's constructor in line there, its base's called; ours calls the constructor (0060ec70) in both places
-0060e1f0	00735d24	the four arrays' ends in line there, by functions in ours
-0060e1f0	0060c1c0	a face's three corners one after the other there, in a loop in ours
-0060e1f0	0060ec70	the node's constructor in line there at one of its two places, called at both in ours
+0060e1f0	0060ec50	the node's constructor, in line there at one of two places
+0060e1f0	00735d24	the arrays' destructors, in line there at one of the ends, called at the others
+0060e1f0	0060c1c0	called three times there, in a loop of three in ours
+0060e1f0	0060ec70	the node's destructor, in line in ours
 006345e0	00639310	the film with a text and without one: joined there, two calls in ours
 00635f10	slot 0x0	the window held is let go of in three places by the original, two of them alike
 0063ab80	00526200	the release in line in ours

@@ -2273,8 +2273,10 @@ minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
 (`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
 functions that are in no table. What was read and makes no difference goes into
 `config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
-can't be named, its sums are only counted. The proof is `equivcheck.py --exact
-NAME`, or hand-check.
+can't be named, its sums are only counted. `--all` lists what one side alone
+computes as well (`only`): most of it is a matter of names, but a missing
+rounding can hide there, so those lines are to be read too. The proof is
+`equivcheck.py --exact NAME`, or hand-check.
 
 ## Whom they call
 

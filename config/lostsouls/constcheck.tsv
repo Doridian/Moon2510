@@ -166,6 +166,7 @@
 0057bfc0	bits:+1c4&8	equivcheck agrees, every block run
 0057e620	bits:+70&1	read by games: a start's flag asked for x and for y, one test in ours
 00582330	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+005c9c30	bits:?&500	read: a < b between floats by the original's compiler, which tests two flags at once
 005d16f0	field:+40	read: the corners' y, 16 floats after their x, by the register that goes along the x in ours
 005d3730	global:009fdec8	read: the node's nine values scaled one by one there, by a loop over its three rows in ours
 005db930	float:-1.03	read: the product with 1.03 negated there, a product with -1.03 in ours: the same number
@@ -179,7 +180,7 @@
 00600130	bits:00a41610&10	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00600130	bits:00a41610&1000	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00602050	field:+200	equivcheck agrees, every block run
-0060e1f0	bits:+4&3	read whole by wr7: a corner's place by a function in line, three times there
+0060e1f0	bits:+4&3	read: three places there, one in the loop of three in ours
 00610930	field:+7c	equivcheck agrees, every block run
 00610930	bits:+4&3	equivcheck agrees, every block run
 00610ff0	float:-0.0625	equivcheck agrees, every block run
