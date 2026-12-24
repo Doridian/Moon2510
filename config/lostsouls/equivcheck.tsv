@@ -523,7 +523,7 @@
 00491610	[[ecx+8]+1c]	0,1,2	us
 004934d0	[00a61a38]	4,4,4,0	a network game
 004934d0	[arg0+8]	1,2,3	commands
-004934d0	run	007153a0,004983e0	an element of an array each
+004934d0	run	007153a0,004983e0,00423020,00415f20,0070aca0,004048d0	an element of an array each, the array grown, a reference let go of: calls on one side, inline on the other
 004934d0	00498be0>[0078d1b8]	1,2	the array grown by one
 004934d0	[0078d1c4]	1,1,0	made before
 004934d0	00415f20>ecx+8	0,1	an array grown
