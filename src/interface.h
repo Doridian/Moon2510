@@ -413,7 +413,7 @@ struct Type_00491cb0 {
 
     // Whether the command is the same but for its type and target; it's let
     // go of. Inline (src/received.cpp)
-    int FUN_00491cb0(Type_00491cb0_a command);
+    int same_command(Type_00491cb0_a command);
 };
 
 // A production record added (1) or changed (2) as it's sent (0x58 bytes and

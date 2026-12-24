@@ -39,6 +39,7 @@ Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same;
 Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; VC6 8168's compares of a NaN go the other way (0/0 where a list has one place; the screen's scale is none), gcc's as the original's; and what its out places held before slot 0x9c (0063fa80) writes them
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
 Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours reads the rectangle through the pointer that the window's call gives back, the original where it lies itself; the made-up call doesn't give back its argument
+Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read whole by loose: the same; equivcheck: ours copies the rectangle through a temporary and by the address its callee returns, which the stand-in gives no memory; the original hands on its own
 FUN_00440820	722fdb4566ae8040	past the pointer 00549760 writes; every block run or read
 FUN_004421a0	3961692776dbb224	past the pointer 004c0a60 writes a facing to
 FUN_00443e00	1abbdf34c4a3f42b	the padding after a six-byte point given by value: 00445d60 uses its six

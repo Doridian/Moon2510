@@ -46,6 +46,7 @@
 0045c890	told:+f8=27	read: an end or an inline test that the original has twice, ours once
 0045c890	told:+f8=28	read: an end or an inline test that the original has twice, ours once
 00470800	float:1	equivcheck agrees, every block run
+00484bf0	bits:00a61a38&4	the keys 0x95 and 0x96 have one arm in ours
 00486910	told:+fc=8	equivcheck agrees, every block run
 00486910	told:009fdadc<3	equivcheck agrees, every block run
 004879a0	told:009fdadc<3	equivcheck agrees, every block run
@@ -87,6 +88,11 @@
 004af2b0	bits:0078dd90&fffffffe	read: the parity of a tile's x, taken from the table each time there
 004af2b0	bits:0078ddb4&1000000	read: a tile's flag, tested at the loop's start and at its end there
 004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
+004b47b0	bits:+98&38	the test of how it moves asked twice there, joined in ours
+004b47b0	told:+98=18	the test of how it moves asked twice there, joined in ours
+004b47b0	told:+98=20	the test of how it moves asked twice there, joined in ours
+004b47b0	told:+98=28	the test of how it moves asked twice there, joined in ours
+004b4d90	bits:+98&38	the test of how it moves asked for each square there, once in ours
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
 004bf480	field:+180	read by games: the footprint's 16 heights by the four facings, the same places from other starts
@@ -96,6 +102,7 @@
 004c1090	bits:008fda80&40	read by calls: whole, beside the original
 004c1090	bits:008fda80&80	read by calls: whole, beside the original
 004c1090	told:008fda84=5	read by calls: whole, beside the original
+004c4b50	bits:+14&14	a loop left over there whose count nothing reads
 004d6aa0	told:0077ade0<6	equivcheck agrees, every block run
 004d6f40	told:+a0=4	equivcheck agrees, every block run
 004d6f40	told:+c4=4	equivcheck agrees, every block run
@@ -109,6 +116,25 @@
 004e4340	field:+14	equivcheck agrees, every block run
 004e9930	bits:?&9000000c	read by games: a label's style by one test in all three places, 0x9080000c or 0x9000000c
 0050a170	bits:+64&ffff0000	equivcheck agrees, every block run
+00526a60	field:+110	three values copied to locals and back there; every block run, the same
+00526a60	field:+114	three values copied to locals and back there; every block run, the same
+00526a60	field:+118	three values copied to locals and back there; every block run, the same
+00526a60	field:+11c	three values copied to locals and back there; every block run, the same
+00526a60	field:+3c	three values copied to locals and back there; every block run, the same
+00526a60	field:+40	three values copied to locals and back there; every block run, the same
+00526a60	field:+44	three values copied to locals and back there; every block run, the same
+00526a60	field:+48	three values copied to locals and back there; every block run, the same
+00526a60	field:+4c	three values copied to locals and back there; every block run, the same
+00526a60	field:+50	three values copied to locals and back there; every block run, the same
+00526a60	field:+54	three values copied to locals and back there; every block run, the same
+00526a60	field:+58	three values copied to locals and back there; every block run, the same
+00526a60	field:+5c	three values copied to locals and back there; every block run, the same
+00526a60	field:+60	three values copied to locals and back there; every block run, the same
+00526a60	field:+64	three values copied to locals and back there; every block run, the same
+00526a60	field:+68	three values copied to locals and back there; every block run, the same
+00526a60	field:+6c	three values copied to locals and back there; every block run, the same
+00526a60	field:+ac	three values copied to locals and back there; every block run, the same
+00526a60	field:+ec	three values copied to locals and back there; every block run, the same
 0052a2d0	bits:+3b8&ffff0000	read: an identifier's upper half, kept as it is
 0052dc70	global:007463d4	read: an array's table, put into a copy on the stack
 00530a10	told:+1a4=2	equivcheck agrees, every block run
@@ -121,6 +147,7 @@
 00530a10	told:+f8=32	equivcheck agrees, every block run
 00530a10	told:+f8=33	equivcheck agrees, every block run
 00530a10	told:+f8=34	equivcheck agrees, every block run
+00537280	field:+38	0x537290 inline there
 0053a1f0	told:+98=10	read by calls: the kind of ground after a shift there (1, 2), masked in ours
 00540c00	told:+c<25	read by games: the orders' numbers, the switch's comparisons otherwise
 00548200	told:+50<2	read by games: the kind 2's height asked for at two ends, joined in ours
@@ -234,6 +261,8 @@
 0068e980	float:-192	the compiler takes -(int)(-192 x) for (int)(192 x): rounded to nought, the same
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006aec40	global:00751158	read by games: the array's own table put in inline in ours, by its constructor there
+006af190	bits:?&600	0x600 and 0x601 made from the flag by its bits there; every block run, the same
+006b30e0	told:+18=ff	255 kept in a byte's local there, in a register in ours; read
 006b4290	bits:+1c&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b4290	bits:+8&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
@@ -248,10 +277,32 @@
 006c1140	field:+100	read: the point one row on, 0x100 after the pointer to this one's kind
 006c1140	bits:00899280&7	read: painted by one way for each button there, ours by one for both
 006c2810	bits:00839280&1fff	read: the third is 0x6c2d19, the object's own height: the tool carries the water's past the jump before it
+006c2ee0	bits:00839280&1fff0000	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:00839480&1fff0000	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:00899280&7	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:00899280&700	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:00899380&7	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:00899380&700	the corners' tests joined in ours; read by wr6
+006c2ee0	bits:008fda80&10	the corners' tests joined in ours; read by wr6
+006c3e30	bits:00899280&8	tests joined in ours; read by wr6
+006c5d30	field:+400	arms joined in ours; every block of ours run, the same
+006c5d30	bits:008fda80&10	arms joined in ours; every block of ours run, the same
+006c5d30	bits:008fda80&f	arms joined in ours; every block of ours run, the same
+006c5d30	told:008fda80=5	arms joined in ours; every block of ours run, the same
+006c5d30	told:008fda80=b	arms joined in ours; every block of ours run, the same
+006c5d30	told:008fda80=c	arms joined in ours; every block of ours run, the same
 006c7860	bits:00839280&e000	read: the water set on two ways, which ours joins
 006c7bf0	bits:00839280&e000	read: the water set on two ways, which ours joins
 006c8490	told:00775eb4<40000000	read: a number at random over 0x3fff, compared as a word there
 006c8490	told:00775eb4<80010000	read: a number at random over 0x3fff, compared as a word there
+006c8db0	bits:00839280&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839280&e0000000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839284&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839480&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839484&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839680&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839684&1fff0000	tests of the same words joined in ours; every block run, the same
+006c8db0	bits:00839280&e000	tests of the same words joined in ours; every block run, the same
 006cc710	bits:+70&1	read: whether the point's set asked twice in a row there
 006cd210	bits:00775eb4&fe000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd210	bits:00775eb4&ff000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
@@ -267,6 +318,10 @@
 006d1990	float:-0.0002441481	equivcheck agrees: the same number, its sign in the sum
 006d1990	float:0.0002441481	equivcheck agrees: the same number, its sign in the sum
 006d1990	float:0.25	equivcheck agrees: 2 and 0.25 are one factor of 0.5 in ours
+006d2e00	bits:?&5	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
+006d2e00	bits:?&a	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
+006d2e00	bits:?&d	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
+006d2e00	bits:008fda80&f	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
 006d8540	field:+f70	equivcheck agrees: the three single things' names, by another start there
 006d9090	float:-3.051851e-05	equivcheck agrees: the same number, its sign in the sum
 006d9090	float:3.051851e-05	equivcheck agrees: the same number, its sign in the sum
@@ -277,6 +332,7 @@
 00707160	global:007463d4	equivcheck agrees, every block run
 0070aa70	global:00a89dbc	the clock's rate exactly, by another way (hooks.tsv)
 0070aa70	told:?=7fffffff	the clock's rate exactly, by another way (hooks.tsv)
+0070b260	told:0077596c=41	what's written to the file, passed as it is there; the port has its own
 0070c190	bits:+4&3	read by games: whether it's open, asked at the loop's start and end; one test in ours
 00713b80	global:007463d4	read by games: the base's table put into the array of names as it ends, on the stack
 00716140	told:+8<100640000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place

@@ -17,6 +17,7 @@
 004c8f70	slot	[0x10]	the guarded block's handler, which the map's size of the original leaves out
 004cb520	slot	[0x14]	the references are let go of by a function in the original, inline in ours
 004cb520	slot	[0xc]	the references are let go of by a function in the original, inline in ours
+004ce290	zero	+0x8	a count's loop: more than 0 there, not 0 in ours; a count is never below
 004d28d0	lost	004d2b70	the elements' destructor, inline in ours
 004d28d0	slot	[0x4]	two calls through the vtable are direct in ours, to the same functions
 004db5d0	slot	[0x0]	two windows let go of inline at its end, by the function for it in ours
@@ -75,6 +76,7 @@
 0068cf90	slot	[0x0]	a reference's release inline in ours, a call there
 006c9a70	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006d8540	jump	arg0xc	equivcheck agrees: a control's id, never below 0
+006e55f0	slot	[0x0]	a counted object's release: through its first slot inline there, 0x526200 called in ours
 006e6470	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006e66e0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 0070aa70	lost	00735fc0	the clock's rate: a fix of ours (docs/HOOK.md)
