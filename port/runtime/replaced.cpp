@@ -64,8 +64,6 @@ const WCHAR *moon_not_there(int choice)
 {
     platform::note("the menu's %#x", choice);
     switch (choice) {
-    case 0x107:
-        return L"The editor isn't in Moon2510 yet.";
     case 0x81:
         return L"Playing over a network isn't in Moon2510 yet.";
     }

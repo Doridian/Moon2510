@@ -3891,6 +3891,7 @@
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
 006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
+006cdd80	returns	006cfce0	a control's size: the place it was told to write it to
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth

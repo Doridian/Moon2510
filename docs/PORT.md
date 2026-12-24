@@ -132,7 +132,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, the
-  main menu's network and editor answer with a message, and a function that
+  main menu's network answers with a message, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
 - A crash writes where it was and the last hundred things done (keys, buttons,
