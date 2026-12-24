@@ -4,8 +4,11 @@
 #include <algorithm>
 #include <vector>
 #include "clock.h"
+#include "error.h"
 #include "window.h"
 #include "windows_objects.h"
+#include "../runtime/runtime.h"
+#include "../../src/view.h"
 #include "../../src/console.h"
 #include "../../src/keys.h"
 #include "../../src/settings.h"
@@ -308,13 +311,45 @@ static void tell_key(const Event &event)
     set_bit(0x40, !held_keys.empty());
 }
 
+// How far the mouse goes on the screen, in eighths of a pixel. The original
+// reads the mouse's own counts, and goes a 640th of the screen's width for
+// each. The system's motions are the desktop's pixels, by the player's own
+// settings there: as fast as on the desktop at the middle of the option
+bool moon_mouse_counts;                 // as the original does (port/harness/)
+
+static int moved(int by)
+{
+    return (int)(by * LSDAT_00771764 * (moon_mouse_counts ? LSDAT_00771760 : 8));
+}
+
+extern "C" int g_screen_width;
+extern "C" int g_screen_height;
+
+void moon_point_ahead(bool on)
+{
+    static Type_00a3d530 before;
+    if (!on) {
+        g_mouse_position = before;
+        return;
+    }
+    before = g_mouse_position;
+    // (while the right or the middle button turns a view it stays where it is)
+    if (!active || !made || g_mouse_buttons & (MK_RBUTTON | MK_MBUTTON))
+        return;
+    int x, y;
+    platform::unread_motion(&x, &y);
+    int far_x = g_mouse_position.field_0 + moved(x), far_y = g_mouse_position.field_4 + moved(y);
+    g_mouse_position.field_0 = std::min(std::max(far_x, 0), g_screen_width * 8);
+    g_mouse_position.field_4 = std::min(std::max(far_y, 0), g_screen_height * 8);
+}
+
 // One of them told (port/harness/input.cpp gives its own)
 void tell_event(const Event &event)
 {
     switch (event.kind) {
     case Event::Motion:
-        g_mouse_position.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
-        g_mouse_position.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
+        g_mouse_position.field_0 += moved(event.x);
+        g_mouse_position.field_4 += moved(event.y);
         break;
     case Event::Wheel:
         g_mouse_position.field_8 += event.x;
@@ -343,10 +378,46 @@ void tell_event(const Event &event)
     }
 }
 
+extern "C" unsigned g_world_tick;
+
+// Asked for by MOON_PACE: every ten seconds (or as many as it says) how many
+// frames and ticks there were in each, the longest time between two of the
+// original's frames, and where the camera is
+static void tell_pace()
+{
+    static const char *asked = getenv("MOON_PACE");
+    if (!asked)
+        return;
+    static const uint32_t every = atoi(asked) > 0 ? atoi(asked) * 1000 : 10000;
+    static uint32_t start, last, longest, frames;
+    static int between;
+    static unsigned tick;
+    uint32_t now = platform::clock_milliseconds();
+    longest = std::max(longest, frames ? now - last : 0);
+    last = now;
+    frames++;
+    if (now - start < every)
+        return;
+    float seconds = (now - start) / 1000.0f;
+    const Type_005fb9b0 *camera = g_camera_records.count ? &g_camera_records.elements[0] : 0;
+    platform::log_line("%.1f frames and %.1f between, %.2f ticks a second, longest %u ms, camera %.2f %.2f"
+                       " far %.2f angle %.3f %.3f, mouse %d %d",
+                       frames / seconds, (moon_frames_between - between) / seconds,
+                       (g_world_tick - tick) / seconds, longest, camera ? camera->look_at[0] : 0,
+                       camera ? camera->look_at[1] : 0, camera ? camera->field_1c : 0,
+                       camera ? camera->field_3c : 0, camera ? camera->field_54 : 0,
+                       g_mouse_position.field_0 / 8, g_mouse_position.field_4 / 8);
+    between = moon_frames_between;
+    start = now;
+    tick = g_world_tick;
+    longest = frames = 0;
+}
+
 // All that's come since the last time told, in the order it came; then the
 // keys held
 extern "C" int __stdcall FUN_0066ec40(int)
 {
+    tell_pace();
     Event event;
     while (active && made && platform::next_input_event(&event))
         tell_event(event);

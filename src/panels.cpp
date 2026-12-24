@@ -680,6 +680,12 @@ static __forceinline void say_locked()
     text.release();
 }
 
+#ifdef PORT
+// port/runtime/: a choice of the main menu the port has nothing behind yet,
+// with what to say of it
+extern "C" const WCHAR *__stdcall moon_not_there(int choice);
+#endif
+
 static __forceinline int has_video(const char *name)
 {
     return FUN_00466910(0x1701, g_empty_text, name) != 0;
@@ -817,6 +823,13 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
             if (!(page & ~0xe0))
                 LS_00666f00();
         } else if (message == 0) {
+#ifdef PORT
+            if (const WCHAR *said = moon_not_there(id)) {
+                show_message_box(said, 0, 0, 0, g_looks[58], 0, 0);
+                LEAVE();
+                return 1;
+            }
+#endif
             if ((id & ~0xe0) == 8) {
                 const char *name;
                 switch ((unsigned)id >> 5 & 7) {

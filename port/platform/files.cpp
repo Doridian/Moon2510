@@ -1,4 +1,5 @@
 #include "files.h"
+#include "error.h"
 #include <algorithm>
 #include <ctype.h>
 #include <dirent.h>
@@ -61,9 +62,9 @@ std::string user_directory()
 {
     const char *base = getenv("XDG_DATA_HOME");
     if (base && base[0] == '/')
-        return std::string(base) + "/moon2510";
+        return std::string(base) + "/moon2510-player";
     base = getenv("HOME");
-    return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510" : std::string();
+    return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510-player" : std::string();
 }
 
 // The name in a directory that is this one but for its case: itself if it's
@@ -147,9 +148,17 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
         return false;
     while (dirent *entry = readdir(open)) {
         FileInfo info;
-        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")
-            && info_of(directory + "/" + entry->d_name, &info))
-            entries->push_back(info);
+        struct stat own;
+        std::string name = directory + "/" + entry->d_name;
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..") || !info_of(name, &info))
+            continue;
+        // A link to a directory may lead out of this one, or round and round:
+        // the game's index goes into all there are
+        if (info.directory && !lstat(name.c_str(), &own) && S_ISLNK(own.st_mode)) {
+            log_line("a link to a directory, not gone into: %s", name.c_str());
+            continue;
+        }
+        entries->push_back(info);
     }
     closedir(open);
     std::sort(entries->begin(), entries->end(), [](const FileInfo &a, const FileInfo &b) {

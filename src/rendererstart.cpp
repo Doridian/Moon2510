@@ -281,10 +281,23 @@ extern "C" int FUN_005fff70()
         }
     }
 #ifdef PORT
-    // There's no setup program that chooses: the first device, in the mode
-    // it has from the start
-    if (DAT_009dcfd0.count > 0 && ((Class_0073acdc *)DAT_009dcfd0.elements[0])->field_14)
+    // There's no setup program that chooses, and a window can have any size,
+    // not only the four a device is given: the first device, in a mode of the
+    // settings' size
+    if (DAT_009dcfd0.count > 0) {
+        Class_0073acdc *device = (Class_0073acdc *)DAT_009dcfd0.elements[0];
+        Class_0073ac88 *mode = (Class_0073ac88 *)allocate_cleared(sizeof(Class_0073ac88));
+        mode->construct();
+        mode->field_c = chosen.read_or(DAT_007514cc, 1024);
+        mode->field_10 = chosen.read_or(DAT_007514d0, 768);
+        mode->field_14 = 32;
+        mode->more();
+        if (device->field_14)
+            device->field_14->release_reference();
+        device->field_14 = mode;
+        device->field_18 = chosen.read_or(DAT_007514d8, 0);
         return 0;
+    }
 #endif
     return -1;
 }

@@ -4,9 +4,12 @@
 // (Glide's, kernel32's extras) aren't, which the game expects of old systems.
 #include "windows_objects.h"
 #include "error.h"
+#include "threads.h"
 #include "window.h"
+#include <mutex>
 #include <string.h>
 #include <strings.h>
+#include <vector>
 
 using namespace platform;
 
@@ -15,6 +18,13 @@ namespace {
 char opengl_library, user_library;      // their handles are these ones' addresses
 char gl_context;                        // so is OpenGL's context
 bool context_current;
+unsigned context_thread;                // the one that draws, 0 without a context
+
+}
+
+bool moon_draws_here() { return !context_thread || current_thread() == context_thread; }
+
+namespace {
 
 // --- opengl32's own functions, which SDL has otherwise ------------------------------
 
@@ -56,6 +66,8 @@ HGLRC create_context(HDC)
         log_line("no OpenGL context: %s", last_error());
         return 0;
     }
+    context_thread = current_thread();
+    swap_interval(1);
     log_line("OpenGL %s, %s", gl_text(0x1f02), gl_text(0x1f01));     // GL_VERSION, GL_RENDERER
     return (HGLRC)&gl_context;
 }
@@ -69,6 +81,7 @@ BOOL make_current(HDC, HGLRC context)
 BOOL delete_context(HGLRC)
 {
     context_current = false;
+    context_thread = 0;
     end_context();
     return TRUE;
 }
@@ -76,9 +89,35 @@ BOOL delete_context(HGLRC)
 HDC current_dc() { return context_current ? GetDC(0) : 0; }
 HGLRC current_context() { return context_current ? (HGLRC)&gl_context : 0; }
 
+// The ticks' thread lets go of pictures too (a font's page, as a text is laid
+// out). It has no context: Windows' OpenGL does nothing then, some drivers
+// here end in a fault. They wait for the frame's end
+std::mutex left_lock;
+std::vector<unsigned> left_pictures;
+
+void delete_textures(int count, const unsigned *names)
+{
+    auto drop = (void (*)(int, const unsigned *))gl_function("glDeleteTextures");
+    if (moon_draws_here()) {
+        drop(count, names);
+        return;
+    }
+    std::lock_guard<std::mutex> held(left_lock);
+    left_pictures.insert(left_pictures.end(), names, names + count);
+}
+
 BOOL swap_buffers(HDC)
 {
+    if (!moon_draws_here())
+        return FALSE;
     show_frame();
+    std::vector<unsigned> pictures;
+    {
+        std::lock_guard<std::mutex> held(left_lock);
+        pictures.swap(left_pictures);
+    }
+    if (!pictures.empty())
+        delete_textures((int)pictures.size(), pictures.data());
     return TRUE;
 }
 
@@ -127,7 +166,7 @@ const Named OPENGL[] = {
     NAMED("wglSetPixelFormat", set_format), NAMED("wglCreateContext", create_context),
     NAMED("wglMakeCurrent", make_current), NAMED("wglDeleteContext", delete_context),
     NAMED("wglGetCurrentDC", current_dc), NAMED("wglGetCurrentContext", current_context),
-    NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
+    NAMED("glDeleteTextures", delete_textures), NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
     {0, 0}
 };
 const Named USER[] = {

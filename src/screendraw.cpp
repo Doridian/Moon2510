@@ -18,6 +18,9 @@
 #include "window.h"
 #include "race.h"
 #include "gamestate.h"
+#ifdef PORT
+#include "wide.h"
+#endif
 
 extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
 extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of
@@ -476,6 +479,12 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
         g_interface->FUN_00483400();
     float width = DAT_009dd038 * 0.1f;
     float height = DAT_009dd034 * -0.1f;
+#ifdef PORT
+    // A tenth of half the screen's width: on a wide one as on 4:3 of its height
+    float most = interface_width((float)DAT_009dcfc8, (float)DAT_009dcfc4) * 0.05f;
+    width = most;
+    height = height < 0 ? -most : most;
+#endif
     if (DAT_009db8b8)
         width = height = (float)DAT_009db8b8;
     DAT_009dc7f8 = (float)(g_mouse_position / 8);
@@ -703,11 +712,21 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
+#ifdef PORT
+// port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
+// progress of a level a script loads, and nothing is seen of it in the original
+bool moon_draws_here();
+#endif
+
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = DAT_00759f34;
     if (!DAT_009dd09c || GetForegroundWindow() != window)
         return;
+#ifdef PORT
+    if (!moon_draws_here())
+        return;
+#endif
     __int64 time = game_clock();
     if (DAT_009db8f0) {
         g_frame_number++;
