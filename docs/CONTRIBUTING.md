@@ -81,7 +81,7 @@ of it.
 1. `git pull && make analyze` to bring the project up to date.
 2. Name things in `config/symbols.tsv`, or in the Ghidra GUI followed by
    `make export-names`. Write the evidence for every name
-   (docs/ANALYSIS.md, "Naming things").
+   (docs/ANALYSIS.md, "Naming things"; docs/NAMING.md for names of ours).
 3. `make symbols-check selftest` (and `make regions-check` if you touched
    regions, `make typecheck` if you touched `tools/`).
 4. Commit on a branch, open a pull request against `main`. Keep one topic

@@ -63,6 +63,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import constcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names as ours  # noqa: E402
 import tellcheck  # noqa: E402
 
 KNOWN = game.THIS.config / "floatcheck.tsv"
@@ -776,7 +777,7 @@ def known() -> set[int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("names", nargs="*")
+    ap.add_argument("names", nargs="*", type=ours.old)
     ap.add_argument("--out", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("-j", type=int, default=8)

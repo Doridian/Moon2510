@@ -22,6 +22,7 @@ command line take either name (`make equivcheck FN=Player::part_in`).
 | `tools/names.py find X` | what's named so: a name, `0x46ded0` (either game's address), `FUN_0046ded0` |
 | `tools/names.py take FILE` | lines `present name`, `new name`, `what it rests on`, with tabs between, into the table; it says which it refused and why |
 | `tools/names.py apply` | the table's names into `src/`, `hook/`, `port/` and `docs/` |
+| `tools/names.py rename OLD NEW WHY` | a better name for one that has one, in the table and in the code |
 | `tools/names.py proof OLD NEW` | whether two directories of objects are the same but for the names |
 | `make names-check` | the table is well-formed (CI) |
 
@@ -30,7 +31,9 @@ with the address name it would have had.
 
 `apply` knows by clang whose `field_4` each one is, and reads the code again
 afterwards: every name has to stand for what it did, or nothing is changed.
-Where a parameter or a local has the same name it writes `this->`. Run it
+Where a parameter or a local has the same name it writes `this->`, also for
+what stands after a `for (int count = ...)`: VC6's `count` lives on to the
+block's end, clang's doesn't. The proof found that; run it every time. Run it
 again after merging code that still has address names. A branch with much of
 its own takes over `names.tsv` and `tools/names.py`, applies them itself, and
 merges then: both sides have made the same change.

@@ -287,7 +287,7 @@ def static_members() -> set[str]:
             if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
                 within = m[1]
             elif within and (m := re.match(r"\s+static [^=(]*?\b(\w+)\(", line)):
-                found.add(f"{within}::{m[1]}")
+                found.add(names.old(f"{within}::{m[1]}"))
     return found
 
 
@@ -301,7 +301,8 @@ class Linker:
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
         self.statics = static_members()
-        self.tables = {name for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")    # by their addresses
+        # by their addresses
+        self.tables = {names.old(name) for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                        for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.numbers = numbers          # and those that hold no address
