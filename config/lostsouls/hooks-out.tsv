@@ -2,3 +2,12 @@
 # Columns: name	why
 Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
 FUN_00405520	two runs that stop, seen by an older checker, are not explained yet (0x405650)
+Class_0073af5c::FUN_00603300	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+Type_005fb9b0::FUN_005fa7b0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005fa4d0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005fb6c0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d9620	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d6d60	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_0066dfa0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d41e0	a difference whose cause isn't shown (0x5df420)
+Class_0073b8b0::FUN_00634390	the line clicked, with shift held, is kept over the notices to the list's parent, where the original adds it up again: a parent that scrolls the list would show it (0x642730)
