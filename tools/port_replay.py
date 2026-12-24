@@ -274,7 +274,10 @@ def play_recording(native: Native, directory: Path, ticks: int, bits: int) -> in
 
 def native_log() -> Path:
     """The interface's log of the native run (E2150_INPUT_LOG)."""
-    return replay.run_dir() / "out" / "input.log"
+    log = replay.run_dir() / "out" / "input.log"
+    # a file keeps this name until the program closes it, and a check ends the program first
+    unfinished = log.with_name(log.name + ".unfinished")
+    return unfinished if unfinished.exists() else log
 
 
 def play_originals(games: list[str], directory: Path, ticks: int) -> int:
@@ -349,7 +352,11 @@ def main() -> int:
             shutil.copyfile(native_log(), log)
         bad += compare(name, args.original, ticks, args.bits)
         if replay.plays_input(name):
-            bad += replay.compare_shown(name, log, args.original / f"{name}.original.input.log")
+            shown = args.original / f"{name}.original.input.log"
+            if shown.exists():
+                bad += replay.compare_shown(name, log, shown)
+            else:
+                print(f"port_replay: {name}: what its windows showed isn't compared: no {shown.name}")
     return 1 if bad else 0
 
 
