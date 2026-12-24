@@ -53,6 +53,13 @@ static __forceinline ControlTip *new_tip(const WCHAR *text, MeshButton *button, 
     return tip;
 }
 
+static __forceinline void let_go_called(ControlTip *&tip)
+{
+    if (tip)
+        tip->release_reference();
+    tip = 0;
+}
+
 // --- its arrows and its room ------------------------------------------------
 
 static __forceinline Button *new_button()
@@ -424,13 +431,19 @@ void ItemPage::FUN_004ec680(int index, WideText *text)
         return;
     }
     int on = TIPS_ON;
-    close_tip_called(item_tips.elements[index - first_item]);
+    if (item_tips.elements[index - first_item]
+        && item_tips.elements[index - first_item]->FUN_00546c50_s3())
+        item_tips.elements[index - first_item]->FUN_0063aa60();
+    let_go_called(item_tips.elements[index - first_item]);
     START_STATIC(DAT_007810a8, DAT_007810ac, 1, FUN_004ecca0)
     START_STATIC(DAT_007810a4, DAT_007810ac, 2, FUN_004ecc70)
     WideText &tip = DAT_007810a8;
     WideText &line = DAT_007810a4;
     TIP_TEXT(index)
-    ControlTip *made = new_tip(tip.buffer->text, item_buttons.elements[index - first_item], on);
+    ControlTip *made = new_tip();
+    made->FUN_0063a7c0(tip.buffer->text, item_buttons.elements[index - first_item], 0, 0, 0);
+    if (!on)
+        made->FUN_0063ac10(0);
     assign_window(item_tips.elements[index - first_item], made);
 }
 
