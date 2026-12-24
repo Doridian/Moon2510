@@ -173,25 +173,21 @@ public:
     int FUN_0062fd70(int x, int y, int keys);       // slot 18
     int FUN_0062fe90(int x, int y, int keys);       // slot 16
 
-    // The thumb put there, inline
+    // The thumb put there, inline. In the port not rounded to a float on the way in, as
+    // in the original's inline copies; and a range of one value gives 0 / 0, of which the
+    // original keeps the lower half of a conversion to 64 bits: 0
 #ifdef PORT
-    // Not rounded to a float on the way in, as in the original's inline copies.
-    // A range of one value gives 0 / 0: the original keeps the lower half of a
-    // conversion to 64 bits, which is 0
-    typedef double Place;
-#define PIXEL_AT(at) ((int)(__int64)(field_70 * (at) + field_74))
+    __forceinline void put(double at)
 #else
-    typedef float Place;
-#define PIXEL_AT(at) ((int)(field_70 * (at) + field_74))
+    __forceinline void put(float at)
 #endif
-    __forceinline void put(Place at)
     {
         if (field_6c != at) {
-            field_6c = (float)at;
+            field_6c = at;
 #ifdef PORT
-            int now = PIXEL_AT(at);
+            int now = (int)(__int64)(field_70 * at + field_74);
 #else
-            int now = PIXEL_AT(field_6c);
+            int now = (int)(field_70 * field_6c + field_74);
 #endif
             RECT thumb = this->thumb->rect();
             if (control_flags & 0x10000)
@@ -202,13 +198,21 @@ public:
     }
 
     // The same with the place it was in cleared first
-    __forceinline void put_cleared(Place at)
+#ifdef PORT
+    __forceinline void put_cleared(double at)
+#else
+    __forceinline void put_cleared(float at)
+#endif
     {
         Type_005d6b60 thumb;
         thumb.FUN_005d6b60();
         if (field_6c != at) {
-            field_6c = (float)at;
-            int now = PIXEL_AT(at);
+            field_6c = at;
+#ifdef PORT
+            int now = (int)(__int64)(field_70 * at + field_74);
+#else
+            int now = (int)(field_70 * at + field_74);
+#endif
             *(RECT *)&thumb = this->thumb->screen_place;
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);
@@ -216,7 +220,6 @@ public:
                 this->thumb->move_by(now - thumb.left, 0);
         }
     }
-#undef PIXEL_AT
 
     static const Vftable vftable;
 

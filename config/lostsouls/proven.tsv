@@ -40,6 +40,7 @@
 00464560	FUN_00462da0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 0046c2d0	Class_007309b0::FUN_0046aa50	read by mvunit	whole, beside the original
 0046cb60	Type_0046b560::FUN_0046b430	read by mvunit	whole, beside the original
+00473050	Class_00730a1c::FUN_00471870	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
 00475f50	Class_00730a48::FUN_00473dc0	read by mvunit	whole, beside the original
 00479430	Class_00730aec::FUN_00477b80	equivcheck, 1169 runs	73% of the blocks
 0047c810	Class_00730f90::FUN_0047b4b0	read by mvunit	whole, beside the original
@@ -53,8 +54,10 @@
 0049ead0	Class_00732114::FUN_0049d8b0	equivcheck, 435 runs	100% of the blocks
 004a4c80	FUN_004a3aa0	read by mvunit	whole, beside the original
 004a8590	Class_00732688::FUN_004a7810	read by calls	whole, beside the original
+004ab810	Class_00732688::FUN_004aab10	read by rb and loose3	the blocks no run reached, beside the original; the others run the same
 004adf70	Class_00732688::FUN_004ad420	equivcheck, 1493 runs	68% of the blocks
 004b21e0	Class_00732688::FUN_004b1b70	read by calls	whole, beside the original
+004b4d90	Class_00732688::FUN_004b4190	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
 004b6820	Class_00732688::FUN_004b5ca0	read by mvunit	whole, beside the original
 004c0a60	FUN_004c00b0	read by mvunit	whole, beside the original
 004c0da0	Class_00733060::FUN_004c0400	read by mvunit	whole, beside the original
@@ -64,8 +67,11 @@
 004ca420	Class_00733b90::FUN_004c99a0	read by mvunit	whole, beside the original
 004ca770	Class_00733b90::FUN_004c9d00	read by mvunit	whole, beside the original
 004caa10	Class_00733b90::FUN_004c9fb0	read by mvunit	whole, beside the original
+004ce290	Class_00733b90::FUN_004cdc20	read by loose2	the blocks no run reached, beside the original; the others run the same
 004d28d0	Class_00733bb4::FUN_004d1d20	read by mvunit	whole, beside the original
+004f4c10	Class_00734448::FUN_004f4d60	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
 004fb450	Class_00734658::FUN_004fb020	equivcheck	573 of 617 blocks, 4046 runs ended, in 25 minutes instead of 4
+00500340	Class_00734658::FUN_004ff840	read by loose3	the blocks no run reached, beside the original; the others run the same
 005059a0	Class_00734658::FUN_00505000	read by mvbld	whole, beside the original
 0050a530	Class_00734658::FUN_00509c50	read by mvunit	whole, beside the original
 0050e9b0	Class_007348b4::FUN_0050d9d0	equivcheck, 916 runs	100% of the blocks
@@ -206,10 +212,12 @@
 006462a0	Class_0073b97c::FUN_00636b70	read by wr7	whole, beside the original
 00646940	Class_0073b97c::FUN_00637120	read by wr7	whole, beside the original
 006497e0	Class_0073b520::FUN_00639fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+0064c760	Type_00644e90::FUN_0063d070	read by agent high and loose3	the blocks no run reached, beside the original; the others run the same
 00651760	FUN_00641970	read by calls	whole, beside the original
 006529e0	Type_00644e90::FUN_006423d0	read by high	whole, beside the original: the same; equivcheck runs out of its time on what it calls
 0065e670	FUN_0064e960	read by mvunit	whole, beside the original
 006665d0	FUN_006561a0	read by mvunit	whole, beside the original
+0066f400	Type_0065de70::FUN_0065de70	read by rd2	the blocks no run reached, beside the original; the others run the same
 0066ff20	Type_0065de70::LS_0066ff20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 006700c0	Type_0065de70::LS_006700c0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00670290	Type_0065de70::LS_00670290	read by mvunit	whole, beside the original

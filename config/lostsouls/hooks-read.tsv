@@ -31,6 +31,7 @@ Class_0072f50c::FUN_0045e6b0	07b6698b4f31d2b5	seen in both listings: field_30 is
 Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
 Class_00730f90::FUN_0047efc0	ac95fbdc7499dea1	seen in both listings: the argument that differs is slot 0x538's WORD, all of whose methods take 16 bits: only what's above it differs, what the register held
 Class_00730f90::FUN_00481e10	a9901580d788226a	seen in both listings: field_8 is read before slot 0x98 in the original, after it in ours; the units' methods there are getters
+Class_00730f90::FUN_00483e00	f2e1994fa3a11b47	ecx at the calls of 00487e50, 00487ff0, 00488190 and 00488330, which write ecx before they read it
 Class_00730f90::FUN_0048c900	cf7d0eeb77cdb09e	seen in both listings: the order's number, the caller's, is read after the new command's allocation in the original, before it in ours
 Class_00730f90::LS_00488e90	eced4305a5ca69d7	seen in both listings: field_8 is read before slot 0x98 and 004c8bc0 in the original, after them in ours; both are getters
 Class_00731b44::FUN_004993f0	a183ab04d8717a04	seen in both listings: the argument that differs is 004a9bc0's BYTE, a match with it declared so: only what's above it differs, what the register held
@@ -175,6 +176,7 @@ FUN_00612c80	520fb3cf033fefdf	seen in both listings: what differs is ecx at a ca
 FUN_00612f30	9984f4374b5a5173	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (579 runs to the last bit, 92% of the blocks)
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 790 of 874 runs ended and all agree
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 5,589 of 5,896 runs ended and all agree
+FUN_00619000	880a711dd1bb95f3	only what's past the first 0x400 bytes of the letters' bitmap, a local the check gives other junk each side: with those bytes counted as given too (0x1000) every run agrees; the two blocks not reached read
 FUN_00624360	930887ca0cc3aff9	seen in both listings: the lines a page has, a global, are read after slot 0xbc in the original, before it in ours; it looks a child window up
 FUN_006279d0	1232e30297db8a22	read by wr7, every block the same; the original is still at work when a run's time is up
 FUN_0063c550	e21b56b3893f7edd	read by table, 23 Dec, every block run: what a string to be written holds before the call, and what lies behind another's four bytes
@@ -207,6 +209,7 @@ Type_005381f0::FUN_005414e0	8bc5c85cddc3fb9f	disagrees in 61 of 1,074 runs, over
 Type_005381f0::FUN_00543110	415849c28a4c87d7	seen in both listings: field_20 is read after 0042f0e0 and 00434a10 in the original, before them in ours; the second only copies a place out, the first is a question
 Type_005fb9b0::FUN_005f9f00	035eb0046f7e93d5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 Type_005fb9b0::FUN_005fa7b0	163acc5d8e461a51	the upper half of a word handed on as an argument that takes 16 bits
+Type_005fb9b0::FUN_005fc400	97df85b2d76cbee7	only for a number that isn't one: 8168's < holds for it, 9044's doesn't; with numbers only (E2150_EQUIV_NUMBERS=1) it agrees, 620 of 625 runs, every block
 Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	seen in both listings: field_e4 is read again after 00637710, 00640380 and 006e6020 in the original, kept in ours. Nothing these three reach by direct calls (294 functions) writes a field at +0xe4; calls through pointers, theirs and two of its own between, weren't followed. The one run that differs couldn't be repeated
 Type_00644e90::FUN_00643920	1d58bb4e5265b239	read by table, 23 Dec, every block run: what lies behind a pointed-to pointer of four bytes
 Type_00644e90::FUN_00645440	9d7e10dc41a32142	seen in both listings: field_290's entry is read again after slot 0xbc in the original, before it in ours; it looks a child window up
