@@ -1,0 +1,158 @@
+# Our own names for what the original's strings don't name (docs/NAMING.md): the
+# developers' are in symbols.tsv and classes.tsv, with their evidence. The table is
+# in several files, names*.tsv; this one has the functions outside classes, and those of several (*::).
+# Columns: address name	name	kind	where	what in the code it rests on
+# address name: what the tables and tools go by, with the first game's address (FUN_,
+# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); a member's has its
+# class before it, "Class::", or "*::" where it's one function in many classes. where: Lost
+# Souls' address, or a field's offset. Sorted; written by tools/names.py take, read by all
+# through names.py.
+*::FUN_00404110	class_bits	function	00404440	slot 0 of counted objects and dialogs: what class it is, as bits; 0 in the arrays
+FUN_00403080	get_view	function	004034a0	a view, -1 for the current one; 0 if there's none
+FUN_00408c50	format_bytes	function	004675e0	a ByteText formatted, as printf does
+FUN_00408ca0	assign_pressed_key	function	00408f50	the key options: Escape gives up, Backspace clears, else the key goes to the chosen command unless taken
+FUN_0040b030	is_paused	function	0040b320	whether the game is paused
+FUN_0040b260	set_tick_rate	function	0040b540	sets how many ticks a second has
+FUN_00411ea0	line_tiles	function	00411e00	the tiles a line from one point to another goes over
+FUN_00429ca0	find_carrier_beside	function	0042a680	looks at the four cells beside x, y for a vehicle of the same party on the building, and gives its carrier if that has room (field_158 fewer than field_e0)
+FUN_00440460	can_begin_bridge	function	004426e0	whether a bridge can begin at a tile and go on to a side
+FUN_004592c0	key_name	function	0045b5a0	binary search of a key's code in the table of 120 codes and names
+FUN_00460670	allocate_effect	function	00462240	gives room for an effect from the effects' pool
+FUN_00462c40	resource_name	function	00464420	a name from two of the resource's strings: its directory and its form
+FUN_00464ae0	save_is_at_least	function	00466470	whether the save being read is of this version or later
+FUN_00466270	read_save_header	function	00467b20	reads a saved game's version, title, levels and players from its stream, returns one of the SAVED_* results
+FUN_00469c60	share_progress	function	0046b550	divides 100 by the weights of the parts that count into each part's step of the progress
+FUN_00474d90	make_from_record	function	00476b40	an object made from a production record
+FUN_00475550	make_map_object	function	00477130	an object of the class and with the values of a parameter entry, for a player's part
+FUN_00475e30	list_object_ids	function	00477a00	the ids of every file found, added to an array of GUIDs
+FUN_00475ff0	sort_scripts	function	00477bb0	orders a list of scripts, the default one first
+FUN_00476ea0	read_entry_id	function	00478860	reads a parameter entry's id from a stream as its name's length and name, -1 for none
+FUN_00476f40	write_entry_id	function	004788f0	writes an entry's id as read_entry_id reads it
+FUN_004902e0	commands_are_blocked	function	004920a0	whether the player's commands aren't taken
+FUN_004e16a0	wrap_text	function	004e0ff0	a text broken between its words so that no line is wider than this
+FUN_004e1fd0	name_of_object	function	004e18a0	an object's shown name, by its kind, or the empty text
+FUN_00510be0	research_time_text	function	005119e0	a research's time as text
+FUN_0052c2c0	masks_match	function	0052d460	whether two masks have the same bit 0 and another bit in common
+FUN_00549510	bridge_part_at	function	00549760	puts the bridge's part on a tile into its slot, held
+FUN_00549c30	object_at_height	function	00549df0	puts what stands or flies on a tile at a height into its slot
+FUN_0054a320	edges_of_bits	function	0054a4a0	gives the rectangle around the bits set in eight rows of eight
+FUN_00551ec0	find_profile_file	function	00555260	looks through the player files for the one whose name and kind are these, gives its file name or an empty one
+FUN_005526f0	create_profile	function	00555a10	writes a new player file unless there is one of that name and kind
+FUN_00552f10	load_profile	function	005561c0	finds the player file of a name and kind and reads its settings and records
+FUN_00564840	region_distance	function	005672a0	the shortest way from a region to another over their links, 0 without one
+FUN_00566150	nearest_reached_region	function	00568ad0	the regions from the goal's square towards the start's, the first that the last search reached
+FUN_00567990	search_air_way	function	0056a240	fills the tiles' distances for a flyer from a tile until the goal's is the least, returns it
+FUN_00567d00	pack_air_route	function	0056a590	follows the least distances back and packs up to 19 steps of 3 bits, their count in the top 5
+FUN_005b5b60	parse_colour	function	005c1440	reads red, green and blue from a text, and an alpha (1 if there's none); returns whether it was such a text
+FUN_005cf050	start_renderer	function	005da360	a device's backend started over the window, its textures and tables made
+FUN_005cfdf0	stop_renderer	function	005db150	all of it let go of
+FUN_005cff70	set_day_light	function	005db2b0	the light, the fog and the sun by the time of day, between two of six parts
+FUN_005d0600	draw_shape_shadow	function	005db930	a shadow by the mesh's shape from above, or the sides from the ground to it
+FUN_005d17b0	draw_sun_shadow	function	005dcac0	a mesh's shadow by the sun, one of four directions, laid on the ground
+FUN_005d1c90	draw_shadow_picture	function	005dcef0	one of the four shadow pictures of the kinds 2 to 5
+FUN_005d1f70	draw_object_bars	function	005dd1d0	one object's bars: life, shield, ammunition, load, by who owns it
+FUN_005d2df0	draw_bar_picture	function	005de060	a rectangle of the bars' texture around a point on the screen
+FUN_005d3020	gather_objects	function	005de290	goes over the 6x6-tile cells in the view, puts what is seen in three lists
+FUN_005d36d0	nearer_first	function	005de930	qsort's comparison of the kept effects' depths
+FUN_005d38d0	draw_effects	function	005deb20	the gathered trees that come after the objects
+FUN_005d41e0	draw_objects	function	005df420	draws the gathered objects and says which is under the mouse
+FUN_005d5690	draw_shadows	function	005e0bf0	picks and draws the shadows of the frame's objects
+FUN_005d6050	draw_lamp_beams	function	005e1750	calls slot 9 for the gathered objects
+FUN_005d6220	draw_bars	function	005e1920	the bars of the view's objects
+FUN_005d6f80	show_only_interface	function	005e26d0	while a game is loaded: a last picture and the progress window
+FUN_005d7010	draw_screen	function	005e2760	the frame: view, interface, cursor, then the picture shown
+FUN_005d7ed0	draw_test_pictures	function	005e35f0	a texture as large as it is, repeated and a quarter: switched on for testing
+FUN_005d85a0	draw_logo	function	005e3c60	the logo over a black screen that goes away
+FUN_005d88a0	draw_cursor	function	005e3f60	picks up to four images of the cursor by what is under it and draws them
+FUN_005d8ba0	draw_cursor_image	function	005e43f0	one image, its point and its ticks from the .tex, at x and y
+FUN_005d8f60	load_cursors	function	005e47c0	the cursors' texture by its file
+FUN_005d8fd0	clear_banner	function	005e4830	a player's banner made black
+FUN_005d9090	set_race_banner	function	005e48f0	a player's banner taken from its race's picture
+FUN_005d94d0	load_banner	function	005e4cd0	a colour's banner from a texture's file
+FUN_005d9c30	set_movie	function	005e55b0	keeps the name of a movie to show
+FUN_005d9ca0	next_movie	function	005e5620	gives that name
+FUN_005ef7a0	load_mesh	function	005fa880	a mesh by its name, held; from the table by name or its file
+FUN_005ef9a0	read_mesh_line	function	005faa90	reads the next line of a mesh's text into g_mesh_line, 0 at its end
+FUN_005fc0a0	camera_place	function	006070a0	where the current view's camera is
+FUN_00617320	add_light_line	function	00621c60	a light along a line of cells
+FUN_00617880	add_ground_light	function	006221b0	a light on the surface around a cell, 5 cells far
+FUN_00617aa0	add_tunnel_light	function	006223d0	the same in the tunnels, 2 cells far
+FUN_006186d0	light_at	function	00623000	the water's or the ground's light at a cell and the lights put on it
+FUN_00619740	print_console	function	00624180	formats its arguments into 256 bytes and writes them on the console
+FUN_00619810	print_console_at	function	00624250	writes a formatted line on the console at a column and row
+FUN_006242c0	open_briefing	function	0062ec80	the console command and the natives of the briefing open it so
+FUN_006279d0	show_message_box	function	00633540	puts a message on the screen, kind 4 with a yes and a no; the answer goes to its out
+FUN_00629760	default_dialog_procedure	function	00635430	what a dialog's procedure leaves to the library
+FUN_0063c100	make_host_player	function	0064b740	the host's own player put first in the session, with its name and time, and the empty game sent
+FUN_0064b430	unused_map_path	function	0065bd30	a map's path with a number after its name while such a file exists
+FUN_00652db0	pause_game	function	00662d80	the game paused or not, and the interface told
+FUN_00654380	bring_view_to	function	006642f0	a view brought to a level; 0 if it isn't one there is
+FUN_006561a0	console_line_procedure	function	006665d0	the window procedure of the line typed in the game: 1 makes it, 0x106 chooses whom it goes to, 0x501 sends it
+FUN_00656880	free_told	function	00666ce0	the exit function that lets go of the chosen name
+FUN_00658490	mouse_over_map	function	00668f50	what happens where the mouse is over the map, nothing while the bit 0x800000 of the settings is set
+FUN_006595b0	show_message	function	00669e70	a text broken into lines, each shown by FUN_006596e0
+FUN_006596e0	show_message_line	function	00669fa0	a line's window made over or under the game's view, the oldest closed when there are too many
+FUN_00665980	measure_text	function	006785d0	a text's size in a font, or where a character of it is
+FUN_00665ed0	measure_line	function	00678e70	a line's size with its marks ("<a", "<f", "<i", "<p", "<s", '&') followed
+FUN_00668cd0	put_below	function	0067c550	a window moved in the list of those shown to right below another
+FUN_0066c470	make_mission_lists	function	00681910	makes the campaign map's two lists, difficulty box and two buttons, and lists the missions that can be chosen
+FUN_0066d2a0	choose_mission	function	00682710	the mission of the list's n-th line: its text broken into lines, the globe told
+FUN_0066d960	move_globe	function	00682e80	each tick of the missions' window: the globe turned, the mark and the view moved a step towards where they go
+FUN_0066dfa0	choose_mission_on_globe	function	006834c0	where the chosen mission is on the globe, and the ten steps the mark and the view take there
+FUN_0066e4e0	init_direct_input	function	00683b00	makes DirectInput (version 0x700, else 0x300) and the keyboard's and the mouse's devices
+FUN_00671c50	start_sound	function	00686e30	DirectSound made, its capabilities looked at, the primary buffer's format set, the mixing thread started
+FUN_00672580	play_on_channel	function	006875f0	plays a sound on a free channel or in the place of a quieter one, returns 1 if it does
+FUN_00673970	set_volume	function	00688930	each channel's two sides scaled, SetVolume and SetPan where buffers are the card's
+FUN_00679470	open_films_page	function	0068cf90	the page of films over the main menu, DAT_00789d50's names
+FUN_00679930	show_films	function	0068d440	a window for some films, or one of them; if it's open they wait
+FUN_0067a810	load_film_subtitles	function	0068e370	the lines after a cutscene's name, from the file of all films' texts
+FUN_0067ae70	next_subtitle_line	function	0068e8c0	reads the texts' file on to the next line that says something
+FUN_0067af20	fill_films_page	function	0068e980	makes the films page's controls: the film, play, stop, place slider, list and close button
+FUN_0067b780	show_subtitle	function	0068f220	shows one of the film's texts over it, cut into lines of words that fit
+FUN_0068e3c0	show_waiting_for	function	006a39d0	shows who is waited for and how long yet
+FUN_006958c0	send_game_line	function	006ac6d0	makes a line of the session's names by a format, by the argument's letter, and hands it to 0x685330
+FUN_00698330	send_to_player	function	006af190	a message to a player or all by DirectPlay's SendEx, dropped when too many wait
+FUN_00698820	coded_text	function	006af720	a copy of a text with '<', '%' or '"' written another way: bit 2 '<', bit 4 '%' (with bit 1 back from two digits)
+FUN_0069c8b0	write_deciding_state	function	006b4290	the turns to send again, the orders that are missing by machine and the last turn it has, into a message
+FUN_0069e210	write_following_state	function	006b5b50	when another machine decides from now on: the turns it lacks and this one's orders, into a message
+FUN_006abbd0	corners_kind	function	006c2db0	11 where a tile's four corners are all 1, 1 where the kind its corners have most (or next most) is 5 or 6, or else 0
+FUN_006aec60	mark_steep_cells	function	006c5d30	cells too bent are blocked; the four ways to the neighbours set by the heights' slopes
+FUN_006b1160	find_water	function	006c7fd0	water run over tiles (its rectangle DAT_00a469c8)
+FUN_006b1260	clear_things	function	006c80d0	objects of the kind 0x201 on some tiles taken away
+FUN_006b32f0	new_map_dialog	function	006ca0e0	the dialog 0x80's procedure
+FUN_006b4ab0	level_properties_dialog	function	006cba50	the dialog 0x81's
+FUN_006b5040	save_dialog	function	006cc100	the dialog 0x3c9d's: the name to save under
+FUN_006b6130	make_noise_table	function	006cd210	256 random directions made unit length, the numbers 0 to 255 shuffled, both repeated
+FUN_006b63e0	add_fractal_ground	function	006cd4b0	spectral synthesis over the level, "%f,%f": smoothness, height
+FUN_006b69d0	fourier_transform	function	006cdaa0	an n-dimensional radix-2 transform in place, arrays from 1
+FUN_006b99b0	show_tunnels	function	006d0a80	marks them on the tiles, or not
+FUN_006bbd40	mark_roomy_cells	function	006d2e00	each ground, rough or deep cell gets its wide kind when nothing unlike it lies in the square around it
+FUN_006beaa0	players_window_procedure	function	006d5a50	translateRaceUCS, ED, LC
+FUN_006bf560	open_players_window	function	006d64e0	objects of the kind 0x201 on some tiles taken away, with clear_things
+FUN_006ce230	call_script_handler	function	006e47f0	calls the function in one of the script's handler slots, returns what it returns, or 0
+FUN_006ce3a0	call_script_event	function	006e4960	calls the script's function for an event, returns what it returns, or 0
+FUN_006ce670	start_script_copy	function	006e4c20	makes a running copy of a script for its owner, the variables cleared
+FUN_006cf060	load_script_by_path	function	006e55f0	the same, its GUID taken from the file
+FUN_006cf5b0	load_script_by_id	function	006e5b20	the loaded script with that GUID, or it's read, linked and entered in the table
+FUN_006edd60	look_up_text_or_key	function	00705780	the language table's text of a key; the key itself, kept there, if it has none
+FUN_006ee0e0	load_language_table	function	00705b30	reads the .lan: its magic, version and count, then each key with its text into DAT_00a66d28
+FUN_006efe20	add_console_commands	function	00707890	registers Console.Help, Console.List and Console.Delete
+FUN_006f3060	game_clock	function	0070aa60	src/clock.cpp: the game's clock, in 64 bits
+FUN_006f32e0	allocate_cleared	function	0070aca0	malloc and memset 0; nothing checks what malloc returns
+FUN_006f3730	name_place	function	0070b030	src/crash.cpp: the source file and the function of an offset, from the executable's COFF symbols, into the log
+FUN_006f3900	write_log_line	function	0070b260	writes a formatted line; the first call makes the file and says when and which program
+FUN_006f5fb0	find_file_path	function	0070da90	gives the path of the file a name is, empty if there's none
+FUN_006fead0	translate	function	00716520	a text looked up in the language table, what follows it added as it is
+FUN_006ff0e0	read_string	function	00717570	a ByteText, its length first
+FUN_006ff5c0	join_strings	function	00717a40	the string's operator +: two of them joined, into its first argument
+FUN_006ffcf0	construct_strings	function	00715c80	constructs count strings; what the string arrays call when they grow
+FUN_006ffd10	destruct_strings	function	00715ca0	destructs count strings; what the string arrays call when they shrink
+FUN_006ffde0	hash_ignoring_case	function	00715d10	src/strings.cpp: a text's hash, the same for either case
+FUN_006ffe20	add_pool_block	function	00715db0	makes a block of count entries of size bytes and links it first in the chain
+FUN_006ffe70	write_by_kind	function	00715e00	an object's kind, then its slot 2
+FUN_006ffee0	read_by_kind	function	00715e60	a kind, an object made of it, its slot 1
+FUN_006fff30	make_by_kind	function	00715eb0	an empty object of the class that has this kind
+FUN_0071e2bc	deallocate	function	00735d24	gives back what allocate_cleared gave
+LS_00408f00	format_wide	function	00408f00	a WideText formatted, as printf does
+LS_00716a40	read_wide_string	function	00716a40	a WideText, its length first
+LS_00736e3c	int_to_text	function	00736e3c	a number's digits in a base, UTF-16: the C library's _itow

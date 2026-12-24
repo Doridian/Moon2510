@@ -542,7 +542,7 @@ public:
     void FUN_004c9150(int amount);      // money out, not summed
     int FUN_004c9170(int amount);       // the amount taken of the military units limit:
                                         // 0 if there's less left
-    void FUN_004c91c0(int amount);      // and given back
+    void FUN_004c91c0(int amount);      // and given back to it
     void FUN_004c91f0(int amount);      // AddMoney taken back
     PartStatistics *FUN_004c93a0();     // its record brought up to date
     int FUN_004c9540();                 // the score

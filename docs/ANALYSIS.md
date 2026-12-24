@@ -84,7 +84,7 @@ holds and who sets and reads it. They say what has been read, not what's
 supposed. What isn't understood yet keeps its address name: a wrong name is
 worse than none. The address stays findable from the name. Renaming changes
 no compiled byte, so every object is compared before and after. They're in
-`config/lostsouls/names.tsv`; docs/NAMING.md has the table, its tool
+`config/lostsouls/names*.tsv`; docs/NAMING.md has the table, its tool
 (`tools/names.py`) and the style.
 
 Two ways to add names of the developers':
