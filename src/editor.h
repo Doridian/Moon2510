@@ -247,11 +247,12 @@ struct New_map {
 };
 
 // The level named as the editor has it, by the language's key or as it is
-static __forceinline void name_level(Level *level)
+static __forceinline void name_level()
 {
     ByteText bytes, name;
     g_editor_level_name.to_bytes(&bytes);
     name.copy(&bytes);
+    Level *level = g_current_level;
     level->field_18.assign(name.buffer->text);
     look_up_text(&level->field_1c, level->field_18.buffer->text);
     name.release();
@@ -259,15 +260,12 @@ static __forceinline void name_level(Level *level)
 }
 
 // Which of the sets of the ground's textures is in use, by the number at the
-// end of its file's name
-static __forceinline int kinds_set_in_use()
+// end of its file's name, which tiles is made
+static __forceinline int kinds_set_in_use(ByteText &tiles)
 {
-    ByteText tiles;
     g_index.name_of_id(&tiles, &DAT_0091c8a8);
     int dot = tiles.find_last('.', -1);
-    int set = atoi(&tiles.own_char(dot - 1)) - 1;
-    tiles.release();
-    return set;
+    return atoi(&tiles.own_char(dot - 1)) - 1;
 }
 
 static __forceinline UnitCommand *new_command()

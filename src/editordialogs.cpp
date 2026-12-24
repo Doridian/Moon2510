@@ -192,7 +192,7 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
                 copy.release();
                 name.release();
             }
-            name_level(g_current_level);
+            name_level();
             FUN_006545c0();
             dialog->close(-1);
             break;
@@ -215,7 +215,8 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         height->field_88 = 0x1ff;
         height->field_8c = 0x1ff;
         height->set_value(g_current_level->field_2c);
-        g_editor_kinds_set = kinds_set_in_use();
+        ByteText tiles;
+        g_editor_kinds_set = kinds_set_in_use(tiles);
         press(dialog, g_editor_kinds_set + 0x471, 1);
         switch (g_current_level->header.field_14) {
         case 0:
@@ -236,6 +237,7 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         show_eighth(dialog);
         g_kinds_command = 0;
         dialog->set_shown(5);
+        tiles.release();
         break;
     }
     case 2:

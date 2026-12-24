@@ -112,7 +112,7 @@ __forceinline void MapEditor::make_map(New_map *map)
     level->field_2c = map->base;
     tell_whole_map(level);
     if (g_editor_level_name.buffer->length)
-        name_level(g_current_level);
+        name_level();
     g_current_level->header.field_14 = (BYTE)map->kind;
     tell_whole_map(g_current_level);
     order_marks.FUN_0053d720();
@@ -170,10 +170,12 @@ __forceinline void MapEditor::open_map(char *name)
     g_editor_level_name.ref(title.to_wide(&wide));
     wide.release();
     title.release();
-    g_editor_kinds_set = kinds_set_in_use();
+    ByteText tiles;
+    g_editor_kinds_set = kinds_set_in_use(tiles);
     deallocate(name);
     switch_gates_on();
     name_water_buttons(pages[3]);
+    tiles.release();
 }
 
 // Another set of the ground's textures: teren1 to teren8
