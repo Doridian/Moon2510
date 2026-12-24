@@ -440,7 +440,7 @@ extern "C" const char DAT_007536e4[];
 extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...);
 
 // The seconds left of a wait
-static __forceinline int seconds_left(unsigned __int64 since, unsigned __int64 wait)
+static __forceinline int seconds_left(const unsigned __int64 &since, const unsigned __int64 &wait)
 {
     if (time_now() >= since + wait)
         return 0;

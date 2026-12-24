@@ -4957,7 +4957,7 @@
 0055e180	Class_0073a350::FUN_0055b1e0	equiv	the same operations; the angle worked out by angle_of, its arms in another order; agrees 1047/1104, 100%
 0055e370	Class_0073a350::FUN_0055b3f0	match
 0055e380	Class_0073a350::FUN_0055b400	match
-0055e3c0	FUN_0055b450	equiv	other instructions; agrees, but 557/557, 100%
+0055e3c0	FUN_0055b450	match
 0055e4c0	FUN_0055b550	match
 0055e5b0	FUN_0055b640	match
 0055e5d0	FUN_0055b660	match
@@ -8057,8 +8057,8 @@
 00714fc0	LSType_00715ff0::FUN_00624a90	match
 00714fe0	FUN_006fd850	equiv	the exits not shared; agrees 238/244, 100%
 00715050	Class_0073d0fc::FUN_006fdb10	equiv	one instruction's place; read by mvui
-00715100	Class_0073d10c::FUN_006fdcb0	equiv	register choice; agrees 770/908, 100%
-007151d0	Class_0073d0fc::FUN_006fdd90	equiv	register choice; agrees, but 231/268, 100%
+00715100	Class_0073d10c::FUN_006fdcb0	match
+007151d0	Class_0073d0fc::FUN_006fdd90	match
 00715260	Class_0073d0ec::FUN_006fde20	match
 007152e0	Class_0073d0dc::FUN_006fdea0	equiv	register choice; agrees 85/100, 100%
 00715360	Class_0073d0cc::FUN_006fdf20	match

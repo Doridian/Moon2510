@@ -52,13 +52,6 @@ static __forceinline void open_tip(ControlTip *tip, const WCHAR *text, MeshButto
         tip->FUN_0063ac10(0);
 }
 
-static __forceinline void let_go_called(ControlTip *&tip)
-{
-    if (tip)
-        tip->release_reference();
-    tip = 0;
-}
-
 // --- its arrows and its room ------------------------------------------------
 
 static __forceinline Button *new_button()
@@ -374,9 +367,7 @@ void ItemPage::FUN_004eb8f0(int index, WideText *text)
         if (index - first_item < item_tips.count && item_tips.elements[index - first_item]
             && item_tips.elements[index - first_item]->FUN_00546c50_s3()) {
             item_tips.elements[index - first_item]->FUN_0063aa60();
-            if (item_tips.elements[index - first_item])
-                item_tips.elements[index - first_item]->release_reference();
-            item_tips.elements[index - first_item] = 0;
+            let_go(item_tips.elements[index - first_item]);
         }
         START_STATIC(DAT_007810dc, DAT_007810e0, 1, FUN_004ec250)
         START_STATIC(DAT_007810d8, DAT_007810e0, 2, FUN_004ec220)
@@ -438,7 +429,7 @@ void ItemPage::FUN_004ec680(int index, WideText *text)
     if (item_tips.elements[index - first_item]
         && item_tips.elements[index - first_item]->FUN_00546c50_s3())
         item_tips.elements[index - first_item]->FUN_0063aa60();
-    let_go_called(item_tips.elements[index - first_item]);
+    let_go(item_tips.elements[index - first_item]);
     START_STATIC(DAT_007810a8, DAT_007810ac, 1, FUN_004ecca0)
     START_STATIC(DAT_007810a4, DAT_007810ac, 2, FUN_004ecc70)
     WideText &tip = DAT_007810a8;

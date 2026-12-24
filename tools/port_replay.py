@@ -54,7 +54,7 @@ PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harn
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
-         "mission", "goals", "natives", "keys", "ed"]
+         "mission", "goals", "natives", "keys", "ed", "mouse", "weapons"]
 RUN = os.environ.get("E2150_RUN", "native")
 
 

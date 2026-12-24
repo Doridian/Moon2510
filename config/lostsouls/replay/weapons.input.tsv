@@ -1,0 +1,15 @@
+# The game `weapons` (weapons.script): the buildings made by the console out of
+# weapons.ours.con, which weapons.tsv gives its orders to.
+#
+# frame	what	args
+0	move	500,300
+5	console	cheater
+30	console	@ours.con
+61	move	500,310
+143	move	500,300
+244	move	500,310
+346	move	500,300
+480	move	500,310
+620	move	500,300
+760	move	500,310
+880	move	500,300

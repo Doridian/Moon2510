@@ -29,6 +29,10 @@ ScriptNative::ScriptNative(desc, native, flag, name, return_type, arg_type..., 0
   0x6d1ed0), each registered with flag 0 and one argument but ending in
   `ret 4`: the compiler's own helpers, which take no hidden argument
   ("The type helpers", below).
+  Lost Souls has one more that doesn't fit, a mistake of the game's: native
+  356 (0x4c6980, `UnitList`) is registered with one argument and takes two.
+  No script of the game's calls it. One that did, by its registration,
+  would lose its place on the stack and fault as it returns.
 - `name`: always the same empty string (`00759e7c`). Names aren't
   attached here, and the routine references no native's name at all
   (its only strings are about 60 event and constant names). **Scripts
