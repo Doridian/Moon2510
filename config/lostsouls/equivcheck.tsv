@@ -1724,6 +1724,8 @@
 0062f890	006300f0>arg2	0,0,1	and where the next part starts
 0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
 0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+006300f0	00630980>out arg0	950100,950140	the line made
+006300f0	returns	00630980	the line made
 00630980	arg2	0,2	from
 00630980	arg3	10,20	to
 00630980	arg4	40,60	how wide it is
@@ -1966,6 +1968,7 @@
 0064c760	007147c0()	1,1,0	the last of them
 0064c760	00562ff0()	1,1,0	a map's header read
 0064c760	00568b50()	2,4,1	for so many players
+0064e4c0	0070f610>out arg0	950100,950140	the name found, always set
 0064e4c0	arg2	71,72,73,70,60,0,1,31	what changed and which files there are
 0064e4c0	[ecx+0]	0,10	the setup's bits
 0064e4c0	[ecx+118]	0,1	the kinds known
@@ -2010,6 +2013,7 @@
 00651760	[00900108]	2	a text
 00651760	[0090010c]	410031	a text
 00651760	[00900110]	0	a text
+00652060	WideCharToMultiByte>out arg7	0,1	never read
 00652060	[00a61a18]	3	how many players there are
 00652060	[[00a61a14]+0]	1	their numbers
 00652060	[[00a61a14]+18]	7,7,3	and whether they're ready
