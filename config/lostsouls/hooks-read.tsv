@@ -46,6 +46,7 @@ Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three an
 Class_00730f90::FUN_0047efc0	ac95fbdc7499dea1	seen in both listings: the argument that differs is slot 0x538's WORD, all of whose methods take 16 bits: only what's above it differs, what the register held
 Class_00730f90::FUN_00481c60	1993d663874c777e	seen in the callees' listings (audit2): 00496e10 reads only +0 of what argument 0 points at, and +4 differ
 Class_00730f90::FUN_00481e10	a9901580d788226a	seen in both listings: field_8 is read before slot 0x98 in the original, after it in ours; the units' methods there are getters
+Class_00730f90::FUN_00483e00	f2e1994fa3a11b47	ecx at the calls of 00487e50, 00487ff0, 00488190 and 00488330, which write ecx before they read it
 Class_00730f90::FUN_0048c900	cf7d0eeb77cdb09e	seen in both listings: the order's number, the caller's, is read after the new command's allocation in the original, before it in ours
 Class_00730f90::FUN_0048d690	6760477dc2d6f4fd	seen in the callees' listings (audit2): slot 0x29c's methods read only +0 to +5 of what argument 0 points at, and +8 differ
 Class_00730f90::LS_00488e90	eced4305a5ca69d7	seen in both listings: field_8 is read before slot 0x98 and 004c8bc0 in the original, after them in ours; both are getters
@@ -146,11 +147,12 @@ Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside 
 Class_0073b264::FUN_0062d9c0	bc41ce2c9eecb7bb	read whole by high, 23 Dec: the same; the original holds a control while it looks at its bits and lets go of it, which would free one that nothing holds: not one in a window's list. All blocks reached without that hint, and no other difference
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b310::LS_00638770	44f7e43b87e601cb	seen in both listings: what differs at +14 lies past the 16 bytes of OffsetRect's rectangle
-Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
+Class_0073b690::FUN_00630700	7ecb89f772b8c1f3	read again by loose3, every instruction the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
+Class_0073b690::FUN_006307c0	256039801ea7e7e5	read by loose3, every instruction the same but how the product is taken off the stack and where the range is empty and the place in it 0/0, as in 0x63da80: VC6 8168's compare of a NaN finds it the same as what's held
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
-Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; VC6 8168's compares of a NaN go the other way (0/0 where a list has one place; the screen's scale is none), gcc's as the original's; and what its out places held before slot 0x9c (0063fa80) writes them
+Class_0073b8b0::FUN_006340e0	8e469d9213698cba	read by wr7, every block the same; VC6 8168's compares of a NaN go the other way (0/0 where a list has one place; the screen's scale is none), gcc's as the original's; and what its out places held before slot 0x9c (0063fa80) writes them
 Class_0073b8b0::LS_006436b0	caa0adccc6db8121	seen in both listings: the text's length is read after its share is given back in the original, before that in ours; the list holds the text still
 Class_0073b97c::FUN_00636ca0	26edbbe2c7315453	seen in both listings: the last line's bottom is read after slot 0xa4 in the original, before it in ours; that makes the inside's rectangle and changes nothing
 Class_0073b97c::FUN_00637120	2372779c951779f6	seen in both listings: field_8c's text is read before slot 0x30 in the original, after it in ours; 006448d0 there only makes flags of field_64
@@ -244,6 +246,7 @@ FUN_00612f30	9984f4374b5a5173	what a number that isn't one does: VC6 12.00.9044 
 FUN_00615020	b569ae83af9f3c83	seen in the listings (audit3): 0x9fe31c's function gets three floats at argument 0, and +c is another local's; 0x9fe2b0's sets ecx before it reads it
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 790 of 874 runs ended and all agree
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 5,589 of 5,896 runs ended and all agree
+FUN_00619000	880a711dd1bb95f3	only what's past the first 0x400 bytes of the letters' bitmap, a local the check gives other junk each side: with those bytes counted as given too (0x1000) every run agrees; the two blocks not reached read
 FUN_00624360	930887ca0cc3aff9	seen in both listings: the lines a page has, a global, are read after slot 0xbc in the original, before it in ours; it looks a child window up
 FUN_006279d0	1232e30297db8a22	read by wr7, every block the same; the original is still at work when a run's time is up
 FUN_0063c550	e21b56b3893f7edd	read by table, 23 Dec, every block run: what a string to be written holds before the call, and what lies behind another's four bytes
@@ -281,6 +284,7 @@ Type_005381f0::FUN_005414e0	8bc5c85cddc3fb9f	disagrees in 61 of 1,074 runs, over
 Type_005381f0::FUN_00543110	415849c28a4c87d7	seen in both listings: field_20 is read after 0042f0e0 and 00434a10 in the original, before them in ours; the second only copies a place out, the first is a question
 Type_005fb9b0::FUN_005f9f00	035eb0046f7e93d5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 Type_005fb9b0::FUN_005fa7b0	163acc5d8e461a51	the upper half of a word handed on as an argument that takes 16 bits
+Type_005fb9b0::FUN_005fc400	97df85b2d76cbee7	only for a number that isn't one: 8168's < holds for it, 9044's doesn't; with numbers only (E2150_EQUIV_NUMBERS=1) it agrees, 620 of 625 runs, every block
 Type_0061a5b0::FUN_0061ae50	4ce53777361d61e1	seen in the listings (audit3): 0x9fc434 holds ijlFree, a DLL's __stdcall function: ecx is no argument
 Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	seen in both listings: field_e4 is read again after 00637710, 00640380 and 006e6020 in the original, kept in ours. Nothing these three reach by direct calls (294 functions) writes a field at +0xe4; calls through pointers, theirs and two of its own between, weren't followed. The one run that differs couldn't be repeated
 Type_00644e90::FUN_00643920	1d58bb4e5265b239	read by table, 23 Dec, every block run: what lies behind a pointed-to pointer of four bytes

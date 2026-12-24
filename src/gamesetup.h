@@ -16,6 +16,7 @@
 #include "dialog.h"
 #include "collection.h"
 #include "gamestart.h"
+#include "turnorders.h"
 
 struct BlockLink;
 struct Type_0063b7f0;

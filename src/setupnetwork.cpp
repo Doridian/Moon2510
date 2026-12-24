@@ -2151,12 +2151,13 @@ BYTE GameSetup::FUN_00645940(Dialog *page)
     line = text.buffer->text;
     field_224.set_size(index + 1, -1, 1);
     field_224.elements[index].assign(line);
-    WideText own;
+    ByteText name;
+    name.buffer = 0;
+    WideText wide, own;
+    wide.buffer = 0;
     if (g_turn_flags & TURNS_LOBBY) {
-        ByteText name;
         name.copy(&DAT_00789da8);
-        name.to_wide(&own);
-        name.release();
+        own.copy(name.to_wide(&wide));
     } else {
         own.copy(&DAT_00789db4);
     }
@@ -2165,6 +2166,8 @@ BYTE GameSetup::FUN_00645940(Dialog *page)
     field_224.set_size(index + 1, -1, 1);
     field_224.elements[index].assign(line);
     own.release();
+    wide.destroy();
+    name.destroy();
     {
         WideText races;
         races.buffer = 0;

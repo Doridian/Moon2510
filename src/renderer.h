@@ -70,6 +70,13 @@ __forceinline TextureImage *image(const Texture *texture, unsigned side, int b, 
     return &texture->texture_images.elements[texture->image(side, b, c)];
 }
 
+// A texture no longer held, its image let go of with the last hold
+static __forceinline void let_go_pixels(Texture *texture)
+{
+    if (--texture->field_8 == 0)
+        image(texture, 0, 0, 0)->FUN_0061aaf0();
+}
+
 // A texture's image, held while its pixels are used
 struct HeldPixels {
     __forceinline HeldPixels(Texture *texture)
@@ -80,8 +87,7 @@ struct HeldPixels {
     }
     __forceinline ~HeldPixels()
     {
-        if (--held->field_8 == 0)
-            image(held, 0, 0, 0)->FUN_0061aaf0();
+        let_go_pixels(held);
     }
 
     Texture *held;
