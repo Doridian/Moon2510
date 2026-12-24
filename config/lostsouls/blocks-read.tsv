@@ -80,6 +80,7 @@
 0063b100	Class_0073b264::FUN_0062df50	15f55d3c3985a2a0	b0,dc-114|b0,dc-114	agent high	the same, side by side; registers
 0063b4c0	Class_0073bd58::FUN_0062e2f0	c9118fc33df717da	16c-175,152>15e|17a-187,152>16c,162>16c	rd	the same; a null test of ours alone
 0063c3c0	Class_0073bd58::FUN_0062ee60	4797e4ec570479e6	42,127>15c|42,12d>162	rd	the same, side by side; registers
+0063c720	Class_0073bd58::FUN_0062f230	43aa6116cedca7f4	8e-14d,171>18f|89,93-148,175>188	rd	the same: the hash table made when there's none; the mesh held once it's stored
 0063ca70	Class_0073bf7c::FUN_0062f6d0	96c420ed4610dcae	40>56|44>5e	rd	the same: the ways never taken, side by side
 0063cfa0	Class_0073bf7c::FUN_0062fc00	d21fa658d4da7fed	127|129	rd	the same; a comparison with NaN goes the other way
 0063d110	Class_0073bf7c::FUN_0062fd70	b8d354eea5265b87	e9|e9	rd	the same; a comparison with NaN goes the other way
@@ -102,19 +103,25 @@
 0064ad40	Class_0073c8c0::FUN_00668e80	6bf20fb3563c9889	c6>180|c6>ed	rd	the same: an array's end deleted from the last
 0064b100	Type_0063b7f0::FUN_0063b960	2b8ad7c886c40ebb	187-18e,210>23c|18a-191,213>23f	rd	the same: an array's growth
 0064b3a0	FUN_0063bc30	420293e52eebb482	89>96|89>96	rd	the same: the ways never taken, side by side
+0064f660	Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	81,13c,154,21a,2e5,21f>2b5,25f>2b5,408>44e,462>480|85,142,15a,220,2ac,236>288,3c9>40f,423>441	rd	the same: a session with no players' table, a name for each
 00653db0	Type_00644e90::FUN_00643920	004cbd637af9ef23	34f>3c3,3c3>43d,4d9>50e,575>59d|18d>1c2,228>250,250>267,417>474,474>4e9,4e9>4f9,585>59c	rd	the same: a session's list of none, a null address passed over
 00655c20	Type_00644e90::FUN_00645440	9d7e10dc41a32142	1b3,143>161,174>a5,19b>1aa|175,167>170	rd	the same: two tests of the original's that the one before rules out
 00655e30	Type_00644e90::LS_00655e30	5916bd1590386844	d9>f3,f8>116,122>13d|ab>c6,c6>e1	rd	the same: strings counted up and down once more or less, the same in the end
 00656040	Type_00644e90::FUN_006456c0	e09d559ca06af993	168>1df|ea>10d,167>1e3	rd	the same; null tests of ours alone
+00657330	Type_00644e90::FUN_006469f0	89229433749cb04f	39f,3cd,d1>109,ff>10c,2f6>313,364>388,391>3a8|102,367,397,ca>107,2ed>308	rd	the same: strings let go of by null tests, the original by flags of what was made
 006579d0	Type_00644e90::FUN_00646fb0	b1fcf44e925361bb	8b,102,302|8b,115,318	rd	the same: strings let go of
 00658680	Type_00644e90::FUN_00647d70	ae91e55db56a5130	c4>b6,13d>146,1ce>1e9|c3>b5,13c>145,1d5>1f0	rd	the same: the ways never taken, side by side
 00659000	Type_00644e90::FUN_006486f0	e9201fb950c21e8b	93>bf,121>24b,215>241|a3>241,10b>13d,20b>237	rd	the same; the count kept in another register
+00659260	Type_00644e90::FUN_00648950	c60a152e0cae8ce5	282-2a7,2f1,1b0>214,34c>373,3d1>3ec,3ec>40e,40e>430|22d,26f,161>1c2,1c2>1e8,2ba>2e1,2e1>317,34c>367,367>382,382>39d	rd	the same: a script not found, strings let go of
+006599f0	Type_00644e90::FUN_00649080	ceb369d15f026f0d	297,335,35b,147>469,198>1e7,2a7>2ac,2f5>31c,417>41c,469>484,484>4a2,4a2>4c0|264,329,3b8,186>4a4,1ce>21d,21d>243,339>33e,374>39b,39b>3d1,454>459,4a4>4bf,4bf>4da,4da>4f5	rd	the same: a script without a title; the name's arms the other way round
 00659ec0	Type_00644e90::FUN_00649500	47664599afc7d252	170,1ac,26c,279,35>a6,a6>105,105>164,19f>1a3,1b3>1b7|258,265,35>a6,a6>105,105>164,196>19b,19f>1a4,1a8>1ad	rd	the same: the changed bits tested one by one or both at once
 0065a1c0	Type_00644e90::FUN_00649800	40108ae6f8260e57	124|141	rd	the same: a string let go of
 0065a6c0	Type_00644e90::FUN_00649d30	6f4037af28fbd214	8c>12f|97>13a	rd	the same: the ways never taken, side by side
 0065a800	Type_00644e90::FUN_00649e60	61c74da3d9550857	289,1c0>1d9,234>31c|-	rd	the same: SetSize called where the original has it inline
 0065acb0	Type_00644e90::FUN_0064a320	1ea5e36085bbee1f	222,49a,504,55a,5c4,159>17b,180>179,1a5>26a,22b>246,2c9>427|218,48f,58f,147>169,16e>167,193>259,204>221,221>23c,2b4>41c,3a6>3d7	rd	the same: a path with no text, SetSize inline in the original
 0065b9e0	Type_00644e90::FUN_0064b080	f3d4661d44494628	-|146>16f,16f>197,238>253	rd	the same; null tests of ours alone
+0065c060	Type_00644e90::FUN_0064b780	81e76731865ddd1a	80,266,93>9c,ca>f7,124>152,17f>1bb,1bb>1e0,1e8>224,224>249,276>27b,369>384,392>3ad|80,1cc,93>9c,ca>18d,107>18d,12c>18d,151>18d,1dc>1e1,2d4>2ef,2fd>318	rd	the same: null names passed over, the archives' names
+0065c820	LS_0065c820	ca3d49c74d261204	39-47,5b,72-ac,c7,b4>10c,b8>10c|3c-4a,61,71-a9,c2,b0>10a,b4>10a,119>141	rd	the same, read whole: the text without its marks
 0065d070	SessionsArray::FUN_0064cee0	2d5e154e599d3481	bc>cd,f7>14d,135>147,15e>150,268>279|c5>da,101>15b,140>155,16c>15e,27e>293	rd	the same: strings of the new elements, the null test on the string's own address
 006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
 00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
