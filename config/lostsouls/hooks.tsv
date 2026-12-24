@@ -7611,6 +7611,7 @@
 006b90d0	Class_0073cd9c::FUN_006a1c30	equiv	agrees: 1601 of 1624 runs, 98%
 006b93f0	Class_0073cd9c::FUN_006a1f80	equiv	read: read whole (editor3): the line's first four bytes are 0 before it's read in the original, its first in ours; read_line sets the first itself and nothing reads the others
 006baf30	Class_0073cd9c::FUN_006a3b80	equiv	registers and order; agrees: 329 of 332 runs, 100%
+006bafd0	Class_0073cd9c::FUN_006a3c20	equiv	agrees, but: 3738 of 3960 runs, 89%
 006bc9e0	Class_0073cd9c::FUN_006a56b0	equiv	agrees, part: 1489 of 1502 runs, 88%
 006bd1e0	Class_0073cd9c::FUN_006a5eb0	equiv	the same work in other instructions (only ...; agrees: 179 of 189 runs, 100%
 006bd310	Class_0073cd9c::FUN_006a5fe0	equiv	agrees, but: 589 of 600 runs, 100%
