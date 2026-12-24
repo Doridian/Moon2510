@@ -41,11 +41,12 @@ ELF = {
     "_ZN4HeldI8BuildingE4takeEv": "_ZN4HeldI14Class_00000010E12FUN_00000080Ev",
     ".Lswitch.table._ZN8Building3payEv": ".Lswitch.table._ZN14Class_0000001012FUN_00000040Ev",
     "measure_text": "FUN_00000050",
+    ".rodata..L__const.measure_text.pay": ".rodata..L__const.FUN_00000050.pay",
     "strlen": "strlen",
 }
 NAMES = {
     "Building::pay": "Class_00000010::FUN_00000040",
-    "Building::money": "Class_00000010::money",         # fields aren't in symbols
+    "Building::money": "Class_00000010::field_4",
     "measure_text": "FUN_00000050",
     "Building": "Class_00000010",
     "FUN_00000050": "FUN_00000050",
@@ -58,7 +59,7 @@ def main() -> None:
     cases += [(s, known.old_symbol(s), want) for s, want in SYMBOLS.items()]
     cases += [(s, old_elf(known, s), want) for s, want in ELF.items()]
     cases += [(s, known.old(s), want) for s, want in NAMES.items()]
-    cases += [(want, known.shown(want), s) for s, want in NAMES.items() if s != want and "money" not in s]
+    cases += [(want, known.shown(want), s) for s, want in NAMES.items() if s != want]
     text = "#define AT(x, y) \\\n    (x) + here.field_0 + (y)\n#define TO(z) z.field_2\n"
     at = text.index("field_0")
     edit = {Edit(at, at + 7, "x")}

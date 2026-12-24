@@ -144,6 +144,7 @@ class Names:
         self.new_classes = {r.old: r.name for r in rows if r.kind == "class"}
         self.flat = {r.name: r.old for r in rows if r.kind in ("function", "global") and not r.owner}
         self.members = {(r.owner, r.name): r.token for r in rows if r.kind in ("function", "global") and r.owner}
+        self.fields = {(r.owner, r.name): r.token for r in rows if r.kind == "field"}
         self.folded = {r.name: r.token for r in rows if r.owner == "*"}
         self.new = {r.old: r.name for r in rows}
         # a class's name after the letter that says class, struct, union, enum
@@ -160,7 +161,7 @@ class Names:
         parts = name.split("::")
         owner = "::".join(self.old_class(p) for p in parts[:-1])
         last = parts[-1]
-        if owner and (token := self.member(owner, last)):
+        if owner and (token := self.member(owner, last) or self.fields.get((owner, last))):
             last = token
         elif not owner and (token := self.flat.get(last) or self.folded.get(last)):
             last = token
@@ -1065,6 +1066,8 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
 def old_elf(known: Names, symbol: str) -> str:
     """A symbol of clang's or gcc's with address names."""
     found = re.match(r"((?:\.(?:text|data|rodata|bss|rel|group|data\.rel\.ro|Lswitch\.table|L__const)[\w.]*?\.)|)(_Z.*)$", symbol)
+    if found is None and (m := re.match(r"(.*\.L__const\.)(\w+)(\..*)$", symbol)):     # a function's local, as clang keeps it
+        return m[1] + known.flat.get(m[2], m[2]) + m[3]
     if found is None:
         head, _, last = symbol.rpartition(".") if symbol.startswith(".") else ("", "", symbol)
         return f"{head}.{known.flat.get(last, last)}" if head else known.flat.get(last, last)
@@ -1170,6 +1173,8 @@ def proof(before: Path, after: Path) -> list[str]:
     pieces: dict[str, list[list[Piece]]] = {}
     for d in (before, after):
         for f in sorted([*d.rglob("*.obj"), *d.rglob("*.o")]):
+            if f.name.endswith(".sizes.o"):     # tools/port_link.py's own, made from the others
+                continue
             read_ = coff_pieces if f.suffix == ".obj" else elf_pieces
             pieces.setdefault(str(f.relative_to(d)), []).append(read_(f, known if d is after else nothing))
     out: list[str] = []

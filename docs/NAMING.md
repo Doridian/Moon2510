@@ -33,10 +33,12 @@ with the address name it would have had.
 afterwards: every name has to stand for what it did, or nothing is changed.
 Where a parameter or a local has the same name it writes `this->`, also for
 what stands after a `for (int count = ...)`: VC6's `count` lives on to the
-block's end, clang's doesn't. The proof found that; run it every time. Run it
-again after merging code that still has address names. A branch with much of
-its own takes over `names.tsv` and `tools/names.py`, applies them itself, and
-merges then: both sides have made the same change.
+block's end, clang's doesn't. The proof found that; run it every time.
+
+Code that still says a renamed thing's address name doesn't compile, and
+`apply` can't tell whose it is there. So a branch from before a renaming takes
+over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
+both sides have made the same change.
 
 ## Style
 
