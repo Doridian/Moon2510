@@ -90,6 +90,9 @@
 0041c1f0	[[ecx+13c]+4]()	=1	likewise
 0041c1f0	[[ecx+158]+4]()	=1	likewise
 0041c1f0	[[ecx+1a8]+4]()	=1	likewise
+0041c1f0	[arg0+54]	=0	no object read before
+0041c1f0	00715e60()	=900000	an object is made: without one the stream is in error too
+0041c1f0	[[00900000]+4]()	=1	and read
 0041dae0	[ecx+0]	=747940	its class's own vtable: no other has it, and only that class's methods and two of missions call it
 0041dae0	00430660>out arg1	0,40,e0	which way it stands: always written there
 0041ec30	arg0	1,2	the tile
@@ -1499,6 +1502,21 @@
 00569920	[0093*]	ffffffff,ffffffff,7f7f7f7f	all ways open
 00569920	[008b*]	0,0,0,1010101	no regions
 00569920	[008c*]	0,0,0,1010101	
+0056a110	[009f1a9c]	fffe0000,ffff0000,fffd0000,50000	how far the numbers are (its upper half): they begin again, mostly
+0056a110	[009eda98]	900000	one cell with objects,
+0056a110	[009e*]	=0	4095 without
+0056a110	[009f*]	=0	
+0056a110	longer	10	4096 cells
+0056a110	[00900004]	910000	
+0056a110	[00900008]	0,1,2,3	how many objects
+0056a110	[00910000]	920000	
+0056a110	[00910004]	930000	
+0056a110	[00920004]	0,1,1	there still, or gone
+0056a110	[00930004]	0,1,1	
+0056a110	[00920030]	0,0,1	inside another, or not
+0056a110	[00930030]	0,0,1	
+0056a110	[[00920000]+0]()	c00101,c00101,400101	its kind
+0056a110	[[00930000]+0]()	c00101,c00101,400101	
 0056a240	run	00736570	memmove: the queue's shifted by it
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
 0056a240	[[00788c30]+8]	0,1	the level's edges
