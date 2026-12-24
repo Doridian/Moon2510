@@ -14,6 +14,8 @@ extern const char *moon_install;
 // environment it says so once and goes on, as if the function gave 0: to
 // find what else is missing.
 extern "C" void moon_missing(const char *name);
+extern bool moon_go_on;                 // whether it's said once and the game goes on without
+                                        // (MOON_GO_ON=0 or 1 instead), as for a player
 
 // The original's globals filled from the player's executable, once its sha1
 // is the known one's; or a message and 0

@@ -248,7 +248,9 @@ int main(int count, char **arguments)
     moon_run_starts();
     if (moon_harness_start)
         moon_harness_start();
-    else
+    else {
         set_frames();
+        moon_go_on = true;
+    }
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
 }
