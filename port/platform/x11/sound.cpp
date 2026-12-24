@@ -1,10 +1,14 @@
 // The sound's device by ALSA, for the build with Xlib's window. Its library is
 // loaded as the program runs: without it there's no sound, and the game plays.
 // MOON_SOUND: the device's name, instead of the system's default.
+// MOON_SOUND_COPY: a file that what's played is also written to, as it is
+// (two channels of 16 bits), to compare with what comes out.
+#include "../clock.h"
 #include "../error.h"
 #include "../sound.h"
 #include <atomic>
 #include <dlfcn.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <thread>
 
@@ -61,17 +65,32 @@ static bool load()
     return true;
 }
 
-static void play(GiveSound give, void *argument)
+static void play(GiveSound give, void *argument, int rate)
 {
     int16_t block[2 * BLOCK];
+    const char *name = getenv("MOON_SOUND_COPY");
+    FILE *copy = name ? fopen(name, "ab") : nullptr;
+    int64_t start = clock_now(), given = 0;
+    int late = 0;
     while (playing) {
         give(argument, block, BLOCK);
+        if (copy)
+            fwrite(block, sizeof block, 1, copy);
+        // A device that takes all at once (ALSA's null) isn't one to wait for
+        given += BLOCK;
+        int64_t ahead = given * CLOCK_RATE / rate - (clock_now() - start);
+        if (ahead > CLOCK_RATE)
+            clock_sleep((uint32_t)((ahead - CLOCK_RATE / 2) / (CLOCK_RATE / 1000)));
         for (int done = 0; done < BLOCK && playing;) {
             long written = alsa.write(pcm, block + 2 * done, BLOCK - done);
             if (written < 0) {
                 // Behind, or the machine slept; anything else is the device gone
+                if (late++ < 5)
+                    log_line("the sound: %s", alsa.text_of((int)written));
                 if (alsa.recover(pcm, (int)written, 1) < 0) {
                     log_line("the sound stops: %s", alsa.text_of((int)written));
+                    if (copy)
+                        fclose(copy);
                     return;
                 }
             } else {
@@ -79,6 +98,8 @@ static void play(GiveSound give, void *argument)
             }
         }
     }
+    if (copy)
+        fclose(copy);
 }
 
 bool open_sound(int rate, GiveSound give, void *argument)
@@ -98,7 +119,7 @@ bool open_sound(int rate, GiveSound give, void *argument)
         return false;
     }
     playing = true;
-    player = std::thread(play, give, argument);
+    player = std::thread(play, give, argument, rate);
     return true;
 }
 

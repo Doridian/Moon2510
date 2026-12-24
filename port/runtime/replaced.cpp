@@ -1,5 +1,7 @@
 // Functions of the game's that the port does without or in another way, by
 // their names in src/.
+#include "../platform/error.h"
+#include "../platform/window.h"
 #include <windows.h>
 
 // Tells Windows what to call at a crash, which writes the original's
@@ -30,9 +32,15 @@ struct Type_00677620 {
     int FUN_006787b0(float);
     void FUN_00678800();
 };
+static int no_film(const char *file)
+{
+    platform::log_line("skipped, films aren't played yet: %s", file ? file : "");
+    return 0;
+}
+
 void Type_00677620::destruct() {}                           // the destructor
 int Type_00677620::FUN_006776f0(Texture *) { return 0; }            // its next picture: it's over
-int Type_00677620::FUN_00677800(const char *) { return 0; } // a file opened
+int Type_00677620::FUN_00677800(const char *file) { return no_film(file); } // a file opened
 int Type_00677620::FUN_00678720(int) { return 0; }          // run, or stopped
 float Type_00677620::FUN_00678770() { return 0; }           // where in it it is
 int Type_00677620::FUN_006787b0(float) { return 0; }        // and put there
@@ -45,7 +53,7 @@ struct Type_006790b0 {
     int FUN_00678e40(int);
 };
 void Type_006790b0::show_frame() {}                         // its next picture drawn
-int Type_006790b0::FUN_00678890(const char *) { return 0; } // one shown
+int Type_006790b0::FUN_00678890(const char *file) { return no_film(file); } // one shown
 int Type_006790b0::FUN_00678df0(float) { return 0; }        // at a part of it
 int Type_006790b0::FUN_00678e40(int) { return 0; }          // going on, or held still
 
@@ -72,8 +80,13 @@ int FUN_005c2570() { return 0; }                // and the window back
 // --- the other renderers -------------------------------------------------------------
 // Direct3D's and Glide's find no device: OpenGL's is the only one
 
-int FUN_005c21a0(int, int, int, int) { return 1; }  // the screen's mode set: the window's
-                                                // (1: it is)
+// The screen's mode set: the monitor keeps its own, and the picture is drawn
+// as large as fits (1: it's done)
+int FUN_005c21a0(int width, int height, int, int)
+{
+    platform::size_window(width, height);
+    return 1;
+}
 int FUN_005c14b0() { return 0; }                // Direct3D started,
 void FUN_005c1bf0() {}                          // its devices found,
 void FUN_005c1540() {}                          // its objects let go of
