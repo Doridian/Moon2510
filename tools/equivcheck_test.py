@@ -250,6 +250,23 @@ def local(callee: int, before: int) -> list[bytes | int]:
     return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP, POP, ZERO, RET]
 
 
+def past_stop(before: int, passes: bytes) -> list[bytes | int]:
+    """int local = before; f(&local); if (local == before) *(int *)0; g(...):
+    what's passed is only seen where f is taken to write the local."""
+    return [b"\x53\x8B\xD9\x51\xC7\x04\x24" + d(before) + b"\x54", KEPT, POP,
+            b"\x8B\x04\x24\x3D" + d(before) + b"\x75\x05\xA1" + d(0) + passes, KEPT, POP, POP, b"\x5B" + ZERO + RET]
+
+
+def made_in(callee: int, hint: bool) -> str:
+    """The verdict on what a call made in a local that another value was in
+    before, known to give back the place it was told, or not."""
+    def code(before: int) -> list[bytes | int]:         # local = before; f(&local); g(local)
+        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP + b"\xFF\x34\x24", callee, POP, POP, ZERO, RET]
+    given = Hints(returns={callee: "hidden"} if hint else {}, unread={callee: {(0, 0)}})
+    with told("load_hints", {FUNCTION: given}):
+        return verdict(code(3), code(4))[0]
+
+
 def output(callee: int, hint: bool) -> str:
     """The verdict on a local that has another value before a call, with
     a hint that the callee only writes there, or without it."""
@@ -689,7 +706,7 @@ def main() -> int:
             ("a loop's counter after it", dead(b"\x33\xC0\x40\x83\xF8\x05\x7C\xFA\x83\xF8\x05\x7D\x01\x90\xC3") == [0xD]),
             ("a counter that's still changing is no number", dead(b"\x33\xC0\x40\x3B\xC2\x7C\xFB\x83\xF8\x05\x74\x01\x90\xC3") == []),
             ("where both use a null pointer, what they did before is compared",
-             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "agrees, but")),
+             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "disagrees")),
             ("a block no run comes to, beside the original's",
              "only" not in (same := side_by_side(7)) and "the same in" in same),
             ("and with another number in ours", "only the original has: 7" in (other := side_by_side(8))
@@ -758,6 +775,15 @@ def main() -> int:
              verdict(PAST, PAST)[0].startswith("agrees")),
             ("a number that differs in its last bits is said to, not passed",
              (v := verdict(gives(0x3F8CCCCD), gives(0x3F8CCCCE)))[0] == "agrees, but" and "last bits" in v[1]),
+            # push [ebx+4], push [ebx+8]: 0x674fb0 passed another object's element, as a field of this one
+            ("another field passed counts where only made-up calls lead to it",
+             verdict(past_stop(3, b"\xFF\x73\x04"), past_stop(3, b"\xFF\x73\x08"))[0] == "disagrees"),
+            ("a local that they may have written, against what it was before, is a hint",        # push eax, push 3
+             verdict(past_stop(3, b"\x50\x90"), past_stop(3, b"\x6A\x03"))[0] == "agrees, but"),
+            ("but not one more than what they left there",      # push eax; inc eax, push eax
+             verdict(past_stop(3, b"\x50\x90"), past_stop(3, b"\x40\x50"))[0] == "disagrees"),
+            ("what gives back the place it was told has made something there",
+             (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
             ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees")]
     for what, right in more:
         if not right:

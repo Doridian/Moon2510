@@ -45,7 +45,7 @@ from emu import (  # noqa: E402
     COMPUTED,
     TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
-from emu import REGISTERS  # noqa: E402
+from emu import MADE, REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
 
 ROOT = fcompare.ROOT
@@ -2006,11 +2006,14 @@ class Search:
         if got == "junk":
             self.junk += 1
             return False
+        shown = True
         if d and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
             plain = self.case.check(inp.but(change=False, clobber=self.always))
             if plain[0] == "differs":
                 got, o, u, d, inp = plain
+            elif not d.soft and u is not None and not self.calls_doing(inp, o, u, d, plain[1:3]):
+                shown = False
         new = False
         for side, t in ((0, o), (1, u)):
             if t is None:
@@ -2030,7 +2033,7 @@ class Search:
         if new:
             self.corpus.append(inp)
         if d:
-            key = (self.kind_of_run(inp), d.what, d.where)
+            key = (self.kind_of_run(inp) if shown else "", d.what, d.where)
             old = self.found.get(key)
             size = len(o.reads) + len(o.calls)
             if old is None or size < self.sizes[key]:
@@ -2042,6 +2045,51 @@ class Search:
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
         return new
+
+    def calls_doing(self, inp: Input, o: Trace, u: Trace, d: Difference,
+                    plain: tuple[Trace, Trace | None] | None = None) -> bool:
+        """Whether two values passed to a call differ by what the made-up
+        calls before it did (they wrote where their arguments point, or
+        changed memory), and not by what each side loads: without that both
+        come to the call and pass the same, or another value for one of the
+        things the calls left there changes what one side passes and not what
+        the other does. Only arguments are looked at: anything else is taken
+        for the calls' doing."""
+        if d.what not in ("argument", "this") or d.call >= min(len(o.calls), len(u.calls)):
+            return True
+        n = d.call
+        j = int(d.where.split(":")[1]) if d.what == "argument" else -1
+
+        def passed(a: Trace, b: Trace) -> tuple[int, int] | None:
+            """What both pass there, if they come to it by the same calls."""
+            for t in (a, b):
+                if len(t.calls) <= n or [c.target for c in t.calls[:n + 1]] != [c.target for c in o.calls[:n + 1]]:
+                    return None
+            x, y = a.calls[n], b.calls[n]
+            if j >= min(len(x.args), len(y.args)):
+                return None
+            return (x.ecx, y.ecx) if j < 0 else (x.args[j], y.args[j])
+
+        there = passed(o, u)
+        got = passed(plain[0], plain[1]) if plain is not None and plain[1] is not None else None
+        if there is None or got is not None and got[0] == got[1]:
+            return True
+        left = [k for t in (o, u) for k in t.reads if k[0] == MADE or k[0] == CELL and k[2]]
+        rests: tuple[set[Key], set[Key]] = set(), set()         # what each side's value rests on, of those
+        for key in list(dict.fromkeys(left))[:24]:
+            old = self.case.world(inp).value(key, o.paths.get(key) or u.paths[key])
+            for v in (old + 1 & M32, mix(inp.seed, 17, *key) & 0xF):
+                w = self.case.world(inp.but(set={**inp.set, key: v}))
+                try:
+                    now = passed(self.case._go(self.case.one, w), self.case._go(self.case.two, w))
+                except (Limit, Wild):
+                    continue
+                for side in (0, 1):
+                    if now and now[side] != there[side]:
+                        rests[side].add(key)
+        # one kept what was there before, the other loads it again; two that both load something there differ in what
+        given = [{k for k in r if k[0] == CELL or k[2] == 0} for r in rests]
+        return bool(rests[0] | rests[1]) and not rests[0] & rests[1] and not (given[0] and given[1])
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""
@@ -2057,7 +2105,10 @@ class Search:
                 self.stopped[side].update(blocks[side])
                 self.stopped_ways[side].update(ways[side])
         elif blocks[0] - self.reached[0] - self.stopped[0] or ways[0] - self.ways[0] - self.stopped_ways[0]:
-            key = ("runs that stop", d.what, d.where)
+            # what's passed to a call before they stop differs as in any run, unless nothing set it
+            w = case.world(inp)
+            shown = self.calls_doing(inp, case._go(case.one, w), case._go(case.two, w), d)
+            key = ("runs that stop" if shown else "", d.what, d.where)
             old = self.found.get(key)
             self.found[key] = (old[0], old[1] + 1, old[2]) if old else (d, 1, inp)
 

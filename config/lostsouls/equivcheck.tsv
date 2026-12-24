@@ -1728,6 +1728,7 @@
 0062f890	006300f0>arg2	0,0,1	and where the next part starts
 0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
 0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+006300f0	returns	00630980,00716de0,00716c10	the texts' functions give back the text they were told to make
 00630980	arg2	0,2	from
 00630980	arg3	10,20	to
 00630980	arg4	40,60	how wide it is
@@ -2272,6 +2273,7 @@
 006579d0	[[ecx+26c]+44]	0,1,2,3	how far they are
 006579d0	[[ecx+26c]+48]	0,3	
 006579d0	[[ecx+26c]+4c]	0,3	
+00658250	returns	0070f610	gives back the text it was told to make
 00658680	[00a61a18]	1,2,3	how many players there are
 00658680	[00a61a3c]	1,1,2	this machine's
 00658680	[[00a61a14]+0]	1	their numbers
@@ -2892,6 +2894,7 @@
 006745b0	lstrlenW()	3,8	
 006745b0	[arg1+78]	1,2	its characters
 006745b0	[arg1+34]	0,1,2	and lines
+006745b0	returns	[[ecx+0]+a4]	the window's place
 00674fb0	[arg1+40]	@[[ecx+0]+34](),@[[ecx+0]+34](),0	what the caret and the selection were: the same again
 00674fb0	[[ecx+0]+34]()	3ff,0,100401,3ff00000	the caret, the first and the last selected
 00674fb0	returns	[[ecx+0]+a4]	the window's place

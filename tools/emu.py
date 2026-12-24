@@ -962,6 +962,10 @@ class Side:
                     if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
+                    # what gives back the place it was told to make something in has made it there
+                    if j == 0 and info.result == "hidden":
+                        self.fmask[v] = 0
+                        self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time
                     size = args[j + 1] if self.bounded(target, j) and 0 <= j + 1 < len(args) else M32
                     for off, always in self.writes(target, j).items():
