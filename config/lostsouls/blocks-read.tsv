@@ -177,8 +177,8 @@
 004789e0	FUN_00477030	27b1e5a2baefb3f4	dd|dd	agent ra	the same, side by side; registers
 00479430	Class_00730aec::FUN_00477b80	0e9d508d2a632434	cd-eb,fc-123|e1-ee	agent ra	the same: what the new one's place let go of is always null there; the same, side by side; registers
 00479700	Class_00731024::FUN_00477e30	831ecc27ec8479d0	da-f5,16d-17c,195-21b,2d9-308,332-33a,46c,32>37,240>2c5,26f>2bf,2bf>26f,352>40e,3b8>408,408>3b8,436>475,475>49d,49d>4c5|d6-eb,15c-16b,181-1f6,2a2-2c5,2f1-2f8,412,5a>30,219>291,248>28b,28b>248,308>3b4,36b>3ae,3ae>36b,3d9>41b,41b>443,443>46b	agent ra	the same, beside the original: where the names differ, the array's growth and cut; ours lets a command go by 43be20(0) where the original calls 47c100, which does the same
-0047a380	FUN_00478ae0	59b3c799db21e1e5	314,3df,56a-577,587-5a3,5b7-5d5,2e6>3fa,3b2>3eb|327,3dc,56a-586,5e2-5ef,5ff-61b,2fc>401,3b5>3f4	loose2	the same
-0047ac70	FUN_00479420	78ddeb5c7fe2cde3	407,4cd-4e1,3f1>4fa,4b4>4ed,5f0>61b,757>7cb,7a0>7cb,7d7>891,828>891,85d>891|402,4bf-4cf,3ef>4f4,4a8>4e7,75b>7ce,7da>88f,85b>88f	loose2	the same
+0047a380	FUN_00478ae0	f0f8db9747ec535e	314,3df,56a-577,587-5a3,5b7-5d5,2e6>3fa,3b2>3eb|327,3dc,56a-586,5e2-5ef,5ff-61b,2fc>401,3b5>3f4	loose2	the same
+0047ac70	FUN_00479420	656d70fd5d4ce7d5	407,4cd-4e1,3f1>4fa,4b4>4ed,5f0>61b,757>7cb,7a0>7cb,7d7>891,828>891,85d>891|402,4bf-4cf,3ef>4f4,4a8>4e7,75b>7ce,7da>88f,85b>88f	loose2	the same
 0047b560	FUN_00479d50	6e1782e50b6f5d2e	406,529,573,606,697,731|40e,52a,591,624,6b5,74f	agent ra	the same, side by side; registers
 0047dfd0	Class_00730f90::FUN_0047cfa0	42fa4ca0378fb43c	53-61,8b-99,33a,b0>c5,1fc>225|4e-61,76-84,34f,8b>ca,20d>236	loose2	the same
 0047e940	Class_00730f90::FUN_0047d9a0	7c0f7e32eea73ff0	2c4,45a,4b0|2a2,453,4a5	agent ra	the same, side by side; registers
@@ -189,7 +189,7 @@
 00480b00	Class_00730f90::FUN_0047fed0	d5452ef276367ada	39c-3b2,412-441,4d8-4f2,51e-525,5cb-5e1,148>17e,19f>1d0,21a>309,231>27e,239>27e,24f>26b,26b>27e,27e>2d1,2df>309,481>48b,48b>481,4ba>4c4,536>58e,57e>588,588>57e|395-3ab,429-43f,148>171,193>1c4,212>2ff,225>277,22d>274,243>261,261>274,277>2c7,2d5>2ff	rb	the same; the array's growing is a call in ours, inlined in the original
 004812e0	Class_00730f90::FUN_00480550	ff40ebb1a2e46719	235-314,65>382,a4>367,1c4>323|239-31f,65>395,a4>37a,1c6>32e,1e6>223	rb	the same
 00481a10	FUN_00480ce0	a1d467aa1da707e9	484>506|48a>51f	rb	the same
-00482200	Class_00730f90::FUN_004814f0	f40e0749f3677907	283,2b2,342-35f,37f-3f1,100>13b,117>133,133>13b,293>2c9,2a4>2c9,40d>41a|144,26b,29a,32a-347,367-3dc,109>421,11b>13c,27b>2b1,28c>2b1,400>40d	loose2	the same
+00482200	Class_00730f90::FUN_004814f0	06b4e01373d4879a	283,2b2,342-35f,37f-3f1,100>13b,117>133,133>13b,293>2c9,2a4>2c9,40d>41a|144,26b,29a,32a-347,367-3dc,109>421,11b>13c,27b>2b1,28c>2b1,400>40d	loose2	the same
 00482700	Class_00730f90::FUN_00481a20	4158faeabc634729	133,d2>1f8,113>146|120,be>200,fd>130	rb	the same
 00482920	Class_00730f90::FUN_00481c60	5488d3e1f759e01a	132-17e,1ff,5f>290,193>1a0,228>245|db-121,1a2,5f>231,136>143,1bd>231,1c9>1e6	rb	the same
 00483700	Class_00730f90::FUN_004827c0	99ed8a8dc3499d44	1df,1ec,ff>17b,1f5>205,205>21d,21d>230|1e7,1f4,103>183,1fd>20d,20d>226,226>239	rb	the same
@@ -215,7 +215,7 @@
 00488e90	Class_00730f90::LS_00488e90	eced4305a5ca69d7	91,162,67>a7,138>178,1ac>332,294>303,31c>332|95,163,69>ab,139>179,1a9>316,27a>2eb,2eb>316,2ff>316	rb	the same
 004891d0	Class_00730f90::LS_004891d0	de2539ac76c3c483	7c,5c>8f,13a>174,18a>1c6,1f8>21d,203>21d|7a,5a>8d,139>171,187>1bc,1c7>1e7,1e7>212,1f0>212,1fb>212	rb	the same
 00489400	Class_00730f90::LS_00489400	9d661f581257d1ca	7c,5c>8f,203>21d|7a,5a>8d,1e7>212,1fb>212	rb	the same
-00489f80	Class_00730f90::FUN_00488460	1df1078739aad10d	4ca|4d6	loose	the same, or joined on one side
+00489f80	Class_00730f90::FUN_00488460	8904b5eb50ed9032	4ca|4d6	loose	the same, or joined on one side
 0048a510	Class_00730f90::FUN_004889f0	053af894cc743180	eb,186>1c5,1cc>194,22c>239|eb,185>19a,1a1>1b0,236>243	loose	the same, or joined on one side
 0048a760	Class_00730f90::FUN_00488d60	b999122633ebc8e8	11e,155-159,183,1b1,310,1c9>1eb|136,16e-172,1a3,1b9,338,1e9>20b	rb	the same
 0048abd0	Class_00730f90::FUN_00489310	d4315dc7c9eec65c	94>13b,d8>107|96>143,e0>10f	rb	the same
