@@ -100,6 +100,7 @@
 005d3730	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
 005dd1d0	004126d0	a place's constructor called in ours, in line there
 005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
+005e1c00	005e22c0	called once on both sides
 005e3c60	005f8430	the loop over three lines unrolled there
 005e3c60	009fe210	the loop over three lines unrolled there
 005e3c60	009fe2b4	the loop over three lines unrolled there

@@ -24,7 +24,9 @@ Class_0073acf0::FUN_005c3870	a44c5c5bd3a0d87c	what a number that isn't one does:
 Class_0073acf0::FUN_005c3c90	772a7135c742cbba	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 Class_0073acf0::FUN_005c4070	baa8e0a51dfb047b	what lies past what [9fe31c] reads: three floats of each point, four of each colour; ecx at the renderer's calls, which take theirs on the stack
 Class_0073acf0::FUN_005c48d0	82d160af4e12681c	what lies past what [9fe31c] reads: three floats of each point, four of each colour; ecx at the renderer's calls, which take theirs on the stack
+Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	a cell of the node's matrix that isn't a number ([9fdea0]), which the original multiplies by 0 and adds; our compiler leaves that product out, nothing for numbers (2 of 3,208 runs, traced); ecx at the renderer's calls, which take theirs on the stack
 Class_0073acf0::FUN_005c6160	fee8a02e617c7584	what lies past what [9fe31c] reads: three floats of each point, four of each colour
+Class_0073acf0::FUN_005c7a70	7852db7ef299d885	leftover ecx at [9fe2ac] and [9fe2bc], which take theirs on the stack; in one run [9fe2ac] holds the same made-up address as the object's slot [580] and is called by its name (5d3436, traced)
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign

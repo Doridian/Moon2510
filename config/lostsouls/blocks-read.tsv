@@ -41,6 +41,8 @@
 005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005f8090	FUN_005ece90	c31426cb7817f886	183,21c-234,2d0-2d7|17f,22c-243,30c-313	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005fa880	FUN_005ef7a0	520693a562451627	aa,137|aa,137,18e	agent high	the same, side by side; registers
+006057c0	Type_005fb9b0::FUN_005fa7b0	163acc5d8e461a51	310-338,3af,7b3,a4e,af9,c0a-c17,c93,92f>98f,938>987,9ba>9c9,9d9>a39,9e2>a31,a7f>adf,a88>ad7,b0e>b1d,b2d>b8c,b36>b84,bf3>c23,c23>c79,db7>e16,dc0>e0e|321-347,3bb,7f8,a4a,ae1,b8e,ba4,ca0-cad,d32,99d>a05,9a7>9fa,a55>abb,a5c>aaa,b03>b6f,b0d>b5b,baf>c14,bbb>c09,c88>cb9,cb9>d18,e5b>ec5,e64>eba	agent scene	the same: the terrain's heights gone through with other locals; an angle's turn added until it isn't below 0, tested there before it's rounded, the same sign
+006066e0	FUN_005fb6c0	52db099b06d7a3fa	f9,12d|-	agent scene	the two ends of a clamp at 0, joined with the others in ours
 0060e1f0	Class_0073af5c::FUN_00603300	05fdf16a49554367	461,512,567-579,5a2-5b2,5cd-609,677-9f5,3b0>19f,4cf>4e2,54e>19f|34c,3e2,433,482,533-7f4,3e9>3fc,3fc>49f,458>49f,487>49f	agent scene	the same: the node's constructor and the arrays' destructors in line there, three calls of 0060c1c0 a loop of three in ours; the normal's x and y are multiplied by 0 before the test in the original, left out in ours
 00610470	Class_0073af5c::FUN_00605700	fe47138d8d7e3481	1ce|281	agent high	the same, side by side; registers
 006126d0	Class_0073af84::FUN_00607910	5dba9c7d5a0dbd5d	250,3d1,547-566|262,3f5,570-58f	agent high	the same, side by side; registers

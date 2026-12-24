@@ -111,6 +111,7 @@
 00600130	bits:00a41610&10	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00600130	bits:00a41610&1000	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00602050	field:+200	equivcheck agrees, every block run
+0060e1f0	bits:+4&3	read: three places there, one in the loop of three in ours
 00610ff0	float:-0.0625	equivcheck agrees, every block run
 00614a90	bits:00839280&1fff	equivcheck agrees, every block run
 00615340	told:+5c<2	read: lava is asked for twice in both, for the depth and for the glow
