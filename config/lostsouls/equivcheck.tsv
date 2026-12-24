@@ -1733,6 +1733,8 @@
 0062f890	006300f0>arg2	0,0,1	and where the next part starts
 0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
 0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+006300f0	00630980>out arg0	950100,950140	the line made
+006300f0	returns	00630980	the line made
 00630980	arg2	0,2	from
 00630980	arg3	10,20	to
 00630980	arg4	40,60	how wide it is
@@ -1797,6 +1799,10 @@
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+0063ab80	[[[[ecx+58]+7c]+0]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+4]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+8]+4]	1,2	held by the window at least
+0063ab80	[[[[ecx+58]+7c]+c]+4]	1,2	held by the window at least
 0063bef0	returns	[[ecx+0]+a4]	the window's place
 0063bf40	returns	[[ecx+0]+a4]	the window's place
 0063f040	[[[ecx+0]+a4]()+0]	0	
@@ -1922,6 +1928,7 @@
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
+0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0,717940,7178c0,7179c0,717a00	the lists grow, the texts take their room, the name is cut at its last sign
 0064c760	returns	00717dd0,00717940,007178c0,00717cd0,00464420,0070f610,00408250	the texts' functions give back the text they were told to make
 0064c760	[00717dd0().out0+0]	920000	a text made wide
 0064c760	[00717940().out0+0]	930000	the end of a text
@@ -1959,7 +1966,6 @@
 0064c760	[00910004]	0	no room
 0064c760	[00910008]	0	no length
 0064c760	[0091000c]	0	its end
-0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0	the lists grow, the texts take their room
 0064c760	[ecx+228]	0	the players' lines, none yet
 0064c760	[ecx+22c]	0	none
 0064c760	[ecx+230]	0	and no room
@@ -1977,6 +1983,7 @@
 0064c760	007147c0()	1,1,0	the last of them
 0064c760	00562ff0()	1,1,0	a map's header read
 0064c760	00568b50()	2,4,1	for so many players
+0064e4c0	0070f610>out arg0	950100,950140	the name found, always set
 0064e4c0	arg2	71,72,73,70,60,0,1,31	what changed and which files there are
 0064e4c0	[ecx+0]	0,10	the setup's bits
 0064e4c0	[ecx+118]	0,1	the kinds known
@@ -2021,6 +2028,7 @@
 00651760	[00900108]	2	a text
 00651760	[0090010c]	410031	a text
 00651760	[00900110]	0	a text
+00652060	WideCharToMultiByte>out arg7	0,1	never read
 00652060	[00a61a18]	3	how many players there are
 00652060	[[00a61a14]+0]	1	their numbers
 00652060	[[00a61a14]+18]	7,7,3	and whether they're ready
@@ -2279,6 +2287,7 @@
 006579d0	[[ecx+26c]+44]	0,1,2,3	how far they are
 006579d0	[[ecx+26c]+48]	0,3	
 006579d0	[[ecx+26c]+4c]	0,3	
+00658250	0070f610>out arg0	950100,950140	the name found, always set
 00658680	[00a61a18]	1,2,3	how many players there are
 00658680	[00a61a3c]	1,1,2	this machine's
 00658680	[[00a61a14]+0]	1	their numbers
@@ -2899,6 +2908,12 @@
 006745b0	lstrlenW()	3,8	
 006745b0	[arg1+78]	1,2	its characters
 006745b0	[arg1+34]	0,1,2	and lines
+00674fb0	[arg1+48]	950100	its selected parts, and
+00674fb0	[arg1+74]	950180	its characters: the ones copied
+00674fb0	[[arg1+48]+0]	950200	different ones
+00674fb0	[[arg1+48]+4]	950240	different ones
+00674fb0	[[arg1+74]+0]	950280	different ones
+00674fb0	[[arg1+74]+4]	9502c0	different ones
 00674fb0	[arg1+40]	@[[ecx+0]+34](),@[[ecx+0]+34](),0	what the caret and the selection were: the same again
 00674fb0	[[ecx+0]+34]()	3ff,0,100401,3ff00000	the caret, the first and the last selected
 00674fb0	returns	[[ecx+0]+a4]	the window's place
@@ -3176,6 +3191,8 @@
 00681910	[00717cd0().out0+0]	930000	a text of bytes
 00681910	[00464420().out0+0]	930000	a text of bytes
 00681910	[0070f610().out0+0]	930000	a text of bytes
+0068e980	arg1	0,900000,0	no list of films, or one
+0068e980	[007719b8]	0,1,2,40,3	the size, and whether it was opened without films
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not

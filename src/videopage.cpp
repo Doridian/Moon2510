@@ -582,7 +582,7 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
         RECT piece = DAT_00a3d2ec[0]->freed_piece(0, 1);
         top += piece.bottom - piece.top;
     }
-    float larger = DAT_00a3e46c & LARGE ? 1.5f : 1.0f;
+    float larger = DAT_00a3e46c & (LARGE | MISSING) ? 1.5f : 1.0f;
     int width = (int)(256.0f * larger);
     int height = (int)(192.0f * larger);
     width = across(width);
