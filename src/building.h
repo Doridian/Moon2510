@@ -1054,7 +1054,7 @@ __forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
     return shared;
 }
 
-extern "C" const int DAT_00757140[];         // arctangents
+extern "C" const int DAT_00757140[257];         // arctangents
 
 // The direction of a line, 256 a turn: 0 up the map, 0x40 along it
 static __forceinline int direction_of(int x, int y)

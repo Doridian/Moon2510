@@ -387,14 +387,14 @@ different game (docs/PLATFORM.md, "Numbers").
   on the x87 and on it in `float`s (`FUN_005f0030`).
 - clang has no x87 for that, but `-ffp-eval-method=double`: every operation
   on `float`s is done on `double`s, and only what's stored, given or returned
-  is a `float`. That's the x87 at 53 bits but for the exponent's range, with
-  SSE, and on processors that have no x87. `src/` stays as it is.
+  is a `float`. By its description that's the x87 at 53 bits but for the
+  exponent's range, on processors that have no x87 too, with `src/` as it is.
+  Not proven yet: no game has been played to its end with it.
 - `port_width.py --kind float` lists the 825 places where it matters: 56
   compare the result of an operation on `float`s, 220 make a whole number of
   it, 179 a `double`, and 370 store, give or return the result of several.
   Nearly all are the drawing's and the interface's. gcc has no such switch for
-  SSE, and none is needed as long as clang builds the port where there's no
-  x87.
+  SSE.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
   32-bit reference uses those, and x86-64 can too.
 
@@ -407,6 +407,13 @@ mouse's place) was cut in two, and only worked while the two halves happened to
 lie next to each other. The linker's generator asks all files now. Globals of
 16 bytes or more are at a multiple of 16 on x86-64: the compilers count on it
 (clang's SSE code stopped on one that wasn't).
+
+An array declared without its size (27 of them, in the linker's notes) ends
+where the next name begins, and is one with it only as long as nothing lies
+between. The arctangents (`DAT_00757140`) were cut like that by a name inside
+them, and once that one was at a multiple of 16 their last 22 were read four
+bytes off: `battle2`'s shots turned otherwise. It has its 257 now. The other
+26 haven't been read.
 
 ### Faults caught
 
