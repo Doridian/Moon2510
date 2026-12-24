@@ -145,6 +145,20 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 # --- compiling ------------------------------------------------------------------
 
+def compile_to(cpp: Path, flags: list[str], obj: Path) -> None:
+    """One file with VC6, from its own directory; its symbols with the address names."""
+    rel = os.path.relpath(obj, cpp.parent)
+    r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
+                        f"/Fo{rel}", cpp.name], cwd=cpp.parent, capture_output=True, text=True)
+    out = "\n".join(l for l in r.stdout.replace("\r", "").splitlines() if l.strip() != cpp.name)
+    if out.strip():
+        print(out)
+    if r.returncode or not obj.exists():
+        obj.unlink(missing_ok=True)
+        raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
+    names.restore(obj)
+
+
 def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
     it or than any header in src/ or hook/ (hook/ includes src/'s). Its symbols
@@ -159,16 +173,7 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
             if names.TABLE.exists() and names.TABLE.stat().st_mtime > obj.stat().st_mtime:
                 names.restore(obj)
             return obj
-        rel = os.path.relpath(obj, srcdir)
-        r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
-                            f"/Fo{rel}", cpp.name], cwd=srcdir, capture_output=True, text=True)
-        out = "\n".join(l for l in r.stdout.replace("\r", "").splitlines() if l.strip() != cpp.name)
-        if out.strip():
-            print(out)
-        if r.returncode or not obj.exists():
-            obj.unlink(missing_ok=True)
-            raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
-        names.restore(obj)
+        compile_to(cpp, flags, obj)
         return obj
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:

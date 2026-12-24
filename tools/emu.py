@@ -18,7 +18,7 @@ import gc
 import re
 import os
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 import unicorn
@@ -125,6 +125,7 @@ class Layout:
         # of those, by call target, the ones the callee is said not to read before it writes them
         self.unread: dict[int, set[tuple[int | None, int]]] = {}
         self.hinted: dict[Kind, Hint | None] = {}
+        self.steady: set[tuple[Kind, int]] = set()      # cells that calls to a target aren't to change
 
     def hint(self, kind: Kind) -> Hint | None:
         if kind not in self.hinted:
@@ -433,6 +434,7 @@ class Trace:
     ways: set[tuple[int, int]] = field(default_factory=set)     # from a block to the next
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
+    order: list[tuple[int, int, int, int]] = field(default_factory=list)    # outside the frame: (calls by then, dword, what, mask)
 
 
 @dataclass
@@ -504,7 +506,8 @@ class Side:
         self.far = {i.addr: op for f in flows for i in f.ins.values() for op in i.ops if op.type == x86.X86_OP_MEM
                     and op.mem.base not in (0, x86.X86_REG_EBP, x86.X86_REG_ESP) and SLOT - SLOT_BASE - 0x100 <= op.mem.disp < IMAGE[0]}
         self.probe_hook: int | None = None
-        self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
+        self.watching: list[int] = []
+        self.forced: list[tuple[int, bytes]] = []       # jumps made to go one way: their own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         self._map()
         self.probe: x86flow.Ins | None = None
@@ -549,15 +552,15 @@ class Side:
         self.uc.mem_write(addr, code)
         self.uc.ctl_remove_cache(addr & ~0xFFF, (addr & ~0xFFF) + 0x2000)
 
-    def force(self, way: tuple[int, int] | None) -> None:
-        """Have the jump at way[0] always go to way[1], one of the two (or, by
-        a table, more) places it can go; None: as it was."""
-        if self.forced:
-            self.patch(*self.forced)
-            self.forced = None
-        if way:
+    def force(self, *ways: tuple[int, int]) -> None:
+        """Have the jump at each way's first place always go to its second, one
+        of the two (or, by a table, more) it can go to; none: as they were."""
+        for at, raw in self.forced:
+            self.patch(at, raw)
+        self.forced = []
+        for way in ways:
             ins = self.flow.ins[way[0]]
-            self.forced = ins.addr, ins.raw
+            self.forced.append((ins.addr, ins.raw))
             to = b"" if way[1] == ins.end else b"\xEB" + struct.pack("b", way[1] - ins.addr - 2) if ins.size < 5 \
                 else b"\xE9" + struct.pack("<i", way[1] - ins.addr - 5)
             self.patch(ins.addr, to.ljust(ins.size, b"\x90"))
@@ -582,7 +585,7 @@ class Side:
         call = 0
         if self.inp.change:
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i):
                     call = i
                     break
         if at >= 0 and not call:
@@ -601,6 +604,11 @@ class Side:
         if a < self.image.text[0]:
             raise Wild(a)
         return self._input((CELL, a, call), self.layout.kind_of(a), log)
+
+    def _steady(self, a: int, call: int) -> bool:
+        """Whether that call isn't to change what's at a."""
+        return bool(self.layout.steady) and call <= len(self.trace.calls) \
+            and (self.layout.kind_of(a), self.trace.calls[call - 1].target) in self.layout.steady
 
     def _made(self, a: int, log: bool) -> int:
         """A frame's dword the function hasn't written: what a call it gave
@@ -715,6 +723,7 @@ class Side:
             raise Wild(a)       # no object was made there
         if self.trace.sites is not None:
             self.trace.sites.add((self.uc.reg_read(ux.UC_X86_REG_EIP), a, mask == M32))
+        self.trace.order.append((self.ncalls, a, v & mask, mask))
         if mask != M32:
             self.trace.parts.add(a)
             v = self._dword(a, False) & ~mask & M32 | v & mask
@@ -737,7 +746,7 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and (self.image.real(a) is None):
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i):
                     call = i
                     break
         if own and not call:
@@ -807,6 +816,10 @@ class Side:
         hi = self._dword((a & ~3) + 4) if (a & 3) + op.size > 4 else 0
         return (lo | hi << 32) >> 8 * (a & 3) & (1 << 8 * op.size) - 1
 
+    def _operand_index(self, jump: x86flow.Ins) -> int:
+        """The number a jump by a table goes by."""
+        return self.uc.reg_read(REGISTERS[jump.ops[0].mem.index])
+
     def address(self, op: x86flow.Operand) -> int:
         a = op.mem.disp
         if op.mem.base in REGISTERS:
@@ -826,6 +839,21 @@ class Side:
         self.probe = ins
         if ins:
             self.probe_hook = self.uc.hook_add(unicorn.UC_HOOK_CODE, self._on_probe, begin=ins.addr, end=ins.addr)
+
+    def watch(self, places: Iterable[int], told: Callable[[int], None] | None = None) -> None:
+        """Have run() call told with the address of each of these instructions
+        before it's run; without it, no longer."""
+        def on(uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
+            try:
+                assert told
+                told(addr)
+            except Exception as e:
+                self._stop(e)
+
+        for h in self.watching:
+            self.uc.hook_del(h)
+        self.watching = [self.uc.hook_add(unicorn.UC_HOOK_CODE, on, begin=a, end=a) for a in places] if told else []
+        self.uc.ctl_flush_tb()
 
     def _reset(self, world: World) -> Trace:
         self.world = world
@@ -1058,12 +1086,11 @@ class Side:
         """The blocks (their leaders) the last run went through; before a
         call, those it came to before that one (from 1)."""
         out: set[int] = set()
-        for f in self.flows[:1]:
-            lead = f.leaders
-            for a, size in self.sizes.items():
-                if a in f.ins and (before is None or self.since[a] < before):
-                    out.add(f.block(a))
-                    out.update(x86flow.between(lead, a, a + size))
+        f = self.flow
+        for a, size in self.sizes.items():
+            if a in f.ins and (before is None or self.since[a] < before):
+                out.add(f.block(a))
+                out.update(x86flow.between(f.leaders, a, a + size))
         return out
 
     def went(self, before: int | None = None) -> set[tuple[int, int]]:

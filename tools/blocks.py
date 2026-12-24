@@ -455,8 +455,8 @@ def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Ve
                 if want in into[side] and not t.done():
                     t.steer(side, x, want, 0)
         finally:
-            case.one.force(None)
-            case.two.force(None)
+            case.one.force()
+            case.two.force()
         ended = t.n - t.skipped - t.junk + (t.stopped[0] - t.reached[0] != set())
         ran = t.seen()[0] & into[0], t.seen()[1] & into[1]
         hard = [f for f in t.found.values() if not f[0].soft]

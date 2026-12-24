@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import fnmatch
+import functools
 import hashlib
 import os
 import re
@@ -62,6 +63,7 @@ ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
 PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
+SAME = game.CONFIG / "same.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
 NOTE = 48           # characters of a noted reason: the guard refuses a table over 512 KB
@@ -178,6 +180,26 @@ def read_ones() -> dict[tuple[str, str], str]:
         return {}
     rows = (line.split("\t") for line in READ.read_text().splitlines() if line and not line.startswith("#"))
     return {(r[0], r[1]): r[2] for r in rows}
+
+
+def versions(name: str, code: str) -> list[str]:
+    """The code, and what it was before by same.tsv (tools/samecheck.py), and
+    before that: what proves any of these proves this one."""
+    out = [code]
+    for c in out:
+        out += [b for b in before().get((name, c), []) if b not in out]
+    return out
+
+
+@functools.cache
+def before() -> dict[tuple[str, str], list[str]]:
+    """{(name, code): the codes it's shown to do the same as}"""
+    out: dict[tuple[str, str], list[str]] = {}
+    for line in SAME.read_text().splitlines() if SAME.exists() else []:
+        if line and not line.startswith("#"):
+            _, name, code, was, *_ = line.split("\t")
+            out.setdefault((name, code), []).append(was)
+    return out
 
 
 def cmd_read(args: argparse.Namespace) -> int:
