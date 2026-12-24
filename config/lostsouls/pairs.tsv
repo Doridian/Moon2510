@@ -1873,6 +1873,7 @@
 00493d10	00495890	func	calls+data+order	100
 00493d40	004958c0	func	calls+data+order	100
 00493d70	004958f0	func	calls+data+order	60
+00494000	004edea0	func	read+folded	20
 00494040	00495ba0	func	calls+data+order	95
 004942d0	00495e20	func	calls+data+order	100
 00494300	00495e50	func	calls+data+order	100
@@ -4186,6 +4187,7 @@
 00536750	00537260	func	calls+order	92
 00536770	004c51b0	func	read+calls	92
 00536790	00537280	func	vtable+order	62
+005367a0	00537290	func	read	100
 005367b0	005372a0	func	calls+order	94
 005367e0	005372d0	func	vtable+order	94
 00536830	00537320	func	bytes+calls+data+order	100

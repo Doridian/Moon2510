@@ -24,6 +24,8 @@ functions under them, and compared (Lost Souls').
                                         every triangle (src/treebeams.cpp)
                                         sprites: the trees' pictures and the ones on the ground:
                                         the same (src/treesprites.cpp, src/treedraw.cpp)
+                                        layout: a window's text with its marks made into an image's
+                                        lines, characters and pictures (src/textlayout.cpp, src/text.cpp)
 """
 from __future__ import annotations
 
@@ -64,7 +66,11 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
          "cell": {"FUN_005be520": "opengl"},
          "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage"),
-         "beams": dict.fromkeys(BEAMS, "treebeams"), "sprites": SPRITES}
+         "beams": dict.fromkeys(BEAMS, "treebeams"), "sprites": SPRITES,
+         "layout": {"Class_0073c8d0::LS_006745b0": "textlayout", "Class_0073c8d0::LS_00675800": "textlayout",
+                    "LSClass_0075a3c8::LS_0067c7d0": "textlayout", "LSClass_0075a3c8::LS_0067d110": "textlayout",
+                    "LSClass_0075a3c8::LS_0067d3a0": "textlayout", "FUN_00665b70": "text", "FUN_00665ed0": "text",
+                    "Type_0065de70::FUN_0065e970": "text"}}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -97,6 +103,10 @@ BACKEND = {0x6A54F0 + 16 * i: (at, pops) for i, (at, pops) in enumerate((
     (0x9FE170, 52), (0x9FE174, 52)))}
 WHERE_TO = 0x6A5600                     # an effect's slot 352
 SCANNED = 0x737787                      # swscanf: the emulator's start hasn't set up its floats
+IMAGE_EMPTY, AT_EXIT, TEXTURE_FOUND, SOUND_FOUND = 0x670C40, 0x735F25, 0x5F8090, 0x68AC00
+WINDOW_SLOTS = 0x60002000               # a made-up window's slots, a place for each
+SOUND_HELD = WINDOW_SLOTS + 0x300
+MOMENT, PIXELS, TEXTURE_EDGES = 0x77AD2C, 0x9FE18C, 0x9FE29C
 LOOKS, FONTS, SUBTITLES = 0xA60130, 0xA60144, 0xA61080
 EVERYWHERE, GROUND_LIGHT, UNLIT = 0x9FE1D8, 0xA41598, 0x7701D0       # the light, and the textures' that aren't lit
 VIEW, VIEWS, LEVELS_SEEN = 0x9FDADC, 0x9FDF38, 0x9FD9B4
@@ -126,11 +136,18 @@ class Machine(indexcheck.Machine):
                  "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
                  "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
                            MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0},
+                 "layout": {AT_EXIT: 0, SOUND_HELD: 0, TEXTURE_FOUND: 4, SOUND_FOUND: 4, SCANNED: 0,
+                            **{WINDOW_SLOTS + 4 * n: 4 if n == 0xA4 else 0 for n in range(0, 0xC0, 4)}},
                  "sprites": drawn,
                  "beams": {CLOCK_READ: 0, RANDOM: 0, RANDOM_SEEDED: 0, WHERE_TO: 4, **drawn}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
         self.children: dict[int, int] = {}      # a window's controls by their numbers
+        self.slots: dict[int, int] = {}         # what a window's slots give, by their offsets
+        self.place = (0, 0, 0, 0)
+        self.stuck = ""
+        self.textures: dict[str, int] = {}
+        self.sounds: dict[str, int] = {}
         self.each = 7                   # a letter's width
         self.chance = 1                 # what rand() goes on from
         self.end = (0, 0, 0)            # where an effect goes
@@ -236,6 +253,23 @@ class Machine(indexcheck.Machine):
                         given[12] = struct.unpack("<4f", uc.mem_read(self._args(12)[11], 16))
                 self.trace.append(given)
                 self._return(0, pops)
+            elif at == SCANNED and self.slots:
+                self._return(self.scanned(a, b), 0)
+            elif at in (TEXTURE_FOUND, SOUND_FOUND):
+                name = self.text(a)
+                self.trace.append((hex(at), name))
+                self._return((self.textures if at == TEXTURE_FOUND else self.sounds).get(name, 0), 4)
+            elif at == SOUND_HELD:
+                this = uc.reg_read(self.x.UC_X86_REG_ECX)
+                self.set(this + 4, self.dword(this + 4) + 1)
+                self._return(self.dword(this + 4), 0)
+            elif WINDOW_SLOTS <= at < WINDOW_SLOTS + 0x300:
+                slot = (at - WINDOW_SLOTS) // 4
+                if slot == 0xA4:
+                    self.set(a, *self.place)
+                    self._return(a, 4)
+                else:
+                    self._return(self.slots[slot], 0)
             elif at == SCANNED:
                 raw = bytes(uc.mem_read(a, 80)).decode("utf-16-le", "replace").split("\0")[0]
                 number = re.match(r"\s*(\d*\.?\d+)", raw)
@@ -306,6 +340,11 @@ class Machine(indexcheck.Machine):
             uc.emu_stop()
 
     # --- Windows ---
+
+    def win_OffsetRect(self, at: int, x: int, y: int) -> int:
+        left, top, right, bottom = struct.unpack("<4I", self.uc.mem_read(at, 16))
+        self.set(at, left + x, top + y, right + x, bottom + y)
+        return 1
 
     def win_lstrlenW(self, at: int) -> int:
         n = 0
@@ -737,6 +776,142 @@ class Machine(indexcheck.Machine):
                 self.error = None
         return out
 
+    def scanned(self, at: int, pattern: int) -> int:
+        """swscanf, of a mark's text: numbers, characters and names."""
+        def wide(at: int) -> str:
+            out = b""
+            while (c := bytes(self.uc.mem_read(at + len(out), 2))) != b"\0\0" and len(out) < 2000:
+                out += c
+            return out.decode("utf-16-le", "replace")
+        text, how, got, out = wide(at), wide(pattern), 0, iter(self._args(12)[2:])
+        for part in re.findall(r"%\d*[a-z]|.", how):
+            if part[0] != "%":
+                if not text.startswith(part):
+                    return got
+                text = text[1:]
+                continue
+            if part != "%c":
+                text = text.lstrip()
+            if not text:
+                return got or M32
+            if part == "%c":
+                self.uc.mem_write(next(out), text[0].encode("utf-16-le"))
+                text = text[1:]
+            elif part[-1] == "s":
+                word = text.split()[0][:int(part[1:-1])]
+                self.uc.mem_write(next(out), word.encode("utf-16-le") + b"\0\0")
+                text = text[len(word):]
+            else:
+                number = re.match({"i": r"[+-]?(0[xX][0-9a-fA-F]+|\d+)", "d": r"[+-]?\d+", "x": r"[+-]?(0[xX])?[0-9a-fA-F]+"}[part[-1]],
+                                  text)
+                if not number:
+                    return got
+                base = 16 if part == "%x" else 0 if number[0].lower().find("0x") >= 0 else 10
+                self.set(next(out), int(number[0], base))
+                text = text[number.end():]
+            got += 1
+        return got
+
+    def layout(self, r: random.Random) -> object:
+        """A window's text, with every kind of mark, made into its image."""
+        def bits(*values: float) -> tuple[int, ...]:
+            return struct.unpack(f"<{len(values)}I", struct.pack(f"<{len(values)}f", *values))
+
+        def texture(size: int) -> int:
+            return self.given(0, 1000, 0, 0, 0, 0, 0, 0, self.given(0, 0, 0, size, size, *[0] * 20), 1, *[0] * 16)
+
+        self.set(TEXTURE_EDGES, *bits(0.5 / 32, 0, -0.5 / 32))
+        self.set(MOMENT, r.randint(0, 5000))
+        self.set(PIXELS, *bits(r.choice((640.0, 800.0, 1024.0))))
+        self.textures = {f"pic{n}": texture(n) for n in (16, 32, 64)}
+        self.sounds = {f"beep{n}": self.given(self.given(*[SOUND_HELD] * 6), 1000, *[0] * 20) for n in range(2)}
+        fonts = []
+        for _ in range(3):
+            font = bytearray(0x52090)
+            wide, drawn = r.choice((4, 6, 9)), r.random() < 0.5
+            for c in range(0x200):
+                struct.pack_into("<BBBH", font, 0x5C + 5 * c, c * 7 & 0x7F, c * 3 & 0x7F, wide + (c * 5 % 4 if drawn else 0),
+                                 0xFFFF if c == 32 else 0)
+            font[0x50060:0x52060] = b"\xFF" * 0x2000
+            height = r.choice((9, 12, 15))
+            struct.pack_into("<ibbxx4xiBBxx", font, 0x52060, height, r.choice((0, 1, -1)), r.choice((0, 1, -1, 2)), 100,
+                             height - 3, 3)
+            struct.pack_into("<5I", font, 0x52074, 0, self.given(texture(128)), 1, 1, 1)
+            fonts.append(self.give(bytes(font)))
+        self.set(FONTS, self.given(*fonts))
+
+        def look(count: int) -> int:
+            """States, 16 to a bucket, each with a font, a colour (kind 0) and maybe a sound."""
+            first = 0
+            for n in reversed(range(count)):
+                values = self.given(0, 0, 1, r.getrandbits(24) | 0xFF000000, 0xFFFF0000, 0) if r.random() < 0.8 else \
+                    self.given(0, 0, 0xFFFF0000, 0)
+                font = self.given(r.randrange(3), 0xFFFFFFFF)
+                self.uc.mem_write(font + 8, bytes(self.uc.mem_read(values + 8, 16)))
+                state = self.given(0, 1000, 0, font, 1, 0, *[0] * 50)
+                first = self.given(first, 0, n, state)
+            return self.given(0, 0, 0, 0, 0, self.given(first), 1, count, *[0] * 10)
+        looks = [look(r.randint(2, 4)) for _ in range(3)]
+        many = r.choice((100, 100, 50))
+        self.set(LOOKS - 4, 0, self.given(*[looks[i % 2] if i != 99 else looks[2] for i in range(100)]), many)
+        words = "we the base attack enemies in formidable commander of ore & a b&c <<> \t".split(" ")
+
+        def number(*usual: int) -> int:
+            return r.choice(usual) if r.random() < 0.85 else r.choice((-1, 0, 1, 255, 256, 65535, 65536))
+
+        # some texts have mostly tabs, pictures, paragraphs, or what sounds and waits
+        some = r.choice((range(26), range(26), (18, 19, 20, 21, 21, 21, 22, 22, 23), (0, 3, 6, 8, 11, 16, 23, 23, 23),
+                         (16, 16, 17, 23, 24, 24, 25), (6, 7, 7, 8, 8, 23)))
+
+        def mark() -> str:
+            n = r.choice(some)
+            return (
+                f"<r{number(10, 200)}>", f"<g{number(10, 200)}>", f"<b{number(10, 200)}>", f"<0x{r.getrandbits(32):08x}>", "<*>",
+                "<<>", f"<a{number(65, 98)}>", f"<a{r.choice('cwx')}{number(3, 90)}>",
+                f"<a{r.choice('cw')}{number(3, 90)},{r.choice(('', chr(39)))}{r.choice(('beep0', 'beep1', 'none'))}{r.choice((chr(39), chr(39), ''))}>",
+                f"<f{number(0, 1, 2, 3)}>", "<f->", "<f>", f"<l{number(20, 7)}>", f"<l{number(20, 7)},{number(3, 9)}>",
+                f"<l{number(20, 7)},{number(3, 5)},{number(4, 8)}>", "<l>", "<br>", "<sh>", "<t>", "<t+>", "<t->",
+                f"<t{number(1, 2, 3)}>", f"<t{number(1, 2, 3)}{r.choice(('=', '=', 'x'))}{number(30, 90, 150)}{r.choice(('', 'l', 'r', 'c', '%', '%l', '%r', '%c', 'q'))}>",
+                r.choice((f"<ico{r.choice(('', '20', '40'))}{r.choice('bjt')}{number(0, 9)}{r.choice('blx')},'{r.choice(('pic16', 'pic32', 'pic64', 'gone'))}'>",
+                          f"<ico24{r.choice('bjt')}{number(0, 9)}{r.choice('blx')},{r.randrange(8)},{r.randrange(8)},{r.randint(9, 60)},{r.randint(9, 60)},'pic64'>")),
+                f"<p{r.choice('lrac')},f={number(0, 15)},r={number(0, 20)},i={number(0, 50)}>", r.choice(("<p/>", "<p>", "<u>", "<c>", "<zz>", "<q", "<px>")))[n]
+        parts, often = [], r.choice((0.0, 0.1, 0.4))
+        if 21 in some and r.random() < 0.7:
+            parts = [f"<t{n + 1}={r.randint(1, 60) + 60 * n}{r.choice(('', 'l', 'r', 'c', 'r', 'c'))}>" for n in range(r.randint(1, 4))]
+        for _ in range(r.randint(0, 25)):
+            parts.append(mark() if r.random() < often else r.choice(words) + r.choice((" ", " ", "", "\n", "\r\n", "\f")))
+        if r.random() < (0.9 if 16 in some else 0.1):
+            at = r.randrange(len(parts) + 1)
+            parts.insert(at, f"<p{r.choice('lrac')},f={r.randint(0, 20)},r={r.randint(0, 20)},i={r.randint(0, 60)}>")
+            if r.random() < 0.8:
+                parts.insert(r.randrange(at + 1, len(parts) + 1), "<p/>")
+        text = "".join(parts)
+        flags = r.choice((0, 0x40, 0x40, 0x40, 0x140, 0x60, 0x100)) | r.choice((0, 1, 2)) | r.choice((0, 4, 8)) | r.choice((0, 0, 0x10)) \
+            | r.choice((0, 0, 0, r.randint(1, 60))) << 12 | r.choice((0, 0, 0, r.randint(1, 60))) << 22
+        left, top = r.randint(0, 50), r.randint(0, 50)
+        self.place = (left, top, left + r.choice((60, 150, 400)), top + r.choice((20, 60, 200)))
+        self.slots = dict.fromkeys(range(0, 0xC0, 4), 1) | {
+            0x28: r.randrange(2), 0x2C: self.give(text.encode("utf-16-le") + b"\0"), 0x30: flags, 0x4C: int(r.random() < 0.4)}
+        window = self.given(self.given(*[WINDOW_SLOTS + 4 * n for n in range(0, 0xC0, 4)]), 1000, *[0] * 5, looks[0], *[0] * 40)
+        self.entry["an empty image"] = IMAGE_EMPTY
+        out: list[object] = [text]
+
+        def numbers(array: int) -> list[int]:
+            return [self.dword(self.dword(array + 4) + 4 * i) for i in range(self.dword(array + 8))]
+        for image in (self.given(*[0] * 40), self.given(*[0] * 40)):
+            self.run("an empty image", image)
+            try:
+                out.append(self.run("Class_0073c8d0::LS_006745b0", window, image, 0))
+            except Stuck as e:          # by both, or it's a difference
+                self.stuck, self.error = str(e), None
+                return [*out, "stuck"]
+            held = self.dword(image + 0x24)
+            out += [bytes(self.uc.mem_read(held + 12, 2 * self.dword(held + 8))), self.dword(image + 0x20), numbers(image + 0x2C),
+                    [bytes(self.uc.mem_read(at, 0x34)) + bytes(self.uc.mem_read(at + 0x38, 0x24)) for at in numbers(image + 0x70)],
+                    [numbers(self.dword(image + 0x60) + 0x14 * i) for i in range(self.dword(image + 0x64))], numbers(image + 0x84),
+                    bytes(self.uc.mem_read(window, 0x80)), [self.dword(at + 4) for at in self.sounds.values()]]
+        return out
+
     def cell(self, r: random.Random) -> object:
         """A point among four corners, sometimes on them, seen from either side."""
         def bits(*values: float) -> tuple[int, ...]:
@@ -848,7 +1023,8 @@ class Machine(indexcheck.Machine):
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
        "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video, "beams": Machine.beams,
-       "sprites": Machine.sprites}
+       "sprites": Machine.sprites,
+       "layout": Machine.layout}
 
 
 def main() -> int:
@@ -870,6 +1046,7 @@ def main() -> int:
                 skipped += 1            # the original has divided by 0: so far, then
                 before, ours_too = one[:-1], given[1][0]
                 given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
+            skipped += bool(sides[0].stuck)
             if kind == "tiles":         # what the map is told, in whichever order
                 given = [(got, sorted(trace, key=str)) for got, trace in given]
             if given[0] != given[1]:

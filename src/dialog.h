@@ -45,7 +45,7 @@ typedef int (__stdcall *DialogProcedure)(Class_0073b1bc *dialog, unsigned messag
 static __forceinline void open_dialog(Class_0073b1bc *dialog, int resource,
                                       DialogProcedure procedure)
 {
-    dialog->FUN_00627070(resource, 0);
+    dialog->FUN_00627070((const char *)(size_t)resource, 0);
     dialog->FUN_00629420(procedure, 0, 1, 0);
     POINT place;
     FUN_004f7600(dialog->field_20.right - dialog->field_20.left,
@@ -606,9 +606,9 @@ public:
     void FUN_0050e080(int first);       // its lines shown from one
     void FUN_0050e360(Class_0072b6a0 *items, Class_00730a48 *queue, int changed);
                                         // where they aren't the same
-    void FUN_0050e9a0(Class_0072b6a0 *out, int kind);   // the items of a kind that can be
+    void items_of_kind(Class_0072b6a0 *out, int kind);   // the items of a kind that can be
                                         // researched
-    void FUN_0050eab0(Class_00730a48 *out, int kind);   // and the queue's
+    void queue_of_kind(Class_00730a48 *out, int kind);   // and the queue's
     // An item's entry, or -1: 0x50ec10, inline
     __forceinline int find(int item, const Class_00730a48 *queue)
     {

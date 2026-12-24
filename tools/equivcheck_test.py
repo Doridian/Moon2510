@@ -163,6 +163,13 @@ def verdict(original: list[bytes | int], ours: list[bytes | int], literal: bytes
 
 
 RET = b"\xC3"
+
+
+def gives(v: int) -> list[bytes | int]:
+    """mov eax, [esp+4]; mov dword ptr [eax], v; ret"""
+    return [b"\x8B\x44\x24\x04\xC7\x00" + d(v), RET]
+
+
 # mov eax, [esp+4]; test eax, eax; jz ret; mov eax, [the image's last byte and three past it]; ret
 PAST: list[bytes | int] = [b"\x8B\x44\x24\x04\x85\xC0\x74\x05\xA1" + d(emu.IMAGE[1] - 1), RET]
 SQUARE_IS_3 = b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x01"     # x = arg0; if (x * x != 3) one byte's instruction
@@ -241,6 +248,23 @@ CASES: list[tuple[str, list[bytes | int], list[bytes | int], bool, bytes]] = [
 def local(callee: int, before: int) -> list[bytes | int]:
     """int local = before; callee(&local); return 0"""
     return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP, POP, ZERO, RET]
+
+
+def past_stop(before: int, passes: bytes) -> list[bytes | int]:
+    """int local = before; f(&local); if (local == before) *(int *)0; g(...):
+    what's passed is only seen where f is taken to write the local."""
+    return [b"\x53\x8B\xD9\x51\xC7\x04\x24" + d(before) + b"\x54", KEPT, POP,
+            b"\x8B\x04\x24\x3D" + d(before) + b"\x75\x05\xA1" + d(0) + passes, KEPT, POP, POP, b"\x5B" + ZERO + RET]
+
+
+def made_in(callee: int, hint: bool) -> str:
+    """The verdict on what a call made in a local that another value was in
+    before, known to give back the place it was told, or not."""
+    def code(before: int) -> list[bytes | int]:         # local = before; f(&local); g(local)
+        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54", callee, POP + b"\xFF\x34\x24", callee, POP, POP, ZERO, RET]
+    given = Hints(returns={callee: "hidden"} if hint else {}, unread={callee: {(0, 0)}})
+    with told("load_hints", {FUNCTION: given}):
+        return verdict(code(3), code(4))[0]
 
 
 def output(callee: int, hint: bool) -> str:
@@ -324,6 +348,19 @@ def dead(code: bytes) -> list[int]:
     lo = 0x1000
     f = x86flow.Flow(lambda a, n: code[a - lo:a - lo + n].ljust(n, b"\xF4"), lo, lambda a: lo <= a < lo + len(code))
     return sorted(b - lo for b in x86dead.dead(f))
+
+
+def two_tables() -> list[list[int]]:
+    """Where each of two switches goes whose tables lie in a row, the first's two cases and the second's three."""
+    # mov eax, [esp+4]; mov ecx, [esp+8]; cmp ecx, 1; ja end; jmp [ecx*4+table]; the same with eax and 2; six rets
+    lo, start = 0x1000, 0x1000 + 0x40
+    first, second = lo + 0x80, lo + 0x88
+    code = b"\x8B\x44\x24\x04\x8B\x4C\x24\x08\x83\xF9\x01\x77\x07\xFF\x24\x8D" + d(first) \
+        + b"\x83\xF8\x02\x77\x07\xFF\x24\x85" + d(second) + RET
+    code = code.ljust(0x40, b"\x90") + (RET + b"\x90") * 5
+    code = code.ljust(0x80, b"\x90") + b"".join(d(start + 2 * k) for k in range(5))
+    f = x86flow.Flow(lambda a, n: code[a - lo:a - lo + n].ljust(n, b"\xF4"), lo, lambda a: lo <= a < lo + len(code))
+    return [[t - start for t in f.tables[a]] for a in sorted(f.tables) if f.tables[a]]
 
 
 def side_by_side(ours: int) -> str:
@@ -678,11 +715,12 @@ def main() -> int:
             ("but not with a call between, or a store through another pointer",
              [dead(b"\xC7\x41\x08" + d(0) + x + b"\x83\x79\x08\0\x74\x01\x90\xC3")
               for x in (b"\xE8" + d(0x400), b"\x89\x02", b"\x89\x41\x04")] == [[], [], [0x10]]),
+            ("a jump table ends where the next one starts", two_tables() == [[0, 2], [4, 6, 8]]),
             # xor eax, eax; next: inc eax; cmp eax, 5; jl next; cmp eax, 5; jge +1; nop; ret
             ("a loop's counter after it", dead(b"\x33\xC0\x40\x83\xF8\x05\x7C\xFA\x83\xF8\x05\x7D\x01\x90\xC3") == [0xD]),
             ("a counter that's still changing is no number", dead(b"\x33\xC0\x40\x3B\xC2\x7C\xFB\x83\xF8\x05\x74\x01\x90\xC3") == []),
             ("where both use a null pointer, what they did before is compared",
-             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "agrees, but")),
+             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "disagrees")),
             ("a block no run comes to, beside the original's",
              "only" not in (same := side_by_side(7)) and "the same in" in same),
             ("and with another number in ours", "only the original has: 7" in (other := side_by_side(8))
@@ -748,7 +786,19 @@ def main() -> int:
             ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
             ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run"),
             ("a read across the end of what's mapped stops the run, not the tool",
-             verdict(PAST, PAST)[0].startswith("agrees"))]
+             verdict(PAST, PAST)[0].startswith("agrees")),
+            ("a number that differs in its last bits is said to, not passed",
+             (v := verdict(gives(0x3F8CCCCD), gives(0x3F8CCCCE)))[0] == "agrees, but" and "last bits" in v[1]),
+            # push [ebx+4], push [ebx+8]: 0x674fb0 passed another object's element, as a field of this one
+            ("another field passed counts where only made-up calls lead to it",
+             verdict(past_stop(3, b"\xFF\x73\x04"), past_stop(3, b"\xFF\x73\x08"))[0] == "disagrees"),
+            ("a local that they may have written, against what it was before, is a hint",        # push eax, push 3
+             verdict(past_stop(3, b"\x50\x90"), past_stop(3, b"\x6A\x03"))[0] == "agrees, but"),
+            ("but not one more than what they left there",      # push eax; inc eax, push eax
+             verdict(past_stop(3, b"\x50\x90"), past_stop(3, b"\x40\x50"))[0] == "disagrees"),
+            ("what gives back the place it was told has made something there",
+             (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
+            ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees")]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

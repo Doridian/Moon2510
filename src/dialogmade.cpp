@@ -269,8 +269,8 @@ __forceinline void to_text(const WCHAR *from, char *to)
 }
 
 // Bytes as UTF-16, in the one buffer for that
-struct WideText {
-    __forceinline WideText(const char *text)
+struct CopiedText {
+    __forceinline CopiedText(const char *text)
     {
         field_0 = LS_006711e0(strlen(text) + 1);
         MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, strlen(text) + 1);
@@ -312,9 +312,11 @@ struct LSClass_00a5db34 {
     __forceinline void add(LSType_00632a80 *control)
     {
         int index = field_8;
-        ((Class_00731084 *)this)->FUN_00496090(index + 1, -1, 1);
+        SET_SIZE_BY(Class_00731084, this, index + 1, -1, 1);
         field_4[index] = control;
     }
+
+    typedef LSType_00632a80 *Element;
 
     Vftable *field_0;                   // the vtable
     LSType_00632a80 **field_4;
@@ -341,7 +343,7 @@ static __forceinline LSType_00632a80 *new_control()
     return memory ? new (memory) LSType_00632a80 : 0;
 }
 
-int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
+int Class_0073b1bc::FUN_00627070(const char *resource, Class_0073c898 *look)
 {
     RECT place = { 0, 0, 0, 0 };
     LocalBytes unused;
@@ -361,7 +363,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         return 0;
     if (!look)
         look = DAT_00a3d2ec[0];
-    HRSRC found = FindResourceA(DAT_00759ee0, (LPCSTR)(size_t)resource, RT_DIALOG);
+    HRSRC found = FindResourceA(DAT_00759ee0, resource, RT_DIALOG);
     if (!found)
         return 0;
     HGLOBAL loaded = LoadResource(DAT_00759ee0, found);
@@ -439,7 +441,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             // What follows of its own
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)aligned(at) + more);
-            WideText wide(text);
+            CopiedText wide(text);
             LSType_00632a80 *control = new_control();
             control->field_0 = kind;
             control->field_4 = place;
@@ -527,7 +529,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             }
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)at + more);
-            FUN_00628b20(kind, &place, style, 0, id, image, WideText(text).field_0);
+            FUN_00628b20(kind, &place, style, 0, id, image, CopiedText(text).field_0);
         }
     }
     field_6c |= (field_5c & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;

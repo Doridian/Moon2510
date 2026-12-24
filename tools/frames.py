@@ -23,7 +23,8 @@ chosen frames of the replay's skirmish, and a picture of each.
                     lines saying which game it is and its ticks ("# game: lc",
                     "# ticks: 6200,6300")
   frames.py check [capture's options]
-                    two captures side by side, into build/frames/a and b
+                    two captures side by side, into build/frames/a and b,
+                    both of the original; --ours: b is of our functions
                     (Lost Souls': build/lostsouls/frames; each
                     a run.py instance of its own), and their diff
   frames.py show FILE [-v]
@@ -54,6 +55,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import names  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
 
@@ -402,13 +404,16 @@ def cmd_check(args: argparse.Namespace) -> int:
     options += [f"--camera={args.camera}"] if args.camera is not None else []
     options += ["--scene", args.scene] if args.scene else []
     options += ["--sse"] if args.sse else []
-    options += ["--ours"] if args.ours else []
-    options += ["--hooks-off", args.hooks_off] if args.hooks_off else []
+    ours = ["--ours"] if args.ours else []
+    ours += ["--hooks-off", args.hooks_off] if args.hooks_off else []
     dirs = [which.THIS.build / "frames" / name for name in ("a", "b")]
-    runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options],
+    runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options,
+                              *(ours if d.name == "b" else [])],
                              env={**os.environ, "E2150_RUN": f"frames-{d.name}"}) for d in dirs]
     if any([r.wait() for r in runs]):
         return 1
+    print("frames: a has the original's functions, b "
+          + ("ours" if args.ours else "too: this says nothing of ours (--ours)"))
     return cmd_diff(argparse.Namespace(a=dirs[0], b=dirs[1], n=4))
 
 
@@ -426,7 +431,7 @@ def main() -> int:
         s.add_argument("--speed", type=int, default=4, metavar="N")
         s.add_argument("--sse", action="store_true")
         s.add_argument("--ours", action="store_true")
-        s.add_argument("--hooks-off", metavar="NAMES")
+        s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
     s = sub.add_parser("show")
     s.add_argument("file")
     s.add_argument("-v", action="store_true")

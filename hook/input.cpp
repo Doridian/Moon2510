@@ -16,7 +16,7 @@
 //
 // What the interface shows is hashed as each frame begins, and goes into
 // every later tick's hash (orders_answer). E2150_INPUT_LOG=FILE: a line for
-// each frame where it changed.
+// each frame where it changed; E2150_INPUT_EVERY, set: one for each frame.
 //
 // E2150_INPUT_WINDOWS=FRAME: every window of that frame, a line for each.
 //
@@ -64,6 +64,7 @@ static bool g_ended;                    // no more in the file
 static bool g_have;                     // g_next is yet to be done
 static InputRecord g_next;
 static DWORD g_frame;
+static bool g_every;                    // a line for every frame
 static DWORD g_windows = 0xffffffff;    // the frame whose windows are told
 static volatile bool g_active;          // from the first world tick on
 static volatile bool g_ticked;          // a tick since the last frame,
@@ -204,20 +205,23 @@ static void see()
     if (g_log == INVALID_HANDLE_VALUE)
         return;
     const DWORD *a = (const DWORD *)&s, *b = (const DWORD *)&last;
-    bool same = true;
+    bool same = !g_every;
     for (int i = 0; i < sizeof s / sizeof *a; i++)
         same = same && a[i] == b[i];
     if (same)
         return;
     last = s;
     const Class_00730f90 *g = DAT_00767a68;
+    Type_004127b0 at(0, 0, 0);
+    if (DAT_009dcd10)
+        at = DAT_009dcd10->field_24;
     char line[320];
     DWORD n;
     wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
-                    " mouse %d,%d %02x over %08lx tile %d,%d doing %d command %d dialog %d\r\n",
+                    " mouse %d,%d %02x over %08lx at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
               g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
               s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
-              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, DAT_009dcd8c, DAT_009dcd90,
+              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, at.field_0, at.field_2, at.field_4, DAT_009dcd8c, DAT_009dcd90,
               g ? g->field_204 : 0, g ? g->field_214 : 0,
               g && g->field_33c ? g->field_33c->FUN_00404110() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
@@ -361,6 +365,7 @@ const char *input_install()
         return "input: not an input file\r\n";
     g_in = f;
     g_live = GetEnvironmentVariableA("E2150_INPUT_LIVE", path, sizeof path) != 0;
+    g_every = GetEnvironmentVariableA("E2150_INPUT_EVERY", path, sizeof path) != 0;
     if (GetEnvironmentVariableA("E2150_INPUT_WINDOWS", path, sizeof path))
         for (g_windows = 0, n = 0; path[n] >= '0' && path[n] <= '9'; n++)
             g_windows = g_windows * 10 + (path[n] - '0');

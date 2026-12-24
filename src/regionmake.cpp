@@ -54,17 +54,14 @@ Class_0073a9c8 *Class_0073a9c8::FUN_00562b30(unsigned flags)
     return this;
 }
 
-short *Class_0073a9c8::FUN_00562d50(int index, int closed)
+void Class_0073a9c8::FUN_00562d50(int index, int closed)
 {
     if (index < field_3c.field_8) {
-        if (closed) {
+        if (closed)
             field_3c.field_4[index] |= LINK_CLOSED;
-            return &field_3c.field_4[index];
-        }
-        field_3c.field_4[index] &= ~LINK_CLOSED;
-        return &field_3c.field_4[index];
+        else
+            field_3c.field_4[index] &= ~LINK_CLOSED;
     }
-    return 0;                           // no caller asks for one that isn't there
 }
 
 int Class_0073a9c8::FUN_00562d90(const Class_0073a9c8 *region)

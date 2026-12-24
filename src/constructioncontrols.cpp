@@ -98,20 +98,6 @@ static __forceinline void let_go(Class_007346f0 *page)
         page->FUN_006ffca0(1);
 }
 
-// Nine meshes let go of, from the last
-struct NineMeshes {
-    __forceinline NineMeshes() { memset(field_0, 0, sizeof field_0); }
-    __forceinline void drop()
-    {
-        Class_0073ae94 **end = &field_0[9];
-        for (int i = 9; i; i--)
-            if (*--end)
-                (*end)->FUN_005efa20();
-    }
-
-    Class_0073ae94 *field_0[9];
-};
-
 // What a look says of a kind in its first state, or 0
 static __forceinline const int *found_values(Class_0073c898 *look, int kind)
 {

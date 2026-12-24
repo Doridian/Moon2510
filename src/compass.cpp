@@ -43,31 +43,39 @@ extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom,
     half_height = -(DAT_009dd034 / up * half_height);
     if (DAT_009dd034 > 0)
         direction = -direction & 0xff;
-    float width_sine = (float)(DAT_00a69d00[direction] * half_height);
-    float width_cosine = (float)(DAT_00a69900[direction] * half_width);
-    float height_cosine = (float)(DAT_00a69900[direction] * half_height);
-    float height_sine = (float)(DAT_00a69d00[direction] * half_width);
+    // The needle's corners from its middle, before it's laid flat, and each of them the other way
+    float width_sine = rounded(DAT_00a69d00[direction] * half_height);
+    double width_cosine = DAT_00a69900[direction] * half_width;
+    float width_kept = rounded(width_cosine);
+    double sum = width_cosine + width_sine;
+    float ax = rounded(sum), other_ax = rounded(-sum);
+    float height_cosine = rounded(DAT_00a69900[direction] * half_height);
+    float height_sine = rounded(DAT_00a69d00[direction] * half_width);
+    sum = height_cosine - height_sine;
+    float ay = rounded(sum), other_ay = rounded(-sum);
+    sum = width_kept - width_sine;
+    float bx = rounded(sum), other_bx = rounded(-sum);
+    sum = height_sine + height_cosine;
+    float by = rounded(sum), other_by = rounded(-sum);
     float z = DAT_00751230 ? 0.001f : 0.5f;
     Type_005f0a20 white;
     white.field_0[0] = white.field_0[1] = white.field_0[2] = DAT_009dd0bc;
     float last = (DAT_009dd0f8 * 0.015625f + 1.0f) * DAT_009dd0c0;
     float first = DAT_009dd0f0 * 0.015625f;
-    float flat = (float)cos(DAT_009dc840.field_50);
+    float flat = rounded(cos(DAT_009dc840.field_50));
     float near_edge = DAT_009dd0dc[1], far_edge = DAT_009dd0e4[1];
     Corner corners[4];
     double height = half_height * flat;
-    corners[0].set(near_edge - half_width + x, near_edge - height + y, z);
-    corners[1].set(near_edge + x + half_width, far_edge - height + y, z);
-    corners[2].set(far_edge - half_width + x, near_edge + height + y, z);
-    corners[3].set(far_edge + x + half_width, far_edge + height + y, z);
+    corners[0].set(added(near_edge, -half_width, x), added(near_edge, -height, y), z);
+    corners[1].set(added(near_edge, x, half_width), added(far_edge, -height, y), z);
+    corners[2].set(added(far_edge, -half_width, x), added(near_edge, height, y), z);
+    corners[3].set(added(far_edge, x, half_width), added(far_edge, height, y), z);
     draw(corners, white, first, last);
 
     texture->FUN_005ed240(1, 0x1000);
-    float ax = width_cosine + width_sine, ay = height_cosine - height_sine;
-    float bx = width_cosine - width_sine, by = height_sine + height_cosine;
-    corners[0].set(near_edge - ax + x, flat * -ay + near_edge + y, z);
-    corners[1].set(near_edge + bx + x, flat * -by + far_edge + y, z);
-    corners[2].set(far_edge - bx + x, flat * by + near_edge + y, z);
-    corners[3].set(far_edge + ax + x, flat * ay + far_edge + y, z);
+    corners[0].set(added(near_edge, other_ax, x), added(flat * other_ay, near_edge, y), z);
+    corners[1].set(added(near_edge, bx, x), added(flat * other_by, far_edge, y), z);
+    corners[2].set(added(far_edge, other_bx, x), added(flat * by, near_edge, y), z);
+    corners[3].set(added(far_edge, ax, x), added(flat * ay, far_edge, y), z);
     draw(corners, white, first, last);
 }

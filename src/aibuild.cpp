@@ -43,7 +43,7 @@ inline void destruct_elements(DeletingSlot *elements, int count)
 struct DeletingArray {
     typedef DeletingSlot Element;
 
-    DWORD vtable;
+    const Vftable *vtable;
     Element *field_4;
     int field_8;
     int field_c;

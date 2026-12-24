@@ -933,6 +933,7 @@
 00737a2f	func	ceil	paired with 0071f71f (bytes+calls), whose evidence is in config/symbols.tsv
 00737afe	func	strtol	paired with 0071f945 (calls), whose evidence is in config/symbols.tsv
 00737d1a	func	strtoul	paired with 0071fb61 (calls+order), whose evidence is in config/symbols.tsv
+00737dc0	func	swprintf	the C runtime's: a string FILE (flags 0x42) with no limit (_cnt 0x7fffffff), _vsnwprintf's _output, two bytes of 0 after
 00737f8f	func	strtod	paired with 0071ffad (bytes+calls+data+order), whose evidence is in config/symbols.tsv
 00738204	func	__CxxFrameHandler	VC6's CRT: what a try block's handler (mov eax, its table) jumps to
 00738460	func	strncpy	VC6's CRT: a text, one to copy, the most

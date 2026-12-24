@@ -413,7 +413,7 @@ extern "C" void FUN_00667f40()
     __try {
         while (more) {
             more = 0;
-            for (i = 0; i < DAT_00a3d2b0.count(); i++) {
+            for (i = 0; i < DAT_00a3d2b0.size(); i++) {
                 if ((unsigned)DAT_00a3d2b0.at(i)->FUN_0049bd90_s8() == layer) {
                     if (DAT_00a3d2b0.at(i)->FUN_0049bd90_s9()) {
                         start = i;
@@ -429,7 +429,7 @@ extern "C" void FUN_00667f40()
         more = 1;
         while (more) {
             more = 0;
-            for (; i < DAT_00a3d2b0.count(); i++) {
+            for (; i < DAT_00a3d2b0.size(); i++) {
                 if ((unsigned)DAT_00a3d2b0.at(i)->FUN_0049bd90_s8() == layer)
                     DAT_00a3d2b0.at(i)->FUN_00667640(0);
                 else if ((unsigned)DAT_00a3d2b0.at(i)->FUN_0049bd90_s8() > layer)

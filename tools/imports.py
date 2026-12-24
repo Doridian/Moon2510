@@ -23,6 +23,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import names  # noqa: E402
 
 OUT = game.MAP / "imports.tsv"
 # a function's body begun: its last name, its arguments, an initialiser's or const
@@ -44,7 +45,7 @@ def written() -> dict[int, tuple[str, str]]:
     """The functions of src/: address -> name, file."""
     out: dict[int, tuple[str, str]] = {}
     for path in sorted((game.ROOT / "src").glob("*.cpp")):
-        for m in BODY.finditer(path.read_text(encoding="utf-8")):
+        for m in BODY.finditer(names.source(path)):
             at = game.named(m.group(1))
             if at is not None:
                 out.setdefault(at, (m.group(1), path.name))

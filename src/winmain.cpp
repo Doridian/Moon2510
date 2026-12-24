@@ -629,7 +629,8 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 // A movie to be shown in the game's place, which then starts
                 // again
                 again = 0;
-                if (FUN_005d9ca0()->field_0 && FUN_005d9ca0()->field_0->field_8 && FUN_005c24c0()) {
+                const Type_006fe590::Buffer *movie = FUN_005d9ca0()->field_0;
+                if (movie && movie->field_8 && FUN_005c24c0()) {
                     if (FUN_005d9ca0()->chars()) {
                         Type_006fe590 path;
                         const char *found = FUN_006f5fb0(&path, FUN_005d9ca0()->chars())->chars();

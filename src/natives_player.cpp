@@ -454,7 +454,10 @@ extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x69997
 extern "C" void __stdcall FUN_006958c0(int a);
 extern "C" void __stdcall FUN_00699970(const WCHAR *text);
 extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
-extern "C" class Class_0073b1bc *__stdcall FUN_006279d0(const WCHAR *text, int a, int b, int c, int d, int e, int f);
+extern "C" class Class_0073b1bc *__stdcall FUN_006279d0(
+    const WCHAR *text, unsigned kind,
+    int (__stdcall *procedure)(Class_0073b1bc *window, unsigned message, int id, int param),
+    int *out, class Class_0073c898 *look, Class_0073c898 *text_look, int slides);
 
 // The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
 // game object gives, its mission's +0x78 cleared and a text shown; for the
@@ -482,7 +485,7 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
             if (owner && !DAT_00767a68->field_334) {
                 LSType_00715ff0 text;
                 text.init();
-                FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
+                FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), LAST_TEXT);
                 FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
                 text.release();
             }

@@ -540,7 +540,7 @@ public:
 
     struct Element {
         Type_006fe590 field_0;          // the pattern
-        int field_4;                    // where it is: an entry of the names (MFC's POSITION)
+        INT_PTR field_4;                // where it is: an entry of the names (MFC's POSITION)
     } *field_4;                         // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

@@ -132,13 +132,15 @@ int lstrlenW(LPCWSTR text)
 }
 
 // Only CP_ACP is asked for, the code page above. length -1: up to the end,
-// which counts; size 0: only how many there'd be; 0 if they don't fit
+// which counts, but no further than there's room: a text box's key (Class_0073b97c::FUN_00635ff0)
+// gives one character without an end; size 0: only how many there'd be; 0 if
+// they don't fit
 int MultiByteToWideChar(UINT, DWORD, LPCSTR from, int length, LPWSTR to, int size)
 {
     if (!from)
         return 0;
     if (length < 0)
-        length = (int)strlen(from) + 1;
+        length = (int)(size > 0 ? strnlen(from, size) : strlen(from)) + 1;
     if (!size)
         return length;
     for (int i = 0; i < length && i < size; i++)

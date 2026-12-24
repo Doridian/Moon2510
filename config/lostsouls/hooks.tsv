@@ -6197,12 +6197,14 @@
 005de910	Class_0073acf0::FUN_005d36b0	match
 005de930	FUN_005d36d0	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005deb20	FUN_005d38d0	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005df420	FUN_005d41e0	equiv	registers and order; agrees, but: 291 of 390 runs, 59%, with the matrix's rows times 0 added to a depth as the original does (VC6 leaves that out: nothing unless the matrix isn't of numbers); one cell when fifteen matrices are kept, which the game never has (hooks-read.tsv); frames-check: 148 frames of nine scenes, every call and pixel the same; the other blocks read
 005e0bf0	FUN_005d5690	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005e1750	FUN_005d6050	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005e1b00	FUN_005d6380	equiv	the same calls, constants and addresses, in ...; agrees: 424 of 424 runs, 100%
 005e1c00	FUN_005d6480	equiv	read: the original's camera is destroyed at the end and would give up its reference to an object, which is always 0 here: 005e22c0 only reads the camera
 005e22b0	Type_005d6b60::FUN_005d6b60	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005e22c0	Type_005fb9b0::FUN_005d6b70	match
+005e24b0	FUN_005d6d60	equiv	registers and order; agrees to the last bit: 220 runs, 100%
 005e2680	FUN_005d6f30	match
 005e26d0	FUN_005d6f80	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005e3c60	FUN_005d85a0	equiv	frames-check: 139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, tutorial, effects, bars, site, beams
@@ -6218,6 +6220,7 @@
 005e4830	FUN_005d8fd0	equiv	agrees: 2226 of 2400 runs, 100%
 005e48f0	FUN_005d9090	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005e4cd0	FUN_005d94d0	equiv	frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e4e20	FUN_005d9620	equiv	registers and order; agrees to the last bit, but: 61 runs, 100% (what lies past the points' three floats)
 005e51a0	FUN_005d9990	equiv	agrees: 5690 of 6064 runs, 94%
 005e55b0	FUN_005d9c30	match
 005e5620	FUN_005d9ca0	match
@@ -6359,12 +6362,15 @@
 00604ea0	FUN_005f9de0	equiv	keeps the current level and the time in ...; agrees, but: 959 of 976 runs, 100%
 00605060	Type_005fb9b0::FUN_005f9f00	equiv	read: what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 006053c0	FUN_005fa3e0	equiv	the comparisons test other flags, and the ...; agrees: 462 of 488 runs, 100%
+006054b0	FUN_005fa4d0	equiv	registers and order; read: -0 for 0 in one cell of the matrix, only added to others; all else agrees to the last bit: 209 runs, 100%
 00605620	FUN_005fa610	equiv	loads the distance to add before the ...; agrees: 59 of 60 runs, 100%
 00605680	FUN_005fa670	equiv	read: what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 00605740	FUN_005fa730	equiv	as FUN_005fc400: other flags tested; the ...; agrees: 64 of 68 runs, 100%
+006057c0	Type_005fb9b0::FUN_005fa7b0	equiv	registers and order; agrees to the last bit, but: 765 runs, 95% (the upper half of a word handed on); the other blocks read
 00606640	FUN_005fb620	equiv	the comparison with 0 tests its flags with a ...; agrees: 68 of 68 runs, 100%
 00606670	FUN_005fb650	equiv	the comparison with 0 tests other flags ...; agrees: 68 of 68 runs, 100%
 006066a0	FUN_005fb680	equiv	the comparison with 0 tests other flags ...; agrees: 68 of 68 runs, 100%
+006066e0	FUN_005fb6c0	equiv	registers and order; read: a number that isn't one, which VC6 12.00.9044 takes a < b as false for; with ours' tests as the original's it agrees to the last bit: 818 runs, 90%
 00606840	Type_009dcd6c::FUN_005fb820	equiv	reads the place's edges in another order and ...; agrees: 59 of 68 runs, 100%
 00606980	FUN_005fb960	match
 006069b0	FUN_005fb990	match
@@ -6439,6 +6445,7 @@
 0060cf70	Class_0073af5c::FUN_00602090	equiv	read whole against the original, equal; read by mvui: whole, beside the original
 0060d230	Class_0073af5c::FUN_00602340	equiv	read: read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 1,338 of 1,364 runs ended and all agree
 0060d690	Class_0073af5c::FUN_006027a0	equiv	the angle of two sums that are nearly 0: ...; agrees: 1336 of 1484 runs, 98%
+0060e1f0	Class_0073af5c::FUN_00603300	equiv	registers and order; agrees to the last bit, but: 820 runs, 64%; the other blocks read
 0060ec50	Class_0073b020::FUN_00603f70	match
 0060ec70	Class_0073af84::FUN_00603f90	equiv	registers and order; agrees: 52 of 52 runs, 100%
 0060ecf0	Class_0073afc4::FUN_00608570	match
@@ -7391,6 +7398,7 @@
 00681730	FUN_0066c290	equiv	agrees: 1169 of 1184 runs, 100%
 00682100	FUN_0066cc90	equiv	runs over 87%; differs only in what is left ...; agrees: 5927 of 6040 runs, 90%
 00682710	FUN_0066d2a0	equiv	agrees, part, 81%; the rest read against the ...; agrees, part: 542 of 816 runs, 80%
+006834c0	FUN_0066dfa0	equiv	registers and order; read: a number that isn't one, which VC6 12.00.9044 takes a < b as false for; with ours' tests as the original's it agrees to the last bit: 1087 runs, 100%
 00683970	FUN_0066e430	match
 006839b0	FUN_0066e470	match
 00683a00	LS_00683a00	equiv	other registers and order; agrees, 100%; agrees: 150 of 150 runs, 100%
@@ -7615,7 +7623,7 @@
 006d56d0	Class_0073cd9c::FUN_006be6f0	equiv	agrees: 113 of 124 runs, 100%
 006d57d0	FUN_006be830	equiv	the same work in other instructions (only ...; agrees: 4928 of 5712 runs, 97%
 006d64e0	FUN_006bf560	equiv	the same work in other instructions (only ...; agrees: 258 of 308 runs, 100%
-006d7140	FUN_006c0250	equiv	agrees: 921 of 1040 runs, 96%
+006d7140	Class_0073cd9c::FUN_006c0250	equiv	agrees: 826 runs, 96%
 006d7470	LS_006d7470	equiv	agrees: 5349 of 5488 runs, 100%
 006db740	FUN_006c4a80	match
 006dc4e0	Class_00730f90::FUN_006c58d0	equiv	registers and order; agrees: 1008 of 1016 runs, 100%

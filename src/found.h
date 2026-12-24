@@ -125,7 +125,7 @@ struct Found {
     }
     __forceinline Class_00731178 *array() { return (Class_00731178 *)this; }
 
-    int words[6];
+    int words[sizeof(Class_00731178) / sizeof(int)];
 };
 
 #endif

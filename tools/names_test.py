@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""names.py's own cases: symbols and names back to the address names, edits
+that keep the text in order. Run by `make selftest`."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from names import Edit, Moved, Names, Row, aligned, old_elf, parameters, problems  # noqa: E402
+
+ROWS = [
+    Row("Class_00000010", "Building", "class", "00000010", "a test"),
+    Row("Type_00000020", "Position", "class", "-", "a test"),
+    Row("*::FUN_00000030", "class_bits", "function", "00000030", "a test"),
+    Row("Class_00000010::FUN_00000040", "pay", "function", "00000040", "a test"),
+    Row("Class_00000010::FUN_00000060", "destruct", "function", "00000060", "a test"),
+    Row("Held::FUN_00000080", "take", "function", "00000080", "a test"),
+    Row("FUN_00000050", "measure_text", "function", "00000050", "a test"),
+    Row("DAT_00000070", "g_players", "global", "00000070", "a test"),
+    Row("Class_00000010::field_4", "money", "field", "+4", "a test"),
+]
+
+SYMBOLS = {
+    "?pay@Building@@QAEXPAVPosition@@@Z": "?FUN_00000040@Class_00000010@@QAEXPAVType_00000020@@@Z",
+    "?pay@Other@@QAEXXZ": "?pay@Other@@QAEXXZ",
+    "?class_bits@Other@@UAEIXZ": "?FUN_00000030@Other@@UAEIXZ",
+    "_measure_text@20": "_FUN_00000050@20",
+    "@destruct@4": "@destruct@4",               # a function outside classes, not Building's
+    "_g_players": "_DAT_00000070",
+    "??0Building@@QAE@XZ": "??0Class_00000010@@QAE@XZ",
+    "?vftable@Building@@2UVftable@@B": "?vftable@Class_00000010@@2UVftable@@B",
+    "?get@?$Held@VBuilding@@@@QAEXXZ": "?get@?$Held@VClass_00000010@@@@QAEXXZ",
+    "?take@?$Held@VBuilding@@@@QAEXXZ": "?FUN_00000080@?$Held@VClass_00000010@@@@QAEXXZ",
+    "_?tiles@?1??pay@Building@@QAEXPAV2@HH@Z@4UKept@@A": "_?tiles@?1??FUN_00000040@Class_00000010@@QAEXPAV2@HH@Z@4UKept@@A",
+    "_?line@?1??measure_text@@9@20@4ULocal@@A": "_?line@?1??FUN_00000050@@9@20@4ULocal@@A",
+    "__real@4@4000": "__real@4@4000",
+}
+ELF = {
+    "_ZN8Building3payEP8Position": "_ZN14Class_0000001012FUN_00000040EP13Type_00000020",
+    "_ZN8Building8destructEv": "_ZN14Class_0000001012FUN_00000060Ev",
+    ".text._ZN8Building3payEv": ".text._ZN14Class_0000001012FUN_00000040Ev",
+    "_ZN4HeldI8BuildingE4takeEv": "_ZN4HeldI14Class_00000010E12FUN_00000080Ev",
+    ".Lswitch.table._ZN8Building3payEv": ".Lswitch.table._ZN14Class_0000001012FUN_00000040Ev",
+    "measure_text": "FUN_00000050",
+    ".rodata..Lswitch.table.measure_text.1": ".rodata..Lswitch.table.FUN_00000050.1",
+    ".text.moon_without_object__ZN8Building3payEv": ".text.moon_without_object__ZN14Class_0000001012FUN_00000040Ev",
+    ".rodata.measure_text.str1.4": ".rodata.FUN_00000050.str1.4",
+    ".rodata..L__const.measure_text.pay": ".rodata..L__const.FUN_00000050.pay",
+    "strlen": "strlen",
+}
+NAMES = {
+    "Building::pay": "Class_00000010::FUN_00000040",
+    "Building::money": "Class_00000010::field_4",
+    "measure_text": "FUN_00000050",
+    "Building": "Class_00000010",
+    "FUN_00000050": "FUN_00000050",
+}
+
+
+def main() -> None:
+    known = Names(ROWS)
+    cases: list[tuple[str, object, object]] = []
+    cases += [(s, known.old_symbol(s), want) for s, want in SYMBOLS.items()]
+    cases += [(s, old_elf(known, s), want) for s, want in ELF.items()]
+    cases += [(s, known.old(s), want) for s, want in NAMES.items()]
+    cases += [(want, known.shown(want), s) for s, want in NAMES.items() if s != want]
+    text = "#define AT(x, y) \\\n    (x) + here.field_0 + (y)\n#define TO(z) z.field_2\n"
+    at = text.index("field_0")
+    edit = {Edit(at, at + 7, "x")}
+    cases.append(("a macro's parameter", Moved(text, edit | parameters(text, edit)).text,
+                  text.replace("(x)", "(x_)").replace("AT(x,", "AT(x_,").replace("field_0", "x")))
+    text = "    FUN_00000050(a,\n                 b);     // both\n    int c;                // c\n"
+    at = text.index("FUN")
+    one = Edit(at, at + 12, "pay")
+    cases.append(("a call's second line", Moved(text, [one, *aligned(text, [one])]).text.splitlines()[1][:9], "        b"))
+    bad = [Row("Class_00000010", "building", "class", "-", "x"), Row("FUN_00000050", "Pay", "function", "-", "x"),
+           Row("FUN_00000051", "delete", "function", "-", "x"), Row("FUN_00000052", "right", "function", "-", "")]
+    cases.append(("a table's faults", len(problems(bad)), 4))
+    wrong = [f"{what}: {got!r}, not {want!r}" for what, got, want in cases if got != want]
+    print("\n".join([*wrong, f"names-test: {len(cases) - len(wrong)} of {len(cases)} right"]))
+    sys.exit(bool(wrong))
+
+
+if __name__ == "__main__":
+    main()

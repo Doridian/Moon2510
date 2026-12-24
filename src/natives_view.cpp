@@ -7,7 +7,7 @@
 
 extern "C" const char DAT_0074a6a0[];   // CallCamera
 extern "C" const char DAT_0074a6ac[];   // AddBriefing
-extern "C" void __stdcall FUN_006242c0(int a);
+extern "C" void __stdcall FUN_006242c0(const char *text);
 
 // The current view to the mission's level
 extern "C" void __stdcall CallCamera(Class_0073ac24 *mission)

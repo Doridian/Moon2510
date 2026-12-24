@@ -13,8 +13,16 @@ has. On 32 bits the first does no harm; on 64 bits it cuts the address.
 What counts: "count" (another number of arguments), "kind" (an address where
 the other has a number, or a structure), and "class" (the function's class
 isn't among the bases of the vtable's: a body the linker shared between
-classes, right only as long as their layouts agree). A function that looks
-at nothing it's given is fine whatever a slot says.
+classes, right only as long as their layouts agree) and "result" (a number
+given back where the slot has an address, or the other way round, or nothing:
+only in slots whose result a virtual call looks at, tools/port_width.py). A
+function that looks at nothing it's given is fine whatever a slot says.
+
+Of the shared bodies only those are listed whose object isn't laid out alike
+in both classes (`alike`): each field the original's code looks at has to be in
+the same place in 64 bits, an address in both or in neither, and of things laid
+out alike. One that only gives a field back isn't used at 64 bits: the linker
+makes one for the class (port_link.py's `reader`).
 """
 from __future__ import annotations
 
@@ -25,8 +33,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 import capstone
+import names
 import port
+import port_layout
 import port_link
+import port_width
 
 
 class Layout(NamedTuple):
@@ -48,12 +59,13 @@ def layouts_in(cxx: str, bits: int, file: str, classes: list[str]) -> dict[str, 
     """Each class's slots as clang lays them out, in a file that declares it."""
     probe = port.objects(cxx, bits) / f"{file}.slots.cpp"
     text = [f'#include "{port.ROOT / "src" / file}.cpp"']
-    text += [f"namespace moon_slots {{ struct D{i} : ::{c} {{ D{i}(); }}; D{i}::D{i}() {{}} }}"
+    text += [f"namespace moon_slots {{ struct D{i} : ::{names.shown(c)} {{ D{i}(); }}; D{i}::D{i}() {{}} }}"
              for i, c in enumerate(classes)]
     probe.write_text("\n".join(text) + "\n")
     out = subprocess.run([cxx, *port.flags(cxx, bits), "-w", "-ferror-limit=0", "-Xclang", "-fdump-vtable-layouts",
                           "-Xclang", "-fdump-record-layouts", "-c", str(probe), "-o", "/dev/null"],
                          capture_output=True, text=True).stdout
+    out = names.names().old_text(out)
     bases: dict[int, set[str]] = {}
     for m in re.finditer(r"\| struct moon_slots::D(\d+)\n(.*?)\n\n", out, re.S):
         bases[int(m[1])] = set(
@@ -87,6 +99,10 @@ def kind(argument: str) -> str:
                                     argument) else argument
 
 
+def owner(member: str) -> str:
+    return member.split("(")[0].rsplit("::", 1)[0]
+
+
 def blind(original: port_link.Original, address: int) -> bool:
     """Whether a function looks at nothing it's given: it's a constant or
     nothing, and the return."""
@@ -99,6 +115,51 @@ def blind(original: port_link.Original, address: int) -> bool:
         if not (constant or frame or i.mnemonic in ("xor", "sub") and len(set(i.op_str.split(", "))) == 1):
             return False
     return False
+
+
+def looked_at(original: port_link.Original, address: int) -> set[int]:
+    """The offsets a function reads or writes in the object it's called on, as
+    far as its registers and locals hold it; not what it calls does there."""
+    machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    holds, found, end = {"ecx"}, set(), address
+    for i in machine.disasm(original.read(address, 0x1000), address):
+        for base, offset in re.findall(r"\[(e\w\w)(?: \+ (0x[0-9a-f]+|\d+))?\]", i.op_str):
+            if base in holds and i.mnemonic != "lea":
+                found.add(int(offset or "0", 0))
+        to, _, value = (a.split("ptr ")[-1] for a in i.op_str.partition(", "))
+        if i.mnemonic == "call":
+            holds -= {"eax", "ecx", "edx"}
+        elif i.mnemonic == "mov" and value in holds:
+            holds.add(to)
+        elif i.mnemonic not in ("cmp", "test", "push", "ret"):
+            holds.discard(to)
+        if i.mnemonic[0] == "j" and i.op_str.startswith("0x"):
+            end = max(end, int(i.op_str, 16))
+        if i.mnemonic in ("ret", "jmp") and i.address >= end:
+            break
+    return found
+
+
+def alike(one: port_layout.Layout | None, other: port_layout.Layout | None, offsets: set[int]) -> bool:
+    """Whether two classes have the same at each of the offsets, in 64 bits."""
+    def there(layout: port_layout.Layout, offset: int) -> object:
+        part = next((p for p in reversed(layout.parts) if p.at32 <= offset), None)
+        return port_layout.place(layout, offset), part and (part.address, part.of)
+    return one is not None and other is not None and all(there(one, o) == there(other, o) for o in offsets)
+
+
+def results() -> dict[str, str]:
+    """What the functions of src/'s classes give back, by CLASS::NAME: an
+    address or not. A type's own words, before the name."""
+    found: dict[str, str] = {}
+    for f in sorted((port.ROOT / "src").iterdir()):
+        within = ""
+        for line in f.read_text().splitlines() if f.suffix in (".h", ".cpp") else ():
+            if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
+                within = m[1]
+            elif within and (m := re.match(r"\s+((?:[\w:<>]+ )+[*&]*)(?:__\w+ )*(\w+)\([^;]*\)(?: const)?;", line)):
+                found[names.old(f"{within}::{m[2]}")] = kind(re.sub(r"\b(?:virtual|static|__\w+|const|class|struct) ?", "", m[1]).strip())
+    return found
 
 
 def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
@@ -133,6 +194,11 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             home.update(dict.fromkeys(found, file))
     wrong: list[Wrong] = []
     looked = 0
+    gives = results()
+    read = {names.old(a) for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
+    classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp")
+                                     if f.name not in known and f.name not in port.blocked(32)}, {},
+                              {owner(m) for found in ours.values() for m in found if "::" in m.split("(")[0]} | set(layouts))
     for name, layout in sorted(layouts.items()):
         address = original.place(f"{name}::vftable")
         if address is None:
@@ -142,13 +208,23 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             if not members:
                 continue            # a C function: its symbol has no types to look at
             looked += 1
-            if blind(original, function):
+            if blind(original, function) or bits == 64 and port_link.field_given(original, function):
                 continue
+            returned = kind(re.sub(r"\b(?:const|class|struct) ?", "", declared.split("(")[0].rsplit(" ", 1)[0] +
+                                   re.sub(r"\w.*", "", declared.split("(")[0].rsplit(" ", 1)[-1])).strip())
+            for m in members:
+                given_back = gives.get(m.split("(")[0], returned)
+                if given_back != returned and re.findall(r"[\w:]+", declared.split("(")[0])[-1] in read:
+                    wrong.append(Wrong(home[name], name, i, function, "result", declared, f"{gives[m.split('(')[0]]} {m}"))
             given = [kind(a) for a in arguments(declared)]
             reasons = {m: "count" if len(arguments(m)) != len(given) else
                        "kind" if [kind(a) for a in arguments(m)] != given else
-                       "class" if m.split("(")[0].rsplit("::", 1)[0] not in layout.bases else "" for m in members}
+                       "class" if owner(m) not in layout.bases else "" for m in members}
             if "" not in reasons.values():
+                fields = looked_at(original, function)
+                if any(why == "class" and alike(classes.get(f"class {owner(m)}"), classes.get(f"class {name}"), fields)
+                       for m, why in reasons.items()):
+                    continue
                 member = min(members, key=lambda m: ("class", "kind", "count").index(reasons[m]))
                 wrong.append(Wrong(home[name], name, i, function, reasons[member], declared, member))
     return wrong, looked

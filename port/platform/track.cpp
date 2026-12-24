@@ -287,8 +287,8 @@ void Resampler::convert(const float *samples, int frames, std::vector<int16_t> *
             left += row[i] * from[i * 2];
             right += row[i] * from[i * 2 + 1];
         }
-        out->push_back((int16_t)lrintf(std::min(std::max(left * 32768, -32768.0f), 32767.0f)));
-        out->push_back((int16_t)lrintf(std::min(std::max(right * 32768, -32768.0f), 32767.0f)));
+        out->push_back((int16_t)lrintf(std::min<float>(std::max<float>(left * 32768, -32768.0f), 32767.0f)));
+        out->push_back((int16_t)lrintf(std::min<float>(std::max<float>(right * 32768, -32768.0f), 32767.0f)));
     }
     int64_t done = std::min(next / up, have);
     kept.erase(kept.begin(), kept.begin() + done * 2);

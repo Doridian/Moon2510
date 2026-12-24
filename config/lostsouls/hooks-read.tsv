@@ -14,7 +14,6 @@ Class_0072c744::FUN_00428190	506e57e99032f0d5	seen in both listings: the effect'
 Class_0072c744::FUN_0042dab0	4c5f14aa257e307e	seen in both listings: what differs at +10 and +18 lies past the 16 bytes of the rectangle the argument points at: the frame's other variables
 Class_0072c744::FUN_004324b0	f0b8058575f42272	ecx at the array's own comparison, a function that takes its two on the stack; every block run or read
 Class_0072c744::FUN_00434b30	0a6c07950aa4c20d	seen in both listings: the player's entry is read before slot 0x98 and 004c8bd0 in the original, after them in ours; both are getters
-Class_0072cd00::FUN_00438ab0	6bd88b63ba06ab1d	read by mvunit: every block the same but that the original calls the constructor and destructor of the element's array for some elements, where ours has them in line; read again by calls, the same
 Class_0072d2e4::FUN_0043afb0	b55572803ba4a692	the byte angle handed to 004a9070 (LS 004a9c70) has other upper bytes, which only that byte is used of; every block run or read
 Class_0072d2e4::FUN_0043cbb0	b9f199e8210d9cba	arguments read before two getters or after them, seen only where a call changes memory
 Class_0072d2e4::FUN_0043e0b0	c12dbffd1ce6fd40	a tile read again after 0056ce70 there, seen only where that call changes memory: it only draws the map
@@ -62,7 +61,7 @@ Class_00734658::FUN_00504010	7eba95d35350cd60	every block the same; the check ha
 Class_00734658::FUN_005047f0	7d532067b1b29cf9	run with a set number of runs, 37 of 145 ended and agree; read whole beside the original: the same commands with the same numbers, in the same order. In 1 run that stops, a new command's number differs, which each side sets at another step
 Class_00734658::FUN_00506b10	828c7ef6d40acb3d	seen in both listings: field_64 of the part is read again after 0047ef60 in the original, kept in ours; it's a getter
 Class_007346f0::FUN_0050a7b0	73297e3b17d7951d	seen in both listings: the texts passed to 004e4d40 are given up from registers in the original, from the places passed in ours; those are only read there
-Class_00734a04::FUN_00511940	9d593a06c7749207	every block the same; made-up counts and arrays of a window that isn't made: 4 of 121 runs end
+Class_00734a04::FUN_00511940	9d593a06c7749207	open: every block read once; the calls that differ (0067ec30 there, 00464400 here) let go of the same element, by its destructor there and in line in ours; most runs don't end (made-up counts of a window that isn't made), and none has shown the rest
 Class_00734abc::FUN_00516f10	e7b9a8026af7dd38	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
 Class_00734b54::FUN_00517b10	5382adba118ae1d2	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
 Class_00734c84::FUN_00519940	6ddb3297f90f1ec4	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
@@ -74,12 +73,10 @@ Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its lo
 Class_00736764::FUN_00537e60	c41bf8497897483a	seen in both listings: a new element's fields are set in line there, by 005382e0 in ours, before or after the first 004126d0; that sets only the six bytes it's given
 Class_0073679c::FUN_00544110	ecfbec67a888c435	read by table, 23 Dec, every block the same; the entry is copied field by field there and whole here, so only the padding after its six-byte point differs
 Class_007377f4::FUN_0054ce00	8676029c72581cfd	seen in both listings: the argument that differs is 004a9bc0's BYTE, a match with it declared so: only what's above it differs, what the register held
-Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_00737df8::FUN_0054fbd0	544d6d2b50cca968	seen in both listings: the argument that differs is 00547e80's BYTE, a match with it declared so: only what's above it differs, what the register held
 Class_00738d7c::FUN_00555100	f4318d658925ae82	seen in both listings: field_114 is read again after slot 0x5fc in the original, kept in ours; the units' methods there only read
 Class_007398f0::FUN_0055ac10	f04196817fe2330f	seen in both listings: the tile, field_24's, is read after slot 0x98 and 004c8bc0 in the original, before them in ours; both are getters
 Class_0073a940::WriteMisBody	7845f6ac96c64948	disagrees in 1 of 1,309 runs: what differs is what a local number holds before 0070c020 reads into it, which nobody sets on either side; and the call after a list's walk, by what the calls did to it
-Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
 Class_0073aa64::FUN_00576f50	8abb320c08750261	read by table, 23 Dec, every block the same; what the second argument points at before the call is a leftover, which 00578700 sets to 0 first
 Class_0073ab3c::FUN_0057c160	aac091ba2bd6293c	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
 Class_0073ab3c::FUN_0057d390	bbc24e84f00fde33	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
@@ -97,16 +94,18 @@ Class_0073acf0::FUN_005c7a70	7852db7ef299d885	leftover ecx at [9fe2ac] and [9fe2
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 1,338 of 1,364 runs ended and all agree
-Class_0073af5c::FUN_006027a0	b8dd11e5d2ab51e1	880e879's sscanf stand-in leaves its outputs as each frame held them, and says disagrees; with them written (the checker's 3b38de40, not in this table's commit) 1,336 of 1,484 runs ended, all agree
+Class_0073af5c::FUN_006027a0	89be3d062e326e51	the angles are of x, y and z, which sscanf fills in; its stand-in doesn't here, and the original keeps x in the slot of its own second argument (a pointer's bits then), ours in a local
 Class_0073af5c::FUN_00605700	c336a57bba07d3c0	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 4,857 of 5,600 runs ended and all agree
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 2,084 of 2,227 runs ended and all agree
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
+Class_0073b264::FUN_0062d9c0	bc41ce2c9eecb7bb	read whole by high, 23 Dec: the same; the original holds a control while it looks at its bits and lets go of it, which would free one that nothing holds: not one in a window's list. All blocks reached without that hint, and no other difference
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b310::LS_00638770	44f7e43b87e601cb	seen in both listings: what differs at +14 lies past the 16 bytes of OffsetRect's rectangle
-Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
-Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; VC6 8168's compares of a NaN go the other way (0/0 where a list has one place; the screen's scale is none), gcc's as the original's; and what its out places held before slot 0x9c (0063fa80) writes them
 Class_0073b8b0::LS_006436b0	caa0adccc6db8121	seen in both listings: the text's length is read after its share is given back in the original, before that in ours; the list holds the text still
 Class_0073b97c::FUN_00636ca0	26edbbe2c7315453	seen in both listings: the last line's bottom is read after slot 0xa4 in the original, before it in ours; that makes the inside's rectangle and changes nothing
 Class_0073b97c::FUN_00637120	2372779c951779f6	seen in both listings: field_8c's text is read before slot 0x30 in the original, after it in ours; 006448d0 there only makes flags of field_64
@@ -115,13 +114,11 @@ Class_0073c0b0::LS_0063e270	8dcb6272af1958e5	seen in both listings: the argument
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
 Class_0073c8d0::FUN_0065f2c0	b915495a9c290c94	seen in both listings: 00497830's first argument is a WORD, what lies above it differs (the lead ran it with 004969b0 itself, which ours calls and the original has in line: no fault)
 Class_0073c8d0::FUN_00666a10	8d9f032d1c181127	seen in both listings: what differs at +2c lies past the rectangle the argument points at
+Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours reads the rectangle through the pointer that the window's call gives back, the original where it lies itself; the made-up call doesn't give back its argument
+Class_0073c8d0::LS_006745b0	61be4d3164a30c0a	equivcheck's few runs differ in a line's left edge after a made-up call of 0x675800, which gets the window's place and only reads it; with the game's own functions under it both make the same images (hand-check layout, 800 texts)
 Class_0073ca8c::FUN_0066afa0	93803d1049a06c99	seen in both listings: the direction, the caller's, is loaded again in one version and kept in the other over 006803b0 and 006806a0, which get its value and measure
 Class_0073ca8c::FUN_0066b580	1a5850519bd56e73	seen in both listings: field_64 is kept over 0067f220 in the original, read again after it in ours; it only follows field_64 to the last
-Class_00751cc0::FUN_0061b4c0	330ca1c7ada166a2	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
-Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
-Class_00751ce0::FUN_0061b5c0	7f4168643fbfedce	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
-Class_00751cf0::FUN_0061b580	46a2c5a2817dc7fa	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
-Class_00751d00::FUN_0061b540	8c26f2ef4dde2874	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read whole by loose: the same; equivcheck: ours copies the rectangle through a temporary and by the address its callee returns, which the stand-in gives no memory; the original hands on its own
 FUN_0040a980	61f25cd008e407ca	seen in both listings: a global is read before GetCurrentThreadId in the original, after it in ours
 FUN_00440820	722fdb4566ae8040	past the pointer 00549760 writes; every block run or read
 FUN_004421a0	3961692776dbb224	past the pointer 004c0a60 writes a facing to
@@ -131,20 +128,17 @@ FUN_004d1560	f2f2d0143e3f9523	seen in both listings: the original gives slot 0x5
 FUN_004e16a0	9dda349c8a38cb49	read by table, 23 Dec: what the string handed to 0x716ca0 holds before the call, which writes it
 FUN_004e4bd0	06c56cd72f8b3b3e	seen in both listings: the parts' ids in the table of values are read again in the original after a mesh was taken over, kept in ours; that writes no values
 FUN_00505480	0931fdbf1852ab26	seen in both listings: the list's entry is taken out by 00404990 with 0 in the original, by 004048d0 in ours; the two do the same, but the check gives each call its own changes to memory
-FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
-FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
-FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early
 FUN_00551ec0	c0f8f832de1ce279	the verdict hangs on what the check runs itself: 11 inputs that differ with only 00706a70 run agree with 007149d0 run too, or stop the original itself (4). Three older differences were of the same kind; that they were the same inputs isn't shown
 FUN_005522d0	518d4b5b6f8a812c	read by table, 23 Dec, every block run: what lies behind a pointed-to string of four bytes
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00562fb0	14b95af5ea45d2c5	seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes only the count at +4, and both write the vtable last
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
 FUN_00565a50	95b421adaff1e6ef	seen in both listings: the one run that differs has a count of regions below 0, which our compiler's count - 1 turns into a large one; an array's count never is
-FUN_0056af50	99f284bc943ef424	read, every block the same; of 61 runs that differ (23 Dec) 60 have a scale of 0, where FUN_0056bf40 leaves two of its results unset, other old stack in each, and in one the made-up FUN_006676d0 doesn't fill the rectangle FUN_0056bdb0 asks for
+FUN_0056af50	99f284bc943ef424	read twice, every block the same; what differs in runs is where the window's rectangle isn't given back, or where there is no level or its scale is 0: 0056e5b0 then sets no last tile, there and here; and what the out places held before 0056e440 writes them
 FUN_0056b300	8a75c526f9c4291a	seen in both listings: DAT_007ab1f8, the map's size, is read before 0056e440 in the original, after it in ours; that writes only its arguments' places (its one virtual call not followed); with it kept still over the calls, the run that faulted agrees; two of 236 runs differ in what 0056e440 gets at +4, which wasn't come upon again
 FUN_005be4d0	fb7a6227e4e5e385	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_005be520	b827c8278323b4c5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, and a <= b likewise, every difference gone (1,087 runs)
-FUN_005d17b0	8a79b9eaaaa7c40b	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
+FUN_005d17b0	ceaa5e160284eedc	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005d1c90	ff273e7dfa6c7148	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 937 runs with the same arguments
 FUN_005d1f70	ce9036a558514fde	what lies past what [9fe318] reads: three floats of each point, four of each colour (compared: argument 1, a colour, from +14 on)
 FUN_005d2df0	df8065c9eacfdad6	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 2,100 runs with the same arguments
@@ -167,22 +161,25 @@ FUN_005f3510	c1b96a5d70ae71e1	read by wr7, every block the same; what a number t
 FUN_005f50d0	ec130417181b1913	what a number that isn't one does; with none among the made-up values (--numbers) 1,010 of 1,015 runs ended and only the leftover ecx differs, at the renderer's calls, which take theirs on the stack
 FUN_005f7130	a16418b1bddbf317	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, the same arguments
 FUN_005f9de0	755407ae1b10ac9f	seen in both listings: the time of the last step is read after 0070aa70 in the original, before it in ours; it asks for the clock's rate and writes only that
+FUN_005fa4d0	d2a5e5cbb4d7d037	-0 there, 0 in ours, in one cell of the matrix: our compiler leaves a product with 0 out; the cell is only added to others
 FUN_005fa670	2977e84e0a607b6c	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
+FUN_005fb6c0	52db099b06d7a3fa	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 FUN_00601830	22f56aca23b4df14	read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
-FUN_0060a630	1ef1db13cc55b72d	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (1,183 runs to the last bit, 83% of the blocks)
+FUN_0060a630	fc0dcd74a728f8d5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (1,183 runs to the last bit, 83% of the blocks)
 FUN_0060c280	63223d3185cef216	what a number that isn't one does; with none among the made-up values (--numbers) 5,361 of 5,544 runs ended and all agree
 FUN_0060cab0	a407d3fd6edb38cd	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 FUN_0060d7a0	7f6678dcbdf6a96d	what a number that isn't one does: < 0 is false for it there, true in ours; with none among the made-up values all runs agree (the checker's agent)
 FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 2,825 of 2,864 runs ended and all agree
 FUN_006111e0	80006240c69bf1ed	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_00612c80	520fb3cf033fefdf	seen in both listings: what differs is ecx at a call through a pointer to a __stdcall function (005f50d0), which doesn't read it
-FUN_00612f30	9984f4374b5a5173	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (579 runs to the last bit, 92% of the blocks)
+FUN_00612f30	957fabc127b6a1b1	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (579 runs to the last bit, 92% of the blocks)
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 790 of 874 runs ended and all agree
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 5,589 of 5,896 runs ended and all agree
 FUN_00624360	930887ca0cc3aff9	seen in both listings: the lines a page has, a global, are read after slot 0xbc in the original, before it in ours; it looks a child window up
 FUN_006279d0	1232e30297db8a22	read by wr7, every block the same; the original is still at work when a run's time is up
 FUN_0063c550	e21b56b3893f7edd	read by table, 23 Dec, every block run: what a string to be written holds before the call, and what lies behind another's four bytes
 FUN_0064dc30	44a6d7e6782511a2	read by high, 23 Dec: the same nine commands in the same order; what differs is +14 and +18 of a command (its limits), which no constructor of these kinds writes (00708aa0, 007088e0, 007081e0 read), so what the stack held is copied
+FUN_0064f300	e3c8797fcc2552dc	read whole by high, 23 Dec: the same. The original's 0x638c90 holds the text once more while it makes it wide, ours does that in place; the other runs stop in the allocation that ours goes into where the original's is answered
 FUN_00651900	3d333cad323ea4b7	seen in both listings: the new window is kept in a register in the original, read again from DAT_00a3d258 after 00663160 in ours; four functions write that, none of them reached from 00663160 by direct calls
 FUN_00651a10	6c2651b757beda5e	seen in both listings: a bit of the options, a global, is read after the window's allocation in the original, before it in ours
 FUN_00651d20	ab286d9b5ff58847	read by table, 23 Dec: the line's font is looked up after the window's allocation in the original, before it in ours; every block run
@@ -191,10 +188,13 @@ FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: ev
 FUN_006561a0	a544ee9f12a8165a	seen in both listings: whom it's told, a global, is read after 006af430 in the original, before it in ours; that makes the text sent and doesn't set it
 FUN_006570d0	e20f46e1bcc8154b	seen in both listings: the arguments that differ are slot 0x38's BYTE (00484a50), above which only what the register held differs, and slot 0x50's second, whose method (00489f40) reads none
 FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
+FUN_0066d960	2f1675ca8c228a0e	read by high, 23 Dec: differs only for a NaN, which the original's compiler takes as not less and ours as less; none in runs with numbers
+FUN_0066dfa0	35bd5eac00094523	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 FUN_0066ef40	7b2dfa9a300a0eba	seen in both listings: the argument that differs is 00667b70's BYTE of keys: only what's above it differs, what the register held
 FUN_00672580	a4d700ed45d5705d	seen in both listings: IDirectSoundBuffer's slot 0x48, Stop, has one argument; the third word is what the stack held
 FUN_00673bd0	00b13dbf1526af42	seen in both listings: the last channel's place is worked out before the buffer's AddRef in the original, after it in ours; the number of channels is a global it doesn't touch
 FUN_00674190	c2df5d296fcbf579	seen in both listings: what differs at +4 lies past the 4 bytes of the number the argument points at
+FUN_0067b780	bfc6e5aaf94a10fb	read by high, 23 Dec, whole beside the original: the same but for more than ten lines, where the original writes on past its array of eleven and ours stops at ten; hand-check video: 1000 runs the same, 73 of 85 blocks
 FUN_006abd00	b3a3d36d99dadf42	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't
 FUN_006acc90	aeeb73aa28da24bd	read by wr6 whole, every block the same; what differs is past the four corners' kinds that calls are given, stack that neither has set, and tiles past the 16 there's room for, when the call says 0x30
 FUN_006edd60	ec23ae59f97f667e	seen in both listings: in runs that stop: the original adds the map's entry in line, ours in 006b86d0, so the map's count is one behind at a call that ours makes in another order
@@ -206,6 +206,7 @@ Type_005381f0::FUN_005401a0	3c00eb1e3b100ffd	read by table, 23 Dec, the five kin
 Type_005381f0::FUN_005414e0	8bc5c85cddc3fb9f	disagrees in 61 of 1,074 runs, over which calls are made: a new step is set up in line in the original, with 005409b0 and 004126d0 for its parts, through 005382e0 in ours. Read: the two set the same fields to the same values. With 005382e0 itself run no run was found to compare
 Type_005381f0::FUN_00543110	415849c28a4c87d7	seen in both listings: field_20 is read after 0042f0e0 and 00434a10 in the original, before them in ours; the second only copies a place out, the first is a question
 Type_005fb9b0::FUN_005f9f00	035eb0046f7e93d5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
+Type_005fb9b0::FUN_005fa7b0	163acc5d8e461a51	the upper half of a word handed on as an argument that takes 16 bits
 Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	seen in both listings: field_e4 is read again after 00637710, 00640380 and 006e6020 in the original, kept in ours. Nothing these three reach by direct calls (294 functions) writes a field at +0xe4; calls through pointers, theirs and two of its own between, weren't followed. The one run that differs couldn't be repeated
 Type_00644e90::FUN_00643920	1d58bb4e5265b239	read by table, 23 Dec, every block run: what lies behind a pointed-to pointer of four bytes
 Type_00644e90::FUN_00645440	9d7e10dc41a32142	seen in both listings: field_290's entry is read again after slot 0xbc in the original, before it in ours; it looks a child window up

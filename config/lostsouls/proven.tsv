@@ -207,15 +207,20 @@
 00646940	Class_0073b97c::FUN_00637120	read by wr7	whole, beside the original
 006497e0	Class_0073b520::FUN_00639fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
 00651760	FUN_00641970	read by calls	whole, beside the original
+006529e0	Type_00644e90::FUN_006423d0	read by high	whole, beside the original: the same; equivcheck runs out of its time on what it calls
 0065e670	FUN_0064e960	read by mvunit	whole, beside the original
 006665d0	FUN_006561a0	read by mvunit	whole, beside the original
 0066ff20	Type_0065de70::LS_0066ff20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 006700c0	Type_0065de70::LS_006700c0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00670290	Type_0065de70::LS_00670290	read by mvunit	whole, beside the original
 00670980	Type_0065de70::FUN_0065e970	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006745b0	Class_0073c8d0::LS_006745b0	hand-check	layout: 85 of 108 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+00675800	Class_0073c8d0::LS_00675800	hand-check	layout: 540 of 684 of its blocks in 800 windows' texts with every kind of mark, the image made the same
 006785d0	FUN_00665980	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 006788a0	FUN_00665b70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00678e70	FUN_00665ed0	read by mvunit	whole, beside the original
+0067d110	LSClass_0075a3c8::LS_0067d110	hand-check	layout: 31 of 31 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+0067d3a0	LSClass_0075a3c8::LS_0067d3a0	hand-check	layout: 101 of 109 of its blocks in 800 windows' texts with every kind of mark, the image made the same
 006845d0	FUN_0066ef40	read by wr4	whole, beside the original
 006875f0	FUN_00672580	read by calls	whole, beside the original, after mending; wr4's reading (22 Dec, whole) and mvveh's had missed that Unlock gets the places past what was written
 00688280	FUN_006732b0	read by calls	whole, beside the original, after mending; mvveh's reading had missed that Unlock gets the places past what was written

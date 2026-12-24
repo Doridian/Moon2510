@@ -26,6 +26,7 @@ SHIFTED = LOAD + "c1e808" + "2410"      # mov eax, [esi + 4ch]; shr eax, 8; and 
 BY_REGISTER = "b210" + "84564c"         # mov dl, 10h; test [esi + 4ch], dl
 IF = "7400"                             # je
 LESS, UP_TO = "7c00", "7e00"            # jl, jle
+IF_AWAY = "85d2" + "740f"               # test edx, edx; je to what's behind the jmp
 RET = "c3"
 
 
@@ -57,6 +58,14 @@ CASES: list[tuple[str, str, str, set[str]]] = [
     ("the mask in a register", TEST + IF + RET, BY_REGISTER + IF + RET, set()),
     ("bits tested together", TEST + IF + TEST_HIGH + IF + RET, "f7464c" + d(0x1010) + IF + RET, set()),
     ("one bit less among them", "f7464c" + d(0x1010) + IF + RET, TEST + IF + RET, {"missing bits:+4c&1010"}),
+    ("a bit less that's set besides", "f6464c41" + IF + "804e4c40" + RET, "f6464c01" + IF + "804e4c40" + RET,
+     {"missing tested:+4c&40"}),
+    ("a mask's bits tested one by one", "f6464c41" + IF + "804e4c40" + RET, "f6464c01" + IF + "f6464c40" + IF + "804e4c40" + RET, set()),
+    ("bits only cleared, two ways", "80664cbf" + RET, "83664cbf" + RET, set()),
+    # mov [ebp-4], eax with eax & 1fffh of the variable; jmp over: mov ecx, [ebp-4]; and ecx, 1fffh: not the variable's
+    ("what a local holds isn't carried past a jump",
+     IF_AWAY + use(VARIABLE) + "25" + d(0x1FFF) + "8945fc" + "eb09" + "8b4dfc" + "81e1" + d(0x1FFF) + RET,
+     IF_AWAY + use(VARIABLE) + "25" + d(0x1FFF) + "8945fc" + "eb03" + "8b4dfc" + RET, set()),
     ("a kind lacks", kind(8) + IF + kind(0x11) + IF + RET, kind(8) + IF + RET, {"missing told:+fc=11"}),
     ("another kind", kind(8) + IF + RET, kind(0x18) + IF + RET, {"missing told:+fc=8", "extra told:+fc=18"}),
     ("less than 5, at most 4", kind(5) + LESS + RET, kind(4) + UP_TO + RET, set()),

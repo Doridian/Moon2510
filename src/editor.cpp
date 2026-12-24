@@ -102,23 +102,32 @@ extern "C" void FUN_006a15a0()
     atexit(FUN_006a15d0);
 }
 
-extern "C" void FUN_006a1660()
+extern "C" void LS_006b8b20()
 {
     if (!(DAT_00a469d8 & 1)) {
         DAT_00a469d8 |= 1;
-        DAT_00a469dc.destroy();
-    }
-    if (!(DAT_00a469d8 & 2)) {
-        DAT_00a469d8 |= 2;
         DAT_00a469e0.destroy();
     }
 }
 
-extern "C" void FUN_006a1630()
+extern "C" void LS_006b8b00()
 {
     DAT_00a469e0.init();
+    atexit(LS_006b8b20);
+}
+
+extern "C" void LS_006b8b80()
+{
+    if (!(DAT_00a469d8 & 2)) {
+        DAT_00a469d8 |= 2;
+        DAT_00a469dc.destroy();
+    }
+}
+
+extern "C" void LS_006b8b60()
+{
     DAT_00a469dc.init();
-    atexit(FUN_006a1660);
+    atexit(LS_006b8b80);
 }
 
 extern "C" void FUN_006a16e0()
@@ -144,14 +153,34 @@ extern "C" void FUN_006a1700()
     atexit(FUN_006a1720);
 }
 
+// An array of strings given back
+template <class Array>
+static __forceinline void end(Array *array)
+{
+    set_vftable(array, &Array::vftable);
+    if (array->field_4) {
+        FUN_006ffd10(array->field_4, array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = 0;
+    }
+    set_vftable(array, &Class_0072b394::vftable);
+}
+
 // --- its state --------------------------------------------------------------
 
-static __forceinline void set_empty(Type_006fe590 &string)
+template <class STRING> static __forceinline void set_empty(STRING &string)
 {
-    Type_006fe590 empty;
+    STRING empty;
     empty.init();
     string.ref(&empty);
     empty.release();
+}
+
+// Its two strings
+static __forceinline void clear_names()
+{
+    set_empty(DAT_00a469e0);
+    set_empty(DAT_00a469dc);
 }
 
 // The editor's defaults, before a game or the editor is started
@@ -170,8 +199,7 @@ extern "C" void FUN_006a1760()
     DAT_00a66a2c = 0;
     DAT_00753b84 = 1;
     DAT_00a469e4 = 0;
-    set_empty(DAT_00a469e0);
-    set_empty(DAT_00a469dc);
+    clear_names();
     RECT none;
     none.left = 0;
     none.top = 0;
@@ -179,6 +207,119 @@ extern "C" void FUN_006a1760()
     none.bottom = 0;
     DAT_00a469c8 = none;
     set_window(DAT_00a469c4, (Class_0073b1bc *)DAT_0073cd98);
+}
+
+Class_0073cd9c *Class_0073cd9c::FUN_006a18d0()
+{
+    int i;
+    FUN_0047b4b0();
+    memset(&field_884, 0, sizeof field_884);
+    field_8ec = 0;
+    field_e04 = 0;
+    field_101c = 0;
+    field_1020.FUN_006fff60();
+    field_1034.FUN_006fff60();
+    field_1048.FUN_006fff60();
+    field_105c.FUN_006fff60();
+    field_1070.FUN_006fff60();
+    field_1084.FUN_006fff60();
+    field_1098.FUN_006fff60();
+    field_10ac.FUN_006fff60();
+    memset(field_10c0, 0, sizeof field_10c0);
+    memset(&field_1118, 0, sizeof field_1118);
+    memset(&field_1128, 0, sizeof field_1128);
+    memset(&field_1138, 0, sizeof field_1138);
+    memset(field_14d4, 0, sizeof field_14d4);
+    set_vftable(this, &vftable);
+    DAT_0074119c = 8;
+    DAT_007411a0 = 250;
+    field_110c = 0;
+    field_1110 = 0;
+    field_1114 = 0;
+    DAT_00a66a1c = EDIT_MIDDLE | 0x100;
+    memset(field_1148, 0, sizeof field_1148);
+    field_894 = 0;
+    field_8a8 = 4;
+    field_878 = 4;
+    field_898 = 8;
+    field_8c4 = -1;
+    field_8c8 = -1;
+    DAT_00753b80 = 2;
+    for (i = 0; i < 9; i++)
+        set_window(field_14d4[i], (Class_0073b1bc *)DAT_0073cd98);
+    FUN_006a6e30(2);
+    FUN_006a76b0(2);
+    for (i = 0; i < 5; i++)
+        clear(DAT_00a669f0[i], DAT_0073cd98);
+    field_1128.bottom = 0;
+    field_1128.top = 0;
+    field_1128.right = 0;
+    field_1128.left = 0;
+    clear(field_101c, DAT_0073cd98);
+    field_8bc = 0;
+    field_8c0 = 0;
+    field_870 = 1;
+    field_8d8 = 1;
+    srand(GetTickCount());
+    field_14fc = 0;
+    DAT_00753b84 = 1;
+    DAT_00a66a24 = 0;
+    DAT_00a66a28 = 0;
+    clear_names();
+    return this;
+}
+
+Class_0073cd9c *Class_0073cd9c::FUN_006a1c00(unsigned flags)
+{
+    FUN_006a1c30();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+extern "C" float DAT_007510ac;          // four of the camera's settings
+extern "C" float DAT_007510b4;
+extern "C" float DAT_007510b8;
+extern "C" float DAT_007510bc;
+
+void Class_0073cd9c::FUN_006a1c30()
+{
+    int i;
+    set_vftable(this, &vftable);
+    for (i = 0; i < 9; i++)
+        set_window(field_14d4[i], (Class_0073b1bc *)DAT_0073cd98);
+    if (field_8ec)
+        clear(field_8ec, DAT_0073cd98);
+    if (field_874 || DAT_00a66a1c & 0x400 && field_8b8 > 0 && field_8c4 >= 0)
+        field_874 = 0;
+    if (field_14fc) {
+        field_14fc->FUN_00669b20();
+        field_14fc = 0;
+    }
+    DAT_007510ac = 16.0f;
+    DAT_007510b4 = 1e-4f;
+    DAT_007510b8 = 1e-4f;
+    DAT_007510bc = 10.0f;
+    if (DAT_00a469c4) {
+        DAT_00a469c4->FUN_006278e0(-1);
+        set_window(DAT_00a469c4, (Class_0073b1bc *)DAT_0073cd98);
+    }
+    for (i = 9; --i >= 0;)
+        if (field_14d4[i])
+            field_14d4[i]->give_up();
+    let_go_all(field_10c0, 16);
+    field_10ac.FUN_00409700();
+    field_1098.FUN_00409700();
+    field_1084.FUN_00409700();
+    field_1070.FUN_00409700();
+    end((Class_0072b690 *)&field_105c);
+    end((Class_0072b690 *)&field_1048);
+    end((Class_0072b690 *)&field_1034);
+    end((Class_0072b690 *)&field_1020);
+    let_go(field_101c);
+    let_go(field_e04);
+    let_go(field_8ec);
+    FUN_0047bbd0();
 }
 
 Class_0073ca8c *Class_0073cd9c::FUN_006a1bf0()
@@ -295,14 +436,14 @@ void Class_0073cd9c::FUN_006a77c0(int key)
     if (!(DAT_00a66a1c & 0x100))
         return;
     switch (key) {
-    case 0x139:
+    case 0x17a:
         if (field_878 < 7) {
             PRESS(0);
             field_8a8 = ++field_878;
             PRESS(1);
         }
         break;
-    case 0x13a:
+    case 0x17b:
         if (field_878 > 0) {
             PRESS(0);
             field_8a8 = --field_878;
@@ -458,7 +599,7 @@ extern "C" void FUN_006bf560()
 
 // The buildings of a player's part that have their +0x118 set, brought up
 // to date
-extern "C" void __stdcall FUN_006c0250(Class_00733b90 *part)
+void Class_0073cd9c::FUN_006c0250(Class_00733b90 *part)
 {
     if (part) {
         Class_0072bcd4 **list = part->FUN_004cb610();
@@ -504,18 +645,6 @@ void Class_0073cd9c::FUN_006b5470(Class_0073a940 *level, int a)
 
 extern "C" LSClass_0074fc38 DAT_00a40260;   // two arrays of strings 0x6b37e0 fills: UTF-16,
 extern "C" Class_0072b690 DAT_00a40278;     // and bytes
-
-template <class Array>
-static __forceinline void end(Array *array)
-{
-    set_vftable(array, &Array::vftable);
-    if (array->field_4) {
-        FUN_006ffd10(array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
-    }
-    set_vftable(array, &Class_0072b394::vftable);
-}
 
 extern "C" void FUN_006b4a10()
 {
