@@ -6,6 +6,7 @@ FUN_00408ca0	58bf5e6033bab0b2	seen in the callees' listings (audit2): 00408ca0 r
 Class_0072b6fc::FUN_0040c510	4bc102a7f6ec2b7c	seen in both listings: field_d4 and the list at field_e0 are read again after slot 0x98 in the original, kept in ours; the units' methods there are getters
 Class_0072b6fc::FUN_00410030	1a47451732d1d3fc	seen in both listings: the argument that differs is slot 0x538's WORD, all of whose methods take 16 bits: only what's above it differs, what the register held
 Class_0072c744::FUN_00417ad0	4021fbc44d50f6e5	seen in the callees' listings (audit2): 004353d0 reads only its low byte of argument 0, and the rest differs
+Class_0072c744::FUN_00418310	280c3c82e44a1cdc	seen in the callees' listings (audit2): 0042b340 only writes what argument 1 points at, which nobody has set before
 Class_0072c744::FUN_00418d50	649f56433ff3fd46	seen in the callees' listings (audit2): 0042b340 reads only +0 of what argument 2 points at, and +4 differ
 Class_0072c744::FUN_0041a9a0	70be65e03712b7ec	seen in the callees' listings (audit2): slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +8, +c differ
 Class_0072c744::FUN_0041b520	89df32a662cf1c58	seen in the callees' listings (audit2): slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +10, +14 differ
@@ -40,6 +41,7 @@ Class_0072d8d4::FUN_004554c0	67c64dc84c19bd0c	seen in both listings: the part of
 Class_0072f50c::FUN_0045e4c0	0f92ad380c35fb90	seen in both listings: field_10 is read before slot 0x504 in the original, after it in ours; it's the object's kind, set when it's made (read, not followed into the slot's methods); with field_10 kept still over the calls, the three runs that differed agree
 Class_0072f50c::FUN_0045e6b0	07b6698b4f31d2b5	seen in both listings: field_30 is kept over its slot 0 in the original, read again after it in ours; the methods there only give a number
 Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
+FUN_00463580	26dcf1ed85758009	seen in the callees' listings (audit2): 00468b70 reads only +0 of what argument 1 points at, and +4 differ; 00468f70 reads only +0, in 00717170 of what argument 0 points at, and +4 differ
 FUN_0046fe00	f731b24eb9f768af	seen in the callees' listings (audit2): 004716a0 reads only its low half of argument 0, and the rest differs
 FUN_0046ff00	9bc5cd7f9fc39865	seen in the callees' listings (audit2): 00471640 reads only its low half of argument 0, and the rest differs
 Class_00730f90::FUN_0047efc0	ac95fbdc7499dea1	seen in both listings: the argument that differs is slot 0x538's WORD, all of whose methods take 16 bits: only what's above it differs, what the register held
@@ -57,6 +59,7 @@ Class_00732114::FUN_0049f970	e529a54b9821259e	seen in the callees' listings (aud
 Class_00732114::FUN_004a0090	66c90f23cc5509e2	seen in the callees' listings (audit2): 004a42c0 reads only +0 to +5 of what argument 0 points at, and +1c differ; slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +8, +1c differ
 Class_00732114::FUN_004a0490	f8717843be89828b	seen in the callees' listings (audit2): 004a42c0 reads only +0 to +5 of what argument 0 points at, and +1c differ; slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +8, +1c differ
 Class_00732114::FUN_004a08a0	a980d8d058a8cf47	seen in both listings: what differs at +8 lies past the 6 bytes of the place the argument points at: field_120, which ours sets at another time
+Class_00732114::FUN_004a13e0	1ba50983aa121ae0	seen in the callees' listings (audit2): slot 0xa4's methods read only +0 to +5 of what argument 0 points at, and +8 differ; slot 0xac's methods take argument 0 as a number, and what lies there differs; slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +8 differ
 Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run or read
 Class_00732688::FUN_004a6000	026bb7d9963c0731	past the pointer 00549ba0 and 00549df0 write what they found to
 Class_00732688::FUN_004acf50	964e38a1e1591ea0	in 2 runs that stop short, at the read of the kind (field_10's +0x98): ours has stored the heading, field_2a, by then and puts the old one back for the kind 3, the original stores it after that read; no call is between. Followed through one of the runs, whose object is at an odd address, so it shows as +28
@@ -89,6 +92,8 @@ Class_00734658::FUN_00506b10	828c7ef6d40acb3d	seen in both listings: field_64 of
 Class_007346f0::FUN_0050a7b0	73297e3b17d7951d	seen in both listings: the texts passed to 004e4d40 are given up from registers in the original, from the places passed in ours; those are only read there
 Class_007346f0::FUN_0050aed0	7c72739b2749fa25	seen in the callees' listings (audit2): 004e9930 reads only +0 of what argument 3 points at, and +4, +8, +c differ
 Class_00734a04::FUN_00511940	9d593a06c7749207	open: every block read once; the calls that differ (0067ec30 there, 00464400 here) let go of the same element, by its destructor there and in line in ours; most runs don't end (made-up counts of a window that isn't made), and none has shown the rest
+Class_00734a04::FUN_00513f50	2f8610e2bd5904b2	seen in the callees' listings (audit2): 00408f00 reads only +0, in 00716140 of what argument 0 points at, and +8 differ
+FUN_00514cb0	d047ddac7f022c3d	seen in the callees' listings (audit2): 00716de0 only writes what argument 0 points at, which nobody has set before
 Class_00734a04::FUN_005154e0	9623e53ebefe6243	seen in the callees' listings (audit2): 00517560 reads only +4 to +18, with 00517660 and 00517b70 of what argument 2 points at, and +24 differ
 Class_00734abc::FUN_00516f10	e7b9a8026af7dd38	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
 Class_00734b54::FUN_00517b10	5382adba118ae1d2	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
