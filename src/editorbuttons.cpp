@@ -5,8 +5,8 @@
 #include "editor.h"
 #include "widgets.h"
 #include "string.h"
+#include "editorwidgets.h"
 
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" const WCHAR LSDAT_00764114[];    // %d
 extern "C" const WCHAR DAT_00754768[];      // 0
 extern "C" const char DAT_00754708[];       // translateEditorWrecks
@@ -20,44 +20,6 @@ struct Named_button {
     int id;
 };
 extern "C" const Named_button LSDAT_00772d48[];
-
-// The looks of the panel's texts and buttons
-enum { LOOK_LABEL = 2, LOOK_BUTTON = 3 };
-
-const unsigned VISIBLE = 0x90000000;        // WS_POPUP and WS_VISIBLE
-const unsigned FIRST = 0x20000;             // the first of a group (WS_GROUP)
-const unsigned KEPT_DOWN = 0x1003, ONE_OF = 0x1009;     // the kinds of a button that stays pressed
-
-// A text given up at the end, once the result is written
-struct Local_text : WideText {
-    Local_text() { init(); }
-    ~Local_text() { release(); }
-};
-
-static __forceinline Button *new_button()
-{
-    Button *button = (Button *)allocate_cleared(sizeof(Button));
-    return button ? button->construct() : 0;
-}
-
-static __forceinline void make_label(const WCHAR *text, const RECT &place, Window *window)
-{
-    TextControl *label = (TextControl *)allocate_cleared(sizeof(TextControl));
-    label = label ? label->construct() : 0;
-    label->make_text(text, VISIBLE, &place, window, 0, g_looks[LOOK_LABEL]);
-}
-
-static __forceinline SIZE measure(const WideText &text)
-{
-    return measure_text(text.buffer->text, 0, g_looks[LOOK_BUTTON]->found_font(0), -1, 0);
-}
-
-// How large a button is for its text: a look's size is the button's, or if
-// it's below 0 what's around the text
-static __forceinline int button_size(int look, int text)
-{
-    return look < 0 ? text - look : look;
-}
 
 // How many lines of so many go in a space, with a point at least between them
 // and at both ends
@@ -100,7 +62,7 @@ SIZE MapEditor::FUN_006b8bf0(Window *window, RECT area, int count, unsigned flag
             look_up_text(&text, LSDAT_00772d48[first + i].key);
         else
             format_wide(&text, format, i);
-        SIZE size = measure(text);
+        SIZE size = measure(text, LOOK_BUTTON);
         if (size.cx > largest.cx)
             largest.cx = size.cx;
         if (size.cy > largest.cy)
@@ -156,7 +118,7 @@ SIZE MapEditor::FUN_006b8bf0(Window *window, RECT area, int count, unsigned flag
             place.right = place.left + width;
             place.bottom = place.top + height;
             if (!line && !at && caption)
-                make_label(caption, place, window);
+                make_label(caption, VISIBLE, place, window);
             else {
                 Button *button = new_button();
                 int id = own_ids ? LSDAT_00772d48[first_id + i].id : first_id + i;
@@ -195,11 +157,11 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     Look *look = g_looks[LOOK_BUTTON];
     int look_width = look->width, look_height = look->height;
     text.assign(DAT_00754768);
-    SIZE size = measure(text);
+    SIZE size = measure(text, LOOK_BUTTON);
     int width = button_size(look_width, size.cx);
     int height = button_size(look_height, size.cy);
     look_up_text(&text, DAT_00754750);
-    size = measure(text);
+    size = measure(text, LOOK_BUTTON);
     int label_width = button_size(look_width, size.cx);
     int label_height = button_size(look_height, size.cy);
     int gap = (area.bottom - 4 * label_height - area.top) / 5;
@@ -212,7 +174,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.right = left + label_width;
     place.top = area.top + gap;
     place.bottom = area.top + gap + label_height;
-    make_label(text.buffer->text, place, window);
+    make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 5; i++)
@@ -223,7 +185,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754720);
-    make_label(text.buffer->text, place, window);
+    make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     int number = 0;
@@ -239,7 +201,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754708);
-    make_label(text.buffer->text, place, window);
+    make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 3; i++)
@@ -250,7 +212,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754750);
-    make_label(text.buffer->text, place, window);
+    make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 4; i++)

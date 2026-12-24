@@ -12,6 +12,8 @@
 #include "marks.h"
 #include "mesh.h"
 #include "editorshown.h"
+#include "editorcontrols.h"
+#include "editorpoints.h"
 
 extern "C" const WCHAR DAT_007536a8[];  // %u
 extern "C" const WCHAR LSDAT_00764114[];    // %d
@@ -23,20 +25,6 @@ extern "C" const char DAT_007547f8[];   // "translateEditorMarkers"
 extern "C" const char DAT_00754810[];   // "translateEditorArtefacts"
 extern "C" const char DAT_0075482c[];   // "translateEditorStartingPoints"
 extern "C" const char DAT_0075484c[];   // "translateEditorMarker"
-
-// The panel's controls, by their pages
-enum {
-    // the objects
-    BUTTON_LIFE_25 = 0x455, BUTTON_LIFE_50 = 0x456, BUTTON_LIFE_100 = 0x457,
-    EDIT_NUMBER = 0x500, LIST_ENTRIES = 0x528, COMBO_RACE = 0x52a, COMBO_GROUP = 0x52b, TEXT_NUMBER = 0x55d,
-    // the heights' shapes, the ground's kinds, and whether each is painted over
-    BUTTON_SHAPE = 0x430, BUTTON_KIND = 0x4d8, BUTTON_OVER = 0x4e1,
-    // what's laid or put on the ground
-    BUTTON_RESOURCES = 0x4e0, BUTTON_GROUP_B = 0x4e9, BUTTON_GROUP_A = 0x4ee, BUTTON_WATER = 0x4f3,
-    BUTTON_SINGLE = 0x506, BUTTON_LAID = 0x51f,
-    // the tunnels: which sixteen, which of those, and how wide
-    BUTTON_TUNNELS = 0x4b9, BUTTON_TUNNEL = 0x4bd, BUTTON_TUNNEL_SIZE = 0x4cd
-};
 
 static __forceinline Button *button(Dialog *page, int id)
 {
@@ -694,32 +682,6 @@ __forceinline void MapEditor::settle_ground()
 static __forceinline void choose_entry(Dialog *window, int line)
 {
     ((ListControl *)window->control(LIST_ENTRIES))->select_line(line);
-}
-
-// Which line of the list a marker's is: -1 if there's no such marker
-static __forceinline int marker_line(int number)
-{
-    int x, y;
-    unsigned z;
-    WORD w;
-    int line = -1;
-    if (g_current_level->FUN_00562890(number, &x, &y, &z, &w))
-        for (int i = 0; i <= number; i++)
-            if (g_current_level->FUN_00562890(i, &x, &y, &z, &w))
-                line++;
-    return line;
-}
-
-// And a player's starting point's
-static __forceinline int point_line(int player)
-{
-    Level *level = g_current_level;
-    int line = -1;
-    if (starting_x(level, player) >= 0)
-        for (int i = 0; i <= player; i++)
-            if (starting_x(level, i) >= 0)
-                line++;
-    return line;
 }
 
 // The number of the marker or the player to put with, one more or less

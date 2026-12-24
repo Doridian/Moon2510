@@ -52,6 +52,7 @@ enum {
     PUT_ARTEFACTS = 8
 };
 
+extern "C" DWORD g_tiles[256][256];
 extern "C" CountedObject *g_editor_commands[5];  // the commands to do at the next tick, held
 extern "C" Dialog *g_editor_preview;            // the dialog it has open, held, or 0
 extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
@@ -186,11 +187,22 @@ static __forceinline int starting_y(Level *level, int player)
     return y;
 }
 
+// The level told of a starting point at a tile, or of none by -1
+static __forceinline void set_start(Level *level, int player, int x, int y)
+{
+    if (x >= 0 && y >= 0) {
+        x -= level->edges.left;
+        y -= level->edges.top;
+    }
+    level->header.FUN_00568b00(player, x, y);
+}
+
 // What the editor's commands are, by their type (a UnitCommand's +0xc);
 // one of another type is as the game's
 enum {
     COMMAND_NEW_MAP = 0x1001,           // the parameter is a New_map
     COMMAND_KINDS = 0x1004,             // the parameter: which set of the ground's kinds
+    COMMAND_PLAYERS = 0x1005,           // the parameter: the players to be removed, by bit
     COMMAND_MODE = 0x172,               // the parameter: the mode's bit
     COMMAND_TOOL = 0x173
 };
@@ -277,11 +289,15 @@ public:
                       const WCHAR *caption, const WCHAR *format, int gap);     // rows of buttons made
     SIZE FUN_006bb600(Window *window, RECT area);           // and those of what's put at random
     void fill_panel();                  // and what they show set
-    void FUN_006aa750(RECT tiles);
+    void FUN_006aa750(RECT tiles);      // the marks under the brush moved to some tiles
+    __forceinline void remove_marks();
+    __forceinline void place_footprint(RECT &tiles);
+    __forceinline void mark_footprint(const RECT &tiles);
     void change_heights(RECT tiles, int keys);  // the heights changed by the brush
     void sow_things(RECT tiles);        // things put at random under the brush, one kind for another
     void dig_tunnels(RECT tiles, int keys);     // tunnels dug and filled
     __forceinline void put_start(Level *level, Player *player, int number, int x, int y);
+    __forceinline void put_start_of_player(Level *level, int x, int y);
     __forceinline void count_resources();
     __forceinline void drop_held();
     __forceinline void show_page(int page);
@@ -306,7 +322,9 @@ public:
                                         // alone, 1 all of them moved, 0 if any is out
     void paint_kinds(RECT tiles, int keys);     // the ground's kind painted
     void tile_clicked(int x, int y);    // slot 28: the left button on a tile
-    void put_chosen(Position tile);         // what's chosen put on a tile
+    int put_chosen(Position tile);      // what's chosen put on a tile: whether it could be
+    __forceinline int put_with_text(const Position &tile, ByteText &text);
+    __forceinline void add_player(const Position &tile);
     int FUN_006c3d80(RECT tiles, int a, unsigned mode);
     void refresh_buildings(PlayerPart *part);   // a player's buildings brought up to date
     void show_points();                 // the points of the level shown as objects
