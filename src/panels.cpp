@@ -398,7 +398,7 @@ static __forceinline Class_0073b264 *new_bar_button(const RECT *place, unsigned 
                                                     Class_0073c898 *look)
 {
     Class_0073b264 *button = new_button();
-    button->LS_00639810(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
+    button->FUN_0062c660(DAT_00759e7c, style, place, DAT_00a3d254, id, look);
     return button;
 }
 
@@ -503,7 +503,7 @@ extern "C" int FUN_00650240()
     part.left = free.left;
     part.right = part.left + look->found_font_first(0)->field_5c['W'].field_2 * 10;
     free.left = part.right + gap;
-    new_label()->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2104, look);
+    new_label()->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2104, look);
     FUN_006545c0();
 
     look = DAT_00a3d2ec[26];
@@ -547,7 +547,7 @@ extern "C" int FUN_00650240()
         part.left = part.right - look->found_font_freed(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         Class_0073b310 *label = new_label();
-        label->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2111, look);
+        label->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2111, look);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
             LSType_00715ff0 text;
@@ -561,7 +561,7 @@ extern "C" int FUN_00650240()
         part.left = part.right - look->found_font_let_go(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         label = new_label();
-        label->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2110, look);
+        label->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2110, look);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
             LSType_00715ff0 text;
