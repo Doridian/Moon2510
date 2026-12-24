@@ -25,6 +25,7 @@
 #include "pagetools.h"
 #include "interface.h"
 #include "port.h"
+#include "address.h"
 
 // An array of strings again, with a vtable of its own
 class Class_0072b680 : public Class_0072b690 {
@@ -50,12 +51,15 @@ public:
         set_vftable(this, &Class_0072b394::vftable);
     }
     Class_0072b680 *FUN_006fd800(unsigned flags);   // slot 3: the deleting destructor
-    __forceinline void add(Type_006fe590 text)      // MFC's Add
+    __forceinline void add(const Type_006fe590 &text)   // MFC's Add, of one given by value
     {
+        Type_006fe590 given;
+        given.copy(&text);
         int index = field_8;
         if (index >= field_8)
             FUN_004095a0(index + 1, -1, 1);
-        field_4[index].ref(&text);
+        field_4[index].ref(&given);
+        given.release();
     }
 };
 
@@ -577,19 +581,14 @@ extern "C" void FUN_004054b0()
         window = window->FUN_00626db0(MAKEINTRESOURCE(0x3ca0), 0);
     Type_00759ea8 *options = (Type_00759ea8 *)FUN_006f32e0(sizeof(Type_00759ea8));
     FUN_00404960(options);
-    window->FUN_00629420(FUN_00405520, (int)options, 1, 0);
+    window->FUN_00629420(FUN_00405520, ADDRESS_WORD(options), 1, 0);
     window->give_up();
 }
 
-static __forceinline Class_0073b264 *button(Class_0073b1bc *page, int id)
-{
-    return (Class_0073b264 *)page->FUN_0062a140(id);
-}
-
-static __forceinline Class_0073b690 *slider(Class_0073b1bc *page, int id)
-{
-    return (Class_0073b690 *)page->FUN_0062a140(id);
-}
+// The controls of a page by their ids. Macros: what a control's given is
+// worked out before the page is asked for it, as the original has it
+#define button(page, id) ((Class_0073b264 *)(page)->FUN_0062a140(id))
+#define slider(page, id) ((Class_0073b690 *)(page)->FUN_0062a140(id))
 
 static __forceinline Class_0073b8b0 *list(Class_0073b1bc *page, int id)
 {
@@ -660,7 +659,7 @@ extern "C" int __stdcall FUN_00405520(Class_0073b1bc *window, unsigned message, 
     case 1: {                           // made
         LSDAT_0075eae0 = -1;
         DAT_00759ecc = 0;
-        DAT_00759ea8 = (Type_00759ea8 *)param;
+        DAT_00759ea8 = WORD_ADDRESS(Type_00759ea8 *, param);
         Class_0073b520 *tabs = (Class_0073b520 *)window->FUN_0062a140(0x4ee);
         Text name;
         look_up_text(&name, DAT_00740dfc);
@@ -1251,7 +1250,8 @@ extern "C" void __stdcall FUN_00408150(Class_0073b1bc *page, Class_0072b680 *sch
     Type_006fe590 key;
     key.init();
     Class_0073b744 *box = (Class_0073b744 *)page->FUN_0062a140(0x4eb);
-    Text title;
+    LSType_00715ff0 title;
+    title.init();
     int current = 0;
     Class_0073d17c files;
     files.FUN_006fff60();

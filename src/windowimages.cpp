@@ -33,7 +33,7 @@ static __forceinline int piece_start(int start, int end, int size, int how)
 }
 
 int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                                 Class_0073ae70 *texture, int number, unsigned flags)
+                                 Class_0073ae70 *texture, int number, BYTE flags)
 {
     RECT part = *piece;
     if (!(flags & 4)) {
@@ -85,7 +85,8 @@ int Class_0073c8d0::FUN_006643a0(Class_0073c8bc *made, const Class_0073c8bc *of)
     if (of && chosen == (unsigned)of->field_40) {
         for (i = 0; i < of->field_44.field_8; i++) {
             Class_0073c8ac *copy = (Class_0073c8ac *)FUN_006f32e0(sizeof(Class_0073c8ac));
-            copy = copy ? copy->LS_0066ec20(of->field_44.field_4[i]) : 0;
+            // Of the text's characters, though it's the selected parts that are counted
+            copy = copy ? copy->LS_0066ec20(of->field_70.field_4[i]) : 0;
             int last = made->field_44.field_8;
             made->field_44.FUN_00668e80(last + 1, -1, 1);
             made->field_44.field_4[last] = copy;

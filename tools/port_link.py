@@ -172,6 +172,8 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
     made = Stores({}, {}, [])
     pushed: list[int | None] = []
     counted: set[int] = set()
+    counts: dict[int, tuple[int, int]] = {}     # registers with a text's count: whose, and how many more
+    frame = {x86.X86_REG_ESP, x86.X86_REG_EBP}
     zero = False
     at = address
     for _ in range(4096):
@@ -218,6 +220,13 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
             registers[ops[0].reg] = 0
             if ops[0].reg == x86.X86_REG_EAX:
                 registers[x86.X86_REG_AX] = 0
+        elif i.mnemonic in ("add", "mov") and ops[0].type == x86.X86_OP_REG and ops[0].reg in frame:
+            pass                                # the stack's frame
+        elif i.mnemonic == "mov" and ops[0].type == x86.X86_OP_MEM and ops[0].mem.base == x86.X86_REG_ESP \
+                and not ops[0].mem.disp:
+            pushed = [value(ops[1])]            # Intel's compiler puts an argument there
+        elif i.mnemonic == "inc" and ops[0].type == x86.X86_OP_REG and ops[0].reg in counts:
+            counts[ops[0].reg] = (counts[ops[0].reg][0], counts[ops[0].reg][1] + 1)
         elif i.mnemonic in ("add", "dec") and ops[0].type == x86.X86_OP_REG and ops[0].reg in registers:
             by = -1 if i.mnemonic == "dec" else value(ops[1])
             if by is None:
@@ -229,7 +238,10 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
         elif i.mnemonic == "mov" and ops[0].type == x86.X86_OP_REG:
             registers.pop(ops[0].reg, None)
             held.pop(ops[0].reg, None)
-            if ops[1].type == x86.X86_OP_MEM:
+            counts.pop(ops[0].reg, None)
+            if ops[1].type == x86.X86_OP_MEM and ops[1].mem.base in held and not ops[1].mem.disp:
+                counts[ops[0].reg] = (held[ops[1].mem.base], 0)
+            elif ops[1].type == x86.X86_OP_MEM:
                 source = place(ops[1])
                 if source is None or ops[1].size != 4:
                     return None
@@ -240,6 +252,10 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
                     return None
                 registers[ops[0].reg] = word
         elif i.mnemonic == "mov":
+            if ops[0].mem.base in held and not ops[0].mem.disp and ops[1].type == x86.X86_OP_REG \
+                    and counts.get(ops[1].reg) == (held[ops[0].mem.base], 1):
+                counted.add(held[ops[0].mem.base])
+                continue
             to = place(ops[0])
             if to is None:
                 return None
@@ -257,16 +273,37 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 # --- the tables --------------------------------------------------------------------
 
+def static_members() -> set[str]:
+    """The functions src/ declares static in a class. One can fill a slot, whose
+    caller gives it an object first: VC6 leaves that in a register."""
+    found: set[str] = set()
+    for f in sorted((game.ROOT / "src").iterdir()):
+        if f.suffix not in (".h", ".cpp"):
+            continue
+        within = ""
+        for line in f.read_text().splitlines():
+            if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
+                within = m[1]
+            elif within and (m := re.match(r"\s+static [^=(]*?\b(\w+)\(", line)):
+                found.add(f"{within}::{m[1]}")
+    return found
+
+
 class Linker:
     def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
-                 fastcall: set[str]) -> None:
+                 fastcall: set[str], pointers: set[str], numbers: set[str]) -> None:
         self.cxx, self.bits, self.objects = cxx, bits, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
         self.original = Original()
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
+        self.statics = static_members()
+        self.tables = {name for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")    # by their addresses
+                       for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
+        self.numbers = numbers          # and those that hold no address
+        self.pointers = pointers        # globals src/ declares as pointers
         self.sizes = sizes
         self.notes: dict[str, list[str]] = {}
         self.ours: dict[int, list[str]] = {}
@@ -306,7 +343,8 @@ class Linker:
 
     def takes_object(self, symbol: str) -> bool:
         """Whether a function's first argument is the object it's called on."""
-        return self.member(symbol) or bare(self.plain.get(symbol, symbol)) in self.fastcall
+        name = bare(self.plain.get(symbol, symbol))
+        return name in self.fastcall or self.member(symbol) and name not in self.statics
 
     def function(self, address: int, member: bool, say: str | None = None) -> str:
         """Our function at an address, for a caller that gives an object
@@ -348,7 +386,7 @@ class Linker:
                     self.stubs[symbol] = name
                 continue
             address = self.original.place(short)
-            if short.endswith("::vftable") and address is not None:
+            if address is not None and (short.endswith("::vftable") or short in self.tables):
                 self.vtables[symbol] = address
             elif short.endswith("::vftable"):
                 self.vtables[symbol] = 0
@@ -362,7 +400,8 @@ class Linker:
                     self.stubs[symbol] = name
             elif self.original.is_code(address):
                 if address in self.ours:
-                    self.aliases[symbol] = self.function(address, self.member(symbol) or short in self.fastcall)
+                    self.plain.setdefault(symbol, name)
+                    self.aliases[symbol] = self.function(address, self.takes_object(symbol))
                 else:
                     self.stubs[symbol] = f"{name} ({address:08x})"
             elif address >= self.original.exe.code_end:
@@ -373,8 +412,10 @@ class Linker:
     # --- writing them
 
     def section(self, name: str, kind: str = "aw") -> str:
-        return f'.section .{"bss" if kind == "bss" else "data" if kind == "aw" else "text"}.{name},' + (
-            '"aw",@nobits' if kind == "bss" else '"aw",@progbits' if kind == "aw" else '"ax",@progbits')
+        """kind: aw data, bss, a constants (the vtables: the original's are read-only too), ax code."""
+        of = {"aw": "data", "bss": "bss", "a": "rodata", "ax": "text"}[kind]
+        flags = '"aw",@nobits' if kind == "bss" else f'"{kind}",@progbits'
+        return f".section .{of}.{name},{flags}"
 
     def write_vtables(self) -> None:
         lines: list[str] = []
@@ -386,11 +427,11 @@ class Linker:
                 if not address:
                     stub = f"moon_no_{symbol}"
                     self.stubs[stub] = f"a slot of {demangled([symbol])[symbol]}, which has no address here"
-                    lines += [self.section(symbol), ".balign 8", f".globl {symbol}", f"{symbol}:"]
+                    lines += [self.section(symbol, "a"), ".balign 8", f".globl {symbol}", f"{symbol}:"]
                     lines += [f"{self.word} {stub}"] * 400
                     continue
                 slots = self.original.table(address)
-                lines += [self.section(symbol), ".balign 8", f".globl {symbol}"]
+                lines += [self.section(symbol, "a"), ".balign 8", f".globl {symbol}"]
                 head = [f"{self.word} 0, 0"] if symbol.startswith("_ZTV") else []
                 lines += [f"{symbol}:", *head]
                 lines += [f"{self.word} {self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
@@ -457,6 +498,10 @@ class Linker:
         load += [f"{self.word} {name}, {address:#x}, {size}" for name, address, size in loads]
         load += [f"{self.word} 0, 0, 0", ".globl moon_addresses", "moon_addresses:"]
         load += [f"{self.word} {name} + {offset}, {target}" for name, offset, target in addresses]
+        load += [f"{self.word} 0, 0", ".globl moon_vtables", "moon_vtables:"]
+        head = 2 * self.bits // 8       # past the two words before gcc's table
+        load += [f"{self.word} {symbol} + {head if symbol.startswith('_ZTV') else 0}, {address:#x}"
+                 for symbol, address in sorted(self.vtables.items()) if address]
         load += [f"{self.word} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
@@ -508,7 +553,9 @@ class Linker:
                 continue
             loads.append((e.symbol, e.address, e.size))
             import port
-            if port.text_size(data) == e.size:
+            if e.symbol not in self.pointers and port.text_size(data) == e.size:
+                continue
+            if e.symbol in self.numbers:
                 continue
             for offset in range(-e.address % 4, e.size - 3, 4):
                 word = struct.unpack_from("<I", data, offset)[0]
@@ -585,11 +632,13 @@ class Linker:
         (self.out / "startup.s").write_text("\n".join(lines + code) + "\n")
 
     def write_stubs(self) -> None:
+        # At even addresses: an odd one in a pointer to a member function is
+        # a slot's place in the table
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items()):
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}: jmp {target}"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
         for thunk, target in sorted(self.thunks.items()):
-            lines += [self.section(thunk, "ax"), f".globl {thunk}", f"{thunk}:"]
+            lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
             if self.bits == 32:     # eight words of arguments again, without the object
                 lines += ["pushl 36(%esp)"] * 8 + [f"call {target}", "addl $32, %esp", "ret"]
             else:
@@ -598,9 +647,10 @@ class Linker:
                 lines += [f"jmp {target}"]
         for symbol, say in sorted(self.stubs.items()):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}:"]
-            lines += ["pushl $1f", "call moon_missing"] if self.bits == 32 else \
-                ["leaq 1f(%rip), %rdi", "call moon_missing"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
+            lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
+                ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
+            lines += ["xorl %eax, %eax", "ret"]
             lines += [f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
 

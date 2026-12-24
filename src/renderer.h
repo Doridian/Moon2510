@@ -141,6 +141,8 @@ struct Type_005f0a20 {
         field_0[1] = green;
         field_0[2] = blue;
     }
+    Type_005f0a20 *FUN_005b5c30(const float *from);     // three of them, and the alpha full
+                                                        // (src/treesprites.cpp)
 
     float field_0[4];
 };
@@ -216,6 +218,8 @@ class Class_0073ac88 : public Class_0073d168 {
 public:
     static const Vftable vftable;
 
+    Class_0073ac88 *FUN_005e49d0(unsigned flags);   // slot 0: the deleting destructor
+
     // Made inline: the base's constructor out of line (0x6ffc90)
     __forceinline void construct()
     {
@@ -244,6 +248,7 @@ public:
     static const Vftable vftable;
 
     Class_0073acdc *FUN_005c20c0();     // the constructor
+    Class_0073acdc *FUN_005e4950(unsigned flags);   // slot 0: the deleting destructor
 
     Type_006fe590 field_8;              // its name
     int field_c;                        // the backend: 1 OpenGL, 2 Glide, 3 Direct3D (0x5fdcf0)

@@ -44,7 +44,9 @@ The games:
             no orders; its briefings closed the same way
   mission   the campaign's base, then its mission 0, chosen at a tick by
             config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
-            trace holds both levels
+            trace holds both levels. Lost Souls': its mission 1 instead, won
+            by input and ended, then the next, chosen on the globe, saved and
+            loaded
   save      the skirmish again, saved at a tick and that save loaded at a
             later one (config/replay/save.tsv; docs/HOOK.md, "Orders"): the
             trace goes on from the save's tick
@@ -55,6 +57,9 @@ The games:
             frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
             hashes, and in build/replay/ui-ours.input.log as it changes
+  battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
+            armies of every race made by the console out of battle.*.con, set
+            on each other, and saved and loaded in the fight
 
 For save and savelc `check` compares the traces before and after the load, and
 the saved games: the harness's and the game's own, kept in build/replay/.
@@ -88,7 +93,7 @@ import os
 import shutil
 import subprocess
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 import time
 import struct
@@ -158,11 +163,12 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["skirmish"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2")     # the games on the skirmish's menus: no briefings
+    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["skirmish"]
+    SETUP["mission"] = SETUP["lc"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
-LONGER = {"ui": 6550, "ui2": 5000} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
-PLAYED = {"ui2": 3}             # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
+LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
@@ -381,8 +387,11 @@ def named() -> bool:
 
 def type_name() -> None:
     """The box clicked, which gives it the focus, and the name typed: a click
-    that was lost leaves nothing to see but that the name doesn't come."""
+    that was lost leaves nothing to see but that the name doesn't come. On a
+    slow machine the menu's key, pressed again, has got into the box: another
+    name makes the saves another length."""
     at(*NEW_PLAYER)
+    run("key", *["BackSpace"] * 24)
     run("type", "replay")
 
 
@@ -497,6 +506,12 @@ def input_args(game: str) -> list[str]:
     except inputs.InputError as e:
         raise ReplayError(str(e)) from None
     shutil.rmtree(run_dir() / "out" / "Players", ignore_errors=True)
+    # Lines for the game's console, read by its @NAME.con: it knows the files that
+    # are there as it starts
+    for lines in ORDERS.glob(f"{game}.*.con"):
+        run_dir().mkdir(parents=True, exist_ok=True)
+        (run_dir() / lines.name.removeprefix(f"{game}.")).write_bytes(
+            lines.read_bytes().replace(b"\n", b"\r\n"))
     return ["--pin", "clock", "--input", str(scratch("input.bin"))]
 
 
@@ -562,11 +577,12 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         deadline = time.monotonic() + 180 + 3 * ticks / TICK_RATE
         last, last_change = 0, time.monotonic()
         closed = 0
+        by_input = (ORDERS / f"{game}.input.tsv").exists()     # its input closes the briefings, at a frame
         while (n := records(path)) < ticks:
             now = time.monotonic()
             if n != last:
                 last, last_change = n, now
-            elif game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
+            elif not by_input and game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
                 run("key", "Return")        # a briefing: closed
                 closed += 1
                 last_change = now
@@ -823,9 +839,15 @@ def cmd_check(args: argparse.Namespace) -> int:
         if any(o.type == SAVE_ORDER for o in orders):
             keep_saves(game, ours)
 
+    # one that fails ends the check: those not started yet aren't played
     with ThreadPoolExecutor(max_workers=args.jobs or len(runs)) as pool:
-        for f in [pool.submit(one, job) for job in runs]:
-            f.result()
+        try:
+            for f in as_completed([pool.submit(one, job) for job in runs]):
+                f.result()
+        except ReplayError as e:
+            print(f"replay: {e}; what still plays is waited for", file=sys.stderr, flush=True)
+            pool.shutdown(cancel_futures=True)
+            raise
     ran: set[str] = set()
     counted: dict[str, int] = {}
     for game in games:
@@ -891,8 +913,9 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     orders = game_orders(game)
     calls = OUT / f"{game}.calls.tsv"
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
-    if not a or not b:
-        raise ReplayError("no game in a trace")
+    for path, some in ((ours, a), (orig, b)):
+        if not some:
+            raise ReplayError(f"{game}: not one tick in {path}: nothing was compared")
     # a load sets the counter back: a game of its own to trace.games
     parts = PLAYED.get(game, 1) + sum(1 for o in orders if o.type == LOAD_ORDER)
     if len(a) < parts or len(b) < parts:
@@ -957,6 +980,8 @@ def main() -> int:
     if getattr(args, "window", False):
         START_ARGS.append("--window")
     try:
+        if args.cmd in ("play", "check", "crossed", "record") and (old := which.old_hook()):
+            raise ReplayError(old)
         return {"play": cmd_play, "check": cmd_check, "crossed": cmd_crossed, "record": cmd_record,
                 "orders": cmd_orders}[args.cmd](args)
     except ReplayError as e:

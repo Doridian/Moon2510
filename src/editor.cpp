@@ -31,6 +31,34 @@ extern "C" void __stdcall FUN_006b9be0(const char *text);
 
 REGISTER(FUN_006a12d0, DAT_00a66a18, FUN_006f1080, DAT_00754380, FUN_006a7d10)
 
+extern "C" int DAT_00745420;            // the game's state: 3 the editor
+
+// The object put with the mouse given to a player, by number
+extern "C" int __stdcall LS_006d7470(int number)
+{
+    if (number < 0 || number >= 16 || !DAT_00767a6c[number] || DAT_00745420 != 3)
+        return 0;
+    Class_00730aec *object = (Class_00730aec *)((Class_0073cd9c *)DAT_00767a68)->field_101c;
+    if (!object || (object->FUN_00404110() & 0x101) != 0x101)
+        return 0;
+    object = (Class_00730aec *)((Class_0073cd9c *)DAT_00767a68)->field_101c;
+    object->FUN_004776b0(DAT_00767a6c[number]->FUN_0046ded0(0));
+    DAT_00767a68->FUN_0047fe00(0);
+    Class_0073cd9c *editor = (Class_0073cd9c *)DAT_00767a68;
+    let_go(editor->field_101c);
+    editor->field_101c = 0;
+    editor = (Class_0073cd9c *)DAT_00767a68;
+    let_go(editor->field_e04);
+    editor->field_e04 = 0;
+    return 1;
+}
+
+extern "C" int LSDAT_00a89a38;
+extern "C" void LS_006b8840()
+{
+    LSDAT_00a89a38 = Command().FUN_006f0ec0("Editor.SetObjectPlayer", LS_006d7470)->FUN_006f1480();
+}
+
 extern "C" int DAT_00a66a14;
 extern "C" const char DAT_00754390[];
 extern "C" void FUN_006a1340()

@@ -1,12 +1,14 @@
 # Functions of ours kept out of config/lostsouls/hooks.tsv for now (tools/hooktable.py).
 # Columns: name	why
-FUN_00651d20	not confirmed
-FUN_00652020	not confirmed
-FUN_00654860	not confirmed
-FUN_006589d0	not confirmed
-FUN_005f24d0	for the frames comparison to decide: read, every block the same, and equal with small exact floats (843 runs, 91%); colours differ in the last bits
 Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
-FUN_005f3510	only the frames speak for it: the last bit of a vertex's place
-Class_00730f90::FUN_004814f0	wrong: lacks Lost Souls' test of a flag that skips objects
-Class_00732114::FUN_0049bea0	wrong: lacks Lost Souls' shot kind 17
-Class_00733594::FUN_004c42c0	wrong: a change of Lost Souls' that ours lacks
+FUN_00405520	two runs that stop, seen by an older checker, are not explained yet (0x405650)
+Class_0073af5c::FUN_00603300	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+Type_005fb9b0::FUN_005fa7b0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005fa4d0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005fb6c0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d9620	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d6d60	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_0066dfa0	sums or roundings of another order than the original's; mended after round 77 (branch scene)
+FUN_005d41e0	a difference whose cause isn't shown (0x5df420)
+Class_0073b8b0::FUN_00634390	the line clicked, with shift held, is kept over the notices to the list's parent, where the original adds it up again: a parent that scrolls the list would show it (0x642730)
+WinMain	the check has it stop in ours at a made-up object (+6a7): 005e5620 is asked once more than in the original, likely the cause, not shown yet; every game starts through it (0x409a90)

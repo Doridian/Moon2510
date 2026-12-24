@@ -160,7 +160,14 @@ Type_006f0090 *__cdecl Type_006f0090::FUN_006f1240(const char *name, int (__stdc
     va_list arguments;
     construct();
     va_start(arguments, function);
+#ifdef PORT
+    va_list first;
+    va_copy(first, arguments);
+    field_20 = va_arg(first, void *);
+    va_end(first);
+#else
     field_20 = *(void **)arguments;
+#endif
     if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) {
         SET_COMMAND(KIND_TEXT, KIND_INT << 4 | COMMAND_FUNCTION | KIND_TEXT, run_int, function)
     }
@@ -194,6 +201,12 @@ Type_006f0080::Type_006f0080(int value)
 {
     field_0.field_0 = value;
 }
+#ifdef PORT                             // (the original has one for both)
+Type_006f0080::Type_006f0080(float value)
+{
+    field_0.field_0_float = value;
+}
+#endif
 
 int Type_006f0090::FUN_006f1480()
 {

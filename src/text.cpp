@@ -179,7 +179,7 @@ int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int acros
 }
 
 Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
-                                            DWORD color, DWORD blinks, DWORD shown, int underline,
+                                            DWORD color, WORD blinks, DWORD shown, int underline,
                                             int whole)
 {
     DWORD drawn = underline ? 1 : character;
@@ -221,8 +221,9 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const
     if ((WORD)character != ' ' || underline) {
         Class_0073ae70 *texture = field_52074.field_4[field_5c[index].field_3];
         float part[4];
-        part[0] = (DAT_009dd0f0 * 32.0f + left) / (float)(unsigned)texture->field_1c.field_4->field_c;
-        part[1] = (DAT_009dd0f8 * 32.0f + right) / (float)(unsigned)texture->field_1c.field_4->field_c;
+        float wide = (float)(unsigned)texture->field_1c.field_4->field_c;
+        part[0] = (DAT_009dd0f0 * 32.0f + left) / wide;
+        part[1] = (DAT_009dd0f8 * 32.0f + right) / wide;
         part[2] = (DAT_009dd0f0 * 32.0f + top) / image(texture, 0, 0, 0)->field_10;
         part[3] = (DAT_009dd0f8 * 32.0f + bottom) / image(texture, 0, 0, 0)->field_10;
         made->LS_0066eda0(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);

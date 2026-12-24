@@ -586,8 +586,9 @@ __forceinline void place_part(Class_0073b264 *button, int index, const RECT &pla
     part->Class_0073c8d0::FUN_0065f100(&place, look);
 }
 
-int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, const RECT *rect,
-                                 Class_0073c8d0 *window, int id, Class_0073c898 *look)
+int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, unsigned extended,
+                                 const RECT *rect, Class_0073c8d0 *window, int id,
+                                 Class_0073c898 *look)
 {
     unsigned own = bits(style);
     int apart = 0;                      // whether its text is a control of its own
@@ -606,6 +607,8 @@ int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, const RECT *r
         own |= 0x10000;
     else if (kind == BS_DEFPUSHBUTTON)
         own |= 0x20000;
+    if (extended & 0x10)
+        own |= 0x100000;
     // An icon's: the text is its look's number
     if (style & BS_ICON)
         look = DAT_00a3d2ec[wcstol(text, 0, 0)];

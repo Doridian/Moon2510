@@ -499,15 +499,24 @@ static __forceinline int is_near(const Type_00a3d530 &from, int least, int turne
 
 // The mouse moved, or a button's pressed or let go of: a click if it's let go
 // of soon and where it was pressed, two in one place a double click
+// How far the mouse moved, by its speed: in this order, which the last bit shows
+static __forceinline int by_speed(DWORD moved)
+{
+    double far_by = (int)moved;
+    far_by *= LSDAT_00771764;
+    far_by *= LSDAT_00771760;
+    return (int)far_by;
+}
+
 extern "C" void __stdcall FUN_0066ef40(const DIDEVICEOBJECTDATA *event)
 {
     int button;
     switch (event->dwOfs) {
     case DIMOFS_X:
-        DAT_00a3d530.field_0 += (int)((int)event->dwData * LSDAT_00771764 * LSDAT_00771760);
+        DAT_00a3d530.field_0 += by_speed(event->dwData);
         return;
     case DIMOFS_Y:
-        DAT_00a3d530.field_4 += (int)((int)event->dwData * LSDAT_00771764 * LSDAT_00771760);
+        DAT_00a3d530.field_4 += by_speed(event->dwData);
         return;
     case DIMOFS_Z:
         DAT_00a3d530.field_8 += event->dwData;

@@ -88,6 +88,7 @@ class Told:
     """What one side's code says: kind -> place -> the ways it was treated."""
     ways: dict[str, dict[str, Counter[str]]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(Counter)))
     numbers: set[int] = field(default_factory=set)      # every one in it, an offset or a mask too
+    tables: list[tuple[int, int]] = field(default_factory=list)    # the cases that jump tables have, from and to
     leas: set[int] = field(default_factory=set)         # those a pointer is moved by
 
     def add(self, kind: str, place: str, way: str) -> None:
@@ -108,6 +109,7 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
     regs: dict[str, Value] = {"ecx": Value("this")}
     frame: dict[int, Value] = {}
     compared: tuple[str, list[Value], int | None, int] | None = None    # how, what, the number, the width
+    ins_imm: tuple[int, int] | None = None                              # where its number is, if it may be an address
     pushed = 0
     instructions = list(md.disasm(code, base))
 
@@ -172,7 +174,14 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
             same = name == "test" and ops[0].type == ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg
             number = ops[1].imm if ops[1].type == x86.X86_OP_IMM else 0 if same else None
             values = [value(ins, ops[0])] + ([] if same or ops[1].type == x86.X86_OP_IMM else [value(ins, ops[1])])
+            if name == "cmp" and number is None and any(     # with a register that's 0
+                    o.type == x86.X86_OP_REG and regs.get(ins.reg_name(o.reg), NOTHING).place == "0" for o in ops[1:]):
+                number, values = 0, values[:1]
             compared = ("cmp" if name == "cmp" or same else "test", values, number, ops[0].size)
+            ins_imm = (off + ins.imm_offset, number & 0xFFFFFFFF) if number is not None and ins.imm_size == 4 else None
+            continue
+        if name in ("js", "jns", "sets", "setns") and compared is not None and compared[0] != "test" and compared[2] == 0:
+            out.add("bound", "<0", compared[1][0].place or "a value")
             continue
         if name in SIGNED | UNSIGNED | EQUAL:
             if compared is not None and compared[0] != "test":
@@ -198,21 +207,23 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
                     if number == 0 and not positive and name in ("jle", "jg", "setle", "setg"):
                         out.add("zero", where, "more than 0")
                     out.add("jump", where, way)
-                if where and not table and not ranged:
-                    first, last = values[0], values[-1]
-                    past = name.endswith(("le", "g", "be", "a"))        # (<= and > are < one more)
-                    if number is not None:
-                        n = number - (1 << 8 * width) if number >> 8 * width - 1 == 1 else number
-                        n += first.less + past
-                        # (as unsigned, less than 1 is 0)
-                        same = name in EQUAL or n == 1 and name in UNSIGNED
-                        out.add("bound", where, f"{'=' if same else '<'}{n - (same and name in UNSIGNED)}")
-                    elif first.place and last.place and first.place != last.place:
-                        a, b = (last, first) if past else (first, last)
-                        out.add("bound", where, "=" if name in EQUAL else f"{a.place}<{b.place}")
-                elif number is not None and not where and not table and not ranged and name not in EQUAL:
+                first, last = values[0], values[-1]
+                past = name.endswith(("le", "g", "be", "a"))            # (<= and > are < one more)
+                if number is not None:
                     n = number - (1 << 8 * width) if number >> 8 * width - 1 == 1 else number
-                    out.add("bound", "a value", f"<{n + name.endswith(('le', 'g', 'be', 'a'))}")
+                    n += first.less
+                    if table:
+                        out.tables.append((first.less, n + past))
+                    elif not (ins_imm and address(*ins_imm, False) is not None):
+                        if ranged:          # x - 3 <= 4, without a sign: 3 <= x and x < 8
+                            out.add("bound", f"<{first.less}", first.place or "a value")
+                        # (as unsigned, less than 1 is 0)
+                        same = name in EQUAL or n + past == 1 and name in UNSIGNED
+                        out.add("bound", f"={n}" if name in EQUAL else "=0" if same else f"<{n + past}",
+                                first.place or "a value")
+                elif (first.place or last.place) and first.place != last.place and name not in EQUAL:
+                    a, b = (last, first) if past else (first, last)
+                    out.add("bound", f"{a.place or '?'}<{b.place or '?'}", "one of them")
             continue
         if name in ("movsx", "movzx"):
             v = value(ins, ops[1])
@@ -344,7 +355,7 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
     def shown(c: Counter[str]) -> str:
         return ", ".join(f"{w}*{n}" if n > 1 else w for w, n in sorted(c.items())) or "-"
 
-    for kind in STRONG + WEAK:
+    for kind in (k for k in STRONG + WEAK if k != "bound"):
         a, b = orig.ways[kind], ours.ways[kind]
         for place in sorted(set(a) | set(b)):
             x, y = a.get(place, Counter()), b.get(place, Counter())
@@ -362,16 +373,6 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
                 # (what's read again is the compiler's to choose)
                 if not x or not y or ("written" in x) != ("written" in y):
                     out.append((kind, place, shown(x), shown(y)))
-            elif kind == "bound" and place == "a value":
-                # a loop's end, one more or less than the other side's
-                for w in sorted(set(x) - set(y)):
-                    for v in (f"<{int(w[1:]) - 1}", f"<{int(w[1:]) + 1}"):
-                        if v in y and v not in x:
-                            out.append((kind, place, w, v))
-            elif kind == "bound":
-                if x and y and set(x) != set(y):
-                    out += [(kind, f"{place} {w}", "yes" if w in x else "-", "yes" if w in y else "-")
-                            for w in sorted(set(x) ^ set(y))]
             elif kind in ("slot", "string", "call"):
                 if set(x) != set(y):
                     out.append((kind, place, shown(x), shown(y)))
@@ -402,14 +403,71 @@ def explained(kind: str, place: str, way: str, there: Told, callees: list[Told],
         near = {n, n + 1, n - 1, -n & 0xFFFFFFFF, ~n & 0xFFFFFFFF, n >> 1, n << 1}
         return n in (0, 1, 2, 4, 0xFFFFFFFF) or bool(near & there.numbers) or any(n in c.numbers for c in callees) \
             or f"{n:08x}" in there.ways["call"]
-    if kind == "bound":
-        return False
     # through a pointer moved by a loop or kept in the middle, or a word where
     # the other side has its dword
     offset, here = int(place, 16), there.ways[kind]
     return any(f"+{offset - by:#x}" in c.ways[kind] for c in callees for by in there.leas | {0} if offset >= by) \
         or any(offset == by or f"+{abs(offset - by):#x}" in here for by in there.leas if by) \
         or f"+{offset & ~3:#x}" in here and way == "read"
+
+
+def bounds(a: Told, b: Told, callees: list[list[Told]]) -> list[tuple[str, str, str, str]]:
+    """The bounds worth reading of those one side has more of: first those whose
+    neighbour the other side has more of, 5 here for 4 there, or a < b for b < a.
+    A loop to 5 may be counted down from a 5 that's loaded, or go by a pointer's
+    steps to 20: those are the same. What else is left out: the one more is in
+    what the other side calls, or one of a switch's."""
+    def count(t: Told, w: str) -> int:
+        n = sum(t.ways["bound"].get(w, Counter()).values())
+        if w[1:].isdigit() and int(w[1:]) > 1 and w[0] == "<":
+            c = t.ways["number"].get(f"{int(w[1:]):#x}", Counter())
+            n += c["loaded"] + c["stored"]
+        return n
+
+    def where(t: Told, w: str) -> str:
+        c = t.ways["bound"].get(w) or {"loaded": count(t, w)}
+        return ", ".join(f"{p}*{n}" if n > 1 else p for p, n in sorted(c.items()))
+
+    every = {w for t in (a, b) for w in t.ways["bound"]} | {
+        f"<{int(n, 16)}" for t in (a, b) for n, c in t.ways["number"].items() if c["loaded"] + c["stored"] and 1 < int(n, 16) < 1024}
+    more = [{w for w in every if count(x, w) > count(y, w)} for x, y in ((a, b), (b, a))]
+    near: list[tuple[str, str, str, str]] = []
+    rest: list[tuple[str, str, str, str]] = []
+
+    def number(w: str) -> int | None:
+        return int(w[1:]) if w[0] in "<=" and w[1:].lstrip("-").isdigit() else None
+
+    def inside(w: str, side: int) -> bool:
+        return any(w in c.ways["bound"] for c in callees[side])
+
+    for w in sorted(more[0]):
+        n = number(w)
+        if n is None:
+            beside = ["<".join(reversed(w.split("<")))]
+        else:
+            beside = [f"{w[0]}{n - 1}", f"{w[0]}{n + 1}"]
+            if w[0] == "<" and n > 1:       # by steps of 4 bytes or more
+                same = {m for o in more[1] if (m := number(o)) and o[0] == "<" and m != n
+                        and (max(m, n) % min(m, n) == 0 and max(m, n) // min(m, n) % 4 == 0)}
+                if same:
+                    continue
+                beside += [f"<{k * step}" for step in (4, 8, 12, 16) for k in (n - 1, n + 1) if k > 1]
+                beside += [f"<{n // step + d}" for step in (4, 8, 12, 16) if n % step == 0 for d in (-1, 1) if n // step + d > 1]
+        for o in beside:
+            if o in more[1] and (w in a.ways["bound"] or o in b.ways["bound"] or abs((n or 0) - (number(o) or 0)) == 1):
+                near.append(("bound", f"{w} for {o}", where(a, w), where(b, o)))
+    told_near = {w for d in near for w in d[1].split(" for ")}
+    for side in (0, 1):
+        there = (b, a)[side]
+        for w in sorted(more[side] - told_near):
+            n = number(w)
+            if n is None or w in ("<0", "<1", "=0", "=1", "=-1") or w not in (a, b)[side].ways["bound"] or inside(w, 1 - side):
+                continue
+            if any(lo <= n <= hi for lo, hi in there.tables) \
+                    or w[0] == "<" and (f"={n}" in there.ways["bound"] or f"={n - 1}" in there.ways["bound"]):
+                continue
+            rest.append(("bound", w, where(a, w) if side == 0 else "-", where(b, w) if side else "-"))
+    return near + rest
 
 
 # --- both sides' addresses by the original's -------------------------------------
@@ -535,8 +593,10 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
         if place.startswith("?"):
             f = names.get(place[1:])
             return None if f is None or f.start == fn.start and f.sec == fn.sec else helper(obj, f, exe, theirs)
+        if not re.fullmatch("[0-9a-f]{8}", place):      # one it was given, as arg0x1c
+            return None
         at = int(place, 16)
-        return told_there(at) if re.fullmatch("[0-9a-f]{8}", place) and at in exe.sizes and at < exe.code_end else None
+        return told_there(at) if at in exe.sizes and at < exe.code_end else None
     for side, only in (a, whole - mine_too), (b, mine_too - pointed):
         for t in only - {""}:
             side.add("string", t, "there")
@@ -551,7 +611,7 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
             if mine_is or explained(d[0], d[1], (d[2] if d[3] == "-" else d[3]).split("*")[0], there, callees, callee(d[1]) if d[0] == "call" else None):
                 continue
         kept.append(d)
-    out = kept
+    out = kept + bounds(a, b, calls_of)
     out += [("lost", *d[1:]) for d in out if d[0] == "call" and d[3] == "-"
             and re.fullmatch("[0-9a-f]{8}", d[1]) and exe.sizes.get(int(d[1], 16), 0) >= 90
             and int(d[1], 16) < exe.code_end]
@@ -589,6 +649,23 @@ def rows() -> dict[str, int]:
     return out
 
 
+def chosen(names: list[str]) -> dict[str, int]:
+    """The functions to look at: the table's, or those named, by name or
+    address, in the table or in src/ alone. A name that's neither is an
+    error: a check that looked at nothing says nothing."""
+    table = rows()
+    if not names:
+        return table
+    import equivcheck       # which finds an object's functions by the addresses in their names
+    written = {n: game.named(n) for n in equivcheck.objects() if equivcheck.ADDRESS_NAME.search(n)}
+    every = {**{n: a for n, a in written.items() if a is not None}, **table}
+    want = {f"{int(w, 16):08x}" if re.fullmatch(r"(0x)?[0-9a-fA-F]{1,8}", w) else w for w in names}
+    out = {n: a for n, a in every.items() if n in want or f"{a:08x}" in want}
+    if missing := want - set(out) - {f"{a:08x}" for a in out.values()}:
+        raise SystemExit(f"no function of ours: {' '.join(sorted(missing))}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("names", nargs="*")
@@ -598,9 +675,7 @@ def main() -> int:
     args = ap.parse_args()
     if not fcompare.EXE.exists():
         raise SystemExit(f"tellcheck: {game.missing()}")
-    wanted = rows()
-    if args.names:
-        wanted = {n: a for n, a in wanted.items() if n in args.names or f"{a:08x}" in args.names}
+    wanted = chosen(args.names)
     objects = sorted(str(p) for p in OBJECTS.glob("*.obj"))
     found: list[Difference] = []
     with cf.ProcessPoolExecutor(args.j) as pool:

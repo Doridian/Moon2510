@@ -79,10 +79,12 @@ __forceinline void Class_0073b8b0::mark(int line, int select)
     FUN_00635550(SELECTED, line);
 }
 
-// Every line before one, or from one on, that's as asked for turned
-__forceinline void Class_0073b8b0::mark_all(int &line, int end, int select)
+// Every line up to the one so far past a given one that isn't as asked for
+// turned. The window's told of each and can change the list, so where it ends
+// is looked up each time
+__forceinline void Class_0073b8b0::mark_all(int &line, const int &from, int past, int select)
 {
-    for (; line < end; line++)
+    for (; line < from + past; line++)
         if (!field_a0.field_4[line] == select)
             mark(line, select);
 }
@@ -121,26 +123,26 @@ int Class_0073b8b0::FUN_00634390(int x, int y, int keys)
                 int at = 0;
                 if (field_c8 < line) {
                     if (!(keys & 8))
-                        mark_all(at, field_c8, 0);
+                        mark_all(at, field_c8, 0, 0);
                     at = field_c8 + 1;
-                    mark_all(at, line + 1, 1);
+                    mark_all(at, field_e0, index + 1, 1);
                     if (!(keys & 8))
-                        mark_all(at, field_78.count(), 0);
+                        mark_all(at, field_78.field_8, 0, 0);
                 } else if (field_c8 > line) {
                     if (!(keys & 8))
-                        mark_all(at, line, 0);
+                        mark_all(at, field_e0, index, 0);
                     at = line;
-                    mark_all(at, field_c8, 1);
+                    mark_all(at, field_c8, 0, 1);
                     at = field_c8 + 1;
                     if (!(keys & 8))
-                        mark_all(at, field_78.count(), 0);
+                        mark_all(at, field_78.field_8, 0, 0);
                 }
             } else if (keys & 8) {
                 line = field_c8 = field_e0 + index;
                 mark(line, marked(line) == 0);
             } else {
                 line = 0;
-                mark_all(line, field_78.count(), 0);
+                mark_all(line, field_78.field_8, 0, 0);
                 line = field_c8 = field_e0 + index;
                 if (!field_a0.field_4[line])
                     mark(line, 1);

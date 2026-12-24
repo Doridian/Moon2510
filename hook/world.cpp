@@ -2,6 +2,7 @@
 #include <windows.h>
 #include "world.h"
 
+#ifndef PORT
 // What the trace reads is where its name says, checked as this is compiled
 #define PLACED(object, field, at) \
     typedef char placed_##object##_##field[(int)&((object *)0)->field_##field == at ? 1 : -1]
@@ -30,6 +31,7 @@ PLACED(Class_00733b90, 48, 0x48);
 PLACED(Class_00733b90, 134, 0x134);
 PLACED(Class_00733b90, 10c, 0x10c);
 PLACED(Class_0073a940, 8, 0x8);
+#endif
 
 extern "C" Class_0073a940 *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 

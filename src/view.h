@@ -94,6 +94,7 @@ struct Type_005fb9b0 {
 
     // Another's, its object held too (src/camera.cpp)
     void copy(const Type_005fb9b0 &other);
+    Type_005fb9b0 &FUN_005d6b70(const Type_005fb9b0 &other);    // the same, out of line
 
     // src/camera.cpp: moved, turned, brought nearer: a value below 0 leaves
     // what it was. Kept within its level, and above the ground
@@ -139,7 +140,7 @@ struct Type_005fb9b0 {
     float field_b0;
     int field_b4;                       // whether it's on its way
     int field_b8;                       // how many steps are left
-    int field_bc;
+    float field_bc;                     // how much it shakes
     Class_0073d150 *field_c0;           // counted, or 0: the unit it follows
     int field_c4;                       // whether it turns with the unit
     int field_c8;                       // the ground's height is to be taken at once

@@ -4,6 +4,8 @@
 #ifndef E2150_SCRIPTNATIVES_H
 #define E2150_SCRIPTNATIVES_H
 
+#include "address.h"
+
 // Windows' SetTimer, which isn't used, keeps another name
 #define SetTimer Win32_SetTimer
 #include <windows.h>
@@ -1162,9 +1164,9 @@ extern "C" void __stdcall RussianAttack_420(Class_00733b90 *, Class_0073d150 *);
 extern "C" void __stdcall RussianAttack_423(Class_00733b90 *, int, int, int);
 extern "C" void __stdcall ScriptHelper_Hold(Class_0073d150 *);
 extern "C" void __stdcall ScriptHelper_Release(Class_0073d150 *);
-extern "C" void __stdcall ScriptHelper_SerializeCounted(Class_0073d150 **);
+extern "C" void __stdcall ScriptHelper_SerializeCounted(ADDRESS_FIELD(Class_0073d150) *);
 extern "C" void __stdcall ScriptHelper_SerializeInt(int *);
-extern "C" void __stdcall ScriptHelper_SerializePlayer(Class_0073d150 **);
+extern "C" void __stdcall ScriptHelper_SerializePlayer(ADDRESS_FIELD(Class_0073d150) *);
 extern "C" void __stdcall SetAIScript(Class_00733b90 *, const char *);
 extern "C" void __stdcall SetAlly(Class_00733b90 *, Class_00733b90 *);
 extern "C" void __stdcall SetBuildingTypeRecyclePercent(Class_00733b90 *, int, int);

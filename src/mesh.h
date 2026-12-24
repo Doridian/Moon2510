@@ -295,13 +295,84 @@ public:
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
 };
 
-// A tree (0x430 bytes)
+// A tree's children (vtable 0x73ad18)
+class Class_0073ad18 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ad18 *FUN_005ca0e0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef class Class_0073acf0 *Element;
+
+    Class_0073acf0 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A tree: an effect, or several, its children (0x430 bytes; docs/FORMATS.md,
+// "Trees")
 class Class_0073acf0 : public Class_0073ae94 {
 public:
-    Class_0073acf0 *FUN_005c28c0();     // the constructor
-    int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+    static const Vftable vftable;
 
-    BYTE unknown_370[0x430 - 0x370];
+    Class_0073acf0 *FUN_005c2920(unsigned flags);  // the deleting destructor
+    int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
+    Class_0073acf0 *FUN_005c28c0();     // the constructor
+    int FUN_005c9bf0(Class_0073d078 *stream);   // and slot 5: writes it
+    unsigned __stdcall FUN_005c4f00(Class_00730aec *object);    // slot 6: drawn, for the effect
+    void FUN_005c8060(const Class_00730aec *object);    // slot 7: its light put on the ground
+    float FUN_005c82c0(const class Class_0072eabc *effect);     // how bright that is now
+    // Drawn, by what they are (field_370): 1, 5, 4, 2, 13, 12, 6, 11, 7 and 3
+    int FUN_005c29c0(const Class_0072eabc *effect);
+    int FUN_005c31a0(const Class_0072eabc *effect);
+    int FUN_005c3870(const Class_0072eabc *effect);
+    int FUN_005c3c90(const Class_0072eabc *effect);
+    void FUN_005c52e0(const Class_0072eabc *effect);
+    int FUN_005c6160(const Class_0072eabc *effect);
+    int FUN_005c5b70(const Class_0072eabc *effect);
+    int FUN_005c6e10(const Class_0072eabc *effect);
+    int FUN_005c7a70(const Class_0072eabc *effect);
+    void FUN_005c8370(const Class_0072eabc *effect);
+    int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+    int FUN_005c8710(Class_0073d078 *stream);   // a tree of it, from its line on, and its children
+    int FUN_005d36b0();                 // whether it's one of three effects (src/scenemeshes.cpp)
+    int FUN_005c4070(const struct Type_00545c30 *puff);     // drawn for a puff (src/effects.h),
+    int FUN_005c48d0(const Type_00545c30 *puff);    // and the fourteenth effect
+
+    int field_370;                      // which effect, 1 to 14; 0 none
+    int field_374;                      // LightType
+    int field_378;                      // Frames: the first,
+    int field_37c;                      // how many,
+    int field_380;                      // and its fourth, fifth and third values
+    int field_384;
+    int field_388;
+    float field_38c;                    // 1 over the fourth
+    float field_390;                    // and the fifth
+    float field_394[4];                 // Size: x0, y0, x1, y1
+    float field_3a4[4];                 // Size2
+    float field_3b4;                    // Size's fifth value,
+    float field_3b8;                    // and half its width
+    float field_3bc;
+    int field_3c0;                      // Additive
+    float field_3c4[3];                 // Light, by the fourth value
+    float field_3d0[3];                 // Color
+    float field_3dc;                    // and its alpha
+    int field_3e0;                      // Alpha
+    float field_3e4;
+    float field_3e8;
+    float field_3ec;                    // Scale
+    float field_3f0;
+    float field_3f4[3];                 // Position
+    float field_400[3];                 // Position2
+    Class_0073ae94 *field_40c;          // its Mesh,
+    Type_006fe590 field_410;            // by this name
+    Class_0073ae70 *field_414;          // its Texture
+    Class_0073ad18 field_418;           // its children
+    BYTE unknown_42c[4];
 };
 
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there

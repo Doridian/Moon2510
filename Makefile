@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port-check port-missing platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts imports
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-x11 platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test
 
 all: check
 
@@ -157,9 +157,38 @@ port-check:
 	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 32
 	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 64
 
+# the handles that stand for addresses in 32-bit words (src/address.h), without the game
+address-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+address-check:
+	mkdir -p build/port
+	for bits in 64 32; do \
+		$(PORT_CXX) -m$$bits -std=gnu++17 -Wall -Wextra -DPORT -pthread \
+			port/runtime/addresses.cpp port/tests/addresses.cpp -o build/port/addresses-$$bits \
+			&& build/port/addresses-$$bits 2>/dev/null || exit 1; done
+
 # what it's missing to link: functions, vtables, data, Windows' functions
 port-missing:
 	$(PY) tools/port.py missing
+
+# the i386 program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
+port:
+	$(PY) tools/port.py link
+
+# the native game with a window of X11's, to play (docs/PORT.md, "Playing it")
+port-x11:
+	$(PY) tools/port.py link --window x11 --again
+
+# the replay's games by the native build, against the original's traces (make replay-check leaves
+# them; or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
+port-replay:
+	$(PY) tools/port.py link --window x11 --harness --again
+	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+
+# the vtables' slots as declared against the functions there; and names declared differently in two files
+port-slots:
+	$(PY) tools/port.py slots
+port-types:
+	$(PY) tools/port.py types
 
 # how much of the game's own code is in config/hooks.tsv, by functions and bytes
 progress:
@@ -184,6 +213,40 @@ equivcheck: $(HOOK)
 tellcheck: hook-objects
 	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
 
+# whom our functions call and how often against the original's, what the compiler does by itself set aside
+# (docs/HOOK.md, "Whom they call"); FN=NAME|ADDRESS, ALL=1: what's only likely explained too
+calls-check: hook-objects
+	$(PY) tools/callcheck.py $(FN) $(if $(ALL),--all)
+
+# and callcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
+calls-test:
+	$(PY) tools/callcheck_test.py
+
+# the blocks no run of equivcheck reached, ours beside the original's, and those read so far (tools/blocks.py,
+# docs/HOOK.md, "Reading what no run reached"); FN=NAME|ADDRESS, ALL=1: long stretches of equal lines too
+blocks: hook-objects
+	$(PY) tools/blocks.py show $(FN) $(if $(ALL),--all)
+
+blocks-check:
+	$(PY) tools/blocks.py check
+
+# and which fields, bits, bounds and variables only one side has (tools/constcheck.py); FN, ALL=1 as above
+consts-check: hook-objects
+	$(PY) tools/constcheck.py $(FN) $(if $(ALL),--all)
+
+# and constcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
+consts-test:
+	$(PY) tools/constcheck_test.py
+
+# and in which order they add their floats, and where they round them (tools/floatcheck.py); FN as above; ALL=1:
+# also what only one side computes; OUT=1: those of ours that no table has
+floats-check: hook-objects
+	$(PY) tools/floatcheck.py $(FN) $(if $(ALL),--all) $(if $(OUT),--out)
+
+# and floatcheck itself, on made-up functions with an order or a rounding planted
+floats-test:
+	$(PY) tools/floatcheck_test.py
+
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:
 	$(PY) tools/registercheck.py
@@ -196,6 +259,10 @@ index-check:
 # A network game's turns by several machines in an emulator, ours against the original's
 queue-check:
 	$(PY) tools/queuecheck.py --runs 300
+
+# functions that equivcheck can't take far, run whole with ours and the original's (Lost Souls)
+hand-check:
+	$(PY) tools/handcheck.py
 
 # the RegisterGoal_* natives by ours and the original's, compared
 goal-check:

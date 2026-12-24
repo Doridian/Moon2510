@@ -138,8 +138,9 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
 
   So by default `run.py` disables both DLLs. The first call then fails,
   and the music and the sounds are skipped cleanly. `start --music` keeps
-  them, for a system with gst-plugins-good; the music hasn't been tried
-  there.
+  them, for a system with gst-plugins-good. With those plugins Lost Souls
+  plays its music (heard as samples in a sound server of the test's own,
+  which `E2150_AUDIO=pulse` and `PULSE_SERVER` give a hidden game).
 - **The films** don't play under Wine 11.23 either way. A script's film
   (0x5723f0) opens through 0x677800. Without `mpegaudioparse` Wine's
   MPEG splitter refuses the file. With it (Proton has a copy, for
@@ -147,6 +148,9 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
   audio decoder and the second to the video's, and Wine's splitter lists
   the video first, also for a film of our own with its audio first. The
   decoder refuses it (0x8004022a) and the game goes on without the film.
+  Lost Souls' films are AVIs (Indeo 5), and with `--music` Wine's `quartz`
+  crashes on the first (a null pointer, as it looks for a decoder). So the hook
+  DLL's `probe_film` (hook/recording.cpp), when it traces, passes films over.
 
 ## Fast CPUs
 

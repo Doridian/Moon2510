@@ -84,6 +84,8 @@ public:
     int FUN_004961e0(WORD state, Class_0073c894 **out);     // looked up, held in out: 0 if it's not
                                         // there
     Class_0073c89c *FUN_00669200(unsigned flags);   // slot 3: the deleting destructor
+    Class_0073c89c *LS_0067dd40(int block);     // the constructor: its entries come this many at
+                                        // a time
     Entry *FUN_006698a0();              // a new entry, of no bucket yet (MFC's NewAssoc)
 
     static const Vftable vftable;
@@ -508,12 +510,12 @@ public:
     // One rectangle, or as many as it takes, added to an image's: a part of a
     // texture's image by its number (src/windowstack.cpp)
     int FUN_00666320(class Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                     class Class_0073ae70 *texture, int number, unsigned flags);
+                     class Class_0073ae70 *texture, int number, BYTE flags);
     void FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD state, int index);
     void FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                      Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
+                      Class_0073ae70 *texture, int number, int first, int last, BYTE flags);
     void FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                      Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
+                      Class_0073ae70 *texture, int number, int first, int last, BYTE flags);
     int FUN_00667b20(int x, int y);     // it and its children moved by this much
     Class_0073c8d0 *FUN_00408000();     // the outermost window it's in
     int LS_00674530(const RECT *place); // put there, without a look or images
@@ -673,6 +675,7 @@ public:
 extern "C" int LSDAT_00a60054;          // an input method is open
 extern "C" LSClass_0075a268 *LSDAT_00a60058;    // the one that has the control with the focus
 __forceinline LSClass_0075a268 *open_method() { return LSDAT_00a60054 ? LSDAT_00a60058 : 0; }
+extern "C" WCHAR *__stdcall LS_006711e0(int length);  // room for so many characters, the one buffer
 extern "C" LSClass_0075a268 *__stdcall LS_0066c0f0(class Class_0073b1bc *window);   // made for one
 extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // the control with
                                         // the focus told: the one before
@@ -1015,7 +1018,8 @@ public:
                                         // since a frame before; hidden once it leaves
     int FUN_0063ac00();                 // slot 3: whether it's open
     int FUN_0063ac10(int on);           // turned on, or off and hidden
-    unsigned FUN_0063ac70();            // slot 12: how its text is drawn: 0, 4 or 8
+    unsigned FUN_0063ac70();            // slot 12: how its text is drawn: 0, 4 or 8, and 0x40 by
+                                        // field_58's bit 24
 
     __forceinline void turn(int on)
     {

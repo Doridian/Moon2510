@@ -473,3 +473,13 @@
 8094	click	500,400	right
 8137	click	500,400	right
 8180	key	escape
+# Saved, and loaded a hundred ticks later: the clicks above only save, and close the dialog.
+8220	move	500,300
+8240	key	alt+f2
+8272	click	450,150
+8300	click	358,440
+8400	move	510,300
+8420	key	alt+f3
+8462	click	450,135
+8490	click	344,430
+9100	move	500,300

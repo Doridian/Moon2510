@@ -83,6 +83,8 @@ BOOL ShowWindow(HWND, int how)
 }
 
 BOOL UpdateWindow(HWND) { return TRUE; }
+// The game draws while this is its own
+HWND GetForegroundWindow() { return window_focused() ? window_handle() : 0; }
 // As it loses the focus the game would take it back; it can't
 BOOL SetForegroundWindow(HWND) { return FALSE; }
 BOOL AdjustWindowRect(RECT *, DWORD, BOOL) { return TRUE; }

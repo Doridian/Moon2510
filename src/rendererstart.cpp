@@ -280,6 +280,12 @@ extern "C" int FUN_005fff70()
                 }
         }
     }
+#ifdef PORT
+    // There's no setup program that chooses: the first device, in the mode
+    // it has from the start
+    if (DAT_009dcfd0.field_8 > 0 && ((Class_0073acdc *)DAT_009dcfd0.field_4[0])->field_14)
+        return 0;
+#endif
     return -1;
 }
 
@@ -298,7 +304,11 @@ extern "C" int FUN_00600560()
     if (chosen.has(DAT_007514dc) && chosen.has(DAT_007514e0) && chosen.has(DAT_007514e4)
         && chosen.has(DAT_007514e8) && chosen.has(DAT_007514ec))
         return chosen.read_or(DAT_007514ec, -1);
+#ifdef PORT
+    return 1;                               // OpenGL, the only one there is
+#else
     return -1;
+#endif
 }
 
 // --- the edges of the pictures --------------------------------------------------------------
@@ -331,8 +341,11 @@ extern "C" void FUN_005fef40()
     Class_0073ae70 *drawn = FUN_005ecb00(32, 32, 1, 0, 0);
     Class_0073ae70 *wanted = FUN_005ecb00(32, 32, 1, 0, 0);
     {
-        HeldPixels a(drawn);
-        HeldPixels b(wanted);
+        // Let go of in the order they were taken in
+        drawn->field_8++;
+        DWORD *one = image(drawn, 0, 0, 0)->field_2c;
+        wanted->field_8++;
+        DWORD *other = image(wanted, 0, 0, 0)->field_2c;
         for (int y = 0; y < 32; y++)
             for (int x = 0; x < 32; x++) {
                 DWORD color;
@@ -340,13 +353,17 @@ extern "C" void FUN_005fef40()
                     color = 0xff000000;
                 else
                     color = 0xffffffff;
-                a.pixels[y * 32 + x] = color;
-                b.pixels[y * 32 + x] = color;
+                one[y * 32 + x] = color;
+                other[y * 32 + x] = color;
             }
         for (int row = 0; row < 32; row++) {
-            a.pixels[row * 32] = 0xffffffff;
-            b.pixels[row * 32] = 0xffffffff;
+            one[row * 32] = 0xffffffff;
+            other[row * 32] = 0xffffffff;
         }
+        if (--drawn->field_8 == 0)
+            image(drawn, 0, 0, 0)->FUN_0061aaf0();
+        if (--wanted->field_8 == 0)
+            image(wanted, 0, 0, 0)->FUN_0061aaf0();
     }
     for (int frame = 0; frame < 2; frame++) {
         int place = 0;

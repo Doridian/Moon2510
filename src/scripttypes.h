@@ -5,6 +5,9 @@
 #define E2150_SCRIPTTYPES_H
 
 #include <windows.h>
+#ifdef PORT
+#include "../port/runtime/natives.h"
+#endif
 #include "array.h"
 #include "counted.h"
 #include "string.h"
@@ -115,8 +118,18 @@ public:
     int field_10;
 };
 
-class LSClass_0075aa00 { public: static const Vftable vftable; };
-class LSClass_00770c30 { public: static const Vftable vftable; };
+class LSClass_0075aa00 {
+public:
+    static const Vftable vftable;
+
+    LSClass_0075aa00 *FUN_006d18c0(unsigned flags);     // the deleting destructor of such an array
+};
+class LSClass_00770c30 {
+public:
+    static const Vftable vftable;
+
+    void FUN_0061b480(unsigned flags);     // the deleting destructor of such an array
+};
 
 // A value with a name, and a name with a value; an array of either
 struct Type_006e7da0 {
@@ -179,10 +192,13 @@ public:
     static const Vftable vftable;
 
     void FUN_006d1b10(int size, int grow, int release);  // MFC's SetSize
+    void FUN_0061b400(unsigned flags);     // slot 3: the deleting destructor
 };
 class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
 public:
     static const Vftable vftable;
+
+    void FUN_0061b440(unsigned flags);     // slot 3: the deleting destructor
 };
 
 // The types of what a function takes, up to a 0: arguments of the
@@ -253,7 +269,9 @@ public:
                                  Class_0073cf38 *result, Types... types)
     {
         Class_0073cf38 *list[] = {type_or_end(types)...};
-        return FUN_006d13b0((const void *)native, flag, name, result, list);
+        Class_0073cf5c *made = FUN_006d13b0((const void *)native, flag, name, result, list);
+        moon_native(made->field_24, native);
+        return made;
     }
 #endif
     Class_0073cf5c *FUN_006d1640(unsigned flags);       // the deleting destructor
@@ -261,9 +279,13 @@ public:
     Class_0073cf5c *LS_007051d0();                      // field_30 set
 };
 
+class LSClass_0075a9e4 { public: static const Vftable vftable; };
+
 // The natives' functions, by their index: what a script's calls are linked to
 struct NativeTable {
     typedef const void *Element;
+
+    NativeTable *FUN_006d17c0(unsigned flags);          // the deleting destructor
 
     Vftable *field_0;
     const void **field_4;

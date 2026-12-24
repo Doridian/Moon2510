@@ -20,14 +20,6 @@ static __forceinline int surface(const Class_0073c824 *camera)
     return DAT_009dc7e0.field_4[camera->field_8].field_84 == 0;
 }
 
-extern "C" int DAT_0075713c;            // the editor's random numbers
-
-static __forceinline int land_random()
-{
-    DAT_0075713c = DAT_0075713c * 0x343fd + 0x269ec3;
-    return DAT_0075713c >> 16 & 0x7fff;
-}
-
 // --- the kinds of the ground ------------------------------------------------
 
 // Which ground a cell is, by its corners' kinds: the kind most of them have,
@@ -580,10 +572,11 @@ extern "C" void FUN_006b6130()
         DAT_00a3fa4c[i] = i;
         for (int j = 0; j < 2; j++)
             DAT_00a3ea3c[i][j] = (land_random() % 512 - 256) * (1.0f / 256);
-        float length = (float)sqrt(DAT_00a3ea3c[i][0] * DAT_00a3ea3c[i][0]
-                                   + DAT_00a3ea3c[i][1] * DAT_00a3ea3c[i][1]);
-        DAT_00a3ea3c[i][0] /= length;
-        DAT_00a3ea3c[i][1] /= length;
+        // (Lost Souls multiplies by the reciprocal, the first game divided twice: other last bits)
+        float shorter = 1.0f / (float)sqrt(DAT_00a3ea3c[i][0] * DAT_00a3ea3c[i][0]
+                                           + DAT_00a3ea3c[i][1] * DAT_00a3ea3c[i][1]);
+        DAT_00a3ea3c[i][0] = shorter * DAT_00a3ea3c[i][0];
+        DAT_00a3ea3c[i][1] = shorter * DAT_00a3ea3c[i][1];
     }
     while (--i) {
         int number = DAT_00a3fa4c[i];
