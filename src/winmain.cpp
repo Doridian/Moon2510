@@ -167,6 +167,11 @@ static __forceinline int end_ticks()
     return 1;
 }
 
+#ifdef PORT
+void moon_random_frame();               // port/runtime/: a frame starts,
+int moon_draw_between(int left);        // and more of them before the next
+#endif
+
 // The frames drawn until the window's quit: not faster than the shortest
 // time between two, and with none between two ticks if only the ticks are
 // to be drawn
@@ -187,6 +192,9 @@ extern "C" void FUN_0040a980()
         DAT_00759ef8 = game_clock();
         FUN_00657ec0(0);
         FUN_005f9de0();
+#ifdef PORT
+        moon_random_frame();
+#endif
         draw_screen(0);
         if (is_set(DAT_00759f00) || !is_set(DAT_00759f24))
             FUN_00674190(0);
@@ -195,6 +203,9 @@ extern "C" void FUN_0040a980()
         ReleaseSemaphore(DAT_00759f28.field_0, 1, 0);
         int rate = clock_rate();
         int left = (int)(DAT_00759ef0 - game_clock() + DAT_00759ef8) / rate;
+#ifdef PORT
+        left = moon_draw_between(left);
+#endif
         Sleep(left > 0 ? left : 0);
         if (!DAT_00759ee8 && next == DAT_00759f18) {
             do

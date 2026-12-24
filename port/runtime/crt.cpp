@@ -53,7 +53,41 @@ extern "C" uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), v
 // Each thread has a state of its own, 1 at its start
 static thread_local uint32_t random_state = 1;
 
-extern "C" void moon_srand(unsigned seed) { random_state = seed; }
+// The drawing takes the clock for a seed. A frame that's drawn again
+// (between.cpp) gets those of the last one that wasn't, in the same order
+static thread_local uint32_t seeds[64], state_before;
+static thread_local int seeded, seeded_again = -1;
+
+extern "C" void moon_srand(unsigned seed)
+{
+    if (seeded_again >= 0) {
+        random_state = seeded_again < seeded ? seeds[seeded_again++] : seed;
+        return;
+    }
+    if (seeded < 64)
+        seeds[seeded++] = seed;
+    random_state = seed;
+}
+
+// (the numbers taken before the first seed, too)
+static thread_local uint32_t frame_state = 1;
+
+void moon_random_frame()
+{
+    seeded = 0;
+    frame_state = random_state;
+}
+
+void moon_random_again(bool on)
+{
+    if (on) {
+        state_before = random_state;
+        random_state = frame_state;
+    } else {
+        random_state = state_before;
+    }
+    seeded_again = on ? 0 : -1;
+}
 
 extern "C" int moon_rand()
 {

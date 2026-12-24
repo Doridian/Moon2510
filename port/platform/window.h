@@ -43,6 +43,8 @@ inline bool is_input(const Event &event) { return event.kind >= Event::Key; }
 // apart, as the game does, and neither loses the other's
 bool next_window_event(Event *event);
 bool next_input_event(Event *event);
+// How far the mouse has gone by the input's events that haven't been read
+void unread_motion(int *x, int *y);
 void push_event(const Event &event);    // as if it had come (headless: a replay's, a test's)
 void drop_input();                      // what has come of the input's, unread
 
@@ -67,8 +69,8 @@ void show_window(bool shown);
 void size_window(int width, int height);        // inside, in pixels
 void move_window(int x, int y);
 void fill_screen(bool filled);          // over the whole screen, without a frame
-WindowSize window_size();               // inside, in pixels
-WindowSize screen_size();               // the display's it's on
+WindowSize window_size();               // the game's picture, in pixels
+WindowSize screen_size();               // the monitor's; without a window, the first one's
 bool window_focused();
 // The mouse the window's own: hidden, kept in it, told by its motion only
 void hold_mouse(bool held);
