@@ -57,7 +57,7 @@ void MapEditor::FUN_006c33d0(Position tile)
         if (is_start(x, y)) {
             put_start_of_player(level, x, y);
             set_start(level, player, x, y);
-            list_starts(Page_entries(pages[2]), line, player);
+            list_starts(Page_entries(pages[2]), line, player, 1);
         }
     } else if (g_editor_bits & PUT_MARKERS) {
         int x, y;

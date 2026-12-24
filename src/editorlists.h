@@ -41,16 +41,18 @@ static __forceinline void add_starts(LIST list, WideText &line, const WideText &
         }
 }
 
-// The list made of them, one of them selected if it's asked for
+// The list made of them, one of them selected if it's asked for (or whatever
+// is asked for, none for a player below 0)
 template <class LIST>
-static __forceinline void list_starts(LIST list, WideText &line, const int &selected)
+static __forceinline void list_starts(LIST list, WideText &line, const int &selected,
+                                      int even_none = 0)
 {
     WideText text;
     list->clear();
     text.init();
     look_up_text(&text, DAT_007543f8);
     add_starts(list, line, text);
-    if (selected >= 0)
+    if (even_none || selected >= 0)
         list->select_line(points_up_to(g_current_level, selected));
     text.release();
 }
