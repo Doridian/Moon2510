@@ -272,6 +272,10 @@ public:
                                         // slot 24: its windows' procedure
     int FUN_006b27e0(const Type_004127b0 *position, BYTE keys);    // slot 15: the mouse over a tile
     int FUN_006b6ca0(Class_0073b1bc **windows);    // the panel's pages made
+    SIZE FUN_006b8bf0(Class_0073c8d0 *window, RECT area, int count, unsigned flags, int own_ids,
+                      int first_id, int named, int first, int by_rows, int fewer,
+                      const WCHAR *caption, const WCHAR *format, int gap);     // rows of buttons made
+    SIZE FUN_006bb600(Class_0073c8d0 *window, RECT area);   // and those of what's put at random
     void FUN_006b2c40();                // and what they show set
     void FUN_006aa750(RECT tiles);
     void FUN_006a8820(RECT tiles, int keys);    // the heights changed by the brush

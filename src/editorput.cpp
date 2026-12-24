@@ -251,6 +251,80 @@ done:
     let_go(put);
 }
 
+// --- tunnels ----------------------------------------------------------------
+
+extern "C" DWORD DAT_008dc8a0[256][256];
+extern "C" WORD DAT_0097c8b8[256][256];     // the tunnels' heights: 0x200 more where there's none
+extern "C" BYTE DAT_007b00a0[256][256];     // their looks: 0x40 none, 0x41 marked
+extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom);   // their walls again
+
+
+const int DEPTH = 0x200;
+
+// With the left button tunnels dug on some tiles, with one of the looks
+// chosen, and with the right one filled again, what stands in them taken
+// away. While the button 0x52c is pressed the tiles without one are only
+// marked, or no longer
+void Class_0073cd9c::FUN_006b9480(RECT tiles, int keys)
+{
+    int x, y;
+    if (keys & 1) {
+        if (field_f94) {
+            for (y = tiles.top; y < tiles.bottom; y++)
+                for (x = tiles.left; x < tiles.right; x++)
+                    if (!(DAT_008dc8a0[y][x] & TUNNEL))
+                        DAT_007b00a0[y][x] = 0x41;
+            return;
+        }
+        if (!field_f84)
+            return;
+        Class_0073a940 *level = DAT_00767abc;
+        int border = level->field_34;
+        if (tiles.left <= level->field_8.left + border || tiles.top <= level->field_8.top + border
+            || tiles.right >= level->field_8.right - border - 1
+            || tiles.bottom >= level->field_8.bottom - border - 1)
+            return;
+        for (y = tiles.top; y < tiles.bottom; y++)
+            for (x = tiles.left; x < tiles.right; x++) {
+                if (!(DAT_008dc8a0[y][x] & TUNNEL)) {
+                    DAT_008dc8a0[y][x] |= TUNNEL;
+                    tell_map(1, x, y, 1);
+                    tell_map(1, x, y, 1);
+                    DAT_0097c8b8[y][x] -= DEPTH;
+                }
+                int look = random_bit(field_f84);
+                DAT_007b00a0[y][x] = (BYTE)((field_f80 << 4) + look);
+            }
+        FUN_006b9ac0(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
+    } else if (keys & 2) {
+        for (y = tiles.top; y < tiles.bottom; y++)
+            for (x = tiles.left; x < tiles.right; x++) {
+                if (!field_f94 && DAT_008dc8a0[y][x] & TUNNEL) {
+                    DAT_008dc8a0[y][x] &= ~TUNNEL;
+                    tell_map(1, x, y, 1);
+                    tell_map(1, x, y, 1);
+                    DAT_0097c8b8[y][x] += DEPTH;
+                    DAT_007b00a0[y][x] = 0x40;
+                } else if (DAT_007b00a0[y][x] == 0x41)
+                    DAT_007b00a0[y][x] = 0x40;
+            }
+        for (int cell_y = tiles.top >> 2; cell_y <= tiles.bottom >> 2; cell_y++)
+            for (int cell_x = tiles.left >> 2; cell_x <= tiles.right >> 2; cell_x++) {
+                Class_00733c70 *&cell = DAT_009cc8b8[cell_y * GRID_WIDTH + cell_x];
+                int index = -1;
+                while (List<Inline>::next_live(cell, index)) {
+                    Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
+                    Type_004127b0 at = object->field_24;
+                    if ((at.field_4 & 0xe000) == 0x2000
+                        && at.field_0 >> 8 >= tiles.left && at.field_0 >> 8 < tiles.right
+                        && at.field_2 >> 8 >= tiles.top && at.field_2 >> 8 < tiles.bottom)
+                        object->FUN_00476a20(0);
+                }
+            }
+        FUN_006b9ac0(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
+    }
+}
+
 // --- what's held to put -----------------------------------------------------
 
 extern "C" const char DAT_007544b4[];   // MARKPOINT
