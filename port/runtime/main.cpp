@@ -3,6 +3,7 @@
 #include "../platform/files.h"
 #include "../platform/font.h"
 #include "../platform/settings.h"
+#include "../platform/window.h"
 #include <execinfo.h>
 #include <signal.h>
 #include <unistd.h>
@@ -136,10 +137,7 @@ static void write_first_settings()
     } settings[] = {
         {"Graphics\\Default", "RendererType", 1, 0},
         {"Graphics\\Default", "Renderer", 0, "OpenGL Hardware"},
-        {"Graphics\\Default", "Width", 1024, 0},
-        {"Graphics\\Default", "Height", 768, 0},
         {"Graphics\\Default", "BitDepth", 32, 0},
-        {"Graphics\\Default", "FullScreen", 0, 0},
         {"Intro", "ShowOnStart", 0, 0},                 // there are no films yet
         {"Interface", "AllFontsAtStart", 1, 0},
         {"Interface", "TranslateNumKeys", 1, 0},
@@ -160,14 +158,98 @@ static void write_first_settings()
     }
 }
 
+// --- what the player asks for on the command's line -------------------------------
+
+static const char usage[] =
+    "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen]\n"
+    "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
+    "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
+    "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
+    "The size and the window are kept for the next time.\n"
+    "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
+    "      Alt+Enter goes to the whole screen and back.\n"
+    "Settings, players, saved games and moon2510.log are in\n"
+    "$MOON_USER, or $XDG_DATA_HOME/moon2510 (~/.local/share/moon2510).\n";
+
+struct Asked {
+    const char *directory;
+    std::string size;                   // "": as it was
+    int whole;                          // -1: as it was
+};
+
+static bool read_size(const char *text, platform::WindowSize *size)
+{
+    char more;
+    return sscanf(text, "%dx%d%c", &size->width, &size->height, &more) == 2
+        && size->width >= 640 && size->height >= 480 && size->width <= 16384 && size->height <= 16384;
+}
+
+// False: it's not one of ours. What's behind them is the game's own line
+static bool read_arguments(int *count, char ***arguments, Asked *asked)
+{
+    char **at = *arguments + 1;
+    platform::WindowSize size;
+    for (; *at && !strncmp(*at, "--", 2); at++) {
+        if (!strcmp(*at, "--install") && at[1])
+            asked->directory = *++at;
+        else if (!strcmp(*at, "--size") && at[1] && (!strcmp(at[1], "fit") || read_size(at[1], &size)))
+            asked->size = *++at;
+        else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
+            asked->whole = !strcmp(*at, "--fullscreen");
+        else
+            return false;
+    }
+    *count -= (int)(at - 1 - *arguments);
+    *arguments = at - 1;
+    return true;
+}
+
+// The largest usual size that leaves the desktop some room
+static platform::WindowSize fitting(platform::WindowSize screen)
+{
+    static const platform::WindowSize sizes[] = {
+        {2560, 1600}, {2560, 1440}, {1920, 1200}, {1920, 1080}, {1680, 1050}, {1440, 900},
+        {1280, 800}, {1024, 768},
+    };
+    for (const platform::WindowSize &size : sizes)
+        if (size.width * 10 <= screen.width * 9 && size.height * 20 <= screen.height * 17)
+            return size;
+    return {800, 600};
+}
+
+// The size the game starts with, where its setup would have left it
+static void write_size(const Asked &asked)
+{
+    using namespace platform;
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
+    if (!asked.size.empty())
+        write_text(Root::Player, own.c_str(), "Size", asked.size);
+    if (asked.whole >= 0)
+        write_number(Root::Player, own.c_str(), "FullScreen", asked.whole);
+    Setting value;
+    bool whole = read_setting(Root::Player, own.c_str(), "FullScreen", &value) && value.number;
+    WindowSize size;
+    if (!read_setting(Root::Player, own.c_str(), "Size", &value) || !read_size(value.text.c_str(), &size)) {
+        WindowSize screen = screen_size();
+        if (!screen.width)
+            screen = {1280, 960};       // no display: the window will say so
+        size = whole ? screen : fitting(screen);
+    }
+    write_number(Root::Player, game.c_str(), "Width", size.width);
+    write_number(Root::Player, game.c_str(), "Height", size.height);
+    write_number(Root::Player, game.c_str(), "FullScreen", whole);
+}
+
 int main(int count, char **arguments)
 {
-    const char *directory = getenv("MOON_INSTALL");
-    if (count > 2 && !strcmp(arguments[1], "--install")) {
-        directory = arguments[2];
-        arguments += 2;
-        count -= 2;
+    Asked asked = {getenv("MOON_INSTALL"), "", -1};
+    if (!read_arguments(&count, &arguments, &asked)) {
+        fputs(usage, stderr);
+        return 2;
     }
+    const char *directory = asked.directory;
     watch_faults();
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
@@ -182,6 +264,7 @@ int main(int count, char **arguments)
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     write_first_settings();
+    write_size(asked);
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))

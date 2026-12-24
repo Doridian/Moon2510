@@ -308,13 +308,24 @@ static void tell_key(const Event &event)
     set_bit(0x40, !held_keys.empty());
 }
 
+// How far the mouse goes on the screen, in eighths of a pixel. The original
+// reads the mouse's own counts, and goes a 640th of the screen's width for
+// each. The system's motions are the desktop's pixels, by the player's own
+// settings there: as fast as on the desktop at the middle of the option
+bool moon_mouse_counts;                 // as the original does (port/harness/)
+
+static int moved(int by)
+{
+    return (int)(by * LSDAT_00771764 * (moon_mouse_counts ? LSDAT_00771760 : 8));
+}
+
 // One of them told (port/harness/input.cpp gives its own)
 void tell_event(const Event &event)
 {
     switch (event.kind) {
     case Event::Motion:
-        g_mouse_position.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
-        g_mouse_position.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
+        g_mouse_position.field_0 += moved(event.x);
+        g_mouse_position.field_4 += moved(event.y);
         break;
     case Event::Wheel:
         g_mouse_position.field_8 += event.x;
