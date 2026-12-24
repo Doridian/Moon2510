@@ -2413,6 +2413,19 @@ comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
 `--numbers` makes up no such value (nor -1, whose bits are one). A function that
 disagrees and agrees with `--numbers` differs only there, or for a -1: read which.
 
+A difference is put down to such a value ("only for a value that is no
+number", an `agrees, but`) by one test only: with the same values, every x87
+comparison that came out unordered is made to come out equal, in both versions,
+and then nothing may differ. So it doesn't matter which cell held the NaN, or
+whether it was worked out (0/0), and a difference with another cause stays a
+`disagrees` though a NaN is about. The first form of the test, which took NaNs
+out of the cells, counted small negative whole numbers as such and hid planted
+mistakes; `tools/equivcheck_test.py` (`no_number`) has eleven.
+
+How many bytes an import takes off the stack comes from VC6's libraries. Where
+VC6 isn't, it comes from `import_sizes.tsv` beside the map, which any run where
+it is writes; without either, what lies past an import's arguments is compared.
+
 A disagreement is only the tool's fault once the original's code shows why.
 0x602090 was taken for a false alarm, two copies of one string, and was a
 wrong string.
@@ -2439,7 +2452,9 @@ still needed.
 `config/equivcheck.tsv`, one cell a line: the address, the cell's path as
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
-runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
+runs in five then use them; with `=` before the values every run does, for what
+the game never has otherwise (the one vtable whose class has the method, a
+count that is never negative): say in the note how that's known. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say); an
 import goes by its name, `SystemTimeToFileTime>arg1+0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
@@ -2453,6 +2468,8 @@ a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
 many times as much as the longest otherwise: a loop over a picture's pixels.
 `returns`, with callees (addresses, or a virtual one's path), says that they give
 back the place they're told to make something in: each has then made it there.
+`size CALLEE argN`, with a number, says how many bytes the callee reads of what
+argument N points at, so that what lies past them isn't compared.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
