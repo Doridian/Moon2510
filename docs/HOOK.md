@@ -2639,6 +2639,56 @@ null pointer, in a loop of billions) counts if ours stops at the same: the calls
 and memory up to there are compared, but of what's stored after the last call
 only what both stored. The report says how many those are.
 
+### Two versions of ours
+
+An equivalent that's written better compiles to other code, and its proof
+against the original was for the code before. `tools/samecheck.py` proves the
+new version against the old one instead, which is quicker and can ask more:
+
+```
+make samecheck BASE=COMMIT FN=NAME        # none named: each function whose compiled code has changed
+tools/samecheck.py --base COMMIT -v NAME  # with the listing of what's left to read
+tools/samecheck.py --base COMMIT --keep WHO "what reading showed" NAME
+```
+
+The commit's source is compiled too, and both versions run in equivcheck's
+emulator on the inputs its search finds. Both come from one compiler and nearly
+the same source, so they have to make the same calls with the same arguments in
+the same order, store the same bytes outside the frame in the same order
+between two calls, and give the same result to the last bit. A function that's
+in line in one version and called in the other is run in both. At the end, on
+each input that came to something new, the numbers that don't change its way are
+made any number, because the search prefers small ones, and small ones hide a
+wrong mask.
+
+What no run comes to is made to run: a jump that was only ever taken one way is
+found in both versions by the values it compares, run after run. If both ask
+the same of the same values, both are turned there, and what they do then is
+compared. The jumps' reading is tested by itself (`make samecheck-test`).
+
+**The rule.** A function whose base version has its proof (its row in
+`hooks.tsv`, its unreached blocks read) keeps it if samecheck finds the two
+versions the same and
+
+- every block of both was run or made to run, or
+- the ones left, which it lists, were read beside each other by somebody.
+
+`--keep` writes that down in `config/lostsouls/same.tsv`: the hash of the new
+code, that of the code before, what was compared and what reading showed.
+`tools/hooktable.py` and `tools/blocks.py` then take a verdict, a reading or a
+row of blocks of the older code for the newer one's, and the row in `hooks.tsv`
+says so. Rows add up: a third version may rest on the second. A base without a
+proof passes none on.
+
+The verdicts: `same`; `same, read` (the same, with blocks left to read); `same,
+but` (the same except for what it names: a store in another order, or a value
+that one version keeps over a call and the other loads again, with the callees
+that would have to change it); `differs`, with the first differences.
+
+What it can't tell: that the base was right (that's equivcheck's and the
+reader's), what callees do to memory beyond what's made up for them, and
+anything on a way that's listed as left.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as

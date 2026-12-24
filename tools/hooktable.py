@@ -234,7 +234,8 @@ def shown(lines: Iterable[str]) -> Iterator[tuple[str, str, str]]:
 def cmd_check(args: argparse.Namespace) -> int:
     known = verdicts()
     todo = {o.name: o for o in all_ours()
-            if (o.name in args.function if args.function else not o.match and (o.name, o.code) not in known)}
+            if (o.name in args.function if args.function else
+                not o.match and not any((o.name, c) in known for c in versions(o.name, o.code)))}
     print(f"hooktable: {len(todo)} to check", flush=True)
     if not todo:
         return 0
@@ -339,7 +340,12 @@ def cmd_write(args: argparse.Namespace) -> int:
     lacking: Counter[str] = Counter()
     for o in ours:
         size = exe.sizes.get(o.addr, 5)
-        verdict, ran = known.get((o.name, o.code), ("not checked", ""))
+        # the newest version that was run or read against the original (same.tsv for the ones before)
+        codes = versions(o.name, o.code)
+        ran_as = next((c for c in codes if (o.name, c) in known), o.code)
+        read_as = next((c for c in codes if (o.name, c) in read), o.code)
+        verdict, ran = known.get((o.name, ran_as), ("not checked", ""))
+        carried = "" if ran_as == o.code else "; since then the same by samecheck"
         by = None if o.match else other.get(o.name)
         reached = verdict in AGREES and int(ran.split(", ")[1].split("%")[0]) >= LEAST
         if by and by[0].startswith(("read by ", "equivcheck")) and (
@@ -352,9 +358,10 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["left out: static in its file, so no hook finds it"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
-        elif not o.match and not by and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
+        elif not o.match and not by and verdict not in AGREES and (o.name, read_as) in read and size >= 5 \
                 and symbol[o.name] not in stuck and o.name not in listed:
-            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, o.code]}")
+            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, read_as]}"
+                        + ("" if read_as == o.code else "; since then the same by samecheck"))
             count["equiv, read"] += 1
             listed.add(o.name)
         elif not o.match and not by and verdict not in AGREES:
@@ -372,7 +379,7 @@ def cmd_write(args: argparse.Namespace) -> int:
             status = "match" if o.match else "equiv"
             count["equiv by proven.tsv" if by else status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (textwrap.shorten(why.get(o.name, ""), NOTE, placeholder=" ..."), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
+                filter(None, (textwrap.shorten(why.get(o.name, ""), NOTE, placeholder=" ..."), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}{carried}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     for group, _ in hook.together():
