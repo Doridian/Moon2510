@@ -1301,6 +1301,7 @@ class Case(Runner):
     def __post_init__(self) -> None:
         self.orig.flow(self.addr)       # finds where it ends
         self.run_real = self.run_real | load_hints().get(self.addr, Hints()).run
+        self.results = {**load_hints().get(self.addr, Hints()).returns, **self.results}
         self.ours = self.loaded or Loaded(self.orig, self.obj, self.name)
         self.pair_statics()
         self.build()
@@ -1840,8 +1841,10 @@ def load_hints() -> dict[int, Hints]:
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
-    run may do at most (a loop over a picture). What a virtual call returns is
-    its pointer's path, [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
+    run may do at most (a loop over a picture); or returns, with callees
+    (addresses, or a virtual one's path) that give back the place they were
+    told to write to. What a virtual call returns is its pointer's path,
+    [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
     out: dict[int, Hints] = {}
@@ -1856,6 +1859,9 @@ def load_hints() -> dict[int, Hints]:
             of = out.setdefault(addr, Hints())
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
+                continue
+            if path == "returns":
+                of.returns |= {v if v.startswith("[") else int(v, 16): "hidden" for v in values}
                 continue
             if path == "longer":
                 of.times = int(values[0], 16)

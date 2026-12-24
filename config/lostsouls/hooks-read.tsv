@@ -75,6 +75,7 @@ FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; a NaN goes the 
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_006279d0	1232e30297db8a22	read by wr7, every block the same; the original is still at work when a run's time is up
+FUN_0064dc30	44a6d7e6782511a2	read by high, 23 Dec: the same nine commands in the same order; what differs is +14 and +18 of a command (its limits), which no constructor of these kinds writes (00708aa0, 007088e0, 007081e0 read), so what the stack held is copied
 FUN_00651d20	ab286d9b5ff58847	read by table, 23 Dec: the line's font is looked up after the window's allocation in the original, before it in ours; every block run
 FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
 FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
