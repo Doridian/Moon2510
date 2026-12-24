@@ -16,6 +16,7 @@
 #include "screen.h"
 #include "string.h"
 #include "window.h"
+#include "port.h"
 
 extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
 extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of
@@ -683,7 +684,7 @@ static __forceinline void keep_time(__int64 time)
         FUN_006f3070();
     int now = DAT_009db3f4;
     DAT_009db3f4 = (now + 1) % 4;
-    DAT_009db3e0[now] = (float)time / ((float)(DWORD)DAT_00a66d74 * 1000.0f);
+    DAT_009db3e0[now] = (KeptFloat)time / ((KeptFloat)(DWORD)DAT_00a66d74 * 1000.0f);
     if ((DAT_009db3f4 - DAT_009db3f0 + 4) % 4 == 3) {
         float longest = 0;
         for (int i = 0; i < 3; i++)

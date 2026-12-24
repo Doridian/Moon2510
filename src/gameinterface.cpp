@@ -1874,7 +1874,7 @@ static __forceinline int view_at(int x, int y)
 }
 
 // How far into the eighth of the screen by an edge the mouse is: -1 to 1
-static __forceinline float at_edge(int &at, int size)
+static __forceinline KeptFloat at_edge(int &at, int size)
 {
     if (at <= 0) {
         at = 0;
@@ -1892,7 +1892,7 @@ static __forceinline float at_edge(int &at, int size)
     return 1.0f;
 }
 
-static __forceinline float size_of(float value) { return value < 0.0f ? -value : value; }
+static __forceinline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? -value : value; }
 
 // A frame gone by: the mouse and the commands' keys move, turn and zoom the
 // views' cameras. The mouse stays where it was while it turns one
@@ -1950,8 +1950,8 @@ extern "C" void __stdcall FUN_00657ec0(int ticks)
             }
         }
     }
-    float across = at_edge(x, g_screen_width);
-    float down = at_edge(y, g_screen_height);
+    KeptFloat across = at_edge(x, g_screen_width);
+    KeptFloat down = at_edge(y, g_screen_height);
     if (DAT_00a3d21c < 4 && !(g_panels_shown.bits & 0xc0000000) && g_view_index >= 0) {
         if (size_of(across) >= 1.0f || size_of(down) >= 1.0f) {
             if (~g_panels_shown.bits >> 24 & 1) {

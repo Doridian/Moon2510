@@ -56,4 +56,12 @@ inline float in_memory(float value)
 #define STORED(value) (value)
 #endif
 
+// And the other way: a local float that VC6's code keeps on the x87, with all
+// its bits. The port's compilers round whatever is stored in a float
+#if defined(PORT) || defined(KEPT_AS_DOUBLE)     // (the second for a check: docs/PORT.md)
+typedef double KeptFloat;
+#else
+typedef float KeptFloat;
+#endif
+
 #endif
