@@ -60,6 +60,17 @@ The games:
   battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
             armies of every race made by the console out of battle.*.con, set
             on each other, and saved and loaded in the fight
+  goals     Lost Souls' tutorial map under a script of ours (config/replay/
+            goals.script, made by tools/scriptmake.py): every RegisterGoal the
+            shipped scripts leave out, and the goals' page opened
+  natives   Lost Souls': the skirmish under scripts of ours (natives.script and
+            the units' natives.*.script), which call the natives of players,
+            units, buildings, weather and views that the shipped ones don't
+  keys      Lost Souls': the skirmish with an ally, its commands given by keys,
+            and its end, the statistics
+  ed, ucs   Lost Souls': the Eurasian Dynasty's and the UCS' campaign, each its
+            base and its first mission, chosen on the globe; in ed the transport
+            between the two
 
 For save and savelc `check` compares the traces before and after the load, and
 the saved games: the harness's and the game's own, kept in build/replay/.
@@ -165,15 +176,15 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
+    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["keys"] = SETUP["skirmish"]
     SETUP["mission"] = SETUP["lc"]
     SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
     SETUP["ucs"] = "unknown yet"
     SETUP["goals"] = SETUP["tutorial"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives")     # the games on the skirmish's menus: no briefings
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys")     # the games on the skirmish's menus: no briefings
 TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(SETUP)
-LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "ed": 3350, "ucs": 900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1000, "ed": 3350, "ucs": 900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
 START_NEW = (187, 59)           # a campaign's menu: Start new game
