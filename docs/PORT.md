@@ -607,6 +607,9 @@ The original is played with its OpenGL renderer, which is the port's. What's
 under the mouse is the renderer's answer, and the original's Direct3D and
 OpenGL don't always give the same one. Both sides play at the same `--speed`,
 too: the pinned clock's step follows it, and seeds the shaking of the view.
+The speed of each trace is in a file beside it (`G.original.trace.speed`), and
+the native build plays at the original's. A trace without that file, or of
+another speed, is refused.
 
 The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.

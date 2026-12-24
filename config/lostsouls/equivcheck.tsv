@@ -3891,7 +3891,7 @@
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
 006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
-006cdd80	returns	006cfce0	a control's size: the place it was told to write it to
+006cdd80	run	006cfce0	a control made: its size comes back where it was told to write it
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
@@ -3957,6 +3957,6 @@
 006dab40	[[00788c30]+c]	0	
 006dab40	[[00788c30]+10]	10,8	
 006dab40	[[00788c30]+14]	10,c	
-006dab40	run	006dbca0,00409790,006dc830	a height kept near its neighbours, and the lists of triangles made and made larger
+006dab40	run	006dbca0,00409790,006dc830,006db740	a height kept near its neighbours, and the lists of triangles made and made larger
 006dab40	longer	40	rounds over some tiles
 006dab40	[009f1aa4]	@[00788c30],0	the map shows this level, or none
