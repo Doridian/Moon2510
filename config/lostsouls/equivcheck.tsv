@@ -1095,6 +1095,7 @@
 00541dc0	[[arg0+c]+f0]	0,1,ffffffff,fffffffe	the one carried out
 00541dc0	[[arg0+20]+8]	0,1,2	whose a mark is
 00541dc0	[[arg0+20]+4]	0,3,6,7,9,a,b	its kind
+00541dc0	run	5382e0	a mark made: ours calls it for the grown array's new one, the original has it inline
 00542b10	[[[arg0+c]+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101	the unit's kind
 00542b10	[arg0+8]	0,1,2,4,6	what's marked already
 00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
