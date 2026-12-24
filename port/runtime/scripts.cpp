@@ -111,6 +111,8 @@ void *cell_variable(const ScriptCells &cells, int cell)
     return (char *)cells.variables + offset;
 }
 
+int g_scripts_stopped;
+
 int run_script(RunningScript *copy, Type_006ce670_f function, const int *arguments, int count)
 {
     const LoadedScript *script = copy->script.FUN_004a5110();
@@ -133,7 +135,9 @@ int run_script(RunningScript *copy, Type_006ce670_f function, const int *argumen
     machine.native = call_native;
     machine.user = &cells;
     int answer = eco_run(&machine, (uint32_t)function - 1, arguments, (uint32_t)count);
-    if (machine.error)
+    if (machine.error) {
+        g_scripts_stopped++;
         complain(script, machine);
+    }
     return answer;
 }

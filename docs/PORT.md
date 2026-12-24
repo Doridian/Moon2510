@@ -455,6 +455,16 @@ block and catches nothing. The 14 others are in `cameras`, `meshbutton`,
 what faults and test for it. Catching the signal instead would hide the
 port's own bugs, and jumping out of it isn't defined.
 
+A script that goes wrong is one such fault. The original runs off into the
+script's variables and faults there; the port's machine stops that run, says
+so and counts it (`g_scripts_stopped`, `src/script.h`). `unitlist`'s tick
+(Lost Souls' 0x4c4b50, its handler at 0x4c50ca) asks the count after its
+script and gives up its platoon as the original does: a platoon's script that
+called native 356 as it's registered (docs/SCRIPTS.md) ended so in both, and
+the 957 ticks were the same. Elsewhere the port goes on where the original's
+fault may be nobody's, which ends the game, or `Vehicle`'s tick's, which gives
+up the vehicle: no script of the game's does that.
+
 ### Scripts
 
 The scripts' i386 code is read and carried out one instruction at a time
