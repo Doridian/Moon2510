@@ -3258,18 +3258,23 @@ the panel made again when the screen's size changes (0x6c58d0).
 - `config/equivcheck.tsv` has its first values: a place inside the level's
   edges for 0x6ae180, without which a tenth of it is reached, and the kinds
   for 0x6abbd0.
-- For Lost Souls 56 more are written: the constructor and destructor, the
-  level shown and checked before it's saved (`src/editorlevel.cpp`), the
-  objects (`src/editorobjects.cpp`), the modes, the brush and a ground from a
-  .bmp (`src/editorbrush.cpp`), the painting (`src/editorpaint.cpp`), the
-  mouse and the keys (`src/editorinput.cpp`), the menu and two dialogs
-  (`src/editordialogs.cpp`), what the panel's controls do
-  (`src/editorpanel.cpp`), its rows of buttons (`src/editorbuttons.cpp`),
-  what's put, tunnels among it (`src/editorput.cpp`), and the ground and
-  kinds made at random by a spectrum of waves (`src/editornoise.cpp`). 13 are
-  still the original's: its tick (0x6a3c20), its windows made (0x6a1f80), the
-  panel's pages, the heights under the brush, a dialog and the players'
-  window.
+- For Lost Souls 69 more are written, and with them all of it: the
+  constructor and destructor, its lists and first command
+  (`src/editormake.cpp`), its tick and the commands it does
+  (`src/editortick.cpp`), the level shown and checked before it's saved
+  (`src/editorlevel.cpp`), the objects (`src/editorobjects.cpp`), the
+  starting points and markers (`src/editorpoints.cpp`), the modes, the brush
+  and a ground from a .bmp (`src/editorbrush.cpp`), the tiles marked under it
+  (`src/editormarks.cpp`), the painting (`src/editorpaint.cpp`), the heights
+  under the brush (`src/editorheights.cpp`) and the slopes limited
+  (`src/editorslopes.cpp`), the mouse and the keys (`src/editorinput.cpp`),
+  the menu and its dialogs (`src/editordialogs.cpp`, `src/editoropen.cpp`,
+  the players' `src/editorplayers.cpp`), the panel's pages made
+  (`src/editorpages.cpp`) with their rows of buttons
+  (`src/editorbuttons.cpp`), its list (`src/editorlist.cpp`) and what its
+  controls do (`src/editorpanel.cpp`), what's put, tunnels among it
+  (`src/editorput.cpp`, `src/editorputchosen.cpp`), and the ground and kinds
+  made at random by a spectrum of waves (`src/editornoise.cpp`).
 - The main menu opens it, on a flat level. The same clicks in the original
   and with these functions (ground painted, a power plant put, saved) gave a
   .lnd and a .mis that are the same but for their ids, which are new each

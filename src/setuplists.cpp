@@ -117,19 +117,6 @@ static __forceinline const char *title_of(const char *name)
     return title;
 }
 
-static __forceinline const GUID *id_of(const char *name)
-{
-    IndexRecord entry;
-    entry.construct();
-    if (!g_index.find_file(name, &entry)) {
-        entry.destruct();
-        return &DAT_00730960;
-    }
-    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
-    entry.destruct();
-    return id;
-}
-
 // A path's file name without its extension, as a text; the name itself, with
 // it, in name
 static __forceinline void take_name(const ByteText &path, int slash, ByteText *name,
@@ -208,7 +195,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         goto end;
     do {
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &name, &text);
         else
@@ -240,7 +227,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         if (value_of(path.buffer->text) != VALUE_KIND)
             continue;
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &path, &text);
         else

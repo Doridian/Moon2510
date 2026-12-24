@@ -19,6 +19,7 @@ const DWORD NOT_FOUND = 2, INVALID_HANDLE = 6, INVALID_PARAMETER = 87, MORE_DATA
 
 struct FileObject : Object {
     File *file() override { return &held; }
+    bool close() override { return held.close(); }
     File held;
 };
 
@@ -130,6 +131,16 @@ BOOL FlushFileBuffers(HANDLE handle)
     File *file = file_of(handle);
     return file && file->flush();
 }
+
+// What was written to a file isn't to take the old one's place (src/port.h)
+void __stdcall moon_give_up_file(HANDLE handle)
+{
+    if (File *file = file_of(handle))
+        file->give_up();
+}
+
+void __stdcall moon_files_together() { files_together(); }
+int __stdcall moon_files_placed() { return files_placed(); }
 
 BOOL DeleteFileA(LPCSTR path) { return delete_file(path); }
 

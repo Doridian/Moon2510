@@ -8,6 +8,7 @@
 #include "lists.h"
 #include "mission.h"
 #include "points.h"
+#include "editorpoints.h"
 #include "params.h"
 #include "widgets.h"
 
@@ -129,37 +130,6 @@ void MapEditor::remove_player(int player)
         make_chosen();
     }
     FUN_00468ee0(g_players[player]);
-}
-
-// Every point given back (MFC's RemoveAll, inline)
-static __forceinline void empty_points(Class_0073a978 &points)
-{
-    if (points.field_4)
-        deallocate(points.field_4);
-    points.field_4 = 0;
-    points.field_c = 0;
-    points.field_10 = 0;
-    points.field_14->free_chain();
-    points.field_14 = 0;
-}
-
-// A point of the level taken out of its numbers (MFC's RemoveKey, inline)
-static __forceinline void remove_point(Class_0073a978 &points, unsigned number)
-{
-    if (!points.field_4)
-        return;
-    Class_0073a978::Entry **previous = &points.field_4[(number >> 4) % points.field_8];
-    for (Class_0073a978::Entry *entry = *previous; entry; entry = entry->next) {
-        if (entry->field_8 == number) {
-            *previous = entry->next;
-            entry->next = points.field_10;
-            points.field_10 = entry;
-            if (--points.field_c == 0)
-                empty_points(points);
-            return;
-        }
-        previous = &entry->next;
-    }
 }
 
 // The left button on an object. With the left shift key and a mode that puts

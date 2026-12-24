@@ -29,6 +29,16 @@ inline T *address_of_temporary(T &&value) { return &value; }
 #define COPY_ARGUMENTS(to, from) va_list to = from
 #endif
 
+// A file written that failed is given up before it's closed: the layer keeps
+// the one there was before (port/platform/files.h). The original writes in
+// place, and deletes what failed.
+#ifdef PORT
+extern "C" void __stdcall moon_give_up_file(void *file);
+#define GIVE_UP_FILE(file) moon_give_up_file(file)
+#else
+#define GIVE_UP_FILE(file) ((void)0)
+#endif
+
 // An object's address as a number that is only shown (the scripts' error
 // messages print one with %X): its low 32 bits do.
 #ifdef PORT

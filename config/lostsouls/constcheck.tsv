@@ -274,9 +274,14 @@
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
 006bf3c0	field:+1128	read: the 3 by 3 loop on +0x1148 unrolled, a row and a column before
 006bf3c0	field:+1144	read: the 3 by 3 loop on +0x1148 unrolled, a column before
+006bfa60	told:009bda98<700	read: the ground less 0x300 below 0x400, in both
 006c1140	bits:+100&700	read: the point one row on, 0x100 after the pointer to this one's kind
 006c1140	field:+100	read: the point one row on, 0x100 after the pointer to this one's kind
 006c1140	bits:00899280&7	read: painted by one way for each button there, ours by one for both
+006c19c0	bits:+8bc&30000000	read: the original asks for it in each branch, ours once before them
+006c19c0	bits:+8bc&c0000000	read: the original asks for it in each branch, ours once before them
+006c19c0	bits:008fda80&f	read: the original asks for it in each branch, ours once before them
+006c19c0	told:008fda80=b	read: the original asks for it in each branch, ours once before them
 006c2810	bits:00839280&1fff	read: the third is 0x6c2d19, the object's own height: the tool carries the water's past the jump before it
 006c2ee0	bits:00839280&1fff0000	the corners' tests joined in ours; read by wr6
 006c2ee0	bits:00839480&1fff0000	the corners' tests joined in ours; read by wr6
@@ -286,6 +291,8 @@
 006c2ee0	bits:00899380&700	the corners' tests joined in ours; read by wr6
 006c2ee0	bits:008fda80&10	the corners' tests joined in ours; read by wr6
 006c3e30	bits:00899280&8	tests joined in ours; read by wr6
+006c47b0	float:3.051851e-05	read: ours takes the negative of it and subtracts
+006c47b0	float:-3.051851e-05	read: ours takes the negative of it and subtracts
 006c5d30	field:+400	arms joined in ours; every block of ours run, the same
 006c5d30	bits:008fda80&10	arms joined in ours; every block of ours run, the same
 006c5d30	bits:008fda80&f	arms joined in ours; every block of ours run, the same
@@ -312,6 +319,8 @@
 006cd210	global:00a62268	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd4b0	float:0.25	read: 2 and 0.25 are one factor of 0.5 in ours
 006d0530	bits:008fda80&80000	equivcheck agrees: the bit tested, set and cleared in a register there, in memory in ours
+006d0ca0	float:0.25	read: 2 and 0.25 are one factor of 0.5 in ours, as in 006cd4b0
+006d0ca0	float:0.5	read: 2 and 0.25 are one factor of 0.5 in ours, as in 006cd4b0
 006d1590	bits:00899280&2	read: the two kinds by chance each have their own store there
 006d1590	bits:00899280&3	read: the two kinds by chance each have their own store there
 006d1590	bits:00899280&4	read: the two kinds by chance each have their own store there
@@ -323,6 +332,13 @@
 006d2e00	bits:?&a	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
 006d2e00	bits:?&d	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
 006d2e00	bits:008fda80&f	the original keeps the square's cells as bits from cell to cell and has the tests four times, ours looks at the square again for each; read whole by loose
+006d3600	bits:00839280&1fff0000	read: four corners' water in two words' pairs there, one by one in ours
+006d3600	bits:00839480&1fff0000	read: four corners' water in two words' pairs there, one by one in ours
+006d3600	bits:00899280&7	read: painting a corner is there once more than in ours, where two branches share it
+006d3600	bits:00899280&700	read: painting a corner is there once more than in ours, where two branches share it
+006d3600	bits:00899380&7	read: painting a corner is there once more than in ours, where two branches share it
+006d3600	bits:00899380&700	read: painting a corner is there once more than in ours, where two branches share it
+006d3600	bits:008fda80&10	read: a way's bit asked for in two branches there, once in ours
 006d8540	field:+f70	equivcheck agrees: the three single things' names, by another start there
 006d9090	float:-3.051851e-05	equivcheck agrees: the same number, its sign in the sum
 006d9090	float:3.051851e-05	equivcheck agrees: the same number, its sign in the sum

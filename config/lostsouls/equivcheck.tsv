@@ -3562,7 +3562,7 @@
 006cd4b0	longer	400	two rounds of a spectrum of 64 by 64, and its transform
 006cd4b0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006cd4b0	0070aca0()	0093da98	room for the spectrum: a global that's as large
-006cd4b0	run	006cdaa0	the transform itself (agrees by its own check)
+006cd4b0	run	00736c12	what pow computes with
 006cfce0	arg2	0,3	the area
 006cfce0	arg3	0,5	
 006cfce0	arg4	60,100,20	
@@ -3787,3 +3787,175 @@
 00714320	00735dfc()	b,b,b,a,0	how many numbers are there
 00658250	returns	0070f610	gives back the text it was told to make
 006745b0	returns	[[ecx+0]+a4]	the window's place
+006b93f0	arg2	0,1	whether the level is one at random
+006b93f0	arg0	8	its size
+006b93f0	arg1	8	
+006b93f0	0070d1d0>ecx+4	1	the file open
+006b93f0	0070d1d0>ecx+8	0	
+006b93f0	0070bad0>ecx+4	1,1,1,1,1,1,4	and after some lines at its end
+006b93f0	0070bad0>arg0+0	42415220,42422020,42433230	a line of it: a name, with spaces before it, and numbers at its end
+006b93f0	0070bad0>arg0+4	20353120,30333434,20303420	
+006b93f0	0070bad0>arg0+8	203120,2030,3130	
+006b93f0	004bb340()	0,0,0,0,0,ffffffff	the entry
+006b93f0	00736a5c()	a,14,1e,28,32	the number read
+006b93f0	[[00788c40]+4]	0,1,2,3,ffffffff	its race
+006b93f0	[[[[00788c40]+10]+18]+0]	10101,201,201,201,201,80101,2,ffffffff	what it is
+006b93f0	[[[[00788c40]+10]+18]+54]	2,4,8,10,80,100,402,800,1	its sort
+006b93f0	[[[[00788c40]+10]+18]+7c]	0,1,2	
+006bafd0	[00a89a14]	20000000,20000000,0,20000000	the command that waits, or none
+006bafd0	[[00a89a14]+c]	1000,1001,1002,1003,1004,1005,16e,16f,170,171,172,173,174,17a,17b,17c,17d,17e,17f	what it is: a word
+006bafd0	[[00a89a14]+18]	3,2,1,5,0	its parameter
+006bafd0	[009fdf58]	14,20,ffffffff	the mouse's tile
+006bafd0	[009fdf5c]	14,20,18,ffffffff	
+006bafd0	[ecx+110c]	14,20	the last one
+006bafd0	[ecx+1110]	14,20	
+006bafd0	[00a89a44]	200,40,80,400,100,400201,1	the editor's bits
+006bafd0	[ecx+87c]	3,5	the brush's size
+006bafd0	[ecx+8e0]	0,1,3	the player
+006bafd0	[ecx+1500]	1,0,ffffffff	the question's answer
+006bafd0	[[00788c30]+8]	10,14	the level's edges
+006bafd0	[[00788c30]+c]	10,14	
+006bafd0	[[00788c30]+10]	18,20	
+006bafd0	[[00788c30]+14]	18,20	
+006bafd0	[[00788c30]+5c]	1,2,0	water or lava
+006bfa60	[ecx+878]	0,1,2,3,4,5,6,7,8,9,a	the tool
+006bfa60	[ecx+87c]	3,5,2	the brush's size
+006bfa60	[ecx+89c]	14,5,32	its force
+006bfa60	arg0	12,20,10,1d	the tiles: left,
+006bfa60	arg1	12,20,10,1d	top,
+006bfa60	arg2	15,23,13,20	right,
+006bfa60	arg3	15,23,13,20	bottom
+006bfa60	arg4	1,2,1,2,0,3	the buttons
+006bfa60	[[00788c30]+8]	10,12	the level's edges
+006bfa60	[[00788c30]+c]	10,12	
+006bfa60	[[00788c30]+10]	20,30	
+006bfa60	[[00788c30]+14]	20,30	
+006bfa60	[00a89a44]	0,2	whether the heights take up all the room
+006bfa60	[00772f48]	700,0,2000,100	the height picked
+006bfa60	[00772f4c]	13,14,22	where it was sunk last
+006bfa60	[00772f50]	13,14,22	
+006c19c0	arg0	8,1,4	the tiles
+006c19c0	arg1	8,1,4	
+006c19c0	arg2	c,5,3	
+006c19c0	arg3	c,5,3	
+006c19c0	[00a89a44]	100,80,200,400,401,404,408,1000,2000,800	the mode
+006c19c0	[00a89a48]	0	nothing else marks the tiles
+006c19c0	[ecx+1128]	4	the marks' last place
+006c19c0	[ecx+112c]	4	
+006c19c0	[ecx+1130]	6	
+006c19c0	[ecx+1134]	6	
+006c19c0	[ecx+870]	1,1,0	whether there's a footprint
+006c19c0	[ecx+8bc]	5000cc00,cc00,8000,0	the footprint
+006c19c0	[ecx+8b8]	0,0,1,2	whose
+006c19c0	[ecx+87c]	1,2	the brush
+006c19c0	[ecx+f8c]	1,0	whether tunnels are marked
+006c19c0	[[00788c30]+8]	0	the level's edges
+006c19c0	[[00788c30]+c]	0	
+006c19c0	[[00788c30]+10]	10	
+006c19c0	[[00788c30]+14]	10	
+006c19c0	[[00788c30]+34]	0,1	its border
+006c19c0	longer	20	the tiles twice over
+006c19c0	run	004034e0,004034a0	which layer the view shows: ours has it inside
+006c47b0	arg0	40005,40004,50005	the tile
+006c47b0	arg1	200	its height
+006c47b0	[00a89a44]	400,400,408,1000,2000,2000,404	the mode
+006c47b0	[ecx+8d8]	1,1,1,0	whether it may be put there
+006c47b0	[ecx+8e0]	0,1,3	the player
+006c47b0	[ecx+8b8]	0,1,2,3,4	whose
+006c47b0	[ecx+8c0]	0,1,3	the angle
+006c47b0	[ecx+8c4]	0,1	the building's line
+006c47b0	[ecx+8c8]	0,1	the unit's
+006c47b0	[ecx+f7c]	0,1,2	which button of three
+006c47b0	[ecx+f70]	3,1,0	
+006c47b0	[ecx+f74]	3,1,0	
+006c47b0	[ecx+f78]	3,1,0	
+006c47b0	[[00788c30]+8]	0	the level's edges
+006c47b0	[[00788c30]+c]	0	
+006c47b0	[[00788c30]+10]	8	
+006c47b0	[[00788c30]+14]	8	
+006ca600	arg1	0,1,0,2,203,0,1	the message
+006ca600	arg2	572,571,46a,1,2,572	the button
+006ca600	[00a632a4]	3,2,1	the lists' lengths
+006ca600	[00a63290]	3,2,1	
+006ca600	[00a632ac]	3	both lists constructed
+006cdd80	00648fd0()	1,1,1,1,1,1,1,1,1,0	whether a page can be put in the panel
+006cdd80	006785d0()	10,20,30	how wide a text is
+006cdd80	[[00a60130]+*]	9a0000	the looks: none has a font of its own
+006cdd80	[[[00a60130]+*]+14]	0	
+006cdd80	00497830>arg1+0	9a3000	the look's state found
+006cdd80	[009a300c]	0	without a font
+006cdd80	[[[00a60130]+*]+8]	10,18	a look's size
+006cdd80	[[[00a60130]+*]+c]	4,8	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0	0,5	the page's area in the tabs
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+4	14,20	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
+006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
+006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
+006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
+006d0ca0	00735dfc>out arg2	1,2	the border's width
+006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
+006d0ca0	00735dfc>out arg4	43480000,3f800000,47c35000,bf800000	how high
+006d0ca0	[[00788c30]+8]	0	the level's edges
+006d0ca0	[[00788c30]+c]	0	
+006d0ca0	[[00788c30]+10]	a,41	
+006d0ca0	[[00788c30]+14]	c	
+006d0ca0	longer	400	two rounds of a spectrum of 64 by 64, and its transform
+006d0ca0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
+006d0ca0	0070aca0()	0093da98	room for the spectrum: a global that's as large
+006d0ca0	run	006cdaa0	the transform itself (agrees by its own check)
+006d3600	arg0	2,3,4,5	a few cells, at the edges or not
+006d3600	arg1	2,3,4,5	
+006d3600	arg2	4,5,6,7,8	up to past the last
+006d3600	arg3	4,5,6,7,8	
+006d3600	[[00788c30]+8]	2,2,1	the edges
+006d3600	[[00788c30]+c]	2,2,1	the edges
+006d3600	[[00788c30]+10]	7,8	the edges
+006d3600	[[00788c30]+14]	7,8	the edges
+006d3600	[[00788c30]+34]	0,0,1,2	the border
+006d3600	00565130()	1,2,3,4,5,7,10	so many tiles, as src/tiles.cpp has them: never more than there is room for
+006d3600	[00775eb4]	0,1,2,3039,12d687,7fffffff	random numbers that start none with 0x7fff, past the last tile by the division
+006d3600	arg4	61,1,18,ffff,10,6	what to work out again
+006d46b0	arg0	0,1,2,3,0,1	what
+006d46b0	arg1	0,1,2,3,0,4	whose
+006d46b0	[ecx+1028]	2,1	the lists' lengths
+006d46b0	[ecx+103c]	2,1	
+006d46b0	[ecx+1050]	2,1	
+006d46b0	[ecx+1064]	2,1	
+006d46b0	[ecx+1078]	2,1	
+006d46b0	[ecx+108c]	2,1	
+006d46b0	[ecx+10a0]	2,1	
+006d46b0	[ecx+10b4]	2,1	
+006d46b0	00735dfc()	5,2,1,3,4,0	how many names were read: five are asked for
+006d46b0	00735dfc>out arg2	61,6261	the names read
+006d46b0	00735dfc>out arg3	61,614061,40	
+006d46b0	00735dfc>out arg4	61,614061,0	
+006d46b0	00735dfc>out arg5	61,0	
+006d46b0	00735dfc>out arg6	61,0	
+006d46b0	004bb340()	0,1,10000,ffffffff	an entry's id
+006d46b0	run	00735d40	strchr
+006d46b0	005655a0>out arg1	1,2,3ff	a marker's number
+006da210	arg0	40005,40004,50005	the tile
+006da210	arg1	200	its height
+006da210	[00a89a44]	1,1,4,4,5	what's put
+006da210	[ecx+8e0]	0,1,3	the player
+006da210	[ecx+1108]	1,2	the marker
+006da210	[[00788c30]+8]	0	the level's edges
+006da210	[[00788c30]+c]	0	
+006da210	005653a0>out arg1	5,4	where a marker is
+006da210	005653a0>out arg2	4,5	
+006da210	005655a0>out arg1	1,2,3ff	a marker's number
+006da210	[[00788c30]+17c]	0	no table of the markers' numbers, or one of a single place
+006da210	[[00788c30]+180]	1	
+006dab40	arg0	8,4	the tiles
+006dab40	arg1	8,4	
+006dab40	arg2	c,8	
+006dab40	arg3	c,8	
+006dab40	arg4	0,1	all of the level, or not
+006dab40	arg5	20,64	how steep
+006dab40	[[00788c30]+8]	0	the level's edges
+006dab40	[[00788c30]+c]	0	
+006dab40	[[00788c30]+10]	10,8	
+006dab40	[[00788c30]+14]	10,c	
+006dab40	run	006dbca0,00409790,006dc830	a height kept near its neighbours, and the lists of triangles made and made larger
+006dab40	longer	40	rounds over some tiles
+006dab40	[009f1aa4]	@[00788c30],0	the map shows this level, or none
