@@ -36,6 +36,8 @@
 0056bc10	lost	006254b0	a use of an image given up in line there, by the texture's 00569a50 in ours
 00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
+005e1c00	slot	[0x14]	the camera's destructor there, letting go of an object that a camera only read never has
+005e1c00	slot	[0xc]	the camera's destructor there, letting go of an object that a camera only read never has
 006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours
 00635460	slot	[0xc4]	0x635430 inline, ours calls it
 006357d0	lost	00497830	an array's SetSize, inline in ours

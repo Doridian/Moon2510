@@ -21,14 +21,19 @@
 00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
 00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
+005c0f60	Class_0073ac34::FUN_005b55f0	1189b5f55411813a	df-123|df-123	agent scene	the same, side by side; the original also clears the released pointer's local, set again before each use
+005cd780	FUN_005c21a0	c88afdea662b67ff	4a,7c-8e,1a>29|4a,78-8a,1a>29	agent scene	the same; what's kept is read again from its local, and 0 given back from the register it was tested in
 005cfe70	Class_0073acf0::FUN_005c48d0	82d160af4e12681c	-|-	scene	the same: every block run
 005d0890	Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	2b1|31b	scene	the same: a colour over 1 is 1
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
 005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
+005d4800	Class_0073acf0::FUN_005c9470	3fc752944a83a91c	5c8,5e7-5fa,646-6a1,73d,711>58e|5c8,5df-5f8,650-6b7,753,727>58e	agent scene	the same: the array's growing, its size stored in each branch where the original stores it once after them
+005d4f60	Class_0073acf0::FUN_005c9bf0	54a9b8e461407779	3e8-471,483-4d5,3bb>478|3e8-473,485-4d7,3bb>47a	agent scene	the same; the length written to the file is kept in a local of its own, the original's in the argument's slot
 005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
 005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
 005db930	FUN_005d0600	6dcaea6aabf50344	db3>1187,10c5>1187|e98>1269,11af>1269	scene	the same: no texture to give back at either end
 005dcac0	FUN_005d17b0	ceaa5e160284eedc	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
+005de290	FUN_005d3020	9c597e2d780472b5	11c-123,20b-212,2f7-2fe,4dc|11d-124,20c-213,2f8-2ff,4c0	agent scene	the same, side by side
 005e2760	FUN_005d7010	5225ea469d48a7b2	1c3,4aa,4da,511-565,929-a2c,b9e,ca9,d54-d61,de8,e14,47>d6a,99>ad,bb>167,f9>135,231>acf,251>ab8,6c1>6d7,706>749,880>aa7,88c>aa7,acf>b0b,b0b>b2e,b2e>b75,b8b>bae,bbc>c1a,c27>d25,e4b>e6d|10f,13a,16f-180,2b0,56d,5a5,5f2-632,9b4-a7c,be2,c99,d81-d8e,e12,e3d,4b>94,185>199,1bc>250,1fb>214,32e>b19,347>b02,78f>7a5,7d5>818,924>aeb,930>aeb,b19>b55,b55>b72,b72>bba,bcf>bf2,c00>c5e,c6b>d47,e72>e91	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the longest of three frames
 005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
 005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
@@ -36,6 +41,7 @@
 005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005f8090	FUN_005ece90	c31426cb7817f886	183,21c-234,2d0-2d7|17f,22c-243,30c-313	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005fa880	FUN_005ef7a0	520693a562451627	aa,137|aa,137,18e	agent high	the same, side by side; registers
+0060e1f0	Class_0073af5c::FUN_00603300	05fdf16a49554367	461,512,567-579,5a2-5b2,5cd-609,677-9f5,3b0>19f,4cf>4e2,54e>19f|34c,3e2,433,482,533-7f4,3e9>3fc,3fc>49f,458>49f,487>49f	agent scene	the same: the node's constructor and the arrays' destructors in line there, three calls of 0060c1c0 a loop of three in ours; the normal's x and y are multiplied by 0 before the test in the original, left out in ours
 00610470	Class_0073af5c::FUN_00605700	fe47138d8d7e3481	1ce|281	agent high	the same, side by side; registers
 006126d0	Class_0073af84::FUN_00607910	5dba9c7d5a0dbd5d	250,3d1,547-566|262,3f5,570-58f	agent high	the same, side by side; registers
 00624860	FUN_00619e40	6ff2a0de03974721	87,166-1ab|87,19a-1df	agent high	the same, side by side; registers

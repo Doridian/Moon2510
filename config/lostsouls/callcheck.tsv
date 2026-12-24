@@ -108,6 +108,10 @@
 005e51a0	00715ff0	the loops over the five marks unrolled there
 005e51a0	007160c0	the loops over the five marks unrolled there
 0060bb90	005f84b0	the textures let go of in line at two exits there, by 0060ae70 in ours
+0060e1f0	0060c1c0	called three times there, in a loop of three in ours
+0060e1f0	0060ec50	the node's constructor, in line there at one of two places
+0060e1f0	0060ec70	the node's destructor, in line in ours
+0060e1f0	00735d24	the arrays' destructors, in line there at one of the ends, called at the others
 00635f10	slot 0x0	the window held is let go of in three places by the original, two of them alike
 00640380	00497830	a line's text set by 00640fe0 there, in line in ours
 00655e30	00735d24	a text's release in line at one more place there, by flags of what was made

@@ -97,6 +97,7 @@
 00571a50	bits:00775ea8&fffc0000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
 0057bfc0	bits:+1c4&8	equivcheck agrees, every block run
 00582330	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+005c9c30	bits:?&500	read: a < b between floats by the original's compiler, which tests two flags at once
 005d16f0	field:+40	read: the corners' y, 16 floats after their x, by the register that goes along the x in ours
 005d3730	global:009fdec8	read: the node's nine values scaled one by one there, by a loop over its three rows in ours
 005db930	float:-1.03	read: the product with 1.03 negated there, a product with -1.03 in ours: the same number
