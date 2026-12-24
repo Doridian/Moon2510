@@ -110,6 +110,7 @@ FUN_00552f10	e454ffd19737c0f7	seen in the callees' listings (audit2): 007178c0 o
 Class_00738d7c::FUN_00555100	f4318d658925ae82	seen in both listings: field_114 is read again after slot 0x5fc in the original, kept in ours; the units' methods there only read
 Class_0073a940::WriteMisBody	e97bd5b4585a9dde	what differs is what a local number holds before 0070c020 reads into it, which nobody sets on either side; and the call after a list's walk, by what the calls did to it
 FUN_00565f40	5add706cd42d0883	seen in the callees' listings (audit2): 00569e10 reads only +0 of what argument 1 points at, and +c differ
+FUN_0056a4b0	d33b13d934583f0b	read both listings (audit2): 0056e440 takes four numbers' addresses, uses only the number itself of each, and writes the last two before it reads them unless it returns -1, when both stop; ours keeps them in other places, so what lies beside the first differs, and what the last two hold before the call
 Class_0073aa64::FUN_00576f50	8abb320c08750261	read by table, 23 Dec, every block the same; what the second argument points at before the call is a leftover, which 00578700 sets to 0 first
 Class_0073ab3c::FUN_0057c160	aac091ba2bd6293c	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
 Class_0073ab3c::FUN_0057d390	bbc24e84f00fde33	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up

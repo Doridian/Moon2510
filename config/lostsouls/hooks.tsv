@@ -2139,7 +2139,7 @@
 004a69e0	Class_00732688::FUN_004a5a10	match
 004a6b20	Class_00732688::FUN_004a5b60	match
 004a6c50	Class_00732688::FUN_004a5ca0	equiv	the same work in other instructions (only ...; agrees: 60 of 60 runs, 100%
-004a6c90	Class_00732688::FUN_004a5ce0	equiv	registers and order; agrees, but: 673 of 680 runs, 100%
+004a6c90	Class_00732688::FUN_004a5ce0	equiv	registers and order; agrees: 3021 of 3178 runs, 100%
 004a6f50	Class_00732688::FUN_004a5f90	match
 004a6fb0	Class_00732688::FUN_004a5ff0	match
 004a6fc0	Class_00732688::FUN_004a6000	equiv	read: past the pointer 00549ba0 and 00549df0 write what they found to
@@ -5025,7 +5025,7 @@
 0056c4b0	FUN_00569d50	match
 0056c540	FUN_00569de0	equiv	registers and order; agrees: 184 of 188 runs, 100%
 0056c690	FUN_00569f30	equiv	the same operations; the two rectangles kept ...; agrees: 457 of 604 runs, 100%
-0056cbf0	FUN_0056a4b0	equiv	the same operations; registers; agrees, but: 81 of 82 runs, 100%
+0056cbf0	FUN_0056a4b0	equiv	the same operations; registers; agrees, but: 2190 of 2224 runs, 100%
 0056ce70	FUN_0056a730	equiv	the same operations; the sum's parts in ...; agrees: 5706 of 6128 runs, 95%
 0056d3f0	FUN_0056ace0	equiv	the same work in other instructions (only ...; agrees: 1280 of 1280 runs, 95%
 0056d5c0	FUN_0056aec0	equiv	registers and order; agrees: 140 of 140 runs, 100%

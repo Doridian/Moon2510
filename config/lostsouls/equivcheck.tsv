@@ -1393,6 +1393,11 @@
 0056a240	arg1	1,2,3,4	
 0056a240	arg2	1,2,3	
 0056a240	arg3	1,2,3	
+0056cbf0	0056e440()	0,1,2,ffffffff	which part of the picture, or none
+0056cbf0	0056e440>arg0+0	0,1,5	the first column
+0056cbf0	0056e440>arg1+0	0,1,5	the first row
+0056cbf0	0056e440>out arg2	3,5,1f,0	the last column: always written before it's read, unless it returns -1
+0056cbf0	0056e440>out arg3	2,5,1f,0	the last row, likewise
 0057d920	00548c10>arg3+0	0,21000400	what's found: the object itself, for one with a vtable
 0057d920	[[ecx+0]+0]()	101,0	its kind
 0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
