@@ -57,8 +57,8 @@ static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
     slot = mesh;
 }
 
-static __forceinline float sine(BYTE angle) { return g_cosines[angle]; }
-static __forceinline float cosine(BYTE angle) { return g_sines[angle]; }
+static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
+static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 
 // The nearest whole number, by the FPU (the original's code has it inline)
 static __forceinline void nearest(float value, int *at)
@@ -332,8 +332,8 @@ int PuffSource::FUN_00545710(int a)
                         BYTE angle = field_9a + field_8c->heading;
                         int x;
                         int y;
-                        nearest(cosine(angle) * field_9c, &x);
-                        nearest(sine(angle) * field_9c, &y);
+                        nearest(sine(angle) * field_9c, &x);
+                        nearest(cosine(angle) * field_9c, &y);
                         position.x = x + now.x;
                         position.y = now.y - y;
                         position.z = field_9e + now.z;
