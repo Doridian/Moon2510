@@ -195,9 +195,16 @@ extern "C" void __stdcall FUN_005f0e70(int on)
         g_glDisable(GL_TEXTURE_2D);
 }
 
-// The filter of the texture that's taken
+// The filter of the texture that's taken. The original's OpenGL gives every
+// texture its smaller levels but looks at none of them, so what's far away
+// glitters. Direct3D blends the two nearest, and so does the port, unless
+// original_pixels() says otherwise.
 __forceinline void set_filter(float filter, float smaller)
 {
+#ifdef PORT
+    if (!original_pixels())
+        smaller = filter == GL_NEAREST ? GL_NEAREST_MIPMAP_LINEAR : GL_LINEAR_MIPMAP_LINEAR;
+#endif
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smaller);
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 }
@@ -264,6 +271,13 @@ extern "C" int __stdcall FUN_005f0fa0(TextureImage *texture)
         texture->field_30 = DAT_009dc568++;
     if (texture->field_30 > 0)
         g_glBindTexture(GL_TEXTURE_2D, texture->field_30);
+#ifdef PORT
+    // The levels there are: it goes on to a texel only if it's square
+    unsigned last = 0;
+    while (last + 1 < levels && width >> (last + 1) && height >> (last + 1))
+        last++;
+    g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (float)last);
+#endif
     for (unsigned level = 0; level < levels; level++) {
         g_glTexImage2D(GL_TEXTURE_2D, level, components, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                        pixels);
@@ -899,6 +913,12 @@ extern "C" void __stdcall FUN_005f4e90(const MeshNode *node, float u, float u_sc
 
 extern "C" void __stdcall FUN_005f4f30(int linear, int levels)
 {
+#ifdef PORT
+    if (!original_pixels()) {
+        set_filter(linear ? GL_LINEAR : GL_NEAREST, GL_LINEAR);
+        return;
+    }
+#endif
     if (linear) {
         if (levels)
             g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);

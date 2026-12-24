@@ -671,6 +671,11 @@ are: whoever has "Black" from before finds the other on the options' page
 Graphics. It's only in the picture: nothing that's played reads it.
 `MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
 
+**Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
+texture's smaller levels and never looks at them, so what's drawn smaller than
+its texture is noisy. The port blends the two nearest levels (`set_filter` in
+`src/opengl.cpp`).
+
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
 bits on the x87 even when it's cast to `float`.
