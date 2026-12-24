@@ -104,6 +104,7 @@ Class_00734f14::FUN_005210b0	1ad0a37347301986	seen in the listings (audit3): Wid
 Class_00734f14::FUN_00521530	465f4e85c63c88ff	seen in both listings: what differs at +4 lies past the 4 bytes of the text the argument points at
 Class_00735134::FUN_00528a90	2ff555f3f2dc67ba	seen in the listings (audit3): what the arrays hold at +14 are __stdcall functions that compare two elements: ecx is no argument
 Class_00735134::FUN_00529b80	97ff2444bedf6994	read by table, 23 Dec, the binary searches and both insertions: a leftover ecx where the arrays' own comparison is called, which takes its two on the stack
+Class_00735134::FUN_00529f70	a85caa31a40a3976	seen in the listings (audit3): 0x6c5320 reads only +0 of what arguments 5 and 6 point at, slot 0x54c's method only argument 0's low half, and the rest differs
 Class_007355e0::FUN_0052ee90	73631931f53e9c55	seen in both listings: field_1a0 is read again after slots 0x3d0 and 0x3d4 of field_198 in the original, kept in ours; the buildings' methods there give 0 or ask another's
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_00735bc4::FUN_00532ca0	bb69179d1f55f388	seen in the listings (audit3): slot 0x550's six methods use only argument 0's low half, and the rest differs
