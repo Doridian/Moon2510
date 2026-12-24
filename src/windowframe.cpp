@@ -173,30 +173,29 @@ static __forceinline void put_side(Window *window, WindowLook *made, int state, 
                                    int left, int top, int right, int bottom, int side, int upper,
                                    unsigned with_upper, int lower, unsigned with_lower)
 {
-    Look *look = window->look;
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
-    Texture *texture = called_texture(look, state, side);
-    int number = called_image(look, state, side);
-    if (!top || (is_of(look, state, upper, texture, number) && !(bits & STRETCHED_DOWN)
-                 && called(look, state, upper).left == called(look, state, side).left
-                 && called(look, state, upper).bottom == called(look, state, side).top)) {
+    Texture *texture = called_texture(window->look, state, side);
+    int number = called_image(window->look, state, side);
+    if (!top || (is_of(window->look, state, upper, texture, number) && !(bits & STRETCHED_DOWN)
+        && called(window->look, state, upper).left == called(window->look, state, side).left
+        && called(window->look, state, upper).bottom == called(window->look, state, side).top)) {
         bits |= with_upper;
         place.top = window->screen_place.top;
-        from.top = called(look, state, upper).top;
+        from.top = called(window->look, state, upper).top;
     } else {
         place.top = window->screen_place.top + top;
-        from.top = called(look, state, side).top;
+        from.top = called(window->look, state, side).top;
     }
-    if (!bottom || (is_of(look, state, lower, texture, number) && !(bits & STRETCHED_DOWN)
-                 && called(look, state, lower).left == called(look, state, side).left
-                 && called(look, state, lower).top == called(look, state, side).bottom)) {
+    if (!bottom || (is_of(window->look, state, lower, texture, number) && !(bits & STRETCHED_DOWN)
+        && called(window->look, state, lower).left == called(window->look, state, side).left
+        && called(window->look, state, lower).top == called(window->look, state, side).bottom)) {
         bits |= with_lower;
         place.bottom = window->screen_place.bottom;
-        from.bottom = called(look, state, lower).bottom;
+        from.bottom = called(window->look, state, lower).bottom;
     } else {
         place.bottom = window->screen_place.bottom - bottom;
-        from.bottom = called(look, state, side).bottom;
+        from.bottom = called(window->look, state, side).bottom;
     }
     if (side == LEFT) {
         place.left = window->screen_place.left;
@@ -205,16 +204,16 @@ static __forceinline void put_side(Window *window, WindowLook *made, int state, 
         place.right = window->screen_place.right;
         place.left = place.right - right;
     }
-    from.left = called(look, state, side).left;
-    from.right = called(look, state, side).right;
+    from.left = called(window->look, state, side).left;
+    from.right = called(window->look, state, side).right;
     if (!(bits & REPEATED_DOWN))
         window->FUN_00666320(&made->field_c, &place, &from, texture, number,
-                             starts(look) | bits & STRETCHED_DOWN);
+                             starts(window->look) | bits & STRETCHED_DOWN);
     else
         window->FUN_006668e0(&made->field_c, &place, &from, texture, number,
                              window->screen_place.top - place.top + top,
                              place.bottom - window->screen_place.bottom + bottom,
-                             starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+                             starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // The top or the bottom, with the corners its image goes on in that aren't drawn yet
@@ -222,38 +221,37 @@ static __forceinline void put_edge(Window *window, WindowLook *made, int state, 
                                    int left, int top, int right, int bottom, int edge, int first,
                                    unsigned with_first, int last, unsigned with_last)
 {
-    Look *look = window->look;
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
-    Texture *texture = look->FUN_00663550(state, edge);
-    int number = look->FUN_006635f0(state, edge);
+    Texture *texture = window->look->FUN_00663550(state, edge);
+    int number = window->look->FUN_006635f0(state, edge);
     if (!(bits & with_first)
-        && (!left || (look->FUN_00663550(state, first) == texture
-                      && look->FUN_006635f0(state, first) == number && !(bits & STRETCHED)
-                      && look->FUN_006634e0(state, first)->top
-                          == look->FUN_006634e0(state, edge)->top
-                      && look->FUN_006634e0(state, first)->right
-                          == look->FUN_006634e0(state, edge)->left))) {
+        && (!left || (window->look->FUN_00663550(state, first) == texture
+                      && window->look->FUN_006635f0(state, first) == number && !(bits & STRETCHED)
+                      && window->look->FUN_006634e0(state, first)->top
+                          == window->look->FUN_006634e0(state, edge)->top
+                      && window->look->FUN_006634e0(state, first)->right
+                          == window->look->FUN_006634e0(state, edge)->left))) {
         place.left = window->screen_place.left;
         bits |= with_first;
-        from.left = look->FUN_006634e0(state, first)->left;
+        from.left = window->look->FUN_006634e0(state, first)->left;
     } else {
         place.left = window->screen_place.left + left;
-        from.left = look->FUN_006634e0(state, edge)->left;
+        from.left = window->look->FUN_006634e0(state, edge)->left;
     }
     if (!(bits & with_last)
-        && (!right || (look->FUN_00663550(state, last) == texture
-                      && look->FUN_006635f0(state, last) == number && !(bits & STRETCHED)
-                      && look->FUN_006634e0(state, last)->top
-                          == look->FUN_006634e0(state, edge)->top
-                      && look->FUN_006634e0(state, last)->left
-                          == look->FUN_006634e0(state, edge)->right))) {
+        && (!right || (window->look->FUN_00663550(state, last) == texture
+                      && window->look->FUN_006635f0(state, last) == number && !(bits & STRETCHED)
+                      && window->look->FUN_006634e0(state, last)->top
+                          == window->look->FUN_006634e0(state, edge)->top
+                      && window->look->FUN_006634e0(state, last)->left
+                          == window->look->FUN_006634e0(state, edge)->right))) {
         place.right = window->screen_place.right;
         bits |= with_last;
-        from.right = look->FUN_006634e0(state, last)->right;
+        from.right = window->look->FUN_006634e0(state, last)->right;
     } else {
         place.right = window->screen_place.right - right;
-        from.right = look->FUN_006634e0(state, edge)->right;
+        from.right = window->look->FUN_006634e0(state, edge)->right;
     }
     if (edge == TOP) {
         place.top = window->screen_place.top;
@@ -262,16 +260,16 @@ static __forceinline void put_edge(Window *window, WindowLook *made, int state, 
         place.bottom = window->screen_place.bottom;
         place.top = place.bottom - bottom;
     }
-    from.top = look->FUN_006634e0(state, edge)->top;
-    from.bottom = look->FUN_006634e0(state, edge)->bottom;
+    from.top = window->look->FUN_006634e0(state, edge)->top;
+    from.bottom = window->look->FUN_006634e0(state, edge)->bottom;
     if (!(bits & REPEATED))
         window->FUN_00666320(&made->field_c, &place, &from, texture, number,
-                             starts(look) | bits & STRETCHED);
+                             starts(window->look) | bits & STRETCHED);
     else
         window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
                              window->screen_place.left - place.left + left,
                              place.right - window->screen_place.right + right,
-                             starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+                             starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // A row of the middle put side by side, with what the two sides go on in
@@ -279,23 +277,22 @@ static __forceinline void put_row(Window *window, WindowLook *made, int state, R
                                   RECT &from, unsigned bits, int left, int right,
                                   Texture *texture, int number)
 {
-    Look *look = window->look;
     if (bits & WITH_LEFT) {
         place.left = window->screen_place.left;
-        from.left = called(look, state, LEFT).left;
+        from.left = called(window->look, state, LEFT).left;
     } else {
-        from.left = called(look, state, MIDDLE).left;
+        from.left = called(window->look, state, MIDDLE).left;
     }
     if (bits & WITH_RIGHT) {
         place.right = window->screen_place.right;
-        from.right = called(look, state, RIGHT).right;
+        from.right = called(window->look, state, RIGHT).right;
     } else {
-        from.right = called(look, state, MIDDLE).right;
+        from.right = called(window->look, state, MIDDLE).right;
     }
     window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
                          window->screen_place.left - place.left + left,
                          place.right - window->screen_place.right + right,
-                         starts(look) | bits & (STRETCHED | STRETCHED_DOWN));
+                         starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // The middle, with the sides it goes with: stretched, or once and again across and
