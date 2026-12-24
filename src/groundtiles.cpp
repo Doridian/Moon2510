@@ -15,7 +15,7 @@ extern "C" int DAT_00749420;            // and within a cell;
 extern "C" int DAT_00749424;            // from which rise on a cell can't be gone over,
 extern "C" int DAT_00749428;            // or not by all;
 extern "C" int DAT_0074942c;            // and from which depth on water is deep
-extern "C" DWORD DAT_00a40294[];        // the way a search has come, ten steps in each
+extern "C" DWORD DAT_00a40294[0x19cc];        // the way a search has come, ten steps in each
 
 extern "C" int __stdcall corners_kind(const int *corners);
 extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom);

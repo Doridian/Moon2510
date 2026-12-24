@@ -210,7 +210,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
         show_worth(pages[3], 0x52d, resources);
 }
 
-extern "C" DWORD DAT_00a40294[];        // the way back, 2 bits a step, 16 steps in each
+extern "C" DWORD DAT_00a40294[0x19cc];        // the way back, 2 bits a step, 16 steps in each
 
 static __forceinline void walk(int direction, int &x, int &y)
 {

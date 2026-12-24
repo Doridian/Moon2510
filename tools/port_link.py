@@ -547,11 +547,13 @@ class Linker:
         for symbol in sorted(self.unplaced, key=by_address):
             data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
         owner: Entry | None = None
+        across, across_end = "", 0      # an alias that ends behind its owner, and where
         for e in entries:
             if owner is not None and e.address < owner.address + owner.size:
                 over = e.address + e.size - owner.address - owner.size
                 if over > 0:
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
+                    across, across_end = max((across, across_end), (e.symbol, e.address + e.size), key=lambda a: a[1])
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
                 if self.bits == 64 and self.room(e) >= 16 and self.at(owner, e.address - owner.address) % 16:
@@ -559,6 +561,9 @@ class Linker:
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
             owner = e
+            if e.address < across_end:
+                # Ours has two things where the original has one
+                self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
             aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
             data += [self.section(e.symbol, "bss"), f".balign {aligned}",

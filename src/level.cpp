@@ -14,7 +14,7 @@ extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
 extern "C" DWORD DAT_0078b098;
 
 // By tile set, the light at night and what it is by day
-extern "C" int DAT_0073a8d0[][2];
+extern "C" int DAT_0073a8d0[8][2];
 
 // Makes what's in one of the level's +0x190 records (the last argument -1)
 extern "C" int __stdcall FUN_00416680(int id, int b, int c, int d, int e, int f, int g);

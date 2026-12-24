@@ -19,7 +19,7 @@ static CountedObject *const DAT_00732684 = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // What slot 112 found (0x4b6060): the angle, the layer, y and x, which slots
 // 113 to 115 return

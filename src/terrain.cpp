@@ -660,8 +660,8 @@ failed:
 // --- the cells in sight ------------------------------------------------------
 
 extern "C" float DAT_009dcd18;          // the screen's height over its width
-extern "C" WORD DAT_009e02a8[];         // the cells to look at: y << 8 | x
-extern "C" WORD DAT_00a002a8[];
+extern "C" WORD DAT_009e02a8[0x10000];         // the cells to look at: y << 8 | x
+extern "C" WORD DAT_00a002a8[0x10000];
 
 // Whether a point the camera's put on the screen is there, or a little beyond
 // its top and bottom

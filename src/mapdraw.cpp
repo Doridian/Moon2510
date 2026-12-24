@@ -24,7 +24,7 @@ public:
 };
 extern "C" Class_0073a930 DAT_0078a028;
 
-extern "C" const BYTE DAT_00749433[16];     // which of a player's colours a kind of object has
+extern "C" const BYTE DAT_00749433[9];      // which of a player's colours a kind of object has
 extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE DAT_008780a0[256][256];
 extern "C" BYTE g_resources[256][256];

@@ -250,7 +250,7 @@ public:
     void choose_height_shape(int shape);  // the way the heights are changed: 0 to 8, or 9 and 10
     void choose_ground_kind(int kind);  // a terrain's kind to paint with
     void shape_brush();                 // the brush shown
-    int FUN_006b2770(int a, int b);     // slot 21: what's put with the mouse let go of
+    int FUN_006b2770(const Position *position, int b);   // slot 21: what's put with the mouse let go of
     int FUN_006b2760(int a, int b, int c);     // slot 16
     void change_resources(int left, int top, int right, int bottom, int keys);  // the resources in
                                         // the tiles more or less

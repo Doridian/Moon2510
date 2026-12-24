@@ -376,7 +376,7 @@ int MapEditor::FUN_006b2760(int a, int b, int c)
     return 1;
 }
 
-int MapEditor::FUN_006b2770(int a, int b)
+int MapEditor::FUN_006b2770(const Position *position, int b)
 {
     if (field_23c) {
         field_23c = 0;

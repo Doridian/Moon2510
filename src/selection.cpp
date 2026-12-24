@@ -858,7 +858,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
 
 // --- the cursor's number and the buildings' tips ----------------------------
 
-extern "C" int DAT_00745378[];          // by cursor, its number to draw
+extern "C" int DAT_00745378[48];          // by cursor, its number to draw
 extern "C" int DAT_00745708;            // whether buildings have tips
 extern "C" int DAT_0076cbb8;            // how far the mouse can move and still be on one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
@@ -1400,7 +1400,7 @@ struct Type_0072e86c {
     WORD field_0;                       // over a tile
     WORD field_2;                       // over an object
 };
-extern "C" const Type_0072e86c DAT_0072e86c[];
+extern "C" const Type_0072e86c DAT_0072e86c[48];
 extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's entry
 extern "C" int DAT_0075e650;            // the place of the command 0xa2, held down to go on
                                         // putting the same building
