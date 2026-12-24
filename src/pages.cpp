@@ -1803,8 +1803,14 @@ void Class_007341ec::FUN_004f0c90()
 void Class_007341ec::FUN_004f13b0()
 {
     if (!field_278 && field_284 != -1)
-        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++)
-            press(i, own_selected(vehicle_at(field_284, i)));
+        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++) {
+            BOOL pressed = FALSE;
+            if (vehicle_at(field_284, i)->FUN_0049bd90_s295()) {
+                GameInterface *shown = g_interface;
+                pressed = vehicle_at(field_284, i)->player_part() == shown->get_part();
+            }
+            press(i, pressed);
+        }
 }
 
 void Class_007341ec::FUN_004f1460()

@@ -416,7 +416,8 @@ void Building::FUN_0041df00(int x, int y, int direction)
             field_134->FUN_0049bd80(position.x, position.y, position.z, facing, 1);
         } else {
             hold(field_134, building);
-            field_134->set_seen_by(FUN_00477df0());
+            Building *base = field_134;
+            base->set_seen_by(FUN_00477df0());
             Position position((WORD)x, (WORD)y, this->position.layer());
             field_134->FUN_0049bd80(position.x, position.y, position.z,
                                     direction << 6, 1);
