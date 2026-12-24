@@ -30,8 +30,8 @@ extern "C" const Class_0072eaac::Values DAT_0072e9e0;
 extern "C" WORD g_ground_height[256][256];
 extern "C" DWORD g_tiles[256][256];
 
-static __forceinline float sine(BYTE angle) { return g_cosines[angle]; }
-static __forceinline float cosine(BYTE angle) { return g_sines[angle]; }
+static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
+static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 
 // The nearest whole number, by the FPU (the original's code has it inline)
 static __forceinline void nearest(float value, int *at)
@@ -238,8 +238,8 @@ int Class_007387c8::FUN_005543f0()
     RECT edges = player_part()->get_level()->edges;
     int x;
     int y;
-    nearest(cosine(heading) * (field_100 / 2), &x);
-    nearest(sine(heading) * -(field_100 / 2), &y);
+    nearest(sine(heading) * (field_100 / 2), &x);
+    nearest(cosine(heading) * -(field_100 / 2), &y);
     position.x = x + this->position.x;
     position.y = y + this->position.y;
     position.z = field_100 + this->position.z;
@@ -972,21 +972,21 @@ int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Buil
         BuildingTransport *other = (BuildingTransport *)(CActive *)make_map_object(entry_id, player_part(), 1);
         let_go(field_118);
         field_118 = other;
-        place.x = (WORD)(position.x + sine(field_138 + 0x40) * 384.0);
-        place.y = (WORD)(position.y + cosine(field_138 + 0x40) * 384.0);
+        place.x = (WORD)(position.x + cosine(field_138 + 0x40) * 384.0);
+        place.y = (WORD)(position.y + sine(field_138 + 0x40) * 384.0);
         field_118->FUN_005561f0(&place, turned, building_to_place, field_10c);
         field_118->FUN_005542b0(TEMPORARY(Position(place.x, place.y, field_12c + 0x300)),
                                 turned);
         other = (BuildingTransport *)(CActive *)make_map_object(entry_id, player_part(), 1);
         let_go(field_11c);
         field_11c = other;
-        place.x = (WORD)(position.x + sine(field_138 - 0x6b) * 384.0);
-        place.y = (WORD)(position.y + cosine(field_138 - 0x6b) * 384.0);
+        place.x = (WORD)(position.x + cosine(field_138 - 0x6b) * 384.0);
+        place.y = (WORD)(position.y + sine(field_138 - 0x6b) * 384.0);
         field_11c->FUN_005561f0(&place, turned, building_to_place, field_10c);
         field_11c->FUN_005542b0(TEMPORARY(Position(place.x, place.y, field_12c + 0x300)),
                                 turned);
-        position.x = (WORD)(position.x + sine(field_138 - 0x16) * 384.0);
-        position.y = (WORD)(position.y + cosine(field_138 - 0x16) * 384.0);
+        position.x = (WORD)(position.x + cosine(field_138 - 0x16) * 384.0);
+        position.y = (WORD)(position.y + sine(field_138 - 0x16) * 384.0);
         FUN_005542b0(TEMPORARY(Position(position.x, position.y, field_12c + 0x300)),
                      angles);
         FUN_00554250(&position, angles);

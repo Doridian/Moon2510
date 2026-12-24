@@ -20,8 +20,8 @@ extern "C" void *__stdcall allocate_effect(unsigned size);
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" void __stdcall FUN_00461130(void *object);     // the last one's delete
 
-static __forceinline float cosine(int angle) { return g_sines[angle]; }
-static __forceinline float sine(int angle) { return g_cosines[angle]; }
+static __forceinline float sine(int angle) { return g_sines[angle]; }
+static __forceinline float cosine(int angle) { return g_cosines[angle]; }
 
 // To the nearest whole number, as the FPU rounds
 static __forceinline void round_to(float value, int *whole)
@@ -233,9 +233,9 @@ void Class_00732c88::FUN_004b8470(Level *level, BYTE direction, int distance,
         distance = distance * 0x100 / 4;
         float length = (float)distance;
         // To the right and down
-        round_to(cosine(angle) * length, &distance);
+        round_to(sine(angle) * length, &distance);
         int down;
-        round_to(sine(angle) * length, &down);
+        round_to(cosine(angle) * length, &down);
         position->x = field_16.x + distance;
         position->y = field_16.y - down;
         position->z = field_16.z;

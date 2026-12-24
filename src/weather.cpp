@@ -501,8 +501,8 @@ extern "C" float g_cosines[256];
 extern "C" float g_sines[256];
 extern "C" float DAT_00a69500[256];
 
-static __forceinline float sine(BYTE angle) { return g_cosines[angle]; }
-static __forceinline float cosine(BYTE angle) { return g_sines[angle]; }
+static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
+static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 static __forceinline float tangent(int angle) { return DAT_00a69500[angle]; }
 
 // To the nearest whole number, as the FPU rounds
@@ -612,8 +612,8 @@ static __forceinline void random_place(const WeatherEffect *effect, int *x, int 
     int tiles = next_random() % (effect->field_14 + 1);
     int angle = random_below(256);
     float distance = (float)tiles;
-    round_to(cosine(angle) * distance, x);
-    round_to(sine(angle) * distance, y);
+    round_to(sine(angle) * distance, x);
+    round_to(cosine(angle) * distance, y);
     *x += effect->field_c;
     *y = effect->field_10 - *y;
 }
@@ -663,8 +663,8 @@ void Weather::FUN_0056fab0(WeatherEffect *effect)
     else
         distance = 0;
     int from_x, from_y;
-    round_to(cosine(direction) * distance, &from_x);
-    round_to(sine(direction) * distance, &from_y);
+    round_to(sine(direction) * distance, &from_x);
+    round_to(cosine(direction) * distance, &from_y);
     from_x += to.x;
     from_y = to.y - from_y;
     if (from_x >> 8 < edges.left)
@@ -860,8 +860,8 @@ int Weather::FUN_0056dd40(int)
         case 4: {
             effect->field_4c = strength_now(effect);
             float strength = (float)effect->field_4c;
-            wind_x += (int)(cosine(effect->field_2c) * strength);
-            wind_y -= (int)(sine(effect->field_2c) * strength);
+            wind_x += (int)(sine(effect->field_2c) * strength);
+            wind_y -= (int)(cosine(effect->field_2c) * strength);
             ticks = 90;
             break;
         }
