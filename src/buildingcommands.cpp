@@ -77,15 +77,15 @@ struct ShownCommand : MenuCommand {
     }
 };
 
-static __forceinline void add_shown(SelectionCommandArray *commands, int command, const WCHAR *name,
-                                    const WCHAR *description)
+static __forceinline void add_shown(SelectionCommandArray *commands, int command,
+                                    const WCHAR *name, const WCHAR *description)
 {
     commands->add(ShownCommand(command, name, description, DAT_0075e91c[command]));
 }
 
 // The seconds left until it blows itself up, to be stopped
 static __forceinline void list_self_destruction_progress(Building *building,
-    SelectionCommandArray *commands)
+                                                         SelectionCommandArray *commands)
 {
     int done = building->field_122 / g_ticks_a_second;
     NEED_TEXT(DAT_0075e250, 1, FUN_004378f0)

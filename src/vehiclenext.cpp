@@ -71,7 +71,7 @@ static __forceinline int turn_ordered(Vehicle *vehicle)
 // From where it stands: the way its route goes, after a turn if it isn't faced; the
 // turn it was told to make once it's there; or to wait
 static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int &next, int x,
-    int y, int layer, int &way, int facing)
+                                               int y, int layer, int &way, int facing)
 {
     way = vehicle->next_way(x, y, layer, 0);
     if (way >= 0) {
@@ -113,7 +113,7 @@ static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int 
 // On a new tile: the last one let go of, what it throws up changed with the ground,
 // its place in the level's lists; and then across, or to the middle
 static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y, int layer,
-    DWORD *cell, int here, int &way, int from)
+                                       DWORD *cell, int here, int &way, int from)
 {
     int last_x = x, last_y = y;
     step(last_x, last_y, g_opposite_ways[way]);
@@ -157,7 +157,7 @@ static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y
 
 // It stops: its tile taken by one that stands, its sounds ended, its route forgotten
 static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y, int layer,
-    DWORD *&cell, int here)
+                                      DWORD *&cell, int here)
 {
     vehicle->field_168 = -1;
     time = 0;
@@ -254,7 +254,7 @@ static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int
 
 // How long it takes, by the ground, and longer aslant; and how much changes on the way
 static __forceinline void set_time(Vehicle *vehicle, int &time, int next, int x, int y,
-    int layer, DWORD *cell, int way)
+                                   int layer, DWORD *cell, int way)
 {
     if (next <= CROSS) {
         BYTE kind = DAT_00745d08[ground(*cell, layer)];
@@ -1084,6 +1084,75 @@ int Vehicle::FUN_004b1b70(int x, int y, int *height)
     return 0;
 }
 
+// How long the step would take: by the ground, and longer aslant
+static __forceinline void time_ahead(Vehicle *vehicle, int &time, int curve, int next, int x,
+                                     int y, int way)
+{
+    if (next <= CROSS) {
+        BYTE kind = DAT_00745d08[g_tiles[y][x] & 15];
+        int speed = kind == 0xff ? 1 : vehicle->FUN_004b50c0(kind, x, y, 0);
+        time = DAT_00745d98[vehicle->entry_values[38] & 7][next] * (WORD)speed;
+    } else {
+        time *= 8;
+    }
+    if (next >= LEAVE && next <= CROSS) {
+        if (curve < 0xfe)
+            time *= DAT_00745db2[curve & 15];
+        else if (way / 4)
+            time *= DAT_00745db0[1];
+        else
+            time *= DAT_00745db0[0];
+    } else {
+        time *= 8;
+    }
+}
+
+// To the edge of the next tile, the way it goes
+static __forceinline void over_edge_ahead(Vehicle *vehicle, BYTE &angle, WORD &to_x, WORD &to_y,
+                                          int way)
+{
+    to_x = (vehicle->position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+        | DAT_00745cf4[g_opposite_ways[way]].field_0;
+    to_y = (vehicle->position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+        | DAT_00745cf4[g_opposite_ways[way]].field_1;
+    angle = g_tile_ways[way].angle;
+}
+
+// An eighth of a turn
+static __forceinline void turn_ahead(Vehicle *vehicle, int turn, int &curve, BYTE &angle,
+                                     BYTE &frame)
+{
+    curve = 0xff;
+    if (turn > 0) {
+        angle += 0x20;
+        frame = DAT_00745dc0[vehicle->entry_values[38] & 7][0].field_1;
+    } else {
+        angle -= 0x20;
+        frame = DAT_00745dc0[vehicle->entry_values[38] & 7][1].field_1;
+    }
+}
+
+// Where on the tile it would be: 8 the middle, else the edge it came over
+static __forceinline int from_ahead(WORD to_x, WORD to_y)
+{
+    int from;
+    for (from = 0; from < 9; from++)
+        if ((to_x & 0xff) == DAT_00745cf4[from].field_0
+            && (BYTE)to_y == DAT_00745cf4[from].field_1)
+            break;
+    return from;
+}
+
+// The way it would face; 8 if none
+static __forceinline int facing_ahead(BYTE angle)
+{
+    int facing;
+    for (facing = 0; facing < 8; facing++)
+        if (angle == g_tile_ways[facing].angle)
+            break;
+    return facing;
+}
+
 // The same steps gone through without taking them, first the one it's in and
 // then one for each of the ways given: the ticks till they're done
 int Vehicle::FUN_004aa490(int count, int *ways)
@@ -1111,15 +1180,8 @@ int Vehicle::FUN_004aa490(int count, int *ways)
         WORD from_y = to_y;
         BYTE from_angle = angle;
         int way = (int)going & 7;
-        int from;
-        for (from = 0; from < 9; from++)
-            if ((to_x & 0xff) == DAT_00745cf4[from].field_0
-                && (BYTE)to_y == DAT_00745cf4[from].field_1)
-                break;
-        int facing;
-        for (facing = 0; facing < 8; facing++)
-            if (angle == g_tile_ways[facing].angle)
-                break;
+        int from = from_ahead(to_x, to_y);
+        int facing = facing_ahead(angle);
         int now;
         if (from < 8)
             now = CROSS;
@@ -1184,19 +1246,11 @@ int Vehicle::FUN_004aa490(int count, int *ways)
             time = -way;
             break;
         case CROSS:
-            to_x = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
-                | DAT_00745cf4[g_opposite_ways[way]].field_0;
-            to_y = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
-                | DAT_00745cf4[g_opposite_ways[way]].field_1;
-            angle = g_tile_ways[way].angle;
+            over_edge_ahead(this, angle, to_x, to_y, way);
             frame = DAT_00745dc0[entry_values[38] & 7][3].field_1;
             break;
         case LEAVE:
-            to_x = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
-                | DAT_00745cf4[g_opposite_ways[way]].field_0;
-            to_y = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
-                | DAT_00745cf4[g_opposite_ways[way]].field_1;
-            angle = g_tile_ways[way].angle;
+            over_edge_ahead(this, angle, to_x, to_y, way);
             frame = DAT_00745dc0[entry_values[38] & 7][2].field_1;
             if ((entry_values[38] & 7) == 1)
                 curve = 0xff;
@@ -1218,14 +1272,7 @@ int Vehicle::FUN_004aa490(int count, int *ways)
             frame = DAT_00745dc0[0][6].field_1;
             break;
         case TURN:
-            curve = 0xff;
-            if (turn > 0) {
-                angle += 0x20;
-                frame = DAT_00745dc0[entry_values[38] & 7][0].field_1;
-            } else {
-                angle -= 0x20;
-                frame = DAT_00745dc0[entry_values[38] & 7][1].field_1;
-            }
+            turn_ahead(this, turn, curve, angle, frame);
             break;
         default:
             curve = 0xfe;
@@ -1234,23 +1281,7 @@ int Vehicle::FUN_004aa490(int count, int *ways)
         }
         if (next != STOP && now == STOP)
             moving = 1;
-        if (next <= CROSS) {
-            BYTE kind = DAT_00745d08[g_tiles[y][x] & 15];
-            int speed = kind == 0xff ? 1 : FUN_004b50c0(kind, x, y, 0);
-            time = DAT_00745d98[entry_values[38] & 7][next] * (WORD)speed;
-        } else {
-            time *= 8;
-        }
-        if (next >= LEAVE && next <= CROSS) {
-            if (curve < 0xfe)
-                time *= DAT_00745db2[curve & 15];
-            else if (way / 4)
-                time *= DAT_00745db0[1];
-            else
-                time *= DAT_00745db0[0];
-        } else {
-            time *= 8;
-        }
+        time_ahead(this, time, curve, next, x, y, way);
         moved_x = to_x - from_x;
         moved_y = to_y - from_y;
         turned = angle - from_angle;
