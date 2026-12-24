@@ -597,7 +597,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     where.top = *top - (*own)->field_52070;
                     where.bottom = where.top + height;
                 }
-                int width = (int)((double)(part.right - part.left) / (part.bottom - part.top) * height);
+                int width = (int)(__int64)((double)(part.right - part.left) / (part.bottom - part.top) * height);
                 if (layout->field_20) {
                     x = layout->field_10;
                     if (x + width > layout->field_8)

@@ -478,8 +478,12 @@ The loader and the DLL work as in the first game, with a table of its own,
   instructions` where that isn't so. It never cuts words off: with some over
   92 characters it writes nothing and lists them (`make hooktable-test`).
 
-`config/hooks.tsv` still lists every function `src/` defines that the first
-game has, by the first game's addresses.
+`config/hooks.tsv` is the first game's table, by its addresses: what was
+played in it up to the tag `e2150-baseline`, from which its hook DLL is built.
+Here the tools only look up addresses in it (`fcompare.py`, `shifts.py`,
+`equivcheck.py`). It gets no new rows: about 640 functions that `src/` has
+beside those were written or cut out for Lost Souls since, and compared and
+played only there. A row goes when `src/` no longer has its function.
 
 - **Names.** `FUN_`, `DAT_`, `Class_` and `Type_` carry the first game's
   addresses, which the pairs translate; `LS_`, `LSDAT_`, `LSClass_` and

@@ -33,6 +33,7 @@ class Layout(NamedTuple):
     size64: int
     parts: list[Part]           # by at32
     wrong: str | None           # what doesn't agree
+    array: bool                 # whether the whole is one
 
 
 def same(a: list[Any], b: list[Any]) -> bool:
@@ -91,7 +92,8 @@ def lay_out(a: list[Any], b: list[Any], room: int) -> Layout:
             walk(a[2][i][1], b[2][i][1], at32, at64)
 
     walk(a, b, 0, 0)
-    return Layout(size_of(a, 4), size_of(b, 8), sorted(parts), "; ".join(wrong[:3]) or None)
+    return Layout(size_of(a, 4), size_of(b, 8), sorted(parts), "; ".join(wrong[:3]) or None,
+                  a[0] == ARRAY)
 
 
 def place(layout: Layout, offset: int) -> int | None:

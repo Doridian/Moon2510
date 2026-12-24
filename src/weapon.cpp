@@ -256,7 +256,7 @@ static __forceinline int higher(int a, int b)
 static __forceinline void nearest(float value, int *at)
 {
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value

@@ -563,10 +563,16 @@ class Linker:
                 if over > 0:
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
                     across, across_end = max((across, across_end), (e.symbol, e.address + e.size), key=lambda a: a[1])
+                    # Two things, then: the original's code counts from before the second (its loops do),
+                    # and no place inside the first is right for the second's alignment too
+                    data += [self.section(e.symbol, "bss"), ".balign 16", f".globl {e.symbol}", f"{e.symbol}:",
+                             f".skip {self.room(e)}"]
+                    continue
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
-                if self.bits == 64 and self.room(e) >= 16 and self.at(owner, e.address - owner.address) % 16:
-                    self.note("aliases of 16 bytes or more that aren't at 16", f"{e.symbol} in {owner.symbol}")
+                if self.bits == 64 and self.wants_16(e) and (
+                        self.at(owner, e.address - owner.address) + self.shift(owner, entries)) % 16:
+                    self.note("arrays of 16 bytes or more in another global that aren't at 16", f"{e.symbol} in {owner.symbol}")
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
             owner = e
@@ -578,7 +584,8 @@ class Linker:
                 self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
             aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
-            data += [self.section(e.symbol, "bss"), f".balign {aligned}",
+            shift = self.shift(e, entries)
+            data += [self.section(e.symbol, "bss"), f".balign {aligned}", *([f".skip {shift}"] if shift else []),
                      f".globl {e.symbol}", f"{e.symbol}:", f".skip {max(self.reach(e, entries), 1)}"]
         for address, size in sorted(self.texts.items()):
             name = f"moon_text_{address:08x}"
@@ -606,6 +613,20 @@ class Linker:
         end = owner.address + owner.size
         return max([self.room(owner), *(self.at(owner, e.address - owner.address) + self.room(e)
                                         for e in entries if owner.address < e.address < end)])
+
+    def wants_16(self, e: Entry) -> bool:
+        layout = self.layouts.get(e.symbol)
+        return self.room(e) >= 16 and (layout is None or layout.array)
+
+    def shift(self, owner: Entry, entries: list[Entry]) -> int:
+        """How far past a place at 16 it goes, for an array in it to be at 16:
+        the compilers count on that of an array, not of what it's in."""
+        layout = self.layouts.get(owner.symbol)
+        if self.bits == 32 or layout is None or layout.array:
+            return 0
+        inside = {-self.at(owner, e.address - owner.address) % 16 for e in entries
+                  if owner.address < e.address and e.address + e.size <= owner.address + owner.size and self.wants_16(e)}
+        return inside.pop() if len(inside) == 1 else 0
 
     def check_alias(self, owner: Entry, e: Entry) -> None:
         """Whether a global that lies in another has its addresses where the

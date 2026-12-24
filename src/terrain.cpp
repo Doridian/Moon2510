@@ -1992,7 +1992,7 @@ extern "C" void FUN_006111e0()
                 continue;
             if (!(g_tiles[y][x] & TUNNEL))
                 continue;
-            int away = (int)(g_cell_looks.elements[cell_index(x, y)].distance / DAT_00751908
+            int away = (int)(__int64)(g_cell_looks.elements[cell_index(x, y)].distance / DAT_00751908
                              * (1 / 256.0f));
             DAT_00a20398->use(DAT_007b00a0[y][x], 0x1000 - away - DAT_00a30880);
             g_blend_alpha();
@@ -2296,7 +2296,7 @@ extern "C" void FUN_0060d7a0()
             if (!tunnel && !(g_tiles[y][x] & 0xf8000000) && !arrows
                 && !(DAT_007518ec && KIND(0, 0) == ROCK))
                 continue;
-            int away = 0x1000 - (int)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
+            int away = 0x1000 - (int)(__int64)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
             if (kinds)
                 DAT_00a20388->use(FUN_0056c310(x, y, 1), away - DAT_00a30880);
             else if (tunnel)
