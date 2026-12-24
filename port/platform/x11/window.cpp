@@ -17,6 +17,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/keysym.h>
 
 namespace platform {
@@ -172,14 +173,91 @@ static void centre_mouse()
     XWarpPointer(display, None, window, 0, 0, 0, 0, mouse_x, mouse_y);
 }
 
+// How far the mouse itself moves, by XInput 2's library if it's there: where
+// the pointer is, and is put, has no part in that. A device that gives places
+// and not movements (a tablet, a virtual machine's mouse) counts by the pointer
+static int raw_events;                  // the extension's number, 0 without it
+static bool raw_counts;                 // the last movement was one of those
+static signed char movements[256];      // whether a device gives those, by its number: 0, not asked yet
+static double part_x, part_y;           // what's left of a pixel
+static decltype(&XIQueryDevice) query_device;
+static decltype(&XIFreeDeviceInfo) free_devices;
+
+static void find_raw_motion()
+{
+    raw_events = 0;
+    raw_counts = false;
+    static void *library = getenv("MOON_NO_XINPUT") ? nullptr : dlopen("libXi.so.6", RTLD_NOW);
+    if (!library)
+        return;
+    auto version = (decltype(&XIQueryVersion))dlsym(library, "XIQueryVersion");
+    auto select = (decltype(&XISelectEvents))dlsym(library, "XISelectEvents");
+    query_device = (decltype(&XIQueryDevice))dlsym(library, "XIQueryDevice");
+    free_devices = (decltype(&XIFreeDeviceInfo))dlsym(library, "XIFreeDeviceInfo");
+    int number, event, error, major = 2, minor = 2;     // before 2.1 a grab keeps them back
+    if (!version || !select || !query_device || !free_devices
+        || !XQueryExtension(display, "XInputExtension", &number, &event, &error)
+        || version(display, &major, &minor) != Success || major * 100 + minor < 201)
+        return;
+    unsigned char bits[XIMaskLen(XI_LASTEVENT)] = {};
+    XISetMask(bits, XI_RawMotion);
+    XIEventMask mask = {XIAllMasterDevices, sizeof bits, bits};
+    if (select(display, DefaultRootWindow(display), &mask, 1) == Success)
+        raw_events = number;
+}
+
+// Whether a device's first two axes are movements; asked for once for each
+static bool gives_movements(int device)
+{
+    if (device < 0 || device >= 256)
+        return false;
+    if (!movements[device]) {
+        int count = 0, axes = 0;
+        XIDeviceInfo *info = query_device(display, device, &count);
+        for (int i = 0; info && i < info->num_classes; i++) {
+            const XIValuatorClassInfo *axis = (const XIValuatorClassInfo *)info->classes[i];
+            if (axis->type == XIValuatorClass && axis->number < 2 && axis->mode == XIModeRelative)
+                axes++;
+        }
+        if (info)
+            free_devices(info);
+        movements[device] = axes == 2 ? 1 : -1;
+    }
+    return movements[device] > 0;
+}
+
+static void push_raw(const XIRawEvent *raw)
+{
+    if (!grabbed)
+        return;
+    raw_counts = gives_movements(raw->sourceid);
+    if (!raw_counts)
+        return;
+    const double *value = raw->valuators.values;
+    for (int axis = 0; axis < 2 && axis < raw->valuators.mask_len * 8; axis++)
+        if (XIMaskIsSet(raw->valuators.mask, axis))
+            (axis ? part_y : part_x) += *value++;
+    Event event = {};
+    event.kind = Event::Motion;
+    event.time = time_of(raw->time);
+    event.x = (int)part_x;
+    event.y = (int)part_y;
+    part_x -= event.x;
+    part_y -= event.y;
+    if (event.x || event.y)
+        push_event(event);
+}
+
 static void grab_mouse()
 {
     if (!mapped || grabbed)
         return;
     // It fails while another has it, a menu of the desktop's for one:
-    // pump_events tries again
-    grabbed = XGrabPointer(display, window, True, PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
+    // pump_events tries again. All of it goes to the one window (False): with
+    // True the server gives each raw movement twice
+    grabbed = XGrabPointer(display, window, False, PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
                            GrabModeAsync, GrabModeAsync, window, no_cursor, CurrentTime) == GrabSuccess;
+    memset(movements, 0, sizeof movements);     // there may be another mouse by now
     if (grabbed)
         centre_mouse();
 }
@@ -204,7 +282,7 @@ static void push_motion(int x, int y, Time time, unsigned long serial)
     event.y = y - from_y;
     from_x = x;
     from_y = y;
-    if (event.x || event.y)
+    if ((event.x || event.y) && !(grabbed && raw_counts))
         push_event(event);
     // Held, it never comes near an edge, which would cut a movement short
     if (grabbed && !before && (abs(x - inside.width / 2) > inside.width / 5
@@ -260,6 +338,13 @@ void pump_events()
         XEvent event;
         XNextEvent(display, &event);
         switch (event.type) {
+        case GenericEvent:
+            if (raw_events && event.xcookie.extension == raw_events && XGetEventData(display, &event.xcookie)) {
+                if (event.xcookie.evtype == XI_RawMotion)
+                    push_raw((const XIRawEvent *)event.xcookie.data);
+                XFreeEventData(display, &event.xcookie);
+            }
+            break;
         case KeyPress:
             push_key(&event.xkey, true);
             break;
@@ -395,6 +480,7 @@ bool open_window(const char *title, int width, int height)
     close_message = XInternAtom(display, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(display, window, &close_message, 1);
     XkbSetDetectableAutoRepeat(display, True, nullptr);
+    find_raw_motion();
     tell_hints();
     char nothing = 0;
     Pixmap empty = XCreateBitmapFromData(display, window, &nothing, 1, 1);

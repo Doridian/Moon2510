@@ -66,10 +66,12 @@ static void report(const char *what, uintptr_t stack)
         say(STDERR_FILENO, "moon2510: moon2510.log in the player's directory has more\n");
 }
 
+bool moon_go_on;
+
 extern "C" void moon_missing(const char *name)
 {
-    static const bool go_on = getenv("MOON_GO_ON") != 0;
-    if (go_on) {
+    static const char *asked = getenv("MOON_GO_ON");
+    if (asked ? atoi(asked) != 0 : moon_go_on) {
         static const char *said[256];
         static int count;
         for (int i = 0; i < count; i++)
