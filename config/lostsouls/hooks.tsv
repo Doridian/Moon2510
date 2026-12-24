@@ -7442,7 +7442,7 @@
 006d56d0	Class_0073cd9c::FUN_006be6f0	equiv	agrees: 246 runs, 100%
 006d57d0	FUN_006be830	equiv	the same work in other instructions (only there: cmp 0x0;cmp; agrees: 905 of 1048 runs, 100%
 006d64e0	FUN_006bf560	equiv	the same work in other instructions (only there: none; ...; agrees: 792 runs, 92%
-006d7140	FUN_006c0250	equiv	agrees: 826 runs, 96%
+006d7140	Class_0073cd9c::FUN_006c0250	equiv	agrees: 826 runs, 96%
 006d7470	LS_006d7470	equiv	registers and order; agrees, but: 241 of 245 runs, 100%
 006db740	FUN_006c4a80	match
 006dc4e0	Class_00730f90::FUN_006c58d0	equiv	registers and order; agrees: 300 runs, 100%

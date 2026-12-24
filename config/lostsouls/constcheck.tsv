@@ -238,12 +238,38 @@
 006b4290	bits:+8&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
 006b5b50	told:00a6186c<2	read: at most 1 in ours, less than 2 there
+006b8d80	global:00800100	the mode it starts with, 0x800100: a number, not an address, and ours has it
+006bc9e0	told:007602b0<17a	equivcheck agrees: the keys told apart by another tree of comparisons
+006bc9e0	told:007602b0<17c	equivcheck agrees: the keys told apart by another tree of comparisons
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
+006bf3c0	field:+1128	read: the 3 by 3 loop on +0x1148 unrolled, a row and a column before
+006bf3c0	field:+1144	read: the 3 by 3 loop on +0x1148 unrolled, a column before
+006c1140	bits:+100&700	read: the point one row on, 0x100 after the pointer to this one's kind
+006c1140	field:+100	read: the point one row on, 0x100 after the pointer to this one's kind
+006c1140	bits:00899280&7	read: painted by one way for each button there, ours by one for both
+006c2810	bits:00839280&1fff	read: the third is 0x6c2d19, the object's own height: the tool carries the water's past the jump before it
+006c7860	bits:00839280&e000	read: the water set on two ways, which ours joins
+006c7bf0	bits:00839280&e000	read: the water set on two ways, which ours joins
+006c8490	told:00775eb4<40000000	read: a number at random over 0x3fff, compared as a word there
+006c8490	told:00775eb4<80010000	read: a number at random over 0x3fff, compared as a word there
+006cc710	bits:+70&1	read: whether the point's set asked twice in a row there
 006cd210	bits:00775eb4&fe000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd210	bits:00775eb4&ff000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd210	field:+800	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd210	field:+804	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006cd210	global:00a62268	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
+006cd4b0	float:0.25	read: 2 and 0.25 are one factor of 0.5 in ours
+006d0530	bits:008fda80&80000	equivcheck agrees: the bit tested, set and cleared in a register there, in memory in ours
+006d1590	bits:00899280&2	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&3	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&4	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&5	read: the two kinds by chance each have their own store there
+006d1990	float:-0.0002441481	equivcheck agrees: the same number, its sign in the sum
+006d1990	float:0.0002441481	equivcheck agrees: the same number, its sign in the sum
+006d1990	float:0.25	equivcheck agrees: 2 and 0.25 are one factor of 0.5 in ours
+006d8540	field:+f70	equivcheck agrees: the three single things' names, by another start there
+006d9090	float:-3.051851e-05	equivcheck agrees: the same number, its sign in the sum
+006d9090	float:3.051851e-05	equivcheck agrees: the same number, its sign in the sum
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original

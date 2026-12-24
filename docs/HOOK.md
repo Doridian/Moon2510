@@ -3193,7 +3193,7 @@ tile to stand on (0x444750) that they don't make too steep (0x445300).
 not functions. Not there yet: the way of a bridge two tiles wide (0x440820),
 bridges put down at once (0x4421a0 and 0x4432b0, with their arrays'
 destructors 0x443270 and 0x443ca0), and the builder's own (0x447450).
-## The map editor (src/editor.cpp, src/editorland.cpp)
+## The map editor (src/editor.cpp, src/editorland.cpp and the other src/editor*.cpp)
 
 What's in 0x6a0000 to 0x6cc000, 196 functions, by address:
 
@@ -3231,9 +3231,23 @@ the panel made again when the screen's size changes (0x6c58d0).
 - `config/equivcheck.tsv` has its first values: a place inside the level's
   edges for 0x6ae180, without which a tenth of it is reached, and the kinds
   for 0x6abbd0.
-- Not done: 73 of the editor's functions, among them its constructor and
-  destructor, its procedure (0x6a3c20), its windows (0x6b6ca0, 0x6bd650), the
-  cells' tiles chosen (0x6abd00) and a level made (0x6b37e0).
+- For Lost Souls 56 more are written: the constructor and destructor, the
+  level shown and checked before it's saved (`src/editorlevel.cpp`), the
+  objects (`src/editorobjects.cpp`), the modes, the brush and a ground from a
+  .bmp (`src/editorbrush.cpp`), the painting (`src/editorpaint.cpp`), the
+  mouse and the keys (`src/editorinput.cpp`), the menu and two dialogs
+  (`src/editordialogs.cpp`), what the panel's controls do
+  (`src/editorpanel.cpp`), its rows of buttons (`src/editorbuttons.cpp`),
+  what's put, tunnels among it (`src/editorput.cpp`), and the ground and
+  kinds made at random by a spectrum of waves (`src/editornoise.cpp`). 13 are
+  still the original's: its tick (0x6a3c20), its windows made (0x6a1f80), the
+  panel's pages, the heights under the brush, a dialog and the players'
+  window.
+- The main menu opens it, on a flat level. The same clicks in the original
+  and with these functions (ground painted, a power plant put, saved) gave a
+  .lnd and a .mis that are the same but for their ids, which are new each
+  time. Heights changed by the brush depend on how long the button is held.
+
 ### The marks on the tiles
 
 `src/marks.cpp` and `src/marks.h` are what the interface draws on the map's

@@ -1134,4 +1134,18 @@ extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0
 extern "C" SIZE __stdcall LS_00678500(const char *text, unsigned flags, Type_0065de70 *font,
                                       int width, int *at);
 
+// Nine meshes held; let go of from the last
+struct NineMeshes {
+    __forceinline NineMeshes() { memset(field_0, 0, sizeof field_0); }
+    __forceinline void drop()
+    {
+        Class_0073ae94 **end = &field_0[9];
+        for (int i = 9; i; i--)
+            if (*--end)
+                (*end)->FUN_005efa20();
+    }
+
+    Class_0073ae94 *field_0[9];
+};
+
 #endif
