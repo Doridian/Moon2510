@@ -12,6 +12,7 @@
 #include "unit.h"
 #include "view.h"
 #include "objectkind.h"
+#include "port.h"
 
 #define TWO_PI 6.28318f
 #define KEEP (-1.0f)                    // leaves a value as it is
@@ -104,7 +105,7 @@ Type_005fb9b0 &Type_005fb9b0::FUN_005d6b70(const Type_005fb9b0 &other)
     return *this;
 }
 
-static __forceinline float absolute(const float &value)
+static __forceinline KeptFloat absolute(const KeptFloat &value)
 {
     return value < 0 ? -value : value;
 }
@@ -368,7 +369,7 @@ void Type_005fb9b0::FUN_005f9f00()
     }
 }
 
-void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, float angle,
+void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, KeptFloat angle,
                                  float slope, int up)
 {
     if (x < 0)
@@ -394,13 +395,15 @@ void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, fl
     field_a0[2] = (distance - field_1c) / steps;
     field_98 = angle;
     if (up) {
-        field_ac = angle - field_3c;
-        if (field_ac < 0)
-            field_ac += TWO_PI;
+        KeptFloat by = angle - field_3c;
+        field_ac = by;
+        if (by < 0)
+            field_ac = by + TWO_PI;
     } else {
-        field_ac = -(field_3c - angle);
-        if (field_ac > 0)
-            field_ac -= TWO_PI;
+        KeptFloat by = -(field_3c - angle);
+        field_ac = by;
+        if (by > 0)
+            field_ac = by - TWO_PI;
     }
     field_b4 = 1;
     field_9c = slope;
@@ -453,10 +456,10 @@ extern "C" void __stdcall FUN_005fa610(int view, float more)
 extern "C" void __stdcall FUN_005fa670(int view, float by)
 {
     if (DAT_009dcd60) {
-        by *= 0.2f;
+        KeptFloat part = by * 0.2f;
         Type_005fb9b0 *record = record_of(view);
-        record->field_34 = by;
-        float angle = by * 0.4f + record->field_3c;
+        record->field_34 = part;
+        KeptFloat angle = part * 0.4f + record->field_3c;
         while (angle < 0)
             angle += TWO_PI;
         while (angle > TWO_PI)
@@ -469,12 +472,12 @@ extern "C" void __stdcall FUN_005fa670(int view, float by)
 extern "C" void __stdcall FUN_005fa730(int view, float by)
 {
     if (DAT_009dcd60) {
-        by *= 0.2f;
+        KeptFloat part = by * 0.2f;
         Type_005fb9b0 *record = record_of(view);
-        record->field_38 = by;
-        by *= 0.1f;
-        if (by != 0)
-            record->FUN_005fa7b0(KEEP, KEEP, KEEP, KEEP, by + record->field_54);
+        record->field_38 = part;
+        part *= 0.1f;
+        if (part != 0)
+            record->FUN_005fa7b0(KEEP, KEEP, KEEP, KEEP, part + record->field_54);
     }
 }
 

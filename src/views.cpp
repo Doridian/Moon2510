@@ -15,7 +15,7 @@ extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int DAT_00a3d21c;            // how the views share it: 4 for one that leaves the panels
                                         // room
-extern "C" Dialog *DAT_00a3d2c4;            // a window the panels keep, or 0
+extern "C" Dialog *DAT_00a3d2c4;            // the window that has the keys, or 0
 static Dialog *const DAT_0073c734 = 0;          // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
@@ -330,17 +330,17 @@ int MapScroller::FUN_0065a9a0(const RECT *rect, Dialog *window)
 void MapScroller::FUN_0065aa70(Texture *texture, int scale)
 {
     ImageParts parts = { scale, scale, 2 };
-    ImageColour colour = { 0, 0, 0, 0 };
+    ShownPart part = { 0, 0, 0, 0 };
     ++field_78->references;
     ImageControl *old = field_78;
     ((Dialog *)parent())->FUN_00629300(old);
     cover(field_78);
     ImageControl *image = field_78;
-    colour.field_4 = (float)(image->screen_place.right - image->screen_place.left)
+    part.field_4 = (float)(image->screen_place.right - image->screen_place.left)
                      / (texture->texture_images.elements->field_c * scale);
-    colour.field_c = (float)(image->screen_place.bottom - image->screen_place.top)
+    part.field_c = (float)(image->screen_place.bottom - image->screen_place.top)
                      / (texture->texture_images.elements[texture->image(0, 0, 0)].field_10 * scale);
-    image->FUN_0062c1b0(texture, &colour, &parts);
+    image->FUN_0062c1b0(texture, &part, &parts);
 }
 
 int MapScroller::FUN_0065ab80(int value, int last)

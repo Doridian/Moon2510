@@ -319,7 +319,7 @@ int BuilderVehicle::FUN_0043ab20(Stream *stream)
     return 1;
 }
 
-void BuilderVehicle::FUN_0043ae70(int *cursors)
+void BuilderVehicle::FUN_0043ae70(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
 }

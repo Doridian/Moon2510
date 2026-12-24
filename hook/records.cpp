@@ -70,7 +70,7 @@ static void design(Player *player, bool added, const BYTE *params, GridObject *t
     change(record.product, word(params, 1));
     change(record.shield, word(params, 2));
     change(record.places[0].equipment, word(params, 3));
-    change(record.places[0].record_id, word(params, 4));
+    change(record.places[0].entry_in_equipment, word(params, 4));
     if (added) {
         record.record_id = -1;
         record.record_name.release();   // its name made from its entries (0x52b650)

@@ -20,7 +20,7 @@ static __forceinline void destruct_elements(FoundUnit *elements, int count)
         FUN_00497010(&elements->field_0);
 }
 
-extern "C" int DAT_0075a158[][64][2];       // a circle's rows, as in src/unitbase.cpp
+extern "C" int DAT_0075a158[32][64][2];       // a circle's rows, as in src/unitbase.cpp
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
 // How long a way is, about: its longest side, half the next and a quarter

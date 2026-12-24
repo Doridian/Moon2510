@@ -24,7 +24,7 @@ constexpr char USER_DRIVE = 'U';
 bool files_start(const std::string &install, const std::string &user);
 
 // The user's directory for the port's things, by the system's custom
-// ($XDG_DATA_HOME/moon2510, or ~/.local/share/moon2510): empty if unknown
+// ($XDG_DATA_HOME/moon2510-player, or ~/.local/share/moon2510-player): empty if unknown
 std::string user_directory();
 
 // The system's path for one of the game's, with the names' case as the disk
@@ -50,16 +50,31 @@ bool remove_directory(const char *path);        // an empty one
 bool delete_file(const char *path);
 bool copy_file(const char *from, const char *to);       // with its time, as CopyFile does
 
+// Files that are one thing for the player, a map's land and its mission: what
+// this thread writes anew between the two calls takes its place at the end,
+// all of it or, if one of them failed, none (false). Until then it's the
+// new one that is read by its name.
+void files_together();
+bool files_placed();
+
+// Files that couldn't be written whole and were given up, one for all that
+// belong together. The oldest the player hasn't been told of; false: none
+struct GivenUp {
+    std::string name;                   // the last one's, without the directory
+    enum { OldOne, NoneBefore, Half } left;     // what is there now (Half: of two only one is new)
+};
+bool take_given_up(GivenUp *note);
+
 class File {
 public:
     enum Mode {
         Read,
-        Write,                          // emptied, or made
+        Write,                          // made anew: in its place once it's closed, whole
         Change                          // kept as it is, or made
     };
 
     File() = default;
-    ~File() { close(); }
+    ~File() { close(); }                // (a Write's program that ends before leaves the old one)
     File(const File &) = delete;
     File &operator=(const File &) = delete;
 
@@ -70,10 +85,16 @@ public:
     int64_t seek(int64_t offset, int from);         // SEEK_SET..: where it's now, or -1
     int64_t size() const;
     bool flush();                       // onto the disk
+    // A Write's file takes its place here, if all of it was written. If not,
+    // false: what was there before stays, and the new one goes
     bool close();
+    void give_up() { failed = true; }   // a Write's isn't to take its place
 
 private:
     int handle = -1;
+    bool failed = false;
+    // A Write's: its path, where that is with links gone after, where it's written
+    std::string named, place, beside;
 };
 
 }

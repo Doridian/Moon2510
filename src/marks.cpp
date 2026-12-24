@@ -57,10 +57,12 @@ extern "C" Type_004812f0 DAT_007814b8[256];
 
 extern "C" int FUN_004911e0();          // whether it's as the camera shows it (src/interface.cpp)
 
-// By cell, players' bits as DAT_00767f70's
+// By cell, players' bits (a player's at its +0x30); whether a set one says that
+// the player sees the cell or, as DAT_00767f70's, that he doesn't isn't settled
 extern "C" WORD DAT_00769f70[GRID_WIDTH][GRID_WIDTH];
 
-// By tile: bits 0 to 2, 1 where an order's place can't be (0x53bad0)
+// By tile: the terrain's kinds, bits 0 to 2; 1 is where an order's place can't
+// be (0x53bad0)
 extern "C" BYTE DAT_008780a0[256][256];
 
 // The deleting destructors' vtables

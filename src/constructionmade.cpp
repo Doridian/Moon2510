@@ -468,7 +468,7 @@ void ConstructionDialog::FUN_004f95f0(Building *building, int added)
             }
         }
         item = old.places[i].field_10;
-        if (item != -1 && item != field_114.places[i].record_id) {
+        if (item != -1 && item != field_114.places[i].entry_in_equipment) {
             item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
             if (item != -1) {
                 changed = 1;
@@ -520,7 +520,7 @@ void ConstructionDialog::FUN_004fa240(int)
                 }
             }
             item = old.places[i].field_10;
-            if (item != -1 && item != field_114.places[i].record_id) {
+            if (item != -1 && item != field_114.places[i].entry_in_equipment) {
                 item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
                 if (item != -1) {
                     changed = 1;
@@ -637,7 +637,7 @@ void ConstructionDialog::FUN_004fa240(int)
                     }
                 }
                 if (old.places[i].field_10 != -1
-                    && (record->places[i].record_id ^ old.places[i].field_10) & 0xffff0000) {
+                    && (record->places[i].entry_in_equipment ^ old.places[i].field_10) & 0xffff0000) {
                     item = g_interface->get_part()->player->research->FUN_0052c0d0(
                         old.places[i].field_10);
                     if (item != -1) {
@@ -708,12 +708,20 @@ void ConstructionDialog::FUN_004f9040()
                     int hp = ((MapObject *)g_models_shown.elements[i])->GetHP();
                     if (hp != field_40c.elements[i]) {
                         field_40c.elements[i] = hp;
-                        MODEL_CONTROL(field_3c0, i)->set_value(
-                            hp * 100
-                            / ((MapObject *)g_models_shown.elements[i])->max_hp());
-                        MODEL_CONTROL(field_3d4, i)->set_value(
-                            hp * 100
-                            / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        if (model_shown(i) && i - first_model < field_3c0.count) {
+                            // (Its place first: the building's method comes after)
+                            ProgressBar **bar = &field_3c0.elements[i - first_model];
+                            (*bar)->set_value(
+                                hp * 100
+                                / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        }
+                        if (model_shown(i) && i - first_model < field_3d4.count) {
+                            // (Its place first: the building's method comes after)
+                            ProgressBar **bar = &field_3d4.elements[i - first_model];
+                            (*bar)->set_value(
+                                hp * 100
+                                / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        }
                     }
                 }
                 if (field_25c) {
@@ -731,7 +739,8 @@ void ConstructionDialog::FUN_004f9040()
                                         field_3ac.elements[i - first_model]->move_by(
                                             0, -(g_looks[68]->height + scaled(2.0f)));
                                 }
-                                field_3e8.elements[i - first_model]->set_value(
+                                ProgressBar **shown_bar = &field_3e8.elements[i - first_model];
+                                (*shown_bar)->set_value(
                                     shield * 100
                                     / ((MapObject *)g_models_shown.elements[i])->FUN_005463b0_s51());
                             } else {

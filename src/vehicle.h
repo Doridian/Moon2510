@@ -197,7 +197,7 @@ public:
     void FUN_004b7c00(CountedObject *weapon, int a);
     void FUN_004b7c30(int a);
     void FUN_004b5870(MapObject *weapon);       // 343
-    void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
+    void FUN_004a9160(class Class_0072eaac *cursors); // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
     int LS_004b3d40();                  // 363: a tick of its fall, 1 if it isn't falling; the
                                         // first game's is empty
@@ -333,7 +333,8 @@ public:
     BYTE field_15a;
     WORD field_15c;
     WORD field_15e;
-    WORD can_start;                     // 1: it can start at once (0x4b2800)
+    WORD can_start;                     // the ticks left of its step (+0x15e in all), so 1 is the
+                                        // last (0x4b2800); while it falls, how fast
     WORD field_162;                     // the position it was put at: x, y, and the height
     WORD field_164;                     // in its layer
     WORD field_166;

@@ -19,7 +19,7 @@ extern "C" BYTE DAT_00780a7c, DAT_00780a14, DAT_00780a8c, DAT_00780ab0, DAT_0078
 extern "C" BYTE DAT_00780acc;
 
 // The players' colours (0xaabbggrr), by number
-extern "C" unsigned DAT_00746514[];
+extern "C" unsigned DAT_00746514[16];
 
 // The amounts of money to give, and the one chosen
 extern "C" int DAT_007466c0[4];

@@ -463,7 +463,7 @@ public:
     void FUN_0054ca80();                // 14 and 15: let go of by a level
     void FUN_0054cb60(Level *level);
     void FUN_0054cce0();                // 8
-    void FUN_0054ccf0(int *cursors);    // 381: what a click on each kind of thing does
+    void FUN_0054ccf0(Class_0072eaac *cursors);  // 381: what a click on each kind of thing does
     void FUN_0054cd20(int a);            // 16
     void FUN_0054cd90(PlayerPart *part, int b);         // 394, ChangePlayer
     int FUN_0054ce00();                 // 399: a tick of its action
@@ -1019,7 +1019,8 @@ public:
     Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Building *field_270[2];             // held
     int field_278[2];                   // whether each is on
-    BYTE field_280;
+    BYTE field_280;                     // bits: the two next to it that wait to be joined until what stands
+                                        // between is gone (state 0xe)
     BYTE unknown_281[3];
     int field_284;
     Class_0073933c *money_transport;    // held: the transport for its money

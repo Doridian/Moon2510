@@ -1127,7 +1127,7 @@ public:
     int FUN_004c2020(UnitCommand *command);     // 346
     int FUN_004c42c0(int a);            // 40: a tick: 0 once it has no units left
     void FUN_004c2230(UnitCommand *command, int b);     // 349
-    void FUN_004c2dd0(int *cursors);    // 350: as a vehicle's (0x4a9160)
+    void FUN_004c2dd0(class Class_0072eaac *cursors); // 350: as a vehicle's (0x4a9160)
     void FUN_004c2310(int message, const Position *position);       // 357 and 358
     void FUN_004c2250(int message);
     void FUN_004c2d70(int on, int told);    // 359: each one's too

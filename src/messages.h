@@ -25,6 +25,7 @@ public:
     virtual Class_0073c738 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void FUN_0065b5a0(int index, Type_0065b360 line, int count);   // MFC's InsertAt
+    __forceinline void insert(int index, const Type_0065b360 &line, int count);     // the same in line
 
     static const Vftable vftable;
 

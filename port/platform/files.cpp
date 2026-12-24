@@ -1,9 +1,11 @@
 #include "files.h"
+#include "error.h"
 #include <algorithm>
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <mutex>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -26,6 +28,63 @@ static int compare_names(const std::string &a, const std::string &b)
         if (upper(a[i]) != upper(b[i]))
             return upper(a[i]) - upper(b[i]);
     return a.size() < b.size() ? -1 : a.size() > b.size();
+}
+
+// What a file being written is called until it takes its place: a name the
+// game doesn't use, and that no list shows
+static const char UNFINISHED[] = ".unfinished";
+
+static bool is_unfinished(const std::string &name)
+{
+    size_t end = sizeof UNFINISHED - 1;
+    return name.size() > end && !name.compare(name.size() - end, end, UNFINISHED);
+}
+
+// A file written beside its place and not put there yet
+struct Written {
+    int handle;                         // still open
+    std::string named;                  // its path; place is a link's file
+    std::string place, beside;
+};
+
+// What the player hasn't been told of yet
+static std::mutex notes_lock;
+static std::vector<GivenUp> notes;
+
+// One for all that belong together
+static void leave_note(const std::vector<Written> &files, bool half)
+{
+    const std::string &path = files.back().named;
+    GivenUp note = {path.substr(path.rfind('/') + 1), GivenUp::NoneBefore};
+    for (const Written &file : files)
+        if (!access(file.place.c_str(), F_OK))
+            note.left = GivenUp::OldOne;
+    if (half)
+        note.left = GivenUp::Half;
+    std::lock_guard<std::mutex> held(notes_lock);
+    notes.push_back(note);
+}
+
+bool take_given_up(GivenUp *note)
+{
+    std::lock_guard<std::mutex> held(notes_lock);
+    if (notes.empty())
+        return false;
+    *note = notes.front();
+    notes.erase(notes.begin());
+    return true;
+}
+
+static thread_local bool together, one_failed;
+static thread_local std::vector<Written> waiting;      // what files_together holds back,
+static thread_local std::vector<Written> gone;         // and what of it failed already
+
+static std::string as_it_is_now(const std::string &path)
+{
+    for (const Written &file : waiting)
+        if (file.named == path)
+            return file.beside;
+    return path;
 }
 
 static bool is_directory(const std::string &path)
@@ -61,9 +120,9 @@ std::string user_directory()
 {
     const char *base = getenv("XDG_DATA_HOME");
     if (base && base[0] == '/')
-        return std::string(base) + "/moon2510";
+        return std::string(base) + "/moon2510-player";
     base = getenv("HOME");
-    return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510" : std::string();
+    return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510-player" : std::string();
 }
 
 // The name in a directory that is this one but for its case: itself if it's
@@ -126,7 +185,7 @@ static std::string own_path(const char *path)
 static bool info_of(const std::string &path, FileInfo *info)
 {
     struct stat found;
-    if (path.empty() || stat(path.c_str(), &found))
+    if (path.empty() || stat(as_it_is_now(path).c_str(), &found))
         return false;
     info->name = path.substr(path.rfind('/') + 1);
     info->directory = S_ISDIR(found.st_mode);
@@ -147,9 +206,18 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
         return false;
     while (dirent *entry = readdir(open)) {
         FileInfo info;
-        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")
-            && info_of(directory + "/" + entry->d_name, &info))
-            entries->push_back(info);
+        struct stat own;
+        std::string name = directory + "/" + entry->d_name;
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")
+            || is_unfinished(entry->d_name) || !info_of(name, &info))
+            continue;
+        // A link to a directory may lead out of this one, or round and round:
+        // the game's index goes into all there are
+        if (info.directory && !lstat(name.c_str(), &own) && S_ISLNK(own.st_mode)) {
+            log_line("a link to a directory, not gone into: %s", name.c_str());
+            continue;
+        }
+        entries->push_back(info);
     }
     closedir(open);
     std::sort(entries->begin(), entries->end(), [](const FileInfo &a, const FileInfo &b) {
@@ -191,11 +259,10 @@ bool copy_file(const char *from, const char *to)
     while ((got = in.read(block.data(), block.size())) > 0)
         if (!out.write(block.data(), got))
             break;
-    if (got || !out.close()) {
-        out.close();
-        unlink(target.c_str());
+    if (got)
+        out.give_up();
+    if (!out.close())
         return false;
-    }
     struct stat info;
     if (!stat(source.c_str(), &info)) {
         timespec times[2] = {info.st_atim, info.st_mtim};
@@ -210,8 +277,31 @@ bool File::open(const char *path, Mode mode)
     std::string found = mode == Read ? native_path(path) : own_path(path);
     if (found.empty() || is_directory(found))
         return false;
+    failed = false;
+    place = found;
+    named = found;
+    if (mode == Read)
+        found = as_it_is_now(found);
+    if (mode == Write) {
+        // Beside its place, so that the old one is there until this is whole
+        // (a link's file is written, not the link replaced)
+        char *whole = realpath(found.c_str(), nullptr);
+        place = whole ? whole : found;
+        free(whole);
+        if (!access(place.c_str(), F_OK) && access(place.c_str(), W_OK))
+            return false;               // one that's only to be read
+        beside = place + UNFINISHED;
+        for (size_t i = waiting.size(); i-- > 0;)
+            if (waiting[i].place == place) {
+                ::close(waiting[i].handle);
+                waiting.erase(waiting.begin() + i);
+            }
+        found = beside;
+    }
     int how = mode == Read ? O_RDONLY : mode == Write ? O_RDWR | O_CREAT | O_TRUNC : O_RDWR | O_CREAT;
     handle = ::open(found.c_str(), how | O_CLOEXEC, 0666);
+    if (handle < 0)
+        beside.clear();
     return handle >= 0;
 }
 
@@ -238,8 +328,11 @@ bool File::write(const void *data, int64_t size)
         ssize_t put = ::write(handle, (const char *)data + done, size - done);
         if (put < 0 && errno == EINTR)
             continue;
-        if (put <= 0)
+        if (put <= 0) {
+            log_line("not written: %s: %s", place.c_str(), put ? strerror(errno) : "nothing taken");
+            failed = true;
             return false;
+        }
         done += put;
     }
     return true;
@@ -255,13 +348,83 @@ int64_t File::size() const
 
 bool File::flush() { return !fsync(handle); }
 
+// Written files onto the disk and into their places: all of them, or none if
+// one isn't good. What was there before then stays, and the new ones go. A
+// program that ends in here leaves whole files, old or new.
+static bool put_in_place(const std::vector<Written> &files, bool good)
+{
+    for (const Written &file : files) {
+        struct stat old;
+        if (good && !stat(file.place.c_str(), &old))
+            fchmod(file.handle, old.st_mode & 07777);
+        if (good && fsync(file.handle) && errno != EINVAL) {        // (a file system without it)
+            log_line("not written: %s: %s", file.place.c_str(), strerror(errno));
+            good = false;
+        }
+        if (::close(file.handle) && good) {
+            log_line("not closed: %s: %s", file.place.c_str(), strerror(errno));
+            good = false;
+        }
+    }
+    const Written *placed = nullptr;
+    for (const Written &file : files) {
+        if (good && rename(file.beside.c_str(), file.place.c_str())) {
+            log_line("not put in its place: %s: %s", file.place.c_str(), strerror(errno));
+            good = false;
+        }
+        if (good) {
+            placed = &file;
+            continue;
+        }
+        unlink(file.beside.c_str());
+        log_line(access(file.place.c_str(), F_OK) ? "given up, and there was none before: %s"
+                                                  : "given up, the one before is kept: %s",
+                 file.place.c_str());
+    }
+    if (!good && placed)
+        log_line("half saved: %s is the new one, what belongs to it isn't", placed->place.c_str());
+    if (!good && !files.empty()) {
+        if (together)
+            gone.insert(gone.end(), files.begin(), files.end());    // (told of once, at the end)
+        else
+            leave_note(files, placed != nullptr);
+    }
+    return good;
+}
+
+void files_together()
+{
+    together = true;
+    one_failed = false;
+    gone.clear();
+}
+
+bool files_placed()
+{
+    std::vector<Written> files;
+    files.swap(waiting);
+    together = false;
+    if (files.empty() && !gone.empty())
+        leave_note(gone, false);
+    return put_in_place(files, !one_failed);
+}
+
 bool File::close()
 {
     if (handle < 0)
         return true;
-    int result = ::close(handle);
+    Written file = {handle, named, place, beside};
     handle = -1;
-    return !result;
+    if (beside.empty())
+        return !::close(file.handle);
+    beside.clear();
+    if (failed)
+        one_failed = true;              // (what it belongs to goes with it)
+    if (together && !failed) {
+        waiting.push_back(file);
+        return true;
+    }
+    return put_in_place({file}, !failed);
 }
 
 }

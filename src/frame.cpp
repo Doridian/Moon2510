@@ -14,7 +14,7 @@ extern "C" int DAT_009dd08c;            // Graph.Katmai: and it's to be used
 extern "C" int DAT_009dd0fc;            // Graph.Avi: every frame is written to a file
 extern "C" LightColour g_light_everywhere;  // the sun's light,
 extern "C" LightColour g_ambient_light;  // the light everywhere,
-extern "C" LightColour DAT_009dcfe8;    // and the two together
+extern "C" LightColour DAT_009dcfe8;    // and that one as the hour has it, kept while an object changes it
 extern "C" float DAT_009dd078;          // the gamma: blue,
 extern "C" float DAT_009dd07c;          // green,
 extern "C" float DAT_009dd080;          // red

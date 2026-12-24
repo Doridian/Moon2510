@@ -28,7 +28,7 @@ public:
     void FUN_004598a0(Level *level);
     void FUN_004599d0(int a);           // 16
     void FUN_00459a50();                // 8
-    void FUN_00459b40(int *cursors);    // 381: what a click on each kind of thing does
+    void FUN_00459b40(Class_0072eaac *cursors);  // 381: what a click on each kind of thing does
     void FUN_00459b80(PlayerPart *part, int b);         // 394, ChangePlayer
     int tick_action();                  // 399: a tick of its action
     void FUN_0045a720();                // 400: the action asked for taken up
