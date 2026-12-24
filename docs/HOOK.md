@@ -2245,7 +2245,10 @@ What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
 the fields, the bits of a field, what a field is compared with and the
-variables that only one side has, or the original more often. What was read
+variables that only one side has, or the original more often. Bits that one
+side tests and the other only sets or clears are `tested`: a mask that lost
+one of its bits, though the function has that bit elsewhere. `--all` lists a
+mask that the other side has only in parts, too. What was read
 goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
 item `*` is for all of a function's, where another check covers them (the two
 functions of SSE, by hand-check).
@@ -2394,6 +2397,13 @@ it's an `agrees, but`, marked `(rounding)`, and the line says in how many runs.
 What a function returns in the FPU has to be the same to the last bit. That shows
 a sum added up in another order only where a run's numbers bring it out.
 
+What differs only in runs whose made-up calls write where their arguments point,
+or change memory, is an `agrees, but`. For what's passed to a call that has to be
+shown: without the calls' doing both versions get to that call and pass the same,
+or another value left there changes what one of them passes and not what the other
+does. Otherwise both loaded it from what nothing changed, and it's a `disagrees`.
+So is what's passed before both stop at the same place.
+
 Two compilers can take a value that is no number (a NaN) different ways at one
 comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
 `--numbers` makes up no such value (nor -1, whose bits are one). A function that
@@ -2437,6 +2447,8 @@ all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
 a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
 many times as much as the longest otherwise: a loop over a picture's pixels.
+`returns`, with callees (addresses, or a virtual one's path), says that they give
+back the place they're told to make something in: each has then made it there.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
