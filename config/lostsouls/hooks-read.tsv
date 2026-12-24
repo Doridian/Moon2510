@@ -7,6 +7,7 @@ Class_0072b6fc::FUN_00410030	1a47451732d1d3fc	seen in both listings: the argumen
 Class_0072c744::FUN_00417ad0	4021fbc44d50f6e5	seen in the callees' listings (audit2): 004353d0 reads only its low byte of argument 0, and the rest differs
 Class_0072c744::FUN_00418310	280c3c82e44a1cdc	seen in the callees' listings (audit2): 0042b340 only writes what argument 1 points at, which nobody has set before
 Class_0072c744::FUN_00418d50	649f56433ff3fd46	seen in the callees' listings (audit2): 0042b340 reads only +0 of what argument 2 points at, and +4 differ
+Class_0072c744::FUN_0041a4f0	01ece32df12d6b9a	read side by side (whole): ours has the addresses of two locals on the stack before slot 0x98 and 004c8bc0 are asked, which take no arguments; the made-up calls write there
 Class_0072c744::FUN_0041a9a0	70be65e03712b7ec	seen in the callees' listings (audit2): slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +8, +c differ
 Class_0072c744::FUN_0041b520	89df32a662cf1c58	seen in the callees' listings (audit2): slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +10, +14 differ
 Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	whether an array follows is read into a byte that nothing set where the stream is in error, and it lies elsewhere in ours: with the original's stale byte there every run agrees (wr1, 1,515 runs)
@@ -172,6 +173,7 @@ FUN_005522d0	518d4b5b6f8a812c	read by table, 23 Dec, every block run: what lies 
 FUN_00552f10	e454ffd19737c0f7	seen in the callees' listings (audit2): 007178c0 only writes what argument 0 points at, which nobody has set before
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00562fb0	14b95af5ea45d2c5	seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes a vtable of its own and the count at +4, and both write the right vtable last
+FUN_005636f0	8ed17665d7d01d1f	read whole beside the original: ours takes a region from its sector's array again for each pair, the original once; nothing called there (005690f0, 00566fa0, 005275c0, 006b7aa0) writes that array
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
 FUN_00565a50	95b421adaff1e6ef	seen in both listings: the one run that differs has a count of regions below 0, which our compiler's count - 1 turns into a large one; an array's count never is
 FUN_00565f40	5add706cd42d0883	seen in the callees' listings (audit2): 00569e10 reads only +0 of what argument 1 points at, and +c differ

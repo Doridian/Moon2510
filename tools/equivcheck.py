@@ -3017,8 +3017,8 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
     where = objects()
     rows = hook.load_table()
     if game.THIS is not game.FIRST:     # what src/ has, in the game's own table or not yet
-        own = {name for _, name, _ in rows}
-        rows = sorted(rows + [r for r in hook.placed() if r[1] not in own])
+        own, taken = {name for _, name, _ in rows}, {a for a, _, _ in rows}
+        rows = sorted(rows + [r for r in hook.placed() if r[1] not in own and (r[0] not in taken or r[1] in where)])
     want = set(args.function)
     if want:
         # an address: this game's or, when none of ours is there, the first game's
