@@ -3014,9 +3014,17 @@ shows in the ticks.
 
 `config/lostsouls/replay/GAME.script` and `GAME.*.script` are written into
 the run directory before the game starts, where the game finds them before
-its archives, listed in `scripts-of-ours.txt` there, and taken out by that
-list when it ends. The player's files aren't touched. A person's recording
+its archives, listed with their sha1 in `scripts-of-ours.txt` there, and
+taken out by that list when it ends. The player's files aren't touched: with
+a file of the same name there already the game isn't played, and one that has
+changed since it was written stays. A person's recording
 (`tools/recording.py start`) has none: replay.py refuses its instance.
+`tools/scripts_test.py` (in `make selftest`) tries all of that in a made-up
+directory.
+
+A game in replay.py's `AFTER` is played on by its input when it has ended,
+through the statistics and the menus. There are no ticks there to compare, so
+the interface's log is: what the windows held, frame by frame.
 
 A script of ours can ask for what the game never does. A native that's
 given a unit where none was made returns 0 and does nothing, so a game that
