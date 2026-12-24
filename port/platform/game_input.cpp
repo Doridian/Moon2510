@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector>
 #include "clock.h"
+#include "error.h"
 #include "window.h"
 #include "windows_objects.h"
 #include "../../src/console.h"
@@ -354,10 +355,36 @@ void tell_event(const Event &event)
     }
 }
 
+extern "C" unsigned g_world_tick;
+
+// Asked for by MOON_PACE: every ten seconds how many frames and ticks there
+// were in each, and how long the longest frame took
+static void tell_pace()
+{
+    static const bool asked = getenv("MOON_PACE") != 0;
+    if (!asked)
+        return;
+    static uint32_t start, last, longest, frames;
+    static unsigned tick;
+    uint32_t now = platform::clock_milliseconds();
+    longest = std::max(longest, frames ? now - last : 0);
+    last = now;
+    frames++;
+    if (now - start < 10000)
+        return;
+    float seconds = (now - start) / 1000.0f;
+    platform::log_line("%.1f frames and %.2f ticks a second, the longest frame %u ms", frames / seconds,
+                       (g_world_tick - tick) / seconds, longest);
+    start = now;
+    tick = g_world_tick;
+    longest = frames = 0;
+}
+
 // All that's come since the last time told, in the order it came; then the
 // keys held
 extern "C" int __stdcall FUN_0066ec40(int)
 {
+    tell_pace();
     Event event;
     while (active && made && platform::next_input_event(&event))
         tell_event(event);

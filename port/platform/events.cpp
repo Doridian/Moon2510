@@ -1,4 +1,5 @@
 #include "events.h"
+#include "error.h"
 #include <deque>
 #include <string.h>
 
@@ -20,6 +21,25 @@ void push_event(const Event &event)
         return;
     }
     queue.push_back(event);
+    switch (event.kind) {
+    case Event::Key:
+        note("key %#x %s", event.key, event.down ? "down" : "up");
+        break;
+    case Event::Button:
+        note("button %d %s", event.key, event.down ? "down" : "up");
+        break;
+    case Event::Focus:
+        note("the keyboard is %s", event.down ? "the window's" : "another's");
+        break;
+    case Event::Close:
+        note("the window is closed");
+        break;
+    case Event::Resized:
+        note("the window is %d by %d", event.x, event.y);
+        break;
+    default:
+        break;
+    }
 }
 
 bool next_window_event(Event *event)

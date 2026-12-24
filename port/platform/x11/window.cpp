@@ -206,8 +206,9 @@ static void push_motion(int x, int y, Time time, unsigned long serial)
     from_y = y;
     if (event.x || event.y)
         push_event(event);
-    // Held, it never comes to an edge that would stop it
-    if (grabbed && !before && (x <= 0 || y <= 0 || x >= inside.width - 1 || y >= inside.height - 1))
+    // Held, it never comes near an edge, which would cut a movement short
+    if (grabbed && !before && (abs(x - inside.width / 2) > inside.width / 5
+                               || abs(y - inside.height / 2) > inside.height / 5))
         centre_mouse();
 }
 
@@ -258,7 +259,6 @@ void pump_events()
     while (display && XPending(display)) {
         XEvent event;
         XNextEvent(display, &event);
-        if (getenv("MOON_XLOG")) log_line("X %d serial %lu mode %d detail %d grabbed %d", event.type, event.xany.serial, event.type == FocusIn || event.type == FocusOut ? event.xfocus.mode : -1, event.type == FocusIn || event.type == FocusOut ? event.xfocus.detail : event.type == MotionNotify ? event.xmotion.x : 0, grabbed);
         switch (event.type) {
         case KeyPress:
             push_key(&event.xkey, true);

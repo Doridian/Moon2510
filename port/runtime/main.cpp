@@ -1,11 +1,10 @@
 // The port's start: the original's data, what its C runtime calls before
 // WinMain, then WinMain.
+#include "../platform/error.h"
 #include "../platform/files.h"
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
-#include <execinfo.h>
-#include <signal.h>
 #include <unistd.h>
 #include <windows.h>
 #include "runtime.h"
@@ -25,28 +24,6 @@ struct Start {
 };
 extern "C" const Start moon_starts[];
 
-extern "C" void moon_missing(const char *name)
-{
-    static const bool go_on = getenv("MOON_GO_ON") != 0;
-    if (go_on) {
-        static const char *said[256];
-        static int count;
-        for (int i = 0; i < count; i++)
-            if (said[i] == name)
-                return;
-        if (count < 256)
-            said[count++] = name;
-        fprintf(stderr, "moon2510: gone on without %s\n", name);
-        return;
-    }
-    fflush(stdout);
-    fprintf(stderr, "moon2510: not there yet: %s\n", name);
-    void *callers[16];
-    int count = backtrace(callers, 16);
-    backtrace_symbols_fd(callers + 1, count - 1, STDERR_FILENO);
-    _exit(3);
-}
-
 void moon_start_fpu()
 {
 #if defined(__i386__) || defined(__x86_64__)
@@ -65,28 +42,7 @@ void moon_run_starts()
             skipped++;
     }
     if (skipped)
-        fprintf(stderr, "moon2510: %d start-up functions aren't written\n", skipped);
-}
-
-// A fault says where, then ends the program as it would have
-static void say_fault(int number, siginfo_t *about, void *)
-{
-    void *callers[32];
-    int count = backtrace(callers, 32);
-    fprintf(stderr, "moon2510: signal %d at address %p\n", number, about->si_addr);
-    backtrace_symbols_fd(callers + 1, count - 1, STDERR_FILENO);
-    raise(number);
-}
-
-static void watch_faults()
-{
-    void *once[1];
-    backtrace(once, 1);                 // loads what it needs, which a handler shouldn't
-    struct sigaction action = {};
-    action.sa_sigaction = say_fault;
-    action.sa_flags = SA_SIGINFO | SA_RESETHAND;
-    for (int number : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
-        sigaction(number, &action, 0);
+        platform::log_line("%d start-up functions aren't written", skipped);
 }
 
 // The arguments as WinMain gets them: one line
@@ -161,11 +117,13 @@ static void write_first_settings()
 // --- what the player asks for on the command's line -------------------------------
 
 static const char usage[] =
-    "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen]\n"
+    "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
-    "The size and the window are kept for the next time.\n"
+    "  --frames      at most so many a second: 60, as it is without this; the\n"
+    "                original's are 20. The game's own speed isn't changed by it\n"
+    "These are kept for the next time.\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
@@ -175,6 +133,7 @@ struct Asked {
     const char *directory;
     std::string size;                   // "": as it was
     int whole;                          // -1: as it was
+    int frames;                         // 0: as it was
 };
 
 static bool read_size(const char *text, platform::WindowSize *size)
@@ -194,6 +153,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->directory = *++at;
         else if (!strcmp(*at, "--size") && at[1] && (!strcmp(at[1], "fit") || read_size(at[1], &size)))
             asked->size = *++at;
+        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 5 && atoi(at[1]) <= 1000)
+            asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
         else
@@ -226,6 +187,8 @@ static void write_size(const Asked &asked)
     std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
     if (!asked.size.empty())
         write_text(Root::Player, own.c_str(), "Size", asked.size);
+    if (asked.frames)
+        write_number(Root::Player, own.c_str(), "Frames", asked.frames);
     if (asked.whole >= 0)
         write_number(Root::Player, own.c_str(), "FullScreen", asked.whole);
     Setting value;
@@ -242,15 +205,30 @@ static void write_size(const Asked &asked)
     write_number(Root::Player, game.c_str(), "FullScreen", whole);
 }
 
+extern "C" int DAT_00740f1c;            // at least so many frames a second
+extern "C" void __stdcall FUN_0040b2c0(int rate, int second);
+
+// As the console's command does. The cameras go by the time and the ticks by
+// their own clock, so only how smooth it looks depends on it
+static void set_frames()
+{
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    platform::Setting value;
+    bool there = platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(),
+                                        "Frames", &value);
+    FUN_0040b2c0(there && value.number >= 5 ? value.number : 60, DAT_00740f1c);
+}
+
 int main(int count, char **arguments)
 {
-    Asked asked = {getenv("MOON_INSTALL"), "", -1};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
     }
     const char *directory = asked.directory;
-    watch_faults();
+    moon_watch_faults();
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
     moon_install = directory ? directory : ".";
@@ -261,6 +239,7 @@ int main(int count, char **arguments)
         fprintf(stderr, "moon2510: can't use %s and %s\n", moon_install, user.c_str());
         return 2;
     }
+    platform::log_start((user + "/moon2510.log").c_str());
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     write_first_settings();
@@ -273,5 +252,7 @@ int main(int count, char **arguments)
     moon_run_starts();
     if (moon_harness_start)
         moon_harness_start();
+    else
+        set_frames();
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
 }

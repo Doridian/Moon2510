@@ -111,7 +111,6 @@ void scaled_frame(WindowSize picture, WindowSize window)
 void scaled_next(WindowSize picture, WindowSize window)
 {
     bool wanted = !same(picture, window);
-    static WindowSize was; if (!same(was, window)) { log_line("DEBUG %d %d in %d %d", picture.width, picture.height, window.width, window.height); was = window; }
     if (wanted && (!drawn || !same(drawn_size, picture)) && !make(picture))
         wanted = false;
     if (wanted || bound)
