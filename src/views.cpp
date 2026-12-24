@@ -7,20 +7,20 @@
 #include "view.h"
 #include "views.h"
 
-extern "C" int DAT_00745420;            // the game's state: 3 and up: no game is shown
-extern "C" int DAT_00740f20;            // ticks a second
+extern "C" int g_game_state;            // the game's state: 3 and up: no game is shown
+extern "C" int g_ticks_a_second;        // ticks a second
 
-extern "C" Type_00752078 DAT_00752078;
-extern "C" int DAT_00a3d238;            // the screen's size
-extern "C" int DAT_00a3d23c;
+extern "C" Type_00752078 g_panels_shown;
+extern "C" int g_screen_width;          // the screen's size
+extern "C" int g_screen_height;
 extern "C" int DAT_00a3d21c;            // how the views share it: 4 for one that leaves the panels
                                         // room
-extern "C" Class_0073b1bc *DAT_00a3d2c4;    // a window the panels keep, or 0
-static Class_0073b1bc *const DAT_0073c734 = 0;  // the null one
+extern "C" Dialog *DAT_00a3d2c4;            // a window the panels keep, or 0
+static Dialog *const DAT_0073c734 = 0;          // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
-extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);     // taken off the screen
-extern "C" void __stdcall FUN_0040b260(int rate);   // the ticks a second set
+extern "C" void __stdcall FUN_00668980(Window *window);             // taken off the screen
+extern "C" void __stdcall set_tick_rate(int rate);  // the ticks a second set
 extern "C" int __stdcall FUN_0040afc0(int pause);   // the game stopped, or on again
 extern "C" int __stdcall FUN_00699880(int pause);   // the same in a network game
 extern "C" int __stdcall FUN_005fbd40(int view, int shown);     // told a view's shown or not
@@ -34,10 +34,10 @@ extern "C" int FUN_006515f0();
 extern "C" int FUN_006517c0();
 extern "C" int FUN_00652020();
 extern "C" int __stdcall FUN_0064eb40(int keep);
-extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the window with the keys
+extern "C" void __stdcall FUN_006681b0(Dialog *window, int a);          // the window with the keys
 
 // The level's map
-extern "C" int __stdcall FUN_00569ab0(Class_0073c760 *map);     // it's gone
+extern "C" int __stdcall FUN_00569ab0(MapScroller *map);        // it's gone
 
 
 
@@ -51,14 +51,14 @@ extern "C" void __stdcall FUN_005fb9b0(int camera, int level, int x, int y, int 
 
 extern "C" void __stdcall FUN_0064f0c0(int width, int height)
 {
-    DAT_00752078.field_2_21 = 0;
-    DAT_00752078.field_3_30 = 0;
-    DAT_00a3d238 = width;
-    DAT_00a3d23c = height;
+    g_panels_shown.field_2_21 = 0;
+    g_panels_shown.field_3_30 = 0;
+    g_screen_width = width;
+    g_screen_height = height;
 }
 
 // A view shown or not
-static __forceinline void show_view(Class_0073c828 *view, int shown)
+static __forceinline void show_view(View *view, int shown)
 {
     view->field_18 = shown;
     FUN_005fbd40(view->field_4, shown);
@@ -70,29 +70,29 @@ static __forceinline int make_screen()
     if (!FUN_00651a10() || !FUN_00650240() || !FUN_006515f0() || !FUN_006517c0() || !FUN_00651900()
         || !FUN_00652020())
         return 0;
-    if (DAT_00745420 == 3)
-        DAT_00767a68->FUN_006c58d0();
+    if (g_game_state == 3)
+        g_interface->FUN_006c58d0();
     FUN_006536a0();
     FUN_00653c40();
-    show_view(DAT_00a3d22c[1], DAT_00752078.bits >> 7 & 1);
-    show_view(DAT_00a3d22c[2], DAT_00752078.bits >> 7 & 1);
+    show_view(g_views[1], g_panels_shown.bits >> 7 & 1);
+    show_view(g_views[2], g_panels_shown.bits >> 7 & 1);
     FUN_006681b0(0, 0);
     return 1;
 }
 
 extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b)
 {
-    if (DAT_00745420 < 4) {
-        DAT_00752078.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ DAT_00752078.bits) & 0xf;
+    if (g_game_state < 4) {
+        g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
         FUN_0064eb40(1);
         make_screen();
     } else
-        DAT_00752078.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ DAT_00752078.bits) & 0xf;
+        g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
 }
 
 extern "C" int __stdcall FUN_0064f220(DWORD bits)
 {
-    DAT_00752078.bits ^= (DAT_00752078.bits ^ bits) & 0xf;
+    g_panels_shown.bits ^= (g_panels_shown.bits ^ bits) & 0xf;
     FUN_0064eb40(1);
     return make_screen();
 }
@@ -100,87 +100,87 @@ extern "C" int __stdcall FUN_0064f220(DWORD bits)
 // The money's panel made again
 extern "C" int FUN_006501e0()
 {
-    if (DAT_00a3d254) {
-        DAT_00a3d254->FUN_006278e0(-1);
-        Class_0073b1bc *none = 0;
-        if (DAT_00a3d254)
-            DAT_00a3d254->give_up();
-        DAT_00a3d254 = none;
+    if (g_top_bar) {
+        g_top_bar->close(-1);
+        Dialog *none = 0;
+        if (g_top_bar)
+            g_top_bar->give_up();
+        g_top_bar = none;
     }
     int made = FUN_00650240();
-    if (DAT_00767a68)
-        DAT_00767a68->FUN_0048f360();
+    if (g_interface)
+        g_interface->FUN_0048f360();
     return made;
 }
 
 extern "C" void FUN_00651fe0()
 {
-    Class_0073b1bc *window = DAT_00a3d2c4;
-    if (window && window->FUN_0049bd90_s32() && window->FUN_0062a140(0x2120))
+    Dialog *window = DAT_00a3d2c4;
+    if (window && window->FUN_0049bd90_s32() && window->control(0x2120))
         FUN_00668980(window);
 }
 
 extern "C" void __stdcall FUN_00652a70(int show)
 {
-    if (DAT_00752078.bits & 0x20 && show)
+    if (g_panels_shown.bits & 0x20 && show)
         return;
-    if (!(DAT_00752078.bits & 0x20) && !show)
+    if (!(g_panels_shown.bits & 0x20) && !show)
         return;
-    if (DAT_00a3d258->field_5c & 0x20 && !(DAT_00a3d25c->field_6c & 0xff000000)) {
+    if (g_production_panel->style & 0x20 && !(g_selection_panel->dialog_flags & 0xff000000)) {
         // The panels placed for the one that takes the width, if it has changed
-        if (!(DAT_00a3d258->field_6c & 0xff000000) && !(DAT_00a3d258->field_5c & 0x10000000)) {
-            if ((DAT_00a3d25c->field_5c & 0x10000000 && !(DAT_00752078.bits & 0x20000))
-                || (!(DAT_00a3d25c->field_5c & 0x10000000) && DAT_00752078.bits & 0x20000)) {
+        if (!(g_production_panel->dialog_flags & 0xff000000) && !(g_production_panel->style & 0x10000000)) {
+            if ((g_selection_panel->style & 0x10000000 && !(g_panels_shown.bits & 0x20000))
+                || (!(g_selection_panel->style & 0x10000000) && g_panels_shown.bits & 0x20000)) {
                 DWORD bits;
-                if (DAT_00a3d25c->field_5c & 0x10000000)
-                    bits = DAT_00752078.bits | 0x20000;
+                if (g_selection_panel->style & 0x10000000)
+                    bits = g_panels_shown.bits | 0x20000;
                 else
-                    bits = DAT_00752078.bits & ~0x20000;
-                DAT_00752078.bits = bits & ~0x20;
+                    bits = g_panels_shown.bits & ~0x20000;
+                g_panels_shown.bits = bits & ~0x20;
                 FUN_00651900();
-                DAT_00752078.bits = bits;
+                g_panels_shown.bits = bits;
             }
         }
-        DAT_00a3d258->FUN_00629520(show ? 5 : 0);
+        g_production_panel->set_shown(show ? 5 : 0);
     }
     if (show)
-        DAT_00752078.bits |= 0x20;
+        g_panels_shown.bits |= 0x20;
     else
-        DAT_00752078.bits &= ~0x20;
+        g_panels_shown.bits &= ~0x20;
 }
 
 // The views hidden, for a page of the whole screen, or shown again
 extern "C" void __stdcall FUN_00652cd0(int hide)
 {
-    if ((hide && DAT_00752078.bits & 0xc0000000) || (!hide && !(DAT_00752078.bits & 0xc0000000)))
+    if ((hide && g_panels_shown.bits & 0xc0000000) || (!hide && !(g_panels_shown.bits & 0xc0000000)))
         return;
     if (hide)
-        DAT_00752078.bits |= (DAT_009dc90c + 1) << 30;
-    show_view(DAT_00a3d22c[0], !hide);
-    show_view(DAT_00a3d22c[1], DAT_00752078.bits & 0x80 && !hide ? 1 : 0);
-    show_view(DAT_00a3d22c[2], DAT_00752078.bits & 0x80 && !hide ? 1 : 0);
+        g_panels_shown.bits |= (g_view_index + 1) << 30;
+    show_view(g_views[0], !hide);
+    show_view(g_views[1], g_panels_shown.bits & 0x80 && !hide ? 1 : 0);
+    show_view(g_views[2], g_panels_shown.bits & 0x80 && !hide ? 1 : 0);
     if (!hide) {
-        FUN_005fba90(DAT_00a3d22c[(DAT_00752078.bits >> 30) - 1]->field_4);
-        DAT_00752078.bits &= 0x3fffffff;
+        FUN_005fba90(g_views[(g_panels_shown.bits >> 30) - 1]->field_4);
+        g_panels_shown.bits &= 0x3fffffff;
         FUN_006536a0();
         FUN_00653c40();
     }
 }
 
-extern "C" void __stdcall FUN_00652db0(int pause)
+extern "C" void __stdcall pause_game(int pause)
 {
-    if (DAT_00745420 == 0 || DAT_00745420 == 1) {
+    if (g_game_state == 0 || g_game_state == 1) {
         FUN_0040afc0(pause);
-        if (DAT_00767a68)
-            DAT_00767a68->FUN_0048f560(pause, 0);
+        if (g_interface)
+            g_interface->FUN_0048f560(pause, 0);
     }
 }
 
 extern "C" void __stdcall FUN_00652df0(int pause)
 {
     FUN_00699880(pause);
-    if (DAT_00767a68)
-        DAT_00767a68->FUN_0048f560(pause, 0);
+    if (g_interface)
+        g_interface->FUN_0048f560(pause, 0);
 }
 
 // The middle of the view, or of the screen
@@ -188,11 +188,11 @@ extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
 {
     RECT rect;
     if (!screen && DAT_00a3d21c == 4) {
-        rect.left = (DAT_00a3d22c[0]->field_10 + DAT_00a3d22c[0]->field_8 - size->cx) / 2;
-        rect.top = (DAT_00a3d22c[0]->field_14 + DAT_00a3d22c[0]->field_c - size->cy) / 2;
+        rect.left = (g_views[0]->field_10 + g_views[0]->field_8 - size->cx) / 2;
+        rect.top = (g_views[0]->field_14 + g_views[0]->field_c - size->cy) / 2;
     } else {
-        rect.left = (DAT_00a3d238 - size->cx) / 2;
-        rect.top = (DAT_00a3d23c - size->cy) / 2;
+        rect.left = (g_screen_width - size->cx) / 2;
+        rect.top = (g_screen_height - size->cy) / 2;
     }
     rect.right = size->cx + rect.left;
     rect.bottom = size->cy + rect.top;
@@ -205,21 +205,21 @@ extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
         DAT_00a3d1e8 = 6;
         return 1;
     }
-    if (DAT_00767a68) {
-        if (DAT_00767a68->field_334)
+    if (g_interface) {
+        if (g_interface->field_334)
             return 1;
-        DAT_00767a68->field_334 = 1;
+        g_interface->field_334 = 1;
     }
-    FUN_006279d0(text, 0, 0, &DAT_00a3d1e8, 0, DAT_00a3d2ec[61], 0);
+    show_message_box(text, 0, 0, &DAT_00a3d1e8, 0, g_looks[61], 0);
     return 1;
 }
 
 extern "C" void __stdcall FUN_00657bf0(int second)
 {
     if (!second)
-        DAT_00752078.bits |= 0x200000;
+        g_panels_shown.bits |= 0x200000;
     else
-        DAT_00752078.bits |= 0x400000;
+        g_panels_shown.bits |= 0x400000;
 }
 
 // --- the speed --------------------------------------------------------------------------------
@@ -229,48 +229,48 @@ extern "C" void __stdcall FUN_00657bf0(int second)
 // are the network's
 static __forceinline int faster()
 {
-    DWORD rate = DAT_00740f20 + 5;
+    DWORD rate = g_ticks_a_second + 5;
     if (rate > 50)
         rate = 50;
-    FUN_0040b260(rate);
-    return DAT_00740f20;
+    set_tick_rate(rate);
+    return g_ticks_a_second;
 }
 
 static __forceinline int slower()
 {
-    DWORD rate = DAT_00740f20 - 5;
+    DWORD rate = g_ticks_a_second - 5;
     if (rate < 5)
         rate = 5;
-    FUN_0040b260(rate);
-    return DAT_00740f20;
+    set_tick_rate(rate);
+    return g_ticks_a_second;
 }
 
 extern "C" int FUN_0065a860()
 {
-    if (DAT_00745420 != 2)
+    if (g_game_state != 2)
         return faster();
-    return DAT_00740f20;
+    return g_ticks_a_second;
 }
 
 extern "C" int FUN_0065a890()
 {
-    if (DAT_00745420 != 2)
+    if (g_game_state != 2)
         return slower();
-    return DAT_00740f20;
+    return g_ticks_a_second;
 }
 
 extern "C" int FUN_0065a8c0()
 {
-    if (DAT_00745420 != 2)
-        FUN_0040b260(20);
-    return DAT_00740f20;
+    if (g_game_state != 2)
+        set_tick_rate(20);
+    return g_ticks_a_second;
 }
 
 extern "C" int __stdcall FUN_0065a8e0(int rate)
 {
-    if (DAT_00745420 != 2)
-        FUN_0040b260(rate);
-    return DAT_00740f20;
+    if (g_game_state != 2)
+        set_tick_rate(rate);
+    return g_ticks_a_second;
 }
 
 extern "C" int FUN_0065a900()
@@ -285,133 +285,133 @@ extern "C" int FUN_0065a920()
 
 extern "C" int FUN_0065a940()
 {
-    FUN_0040b260(20);
-    return DAT_00740f20;
+    set_tick_rate(20);
+    return g_ticks_a_second;
 }
 
 // --- the level's map ----------------------------------------------------------------------------
 
-Class_0073c760 *Class_0073c760::FUN_0065a950(unsigned flags)
+MapScroller *MapScroller::FUN_0065a950(unsigned flags)
 {
     set_vftable(this, &vftable);
     FUN_00569ab0(this);
     if (field_78)
         field_78->give_up();
-    FUN_00630f50();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // The image made over all of it
-__forceinline void Class_0073c760::cover(Class_0073b474 *image)
+__forceinline void MapScroller::cover(ImageControl *image)
 {
-    image->FUN_0062bec0(LSDAT_0077ae2c, 0x90080000, 0, TEMPORARY(FUN_006676d0()), FUN_0049bd90(), -1);
+    image->FUN_0062bec0(g_empty_wide_text, 0x90080000, 0, TEMPORARY(inner_place()), parent(), -1);
 }
 
 // Made, and the image on it: another reference to it is the window's, which has
 // it among its children
-int Class_0073c760::FUN_0065a9a0(const RECT *rect, Class_0073b1bc *window)
+int MapScroller::FUN_0065a9a0(const RECT *rect, Dialog *window)
 {
-    Class_0073c898 *look = DAT_00a3d2ec[63];
+    Look *look = g_looks[63];
     if (!FUN_00630ff0(0x90000000, rect, look, window, 0x210f, 0x10))
         return 0;
-    Class_0073b474 *image = (Class_0073b474 *)FUN_006f32e0(sizeof(Class_0073b474));
-    set_window(field_78, image ? image->FUN_0062be40() : 0);
+    ImageControl *image = (ImageControl *)allocate_cleared(sizeof(ImageControl));
+    set_window(field_78, image ? image->construct() : 0);
     cover(field_78);
-    ++field_78->field_4;
+    ++field_78->references;
     FUN_00569650(this);
     FUN_0056b430(-1, -1, -1, -1, -1, 1);
     return 1;
 }
 
 // Its image made again, to show a texture scale times as big
-void Class_0073c760::FUN_0065aa70(Class_0073ae70 *texture, int scale)
+void MapScroller::FUN_0065aa70(Texture *texture, int scale)
 {
     ImageParts parts = { scale, scale, 2 };
     ImageColour colour = { 0, 0, 0, 0 };
-    ++field_78->field_4;
-    Class_0073b474 *old = field_78;
-    ((Class_0073b1bc *)FUN_0049bd90())->FUN_00629300(old);
+    ++field_78->references;
+    ImageControl *old = field_78;
+    ((Dialog *)parent())->FUN_00629300(old);
     cover(field_78);
-    Class_0073b474 *image = field_78;
-    colour.field_4 = (float)(image->field_20.right - image->field_20.left)
-                     / (texture->field_1c.field_4->field_c * scale);
-    colour.field_c = (float)(image->field_20.bottom - image->field_20.top)
-                     / (texture->field_1c.field_4[texture->image(0, 0, 0)].field_10 * scale);
+    ImageControl *image = field_78;
+    colour.field_4 = (float)(image->screen_place.right - image->screen_place.left)
+                     / (texture->texture_images.elements->field_c * scale);
+    colour.field_c = (float)(image->screen_place.bottom - image->screen_place.top)
+                     / (texture->texture_images.elements[texture->image(0, 0, 0)].field_10 * scale);
     image->FUN_0062c1b0(texture, &colour, &parts);
 }
 
-int Class_0073c760::FUN_0065ab80(int value, int last)
+int MapScroller::FUN_0065ab80(int value, int last)
 {
     if (last)
-        return FUN_0056bce0(value, field_6c ? field_6c->field_7c : 0);
+        return FUN_0056bce0(value, bar_upright ? bar_upright->field_7c : 0);
     return 0;
 }
 
-int Class_0073c760::FUN_0065abc0(int value, int last)
+int MapScroller::FUN_0065abc0(int value, int last)
 {
     if (last)
-        return FUN_0056bce0(field_68 ? field_68->field_7c : 0, value);
+        return FUN_0056bce0(bar_across ? bar_across->field_7c : 0, value);
     return 0;
 }
 
-int Class_0073c760::FUN_0065ac00(int x, int y, int keys)
+int MapScroller::FUN_0065ac00(int x, int y, int keys)
 {
     if (!field_78)
         return 0;
-    FUN_0049bd90()->FUN_005e4480(this, 1);
+    parent()->FUN_005e4480(this, 1);
     return 1;
 }
 
-__forceinline int Class_0073c760::captured()
+__forceinline int MapScroller::captured()
 {
     int kept;
-    return FUN_0049bd90()->FUN_005463a0_s28(&kept) == this && kept;
+    return parent()->FUN_005463a0_s28(&kept) == this && kept;
 }
 
-int Class_0073c760::FUN_0065ac30(int x, int y, int keys)
+int MapScroller::FUN_0065ac30(int x, int y, int keys)
 {
     if (captured()) {
-        if (field_74) {
-            Class_0073badc::FUN_0062b640(x, y, keys);
-            FUN_0049bd90()->FUN_005e4480(0, 0);
+        if (focus) {
+            Control::FUN_0062b640(x, y, keys);
+            parent()->FUN_005e4480(0, 0);
             return 1;
         }
-        FUN_0049bd90()->FUN_005e4480(0, 0);
-        if (field_78 && FUN_00667a00(x, y))
-            return FUN_0056c000(x - field_78->field_20.left, y - field_78->field_20.top, keys);
+        parent()->FUN_005e4480(0, 0);
+        if (field_78 && contains(x, y))
+            return FUN_0056c000(x - field_78->screen_place.left, y - field_78->screen_place.top, keys);
     }
     return 0;
 }
 
-int Class_0073c760::FUN_0065acf0(int x, int y, int keys)
+int MapScroller::FUN_0065acf0(int x, int y, int keys)
 {
     if (captured()) {
-        if (field_74) {
+        if (focus) {
             FUN_00631ee0(x, y, keys);
-            FUN_0049bd90()->FUN_005e4480(0, 0);
+            parent()->FUN_005e4480(0, 0);
             return 1;
         }
-        FUN_0049bd90()->FUN_005e4480(0, 0);
-        if (field_78 && FUN_00667a00(x, y))
-            return FUN_0056c0a0(x - field_78->field_20.left, y - field_78->field_20.top, keys);
+        parent()->FUN_005e4480(0, 0);
+        if (field_78 && contains(x, y))
+            return FUN_0056c0a0(x - field_78->screen_place.left, y - field_78->screen_place.top, keys);
     }
     return 0;
 }
 
 // --- the cameras ----------------------------------------------------------------------------------
 
-void Class_0073c824::FUN_0065aff0(Class_0073a940 *level)
+void Camera::FUN_0065aff0(Level *level)
 {
-    int left = level->field_8.left;
-    int top = level->field_8.top;
-    int right = level->field_8.right;
-    int bottom = level->field_8.bottom;
-    FUN_005fb9b0(field_8, level_index(level), (left + right) / 2, (top + bottom) / 2, -1, 1);
+    int left = level->edges.left;
+    int top = level->edges.top;
+    int right = level->edges.right;
+    int bottom = level->edges.bottom;
+    FUN_005fb9b0(record_index, level_index(level), (left + right) / 2, (top + bottom) / 2, -1, 1);
 }
 
-void Class_0073c824::FUN_0065b060(int x, int y, int at_once)
+void Camera::FUN_0065b060(int x, int y, int at_once)
 {
-    FUN_005fb9b0(field_8, -1, x, y, -1, at_once);
+    FUN_005fb9b0(record_index, -1, x, y, -1, at_once);
 }

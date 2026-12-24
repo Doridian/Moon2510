@@ -1,4 +1,4 @@
-// The cameras' records (src/view.h, DAT_009dc7e0): moved, turned, brought
+// The cameras' records (src/view.h, g_camera_records): moved, turned, brought
 // nearer and kept above the ground; sent on their way step by step; and
 // which of them each view (src/terrain.h, DAT_009dcd6c) shows.
 #include <windows.h>
@@ -15,13 +15,13 @@
 #define TWO_PI 6.28318f
 #define KEEP (-1.0f)                    // leaves a value as it is
 
-extern "C" Type_00608380 DAT_009dc800;   // the map's to the camera
+extern "C" Matrix g_map_to_camera;       // the map's to the camera
 extern "C" int DAT_009dcd84;            // the distance follows from the slope
 extern "C" int DAT_009dcd60;            // the cameras move
 extern "C" Class_0073aec8 DAT_009dc7c8; // the records put away (0x5fc5e0)
 extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's, copied
 extern "C" float LSDAT_0077004c;        // 1, or -1 to draw the map upside down
-extern "C" float DAT_009dcd88;          // pixels to a tile at a depth of 1
+extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
 
 extern "C" float DAT_0075108c;          // how much of a push is taken
 extern "C" float DAT_00751090;          // and lost each time
@@ -49,8 +49,8 @@ __forceinline void Type_005fb9b0::copy(const Type_005fb9b0 &other)
     field_0[2] = other.field_0[2];
     field_c = other.field_c;
     field_10 = other.field_10;
-    field_14[0] = other.field_14[0];
-    field_14[1] = other.field_14[1];
+    look_at[0] = other.look_at[0];
+    look_at[1] = other.look_at[1];
     field_1c = other.field_1c;
     field_20[0] = other.field_20[0];
     field_20[1] = other.field_20[1];
@@ -111,24 +111,24 @@ static __forceinline float absolute(const float &value)
 // The highest cell between two columns and two rows, on the ground or the
 // water: 8 tiles in the tunnels
 static __forceinline int highest(int left, int right, int top, int bottom, int layer,
-                                 const Class_0073a940 *level)
+                                 const Level *level)
 {
     int most = 0;
-    if (left < level->field_8.left)
-        left = level->field_8.left;
-    if (right >= level->field_8.right - 1)
-        right = level->field_8.right - 1;
-    if (top < level->field_8.top)
-        top = level->field_8.top;
-    if (bottom >= level->field_8.bottom - 1)
-        bottom = level->field_8.bottom - 1;
+    if (left < level->edges.left)
+        left = level->edges.left;
+    if (right >= level->edges.right - 1)
+        right = level->edges.right - 1;
+    if (top < level->edges.top)
+        top = level->edges.top;
+    if (bottom >= level->edges.bottom - 1)
+        bottom = level->edges.bottom - 1;
     for (int x = left; x < right; x++) {
         for (int y = top; y < bottom; y++) {
             int height;
             if (layer == 0) {
-                height = DAT_008180a0[y][x] & 0x1fff;
-                if (DAT_0099c8b8[y][x] >= height)
-                    height = DAT_0099c8b8[y][x];
+                height = g_water_height[y][x] & 0x1fff;
+                if (g_ground_height[y][x] >= height)
+                    height = g_ground_height[y][x];
             } else {
                 height = 0x800;
             }
@@ -141,7 +141,7 @@ static __forceinline int highest(int left, int right, int top, int bottom, int l
 
 // The same around a point, going over from cell to cell, in tiles
 static __forceinline double height_around(float x, float y, int column, int row, int layer,
-                                          const Class_0073a940 *level)
+                                          const Level *level)
 {
     float here = (float)highest(column - 2, column + 2, row - 2, row + 2, layer, level);
     float below = (float)highest(column - 2, column + 2, row - 1, row + 3, layer, level);
@@ -154,14 +154,14 @@ static __forceinline double height_around(float x, float y, int column, int row,
 
 void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, float slope)
 {
-    Class_0073a940 *current = DAT_00767abc;
-    Class_0073a940 *level = 0;
+    Level *current = g_current_level;
+    Level *level = 0;
     if (field_88 >= 0)
-        DAT_00767abc = DAT_00767aac[field_88];
+        g_current_level = g_levels[field_88];
     if (x < 0)
-        x = field_14[0];
+        x = look_at[0];
     if (y < 0)
-        y = field_14[1];
+        y = look_at[1];
     if (angle < 0)
         angle = field_3c;
     if (slope < 0)
@@ -176,34 +176,34 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     if (field_88 >= 0) {
         int followed = 0;
         if (field_c0) {
-            if ((field_c0->field_4 & 4 || (field_c0->FUN_00404110() & 0x20101) == 0x20101)
-                && field_c0->field_4 & 2) {
-                if (((Class_007372b8 *)field_c0)
-                        ->FUN_0054b6c0(DAT_00767a68->FUN_0047e0a0()->field_8->field_30)) {
-                    x = ((Class_007372b8 *)field_c0)->FUN_004786b0() * 0.00390625f;
-                    y = ((Class_007372b8 *)field_c0)->FUN_004786c0() * 0.00390625f;
+            if ((field_c0->flags & 4 || (field_c0->class_bits() & 0x20101) == 0x20101)
+                && field_c0->flags & 2) {
+                if (((PlacedObject *)field_c0)
+                        ->FUN_0054b6c0(g_interface->get_part()->player->player_bit)) {
+                    x = ((PlacedObject *)field_c0)->FUN_004786b0() * 0.00390625f;
+                    y = ((PlacedObject *)field_c0)->FUN_004786c0() * 0.00390625f;
                     if (field_c4)
-                        angle = rounded(((Class_007372b8 *)field_c0)->field_2a * 0.0245436728f);
+                        angle = rounded(((PlacedObject *)field_c0)->heading * 0.0245436728f);
                     followed = 1;
                 }
             }
-            if (!followed && !(field_c0->field_4 & 0x20000)) {
+            if (!followed && !(field_c0->flags & 0x20000)) {
                 field_c0->give_up();
                 field_c0 = 0;
             }
         }
-        level = DAT_00767aac[field_88];
-        int border = level->field_34;
+        level = g_levels[field_88];
+        int border = level->border;
         if (!DAT_007510a0)
             border = 0;
-        if (x < level->field_8.left + (float)border + 1.0f)
-            x = level->field_8.left + (float)border + 1.0f;
-        if (x > level->field_8.right - 2.0f - (float)border)
-            x = level->field_8.right - 2.0f - (float)border;
-        if (y < level->field_8.top + (float)border + 1.0f)
-            y = level->field_8.top + (float)border + 1.0f;
-        if (y > level->field_8.bottom - 2.0f - (float)border)
-            y = level->field_8.bottom - 2.0f - (float)border;
+        if (x < level->edges.left + (float)border + 1.0f)
+            x = level->edges.left + (float)border + 1.0f;
+        if (x > level->edges.right - 2.0f - (float)border)
+            x = level->edges.right - 2.0f - (float)border;
+        if (y < level->edges.top + (float)border + 1.0f)
+            y = level->edges.top + (float)border + 1.0f;
+        if (y > level->edges.bottom - 2.0f - (float)border)
+            y = level->edges.bottom - 2.0f - (float)border;
         if (DAT_0075109c) {
             if (slope > DAT_007510a4)
                 slope = DAT_007510a4;
@@ -262,9 +262,9 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     if (absolute(field_2c) < DAT_00751098 * 0.01f)
         field_2c = 0;
     float ground = rounded(field_c + field_2c);
-    field_14[0] = x;
+    look_at[0] = x;
     field_c = ground;
-    field_14[1] = y;
+    look_at[1] = y;
     field_0[2] = (float)(ground / down + distance);
 
     if (field_88 >= 0) {
@@ -276,8 +276,8 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
             float camera_y = rounded(multiplied(ahead, field_64[1], distance) + y);
             column = (int)camera_x;
             row = (int)camera_y;
-            if (column < level->field_8.left + 1 || column > level->field_8.right - 2
-                || row < level->field_8.top + 1 || row > level->field_8.bottom - 2)
+            if (column < level->edges.left + 1 || column > level->edges.right - 2
+                || row < level->edges.top + 1 || row > level->edges.bottom - 2)
                 break;
             if (height_around(camera_x, camera_y, column, row, field_84, level) + 3.0f <= camera_z)
                 break;
@@ -313,8 +313,8 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
         float camera_z = rounded(down * distance + ground);
         column = (int)(x - multiplied(ahead, field_5c[1], distance));
         row = (int)(multiplied(ahead, field_64[1], distance) + y);
-        if (column >= level->field_8.left + 1 && column <= level->field_8.right - 2
-            && row >= level->field_8.top + 1 && row <= level->field_8.bottom - 2) {
+        if (column >= level->edges.left + 1 && column <= level->edges.right - 2
+            && row >= level->edges.top + 1 && row <= level->edges.bottom - 2) {
             float least = highest(column - 2, column + 2, row - 2, row + 2, field_84, level)
                 * 0.00390625f + 1.0f;
             if (camera_z < least) {
@@ -327,7 +327,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     double along = -ahead * (field_c / down);
     field_0[0] = (float)(along * field_5c[1] - x);
     field_0[1] = (float)(-(along * field_64[1]) - y);
-    DAT_00767abc = current;
+    g_current_level = current;
 }
 
 // One value a step nearer to where it's to be: there if that's as near
@@ -348,8 +348,8 @@ void Type_005fb9b0::FUN_005f9f00()
 {
     if (field_b4 && field_b8 > 0) {
         field_b8--;
-        field_b4 &= step_to(field_14[0], field_a0[0], field_8c[0]);
-        field_b4 &= step_to(field_14[1], field_a0[1], field_8c[1]);
+        field_b4 &= step_to(look_at[0], field_a0[0], field_8c[0]);
+        field_b4 &= step_to(look_at[1], field_a0[1], field_8c[1]);
         field_b4 &= step_to(field_1c, field_a0[2], field_8c[2]);
         double next = field_ac + field_3c;
         if (next >= field_98 && field_3c <= field_98 && field_ac >= 0)
@@ -370,9 +370,9 @@ void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, fl
                                  float slope, int up)
 {
     if (x < 0)
-        x = field_14[0];
+        x = look_at[0];
     if (y < 0)
-        y = field_14[1];
+        y = look_at[1];
     if (distance < 0)
         distance = field_1c;
     if (angle < 0)
@@ -387,8 +387,8 @@ void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, fl
     field_8c[0] = x;
     field_8c[1] = y;
     field_8c[2] = distance;
-    field_a0[0] = (x - field_14[0]) / steps;
-    field_a0[1] = (y - field_14[1]) / steps;
+    field_a0[0] = (x - look_at[0]) / steps;
+    field_a0[1] = (y - look_at[1]) / steps;
     field_a0[2] = (distance - field_1c) / steps;
     field_98 = angle;
     if (up) {
@@ -411,7 +411,7 @@ void Type_005fb9b0::FUN_005fc400(int steps, float x, float y, float distance, fl
 // A view's record
 static __forceinline Type_005fb9b0 *record_of(int view)
 {
-    return &DAT_009dc7e0.field_4[DAT_009dcd6c[view].field_30];
+    return &g_camera_records.elements[DAT_009dcd6c[view].field_30];
 }
 
 // All of them a step on; the current level stays
@@ -419,10 +419,10 @@ extern "C" void LS_00604e50()
 {
     if (!DAT_009dcd60)
         return;
-    Class_0073a940 *current = DAT_00767abc;
-    for (int i = 0; i < DAT_009dc7e0.field_8; i++)
-        DAT_009dc7e0.field_4[i].FUN_005f9f00();
-    DAT_00767abc = current;
+    Level *current = g_current_level;
+    for (int i = 0; i < g_camera_records.count; i++)
+        g_camera_records.elements[i].FUN_005f9f00();
+    g_current_level = current;
 }
 
 // Pushed ahead and aside
@@ -481,28 +481,28 @@ extern "C" void FUN_005fa4d0()
 {
     // (a statement for each step: the last bit shows what is multiplied by what first)
     double across = DAT_009dd038 * LSDAT_0077004c;
-    DAT_009dc800.field_0[3][3] = DAT_009dc840.field_7c;
-    DAT_009dc800.field_0[0][0] = (float)(DAT_009dc840.field_5c[0] * across);
-    DAT_009dc800.field_0[1][0] = (float)multiplied(DAT_009dd038, DAT_009dc840.field_5c[1], LSDAT_0077004c);
-    DAT_009dc800.field_0[2][0] = (float)(across * 0.0f);
-    double beside = DAT_009dc840.field_0[1] * DAT_009dc840.field_5c[1]
-        + DAT_009dc840.field_0[0] * DAT_009dc840.field_5c[0];
-    DAT_009dc800.field_0[3][0] = (float)multiplied(beside, DAT_009dd038, LSDAT_0077004c);
-    double ahead = DAT_009dc840.field_64[1] * DAT_009dc840.field_0[1]
-        + DAT_009dc840.field_64[0] * DAT_009dc840.field_0[0];
-    DAT_009dc800.field_0[0][1] = (float)-(multiplied(DAT_009dc840.field_74[1], DAT_009dc840.field_64[0],
+    g_map_to_camera.rows[3][3] = g_camera_record.field_7c;
+    g_map_to_camera.rows[0][0] = (float)(g_camera_record.field_5c[0] * across);
+    g_map_to_camera.rows[1][0] = (float)multiplied(DAT_009dd038, g_camera_record.field_5c[1], LSDAT_0077004c);
+    g_map_to_camera.rows[2][0] = (float)(across * 0.0f);
+    double beside = g_camera_record.field_0[1] * g_camera_record.field_5c[1]
+        + g_camera_record.field_0[0] * g_camera_record.field_5c[0];
+    g_map_to_camera.rows[3][0] = (float)multiplied(beside, DAT_009dd038, LSDAT_0077004c);
+    double ahead = g_camera_record.field_64[1] * g_camera_record.field_0[1]
+        + g_camera_record.field_64[0] * g_camera_record.field_0[0];
+    g_map_to_camera.rows[0][1] = (float)-(multiplied(g_camera_record.field_74[1], g_camera_record.field_64[0],
                                                      DAT_009dd034) * LSDAT_0077004c);
-    double leaned = DAT_009dd034 * DAT_009dc840.field_74[1];
-    DAT_009dc800.field_0[1][1] = (float)-multiplied(DAT_009dc840.field_64[1], leaned, LSDAT_0077004c);
-    DAT_009dc800.field_0[2][1] = (float)-multiplied(DAT_009dd034, DAT_009dc840.field_74[0], LSDAT_0077004c);
-    DAT_009dc800.field_0[3][1] = (float)-multiplied(leaned, LSDAT_0077004c, ahead);
-    double deep = DAT_009dc840.field_7c * DAT_009dc840.field_6c[1];
-    DAT_009dc800.field_0[0][2] = (float)-(DAT_009dc840.field_64[0] * deep);
-    DAT_009dc800.field_0[1][2] = (float)-(deep * DAT_009dc840.field_64[1]);
-    DAT_009dc800.field_0[2][2] = -(DAT_009dc840.field_6c[0] * DAT_009dc840.field_7c);
-    DAT_009dc800.field_0[3][2] = (float)((DAT_009dc840.field_0[2]
-        - DAT_009dc840.field_6c[1] * ahead) * DAT_009dc840.field_7c);
-    DAT_009dcd88 = (float)multiplied(DAT_009dcd18.field_2c, DAT_009dc840.field_58, DAT_009dc840.field_7c);
+    double leaned = DAT_009dd034 * g_camera_record.field_74[1];
+    g_map_to_camera.rows[1][1] = (float)-multiplied(g_camera_record.field_64[1], leaned, LSDAT_0077004c);
+    g_map_to_camera.rows[2][1] = (float)-multiplied(DAT_009dd034, g_camera_record.field_74[0], LSDAT_0077004c);
+    g_map_to_camera.rows[3][1] = (float)-multiplied(leaned, LSDAT_0077004c, ahead);
+    double deep = g_camera_record.field_7c * g_camera_record.field_6c[1];
+    g_map_to_camera.rows[0][2] = (float)-(g_camera_record.field_64[0] * deep);
+    g_map_to_camera.rows[1][2] = (float)-(deep * g_camera_record.field_64[1]);
+    g_map_to_camera.rows[2][2] = -(g_camera_record.field_6c[0] * g_camera_record.field_7c);
+    g_map_to_camera.rows[3][2] = (float)((g_camera_record.field_0[2]
+        - g_camera_record.field_6c[1] * ahead) * g_camera_record.field_7c);
+    g_tile_pixels = (float)multiplied(DAT_009dcd18.field_2c, g_camera_record.field_58, g_camera_record.field_7c);
 }
 
 // --- the speakers -----------------------------------------------------------------------
@@ -529,13 +529,13 @@ extern "C" void __stdcall FUN_005fb680(int setting)
 // How loud a sound at a place is in each ear, 0 to 1
 extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right)
 {
-    float camera_x = rounded(DAT_009dc840.field_14[0]
-        - DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_5c[1]);
-    float camera_y = rounded(DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_64[1]
-        + DAT_009dc840.field_14[1]);
-    double above = DAT_009dc840.field_1c * DAT_009dc840.field_6c[0] + DAT_009dc840.field_c - z;
-    double beside_x = DAT_007510c0 * DAT_009dc840.field_5c[0];
-    double beside_y = DAT_007510c0 * DAT_009dc840.field_5c[1];
+    float camera_x = rounded(g_camera_record.look_at[0]
+        - g_camera_record.field_1c * g_camera_record.field_6c[1] * g_camera_record.field_5c[1]);
+    float camera_y = rounded(g_camera_record.field_1c * g_camera_record.field_6c[1] * g_camera_record.field_64[1]
+        + g_camera_record.look_at[1]);
+    double above = g_camera_record.field_1c * g_camera_record.field_6c[0] + g_camera_record.field_c - z;
+    double beside_x = DAT_007510c0 * g_camera_record.field_5c[0];
+    double beside_y = DAT_007510c0 * g_camera_record.field_5c[1];
     float right_x = rounded(x - (beside_x + camera_x));
     float right_y = rounded(y - (beside_y + camera_y));
     float left_x = rounded(x - (camera_x - rounded(beside_x)));
@@ -578,7 +578,7 @@ void Type_009dcd6c::FUN_005fb820(const RECT *place, int camera)
 
 extern "C" void __stdcall FUN_005fb960(int view, const RECT *place, int camera)
 {
-    if (view < DAT_009dcd68.field_8)
+    if (view < DAT_009dcd68.count)
         DAT_009dcd6c[view].FUN_005fb820(place, camera);
 }
 
@@ -598,8 +598,8 @@ extern "C" void __stdcall FUN_005fbd40(int view, int shown)
 extern "C" void __stdcall FUN_005fb9b0(int camera, int level, int x, int y, int layer, int at_once)
 {
     if (x >= 0 || y >= 0 || layer >= 0 || level >= 0)
-        clear(DAT_009dc7e0.field_4[camera].field_c0, 0);
-    Type_005fb9b0 *record = &DAT_009dc7e0.field_4[camera];
+        clear(g_camera_records.elements[camera].field_c0, 0);
+    Type_005fb9b0 *record = &g_camera_records.elements[camera];
     if (level >= 0)
         record->field_88 = level;
     if (layer >= 0)
@@ -618,26 +618,26 @@ extern "C" int __stdcall FUN_005fba90(int view)
     if (!DAT_009dcd6c[view].field_34)
         return 0;
     DAT_009dcd18 = DAT_009dcd6c[view];
-    DAT_009dc840.copy(DAT_009dc7e0.field_4[DAT_009dcd18.field_30]);
-    DAT_009dc90c = view;
-    DAT_00767abc = DAT_00767aac[DAT_009dc840.field_88];
+    g_camera_record.copy(g_camera_records.elements[DAT_009dcd18.field_30]);
+    g_view_index = view;
+    g_current_level = g_levels[g_camera_record.field_88];
     return 1;
 }
 
 // Where the current camera itself is
-extern "C" void __stdcall FUN_005fc0a0(float *x, float *y, float *z)
+extern "C" void __stdcall camera_place(float *x, float *y, float *z)
 {
-    *x = DAT_009dc840.field_14[0]
-        - DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_5c[1];
-    *y = DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_64[1]
-        + DAT_009dc840.field_14[1];
-    *z = DAT_009dc840.field_1c * DAT_009dc840.field_6c[0] + DAT_009dc840.field_c;
+    *x = g_camera_record.look_at[0]
+        - g_camera_record.field_1c * g_camera_record.field_6c[1] * g_camera_record.field_5c[1];
+    *y = g_camera_record.field_1c * g_camera_record.field_6c[1] * g_camera_record.field_64[1]
+        + g_camera_record.look_at[1];
+    *z = g_camera_record.field_1c * g_camera_record.field_6c[0] + g_camera_record.field_c;
 }
 
 // What a camera follows
-extern "C" void __stdcall FUN_005fc100(int camera, Class_0073d150 *object)
+extern "C" void __stdcall FUN_005fc100(int camera, CountedObject *object)
 {
-    hold(DAT_009dc7e0.field_4[camera].field_c0, object);
+    hold(g_camera_records.elements[camera].field_c0, object);
 }
 
 // The camera of a view, or of the current one (-1), put somewhere at once,
@@ -645,8 +645,8 @@ extern "C" void __stdcall FUN_005fc1e0(float x, float y, float distance, float a
                                        int view)
 {
     if (view == -1) {
-        record_of(DAT_009dc90c)->field_b4 = 0;
-        record_of(DAT_009dc90c)->FUN_005fa7b0(x, y, distance, angle, slope);
+        record_of(g_view_index)->field_b4 = 0;
+        record_of(g_view_index)->FUN_005fa7b0(x, y, distance, angle, slope);
     } else {
         record_of(view)->field_b4 = 0;
         record_of(view)->FUN_005fa7b0(x, y, distance, angle, slope);
@@ -659,11 +659,11 @@ extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float
 {
     const Type_005fb9b0 *record;
     if (view == -1)
-        record = record_of(DAT_009dc90c);
+        record = record_of(g_view_index);
     else
         record = record_of(view);
-    *x = record->field_14[0];
-    *y = record->field_14[1];
+    *x = record->look_at[0];
+    *y = record->look_at[1];
     *angle = record->field_3c;
     *slope = record->field_54;
     *distance = record->field_1c;
@@ -675,8 +675,8 @@ extern "C" void __stdcall FUN_005fc2c0(int steps, float x, float y, float distan
 {
     Type_005fb9b0 *record;
     if (view == -1) {
-        record_of(DAT_009dc90c)->field_b4 = 1;
-        record = record_of(DAT_009dc90c);
+        record_of(g_view_index)->field_b4 = 1;
+        record = record_of(g_view_index);
     } else {
         record_of(view)->field_b4 = 1;
         record = record_of(view);
@@ -687,8 +687,8 @@ extern "C" void __stdcall FUN_005fc2c0(int steps, float x, float y, float distan
 // The angle round of a view's camera, 256 to a turn
 extern "C" int __stdcall FUN_005fc5a0(int view)
 {
-    if (view == DAT_009dc90c)
-        return DAT_009dc840.field_40;
+    if (view == g_view_index)
+        return g_camera_record.field_40;
     return record_of(view)->field_40;
 }
 
@@ -696,40 +696,40 @@ extern "C" int __stdcall FUN_005fc5a0(int view)
 extern "C" void __stdcall FUN_005fc5e0(int view)
 {
     if (view == -1)
-        view = DAT_009dc90c;
+        view = g_view_index;
     int camera = DAT_009dcd6c[view].field_30;
-    DAT_009dc7c8.field_4[camera].copy(DAT_009dc7e0.field_4[camera]);
+    DAT_009dc7c8.elements[camera].copy(g_camera_records.elements[camera]);
 }
 
 // and taken back
 extern "C" void __stdcall FUN_005fc800(int view)
 {
     if (view == -1)
-        view = DAT_009dc90c;
+        view = g_view_index;
     int camera = DAT_009dcd6c[view].field_30;
-    DAT_009dc7e0.field_4[camera].copy(DAT_009dc7c8.field_4[camera]);
+    g_camera_records.elements[camera].copy(DAT_009dc7c8.elements[camera]);
 }
 
 // The ground's height taken at once
 extern "C" void __stdcall FUN_005fca20(int view)
 {
     if (view == -1)
-        view = DAT_009dc90c;
+        view = g_view_index;
     record_of(view)->field_c8 = 1;
 }
 
-extern "C" Class_00730aec *DAT_009dcd10;    // the object the mouse is over
+extern "C" MapObject *DAT_009dcd10;         // the object the mouse is over
 
 // Every object they hold let go of
 extern "C" void FUN_005fca60()
 {
     clear(DAT_009dcd10, 0);
     int i;
-    for (i = 0; i < DAT_009dc7e0.field_8; i++)
-        clear(DAT_009dc7e0.field_4[i].field_c0, 0);
-    for (i = 0; i < DAT_009dc7c8.field_8; i++)
-        clear(DAT_009dc7c8.field_4[i].field_c0, 0);
-    clear(DAT_009dc840.field_c0, 0);
+    for (i = 0; i < g_camera_records.count; i++)
+        clear(g_camera_records.elements[i].field_c0, 0);
+    for (i = 0; i < DAT_009dc7c8.count; i++)
+        clear(DAT_009dc7c8.elements[i].field_c0, 0);
+    clear(g_camera_record.field_c0, 0);
 }
 
 extern "C" void FUN_005fcbc0()
@@ -765,14 +765,14 @@ static __forceinline void destruct_elements(Type_005fb9b0 *elements, int count)
 
 void Class_0073aec8::FUN_005fcc20(int size, int grow, int release)
 {
-    resize(this, field_4, size, grow, release);
+    resize(this, elements, size, grow, release);
 }
 
-Class_0073aec8 *Class_0073aec8::FUN_005fd000(unsigned flags)
+Class_0073aec8 *Class_0073aec8::deleting_destructor(unsigned flags)
 {
-    destruct_array(this, &vftable, field_4);
+    destruct_array(this, &vftable, elements);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -785,13 +785,13 @@ extern "C" void FUN_005f99d0()
     DAT_009dcd60 = 0;
     DAT_009dc7f8 = -10000.0f;
     DAT_009dc7f4 = -10000.0f;
-    DAT_009dc7e0.FUN_005fcc20(0, -1, 1);
-    if (DAT_009dcd68.field_4) {
-        FUN_0071e2bc(DAT_009dcd68.field_4);
-        DAT_009dcd68.field_4 = 0;
+    g_camera_records.FUN_005fcc20(0, -1, 1);
+    if (DAT_009dcd68.elements) {
+        deallocate(DAT_009dcd68.elements);
+        DAT_009dcd68.elements = 0;
     }
-    DAT_009dcd68.field_c = 0;
-    DAT_009dcd68.field_8 = 0;
+    DAT_009dcd68.room = 0;
+    DAT_009dcd68.count = 0;
 }
 
 // --- the console's commands -----------------------------------------------------------------
@@ -800,14 +800,14 @@ extern "C" void FUN_005f99d0()
 // nothing selected
 static __forceinline int follow(int turning)
 {
-    clear(record_of(DAT_009dc90c)->field_c0, 0);
-    Class_0072bcd4 **selected = (Class_0072bcd4 **)DAT_00767a68->FUN_0047edc0();
+    clear(record_of(g_view_index)->field_c0, 0);
+    ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
     int i = -1;
     if (List<ByDestructor>::next_live(*selected, i)) {
-        Class_0073d150 *object;
-        start(object, (*selected)->field_4[0]);
-        hold(record_of(DAT_009dc90c)->field_c0, object);
-        record_of(DAT_009dc90c)->field_c4 = turning;
+        CountedObject *object;
+        start(object, (*selected)->elements[0]);
+        hold(record_of(g_view_index)->field_c0, object);
+        record_of(g_view_index)->field_c4 = turning;
         let_go(object);
         return 1;
     }
@@ -829,7 +829,7 @@ extern "C" int __stdcall FUN_005fc160(const char *text)
     float x, y, distance, angle, slope;
     if (sscanf(text, "%f,%f,%f,%f,%f", &x, &y, &distance, &angle, &slope) != 5)
         return 0;
-    record_of(DAT_009dc90c)->FUN_005fa7b0(x, y, distance, angle, slope);
+    record_of(g_view_index)->FUN_005fa7b0(x, y, distance, angle, slope);
     return 1;
 }
 

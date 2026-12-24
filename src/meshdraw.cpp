@@ -7,28 +7,28 @@
 extern "C" int DAT_009dcfe4;            // the frame, which is the clock the textures move by
 extern "C" int DAT_009dd088;            // whether a triangle's corners have a colour each
 
-extern "C" Class_0073ae70 *DAT_009dc4f8;    // the snow over the meshes
-extern "C" Class_0073ae70 *DAT_009dc4fc;    // a flare, white,
-extern "C" Class_0073ae70 *DAT_009dc500;    // and in the light's colour
-extern "C" Class_0073ae70 *DAT_009dc504;    // a beam as it is,
-extern "C" Class_0073ae70 *DAT_009dc50c;    // and one for a colour
+extern "C" Texture *DAT_009dc4f8;           // the snow over the meshes
+extern "C" Texture *DAT_009dc4fc;           // a flare, white,
+extern "C" Texture *DAT_009dc500;           // and in the light's colour
+extern "C" Texture *DAT_009dc504;           // a beam as it is,
+extern "C" Texture *DAT_009dc50c;           // and one for a colour
 
 extern "C" float DAT_00750e48;          // how much nearer a flare is than its place
 extern "C" float DAT_00750e50;          // how bright a beam is,
 extern "C" float DAT_00750e58;          // and a flare
-extern "C" float DAT_00751248;          // how bright textures that aren't lit are
+extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 
 // A place in a node, on the map
 #define TO_MAP(axis, x, y, z)                                                   \
-    added((double)(z) * DAT_009dccd0.field_0[2][axis], (double)(y) * DAT_009dccd0.field_0[1][axis], \
-          (double)(x) * DAT_009dccd0.field_0[0][axis], DAT_009dccd0.field_0[3][axis])
+    added((double)(z) * g_node_to_map.rows[2][axis], (double)(y) * g_node_to_map.rows[1][axis],     \
+          (double)(x) * g_node_to_map.rows[0][axis], g_node_to_map.rows[3][axis])
 
 // The node moved, in its own axes
 static __forceinline void move(float x, float y, float z)
 {
-    DAT_009dccd0.field_0[3][0] = TO_MAP(0, x, y, z);
-    DAT_009dccd0.field_0[3][1] = TO_MAP(1, x, y, z);
-    DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
+    g_node_to_map.rows[3][0] = TO_MAP(0, x, y, z);
+    g_node_to_map.rows[3][1] = TO_MAP(1, x, y, z);
+    g_node_to_map.rows[3][2] = TO_MAP(2, x, y, z);
 }
 
 // The same, added up from x: the last bit differs
@@ -36,85 +36,85 @@ static __forceinline void move_from_x(const float *by)
 {
     float x = by[0], y = by[1], z = by[2];
 #define FROM_ITS_X(axis)                                                         \
-    (float)added((double)y * DAT_009dccd0.field_0[1][axis], (double)x * DAT_009dccd0.field_0[0][axis], \
-                 (double)z * DAT_009dccd0.field_0[2][axis], DAT_009dccd0.field_0[3][axis])
-    DAT_009dccd0.field_0[3][0] = FROM_ITS_X(0);
-    DAT_009dccd0.field_0[3][1] = FROM_ITS_X(1);
-    DAT_009dccd0.field_0[3][2] = FROM_ITS_X(2);
+    (float)added((double)y * g_node_to_map.rows[1][axis], (double)x * g_node_to_map.rows[0][axis],     \
+                 (double)z * g_node_to_map.rows[2][axis], g_node_to_map.rows[3][axis])
+    g_node_to_map.rows[3][0] = FROM_ITS_X(0);
+    g_node_to_map.rows[3][1] = FROM_ITS_X(1);
+    g_node_to_map.rows[3][2] = FROM_ITS_X(2);
 #undef FROM_ITS_X
 }
 
 // An animation's current frame
-static __forceinline unsigned frame_of(const Class_0073ae94 *mesh, int animation)
+static __forceinline unsigned frame_of(const Mesh *mesh, int animation)
 {
     return mesh->field_18 >> (24 - animation * 8) & 0xff;
 }
 
-unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
+unsigned __stdcall GeometryMesh::draw(MapObject *object)
 {
     unsigned under_mouse = 0;
-    Class_0073af84 *node = &field_5d8;
-    if (field_5d8.field_58.field_8) {
-        const Type_0073afb4 &moved = field_5d8.field_58.field_4[((BYTE *)&field_18)[3 - 1]];
-        DAT_009dccd0.field_0[3][0] += moved.field_0[0];
-        DAT_009dccd0.field_0[3][1] += moved.field_0[1];
-        DAT_009dccd0.field_0[3][2] += moved.field_0[2];
-        DAT_009dccd0.field_0[3][3] += 1.0f;
+    MeshNode *node = &field_5d8;
+    if (field_5d8.field_58.count) {
+        const Type_0073afb4 &moved = field_5d8.field_58.elements[((BYTE *)&field_18)[3 - 1]];
+        g_node_to_map.rows[3][0] += moved.field_0[0];
+        g_node_to_map.rows[3][1] += moved.field_0[1];
+        g_node_to_map.rows[3][2] += moved.field_0[2];
+        g_node_to_map.rows[3][3] += 1.0f;
     }
     DAT_009dcfe4 = frame_of(this, field_5d8.field_80);
     do {
-        for (int closed = node->field_28 & 0xff; closed; closed--)
+        for (int closed = node->node_flags & 0xff; closed; closed--)
             pop_matrix();
-        if (node->field_28 & 0x800) {
+        if (node->node_flags & 0x800) {
             push_matrix();
-            if (node->field_28 & 0x100) {
+            if (node->node_flags & 0x100) {
                 move(node->field_84[0], node->field_84[1], node->field_84[2]);
                 face_camera();
             } else {
-                if (node->field_28 & 0x200) {
-                    Type_00608380 matrix;
-                    int barrel = -DAT_009dcd98 & 0xff;
-                    float tilt_sine = DAT_00a69d00[barrel];
-                    rotation(matrix, tilt_sine, DAT_00a69900[barrel], DAT_00a69d00[0x40],
-                             DAT_00a69900[0x40], DAT_00a69d00[0], DAT_00a69900[0],
-                             rounded(-((double)tilt_sine * DAT_00a69900[0x40])),
-                             rounded((double)tilt_sine * DAT_00a69d00[0x40]));
+                if (node->node_flags & 0x200) {
+                    Matrix matrix;
+                    int barrel = -g_barrel_tilt & 0xff;
+                    float tilt_sine = g_sines[barrel];
+                    rotation(matrix, tilt_sine, g_cosines[barrel], g_sines[0x40],
+                             g_cosines[0x40], g_sines[0], g_cosines[0],
+                             rounded(-((double)tilt_sine * g_cosines[0x40])),
+                             rounded((double)tilt_sine * g_sines[0x40]));
                     no_translation(matrix);
-                    DAT_009dccd0.FUN_005ee050(&matrix);
+                    g_node_to_map.multiply(&matrix);
                 }
-                if (node->field_58.field_8) {
+                if (node->field_58.count) {
                     const Type_0073afb4 &moved =
-                        node->field_58.field_4[frame_of(this, node->field_80)];
+                        node->field_58.elements[frame_of(this, node->field_80)];
                     move_from_x(moved.field_0);
                 } else {
                     move_from_x(node->field_84);
                 }
-                if (node->field_28 & 0x400) {
-                    float cosine = DAT_00a69d00[DAT_009dcd9c];
-                    float sine = DAT_00a69900[DAT_009dcd9c];
+                if (node->node_flags & 0x400) {
+                    float sine = g_sines[DAT_009dcd9c];
+                    float cosine = g_cosines[DAT_009dcd9c];
                     for (int axis = 0; axis < 3; axis++) {
-                        double x = DAT_009dccd0.field_0[0][axis];
-                        double y = DAT_009dccd0.field_0[1][axis];
-                        DAT_009dccd0.field_0[0][axis] = x * cosine - y * sine;
-                        DAT_009dccd0.field_0[1][axis] = x * sine + y * cosine;
+                        double x = g_node_to_map.rows[0][axis];
+                        double y = g_node_to_map.rows[1][axis];
+                        g_node_to_map.rows[0][axis] = x * sine - y * cosine;
+                        g_node_to_map.rows[1][axis] = x * cosine + y * sine;
                     }
                 }
-                if (node->field_6c.field_8)
-                    DAT_009dccd0.FUN_005ee050(
-                        &node->field_6c.field_4[frame_of(this, node->field_80)]);
+                if (node->field_6c.count)
+                    g_node_to_map.multiply(
+                        &node->field_6c.elements[frame_of(this, node->field_80)]);
             }
-            if (node->field_44.field_8) {
-                const Type_0073afb4 &scale = node->field_44.field_4[frame_of(this, node->field_80)];
+            if (node->field_44.count) {
+                const Type_0073afb4 &scale = node->field_44.elements[frame_of(this, node->field_80)];
                 double x = scale.field_0[0], y = scale.field_0[1], z = scale.field_0[2];
-                DAT_009dccd0.field_0[0][0] *= x;
-                DAT_009dccd0.field_0[0][1] *= x;
-                DAT_009dccd0.field_0[0][2] *= x;
-                DAT_009dccd0.field_0[1][0] *= y;
-                DAT_009dccd0.field_0[1][1] *= y;
-                DAT_009dccd0.field_0[1][2] *= y;
-                DAT_009dccd0.field_0[2][0] *= z;
-                DAT_009dccd0.field_0[2][1] *= z;
-                DAT_009dccd0.field_0[2][2] *= z;
+                g_node_to_map.rows[0][0] *= x;
+                g_node_to_map.rows[0][1] *= x;
+                g_node_to_map.rows[0][2] *= x;
+                g_node_to_map.rows[1][0] *= y;
+                g_node_to_map.rows[1][1] *= y;
+                g_node_to_map.rows[1][2] *= y;
+                g_node_to_map.rows[2][0] *= z;
+                g_node_to_map.rows[2][1] *= z;
+                g_node_to_map.rows[2][2] *= z;
             }
             DAT_009dcfe4 = frame_of(this, node->field_80);
         }
@@ -122,7 +122,7 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
         if (DAT_009dd178(node))
             under_mouse |= DAT_009dd12c(&node->field_30);
         DAT_009dd128(node->field_2c, &node->field_30, 1);
-        if (DAT_00750e44 && (unsigned)DAT_009dd098 > 0 && !(node->field_2c->field_44 & 0xa8)
+        if (DAT_00750e44 && (unsigned)DAT_009dd098 > 0 && !(node->field_2c->texture_flags & 0xa8)
             && !node->field_2c->field_10) {
             DAT_009dd18c(node, 0.0f, 1.0f, 0.0f, 1.0f);
             int image = DAT_009dd094;
@@ -131,73 +131,73 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
             DAT_009dd094 = image;
         }
 
-        if (node->field_28 & 0xf000) {
+        if (node->node_flags & 0xf000) {
             // What's on the node's spots, each with what's on it, two deep
             int snow = DAT_009dd098;
             DAT_009dd098 = 0;
             if (object) {
                 for (int i = 0; i < 4; i++) {
-                    short x = field_1e0[4 + i].field_0[0];
-                    short y = field_1e0[4 + i].field_0[1];
-                    short z = field_1e0[4 + i].field_0[2];
-                    if (!(node->field_28 & 0x1000 << i))
+                    short x = mesh_slots[4 + i].point[0];
+                    short y = mesh_slots[4 + i].point[1];
+                    short z = mesh_slots[4 + i].point[2];
+                    if (!(node->node_flags & 0x1000 << i))
                         continue;
-                    Class_00730aec *part = object->FUN_005463a0_s33(i);
+                    MapObject *part = object->FUN_005463a0_s33(i);
                     if (!part)
                         continue;
                     int image = DAT_009dd094;
-                    unsigned most = part->FUN_005463b0_s49(), harm = 0;
+                    unsigned most = part->max_hp(), harm = 0;
                     if (most)
                         harm = (most - part->GetHP()) * 16 / (most + 1);
                     DAT_009dd094 = (part->FUN_0049bd90_s81() | harm << 12) << 12;
                     push_matrix();
-                    Class_0073ae94 *mesh = part->field_14;
+                    Mesh *mesh = part->mesh;
                     if (object->LS_00557310_s37()) {
                         // Held by a point of its own
-                        Type_004127b0 held;
-                        held.field_0 = held.field_2 = held.field_4 = 0;
-                        mesh->FUN_005f0030(0x2c, (BYTE)(part->field_2a + 0x40), &held);
-                        x -= held.field_0;
-                        y -= held.field_2;
-                        z -= held.field_4;
+                        Position held;
+                        held.x = held.y = held.z = 0;
+                        mesh->FUN_005f0030(0x2c, (BYTE)(part->heading + 0x40), &held);
+                        x -= held.x;
+                        y -= held.y;
+                        z -= held.z;
                     }
-                    DAT_009dccd0.field_0[3][3] = 1.0f;
-                    DAT_009dccd0.field_0[3][0] = x * (1 / 256.0f);
-                    DAT_009dccd0.field_0[3][1] = y * (1 / 256.0f);
-                    DAT_009dccd0.field_0[3][2] = z * (1 / 256.0f);
+                    g_node_to_map.rows[3][3] = 1.0f;
+                    g_node_to_map.rows[3][0] = x * (1 / 256.0f);
+                    g_node_to_map.rows[3][1] = y * (1 / 256.0f);
+                    g_node_to_map.rows[3][2] = z * (1 / 256.0f);
                     turn_to(part);
-                    DAT_009dcd98 = part->field_2b;
+                    g_barrel_tilt = part->field_2b;
                     DAT_009dcd9c = part->FUN_00546c40();
                     from_the_last();
                     mesh->field_18 = frames_of(part);
-                    if (mesh->FUN_00604410(0))
+                    if (mesh->draw(0))
                         under_mouse = 1;
                     for (int j = 0; j < 4; j++) {
-                        Class_00730aec *second = part->FUN_005463a0(j);
+                        MapObject *second = part->child(j);
                         if (!second)
                             continue;
                         push_matrix();
-                        Class_0073ae94 *second_mesh = second->field_14;
+                        Mesh *second_mesh = second->mesh;
                         put_at(mesh->field_1c[j]);
                         turn_to(second);
-                        DAT_009dcd98 = second->field_2b;
+                        g_barrel_tilt = second->field_2b;
                         from_the_last();
                         second_mesh->field_18 = frames_of(second);
-                        if (second_mesh->FUN_00604410(second))
+                        if (second_mesh->draw(second))
                             under_mouse = 1;
-                        Class_00730aec *third = second->FUN_005463a0(0);
+                        MapObject *third = second->child(0);
                         if (third) {
                             push_matrix();
-                            Class_0073ae94 *third_mesh = third->field_14;
+                            Mesh *third_mesh = third->mesh;
                             put_at(second_mesh->field_1c[0]);
                             turn_to(third);
-                            DAT_009dcd98 = third->field_2b;
+                            g_barrel_tilt = third->field_2b;
                             from_the_last();
                             // (the second's mesh again, not the third's)
                             second_mesh->field_18 = frames_of(third);
-                            if (third_mesh->FUN_00604410(third))
+                            if (third_mesh->draw(third))
                                 under_mouse = 1;
-                            DAT_009dcd7c--;
+                            g_matrix_stack_size--;
                         }
                         pop_matrix();
                     }
@@ -220,35 +220,35 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
 #define PROJECT(point, map_x, map_y, map_z, SUM)                                \
     {                                                                           \
         float up = rounded(SUM(1, map_x, map_y, map_z));                        \
-        point.field_0[2] = rounded(SUM(2, map_x, map_y, map_z));                \
-        float scale = rounded((double)DAT_009dcd88 / point.field_0[2]);         \
-        point.field_0[0] = (float)((DAT_009dc800.field_0[1][0] * map_y          \
-                                    + DAT_009dc800.field_0[0][0] * map_x        \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c);\
-        point.field_0[1] = scale * up + DAT_009dcd20;                           \
+        point.parts[2] = rounded(SUM(2, map_x, map_y, map_z));                  \
+        float scale = rounded((double)g_tile_pixels / point.parts[2]);          \
+        point.parts[0] = (float)((g_map_to_camera.rows[1][0] * map_y            \
+                                  + g_map_to_camera.rows[0][0] * map_x          \
+                                  + g_map_to_camera.rows[3][0]) * scale + g_screen_middle_x);\
+        point.parts[1] = scale * up + g_screen_middle_y;                        \
     }
 #define FROM_Z(axis, x, y, z)                                                   \
-    added(DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[1][axis] * y, \
-          DAT_009dc800.field_0[0][axis] * x, DAT_009dc800.field_0[3][axis])
+    added(g_map_to_camera.rows[2][axis] * z, g_map_to_camera.rows[1][axis] * y, \
+          g_map_to_camera.rows[0][axis] * x, g_map_to_camera.rows[3][axis])
 #define FROM_X(axis, x, y, z)                                                   \
-    added(DAT_009dc800.field_0[1][axis] * y, DAT_009dc800.field_0[0][axis] * x, \
-          DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[3][axis])
+    added(g_map_to_camera.rows[1][axis] * y, g_map_to_camera.rows[0][axis] * x, \
+          g_map_to_camera.rows[2][axis] * z, g_map_to_camera.rows[3][axis])
 
-static __forceinline void to_screen(Type_005f12e0 &point, double height)
+static __forceinline void to_screen(ScreenPoint &point, double height)
 {
-    double x = TO_MAP(0, point.field_0[0], point.field_0[1], height);
-    double y = TO_MAP(1, point.field_0[0], point.field_0[1], height);
-    double z = TO_MAP(2, point.field_0[0], point.field_0[1], height);
+    double x = TO_MAP(0, point.parts[0], point.parts[1], height);
+    double y = TO_MAP(1, point.parts[0], point.parts[1], height);
+    double z = TO_MAP(2, point.parts[0], point.parts[1], height);
     PROJECT(point, x, y, z, FROM_Z);
 }
 
 // A corner of a flare, which is flat and faces the camera, a sixteenth of a
 // tile from its middle each way. The four add up in orders of their own.
-#define ACROSS(axis) (DAT_009dccd0.field_0[1][axis] * (double)(1 / 16.0f))
-#define UP(axis) (DAT_009dccd0.field_0[2][axis] * (double)(1 / 16.0f))
-#define MIDDLE(axis) DAT_009dccd0.field_0[3][axis]
+#define ACROSS(axis) (g_node_to_map.rows[1][axis] * (double)(1 / 16.0f))
+#define UP(axis) (g_node_to_map.rows[2][axis] * (double)(1 / 16.0f))
+#define MIDDLE(axis) g_node_to_map.rows[3][axis]
 
-static __forceinline void put_corners(Type_005f12e0 *corners)
+static __forceinline void put_corners(ScreenPoint *corners)
 {
     {
         double x = -ACROSS(0) - UP(0) + MIDDLE(0);
@@ -277,14 +277,14 @@ static __forceinline void put_corners(Type_005f12e0 *corners)
 }
 
 // A light's colour, as much of it
-static __forceinline void scale_color(Type_00617880 &color, float by)
+static __forceinline void scale_color(LightColour &color, float by)
 {
-    color.field_0[0] *= by;
-    color.field_0[1] *= by;
-    color.field_0[2] *= by;
+    color.parts[0] *= by;
+    color.parts[1] *= by;
+    color.parts[2] *= by;
 }
 
-static __forceinline void draw_flare(const Type_005f12e0 corners[4], const Type_005f0a20 *color,
+static __forceinline void draw_flare(const ScreenPoint corners[4], const Colour *color,
                                      float u, float v)
 {
     DAT_009dd15c(&corners[0], color, 0.0f, v, &corners[2], color, u, v, &corners[1], color, 0.0f,
@@ -295,86 +295,86 @@ static __forceinline void draw_flare(const Type_005f12e0 corners[4], const Type_
 
 // Each spot that shines: its beam, a triangle, and where it's turned to the
 // camera a flare
-void Class_0073af5c::FUN_00606290(const Class_00730aec *object)
+void GeometryMesh::draw_spot_beams(const MapObject *object)
 {
-    BYTE on = object->field_38;
+    BYTE on = object->lights_on;
     if (!(on & 0xf))
         return;
-    if (field_5d8.field_58.field_8)
-        move(0.0f, 0.0f, field_5d8.field_58.field_4[((BYTE *)&field_18)[3 - 1]].field_0[2]);
+    if (field_5d8.field_58.count)
+        move(0.0f, 0.0f, field_5d8.field_58.elements[((BYTE *)&field_18)[3 - 1]].field_0[2]);
     for (int i = 0; i < 4; i++) {
-        if (!(on & 1 << i) || field_1e0[i + 12].field_0[0] == -0x8000)
+        if (!(on & 1 << i) || mesh_slots[i + 12].point[0] == -0x8000)
             continue;
         const Type_00602340 &spot = field_4c[i];
         float reach = spot.field_18;
         if (view_layer())
             reach *= 0.25f;
-        const Type_005f12e0 &place = (const Type_005f12e0 &)spot.field_0;
-        Type_005f12e0 from = place, left = place, right = place;
+        const ScreenPoint &place = (const ScreenPoint &)spot.field_0;
+        ScreenPoint from = place, left = place, right = place;
         double rise = reach * spot.field_28;
-        double x = DAT_00a69900[spot.field_1c] * reach;
-        double y = -(DAT_00a69d00[spot.field_1c] * reach);
+        double x = g_cosines[spot.field_1c] * reach;
+        double y = -(g_sines[spot.field_1c] * reach);
         double wide_x = -(y * spot.field_20);
         float wide_y = rounded(x * spot.field_20);
-        left.field_0[0] = (float)(left.field_0[0] + wide_x + x);
-        left.field_0[1] = (float)(left.field_0[1] + wide_y + y);
-        right.field_0[0] = (float)(x - wide_x + right.field_0[0]);
-        right.field_0[1] = (float)(y - wide_y + right.field_0[1]);
-        left.field_0[2] = rounded(left.field_0[2] + rise);
-        to_screen(from, from.field_0[2]);
-        to_screen(left, left.field_0[2]);
-        to_screen(right, right.field_0[2] + rise);          // (not rounded)
-        Type_00617880 color = spot.field_c;
+        left.parts[0] = (float)(left.parts[0] + wide_x + x);
+        left.parts[1] = (float)(left.parts[1] + wide_y + y);
+        right.parts[0] = (float)(x - wide_x + right.parts[0]);
+        right.parts[1] = (float)(y - wide_y + right.parts[1]);
+        left.parts[2] = rounded(left.parts[2] + rise);
+        to_screen(from, from.parts[2]);
+        to_screen(left, left.parts[2]);
+        to_screen(right, right.parts[2] + rise);            // (not rounded)
+        LightColour color = spot.field_c;
         scale_color(color, DAT_00750e50);
-        scale_color(color, DAT_009dd0bc);
-        Class_0073ae70 *texture;
+        scale_color(color, g_colour_scale);
+        Texture *texture;
         if (!DAT_009dd088) {
-            color.field_0[0] = DAT_009dd0bc;
-            color.field_0[1] = DAT_009dd0bc;
-            color.field_0[2] = DAT_009dd0bc;
+            color.parts[0] = g_colour_scale;
+            color.parts[1] = g_colour_scale;
+            color.parts[2] = g_colour_scale;
             texture = DAT_009dc504;
         } else {
             texture = DAT_009dc50c;
         }
-        texture->FUN_005ed240(0, 0x1000);
-        DAT_009dd100();
-        DAT_009dd110(0);
+        texture->use(0, 0x1000);
+        g_blend_adding();
+        g_write_depth(0);
         DAT_009dd118(0);
-        const Type_005f0a20 *corner_color = (const Type_005f0a20 *)&color;
-        DAT_009dd15c(&from, corner_color, DAT_009dd0c0, 0.0f, &left, corner_color,
-                     DAT_009dd0c0 * -0.25f, DAT_009dd0c0 * 0.25f, &right, corner_color,
-                     DAT_009dd0c0 * 0.75f, DAT_009dd0c0 * 1.25f);
+        const Colour *corner_color = (const Colour *)&color;
+        DAT_009dd15c(&from, corner_color, g_texture_scale, 0.0f, &left, corner_color,
+                     g_texture_scale * -0.25f, g_texture_scale * 0.25f, &right, corner_color,
+                     g_texture_scale * 0.75f, g_texture_scale * 1.25f);
         DAT_009dd118(1);
-        DAT_009dd110(1);
-        DAT_009dd104();
+        g_write_depth(1);
+        g_blend_off();
 
-        int away = (int)(DAT_009dcd80 - DAT_009dc880 - spot.field_1c - 0x80) & 0xff;
+        int away = (int)(g_node_direction - g_camera_direction - spot.field_1c - 0x80) & 0xff;
         if (away > 0x40 && away < 0xc0)
             continue;
         push_matrix();
-        DAT_00751248 = 1.0f;
+        g_unlit_brightness = 1.0f;
         move(spot.field_0[0], spot.field_0[1], spot.field_0[2]);
         face_camera();
-        Type_005f12e0 corners[4];
+        ScreenPoint corners[4];
         put_corners(corners);
         pop_matrix();
-        float nearer = -(DAT_009dc8bc * DAT_00750e48);
-        corners[0].field_0[2] += nearer;
-        corners[1].field_0[2] += nearer;
-        corners[2].field_0[2] += nearer;
-        corners[3].field_0[2] += nearer;
-        DAT_009dc500->FUN_005ed240(0, 0x1000);
-        float u = DAT_009dd0c0, v = DAT_009dd0c0;
+        float nearer = -(g_depth_step * DAT_00750e48);
+        corners[0].parts[2] += nearer;
+        corners[1].parts[2] += nearer;
+        corners[2].parts[2] += nearer;
+        corners[3].parts[2] += nearer;
+        DAT_009dc500->use(0, 0x1000);
+        float u = g_texture_scale, v = g_texture_scale;
         color = spot.field_c;
         scale_color(color, DAT_00750e58);
-        scale_color(color, DAT_009dd0bc);
-        DAT_009dd110(0);
+        scale_color(color, g_colour_scale);
+        g_write_depth(0);
         draw_flare(corners, corner_color, u, v);
-        color.field_0[0] = DAT_009dd0bc;
-        color.field_0[1] = DAT_009dd0bc;
-        color.field_0[2] = DAT_009dd0bc;
-        DAT_009dc4fc->FUN_005ed240(0, 0x1000);
+        color.parts[0] = g_colour_scale;
+        color.parts[1] = g_colour_scale;
+        color.parts[2] = g_colour_scale;
+        DAT_009dc4fc->use(0, 0x1000);
         draw_flare(corners, corner_color, u, v);
-        DAT_009dd110(1);
+        g_write_depth(1);
     }
 }

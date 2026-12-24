@@ -32,15 +32,15 @@ Three words are used about each part:
 | --- | --- | --- |
 | window | `CreateMainWindow` and five small functions in `src/winmain.cpp`, `WindowProc` | nothing |
 | frames and ticks | `FUN_0040a980`, `FUN_0040ab40`, `FUN_0040af20`, `FUN_0040afc0` | one tick at a time, never beside a frame |
-| clock | `FUN_006f3060`, `FUN_006f3070` | nothing: only how often ticks come |
+| clock | `game_clock`, `FUN_006f3070` | nothing: only how often ticks come |
 | input | `FUN_0066ec40`, which calls `FUN_006570d0` | nothing: orders reach a tick as data |
-| sound | `FUN_00671c50`, `FUN_00674a20` and what the threads share | nothing |
-| files | `Class_0073d08c`, `Type_006f6940::FUN_006f8120` | which copy of a name wins, every byte |
+| sound | `start_sound`, `FUN_00674a20` and what the threads share | nothing |
+| files | `FileStream`, `Type_006f6940::FUN_006f8120` | which copy of a name wins, every byte |
 | settings | `Type_005f4bf0` | nothing |
-| text | `Type_0065de70` | nothing; the layout follows the metrics |
+| text | `GameFont` | nothing; the layout follows the metrics |
 | resources | `LoadStringA`, the dialogs and the menus | the texts that name files |
-| scripts' code | `Class_0073cf04` | all of it: docs/SCRIPTS.md |
-| films | `Type_00677620`, `FUN_00679930`, `FUN_005c25a0` | nothing |
+| scripts' code | `LinkedScriptImage` | all of it: docs/SCRIPTS.md |
+| films | `Type_00677620`, `show_films`, `FUN_005c25a0` | nothing |
 | numbers | the C runtime's `rand()`, the FPU's precision | both, where the ticks use them |
 
 ## The window and its messages
@@ -77,7 +77,7 @@ messages:
 A second procedure stands in front of it for the input method
 (0x66ce70, see "The clipboard and the input method").
 
-The drawing (0x5e2760 `FUN_005d7010`) does nothing while the window isn't in
+The drawing (0x5e2760 `draw_screen`) does nothing while the window isn't in
 front (`GetForegroundWindow`). Ticks and sound go on.
 0x719020 `FUN_00700ef0` asks once for `SetThreadExecutionState`, so that
 neither the display nor the machine sleeps. Before WinMain, the code at
@@ -99,7 +99,7 @@ be closed.
 | --- | --- | --- |
 | the main one | | messages, input, the interface, the drawing: `FUN_0040a980` (0x40ab60) |
 | the ticks' | 0x40b210 `FUN_0040af20` | the simulation: `FUN_0040ab40` (0x40ad30) |
-| the sounds' | 0x686e30 `FUN_00671c50` | the mixing: `FUN_00674a20` (0x689800), at the highest priority |
+| the sounds' | 0x686e30 `start_sound` | the mixing: `FUN_00674a20` (0x689800), at the highest priority |
 | the network's | 0x6ad4e0 | the turns of a game over the network: 0x6aee30. Beyond the seam |
 
 DirectSound, DirectShow and DirectPlay have threads of their own. None calls
@@ -131,7 +131,7 @@ port they are atomics.
 
 A frame holds the world and does, in this order: the interface
 (`FUN_00657ec0`, which reads the devices), the cameras (`FUN_005f9de0`), the
-drawing (`FUN_005d7010`), and the sounds while the ticks stand still. Then it
+drawing (`draw_screen`), and the sounds while the ticks stand still. Then it
 lets go, and sleeps for what's left of the shortest time between two frames
 (`DAT_00759ef0`).
 
@@ -148,7 +148,7 @@ A tick's time isn't an argument of anything: the simulation counts ticks.
 
 | Function | | |
 | --- | --- | --- |
-| 0x70aa60 `FUN_006f3060` | the time stamp counter | the only reader of it but for the next |
+| 0x70aa60 `game_clock` | the time stamp counter | the only reader of it but for the next |
 | 0x70aa70 `FUN_006f3070` | its rate in kHz, into `DAT_00a66d74` | against `QueryPerformanceCounter`, while it's 0 |
 
 16 functions read it: the two loops, the cameras, the drawing (which also
@@ -156,7 +156,7 @@ seeds its random numbers from it), the statistics, a voice's choice, and the
 network's turns. `GetTickCount` is used for the input's times, and as a seed.
 `GetSystemTime` belongs to the network, and to the dates of its games.
 
-The interval of a tick is the rate times 1000 over `DAT_00740f20` (20 a
+The interval of a tick is the rate times 1000 over `g_ticks_a_second` (20 a
 second, less or more by the player's speed), **in 32 bits**. It wraps on a
 processor at 4.295 GHz or more, and the game then races. `src/clock.cpp` has
 the cure, the performance counter, whose rate is small enough. In the port:
@@ -164,7 +164,7 @@ the cure, the performance counter, whose rate is small enough. In the port:
 (SDL's is 1,000,000 kHz where it counts nanoseconds) or the product be made
 in 64 bits.
 
-**The seam** is `FUN_006f3060` and `FUN_006f3070` for the time, and the four
+**The seam** is `game_clock` and `FUN_006f3070` for the time, and the four
 functions of "In short" for the threads, with `SDL_Semaphore`, `SDL_Thread`
 and a condition variable for the two events (SDL has no
 `WaitForMultipleObjects`). The two threads could as well be one that does a
@@ -180,7 +180,7 @@ between, is free, and the replays pin the clock to be rid of it
 
 | Function | | Calls |
 | --- | --- | --- |
-| 0x683b00 `FUN_0066e4e0` | the devices opened | `DirectInputCreateA` (version 7, or 3), `GetKeyboardState` |
+| 0x683b00 `init_direct_input` | the devices opened | `DirectInputCreateA` (version 7, or 3), `GetKeyboardState` |
 | 0x683f60 `FUN_0066e960` | closed, and the three locks put back | `keybd_event` |
 | 0x684060 `FUN_0066ea40` | taken, or let go of | `Acquire`, `GetDeviceState` |
 | 0x684270 `FUN_0066ec40` | all that's come since, once a frame | `GetDeviceData`, `SetCursorPos` |
@@ -225,8 +225,8 @@ int FUN_006570d0(unsigned message, const LSType_00667b70 *event, BYTE keys);
 and 0x40 for any key held.
 
 **The seam** is `FUN_0066ec40`. The port fills the same calls from SDL's
-events, and keeps `DAT_00a3d530` (the place), `DAT_00a3d520` (the bits) and
-`DAT_00a3d420` (the keys' states by scan code), which other code reads. SDL's
+events, and keeps `g_mouse_position` (the place), `g_mouse_buttons` (the bits) and
+`g_keyboard` (the keys' states by scan code), which other code reads. SDL's
 scan codes need a table to DirectInput's, since the players' files hold
 those. Characters come from `SDL_EVENT_TEXT_INPUT`, apart from the keys.
 
@@ -239,11 +239,11 @@ what a replay records.
 
 | Function | | Calls |
 | --- | --- | --- |
-| 0x686e30 `FUN_00671c50` | started: rate, kind, channels | `DirectSoundCreate`, `CreateSemaphoreA`, `SetThreadPriority` |
+| 0x686e30 `start_sound` | started: rate, kind, channels | `DirectSoundCreate`, `CreateSemaphoreA`, `SetThreadPriority` |
 | 0x689800 `FUN_00674a20` | the thread | `Sleep`, `CoInitialize` |
 | 0x687b50 `FUN_00672b00` | our mixing written into the buffer | `GetCurrentPosition`, `Lock`, `Unlock` |
 | `FUN_006732b0` | or one buffer for each sound | the same |
-| 0x6874d0 `FUN_006724d0`, 0x6875f0 `FUN_00672580` | a sound played | |
+| 0x6874d0 `FUN_006724d0`, 0x6875f0 `play_on_channel` | a sound played | |
 | 0x688fa0 `FUN_00674190` | what's heard of the level | |
 | 0x689530 `FUN_00674740`, 0x6896b0 `FUN_006748c0` | a track chosen, and started | `_findfirst` |
 
@@ -253,7 +253,7 @@ settings' `Frequency`; nothing else is taken). The buffer loops and holds
 5 ms and keeps it filled 3/32 of its length ahead of the place DirectSound
 writes at. That is about 280 ms, which is how late a sound is heard.
 
-**The channels** (`DAT_00a3d9b0`, 0x3c bytes each) are at most 32, or 8 on a
+**The channels** (`g_channels`, 0x3c bytes each) are at most 32, or 8 on a
 processor without MMX. A sound with no free channel takes a quieter one's
 place. Each has a sound counted by references, a place in it, a volume for
 either side, and whether it starts again. A sound is one channel of samples
@@ -283,8 +283,8 @@ be a file of its own, not an archive's member. `src/music.cpp` chooses it.
 
 **The seam** can be put in either of two places. The higher one is better:
 
-- **the calls the rest makes**: `FUN_00671c50`, `FUN_00672360`,
-  `FUN_006724d0`, `FUN_00672580`, `FUN_00674740`, `FUN_00675680`,
+- **the calls the rest makes**: `start_sound`, `FUN_00672360`,
+  `FUN_006724d0`, `play_on_channel`, `FUN_00674740`, `FUN_00675680`,
   `FUN_00675530`, `FUN_006755b0`, `FUN_006756a0`, `LS_00689fb0`. The
   channels and the mixer below them stay ours, and the mixer is called from
   an `SDL_AudioStream`'s callback in place of the thread. `DAT_00a3d914`
@@ -306,10 +306,10 @@ as they are now.
 
 Everything the game reads goes through two classes of `src/stream.h`:
 
-- `Class_0073d08c`, a file by its path. 0x70c700 opens it with
+- `FileStream`, a file by its path. 0x70c700 opens it with
   `CreateFileA`, 0x70c880 reads, 0x70ca00 writes, and 0x70cbf0 makes the
   directories of a path;
-- `Class_0073d0b4`, a name through the index (0x70e3d0, `src/index.cpp`),
+- `IndexedFile`, a name through the index (0x70e3d0, `src/index.cpp`),
   which is a file of its own or part of an archive.
 
 **The lookup.** At the start the index walks `DataPath` with
@@ -337,7 +337,7 @@ same copies for an untouched install. Files copied without their times
 already change this in the original.
 
 **Where it writes.** Always below `OutputDir` (`DAT_00759fb8`), and a file
-closed well goes into the index at once (`Class_0073d0b4::FUN_006f5bf0`):
+closed well goes into the index at once (`IndexedFile::FUN_006f5bf0`):
 
 | What | By |
 | --- | --- |
@@ -353,7 +353,7 @@ directory, for the network.
 
 `FUN_006f6230` copies with `CopyFileA`, `FUN_006f6150` deletes.
 
-**The seam** is `Class_0073d08c`'s six functions, `FUN_006f8120` (the walk),
+**The seam** is `FileStream`'s six functions, `FUN_006f8120` (the walk),
 `FUN_006f8570` (a file's time and size), `FUN_006f5120`, and the four calls
 that delete, copy and remove. SDL has them all (`SDL_IOStream`,
 `SDL_EnumerateDirectory`, `SDL_GetPathInfo`). `OutputDir` becomes
@@ -391,7 +391,7 @@ The names under `FileSystem`, `Interface` and `Network` are string resources
 (but for `UseFontsCache`), the others are in the code.
 
 The options' page isn't here: what the player sets in the game is in the
-player's file (`Type_00759ea8`, `src/keys.h`).
+player's file (`Options`, `src/keys.h`).
 
 **The seam** is `Type_005f4bf0`: five small functions (`read`, `read_or`,
 `has`, a text's `read`, the keys' names) over a file. 0x70e3d0, 0x40b8a0 and
@@ -401,13 +401,13 @@ the sound's rate and the size of the screen.
 
 ## The text
 
-One class, `Type_0065de70` (`src/widgets.h`), is a font. It holds a device
+One class, `GameFont` (`src/widgets.h`), is a font. It holds a device
 context, a GDI font and the glyphs' places in its textures.
 
 | Function | | Calls |
 | --- | --- | --- |
 | 0x66e190 `FUN_0065c660` | the look's file read | `CreateCompatibleDC` |
-| 0x66f400 `FUN_0065de70` | a font made | `CreateFontA`, `GetTextMetricsA` |
+| 0x66f400 `load` | a font made | `CreateFontA`, `GetTextMetricsA` |
 | 0x66f940 `LS_0066f940` | the widths of 65,535 characters | `GetCharWidthW` |
 | 0x670290 `LS_00670290` | a glyph drawn, when it's first needed | `TextOutW`, `GetDIBits`, `BitBlt` |
 | 0x670980 `FUN_0065e970` | a glyph's part of the texture | `GetTextCharacterExtra` |
@@ -436,7 +436,7 @@ glyphs are cut at their width.
 The widths are kept in `FontsCache`, found again by height, weight, italic
 and name but not by the character set.
 
-**The seam** is the four functions of `Type_0065de70` in the table (0x66f400
+**The seam** is the four functions of `GameFont` in the table (0x66f400
 to 0x670980). FreeType, or stb_truetype, gives the same four numbers when the
 height is asked for in the same way: negative means the em square, positive
 would be ascent and descent. They have to be rounded as GDI rounds them, or
@@ -448,8 +448,8 @@ port needs faces with those metrics, and has to say so when it falls back.
 The console's font (0x623aa0) is separate, one page of characters read with
 `GetBitmapBits`.
 
-**Encodings.** Texts are UTF-16 (`LSType_00715ff0`) and names of files are
-bytes (`Type_006fe590`). Between them stand `MultiByteToWideChar` and
+**Encodings.** Texts are UTF-16 (`WideText`) and names of files are
+bytes (`ByteText`). Between them stand `MultiByteToWideChar` and
 `WideCharToMultiByte` with the system's code page, at 0x717cd0, 0x717dd0 and
 0x715ee0 in `src/widestrings.cpp`, and in 8 other functions.
 `lstrlenW` (406 functions) is `wcslen` that forgives a null. `WCHAR` is 2
@@ -487,8 +487,8 @@ ship.
 
 | Kind | How many | Used by |
 | --- | --- | --- |
-| strings | 23 blocks | `LoadStringA` in 54 functions, with `DAT_00a6a104` or 0 |
-| dialogs | 54 | 0x632a80 `FUN_00627070` reads the template itself; 0x65f360 |
+| strings | 23 blocks | `LoadStringA` in 54 functions, with `g_instance` or 0 |
+| dialogs | 54 | 0x632a80 `make_from_resource` reads the template itself; 0x65f360 |
 | menus | 5 | `LoadMenuA`, then `GetMenuItemInfoA` in 0x67f870 `FUN_0066a3d0` |
 
 The strings aren't messages, but for a few. They are names of files and
@@ -514,7 +514,7 @@ doesn't declare that it can live with `NX`. It runs because Windows leaves
 the heap executable for such a program.
 
 So for a 32-bit build that keeps the original's scripts, the allocation in
-`Class_0073cf04` has to become one that's executable, and it's the only
+`LinkedScriptImage` has to become one that's executable, and it's the only
 place. The port runs the scripts as C (`make eco-c`, docs/SCRIPTS.md) and has
 no such memory. The same, wholly: every value a script gets and gives is part
 of the simulation.
@@ -527,21 +527,21 @@ There are three ways to a film, all through DirectShow, none of them written:
 | --- | --- | --- |
 | in the game's place | WinMain: 0x5cdb10 `FUN_005c24c0` (the screen made ready), 0x5cdbd0 `FUN_005c25a0` (one shown), `FUN_005c2570` (and back) | a DirectDraw surface of 640 by 480 in 16 bits. 0x5cd8c0 plays it until its end or Escape (`GetAsyncKeyState`), with the mouse kept in a corner |
 | on a texture | `Type_00677620` (0x68c0d0 opens): the interface's `Class_0073b3c8` (`src/controls.cpp`) | a texture of 256 by 256, a new picture each frame |
-| in a window of the interface's | 0x68d440 `FUN_00679930`, from 0x48b080 and 0x48b1d0 | the messages' films, one after another |
+| in a window of the interface's | 0x68d440 `show_films`, from 0x48b080 and 0x48b1d0 | the messages' films, one after another |
 
 **Around the first kind** WinMain does this. At the start, before the
 renderer is there, it shows up to eight films by number, if
 `Intro\ShowOnStart` isn't 0 and the network's lobby didn't start the game.
-Later a script leaves a film's name (`FUN_005d9c30`,
+Later a script leaves a film's name (`set_movie`,
 `src/natives_mission.cpp`). When the main loop ends, WinMain ends the sound
 and the renderer, looks at the name, shows the film with the mouse's messages
 ignored, forgets the name, and goes round again: a new window, a new
 renderer, the sound, the interface. The films' paths come from the index
-(`FUN_006f5fb0`), which gives none for an archive's member.
+(`find_file_path`), which gives none for an archive's member.
 
 **The seam** is `FUN_005c24c0`, `FUN_005c25a0` and `FUN_005c2570` for the
 first, `Type_00677620`'s seven functions for the second, and
-`FUN_00679930` for the third. pl_mpeg gives pictures and samples, and the
+`show_films` for the third. pl_mpeg gives pictures and samples, and the
 samples can go to the mixer as a track. With one renderer for all, the port
 can show the first kind without ending anything, but WinMain's round also
 lets go of the game's objects, so it should first be kept.
@@ -563,7 +563,7 @@ is what happens under Wine (docs/RUNNING.md).
 | 0x70ac90 | `OutputDebugStringA` kept for the console |
 
 The other `MessageBoxA` is in the drawing (0x5df420). Memory that can't be
-had gives a null pointer (0x70aca0 `FUN_006f32e0` is `malloc`).
+had gives a null pointer (0x70aca0 `allocate_cleared` is `malloc`).
 
 The sound and the tracks catch exceptions of their own (`__try` in
 0x685db0 and 0x689800): a fault in DirectSound or DirectShow ends the
@@ -584,7 +584,7 @@ Not the system's, but as much a part of what a replay needs:
   skirmish's sides (`src/gamesetup.cpp`) is seeded from `GetTickCount`, and
   the drawing from the clock. Those may differ, but neither may touch the
   first one's results. The simulation has three states of its own
-  (`DAT_00757134`, `DAT_00757138`, `DAT_0075713c`, docs/HOOK.md).
+  (`g_random_state`, `DAT_00757138`, `g_land_random_state`, docs/HOOK.md).
 - **The FPU's precision.** The game's code never loads a control word, so it
   keeps what each thread starts with on Windows: 53 bits, rounding to the
   nearest (0x027f). Two things follow for x86-64. SSE's doubles round the

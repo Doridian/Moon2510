@@ -16,17 +16,17 @@ extern "C" int DAT_00767b38;
 
 extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things destroyed
 
-static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
+static __forceinline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->field_11c.release();
-        elements->field_11c.field_0 = 0;
+        elements->field_11c.buffer = 0;
     }
 }
 
 extern "C" int __cdecl FUN_0046a400()
 {
-    DAT_00745420 = 5;
+    g_game_state = 5;
     DAT_00767b28 = 0;
     DAT_00767b2c = 0;
     DAT_00767b30 = 0;
@@ -37,12 +37,12 @@ extern "C" int __cdecl FUN_0046a400()
 
 extern "C" void __cdecl FUN_0046a140()
 {
-    if (DAT_00767a38.field_4) {
-        destruct_elements(DAT_00767a38.field_4, DAT_00767a38.field_8);
-        FUN_0071e2bc(DAT_00767a38.field_4);
-        DAT_00767a38.field_4 = 0;
+    if (DAT_00767a38.elements) {
+        destruct_elements(DAT_00767a38.elements, DAT_00767a38.count);
+        deallocate(DAT_00767a38.elements);
+        DAT_00767a38.elements = 0;
     }
-    DAT_00767a38.field_8 = DAT_00767a38.field_c = 0;
+    DAT_00767a38.count = DAT_00767a38.room = 0;
     DAT_00767b2c = 0;
     DAT_00767b30 = 0;
 }
@@ -56,40 +56,40 @@ extern "C" void __stdcall FUN_0046a1c0(int a, int player)
     DAT_00767b30 = 0;
     if (player != -1)
         FUN_004d1ab0(player);
-    if (!DAT_00767aac[0])
+    if (!g_levels[0])
         return;
     DAT_00767b30 = a;
     for (int i = 0; i < 16; i++)
-        if (DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(0)
-            && DAT_00767a6c[i]->FUN_0046ded0(0)->field_130) {
-            const Type_004c93a0 *record = DAT_00767a6c[i]->FUN_0046ded0(0)->FUN_004c93a0();
-            int index = DAT_00767a38.field_8;
-            if (index >= DAT_00767a38.field_8)
+        if (g_players[i] && g_players[i]->part_in(0)
+            && g_players[i]->part_in(0)->field_130) {
+            const PartStatistics *record = g_players[i]->part_in(0)->FUN_004c93a0();
+            int index = DAT_00767a38.count;
+            if (index >= DAT_00767a38.count)
                 DAT_00767a38.FUN_0046abb0(index + 1, -1, 1);
-            DAT_00767a38.field_4[index].FUN_0046b270(record);
+            DAT_00767a38.elements[index].FUN_0046b270(record);
         }
-    if (DAT_00767a68 && DAT_00767a68->FUN_0047e0a0())
-        DAT_00767b2c = DAT_00767a68->FUN_0047e0a0()->field_8->field_2c;
+    if (g_interface && g_interface->get_part())
+        DAT_00767b2c = g_interface->get_part()->player->race;
 }
 
 void Type_0046a2b0::FUN_0046a2b0(int index, int a, int b, int c, const WCHAR *name,
-                                 Type_006ce670 *script)
+                                 RunningScript *script)
 {
     field_40[index] = script;
     field_0[index] = (c ? 0x20 : 0) | b << 8 | a;
     if (name) {
         field_80[index].assign(name);
     } else {
-        LSType_00715ff0 none;
+        WideText none;
         none.init();
         field_80[index].release();
-        field_80[index].field_0 = none.field_0;
-        ++none.field_0->field_0;
+        field_80[index].buffer = none.buffer;
+        ++none.buffer->references;
         none.release();
     }
 }
 
-void Type_0046a2b0::FUN_0046a3a0(const GUID *map, Type_006ce670 *script, int b, int c, int d, int e)
+void Type_0046a2b0::FUN_0046a3a0(const GUID *map, RunningScript *script, int b, int c, int d, int e)
 {
     field_c8 = *map;
     field_c0 = script;

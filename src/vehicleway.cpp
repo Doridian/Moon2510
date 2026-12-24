@@ -1,4 +1,4 @@
-// The way a vehicle on the ground goes on from a tile (Class_00732688's
+// The way a vehicle on the ground goes on from a tile (Vehicle's
 // 0x4aab10, src/vehicle.h): the next step of its route, the route looked for
 // again once it's done or can't be gone, and what's in the way.
 #include <windows.h>
@@ -10,155 +10,155 @@ extern "C" const signed char DAT_0073a880[8];   // and in y
 extern "C" Type_00564e10 DAT_0076cc4c;          // its speeds, for the search
 extern "C" const WORD DAT_00746388[];
 
-static __forceinline int is_vehicle(Class_00732688 *object)
+static __forceinline int is_vehicle(Vehicle *object)
 {
-    return object && (object->FUN_00404110() & 0xc00101) == 0xc00101;
+    return object && (object->class_bits() & 0xc00101) == 0xc00101;
 }
 
-#define KIND() (field_10[38] >> 3 & 1)
+#define KIND() (entry_values[38] >> 3 & 1)
 #define FIND_ON_GROUND(x, y)                                                                      \
-    (clear(found.field_0, 0), FUN_005499b0(x, y, layer, (Class_0073d150 **)&found.field_0))
+    (clear(found.object, 0), FUN_005499b0(x, y, layer, (CountedObject **)&found.object))
 
 // Let through by the one that waited for it: that one goes first
 #define LET_GO_FIRST()                                                                            \
-    found.field_0->field_4 |= 0x2000;                                                             \
-    found.field_0->field_4 &= ~0x4000;                                                            \
-    found.field_0->field_4 |= 0x10000;                                                            \
+    found.object->flags |= 0x2000;                                                                \
+    found.object->flags &= ~0x4000;                                                               \
+    found.object->flags |= 0x10000;                                                               \
     if (next)                                                                                     \
-        go_on(field_128);                                                                         \
-    if (field_4 & 0x400000)                                                                       \
-        field_130 = field_128;                                                                    \
-    field_4 |= 0x8000;
+        go_on(way);                                                                               \
+    if (flags & 0x400000)                                                                         \
+        field_130 = way;                                                                          \
+    flags |= 0x8000;
 
-int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
+int Vehicle::next_way(int x, int y, int layer, int next)
 {
     int to_x = 0x7fffffff, to_y = 0x7fffffff;
-    Held<Class_0072c744> building((Class_0073d150 *)0, 0);
-    Held<Class_00732688> found((Class_0073d150 *)0, 0);
+    Held<Building> building((CountedObject *)0, 0);
+    Held<Vehicle> found((CountedObject *)0, 0);
     int ended = 0;
-    if (field_4 & 0x2000)
-        return (int)field_128 & 7;
-    if (field_4 & 0x10000) {
+    if (flags & 0x2000)
+        return (int)way & 7;
+    if (flags & 0x10000) {
         if ((field_15a & 0xf0) < 0x80) {
             // The one that waits to come where it was a step ago
             int last_x = x, last_y = y;
-            step(last_x, last_y, DAT_0073a888[(int)field_128 & 7]);
+            step(last_x, last_y, g_opposite_ways[(int)way & 7]);
             if (occupant(last_x, last_y, layer) != 4)
                 set_occupant(last_x, last_y, layer, 1);
             to_x = last_x, to_y = last_y;
-            step(to_x, to_y, DAT_0073a888[field_15a >> 4]);
-            found.field_0 = 0;
-            FUN_005499b0(to_x, to_y, layer, (Class_0073d150 **)&found.field_0);
-            if (!found.field_0 || !found.field_0->is_free_in_air())
+            step(to_x, to_y, g_opposite_ways[field_15a >> 4]);
+            found.object = 0;
+            FUN_005499b0(to_x, to_y, layer, (CountedObject **)&found.object);
+            if (!found.object || !found.object->is_free_in_air())
                 return -20;
-            found.field_0->field_160 = 1;
+            found.object->can_start = 1;
             LET_GO_FIRST()
         }
         if ((field_15a & 0xf0) == 0x80) {
             // One in the air, to come down there
             int last_x = x, last_y = y;
-            step(last_x, last_y, DAT_0073a888[(int)field_128 & 7]);
-            clear(found.field_0, 0);
-            FUN_00549c30(last_x, last_y, top_half(last_x, last_y),
-                         (Class_0073d150 **)&found.field_0);
-            if (!found.field_0->is_free_in_air())
+            step(last_x, last_y, g_opposite_ways[(int)way & 7]);
+            clear(found.object, 0);
+            object_at_height(last_x, last_y, top_half(last_x, last_y),
+                             (CountedObject **)&found.object);
+            if (!found.object->is_free_in_air())
                 return -20;
-            found.field_0->field_160 = 1;
-            found.field_0->FUN_00547380(1, last_x, last_y, layer, 1);
+            found.object->can_start = 1;
+            found.object->FUN_00547380(1, last_x, last_y, layer, 1);
             LET_GO_FIRST()
         }
-        field_4 &= ~0x10000;
+        flags &= ~0x10000;
     }
-    if (field_4 & 0x8000) {
+    if (flags & 0x8000) {
         if (next)
             return LOOK_AGAIN;
-        field_4 &= ~0x8000;
-        if (field_128 & ROUTE_STEPS) {
+        flags &= ~0x8000;
+        if (way & ROUTE_STEPS) {
             // It goes one step on, and no further
             to_x = x, to_y = y;
-            step(to_x, to_y, (int)field_128 & 7);
+            step(to_x, to_y, (int)way & 7);
             field_11c = to_x;
             field_11d = to_y;
             field_11e = field_11e & ~2 | (layer ? 2 : 0);
-            field_128 &= ROUTE_REGIONS | 7;
+            way &= ROUTE_REGIONS | 7;
         }
         return -(int)field_15c;
     }
-    if (field_4 & 0x4000)
+    if (flags & 0x4000)
         return -0x7fff;
-    if (field_4 & 0x20000) {
+    if (flags & 0x20000) {
         // In a building, that says how it's to go through it
         to_x = x, to_y = y;
         if (occupant(x, y, layer) != 4)
             step(to_x, to_y,
-                 field_128 & ROUTE_ENDS ? (int)field_128 & 7 : DAT_0073a888[(int)field_128 & 7]);
-        FUN_00549010(to_x, to_y, layer, (Class_0073d150 **)&building.field_0);
+                 way & ROUTE_ENDS ? (int)way & 7 : g_opposite_ways[(int)way & 7]);
+        FUN_00549010(to_x, to_y, layer, (CountedObject **)&building.object);
         int from_x = x, from_y = y;
-        step(from_x, from_y, DAT_0073a888[(int)field_128 & 7]);
-        if (is_building(building.field_0)) {
-            int way = building.field_0->FUN_00437920(this, from_x, from_y);
+        step(from_x, from_y, g_opposite_ways[(int)way & 7]);
+        if (is_building(building.object)) {
+            int way = building.object->FUN_00437920(this, from_x, from_y);
             if (way != BY_ITSELF) {
                 if (way < 0 || way > 7)
                     return way == NO_WAY_IN ? -1 : way;
                 to_x = x, to_y = y;
                 step(to_x, to_y, way);
-                DWORD cell = DAT_008dc8a0[to_y][to_x];
+                DWORD cell = g_tiles[to_y][to_x];
                 int kind = ground(cell, layer);
-                if (DAT_00745d08[kind] == 0xff || !field_10[0x7c / 4 + DAT_00745d08[kind]])
+                if (DAT_00745d08[kind] == 0xff || !entry_values[0x7c / 4 + DAT_00745d08[kind]])
                     return -200;
                 int what = cell >> (layer * 3 + 12) & 7;
                 if (what == 4) {
-                    FUN_00549010(to_x, to_y, layer, (Class_0073d150 **)&found.field_0);
-                    if ((Class_0073d150 *)found.field_0 != building.field_0)
+                    FUN_00549010(to_x, to_y, layer, (CountedObject **)&found.object);
+                    if ((CountedObject *)found.object != building.object)
                         return -2000;
                 }
                 if (occupant(x, y, layer) == 4 && (what == 2 || what == 3 || what == 1)) {
                     // Another is where it goes out
                     FIND_ON_GROUND(to_x, to_y);
-                    FORGET(field_128);
+                    FORGET(this->way);
                     if (!next) {
-                        int facing = faced(field_2a);
-                        if (((int)field_128 & 7) == facing && facing >= 0)
+                        int facing = faced(heading);
+                        if (((int)this->way & 7) == facing && facing >= 0)
                             return FUN_004b38f0(to_x, to_y, layer, way, 1, (__int64)way);
                     }
                     return -20;
                 }
                 if (what == 0)
                     set_occupant(to_x, to_y, layer, 1);
-                field_128 = field_128 & (ROUTE_ENDS | ROUTE_REGIONS) | way;
-                field_4 |= 0x2000;
+                this->way = this->way & (ROUTE_ENDS | ROUTE_REGIONS) | way;
+                flags |= 0x2000;
                 return way;
             }
         }
-        field_4 &= ~0x820000;
+        flags &= ~0x820000;
     }
-    int listed = field_4 & 0x400000;
+    int listed = flags & 0x400000;
     if (listed && next)
         go_on(field_130);
-    int i = field_140.field_8;
+    int i = route_regions.count;
     while (--i >= 0)
-        if (!(field_140.field_4[i].field_0->field_10 & 0x80))
+        if (!(route_regions.elements[i].region->field_10 & 0x80))
             break;
-    if (i >= 0 || field_140.field_8 == 0)
+    if (i >= 0 || route_regions.count == 0)
         ended = 1;
     if (next)
-        go_on(field_128);
+        go_on(way);
     if (listed)
-        field_128 = field_130;
+        way = field_130;
     if (!ended
         && !(field_154 == field_11c && field_155 == field_11d
              && (field_11e >> 1 & 1) == (field_11e & 1))) {
         // Sent elsewhere since its route was found: whether it does still
-        if (field_140.field_8 > 3 && !(field_128 & ROUTE_REGIONS)) {
-            Class_0073a9c8 *before = region_at(field_154, field_155, field_11e & 1, KIND());
-            Class_0073a9c8 *now = region_at(field_11c, field_11d, field_11e >> 1 & 1, KIND());
+        if (route_regions.count > 3 && !(way & ROUTE_REGIONS)) {
+            MapRegion *before = region_at(field_154, field_155, field_11e & 1, KIND());
+            MapRegion *now = region_at(field_11c, field_11d, field_11e >> 1 & 1, KIND());
             if (before != now) {
-                for (i = field_140.field_8 - 1; i >= 0; i--)
-                    if (field_140.field_4[i].field_0 == now)
+                for (i = route_regions.count - 1; i >= 0; i--)
+                    if (route_regions.elements[i].region == now)
                         break;
                 if (i < 0)
-                    remove_from(field_140, i + 1, field_140.field_8 - i - 1);
-                if (field_140.field_8 < 4)
+                    remove_from(route_regions, i + 1, route_regions.count - i - 1);
+                if (route_regions.count < 4)
                     ended = 1;
                 if (before && before->find(now) < 0)
                     ended = 1;
@@ -177,14 +177,14 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
         }
     }
     if (x == field_11c && y == field_11d && layer == (field_11e >> 1 & 1)
-        && !(field_128 & ROUTE_STEPS))
+        && !(way & ROUTE_STEPS))
         return IS_THERE;
-    Class_0073a9c8 *here = 0, *there = 0;
+    MapRegion *here = 0, *there = 0;
     for (int tries = 0;; tries++) {
         int what = 0;
         if (!ended) {
-            if (field_128 & ROUTE_STEPS) {
-                int way = (int)field_128 & 7;
+            if (way & ROUTE_STEPS) {
+                int way = (int)this->way & 7;
                 to_x = x, to_y = y;
                 step(to_x, to_y, way);
                 what = occupant(to_x, to_y, layer);
@@ -192,7 +192,7 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                     if (way >= 4) {
                         // Aslant, between two others: one of them may cross it
                         int one_x = x, one_y = y;
-                        step(one_x, one_y, (int)field_128 & 3);
+                        step(one_x, one_y, (int)this->way & 3);
                         if (occupant(one_x, one_y, layer) == 1) {
                             int other_x = x, other_y = y;
                             step(other_x, other_y, (way + 3) % 4);
@@ -200,39 +200,39 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                                 int crossing;
                                 int across;
                                 FIND_ON_GROUND(other_x, other_y);
-                                if (is_vehicle(found.field_0)) {
-                                    crossing = found.field_0->field_4 & 0x1000
-                                                       && found.field_0->field_4 & 0x2000
-                                                   ? (int)found.field_0->field_128 & 7
+                                if (is_vehicle(found.object)) {
+                                    crossing = found.object->flags & 0x1000
+                                                       && found.object->flags & 0x2000
+                                                   ? (int)found.object->way & 7
                                                    : -1;
-                                    across = (((int)field_128 & 7) + 1) % 4 + 4;
+                                    across = (((int)this->way & 7) + 1) % 4 + 4;
                                 } else {
                                     one_x = x, one_y = y;
-                                    step(one_x, one_y, (int)field_128 & 3);
+                                    step(one_x, one_y, (int)this->way & 3);
                                     FIND_ON_GROUND(one_x, one_y);
-                                    if (!is_vehicle(found.field_0))
+                                    if (!is_vehicle(found.object))
                                         goto free_to_go;
-                                    crossing = found.field_0->field_4 & 0x1000
-                                                       && found.field_0->field_4 & 0x2000
-                                                   ? (int)found.field_0->field_128 & 7
+                                    crossing = found.object->flags & 0x1000
+                                                       && found.object->flags & 0x2000
+                                                   ? (int)found.object->way & 7
                                                    : -1;
-                                    across = (((int)field_128 & 7) - 1) % 4 + 4;
+                                    across = (((int)this->way & 7) - 1) % 4 + 4;
                                 }
                                 if (crossing == across)
                                     what = 6;
                             }
                         }
                     }
-                } else if (field_4 & 0x400000 && (what == 1 || what == 2 || what == 3)) {
+                } else if (flags & 0x400000 && (what == 1 || what == 2 || what == 3)) {
                     // Who's there, or comes there
                     FIND_ON_GROUND(to_x, to_y);
-                    if (!found.field_0) {
+                    if (!found.object) {
                         for (i = 0; i < 8; i++) {
                             int near_x = DAT_0073a878[i] + to_x;
                             int near_y = DAT_0073a880[i] + to_y;
                             FIND_ON_GROUND(near_x, near_y);
-                            if (is_vehicle(found.field_0) && found.field_0->field_4 & 0x2000
-                                && ((int)found.field_0->field_128 & 7) == DAT_0073a888[i])
+                            if (is_vehicle(found.object) && found.object->flags & 0x2000
+                                && ((int)found.object->way & 7) == g_opposite_ways[i])
                                 break;
                         }
                     }
@@ -240,26 +240,26 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                 if (what == 0) {
                 free_to_go:
                     set_occupant(to_x, to_y, layer, 1);
-                    field_4 |= 0x2000;
-                    return (int)field_128 & 7;
+                    flags |= 0x2000;
+                    return (int)this->way & 7;
                 }
-                if (field_4 & 0x400000 && (what == 2 || what == 3 || what == 1)
-                    && is_vehicle(found.field_0) && found.field_0->field_4 & 0x400000
-                    && found.field_0->field_6c == field_6c && field_6c
-                    && field_6c->FUN_004c5b40(this, found.field_0)) {
-                    FORGET(field_128);
+                if (flags & 0x400000 && (what == 2 || what == 3 || what == 1)
+                    && is_vehicle(found.object) && found.object->flags & 0x400000
+                    && found.object->leader == leader && leader
+                    && leader->FUN_004c5b40(this, found.object)) {
+                    FORGET(this->way);
                     return -20;
                 }
                 if (tries == 0) {
                     // Another route, if there have been few searches
-                    FORGET(field_128);
-                    if (DAT_0076cc98[0].field_0 <= (int)DAT_0076cc98[0].field_c.field_4[0]
+                    FORGET(this->way);
+                    if (DAT_0076cc98[0].field_0 <= (int)DAT_0076cc98[0].field_c.elements[0]
                         || DAT_0076cc98[0].field_4 <= DAT_0076cc98[0].field_20) {
-                        field_130 = field_128;
+                        field_130 = this->way;
                         return -40;
                     }
                     DAT_0076cc98[0].field_20++;
-                    DAT_0076cc98[0].field_c.field_4[0]++;
+                    DAT_0076cc98[0].field_c.elements[0]++;
                 } else {
                     int other = 0;
                     if (tries == 1) {
@@ -270,15 +270,15 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                     if (other) {
                         // And one that doesn't go into that region so
                         what = 0x8000;
-                        FORGET(field_128);
+                        FORGET(this->way);
                     } else {
-                        if ((what == 2 || what == 3) && field_128 & ROUTE_ENDS
-                            && STEPS(field_128) <= 4 && field_11e & 4) {
+                        if ((what == 2 || what == 3) && this->way & ROUTE_ENDS
+                            && STEPS(this->way) <= 4 && field_11e & 4) {
                             // All of what's left is taken by those that stand: near enough
-                            int steps = (int)STEPS(field_128);
+                            int steps = (int)STEPS(this->way);
                             int at_x = x, at_y = y;
                             for (i = 0; i < steps; i++) {
-                                int on = (int)((unsigned __int64)field_128 >> i * 3) & 7;
+                                int on = (int)((unsigned __int64)this->way >> i * 3) & 7;
                                 at_x += DAT_0073a878[on];
                                 at_y += DAT_0073a880[on];
                                 int stands = occupant(at_x, at_y, layer);
@@ -286,36 +286,36 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                                     break;
                             }
                             if (i == steps && i >= 0) {
-                                FORGET(field_128);
-                                field_130 = field_128;
+                                FORGET(this->way);
+                                field_130 = this->way;
                                 return LOOK_AGAIN;
                             }
                         }
-                        if (what == 4 && STEPS(field_128) == 1) {
+                        if (what == 4 && STEPS(this->way) == 1) {
                             // Into a building, at the end
-                            FUN_00549010(to_x, to_y, layer, (Class_0073d150 **)&found.field_0);
-                            if (!is_building(found.field_0))
+                            FUN_00549010(to_x, to_y, layer, (CountedObject **)&found.object);
+                            if (!is_building(found.object))
                                 return -2000;
                             int from_x = x, from_y = y;
-                            step(from_x, from_y, DAT_0073a888[(int)field_128 & 7]);
-                            int in = ((Class_0072c744 *)(Class_0073d150 *)found.field_0)
+                            step(from_x, from_y, g_opposite_ways[(int)this->way & 7]);
+                            int in = ((Building *)(CountedObject *)found.object)
                                          ->FUN_00437920(this, from_x, from_y);
                             if (in >= 0 && in < 8 || in == NO_WAY_IN) {
-                                field_4 |= 0x820000;
+                                flags |= 0x820000;
                                 if (occupant(x, y, layer) == 2)
                                     set_occupant(x, y, layer, 3);
                                 if (in == NO_WAY_IN)
                                     return -1;
-                                return FUN_004aab10(x, y, layer, next);
+                                return next_way(x, y, layer, next);
                             }
                             return in;
                         }
-                        unsigned __int64 route = field_128;
-                        FORGET(field_128);
+                        unsigned __int64 route = this->way;
+                        FORGET(this->way);
                         if (next)
                             return -20;
-                        int facing = faced(field_2a);
-                        if (((int)field_128 & 7) != facing || facing < 0)
+                        int facing = faced(heading);
+                        if (((int)this->way & 7) != facing || facing < 0)
                             return -20;
                         return FUN_004b38f0(to_x, to_y, layer, (int)route & 7, (int)(route >> 59),
                                             route);
@@ -323,21 +323,21 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                 }
             }
         }
-        if (ended || field_140.field_8 == 0 && !(field_4 & 0x400000)) {
+        if (ended || route_regions.count == 0 && !(flags & 0x400000)) {
             // From the start
-            empty(field_140);
+            empty(route_regions);
             field_11e &= ~1;
             field_154 = field_11c;
             field_155 = field_11d;
             if (field_11e & 2)
                 field_11e |= 1;
-            field_128 = 0;
+            way = 0;
             ended = 0;
         }
-        if (field_128 & ROUTE_STEPS)
+        if (way & ROUTE_STEPS)
             continue;
-        const int *speeds = field_4 & 0x400000 && field_6c ? field_6c->FUN_004c5400(this)
-                                                           : (const int *)&field_10[0x7c / 4];
+        const int *speeds = flags & 0x400000 && leader ? leader->FUN_004c5400(this)
+                                                           : (const int *)&entry_values[0x7c / 4];
         for (i = 0; i < 16; i++) {
             if (DAT_00745d08[i] == 0xff || !speeds[DAT_00745d08[i]])
                 ((WORD *)&DAT_0076cc4c)[i] = 0;
@@ -348,24 +348,24 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
             set_occupant(to_x, to_y, layer, 4);
         else if (what == 0x8000)
             here->FUN_00562d50(here->FUN_00562d90(there), 1);
-        if (field_128 & ROUTE_REGIONS)
-            empty(field_140);
-        if (!(field_4 & 0x400000) || !field_6c
-            || !(field_128 = field_6c->FUN_004c59f0(this, &field_140))) {
-            field_128 = FUN_00564e10(x, y, layer, field_154, field_155, field_11e & 1,
-                                     field_10[38] >> 3 & 7, &DAT_0076cc4c, DAT_00746388,
-                                     &field_140);
-            if (field_4 & 0x400000 && field_6c)
-                field_6c->FUN_004c5ae0(this);
+        if (way & ROUTE_REGIONS)
+            empty(route_regions);
+        if (!(flags & 0x400000) || !leader
+            || !(way = leader->FUN_004c59f0(this, &route_regions))) {
+            way = FUN_00564e10(x, y, layer, field_154, field_155, field_11e & 1,
+                               entry_values[38] >> 3 & 7, &DAT_0076cc4c, DAT_00746388,
+                               &route_regions);
+            if (flags & 0x400000 && leader)
+                leader->FUN_004c5ae0(this);
         }
-        if (field_4 & 0x400000)
-            field_130 = field_128;
+        if (flags & 0x400000)
+            field_130 = way;
         if (what == 0x8000)
             here->FUN_00562d50(here->FUN_00562d90(there), 0);
         else if (what == 6)
             set_occupant(to_x, to_y, layer, 0);
-        if (!(field_128 & ROUTE_STEPS)) {
-            field_128 = faced(field_2a);
+        if (!(way & ROUTE_STEPS)) {
+            way = faced(heading);
             return LOOK_AGAIN;
         }
     }

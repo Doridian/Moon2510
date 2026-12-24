@@ -11,7 +11,7 @@ struct Mean {
     int field_0;
     int field_4;
     int field_8;
-    Class_0072b6a0 field_c;     // the numbers
+    NumberArray field_c;        // the numbers
     int field_20;
 };
 

@@ -35,24 +35,24 @@ static __forceinline int cells(int radius)
 
 // --- arrays a function keeps between its calls ------------------------------
 
-extern "C" Class_00733c70 DAT_0076cf30;     // 0x4d0920's: a cell's objects
+extern "C" CellArray DAT_0076cf30;          // 0x4d0920's: a cell's objects
 extern "C" BYTE DAT_0076cf44;
-extern "C" Class_00733c70 DAT_0076cf18;     // 0x4d0ef0's, and their positions
-extern "C" Class_0072cd10 DAT_0076cf00;
+extern "C" CellArray DAT_0076cf18;          // 0x4d0ef0's, and their positions
+extern "C" PositionArray DAT_0076cf00;
 extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
 
 #define DESTRUCT_ARRAY(array, base, T)                                      \
     set_vftable(&array, &base::vftable);                                    \
-    if (array.field_4) {                                                    \
-        T *gone = (T *)array.field_4;                                       \
-        int count = array.field_8;                                          \
+    if (array.elements) {                                                   \
+        T *gone = (T *)array.elements;                                      \
+        int count = array.count;                                            \
         if (count)                                                          \
             for (; count; count--, gone++)                                         \
                 gone->destroy();                                                \
-        FUN_0071e2bc(array.field_4);                                        \
-        array.field_4 = 0;                                                  \
+        deallocate(array.elements);                                         \
+        array.elements = 0;                                                 \
     }                                                                       \
-    set_vftable(&array, &Class_0072b394::vftable);
+    set_vftable(&array, &ArrayRoot::vftable);
 
 void __cdecl FUN_004d0de0()
 {
@@ -61,7 +61,7 @@ void __cdecl FUN_004d0de0()
 
 void __cdecl FUN_004d14a0()
 {
-    destruct_array(&DAT_0076cf00, &Class_0072cd20::vftable, DAT_0076cf00.field_4);
+    destruct_array(&DAT_0076cf00, &Class_0072cd20::vftable, DAT_0076cf00.elements);
 }
 
 void __cdecl FUN_004d14e0()
@@ -72,32 +72,32 @@ void __cdecl FUN_004d14e0()
 // MFC's RemoveAll of an array that's a variable of its own: given a pointer
 // to it instead, VC6 no longer sees that nothing else changes its count
 #define REMOVE_ALL(array, release)                                          \
-    if (array.field_8 > 0) {                                                \
-        Class_0073d150 **gone = (Class_0073d150 **)array.field_4;           \
-        int count = array.field_8;                                          \
+    if (array.count > 0) {                                                  \
+        CountedObject **gone = (CountedObject **)array.elements;            \
+        int count = array.count;                                            \
         if (count)                                                          \
             for (; count; count--, gone++)                                         \
                 release::let_go(gone);                                          \
-        array.field_8 = 0;                                                  \
+        array.count = 0;                                                    \
     }
 
-static __forceinline void remove_all(Class_0072cd10 *array)
+static __forceinline void remove_all(PositionArray *array)
 {
-    if (array->field_8 > 0)
-        array->field_8 = 0;
+    if (array->count > 0)
+        array->count = 0;
 }
 
 // Whether an area takes in an object: one of the players' given, or with
 // bit 15 one of nobody's that can be hit, if its slot 332 says so too
-static __forceinline bool is_for(Class_00730aec *object, WORD players)
+static __forceinline bool is_for(MapObject *object, WORD players)
 {
-    return (object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & players))
-        || ((object->FUN_00404110() & 0x201) == 0x201
-            && ((Class_007372b8 *)object)->FUN_00546c50_s302() && (players & 0x8000));
+    return (object->player_part() && (object->player_part()->player->player_bit & players))
+        || ((object->class_bits() & 0x201) == 0x201
+            && ((PlacedObject *)object)->FUN_00546c50_s302() && (players & 0x8000));
 }
 
 // The objects in an area destroyed, a cell at a time
-extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y, int layer,
                                        int radius)
 {
     if (!(DAT_0076cf44 & 1)) {
@@ -106,7 +106,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
         FUN_0071e4c5(FUN_004d0de0);
     }
     REMOVE_ALL(DAT_0076cf30, ByDestructor)
-    RECT edges = level->field_8;
+    RECT edges = level->edges;
     int left = (x - radius) >> 2;
     if (left < (edges.left >> 2))
         left = edges.left >> 2;
@@ -128,20 +128,20 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                 int cell = row * GRID_WIDTH + column;
                 if ((DAT_008880a0[cell] & players) || (players & 0x8000)) {
                     int i = -1;
-                    while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
-                        Class_00730aec *object = ((Class_00730aec *)
-                            DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                        Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
-                                               object->field_24.field_4);
+                    while (List<ByDestructor>::next_live(g_cells[cell], i)) {
+                        MapObject *object = ((MapObject *)
+                            g_cells[cell]->elements[i])->vehicle();
+                        Position position(object->position.x, object->position.y,
+                                          object->position.z);
                         if (is_for(object, players)
-                            && position.field_4 >> 13 == layer
-                            && length(magnitude((position.field_0 >> 8) - x),
-                                      magnitude((position.field_2 >> 8) - y)) <= radius)
+                            && position.z >> 13 == layer
+                            && length(magnitude((position.x >> 8) - x),
+                                      magnitude((position.y >> 8) - y)) <= radius)
                             add(&DAT_0076cf30, object);
                     }
-                    for (int k = 0; k < DAT_0076cf30.field_8; k++)
-                        if (DAT_0076cf30.field_4[k]->field_4 & 2)
-                            ((Class_00730aec *)DAT_0076cf30.field_4[k])->FUN_004778d0(0, 0);
+                    for (int k = 0; k < DAT_0076cf30.count; k++)
+                        if (DAT_0076cf30.elements[k]->flags & 2)
+                            ((MapObject *)DAT_0076cf30.elements[k])->FUN_004778d0(0, 0);
                     REMOVE_ALL(DAT_0076cf30, Inline)
                 }
             }
@@ -150,7 +150,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
 
 // The objects in an area hit where they are, for a part of the hit points
 // they have, in hundredths
-extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y, int layer,
                                        int radius, int percent)
 {
     if (!(DAT_0076cf2c & 1)) {
@@ -165,7 +165,7 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
     }
     REMOVE_ALL(DAT_0076cf18, ByDestructor)
     remove_all(&DAT_0076cf00);
-    RECT edges = level->field_8;
+    RECT edges = level->edges;
     int left = (x - radius) >> 2;
     if (left < (edges.left >> 2))
         left = edges.left >> 2;
@@ -187,27 +187,27 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
                 int cell = row * GRID_WIDTH + column;
                 if ((DAT_008880a0[cell] & players) || (players & 0x8000)) {
                     int i = -1;
-                    while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
-                        Class_00730aec *object = ((Class_00730aec *)
-                            DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                        Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
-                                               object->field_24.field_4);
+                    while (List<ByDestructor>::next_live(g_cells[cell], i)) {
+                        MapObject *object = ((MapObject *)
+                            g_cells[cell]->elements[i])->vehicle();
+                        Position position(object->position.x, object->position.y,
+                                          object->position.z);
                         if (is_for(object, players)
-                            && position.field_4 >> 13 == layer
-                            && length(magnitude((position.field_0 >> 8) - x),
-                                      magnitude((position.field_2 >> 8) - y)) <= radius) {
+                            && position.z >> 13 == layer
+                            && length(magnitude((position.x >> 8) - x),
+                                      magnitude((position.y >> 8) - y)) <= radius) {
                             add(&DAT_0076cf18, object);
-                            int index = DAT_0076cf00.field_8;
+                            int index = DAT_0076cf00.count;
                             DAT_0076cf00.FUN_00416040(index + 1, -1, 1);
-                            DAT_0076cf00.field_4[index].copy(position);
+                            DAT_0076cf00.elements[index].copy(position);
                         }
                     }
-                    for (int k = 0; k < DAT_0076cf18.field_8; k++)
-                        if (DAT_0076cf18.field_4[k]->field_4 & 2) {
-                            int damage = ((Class_00730aec *)DAT_0076cf18.field_4[k])->GetHP()
+                    for (int k = 0; k < DAT_0076cf18.count; k++)
+                        if (DAT_0076cf18.elements[k]->flags & 2) {
+                            int damage = ((MapObject *)DAT_0076cf18.elements[k])->GetHP()
                                          * percent / 100;
-                            ((Class_0072b6fc *)DAT_0076cf18.field_4[k])
-                                ->FUN_0054a1c0(&DAT_0076cf00.field_4[k], 0, damage, 3);
+                            ((CActive *)DAT_0076cf18.elements[k])
+                                ->FUN_0054a1c0(&DAT_0076cf00.elements[k], 0, damage, 3);
                         }
                     REMOVE_ALL(DAT_0076cf18, Inline)
                     remove_all(&DAT_0076cf00);
@@ -225,20 +225,20 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
         int place = row * GRID_WIDTH + column;                                 \
         if (DAT_008880a0[place] & held) {                                      \
             int i = -1;                                                        \
-            while (List<Inline>::next_live(DAT_009cc8b8[place], i)) {          \
-                Class_007372b8 *object = (Class_007372b8 *)((Class_00730aec *)          \
-                    DAT_009cc8b8[place]->field_4[i])->FUN_004775a0();          \
-                if (((kinds & 1 && (object->FUN_00404110() & 0x201) == 0x201)  \
-                     || (kinds & 2 && (object->FUN_00404110() & 0x10101) == 0x10101)    \
-                     || (kinds & 4 && (object->FUN_00404110() & 0xc00101) == 0xc00101)) \
-                    && object->field_24.field_4 >> 13 == layer                 \
+            while (List<Inline>::next_live(g_cells[place], i)) {               \
+                PlacedObject *object = (PlacedObject *)((MapObject *)                   \
+                    g_cells[place]->elements[i])->vehicle();                   \
+                if (((kinds & 1 && (object->class_bits() & 0x201) == 0x201)    \
+                     || (kinds & 2 && (object->class_bits() & 0x10101) == 0x10101)      \
+                     || (kinds & 4 && (object->class_bits() & 0xc00101) == 0xc00101))   \
+                    && object->position.z >> 13 == layer                       \
                     && !object->FUN_005463a0_s306(players))                    \
                     object->FUN_00547ac0_s309(players);                        \
             }                                                                  \
         }                                                                      \
     }
 
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {
     WORD others = (WORD)~players;
@@ -247,7 +247,7 @@ extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int 
         held = 0x7fff;
     if (kinds & 1)
         held |= 0x8000;
-    RECT edges = level->field_8;
+    RECT edges = level->edges;
     int reach = cells(radius);
     int cell_x = x >> 2;
     int left = cell_x - reach;
@@ -289,22 +289,22 @@ extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int 
 
 // An element of a list by its index, out of line
 struct Type_004d2630 {
-    Class_0073d150 **LS_004d2630(const int *index);
+    CountedObject **LS_004d2630(const int *index);
 
-    Class_00733c70 *field_0;
+    CellArray *field_0;
 };
 
-Class_0073d150 **Type_004d2630::LS_004d2630(const int *index)
+CountedObject **Type_004d2630::LS_004d2630(const int *index)
 {
-    return (Class_0073d150 **)&field_0->field_4[*index];
+    return (CountedObject **)&field_0->elements[*index];
 }
 
 // The cells of an area hidden from players: their bits put in, and the map
 // there drawn again where one's view is shown
-extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d1800(Level *level, WORD players, int x, int y, int layer,
                                        int radius)
 {
-    RECT edges = level->field_8;
+    RECT edges = level->edges;
     int left = (x - radius) >> 2;
     if (left < (edges.left >> 2))
         left = edges.left >> 2;

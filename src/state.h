@@ -1,4 +1,4 @@
-// The game's state (DAT_00745420): 0 a campaign, 1 and 2 a game started from
+// The game's state (g_game_state): 0 a campaign, 1 and 2 a game started from
 // the dialogs, 3 the editor, 4 no game, 5 before the first; its changes, and
 // the levels, players and games made, as the game has them inline
 #ifndef E2150_STATE_H
@@ -13,10 +13,10 @@
 #include "counted.h"
 #include "globals.h"
 
-extern "C" int DAT_00745420;
+extern "C" int g_game_state;
 extern "C" int DAT_009dcd60;            // 1 below state 4
 extern "C" int DAT_00740f18;
-extern "C" int DAT_00740f20;
+extern "C" int g_ticks_a_second;
 
 // What the money, the time and three others are divided by: the terrain's, or
 // a game's defaults
@@ -27,18 +27,18 @@ extern "C" int DAT_00748e98;
 extern "C" int DAT_00748e9c;
 
 extern "C" int __stdcall FUN_0040af20(int run);     // the tick thread stopped (0), or started
-extern "C" void __stdcall FUN_0040b260(int rate);
+extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" void __stdcall FUN_0040b2c0(int a, int b);
 extern "C" void FUN_00414210();
 extern "C" void FUN_0054bf50();
 extern "C" void FUN_00553750();
 extern "C" int FUN_00571090();
-extern "C" void __stdcall FUN_005d8fd0(Class_00730a1c *player);
-extern "C" void __stdcall FUN_005d9090(Class_00730a1c *player);
+extern "C" void __stdcall clear_banner(Player *player);
+extern "C" void __stdcall set_race_banner(Player *player);
 extern "C" void FUN_005f01c0();
 extern "C" void FUN_005fca60();
-extern "C" int __stdcall FUN_006589d0(Class_0073a940 *level);
-extern "C" void __stdcall FUN_00658c30(Class_0073a940 *level);
+extern "C" int __stdcall FUN_006589d0(Level *level);
+extern "C" void __stdcall FUN_00658c30(Level *level);
 extern "C" int __stdcall FUN_00658e90(int state, int a);
 extern "C" void __stdcall FUN_00697de0(int state);
 
@@ -61,9 +61,9 @@ extern "C" Type_004639c0 DAT_00759f24;
 
 static __forceinline void destroy_game()
 {
-    if (DAT_00767a68) {
-        DAT_00767a68->FUN_006ef080(1);
-        DAT_00767a68 = 0;
+    if (g_interface) {
+        g_interface->deleting_destructor(1);
+        g_interface = 0;
     }
 }
 
@@ -96,7 +96,7 @@ static __forceinline void enter(int state, int calls)
 {
     if (state >= 4)
         destroy_all(calls);
-    DAT_00767a50 = state == 3 ? 0x2000 : 0x1800;
+    g_world_tick = state == 3 ? 0x2000 : 0x1800;
     FUN_00658e90(state, 1);
     DAT_009dcd60 = state < 4;
     FUN_00697de0(state);
@@ -112,46 +112,46 @@ static __forceinline void enter(int state, int calls)
 
 static __forceinline void change(int state, int calls)
 {
-    if (DAT_00745420 != state) {
+    if (g_game_state != state) {
         enter(state, calls);
-        DAT_00745420 = state;
+        g_game_state = state;
     }
 }
 
 // No game
 static __forceinline void leave()
 {
-    if (DAT_00745420 != 4) {
+    if (g_game_state != 4) {
         FUN_00469b20(4);
-        DAT_00745420 = 4;
+        g_game_state = 4;
     }
 }
 
 // 0x560c60 for a level, or all of them until one returns 0
-static __forceinline int each_level(Class_0073a940 *level, int a)
+static __forceinline int each_level(Level *level, int a)
 {
-    Class_0073a940 *current = DAT_00767abc;
+    Level *current = g_current_level;
     int done = 0;
     for (int i = 0; i < 4; i++) {
-        if ((DAT_00767aac[i] == level && level) || (!level && DAT_00767aac[i])) {
-            DAT_00767abc = DAT_00767aac[i];
-            if (!DAT_00767abc->FUN_00560c60(a)) {
+        if ((g_levels[i] == level && level) || (!level && g_levels[i])) {
+            g_current_level = g_levels[i];
+            if (!g_current_level->FUN_00560c60(a)) {
                 break;
             }
             done = 1;
         }
     }
-    DAT_00767abc = current;
+    g_current_level = current;
     return done;
 }
 
 // A flat level of a size made in the surface's place; 0 if it couldn't be,
 // and the state is 4 then
-static __forceinline Class_0073a940 *flat_level(int width, int height, int calls)
+static __forceinline Level *flat_level(int width, int height, int calls)
 {
-    int state = DAT_00745420;
+    int state = g_game_state;
     FUN_004691d0(0, 1);
-    Class_0073a940 *level = (Class_0073a940 *)FUN_006f32e0(sizeof(Class_0073a940));
+    Level *level = (Level *)allocate_cleared(sizeof(Level));
     level = level ? level->FUN_0055bae0(0, 0) : 0;
     if (!level->FUN_0055c5d0(width, height, 0, 0)) {
         if (calls & CALLS_EVENT)
@@ -168,12 +168,12 @@ static __forceinline Class_0073a940 *flat_level(int width, int height, int calls
 }
 
 // A player told of the levels, and shown on the map view if none is
-static __forceinline void put_in(Class_00730a1c *player)
+static __forceinline void put_in(Player *player)
 {
-    FUN_005d9090(player);
+    set_race_banner(player);
     for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i])
-            DAT_00767aac[i]->FUN_0055d300(player);
+        if (g_levels[i])
+            g_levels[i]->FUN_0055d300(player);
     if (!DAT_009d08c8)
         FUN_00569bb0(player);
 }
@@ -183,21 +183,21 @@ static __forceinline int count_levels()
 {
     int count = 0;
     for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             count++;
     return count;
 }
 
 // A player made, by its number, and put in (by 0x469a00, or inline); 0 if it
 // couldn't be
-static __forceinline Class_00730a1c *make_player(int number, int colour, int race, int kind, int b,
-                                                 int c, const WCHAR *name, bool called)
+static __forceinline Player *make_player(int number, int colour, int race, int kind, int b,
+                                         int c, const WCHAR *name, bool called)
 {
-    Class_00730a1c *player = (Class_00730a1c *)FUN_006f32e0(sizeof(Class_00730a1c));
-    player = player ? player->FUN_0046b990() : 0;
+    Player *player = (Player *)allocate_cleared(sizeof(Player));
+    player = player ? player->construct() : 0;
     if (!player->FUN_0046ce50(1 << number, colour, race, (kind == 16) + 1, b, name))
         return 0;
-    DAT_00767a6c[player->field_34] = player;
+    g_players[player->field_34] = player;
     if (called)
         FUN_00469a00(player);
     else
@@ -207,13 +207,13 @@ static __forceinline Class_00730a1c *make_player(int number, int colour, int rac
 }
 
 // A game made for a player's part in a level
-static __forceinline Class_00730f90 *make_game(Class_00730a1c *player, int level)
+static __forceinline GameInterface *make_game(Player *player, int level)
 {
-    Class_00730f90 *game = (Class_00730f90 *)FUN_006f32e0(sizeof(Class_00730f90));
-    game = game ? game->FUN_0047b4b0() : 0;
-    if (!DAT_00767a68)
-        DAT_00767a68 = game;
-    game->FUN_0047d650(player->FUN_0046ded0(level));
+    GameInterface *game = (GameInterface *)allocate_cleared(sizeof(GameInterface));
+    game = game ? game->construct() : 0;
+    if (!g_interface)
+        g_interface = game;
+    game->FUN_0047d650(player->part_in(level));
     game->FUN_006ffb70();
     FUN_00569bb0(player);
     return game;

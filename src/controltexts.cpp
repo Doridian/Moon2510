@@ -8,24 +8,24 @@
 // Done with a string of bytes in UTF-16, which is let go of after it
 #define IN_UTF16(bytes, what)                                                   \
     {                                                                           \
-        LSType_00715ff0 made, wide;                                             \
-        bytes.LS_00717dd0(&made);                                               \
+        WideText made, wide;                                                    \
+        bytes.to_wide(&made);                                                   \
         wide.copy(&made);                                                       \
         what;                                                                   \
-        wide.field_0->less();                                                   \
-        if (wide.field_0->unused())                                             \
-            FUN_0071e2bc(wide.field_0);                                         \
+        wide.buffer->less();                                                    \
+        if (wide.buffer->unused())                                              \
+            deallocate(wide.buffer);                                            \
         made.destroy();                                                         \
         bytes.destroy();                                                        \
     }
 
 // --- a window's controls -----------------------------------------------------------------
 
-int Class_0073b1bc::FUN_0062ae70(int id, char *out, int size)
+int Dialog::FUN_0062ae70(int id, char *out, int size)
 {
     WCHAR text[MAX_PATH];
     int length = 0;
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
+    Control *control = (Control *)this->control(id);
     text[0] = 0;
     if (control) {
         wcsncpy(text, control->FUN_0062b510(), MAX_PATH);
@@ -35,12 +35,12 @@ int Class_0073b1bc::FUN_0062ae70(int id, char *out, int size)
     return length;
 }
 
-int Class_0073b1bc::FUN_0062aec0(int id, Type_006fe590 *out)
+int Dialog::FUN_0062aec0(int id, ByteText *out)
 {
     char bytes[MAX_PATH];
     WCHAR text[MAX_PATH];
     int length;
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
+    Control *control = (Control *)this->control(id);
     text[0] = 0;
     if (control) {
         wcsncpy(text, control->FUN_0062b510(), MAX_PATH);
@@ -52,32 +52,32 @@ int Class_0073b1bc::FUN_0062aec0(int id, Type_006fe590 *out)
     return length;
 }
 
-void Class_0073b1bc::LS_00637590(int id, const char *text)
+void Dialog::LS_00637590(int id, const char *text)
 {
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.make(text);
-    IN_UTF16(bytes, Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
-             if (control) control->FUN_005463a0_s37(wide.field_0->field_c))
+    IN_UTF16(bytes, Control *control = (Control *)this->control(id);
+             if (control) control->FUN_005463a0_s37(wide.buffer->text))
 }
 
-void Class_0073b1bc::LS_00637670(int id, const Type_006fe590 *text)
+void Dialog::LS_00637670(int id, const ByteText *text)
 {
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.copy(text);
-    IN_UTF16(bytes, Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
-             if (control) control->FUN_005463a0_s37(wide.field_0->field_c))
+    IN_UTF16(bytes, Control *control = (Control *)this->control(id);
+             if (control) control->FUN_005463a0_s37(wide.buffer->text))
 }
 
 // --- a control ---------------------------------------------------------------------------
 
-void Class_0073badc::LS_00637830()
+void Control::destruct()
 {
     destroy_control(this);
 }
 
-int Class_0073badc::LS_006379a0()
+int Control::LS_006379a0()
 {
-    field_64 &= ~0x8000;
+    control_flags &= ~0x8000;
     return 1;
 }
 
@@ -90,28 +90,28 @@ extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
     return -1;
 }
 
-void Class_0073badc::LS_00638340(Type_006fe590 *out)
+void Control::LS_00638340(ByteText *out)
 {
     char bytes[MAX_PATH];
     LS_00715ee0(bytes, FUN_0062b510(), MAX_PATH);
     out->assign(bytes);
 }
 
-void Class_0073badc::LS_006383f0(Type_006fe590 text)
+void Control::LS_006383f0(ByteText text)
 {
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.copy(&text);
-    IN_UTF16(bytes, FUN_005463a0_s37(wide.field_0->field_c))
-    text.field_0->less();
-    if (text.field_0->unused())
-        FUN_0071e2bc(text.field_0);
+    IN_UTF16(bytes, FUN_005463a0_s37(wide.buffer->text))
+    text.buffer->less();
+    if (text.buffer->unused())
+        deallocate(text.buffer);
 }
 
-Class_0073ba34 *Class_0073ba34::LS_006384e0()
+Class_0073ba34 *Class_0073ba34::construct()
 {
     construct_control(this);
-    keep_vftable(this, &Class_0073badc::vftable);
-    field_68.field_0 = 0;
+    keep_vftable(this, &Control::vftable);
+    field_68.buffer = 0;
     field_68.init();
     set_vftable(this, &vftable);
     return this;
@@ -121,45 +121,45 @@ Class_0073ba34 *Class_0073ba34::LS_006384e0()
 Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
 {
     construct_control(this);
-    field_68 = 0;
+    thumb = 0;
     keep_vftable(this, &vftable);
     return this;
 }
 
 // --- made --------------------------------------------------------------------------------
 
-int Class_0073b310::LS_00638770(const char *text, unsigned flags, const RECT *rect,
-                                Class_0073c8d0 *window, int id, Class_0073c898 *look)
+int TextControl::LS_00638770(const char *text, unsigned flags, const RECT *rect,
+                             Window *window, int id, Look *look)
 {
     int made_it;
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.make(text);
-    IN_UTF16(bytes, made_it = FUN_0062baf0(wide.field_0->field_c, flags, rect, window, id, look))
+    IN_UTF16(bytes, made_it = make_text(wide.buffer->text, flags, rect, window, id, look))
     return made_it;
 }
 
-int Class_0073b474::LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
-                                Class_0073c8d0 *window, int id)
+int ImageControl::LS_00638c90(const ByteText *file, unsigned flags, int a, const RECT *rect,
+                              Window *window, int id)
 {
     int made_it;
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.copy(file);
-    IN_UTF16(bytes, made_it = FUN_0062bec0(wide.field_0->field_c, flags, a, rect, window, id))
+    IN_UTF16(bytes, made_it = FUN_0062bec0(wide.buffer->text, flags, a, rect, window, id))
     return made_it;
 }
 
-int Class_0073b264::FUN_0062c660(const char *text, unsigned flags, const RECT *rect,
-                                Class_0073c8d0 *window, int id, Class_0073c898 *look)
+int Button::make_button(const char *text, unsigned flags, const RECT *rect,
+                                Window *window, int id, Look *look)
 {
     int made_it;
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.make(text);
-    IN_UTF16(bytes, made_it = LS_00639840(wide.field_0->field_c, flags, 0, rect, window, id, look))
+    IN_UTF16(bytes, made_it = LS_00639840(wide.buffer->text, flags, 0, rect, window, id, look))
     return made_it;
 }
 
-int Class_0073b264::LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect,
-                                Class_0073c8d0 *window, int id, Class_0073c898 *look)
+int Button::LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect,
+                        Window *window, int id, Look *look)
 {
     return LS_00639840(text, flags, 0, rect, window, id, look);
 }

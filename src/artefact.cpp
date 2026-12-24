@@ -7,18 +7,18 @@
 #include "stream.h"
 #include "serial.h"
 
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
+extern "C" Level *g_current_level;          // the current level
 extern "C" int DAT_0074112c;            // artefactRespawnDivide
 
 // Whether the saved game being read is of this version or later (src/setup.cpp)
-extern "C" int __stdcall FUN_00464ae0(int major, int minor);
+extern "C" int __stdcall save_is_at_least(int major, int minor);
 
 // An object made of an entry, for a player's part
-extern "C" Class_00730aec *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
+extern "C" MapObject *__stdcall make_map_object(int entry, PlayerPart *part, int a);
 
-Class_0072bcf8 *Class_0072bcf8::FUN_004163d0()
+Class_0072bcf8 *Class_0072bcf8::construct()
 {
-    FUN_0054faf0();
+    Class_00737df8::construct();
     set_vftable(this, &vftable);
     field_70 = -1;
     field_74 = -1;
@@ -31,13 +31,13 @@ Class_0072bcf8 *Class_0072bcf8::FUN_004163d0()
 Class_0072bcf8 *Class_0072bcf8::FUN_00416410(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_0054fb40();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0072bcf8::FUN_00416440(Class_0073d078 *stream)
+int Class_0072bcf8::FUN_00416440(Stream *stream)
 {
     int result = FUN_0054fb50(stream);
     if (!result)
@@ -50,7 +50,7 @@ int Class_0072bcf8::FUN_00416440(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0072bcf8::FUN_004164f0(Class_0073d078 *stream)
+int Class_0072bcf8::FUN_004164f0(Stream *stream)
 {
     int result = FUN_0054fb90(stream);
     if (!result)
@@ -65,9 +65,9 @@ int Class_0072bcf8::FUN_004164f0(Class_0073d078 *stream)
 
 int Class_0072bcf8::FUN_00416590(int a)
 {
-    field_34[0]++;
-    if (field_34[0] == field_14->frames(0))
-        field_34[0] = 0;
+    animation_frames[0]++;
+    if (animation_frames[0] == mesh->frames(0))
+        animation_frames[0] = 0;
     return FUN_0054fdb0(a);
 }
 
@@ -75,13 +75,13 @@ int Class_0072bcf8::FUN_00416590(int a)
 static __forceinline int make_artefact(int id, int x, int y, int layer, int number, int message,
                                        int player)
 {
-    Class_0072bcf8 *artefact = (Class_0072bcf8 *)FUN_00475550(id, 0, 1);
+    Class_0072bcf8 *artefact = (Class_0072bcf8 *)make_map_object(id, 0, 1);
     if (!artefact)
         return 0;
     artefact->field_70 = number;
     artefact->field_74 = message;
     artefact->field_78 = player;
-    if (player != -1 && (player >= 16 || !DAT_00767a6c[player]))
+    if (player != -1 && (player >= 16 || !g_players[player]))
         artefact->field_78 = -1;
     artefact->FUN_0049bd80(x, y, layer, 0, 1);
     release(artefact);
@@ -92,7 +92,7 @@ static __forceinline int make_artefact(int id, int x, int y, int layer, int numb
 // is there; 0 if it stays, -1 if it doesn't come back
 __forceinline void Class_0072bcf8::leave(int &taken)
 {
-    unsigned ticks = field_10[0x68 / 4];
+    unsigned ticks = entry_values[0x68 / 4];
     if (ticks != -1 && DAT_0074112c != -1) {
         if (!ticks) {
             taken = 0;
@@ -100,8 +100,8 @@ __forceinline void Class_0072bcf8::leave(int &taken)
         }
         if (DAT_0074112c > 0)
             ticks /= DAT_0074112c;
-        DAT_00767abc->FUN_00568470(field_c, field_24.tile_x(), field_24.tile_y(),
-                                   field_24.layer(), field_70, field_74, ticks);
+        g_current_level->FUN_00568470(entry_id, position.tile_x(), position.tile_y(),
+                                      position.layer(), field_70, field_74, ticks);
     }
     FUN_00476a20(0);
 }
@@ -110,18 +110,18 @@ __forceinline void Class_0072bcf8::leave(int &taken)
 // electronics, shield and ammunition, 5 for the other weapons, and a shield
 // (+0x64); 7 money, so much; 8 shows the player a layer; 15 tells the
 // mission's script, which says whether it's taken
-__forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
+__forceinline int Class_0072bcf8::take(CActive *unit)
 {
     int taken = 0;
-    field_8++;
-    if (field_10[0x60 / 4] & 0x8000) {
+    references++;
+    if (entry_values[0x60 / 4] & 0x8000) {
         // Only by what stands where it is; then it stays held
-        if (unit->field_24.tile_x() != field_24.tile_x() || unit->field_24.tile_y() != field_24.tile_y()
-            || unit->field_24.layer() != field_24.layer())
+        if (unit->position.tile_x() != position.tile_x() || unit->position.tile_y() != position.tile_y()
+            || unit->position.layer() != position.layer())
             return 1;
-        if (DAT_00767abc->field_20) {
-            int player = unit->FUN_00477690()->field_1c;
-            Class_0073ac24 *mission = DAT_00767abc->field_20;
+        if (g_current_level->mission) {
+            int player = unit->player_part()->player_number;
+            Mission *mission = g_current_level->mission;
             taken = mission->FUN_005b54f0(field_70, player);
             if (taken) {
                 if (field_74 == 1)
@@ -131,32 +131,32 @@ __forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
             }
         }
     } else {
-        if (field_10[0x60 / 4] & 1)
+        if (entry_values[0x60 / 4] & 1)
             taken = unit->FUN_004152f0();
-        if (field_10[0x60 / 4] & 2)
+        if (entry_values[0x60 / 4] & 2)
             taken |= unit->FUN_00415310();
-        if (field_10[0x60 / 4] & 4)
+        if (entry_values[0x60 / 4] & 4)
             taken |= unit->FUN_00415340();
-        if (field_10[0x60 / 4] & 8)
+        if (entry_values[0x60 / 4] & 8)
             taken |= unit->FUN_00415370();
-        if (field_10[0x60 / 4] & 0x10)
+        if (entry_values[0x60 / 4] & 0x10)
             taken |= unit->FUN_004154f0();
-        if (field_10[0x60 / 4] & 0x20)
+        if (entry_values[0x60 / 4] & 0x20)
             taken |= unit->FUN_00415640();
-        if (field_10[0x60 / 4] & 0x40)
-            taken |= unit->FUN_00415750(field_10[0x64 / 4]);
-        if (field_10[0x60 / 4] & 0x80) {
-            unit->FUN_00477690()->FUN_004c9090(field_10[0x64 / 4], 2);
+        if (entry_values[0x60 / 4] & 0x40)
+            taken |= unit->FUN_00415750(entry_values[0x64 / 4]);
+        if (entry_values[0x60 / 4] & 0x80) {
+            unit->player_part()->FUN_004c9090(entry_values[0x64 / 4], 2);
             taken = 1;
         }
-        if (field_10[0x60 / 4] & 0x100) {
-            int layer = field_10[0x64 / 4];
-            Class_00733b90 *part = unit->FUN_00477690();
-            part->field_8->FUN_0046fbc0(part->field_c, layer);
+        if (entry_values[0x60 / 4] & 0x100) {
+            int layer = entry_values[0x64 / 4];
+            PlayerPart *part = unit->player_part();
+            part->player->FUN_0046fbc0(part->level, layer);
             taken = 1;
         }
         if (taken)
-            unit->FUN_004107d0(0x12, &field_24, 0);
+            unit->FUN_004107d0(0x12, &position, 0);
     }
     if (taken)
         leave(taken);
@@ -164,9 +164,9 @@ __forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
     return !taken;
 }
 
-int Class_0072bcf8::FUN_00416710(Class_0072b6fc *unit)
+int Class_0072bcf8::FUN_00416710(CActive *unit)
 {
-    if (!unit || (unit->FUN_00404110() & 0x101) != 0x101)
+    if (!unit || (unit->class_bits() & 0x101) != 0x101)
         return 1;
     return take(unit);
 }
@@ -179,16 +179,16 @@ void Class_0072bcf8::FUN_00416930(int a)
         field_7e--;
         return;
     }
-    if (field_78 < 16 && DAT_00767a6c[field_78]) {
+    if (field_78 < 16 && g_players[field_78]) {
         field_7e = 30;
-        if ((field_7c & DAT_0078b094) && !(field_58 & DAT_0078b094))
+        if ((field_7c & DAT_0078b094) && !(seen_by & DAT_0078b094))
         {
             FUN_00547ac0_s318(0);
-            field_7c = field_58;
-            field_58 = DAT_00767a6c[field_78]->field_42 | DAT_00767a6c[field_78]->field_3e;
+            field_7c = seen_by;
+            seen_by = g_players[field_78]->field_42 | g_players[field_78]->field_3e;
         } else {
-            field_7c = field_58;
-            field_58 = DAT_00767a6c[field_78]->field_42 | DAT_00767a6c[field_78]->field_3e;
+            field_7c = seen_by;
+            seen_by = g_players[field_78]->field_42 | g_players[field_78]->field_3e;
         }
     }
 }
@@ -196,20 +196,20 @@ void Class_0072bcf8::FUN_00416930(int a)
 int Class_0072bcf8::FUN_004169e0(WORD players)
 {
     if (field_78 != -1)
-        return (field_7c | field_58) & players;
-    return field_58 & players;
+        return (field_7c | seen_by) & players;
+    return seen_by & players;
 }
 
 int Class_0072bcf8::FUN_00416a30(WORD players)
 {
-    return (WORD)(field_58 & players) == players;
+    return (WORD)(seen_by & players) == players;
 }
 
 WORD Class_0072bcf8::FUN_00416a50()
 {
     if (field_78 != -1)
-        return field_7c | field_58;
-    return field_58;
+        return field_7c | seen_by;
+    return seen_by;
 }
 
 // The players it's shown to are told, if it's for all
@@ -217,22 +217,22 @@ void Class_0072bcf8::FUN_00416a70(WORD players)
 {
     if (field_78 != -1) {
         if ((DAT_0078b094 & players) && !(field_7c & players)) {
-            field_58 |= players;
+            seen_by |= players;
             FUN_00547ac0_s318(1);
         } else
-            field_58 |= players;
+            seen_by |= players;
         return;
     }
     if (DAT_0078b094 & players) {
-        field_58 |= players;
+        seen_by |= players;
         FUN_00547ac0_s318(1);
     } else
-        field_58 |= players;
-    int level = level_index(DAT_00767abc);
+        seen_by |= players;
+    int level = level_index(g_current_level);
     for (int i = 0; i < 16; i++)
-        if ((players & 1 << i) && DAT_00767a6c[i]
-            && DAT_00767a6c[i]->FUN_0046ded0(level)) {
-            Class_00730a1c *player = DAT_00767a6c[i];
-            player->FUN_0046ded0(level)->FUN_004cb510(0x11, &field_24, 0);
+        if ((players & 1 << i) && g_players[i]
+            && g_players[i]->part_in(level)) {
+            Player *player = g_players[i];
+            player->part_in(level)->say_at(0x11, &position, 0);
         }
 }

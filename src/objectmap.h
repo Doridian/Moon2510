@@ -8,7 +8,7 @@
 #include "collection.h"
 #include "string.h"
 
-class Class_007372b8;
+class PlacedObject;
 
 // How the map's functions let go of its values: inline, and in two forms
 // out of line (src/lists.h)
@@ -16,7 +16,7 @@ struct Type_007372a8 {
     Type_007372a8 *field_0;             // the next in its bucket, or in the free list
     unsigned field_4;                   // its hash: a sixteenth of the number
     unsigned field_8;                   // the number
-    Class_0073d150 *field_c;            // the object, held
+    CountedObject *field_c;             // the object, held
 };
 
 // The map (the shape of MFC's CMap; the static at 0x789cd0, made by
@@ -29,7 +29,7 @@ public:
     Type_007372a8 *FUN_0054c3f0();      // an entry, empty (MFC's NewAssoc)
 
     // MFC's Lookup
-    __forceinline bool find(unsigned number, Class_0073d150 *&object)
+    __forceinline bool find(unsigned number, CountedObject *&object)
     {
         unsigned bucket;
         Type_007372a8 *entry = find_or_bucket(number, bucket);
@@ -40,7 +40,7 @@ public:
     }
 
     // MFC's operator[]
-    __forceinline Class_0073d150 *&at(unsigned number)
+    __forceinline CountedObject *&at(unsigned number)
     {
         unsigned bucket;
         Type_007372a8 *entry = find_or_bucket(number, bucket);
@@ -67,7 +67,7 @@ public:
     }
     __forceinline void init_table(unsigned size)
     {
-        field_4 = (Type_007372a8 **)FUN_006f32e0(size * sizeof *field_4);
+        field_4 = (Type_007372a8 **)allocate_cleared(size * sizeof *field_4);
         memset(field_4, 0, size * sizeof *field_4);
         field_8 = size;
     }
@@ -82,7 +82,7 @@ public:
         for (Type_007372a8 *entry = *previous; entry; entry = entry->field_0) {
             if (entry->field_8 == number) {
                 *previous = entry->field_0;
-                Class_0073d150 **value = &entry->field_c;
+                CountedObject **value = &entry->field_c;
                 for (int count = 1; count; count--, value++)
                     Release::let_go(value);
                 entry->field_0 = field_10;
@@ -102,17 +102,17 @@ public:
         if (field_4) {
             for (unsigned i = 0; i < field_8; i++)
                 for (Type_007372a8 *entry = field_4[i]; entry; entry = entry->field_0) {
-                    Class_0073d150 **value = &entry->field_c;
+                    CountedObject **value = &entry->field_c;
                     for (int count = 1; count; count--, value++)
                         Release::let_go(value);
                 }
         }
         if (field_4)
-            FUN_0071e2bc(field_4);
+            deallocate(field_4);
         field_4 = 0;
         field_c = 0;
         field_10 = 0;
-        field_14->FUN_006ffe50();
+        field_14->free_chain();
         field_14 = 0;
     }
 
@@ -121,7 +121,7 @@ public:
     unsigned field_8;                   // how many
     int field_c;                        // the entries
     Type_007372a8 *field_10;            // the free entries
-    Type_006ffe20 *field_14;            // the blocks
+    BlockLink *field_14;                // the blocks
     int field_18;                       // entries to a block
 };
 extern "C" Class_007372a8 DAT_00789cd0;

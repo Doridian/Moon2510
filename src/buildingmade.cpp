@@ -1,19 +1,19 @@
-// The buildings (Class_0072c744, src/building.h) made and destroyed.
+// The buildings (Building, src/building.h) made and destroyed.
 #include <windows.h>
 #include "building.h"
 #include "lists.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static Class_0073d150 *const DAT_0072c740 = 0;
+static CountedObject *const DAT_0072c740 = 0;
 
 // An array in it, empty
 template <class T>
 static __forceinline void construct(T &array)
 {
-    array.field_4 = 0;
-    array.field_10 = 0;
-    array.field_c = 0;
-    array.field_8 = 0;
+    array.elements = 0;
+    array.grow_by = 0;
+    array.room = 0;
+    array.count = 0;
     set_vftable(&array, &T::vftable);
 }
 
@@ -27,24 +27,24 @@ static __forceinline void destroy(T *&list)
     }
 }
 
-Class_0072c744 *Class_0072c744::FUN_004172e0()
+Building *Building::construct()
 {
-    FUN_0040bb80();
+    CActive::construct();
     int i;
     field_104.clear();
-    field_10c = 0;
+    supplier = 0;
     for (i = 0; i < 2; i++)
         field_124[i] = 0;
     field_134 = 0;
-    construct(field_13c);
-    field_154 = 0;
-    construct(field_158);
-    field_178 = 0;
+    ::construct(field_13c);
+    carrier = 0;
+    ::construct(carried);
+    supplied = 0;
     field_17c = 0;
-    construct(field_1a8);
-    field_1d0 = 0;
+    ::construct(production_queue);
+    leaving_vehicle = 0;
     field_1d8.clear();
-    field_200.clear();
+    mined_tile.clear();
     field_228 = 0;
     field_230.clear();
     field_238 = 0;
@@ -57,26 +57,26 @@ Class_0072c744 *Class_0072c744::FUN_004172e0()
         field_268[i] = 0;
     for (i = 0; i < 2; i++)
         field_270[i] = 0;
-    field_288 = 0;
+    money_transport = 0;
     field_294 = 0;
     field_2a4 = 0;
-    construct(field_2ac);
-    construct(field_2c0);
-    construct(field_2d4);
+    ::construct(waiting_orders);
+    ::construct(field_2c0);
+    ::construct(field_2d4);
     set_vftable(this, &vftable);
-    field_110 = 1;
-    field_114 = 0;
-    field_fc = 0;
+    is_to_be_on = 1;
+    is_on = 0;
+    building_kind = 0;
     field_100 = 0;
-    field_1a0 = 0;
-    field_174 = 0;
+    state_ticks = 0;
+    is_source = 0;
     field_180 = 0;
     field_184 = 0;
     field_188 = 0;
     field_18c = 0;
     field_118 = 0;
     field_11c = 0;
-    field_120 = 0;
+    building_flags = 0;
     field_122 = 0x7fff;
     field_170 = 0;
     field_1cc = 0;
@@ -95,7 +95,7 @@ Class_0072c744 *Class_0072c744::FUN_004172e0()
     field_2a8 = -1;
     field_2a0 = 2;
     field_2e8 = 0;
-    field_f8 = -1;
+    number = -1;
     field_224 = -1;
     for (i = 0; i < 2; i++) {
         clear(field_270[i], DAT_0072c740);
@@ -105,51 +105,51 @@ Class_0072c744 *Class_0072c744::FUN_004172e0()
     field_132 = 0x1e;
     field_260 = 0;
     field_2ef = -1;
-    field_2f0 = 0;
+    ai_number = 0;
     field_1d4 = 0;
-    field_21c = 0;
+    money = 0;
     field_284 = 0;
     field_1a4 = 0;
     return this;
 }
 
-void Class_0072c744::FUN_004177f0()
+void Building::destruct()
 {
     set_vftable(this, &vftable);
-    field_2d4.FUN_00438ec0();
-    field_2c0.FUN_00438df0();
-    field_2ac.FUN_00438df0();
+    field_2d4.destruct();
+    field_2c0.destruct();
+    waiting_orders.destruct();
     destroy(field_2a4);
     let_go(field_294);
-    let_go(field_288);
+    let_go(money_transport);
     let_go_all(field_270, 2);
     for (int i = 1; i >= 0; i--)
         if (field_268[i])
-            FUN_0056d130((Class_0072bcd4 **)&field_268[i]);
+            FUN_0056d130((ObjectArray **)&field_268[i]);
     let_go(field_238);
     let_go(field_228);
-    let_go(field_1d0);
-    field_1a8.FUN_00438a50();
+    let_go(leaving_vehicle);
+    production_queue.destruct();
     destroy(field_17c);
-    destroy(field_178);
-    field_158.FUN_00438f80();
-    let_go(field_154);
+    destroy(supplied);
+    carried.destruct();
+    let_go(carrier);
     set_vftable(&field_13c, &Class_0072cd20::vftable);
-    if (field_13c.field_4) {
-        FUN_0071e2bc(field_13c.field_4);
-        field_13c.field_4 = 0;
+    if (field_13c.elements) {
+        deallocate(field_13c.elements);
+        field_13c.elements = 0;
     }
-    set_vftable(&field_13c, &Class_0072b394::vftable);
+    set_vftable(&field_13c, &ArrayRoot::vftable);
     let_go(field_134);
     let_go_all(field_124, 2);
-    let_go(field_10c);
-    Class_0072b6fc::FUN_0040beb0();
+    let_go(supplier);
+    CActive::destruct();
 }
 
-Class_0072c744 *Class_0072c744::FUN_00417610(unsigned flags)
+Building *Building::FUN_00417610(unsigned flags)
 {
-    FUN_004177f0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

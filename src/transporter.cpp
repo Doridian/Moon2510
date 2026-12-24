@@ -1,4 +1,4 @@
-// The vehicles that carry another (LSClass_00754f10, src/transporter.h): told to
+// The vehicles that carry another (Transporter, src/transporter.h): told to
 // take one from a tile (action 0x1b), to put it on one (0x1c) or, flying, to
 // let it fall where it is (0x1d). One on the ground stands beside the tile
 // and a flying one over it; its mount goes down, takes hold or lets go, and
@@ -18,14 +18,14 @@
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static Class_0073d150 *const DAT_00754f0c = 0;
+static CountedObject *const DAT_00754f0c = 0;
 
 // The tile 0x552d20 finds
-extern "C" Type_004127b0 LSDAT_007aaedc;
+extern "C" Position LSDAT_007aaedc;
 
 extern "C" void LS_00550220()
 {
-    LSDAT_007aaedc.copy(Type_004127b0(0, 0, 0));
+    LSDAT_007aaedc.copy(Position(0, 0, 0));
 }
 
 // The actions, and what field_19c keeps of them
@@ -48,211 +48,211 @@ enum {
 
 #define STREAM_PART(part, slot) \
     if (!(&part)->slot(stream)) \
-        stream->field_8 = STATUS_MISUSE
+        stream->status = STATUS_MISUSE
 
 // Whether a vehicle can be carried: one of the kinds that can, and down if it flies
-static __forceinline int can_be_carried(Class_00732688 *unit)
+static __forceinline int can_be_carried(Vehicle *unit)
 {
-    return unit && unit->field_10[38] & 0x100 && (!unit->flies() || unit->is_down());
+    return unit && unit->entry_values[38] & 0x100 && (!unit->flies() || unit->is_down());
 }
 
 // The vehicle on a tile, held; 0 if there's none
-static __forceinline void find(int x, int y, int layer, Class_00732688 *&found)
+static __forceinline void find(int x, int y, int layer, Vehicle *&found)
 {
     found = 0;
-    FUN_005499b0(x, y, layer, (Class_0073d150 **)&found);
+    FUN_005499b0(x, y, layer, (CountedObject **)&found);
 }
 
 // --- the mount ----------------------------------------------------------------
 
-LSClass_007549f8 *LSClass_007549f8::LS_00550020()
+TransporterMount *TransporterMount::construct()
 {
-    FUN_0045dac0();
+    Class_0072f50c::construct();
     set_vftable(this, &vftable);
     return this;
 }
 
-LSClass_007549f8 *LSClass_007549f8::LS_00550040(unsigned flags)
+TransporterMount *TransporterMount::LS_00550040(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_0045dba0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int LSClass_007549f8::LS_005500b0()
+int TransporterMount::LS_005500b0()
 {
-    return field_50->LS_00557310_s37();
+    return mounted_on->LS_00557310_s37();
 }
 
-Type_004127b0 LSClass_007549f8::LS_005500c0()
+Position TransporterMount::LS_005500c0()
 {
-    Type_004127b0 point(0, 0, 0);
-    field_14->FUN_005f0100(8, 0, &point);
-    return Type_004127b0(point.field_0 + field_62, point.field_2 + field_64,
-                         point.field_4 + field_66);
+    Position point(0, 0, 0);
+    mesh->point_of_slot(8, 0, &point);
+    return Position(point.x + field_62, point.y + field_64,
+                    point.z + field_66);
 }
 
-int LSClass_007549f8::LS_005501a0()
+int TransporterMount::LS_005501a0()
 {
-    return field_10[0x58 / 4] - field_10[0x54 / 4];
+    return entry_values[0x58 / 4] - entry_values[0x54 / 4];
 }
 
 // --- made, let go of, saved ---------------------------------------------------
 
-LSClass_00754f10 *LSClass_00754f10::LS_00550240()
+Transporter *Transporter::construct()
 {
-    FUN_004a59b0();
-    start(field_198, 0);
-    field_1a0.copy(Type_004127b0(0, 0, 0));
-    field_1a6.copy(Type_004127b0(0, 0, 0));
-    field_1ac.copy(Type_004127b0(0, 0, 0));
-    field_1b8.copy(Type_004127b0(0, 0, 0));
+    Vehicle::construct();
+    start(transport_mount, 0);
+    target_position.copy(Position(0, 0, 0));
+    field_1a6.copy(Position(0, 0, 0));
+    field_1ac.copy(Position(0, 0, 0));
+    field_1b8.copy(Position(0, 0, 0));
     set_vftable(this, &vftable);
     field_19c = 0;
     field_1b4 = 0;
-    field_1a6.field_4 = 0xffff;
-    field_1ac.field_4 = 0xffff;
+    field_1a6.z = 0xffff;
+    field_1ac.z = 0xffff;
     return this;
 }
 
-LSClass_00754f10 *LSClass_00754f10::LS_005502d0(unsigned flags)
+Transporter *Transporter::LS_005502d0(unsigned flags)
 {
     set_vftable(this, &vftable);
-    let_go(field_198);
-    FUN_004a5b60();
+    let_go(transport_mount);
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int LSClass_00754f10::LS_00550330(int entry)
+int Transporter::LS_00550330(int entry)
 {
     return FUN_004a5ca0(entry) != 0;
 }
 
-int LSClass_00754f10::LS_00550350(Class_0073d078 *stream)
+int Transporter::LS_00550350(Stream *stream)
 {
     if (!FUN_004a6ff0(stream))
         return 0;
-    read_object(stream, field_198);
+    read_object(stream, transport_mount);
     read_value(stream, field_19c);
-    STREAM_PART(field_1a0, FUN_006ff8e0);
-    STREAM_PART(field_1a6, FUN_006ff8e0);
-    STREAM_PART(field_1ac, FUN_006ff8e0);
+    STREAM_PART(target_position, read);
+    STREAM_PART(field_1a6, read);
+    STREAM_PART(field_1ac, read);
     read_value(stream, field_1b4);
-    STREAM_PART(field_1b8, FUN_006ff8e0);
+    STREAM_PART(field_1b8, read);
     return 1;
 }
 
-int LSClass_00754f10::LS_00550430(Class_0073d078 *stream)
+int Transporter::LS_00550430(Stream *stream)
 {
     if (!FUN_004a7400(stream))
         return 0;
-    stream->FUN_006ef0b0(field_198);
+    stream->write_object(transport_mount);
     write_value(stream, field_19c);
-    STREAM_PART(field_1a0, FUN_006ff930);
-    STREAM_PART(field_1a6, FUN_006ff930);
-    STREAM_PART(field_1ac, FUN_006ff930);
+    STREAM_PART(target_position, write);
+    STREAM_PART(field_1a6, write);
+    STREAM_PART(field_1ac, write);
     write_value(stream, field_1b4);
-    STREAM_PART(field_1b8, FUN_006ff930);
+    STREAM_PART(field_1b8, write);
     return 1;
 }
 
-void LSClass_00754f10::LS_005504f0()
+void Transporter::LS_005504f0()
 {
     FUN_004a7810();
     if (field_1b4)
-        set_occupant(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4, 1);
+        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 1);
 }
 
-int LSClass_00754f10::LS_00550550()
+int Transporter::LS_00550550()
 {
     if (!LS_004b3d40())
         return 0;
-    if (field_198->carried())
-        field_198->carried()->LS_005477a0(&field_24);
+    if (transport_mount->carried())
+        transport_mount->carried()->LS_005477a0(&position);
     return 1;
 }
 
-void LSClass_00754f10::LS_005505a0()
+void Transporter::LS_005505a0()
 {
-    Class_00733b90 *part = FUN_00477690();
-    WORD seeing = part->field_22 | part->field_20;
-    WORD others = ~FUN_00477690()->field_8->field_30;
-    if (field_198->carried() && field_198->carried()->FUN_00477690()) {
-        part = field_198->carried()->FUN_00477690();
-        WORD own = part->field_20;
+    PlayerPart *part = player_part();
+    WORD seeing = part->field_22 | part->friends;
+    WORD others = ~player_part()->player->player_bit;
+    if (transport_mount->carried() && transport_mount->carried()->player_part()) {
+        part = transport_mount->carried()->player_part();
+        WORD own = part->friends;
         WORD allied = part->field_22;
-        part = field_198->carried()->FUN_00477690();
-        seeing |= part->field_22 | part->field_20 | allied | own;
-        others |= ~field_198->carried()->FUN_00477690()->field_8->field_30;
+        part = transport_mount->carried()->player_part();
+        seeing |= part->field_22 | part->friends | allied | own;
+        others |= ~transport_mount->carried()->player_part()->player->player_bit;
     }
     if (layer() == 0)
-        FUN_0040ed90(seeing, others, 0);
+        uncover_around(seeing, others, 0);
     else
         FUN_0040f650(seeing, others, 0);
     FUN_004a7da0_s354();
 }
 
-void LSClass_00754f10::LS_005506c0()
+void Transporter::LS_005506c0()
 {
-    if (field_198->carried())
-        field_198->carried()->FUN_004a7da0_s14();
+    if (transport_mount->carried())
+        transport_mount->carried()->FUN_004a7da0_s14();
     FUN_004a6ef0();
 }
 
-void LSClass_00754f10::LS_00550700(Class_0073a940 *level)
+void Transporter::LS_00550700(Level *level)
 {
     FUN_004a6f70(level);
-    if (field_198->carried()) {
-        field_198->carried()->FUN_00547ac0_s15(level);
-        if (field_198->carried()->FUN_00477690() &&
-            field_198->carried()->FUN_00477690()->FUN_004c82b0() == level) {
-            field_198->FUN_005463a0_s35(0);
-            field_198->carried()->field_4 &= ~0x4000000;
+    if (transport_mount->carried()) {
+        transport_mount->carried()->FUN_00547ac0_s15(level);
+        if (transport_mount->carried()->player_part() &&
+            transport_mount->carried()->player_part()->get_level() == level) {
+            transport_mount->FUN_005463a0_s35(0);
+            transport_mount->carried()->flags &= ~0x4000000;
         }
     }
 }
 
-void LSClass_00754f10::LS_005507b0(int a)
+void Transporter::LS_005507b0(int a)
 {
-    if (field_198->carried() && (a == 0 || a == 2) && field_198->carried()->FUN_00477690()) {
-        LSClass_007549f8 *mount = field_198;
-        Class_00732688 *unit = mount->carried();
-        unit->FUN_00477690()->FUN_004cb810(mount->carried(), a ? 3 : 0);
+    if (transport_mount->carried() && (a == 0 || a == 2) && transport_mount->carried()->player_part()) {
+        TransporterMount *mount = transport_mount;
+        Vehicle *unit = mount->carried();
+        unit->player_part()->FUN_004cb810(mount->carried(), a ? 3 : 0);
     }
     FUN_004a6000(a);
 }
 
-void LSClass_00754f10::LS_00550850()
+void Transporter::LS_00550850()
 {
     LS_00550890();
     FUN_005358a0();
 }
 
-int LSClass_00754f10::LS_00550860()
+int Transporter::LS_00550860()
 {
     return flies();
 }
 
-void LSClass_00754f10::LS_00550890()
+void Transporter::LS_00550890()
 {
     for (int i = 0; i < 4; i++) {
-        Class_00730aec *object = FUN_005463a0(i);
+        MapObject *object = child(i);
         if (object) {
-            if ((object->FUN_00404110() & 0x2002) == 0x2002 ||
-                ((object = object->FUN_005463a0(i)) != 0 &&
-                 (object->FUN_00404110() & 0x2002) == 0x2002)) {
-                hold(field_198, (LSClass_007549f8 *)object);
+            if ((object->class_bits() & 0x2002) == 0x2002 ||
+                ((object = object->child(i)) != 0 &&
+                 (object->class_bits() & 0x2002) == 0x2002)) {
+                hold(transport_mount, (TransporterMount *)object);
                 return;
             }
         }
     }
 }
 
-void LSClass_00754f10::LS_00550920(int *cursors)
+void Transporter::LS_00550920(int *cursors)
 {
     FUN_004a9160(cursors);
     cursors[7] = 0x12;
@@ -265,31 +265,31 @@ void LSClass_00754f10::LS_00550920(int *cursors)
     cursors[21] = 0x12;
 }
 
-void LSClass_00754f10::LS_00550950(Class_00733b90 *part, int b)
+void Transporter::LS_00550950(PlayerPart *part, int b)
 {
-    Class_00733b90 *ours = FUN_00477690();
-    if (!part || !(part->field_8->field_30 & ours->field_20))
+    PlayerPart *ours = player_part();
+    if (!part || !(part->player->player_bit & ours->friends))
         LS_00551fb0(1);
-    if (field_198->carried())
-        field_198->carried()->ChangePlayer(part, b);
+    if (transport_mount->carried())
+        transport_mount->carried()->ChangePlayer(part, b);
     FUN_004a7e20(part, b);
 }
 
-void LSClass_00754f10::LS_005509d0()
+void Transporter::LS_005509d0()
 {
-    if (field_198->carried()) {
-        Class_00732688 *unit;
-        start(unit, field_198->carried());
-        field_198->carried()->field_60 = 0;
-        field_198->FUN_005463a0_s35(0);
-        unit->field_4 &= ~0x4000000;
-        Type_004127b0 point(0, 0, 0);
-        unit->field_14->FUN_005f0100(0x2c, 0, &point);
-        Type_004127b0 position(field_24.field_0, field_24.field_2,
-                               field_24.field_4 + field_198->LS_005500c0().field_4 -
-                                   point.field_4);
+    if (transport_mount->carried()) {
+        Vehicle *unit;
+        start(unit, transport_mount->carried());
+        transport_mount->carried()->field_60 = 0;
+        transport_mount->FUN_005463a0_s35(0);
+        unit->flags &= ~0x4000000;
+        Position point(0, 0, 0);
+        unit->mesh->point_of_slot(0x2c, 0, &point);
+        Position position(this->position.x, this->position.y,
+                          this->position.z + transport_mount->LS_005500c0().z -
+                                   point.z);
         BYTE facing[3] = {0, 0, 0};
-        facing[0] = unit->field_2a + field_2a & 0xe0;
+        facing[0] = unit->heading + heading & 0xe0;
         unit->LS_004b3bc0(&position, facing);
         release(unit);
     }
@@ -298,61 +298,61 @@ void LSClass_00754f10::LS_005509d0()
 
 // --- its action ---------------------------------------------------------------
 
-__forceinline int LSClass_00754f10::give_up()
+__forceinline int Transporter::give_up()
 {
     field_19c = 0;
-    FUN_00536610(1);
-    LS_00552190(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, 0);
-    FUN_00535bb0(0);
+    set_done(1);
+    LS_00552190(target_position.x, target_position.y, target_position.z, 0);
+    set_action_state(0);
     return 1;
 }
 
-__forceinline int LSClass_00754f10::near_tile()
+__forceinline int Transporter::near_tile()
 {
-    if ((WORD)layer() != field_1a0.field_4)
+    if ((WORD)layer() != target_position.z)
         return 0;
-    return beside(field_1a0.field_0, field_1a0.field_2);
+    return beside(target_position.x, target_position.y);
 }
 
-__forceinline BYTE LSClass_00754f10::way_to_tile(Class_00732688 *unit)
+__forceinline BYTE Transporter::way_to_tile(Vehicle *unit)
 {
     if (flies())
-        return field_198->field_10[0x5c / 4] + unit->field_2a;
-    return field_198->field_10[0x5c / 4] +
-           (angle_of(field_1a0.field_0 - tile_x(), field_1a0.field_2 - tile_y()) & 0xe0);
+        return transport_mount->entry_values[0x5c / 4] + unit->heading;
+    return transport_mount->entry_values[0x5c / 4] +
+           (angle_of(target_position.x - tile_x(), target_position.y - tile_y()) & 0xe0);
 }
 
 // Whether a vehicle that can be carried is one that can be taken now: one that
 // flies has to be down, with its wings folded
-static __forceinline int can_be_taken(Class_00732688 *unit)
+static __forceinline int can_be_taken(Vehicle *unit)
 {
     if (unit->flies() &&
-        (!unit->is_down() || ((unit->field_10[38] & 7) == 2 && unit->field_178 / 6 != 0)))
+        (!unit->is_down() || ((unit->entry_values[38] & 7) == 2 && unit->field_178 / 6 != 0)))
         return 0;
     return !unit->IsMoving();
 }
 
-int LSClass_00754f10::LS_00550ae0()
+int Transporter::LS_00550ae0()
 {
     if (FUN_004a7ef0())
         return 1;
-    switch (field_f8) {
+    switch (action_state) {
     case STATE_TURN: {
-        Class_00732688 *unit;
+        Vehicle *unit;
         if (field_19c == PUTS) {
-            unit = field_198->carried();
+            unit = transport_mount->carried();
         } else if (field_19c == DROPS) {
-            unit = field_198->carried();
+            unit = transport_mount->carried();
         } else {
-            Class_00732688 *held;
-            find(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, held);
+            Vehicle *held;
+            find(target_position.x, target_position.y, target_position.z, held);
             unit = can_be_carried(held) ? held : 0;
             release(held);
         }
         if (flies()) {
             if (field_19c == DROPS) {
-                field_198->FUN_0045c070();
-                FUN_00535bb0(STATE_DOWN);
+                transport_mount->FUN_0045c070();
+                set_action_state(STATE_DOWN);
                 return 1;
             }
             if (!unit)
@@ -360,29 +360,29 @@ int LSClass_00754f10::LS_00550ae0()
             if (field_19c == TAKES) {
                 LS_00552090(0);
                 BYTE angle = way_to_tile(unit);
-                Type_004127b0 point(0, 0, 0);
-                unit->field_14->FUN_005f0100(0x2c, 0, &point);
-                FUN_004a8fc0(angle, field_198->field_10[0x64 / 4] + unit->field_24.field_4 -
-                                        field_198->LS_005500c0().field_4 + point.field_4);
+                Position point(0, 0, 0);
+                unit->mesh->point_of_slot(0x2c, 0, &point);
+                turn_in_place(angle, transport_mount->entry_values[0x64 / 4] + unit->position.z -
+                                        transport_mount->LS_005500c0().z + point.z);
             } else {
-                BYTE angle = field_2a;
-                int x = field_1a0.field_0;
-                int y = field_1a0.field_2;
-                int layer = field_1a0.field_4;
-                Type_004127b0 point(0, 0, 0);
-                unit->field_14->FUN_005f0100(0x2c, 0, &point);
-                FUN_004a8fc0(angle, field_198->field_10[0x64 / 4] -
-                                        field_198->LS_005500c0().field_4 +
-                                        unit->FUN_00547c50(x, y, layer) + point.field_4);
+                BYTE angle = heading;
+                int x = target_position.x;
+                int y = target_position.y;
+                int layer = target_position.z;
+                Position point(0, 0, 0);
+                unit->mesh->point_of_slot(0x2c, 0, &point);
+                turn_in_place(angle, transport_mount->entry_values[0x64 / 4] -
+                                        transport_mount->LS_005500c0().z +
+                                        unit->FUN_00547c50(x, y, layer) + point.z);
             }
         } else {
             if (field_19c == TAKES && unit)
                 unit->FUN_00547ac0_s108((BYTE)(
-                    field_198->field_10[0x60 / 4] +
-                    (angle_of(tile_x() - field_1a0.field_0, tile_y() - field_1a0.field_2) & 0xe0)));
-            FUN_004a8fc0(way_to_tile(unit), 0);
+                    transport_mount->entry_values[0x60 / 4] +
+                    (angle_of(tile_x() - target_position.x, tile_y() - target_position.y) & 0xe0)));
+            turn_in_place(way_to_tile(unit), 0);
         }
-        FUN_00535bb0(STATE_TURNING);
+        set_action_state(STATE_TURNING);
         return 1;
     }
     case STATE_TURNING:
@@ -391,33 +391,33 @@ int LSClass_00754f10::LS_00550ae0()
             return 1;
         if (flies())
             FUN_004a9150();
-        FUN_00536610(0);
-        if (field_f8 == STATE_TURNING) {
+        set_done(0);
+        if (action_state == STATE_TURNING) {
             if (field_19c == PUTS) {
-                field_198->FUN_0045c070();
-                FUN_00535bb0(STATE_DOWN);
+                transport_mount->FUN_0045c070();
+                set_action_state(STATE_DOWN);
                 return 1;
             }
             if (flies()) {
                 LS_00552090(1);
-                field_198->FUN_0045bfc0();
-                FUN_00535bb0(STATE_DOWN);
+                transport_mount->FUN_0045bfc0();
+                set_action_state(STATE_DOWN);
                 return 1;
             }
-            FUN_00535bb0(STATE_WAIT);
+            set_action_state(STATE_WAIT);
             return 1;
         }
     case STATE_STOP:
         return give_up();
     case STATE_WAIT: {
-        Class_00732688 *unit;
-        find(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, unit);
-        if (unit && unit->field_10[38] & 0x100) {
-            if (can_be_taken(unit) && (unit->field_f8 == 0 || unit->field_f8 == 1)) {
-                field_198->FUN_0045bfc0();
-                FUN_00535bb0(STATE_DOWN);
+        Vehicle *unit;
+        find(target_position.x, target_position.y, target_position.z, unit);
+        if (unit && unit->entry_values[38] & 0x100) {
+            if (can_be_taken(unit) && (unit->action_state == 0 || unit->action_state == 1)) {
+                transport_mount->FUN_0045bfc0();
+                set_action_state(STATE_DOWN);
             } else {
-                FUN_00535bb0(STATE_WAIT);
+                set_action_state(STATE_WAIT);
             }
         } else {
             give_up();
@@ -427,85 +427,85 @@ int LSClass_00754f10::LS_00550ae0()
     }
     case STATE_DOWN:
         if (field_19c == PUTS) {
-            if (!field_198->FUN_0045c0e0())
-                FUN_00535bb0(STATE_PUT);
+            if (!transport_mount->FUN_0045c0e0())
+                set_action_state(STATE_PUT);
         } else if (field_19c == DROPS) {
-            if (!field_198->FUN_0045c0e0())
-                FUN_00535bb0(STATE_DROP);
+            if (!transport_mount->FUN_0045c0e0())
+                set_action_state(STATE_DROP);
         } else {
-            if (!field_198->FUN_0045c030())
-                FUN_00535bb0(STATE_HOLD);
+            if (!transport_mount->FUN_0045c030())
+                set_action_state(STATE_HOLD);
         }
         return 1;
     case STATE_HOLD:
-        if (!field_198->carried() && near_tile()) {
-            Class_00732688 *unit;
-            find(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, unit);
-            if (unit && unit->field_10[38] & 0x100 && can_be_taken(unit)) {
-                if (unit->field_f8 != 0 && unit->field_f8 != 1) {
-                    FUN_00535bb0(STATE_HOLD);
+        if (!transport_mount->carried() && near_tile()) {
+            Vehicle *unit;
+            find(target_position.x, target_position.y, target_position.z, unit);
+            if (unit && unit->entry_values[38] & 0x100 && can_be_taken(unit)) {
+                if (unit->action_state != 0 && unit->action_state != 1) {
+                    set_action_state(STATE_HOLD);
                     release(unit);
                     return 1;
                 }
-                unit->field_2a -= (BYTE)(field_198->field_14->slot(9).field_6 + field_2a);
-                field_198->FUN_00630160_s34(unit, 0);
+                unit->heading -= (BYTE)(transport_mount->mesh->slot(9).field_6 + heading);
+                transport_mount->FUN_00630160_s34(unit, 0);
                 unit->FUN_00476a20(1);
-                unit->field_4 |= 0x4000000;
-                FUN_004157b0();
+                unit->flags |= 0x4000000;
+                set_changed();
             }
             release(unit);
         }
-        field_198->FUN_0045c000();
-        FUN_00535bb0(STATE_UP);
+        transport_mount->FUN_0045c000();
+        set_action_state(STATE_UP);
         return 1;
     case STATE_PUT:
-        LS_00552190(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, 0);
+        LS_00552190(target_position.x, target_position.y, target_position.z, 0);
         if (near_tile()) {
-            Class_00732688 *unit;
-            start(unit, field_198->carried());
-            field_198->carried()->field_60 = 0;
-            field_198->FUN_005463a0_s35(0);
-            unit->field_4 &= ~0x4000000;
-            Type_004127b0 position((field_1a0.field_0 << 8) + 0x80,
-                                   (field_1a0.field_2 << 8) + 0x80, field_1a0.field_4);
+            Vehicle *unit;
+            start(unit, transport_mount->carried());
+            transport_mount->carried()->field_60 = 0;
+            transport_mount->FUN_005463a0_s35(0);
+            unit->flags &= ~0x4000000;
+            Position position((target_position.x << 8) + 0x80,
+                              (target_position.y << 8) + 0x80, target_position.z);
             BYTE facing[3] = {0, 0, 0};
-            facing[0] = unit->field_2a + field_2a & 0xe0;
+            facing[0] = unit->heading + heading & 0xe0;
             unit->FUN_004b32c0(&position, facing, 0);
-            FUN_004157b0();
+            set_changed();
             release(unit);
         }
-        field_198->FUN_0045c0b0();
-        FUN_00535bb0(STATE_UP);
+        transport_mount->FUN_0045c0b0();
+        set_action_state(STATE_UP);
         return 1;
     case STATE_DROP:
-        if ((WORD)layer() == field_1a0.field_4 && tile_x() == field_1a0.field_0 &&
-            tile_y() == field_1a0.field_2) {
-            Class_00732688 *unit;
-            start(unit, field_198->carried());
-            field_198->carried()->field_60 = 0;
-            field_198->FUN_005463a0_s35(0);
-            unit->field_4 &= ~0x4000000;
-            Type_004127b0 point(0, 0, 0);
-            unit->field_14->FUN_005f0100(0x2c, 0, &point);
-            Type_004127b0 position(field_24.field_0, field_24.field_2,
-                                   field_198->LS_005500c0().field_4 -
-                                       field_198->field_10[0x64 / 4] - point.field_4 +
-                                       field_24.field_4);
+        if ((WORD)layer() == target_position.z && tile_x() == target_position.x &&
+            tile_y() == target_position.y) {
+            Vehicle *unit;
+            start(unit, transport_mount->carried());
+            transport_mount->carried()->field_60 = 0;
+            transport_mount->FUN_005463a0_s35(0);
+            unit->flags &= ~0x4000000;
+            Position point(0, 0, 0);
+            unit->mesh->point_of_slot(0x2c, 0, &point);
+            Position position(this->position.x, this->position.y,
+                              transport_mount->LS_005500c0().z -
+                                       transport_mount->entry_values[0x64 / 4] - point.z +
+                                       this->position.z);
             BYTE facing[3] = {0, 0, 0};
-            facing[0] = unit->field_2a + field_2a & 0xe0;
+            facing[0] = unit->heading + heading & 0xe0;
             unit->LS_004b3bc0(&position, facing);
-            FUN_004157b0();
+            set_changed();
             release(unit);
         }
-        field_198->FUN_0045c0b0();
-        FUN_00535bb0(STATE_UP);
+        transport_mount->FUN_0045c0b0();
+        set_action_state(STATE_UP);
         return 1;
     case STATE_UP:
         if (field_19c == PUTS || field_19c == DROPS) {
-            if (field_198->FUN_0045c0e0())
+            if (transport_mount->FUN_0045c0e0())
                 return 1;
         } else {
-            if (field_198->FUN_0045c030())
+            if (transport_mount->FUN_0045c030())
                 return 1;
         }
         return give_up();
@@ -513,16 +513,16 @@ int LSClass_00754f10::LS_00550ae0()
     return 0;
 }
 
-void LSClass_00754f10::LS_00551b90()
+void Transporter::LS_00551b90()
 {
-    int action = field_100.field_0;
+    int action = asked_action.action;
     if (action >= ACTION_TAKE && action <= ACTION_DROP) {
-        if (field_f8 == 0 || (field_f8 >= STATE_TURN && field_f8 <= STATE_STOP))
-            LS_00551be0();
+        if (action_state == 0 || (action_state >= STATE_TURN && action_state <= STATE_STOP))
+            start_transporter_order();
         else
             FUN_004a8980();
     } else {
-        if (field_f8 >= STATE_TURN && field_f8 <= STATE_STOP)
+        if (action_state >= STATE_TURN && action_state <= STATE_STOP)
             LS_00551fb0(0);
         else
             FUN_004a8980();
@@ -530,7 +530,7 @@ void LSClass_00754f10::LS_00551b90()
 }
 
 // Whether it's where it can reach a tile: over it, flying, or beside it
-__forceinline int LSClass_00754f10::beside(int x, int y)
+__forceinline int Transporter::beside(int x, int y)
 {
     if (flies())
         return tile_x() == x && tile_y() == y;
@@ -538,135 +538,135 @@ __forceinline int LSClass_00754f10::beside(int x, int y)
            (tile_y() == y && magnitude(tile_x() - x) == 1);
 }
 
-void LSClass_00754f10::LS_00551be0()
+void Transporter::start_transporter_order()
 {
-    WORD action = field_100.field_0;
-    WORD x = field_100.field_2;
-    WORD y = field_100.field_4;
-    WORD z = field_100.field_6;
-    Class_0073d150 *object;
-    start(object, field_100.field_10.field_0);
-    field_100.field_0 = 0;
-    clear(field_100.field_10.field_0, DAT_00754f0c);
+    WORD action = asked_action.action;
+    WORD x = asked_action.field_2;
+    WORD y = asked_action.field_4;
+    WORD z = asked_action.field_6;
+    CountedObject *object;
+    start(object, asked_action.action_object.object);
+    asked_action.action = 0;
+    clear(asked_action.action_object.object, DAT_00754f0c);
     if (action == ACTION_TAKE) {
-        if (!field_198->carried() && layer() == z && beside(x, y) &&
+        if (!transport_mount->carried() && layer() == z && beside(x, y) &&
             LS_00479fd0_s312(x, y, z)) {
-            field_1a0.field_0 = x;
-            field_1a0.field_2 = y;
-            field_1a0.field_4 = z;
+            target_position.x = x;
+            target_position.y = y;
+            target_position.z = z;
             field_19c = TAKES;
-            FUN_00536610(0);
-            FUN_00535bf0(STATE_TURN);
+            set_done(0);
+            set_state(STATE_TURN);
         }
     } else if (action == ACTION_PUT) {
-        if (field_198->carried() && layer() == z && beside(x, y) &&
+        if (transport_mount->carried() && layer() == z && beside(x, y) &&
             LS_00479fd0_s311(x, y, z)) {
-            field_1a0.field_0 = x;
-            field_1a0.field_2 = y;
-            field_1a0.field_4 = z;
+            target_position.x = x;
+            target_position.y = y;
+            target_position.z = z;
             field_19c = PUTS;
-            FUN_00536610(0);
-            LS_00552190(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, 1);
-            FUN_00535bf0(STATE_TURN);
+            set_done(0);
+            LS_00552190(target_position.x, target_position.y, target_position.z, 1);
+            set_state(STATE_TURN);
         }
     } else if (action == ACTION_DROP) {
-        if (field_198->carried() && flies() && layer() == z && tile_x() == x && tile_y() == y) {
-            field_1a0.field_0 = x;
-            field_1a0.field_2 = y;
-            field_1a0.field_4 = z;
+        if (transport_mount->carried() && flies() && layer() == z && tile_x() == x && tile_y() == y) {
+            target_position.x = x;
+            target_position.y = y;
+            target_position.z = z;
             field_19c = DROPS;
-            FUN_00536610(0);
-            FUN_00535bf0(STATE_TURN);
+            set_done(0);
+            set_state(STATE_TURN);
         }
     }
     release(object);
 }
 
-void LSClass_00754f10::LS_00551fb0(int done)
+void Transporter::LS_00551fb0(int done)
 {
-    switch (field_f8) {
+    switch (action_state) {
     case STATE_TURN:
     case STATE_WAIT:
-        FUN_00535bf0(STATE_STOP);
+        set_state(STATE_STOP);
         break;
     case STATE_TURNING:
-        LS_00552190(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, 0);
-        FUN_00535bf0(STATE_TURN_ONLY);
+        LS_00552190(target_position.x, target_position.y, target_position.z, 0);
+        set_state(STATE_TURN_ONLY);
         break;
     case STATE_DOWN:
         if (field_19c == PUTS || field_19c == DROPS)
-            field_198->FUN_0045c0b0();
+            transport_mount->FUN_0045c0b0();
         else
-            field_198->FUN_0045c000();
-        FUN_00535bf0(STATE_UP);
+            transport_mount->FUN_0045c000();
+        set_state(STATE_UP);
         break;
     case STATE_HOLD:
-        field_198->FUN_0045c000();
-        FUN_00535bf0(STATE_UP);
+        transport_mount->FUN_0045c000();
+        set_state(STATE_UP);
         break;
     case STATE_PUT:
     case STATE_DROP:
-        field_198->FUN_0045c0b0();
-        FUN_00535bf0(STATE_UP);
+        transport_mount->FUN_0045c0b0();
+        set_state(STATE_UP);
         break;
     }
     if (done)
         field_19c = 0;
 }
 
-void LSClass_00754f10::LS_00552070()
+void Transporter::LS_00552070()
 {
     FUN_004a8f40();
     LS_00551fb0(1);
 }
 
-void LSClass_00754f10::LS_00552090(int all)
+void Transporter::LS_00552090(int all)
 {
-    Class_00732688 *unit;
-    find(field_1a0.field_0, field_1a0.field_2, field_1a0.field_4, unit);
+    Vehicle *unit;
+    find(target_position.x, target_position.y, target_position.z, unit);
     if (can_be_carried(unit))
-        unit->FUN_005463a0_s342(all ? field_198->LS_005501a0() + 5 : 30);
+        unit->FUN_005463a0_s342(all ? transport_mount->LS_005501a0() + 5 : 30);
     release(unit);
 }
 
-__forceinline void LSClass_00754f10::give_tile_back()
+__forceinline void Transporter::give_tile_back()
 {
     if (field_1b4) {
         field_1b4 = 0;
-        set_occupant(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4, 0);
+        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 0);
     }
 }
 
-void LSClass_00754f10::LS_00552190(int x, int y, int layer, int on)
+void Transporter::LS_00552190(int x, int y, int layer, int on)
 {
     if (on) {
         give_tile_back();
         field_1b4 = 1;
-        field_1b8.field_0 = x;
-        field_1b8.field_2 = y;
-        field_1b8.field_4 = layer;
-        set_occupant(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4, 1);
+        field_1b8.x = x;
+        field_1b8.y = y;
+        field_1b8.z = layer;
+        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 1);
     } else {
         give_tile_back();
     }
 }
 
-int LSClass_00754f10::LS_005522c0()
+int Transporter::LS_005522c0()
 {
-    return field_1a6.field_4 != 0xffff;
+    return field_1a6.z != 0xffff;
 }
 
-void LSClass_00754f10::LS_005522d0(Type_004127b0 *point)
+void Transporter::LS_005522d0(Position *point)
 {
     point->copy(field_1a6);
 }
 
-int LSClass_00754f10::LS_00552300()
+int Transporter::LS_00552300()
 {
-    return field_1ac.field_4 != 0xffff;
+    return field_1ac.z != 0xffff;
 }
 
-void LSClass_00754f10::LS_00552310(Type_004127b0 *point)
+void Transporter::LS_00552310(Position *point)
 {
     point->copy(field_1ac);
 }
@@ -685,70 +685,70 @@ static __forceinline int wants_carried(int command)
 }
 
 // What a script says of a command, inline here (0x536230 and those after it)
-static __forceinline const WCHAR *name_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
 {
-    Class_0073cf04 *code = script->field_8.field_0;
-    if (code->field_84.field_4[slot].field_0)
+    LinkedScriptImage *code = script->script.loaded;
+    if (code->handlers.elements[slot].field_0)
         return code->FUN_006cfa00(slot, script->variables());
-    return LSDAT_0077ae2c;
+    return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *second_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *second_of(RunningScript *script, int slot)
 {
-    Class_0073cf04 *code = script->field_8.field_0;
-    if (code->field_84.field_4[slot].field_0)
+    LinkedScriptImage *code = script->script.loaded;
+    if (code->handlers.elements[slot].field_0)
         return code->FUN_006cfb20(slot);
-    return LSDAT_0077ae2c;
+    return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *description_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *description_of(RunningScript *script, int slot)
 {
-    Class_0073cf04 *code = script->field_8.field_0;
-    if (code->field_84.field_4[slot].field_0)
+    LinkedScriptImage *code = script->script.loaded;
+    if (code->handlers.elements[slot].field_0)
         return code->FUN_006cfb60(slot);
-    return LSDAT_0077ae2c;
+    return g_empty_wide_text;
 }
 
-static __forceinline int flag_of(Type_006ce670 *script, int slot, int flag)
+static __forceinline int flag_of(RunningScript *script, int slot, int flag)
 {
-    Class_0073cf04 *code = script->field_8.field_0;
-    if (code->field_84.field_4[slot].field_0)
+    LinkedScriptImage *code = script->script.loaded;
+    if (code->handlers.elements[slot].field_0)
         return code->FUN_006cfbd0(slot) & flag;
     return 0;
 }
 
-static __forceinline int key_of(Type_006ce670 *script, int slot)
+static __forceinline int key_of(RunningScript *script, int slot)
 {
-    Class_0073cf04 *code = script->field_8.field_0;
-    if (code->field_84.field_4[slot].field_0)
+    LinkedScriptImage *code = script->script.loaded;
+    if (code->handlers.elements[slot].field_0)
         return code->FUN_006cfba0(slot);
     return 0;
 }
 
-void LSClass_00754f10::LS_00552340(Class_00731024 *commands)
+void Transporter::LS_00552340(SelectionCommandArray *commands)
 {
     for (int i = 5; i <= 0x8a; i++) {
-        const WCHAR *name = name_of(field_f4, i);
+        const WCHAR *name = name_of(script, i);
         if (name && *name && (flies() || !wants_flying(i)) &&
-            (field_198->carried() || !wants_carried(i))) {
-            const WCHAR *second = second_of(field_f4, i);
-            const WCHAR *description = description_of(field_f4, i);
-            int d = flag_of(field_f4, i, 1);
-            int c = flag_of(field_f4, i, 2);
-            int key = key_of(field_f4, i);
-            Type_0047ae00 made;
+            (transport_mount->carried() || !wants_carried(i))) {
+            const WCHAR *second = second_of(script, i);
+            const WCHAR *description = description_of(script, i);
+            int d = flag_of(script, i, 1);
+            int c = flag_of(script, i, 2);
+            int key = key_of(script, i);
+            MenuCommand made;
             made.set(i, 0, key, name, second, description, c, d);
-            commands->FUN_00477e30(made);
+            commands->add(made);
         }
     }
 }
 
-int LSClass_00754f10::LS_005526d0(int command)
+int Transporter::LS_005526d0(int command)
 {
     if (command >= 5 && command <= 0x8a) {
-        const WCHAR *name = name_of(field_f4, command);
+        const WCHAR *name = name_of(script, command);
         if (name && *name && (flies() || !wants_flying(command)) &&
-            (field_198->carried() || !wants_carried(command)))
+            (transport_mount->carried() || !wants_carried(command)))
             return 1;
     }
     return 0;
@@ -767,78 +767,78 @@ static __forceinline int floats_on(DWORD cell, int layer)
     return DAT_0073a894 & 1 << ground(cell, layer);
 }
 
-void LSClass_00754f10::LS_005527c0(int x, int y, int layer)
+void Transporter::LS_005527c0(int x, int y, int layer)
 {
-    if (FUN_00414dc0(x, y, layer))
+    if (is_in_level(x, y, layer))
         FUN_00535ef0(ACTION_TAKE, x, y, layer);
 }
 
-void LSClass_00754f10::LS_00552830(int x, int y, int layer)
+void Transporter::LS_00552830(int x, int y, int layer)
 {
-    if (FUN_00414dc0(x, y, layer))
+    if (is_in_level(x, y, layer))
         FUN_00535ef0(ACTION_PUT, x, y, layer);
 }
 
-void LSClass_00754f10::LS_005528a0(int x, int y, int layer)
+void Transporter::LS_005528a0(int x, int y, int layer)
 {
-    if (FUN_00414dc0(x, y, layer))
+    if (is_in_level(x, y, layer))
         FUN_00535ef0(ACTION_DROP, x, y, layer);
 }
 
-int LSClass_00754f10::LS_00552900()
+int Transporter::LS_00552900()
 {
     if (field_19c == TAKES &&
-        (field_f8 == STATE_TURN || field_f8 == STATE_TURNING || field_f8 == STATE_WAIT ||
-         field_f8 == STATE_DOWN || field_f8 == STATE_HOLD || field_f8 == STATE_UP))
+        (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_WAIT ||
+         action_state == STATE_DOWN || action_state == STATE_HOLD || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int LSClass_00754f10::LS_00552960()
+int Transporter::LS_00552960()
 {
     if (field_19c == PUTS &&
-        (field_f8 == STATE_TURN || field_f8 == STATE_TURNING || field_f8 == STATE_DOWN ||
-         field_f8 == STATE_PUT || field_f8 == STATE_UP))
+        (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_DOWN ||
+         action_state == STATE_PUT || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int LSClass_00754f10::LS_005529c0()
+int Transporter::LS_005529c0()
 {
     if (field_19c == DROPS &&
-        (field_f8 == STATE_TURN || field_f8 == STATE_TURNING || field_f8 == STATE_DOWN ||
-         field_f8 == STATE_DROP || field_f8 == STATE_UP))
+        (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_DOWN ||
+         action_state == STATE_DROP || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int LSClass_00754f10::LS_00552a20()
+int Transporter::LS_00552a20()
 {
-    return field_198->carried() != 0;
+    return transport_mount->carried() != 0;
 }
 
-int LSClass_00754f10::LS_00552a70(int x, int y, int layer)
+int Transporter::LS_00552a70(int x, int y, int layer)
 {
-    if (!field_198->carried() ||
-        (field_198->carried()->FUN_00404110() & 0xc00101) != 0xc00101 ||
+    if (!transport_mount->carried() ||
+        (transport_mount->carried()->class_bits() & 0xc00101) != 0xc00101 ||
         occupant(x, y, layer))
         return 0;
-    DWORD flags = field_198->carried()->field_10[38];
+    DWORD flags = transport_mount->carried()->entry_values[38];
     DWORD kind = flags >> 3 & 7;
     if ((kind == 3 || kind == 4 || kind == 5) && layer == 1)
         return 0;
     if (kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1 || flags & 0x1000)
-        if (stands_on(DAT_008dc8a0[y][x], layer))
+        if (stands_on(g_tiles[y][x], layer))
             return 1;
     if (kind == 2 || kind == 1 || flags & 0x1000)
-        if (floats_on(DAT_008dc8a0[y][x], layer))
+        if (floats_on(g_tiles[y][x], layer))
             return 1;
     return 0;
 }
 
-int LSClass_00754f10::LS_00552c00(int x, int y, int layer)
+int Transporter::LS_00552c00(int x, int y, int layer)
 {
-    Class_00732688 *unit;
+    Vehicle *unit;
     find(x, y, layer, unit);
     if (can_be_carried(unit)) {
         release(unit);
@@ -850,7 +850,7 @@ int LSClass_00754f10::LS_00552c00(int x, int y, int layer)
 
 static __forceinline int can_stand(int x, int y, int layer, int on_ground, int afloat)
 {
-    DWORD cell = DAT_008dc8a0[y][x];
+    DWORD cell = g_tiles[y][x];
     if (cell >> (layer * 3 + 12) & 7)
         return 0;
     return (on_ground && stands_on(cell, layer)) || (afloat && floats_on(cell, layer));
@@ -858,28 +858,28 @@ static __forceinline int can_stand(int x, int y, int layer, int on_ground, int a
 
 static __forceinline int found(int x, int y, int layer)
 {
-    LSDAT_007aaedc.field_0 = x;
-    LSDAT_007aaedc.field_2 = y;
-    LSDAT_007aaedc.field_4 = layer;
+    LSDAT_007aaedc.x = x;
+    LSDAT_007aaedc.y = y;
+    LSDAT_007aaedc.z = layer;
     return 1;
 }
 
-int LSClass_00754f10::LS_00552d20(int x, int y, int layer, int distance)
+int Transporter::LS_00552d20(int x, int y, int layer, int distance)
 {
     if (LS_00479fd0_s311(x, y, layer))
         return found(x, y, layer);
-    if (!field_198->carried() ||
-        (field_198->carried()->FUN_00404110() & 0xc00101) != 0xc00101)
+    if (!transport_mount->carried() ||
+        (transport_mount->carried()->class_bits() & 0xc00101) != 0xc00101)
         return 0;
-    DWORD kind = field_198->carried()->field_10[38] >> 3 & 7;
+    DWORD kind = transport_mount->carried()->entry_values[38] >> 3 & 7;
     int on_ground = kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1;
     int afloat = kind == 2 || kind == 1;
     if ((kind == 3 || kind == 4 || kind == 5) && layer == 1)
         return 0;
     if (distance > 0x100)
         distance = 0x100;
-    RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
-    int border = FUN_00477690()->FUN_004c82b0()->field_34;
+    RECT edges = player_part()->get_level()->edges;
+    int border = player_part()->get_level()->border;
     edges.left += border;
     edges.top += border;
     edges.right -= border;
@@ -915,65 +915,65 @@ int LSClass_00754f10::LS_00552d20(int x, int y, int layer, int distance)
     return 0;
 }
 
-int LSClass_00754f10::LS_005532b0()
+int Transporter::LS_005532b0()
 {
-    return LSDAT_007aaedc.field_0;
+    return LSDAT_007aaedc.x;
 }
 
-int LSClass_00754f10::LS_005532e0()
+int Transporter::LS_005532e0()
 {
-    return LSDAT_007aaedc.field_2;
+    return LSDAT_007aaedc.y;
 }
 
-int LSClass_00754f10::LS_00553310()
+int Transporter::LS_00553310()
 {
-    return LSDAT_007aaedc.field_4;
+    return LSDAT_007aaedc.z;
 }
 
-void LSClass_00754f10::LS_00553480(int x, int y, int layer)
+void Transporter::LS_00553480(int x, int y, int layer)
 {
-    if (!flies() || !field_198->carried())
+    if (!flies() || !transport_mount->carried())
         FUN_004b5a10(x, y, layer);
 }
 
-void LSClass_00754f10::LS_005534d0()
+void Transporter::LS_005534d0()
 {
-    if (!flies() || !field_198->carried())
+    if (!flies() || !transport_mount->carried())
         FUN_004b5e40();
 }
 
-void LSClass_00754f10::LS_00553510(Class_0073d150 *object)
+void Transporter::LS_00553510(CountedObject *object)
 {
-    if (object && (object->FUN_00404110() & 0x4040101) == 0x4040101 && flies() &&
-        field_198->carried())
+    if (object && (object->class_bits() & 0x4040101) == 0x4040101 && flies() &&
+        transport_mount->carried())
         return;
     LS_004b6820(object);
 }
 
-void LSClass_00754f10::LS_00553350(int x, int y, int layer)
+void Transporter::LS_00553350(int x, int y, int layer)
 {
-    if (FUN_00414dc0(x, y, layer)) {
-        field_1a6.field_0 = x;
-        field_1a6.field_2 = y;
-        field_1a6.field_4 = layer;
+    if (is_in_level(x, y, layer)) {
+        field_1a6.x = x;
+        field_1a6.y = y;
+        field_1a6.z = layer;
     }
 }
 
-void LSClass_00754f10::LS_005533b0()
+void Transporter::LS_005533b0()
 {
-    field_1a6.copy(Type_004127b0(0, 0, 0xffff));
+    field_1a6.copy(Position(0, 0, 0xffff));
 }
 
-void LSClass_00754f10::LS_00553400(int x, int y, int layer)
+void Transporter::LS_00553400(int x, int y, int layer)
 {
-    if (FUN_00414dc0(x, y, layer)) {
-        field_1ac.field_0 = x;
-        field_1ac.field_2 = y;
-        field_1ac.field_4 = layer;
+    if (is_in_level(x, y, layer)) {
+        field_1ac.x = x;
+        field_1ac.y = y;
+        field_1ac.z = layer;
     }
 }
 
-void LSClass_00754f10::LS_00553460()
+void Transporter::LS_00553460()
 {
-    field_1ac.copy(Type_004127b0(0, 0, 0xffff));
+    field_1ac.copy(Position(0, 0, 0xffff));
 }

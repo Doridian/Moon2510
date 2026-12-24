@@ -1,6 +1,6 @@
 // The bridges and the tunnels: whether one can be begun at a tile, the ways
 // their points are laid from one tile to another (src/points.h), and one put
-// on the map at once. A bridge is parts of the kind Class_00733060, each on a
+// on the map at once. A bridge is parts of the kind Scenery, each on a
 // tile of the ground's kind 5; the builders put it down part by part
 // (src/builder.cpp).
 #include <windows.h>
@@ -12,8 +12,8 @@
 #include "points.h"
 #include "vehicle.h"
 
-extern "C" Class_0073a940 *DAT_00767abc;        // the current level
-extern "C" WORD DAT_0099c8b8[256][256];         // the ground's height, by a tile's corner
+extern "C" Level *g_current_level;              // the current level
+extern "C" WORD g_ground_height[256][256];      // the ground's height, by a tile's corner
 extern "C" WORD DAT_0095c8b8[2][256][256];      // by layer that of what's on it
 extern "C" WORD DAT_0097c8b8[256][256];         // the tunnels', 0x200 more where there's none
 extern "C" BYTE DAT_007b00a0[256][256];         // by tile the tunnels' look; 'A' where none
@@ -24,7 +24,7 @@ extern "C" int DAT_00749418;
 // A tile of the map view drawn again (src/player.cpp)
 extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
 // The bridge's part on a tile, held; what was in the slot is let go of
-extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_00733060 **part);
+extern "C" void __stdcall bridge_part_at(int x, int y, int layer, Scenery **part);
 
 // The kinds of ground, by the tile's low four bits: a bridge's
 const int BRIDGE = 5;
@@ -45,28 +45,28 @@ int __stdcall FUN_004402b0(int x, int y, int layer)
 {
     if (layer)
         return 0;
-    if (FUN_00440460(x, y, 0)) {
-        if (FUN_00440460(x - 1, y, 0))
+    if (can_begin_bridge(x, y, 0)) {
+        if (can_begin_bridge(x - 1, y, 0))
             return 1;
-        if (FUN_00440460(x + 1, y, 0))
-            return 1;
-    }
-    if (FUN_00440460(x, y, 1)) {
-        if (FUN_00440460(x - 1, y, 1))
-            return 1;
-        if (FUN_00440460(x + 1, y, 1))
+        if (can_begin_bridge(x + 1, y, 0))
             return 1;
     }
-    if (FUN_00440460(x, y, 2)) {
-        if (FUN_00440460(x, y - 1, 2))
+    if (can_begin_bridge(x, y, 1)) {
+        if (can_begin_bridge(x - 1, y, 1))
             return 1;
-        if (FUN_00440460(x, y + 1, 2))
+        if (can_begin_bridge(x + 1, y, 1))
             return 1;
     }
-    if (FUN_00440460(x, y, 3)) {
-        if (FUN_00440460(x, y - 1, 3))
+    if (can_begin_bridge(x, y, 2)) {
+        if (can_begin_bridge(x, y - 1, 2))
             return 1;
-        if (FUN_00440460(x, y + 1, 3))
+        if (can_begin_bridge(x, y + 1, 2))
+            return 1;
+    }
+    if (can_begin_bridge(x, y, 3)) {
+        if (can_begin_bridge(x, y - 1, 3))
+            return 1;
+        if (can_begin_bridge(x, y + 1, 3))
             return 1;
     }
     return 0;
@@ -77,53 +77,53 @@ int __stdcall FUN_004403e0(int x, int y, int layer)
 {
     if (layer)
         return 0;
-    if (FUN_00440460(x, y, 0))
+    if (can_begin_bridge(x, y, 0))
         return 1;
-    if (FUN_00440460(x, y, 1))
+    if (can_begin_bridge(x, y, 1))
         return 1;
-    if (FUN_00440460(x, y, 2))
+    if (can_begin_bridge(x, y, 2))
         return 1;
-    return FUN_00440460(x, y, 3) != 0;
+    return can_begin_bridge(x, y, 3) != 0;
 }
 
 // Whether one can begin at a tile and go on to a side: 0 and 1 down and up
 // the rows, 2 and 3 right and left. From another bridge's end, to a tile with
 // water, lower ground or a bridge as high; from the ground, with dry ground
 // behind it
-int __stdcall FUN_00440460(int x, int y, int side)
+int __stdcall can_begin_bridge(int x, int y, int side)
 {
-    DWORD cell = DAT_008dc8a0[y][x];
+    DWORD cell = g_tiles[y][x];
     int kind = cell & 15;
     if (!IS_GROUND(kind)) {
         if (kind == BRIDGE) {
-            Class_00733060 *part = 0;
-            FUN_00549510(x, y, 0, &part);
+            Scenery *part = 0;
+            bridge_part_at(x, y, 0, &part);
             if (part) {
-                int height = part->field_24.field_4;
+                int height = part->position.z;
                 int next, next_height;
                 int to_x, to_y;
                 switch (side) {
                 case 0:
-                    next = DAT_008dc8a0[y + 1][x] & 15;
-                    next_height = DAT_0099c8b8[y + 1][x];
+                    next = g_tiles[y + 1][x] & 15;
+                    next_height = g_ground_height[y + 1][x];
                     to_x = x;
                     to_y = y + 1;
                     break;
                 case 1:
-                    next = DAT_008dc8a0[y - 1][x] & 15;
-                    next_height = DAT_0099c8b8[y - 1][x];
+                    next = g_tiles[y - 1][x] & 15;
+                    next_height = g_ground_height[y - 1][x];
                     to_x = x;
                     to_y = y - 1;
                     break;
                 case 2:
-                    next = DAT_008dc8a0[y][x + 1] & 15;
-                    next_height = DAT_0099c8b8[y][x + 1];
+                    next = g_tiles[y][x + 1] & 15;
+                    next_height = g_ground_height[y][x + 1];
                     to_x = x + 1;
                     to_y = y;
                     break;
                 case 3:
-                    next = DAT_008dc8a0[y][x - 1] & 15;
-                    next_height = DAT_0099c8b8[y][x - 1];
+                    next = g_tiles[y][x - 1] & 15;
+                    next_height = g_ground_height[y][x - 1];
                     to_x = x - 1;
                     to_y = y;
                     break;
@@ -132,19 +132,19 @@ int __stdcall FUN_00440460(int x, int y, int side)
                     return 0;
                 }
                 if (DAT_0073a894 & 1 << next || next == 6) {
-                    if (!(DAT_008dc8a0[to_y][to_x] & TAKEN)) {
+                    if (!(g_tiles[to_y][to_x] & TAKEN)) {
                         let_go(part);
                         return 1;
                     }
                 } else if (next == BRIDGE) {
-                    FUN_00549510(to_x, to_y, 0, &part);
+                    bridge_part_at(to_x, to_y, 0, &part);
                     if (!part)
                         return 0;
-                    if (part->field_24.field_4 == height) {
+                    if (part->position.z == height) {
                         let_go(part);
                         return 1;
                     }
-                } else if (next_height < height && !(DAT_008dc8a0[to_y][to_x] & TAKEN)) {
+                } else if (next_height < height && !(g_tiles[to_y][to_x] & TAKEN)) {
                     let_go(part);
                     return 1;
                 }
@@ -155,33 +155,33 @@ int __stdcall FUN_00440460(int x, int y, int side)
     }
     if (cell & TAKEN)
         return 0;
-    int height = DAT_0099c8b8[y][x];
+    int height = g_ground_height[y][x];
     int next, next_height;
     DWORD taken;
     switch (side) {
     case 0:
-        next = DAT_008dc8a0[y + 1][x];
+        next = g_tiles[y + 1][x];
         taken = (DWORD)next >> 12 & 7;
         next &= 15;
-        next_height = DAT_0099c8b8[y + 1][x];
+        next_height = g_ground_height[y + 1][x];
         break;
     case 1:
-        next = DAT_008dc8a0[y - 1][x];
+        next = g_tiles[y - 1][x];
         taken = (DWORD)next >> 12 & 7;
         next &= 15;
-        next_height = DAT_0099c8b8[y - 1][x];
+        next_height = g_ground_height[y - 1][x];
         break;
     case 2:
-        next = DAT_008dc8a0[y][x + 1];
+        next = g_tiles[y][x + 1];
         taken = (DWORD)next >> 12 & 7;
         next &= 15;
-        next_height = DAT_0099c8b8[y][x + 1];
+        next_height = g_ground_height[y][x + 1];
         break;
     case 3:
-        next = DAT_008dc8a0[y][x - 1];
+        next = g_tiles[y][x - 1];
         taken = (DWORD)next >> 12 & 7;
         next &= 15;
-        next_height = DAT_0099c8b8[y][x - 1];
+        next_height = g_ground_height[y][x - 1];
         break;
     default:
         return 0;
@@ -197,16 +197,16 @@ int __stdcall FUN_00440460(int x, int y, int side)
     int behind;
     switch (side) {
     case 0:
-        behind = DAT_008dc8a0[y - 1][x] & 15;
+        behind = g_tiles[y - 1][x] & 15;
         break;
     case 1:
-        behind = DAT_008dc8a0[y + 1][x] & 15;
+        behind = g_tiles[y + 1][x] & 15;
         break;
     case 2:
-        behind = DAT_008dc8a0[y][x - 1] & 15;
+        behind = g_tiles[y][x - 1] & 15;
         break;
     case 3:
-        behind = DAT_008dc8a0[y][x + 1] & 15;
+        behind = g_tiles[y][x + 1] & 15;
         break;
     }
     if (IS_DRY(behind))
@@ -217,7 +217,7 @@ int __stdcall FUN_00440460(int x, int y, int side)
 // --- the ground's height at its ends ----------------------------------------
 
 // The ground's height by a tile's corner
-#define GROUND DAT_0099c8b8
+#define GROUND g_ground_height
 
 // Behind the end of a bridge two wide, at a tile and the one beside it: the
 // mean of the three corners there; and ahead of it, the same a tile on. The
@@ -339,10 +339,10 @@ int __stdcall FUN_00441cc0(int x, int y, int beside_x, int beside_y, int dx, int
                            int height, int other, int *out)
 {
     int kind, beside;
-    if (DAT_008dc8a0[y][x] & TAKEN || (kind = DAT_008dc8a0[y][x] & 15) == BRIDGE)
+    if (g_tiles[y][x] & TAKEN || (kind = g_tiles[y][x] & 15) == BRIDGE)
         return 0;
-    if (DAT_008dc8a0[beside_y][beside_x] & TAKEN
-        || (beside = DAT_008dc8a0[beside_y][beside_x] & 15) == BRIDGE)
+    if (g_tiles[beside_y][beside_x] & TAKEN
+        || (beside = g_tiles[beside_y][beside_x] & 15) == BRIDGE)
         return 0;
     if (!IS_GROUND(kind))
         return 0;
@@ -350,19 +350,19 @@ int __stdcall FUN_00441cc0(int x, int y, int beside_x, int beside_y, int dx, int
         return 0;
     if (absolute(y - beside_y) == 0) {
         if (dy <= 0) {
-            kind = DAT_008dc8a0[y - 1][x] & 15;
-            beside = DAT_008dc8a0[beside_y - 1][beside_x] & 15;
+            kind = g_tiles[y - 1][x] & 15;
+            beside = g_tiles[beside_y - 1][beside_x] & 15;
         } else {
-            kind = DAT_008dc8a0[y + 1][x] & 15;
-            beside = DAT_008dc8a0[beside_y + 1][beside_x] & 15;
+            kind = g_tiles[y + 1][x] & 15;
+            beside = g_tiles[beside_y + 1][beside_x] & 15;
         }
     } else {
         if (dx <= 0) {
-            kind = DAT_008dc8a0[y][x - 1] & 15;
-            beside = DAT_008dc8a0[beside_y][beside_x - 1] & 15;
+            kind = g_tiles[y][x - 1] & 15;
+            beside = g_tiles[beside_y][beside_x - 1] & 15;
         } else {
-            kind = DAT_008dc8a0[y][x + 1] & 15;
-            beside = DAT_008dc8a0[beside_y][beside_x + 1] & 15;
+            kind = g_tiles[y][x + 1] & 15;
+            beside = g_tiles[beside_y][beside_x + 1] & 15;
         }
     }
     if (!IS_DRY(kind) || !IS_DRY(beside))
@@ -377,20 +377,20 @@ int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int heig
                            int *out)
 {
     int kind;
-    if (DAT_008dc8a0[y][x] & TAKEN || (kind = DAT_008dc8a0[y][x] & 15) == BRIDGE)
+    if (g_tiles[y][x] & TAKEN || (kind = g_tiles[y][x] & 15) == BRIDGE)
         return 0;
     if (!IS_GROUND(kind))
         return 0;
     if (absolute(dx) > absolute(dy)) {
         if (dx <= 0)
-            kind = DAT_008dc8a0[y][x - 1] & 15;
+            kind = g_tiles[y][x - 1] & 15;
         else
-            kind = DAT_008dc8a0[y][x + 1] & 15;
+            kind = g_tiles[y][x + 1] & 15;
     } else {
         if (dy <= 0)
-            kind = DAT_008dc8a0[y - 1][x] & 15;
+            kind = g_tiles[y - 1][x] & 15;
         else
-            kind = DAT_008dc8a0[y + 1][x] & 15;
+            kind = g_tiles[y + 1][x] & 15;
     }
     if (!IS_DRY(kind))
         return 0;
@@ -404,81 +404,81 @@ int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int heig
 extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size); // memmove
 
 // The points' tiles taken by one another's
-static __forceinline void swap_tiles(Class_0072cd10 *list, int a, int b)
+static __forceinline void swap_tiles(PositionArray *list, int a, int b)
 {
-    WORD x = list->field_4[a].field_0;
-    list->field_4[a].field_0 = list->field_4[b].field_0;
-    list->field_4[b].field_0 = x;
-    WORD y = list->field_4[a].field_2;
-    list->field_4[a].field_2 = list->field_4[b].field_2;
-    list->field_4[b].field_2 = y;
+    WORD x = list->elements[a].x;
+    list->elements[a].x = list->elements[b].x;
+    list->elements[b].x = x;
+    WORD y = list->elements[a].y;
+    list->elements[a].y = list->elements[b].y;
+    list->elements[b].y = y;
 }
 
 // MFC's InsertAt of one point, inline
-static __forceinline void insert_point(Class_0072cd10 *list, int index, WORD x, WORD y, WORD kind)
+static __forceinline void insert_point(PositionArray *list, int index, WORD x, WORD y, WORD kind)
 {
-    if (index < list->field_8) {
-        int old = list->field_8;
+    if (index < list->count) {
+        int old = list->count;
         list->FUN_00416040(old + 1, -1, 1);
-        FUN_0071eb10(&list->field_4[index + 1], &list->field_4[index],
-                (old - index) * sizeof *list->field_4);
-        Type_004127b0 *point = &list->field_4[index];
+        FUN_0071eb10(&list->elements[index + 1], &list->elements[index],
+                (old - index) * sizeof *list->elements);
+        Position *point = &list->elements[index];
         memset((void *)point, 0, sizeof *point);
-        point->field_0 = 0;
-        point->field_2 = 0;
-        point->field_4 = 0;
+        point->x = 0;
+        point->y = 0;
+        point->z = 0;
     } else {
         list->FUN_00416040(index + 1, -1, 1);
     }
-    list->field_4[index].field_0 = x;
-    list->field_4[index].field_2 = y;
-    list->field_4[index].field_4 = kind;
+    list->elements[index].x = x;
+    list->elements[index].y = y;
+    list->elements[index].z = kind;
 }
 
 // Neither beside the other nor over it
 #define APART(a, b)                                                                               \
-    (absolute((a).field_0 - (b).field_0) != 0 && absolute((a).field_2 - (b).field_2) != 0)
+    (absolute((a).x - (b).x) != 0 && absolute((a).y - (b).y) != 0)
 
 // The points of a bridge two tiles wide, a pair of them for each step
-int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list, int *out)
+int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list, int *out)
 {
     if (from.field_4 || to.field_4)
         return 0;
-    FUN_00411ea0(from, to, 2, list);
-    int count = list->field_8;
+    line_tiles(from, to, 2, list);
+    int count = list->count;
     int i;
     if (count < 2) {
         if (count == 1)
-            list->field_4[0].field_4 = 0;
+            list->elements[0].z = 0;
         return 0;
     }
     if (count == 2) {
-        int x = list->field_4[0].field_0;
-        int y = list->field_4[0].field_2;
-        int other_x = list->field_4[1].field_0;
-        int other_y = list->field_4[1].field_2;
+        int x = list->elements[0].x;
+        int y = list->elements[0].y;
+        int other_x = list->elements[1].x;
+        int other_y = list->elements[1].y;
         if (absolute(y - other_y) == 0) {
-            if (FUN_00440460(x, y, 0) && FUN_00440460(other_x, other_y, 0)
-                || FUN_00440460(x, y, 1) && FUN_00440460(other_x, other_y, 1)) {
-                list->field_4[0].field_4 = 2;
-                list->field_4[1].field_4 = 2;
+            if (can_begin_bridge(x, y, 0) && can_begin_bridge(other_x, other_y, 0)
+                || can_begin_bridge(x, y, 1) && can_begin_bridge(other_x, other_y, 1)) {
+                list->elements[0].z = 2;
+                list->elements[1].z = 2;
                 return 1;
             }
         } else {
             if (absolute(x - other_x) != 0) {
-                list->field_4[0].field_4 = 0;
-                list->field_4[1].field_4 = 0;
+                list->elements[0].z = 0;
+                list->elements[1].z = 0;
                 return 0;
             }
-            if (FUN_00440460(x, y, 2) && FUN_00440460(other_x, other_y, 2)
-                || FUN_00440460(x, y, 3) && FUN_00440460(other_x, other_y, 3)) {
-                list->field_4[0].field_4 = 2;
-                list->field_4[1].field_4 = 2;
+            if (can_begin_bridge(x, y, 2) && can_begin_bridge(other_x, other_y, 2)
+                || can_begin_bridge(x, y, 3) && can_begin_bridge(other_x, other_y, 3)) {
+                list->elements[0].z = 2;
+                list->elements[1].z = 2;
                 return 1;
             }
         }
-        list->field_4[0].field_4 = 0;
-        list->field_4[1].field_4 = 0;
+        list->elements[0].z = 0;
+        list->elements[1].z = 0;
         return 0;
     }
     int dx = to.field_0 - from.field_0;
@@ -490,21 +490,21 @@ int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
     begins[0] = 0;
     for (int which = 0; which < 2; which++) {
         int can = 0;
-        Type_004127b0 *points = list->field_4;
-        int x = points[0].field_0;
-        int y = points[0].field_2;
+        Position *points = list->elements;
+        int x = points[0].x;
+        int y = points[0].y;
         int other_x, other_y;
         if (which == 0) {
-            other_x = points[1].field_0;
-            other_y = points[1].field_2;
+            other_x = points[1].x;
+            other_y = points[1].y;
         } else {
             second = 2;
-            other_x = points[2].field_0;
-            other_y = points[2].field_2;
+            other_x = points[2].x;
+            other_y = points[2].y;
             if (absolute(other_x - x) != 0 && absolute(other_y - y) != 0 && count > 3) {
                 second = 3;
-                other_x = points[3].field_0;
-                other_y = points[3].field_2;
+                other_x = points[3].x;
+                other_y = points[3].y;
                 if (absolute(other_x - x) != 0 && absolute(other_y - y) != 0) {
                     begins[1] = 0;
                     break;
@@ -513,23 +513,23 @@ int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
         }
         if (absolute(y - other_y) == 0) {
             if (dy > 0) {
-                if (FUN_00440460(x, y, 0) && FUN_00440460(other_x, other_y, 0))
+                if (can_begin_bridge(x, y, 0) && can_begin_bridge(other_x, other_y, 0))
                     can = 1;
             } else {
-                if (FUN_00440460(x, y, 1) && FUN_00440460(other_x, other_y, 1))
+                if (can_begin_bridge(x, y, 1) && can_begin_bridge(other_x, other_y, 1))
                     can = 1;
             }
         } else {
             if (absolute(x - other_x) != 0) {
                 for (i = 0; i < count; i++)
-                    list->field_4[i].field_4 = 0;
+                    list->elements[i].z = 0;
                 return 0;
             }
             if (dx > 0) {
-                if (FUN_00440460(x, y, 2) && FUN_00440460(other_x, other_y, 2))
+                if (can_begin_bridge(x, y, 2) && can_begin_bridge(other_x, other_y, 2))
                     can = 1;
             } else {
-                if (FUN_00440460(x, y, 3) && FUN_00440460(other_x, other_y, 3))
+                if (can_begin_bridge(x, y, 3) && can_begin_bridge(other_x, other_y, 3))
                     can = 1;
             }
         }
@@ -538,55 +538,55 @@ int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
     if (!begins[0]) {
         if (!begins[1]) {
             for (i = 0; i < count; i++)
-                list->field_4[i].field_4 = 0;
+                list->elements[i].z = 0;
             return 0;
         }
         swap_tiles(list, second, 1);
     } else if (begins[1]) {
-        if (absolute(list->field_4[second].field_0 - list->field_4[0].field_0) == 0
+        if (absolute(list->elements[second].x - list->elements[0].x) == 0
                 && absolute(dx) > absolute(dy)
-            || absolute(list->field_4[second].field_2 - list->field_4[0].field_2) == 0
+            || absolute(list->elements[second].y - list->elements[0].y) == 0
                 && absolute(dy) > absolute(dx))
             swap_tiles(list, second, 1);
     }
-    Type_004127b0 *first = list->field_4;
+    Position *first = list->elements;
     int first_height, other, on_bridge;
-    int first_on = (DAT_008dc8a0[first[0].field_2][first[0].field_0] & 15) == BRIDGE;
-    if (first_on || (DAT_008dc8a0[first[1].field_2][first[1].field_0] & 15) == BRIDGE) {
+    int first_on = (g_tiles[first[0].y][first[0].x] & 15) == BRIDGE;
+    if (first_on || (g_tiles[first[1].y][first[1].x] & 15) == BRIDGE) {
         on_bridge = 1;
-        Class_00733060 *part = 0;
+        Scenery *part = 0;
         if (first_on)
-            FUN_00549510(first[0].field_0, first[0].field_2, 0, &part);
+            bridge_part_at(first[0].x, first[0].y, 0, &part);
         else
-            FUN_00549510(first[1].field_0, first[1].field_2, 0, &part);
+            bridge_part_at(first[1].x, first[1].y, 0, &part);
         if (!part)
             return 0;
-        other = first_height = part->field_24.field_4;
+        other = first_height = part->position.z;
         let_go(part);
     } else {
         on_bridge = 0;
-        FUN_004417b0(first[0].field_0, first[0].field_2, first[1].field_0, first[1].field_2,
+        FUN_004417b0(first[0].x, first[0].y, first[1].x, first[1].y,
                      dx, dy, &first_height, &other);
     }
     int raised = -1;
     int stopped = 0;
     int ended = 0;
     int height = first_height;
-    list->field_4[0].field_4 = 2;
-    list->field_4[1].field_4 = 2;
+    list->elements[0].z = 2;
+    list->elements[1].z = 2;
     for (i = 2; i < count; i++) {
         if (stopped) {
-            list->field_4[i].field_4 = 0;
+            list->elements[i].z = 0;
             continue;
         }
-        if (i < count - 1 && !APART(list->field_4[i], list->field_4[i + 1])) {
-            if (FUN_00441cc0(list->field_4[i].field_0, list->field_4[i].field_2,
-                             list->field_4[i + 1].field_0, list->field_4[i + 1].field_2, dx, dy,
+        if (i < count - 1 && !APART(list->elements[i], list->elements[i + 1])) {
+            if (FUN_00441cc0(list->elements[i].x, list->elements[i].y,
+                             list->elements[i + 1].x, list->elements[i + 1].y, dx, dy,
                              on_bridge, height, other, out)) {
                 ended = 1;
-            } else if (i < count - 2 && !APART(list->field_4[i], list->field_4[i + 2])) {
-                if (FUN_00441cc0(list->field_4[i].field_0, list->field_4[i].field_2,
-                                 list->field_4[i + 2].field_0, list->field_4[i + 2].field_2, dx,
+            } else if (i < count - 2 && !APART(list->elements[i], list->elements[i + 2])) {
+                if (FUN_00441cc0(list->elements[i].x, list->elements[i].y,
+                                 list->elements[i + 2].x, list->elements[i + 2].y, dx,
                                  dy, on_bridge, height, other, out)) {
                     ended = 1;
                     swap_tiles(list, i + 2, i + 1);
@@ -596,22 +596,22 @@ int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
                 if (i < count - 2) {
                     // The one after them put before them if they're past it
                     int past = 0;
-                    Type_004127b0 *points = list->field_4;
-                    WORD y = points[i + 2].field_2;
+                    Position *points = list->elements;
+                    WORD y = points[i + 2].y;
                     if (dy > 0) {
-                        if (y <= points[i].field_2 || y <= points[i + 1].field_2)
+                        if (y <= points[i].y || y <= points[i + 1].y)
                             past = 1;
                     } else {
-                        if (y >= points[i].field_2 || y >= points[i + 1].field_2)
+                        if (y >= points[i].y || y >= points[i + 1].y)
                             past = 1;
                     }
-                    WORD x = points[i + 2].field_0;
+                    WORD x = points[i + 2].x;
                     int past_x = 0;
                     if (dx > 0) {
-                        if (x <= points[i].field_0 || x <= points[i + 1].field_0)
+                        if (x <= points[i].x || x <= points[i + 1].x)
                             past_x = 1;
                     } else {
-                        if (x >= points[i].field_0 || x >= points[i + 1].field_0)
+                        if (x >= points[i].x || x >= points[i + 1].x)
                             past_x = 1;
                     }
                     if (past_x && past) {
@@ -620,155 +620,155 @@ int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
                         i++;
                     }
                 }
-                list->field_4[i].field_4 = 2;
+                list->elements[i].z = 2;
                 stopped = 1;
-                list->field_4[i + 1].field_4 = 2;
+                list->elements[i + 1].z = 2;
                 i++;
                 continue;
             }
         }
-        Type_004127b0 *point = &list->field_4[i];
-        DWORD cell = DAT_008dc8a0[point->field_2][point->field_0];
+        Position *point = &list->elements[i];
+        DWORD cell = g_tiles[point->y][point->x];
         if ((cell & 15) == BRIDGE) {
             if (!on_bridge) {
                 stopped = 1;
-                point->field_4 = 0;
+                point->z = 0;
             } else {
-                Class_00733060 *part = 0;
-                FUN_00549510(point->field_0, point->field_2, 0, &part);
-                if (!part || part->field_24.field_4 != height) {
+                Scenery *part = 0;
+                bridge_part_at(point->x, point->y, 0, &part);
+                if (!part || part->position.z != height) {
                     stopped = 1;
-                    list->field_4[i].field_4 = 0;
+                    list->elements[i].z = 0;
                 } else {
-                    list->field_4[i].field_4 = 1;
+                    list->elements[i].z = 1;
                 }
                 let_go(part);
             }
             continue;
         }
         if (!(cell & TAKEN)) {
-            int ground = GROUND[point->field_2][point->field_0];
+            int ground = GROUND[point->y][point->x];
             if (ground < height) {
                 if (ground > height - 0x200) {
-                    point->field_4 = 1;
+                    point->z = 1;
                     continue;
                 }
             } else if (!on_bridge && absolute(ground - other) < DAT_00749418 - 0x10) {
                 height = ground + 0x10;
                 if (raised == -1)
                     raised = i;
-                point->field_4 = 1;
+                point->z = 1;
                 continue;
             }
         }
         stopped = 1;
-        point->field_4 = 0;
+        point->z = 0;
     }
     if (ended)
         return 1;
     if (raised != -1)
         for (i = raised; i < count; i++)
-            list->field_4[i].field_4 = 0;
+            list->elements[i].z = 0;
     *out = first_height;
     return 1;
 }
 
-int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list, int *out)
+int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list, int *out)
 {
     if (from.field_4 || to.field_4)
         return 0;
-    FUN_00411ea0(from, to, 1, list);
-    int count = list->field_8;
+    line_tiles(from, to, 1, list);
+    int count = list->count;
     if (count == 0)
         return 0;
     int dx = to.field_0 - from.field_0;
     int dy = to.field_2 - from.field_2;
-    int x = list->field_4[0].field_0;
-    int y = list->field_4[0].field_2;
+    int x = list->elements[0].x;
+    int y = list->elements[0].y;
     int begins;
     if (absolute(dx) > absolute(dy))
-        begins = dx > 0 ? FUN_00440460(x, y, 2) : FUN_00440460(x, y, 3);
+        begins = dx > 0 ? can_begin_bridge(x, y, 2) : can_begin_bridge(x, y, 3);
     else
-        begins = dy > 0 ? FUN_00440460(x, y, 0) : FUN_00440460(x, y, 1);
+        begins = dy > 0 ? can_begin_bridge(x, y, 0) : can_begin_bridge(x, y, 1);
     int i;
     if (!begins) {
         for (i = 0; i < count; i++)
-            list->field_4[i].field_4 = 0;
+            list->elements[i].z = 0;
         return 0;
     }
-    Type_004127b0 *first = list->field_4;
+    Position *first = list->elements;
     int first_height, other, on_bridge;
-    if ((DAT_008dc8a0[first->field_2][first->field_0] & 15) == BRIDGE) {
+    if ((g_tiles[first->y][first->x] & 15) == BRIDGE) {
         on_bridge = 1;
-        Class_00733060 *part = 0;
-        FUN_00549510(first->field_0, first->field_2, 0, &part);
+        Scenery *part = 0;
+        bridge_part_at(first->x, first->y, 0, &part);
         if (!part)
             return 0;
-        other = first_height = part->field_24.field_4;
+        other = first_height = part->position.z;
         let_go(part);
     } else {
         on_bridge = 0;
-        FUN_00441b50(first->field_0, first->field_2, dx, dy, &first_height, &other);
+        FUN_00441b50(first->x, first->y, dx, dy, &first_height, &other);
     }
     int raised = -1;
     int stopped = 0;
     int ended = 0;
     int height = first_height;
-    list->field_4[0].field_4 = 2;
+    list->elements[0].z = 2;
     for (i = 1; i < count; i++) {
         if (stopped) {
-            list->field_4[i].field_4 = 0;
+            list->elements[i].z = 0;
             continue;
         }
-        if (FUN_00441f90(list->field_4[i].field_0, list->field_4[i].field_2, dx, dy, on_bridge,
+        if (FUN_00441f90(list->elements[i].x, list->elements[i].y, dx, dy, on_bridge,
                          height, other, out)) {
             ended = 1;
             stopped = 1;
-            list->field_4[i].field_4 = 2;
+            list->elements[i].z = 2;
             continue;
         }
-        Type_004127b0 *point = &list->field_4[i];
-        DWORD cell = DAT_008dc8a0[point->field_2][point->field_0];
+        Position *point = &list->elements[i];
+        DWORD cell = g_tiles[point->y][point->x];
         if ((cell & 15) == BRIDGE) {
             if (!on_bridge) {
                 stopped = 1;
-                point->field_4 = 0;
+                point->z = 0;
             } else {
-                Class_00733060 *part = 0;
-                FUN_00549510(point->field_0, point->field_2, 0, &part);
-                if (!part || part->field_24.field_4 != height) {
+                Scenery *part = 0;
+                bridge_part_at(point->x, point->y, 0, &part);
+                if (!part || part->position.z != height) {
                     stopped = 1;
-                    list->field_4[i].field_4 = 0;
+                    list->elements[i].z = 0;
                 } else {
-                    list->field_4[i].field_4 = 1;
+                    list->elements[i].z = 1;
                 }
                 let_go(part);
             }
             continue;
         }
         if (!(cell & TAKEN)) {
-            int ground = GROUND[point->field_2][point->field_0];
+            int ground = GROUND[point->y][point->x];
             if (ground < height) {
                 if (ground > height - 0x200) {
-                    point->field_4 = 1;
+                    point->z = 1;
                     continue;
                 }
             } else if (!on_bridge && absolute(ground - other) < DAT_00749418 - 0x10) {
                 height = ground + 0x10;
                 if (raised == -1)
                     raised = i;
-                point->field_4 = 1;
+                point->z = 1;
                 continue;
             }
         }
         stopped = 1;
-        point->field_4 = 0;
+        point->z = 0;
     }
     if (ended)
         return 1;
     if (raised != -1)
         for (i = raised; i < count; i++)
-            list->field_4[i].field_4 = 0;
+            list->elements[i].z = 0;
     *out = first_height;
     return 1;
 }
@@ -777,19 +777,19 @@ int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
 
 extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2
 // A bridge's piece and its angle (src/bridge.cpp)
-extern "C" void __stdcall FUN_004c00b0(Class_0072cd10 *places, int index, int way,
+extern "C" void __stdcall FUN_004c00b0(PositionArray *places, int index, int way,
                                        unsigned height, int *piece, int *facing);
 
 static __forceinline void show_corner(int what, int x, int y)
 {
-    if (DAT_009d08c4 == DAT_00767abc)
+    if (g_map_level == g_current_level)
         FUN_0056a730(what, x, y, 0);
 }
 
 // What stands at a corner is as high as the ground, unless something does
 static __forceinline void stand_on(int x, int y, int height)
 {
-    if (!(DAT_008dc8a0[y][x] & TAKEN) && (DAT_008dc8a0[y][x] & 15) != BRIDGE)
+    if (!(g_tiles[y][x] & TAKEN) && (g_tiles[y][x] & 15) != BRIDGE)
         DAT_0095c8b8[0][y][x] = (WORD)height;
 }
 
@@ -820,7 +820,7 @@ static __forceinline void show_corners(int left, int top, int right, int bottom)
     tiles.top = top - 3;
     tiles.right = right + 4;
     tiles.bottom = bottom + 4;
-    DAT_00767abc->FUN_00561180(&tiles, 0);
+    g_current_level->ground_changed(&tiles, 0);
 }
 
 // The ground at the end of a bridge one tile wide, that goes so from it
@@ -839,15 +839,15 @@ static __forceinline void meet_ground(int x, int y, int across, int onward, int 
 
 // A part of the bridge made, of the entry's kind, and put on a point's tile
 // if there's none there
-static __forceinline void put_part(Class_0072cd10 *list, int index, int x, int y, int way,
-                                   int height, int entry, Class_00733060 *&part)
+static __forceinline void put_part(PositionArray *list, int index, int x, int y, int way,
+                                   int height, int entry, Scenery *&part)
 {
-    if ((DAT_008dc8a0[y][x] & 15) == BRIDGE)
+    if ((g_tiles[y][x] & 15) == BRIDGE)
         return;
     int piece, facing;
     FUN_004c00b0(list, index, way, height, &piece, &facing);
-    Class_00733060 *made =
-        (Class_00733060 *)FUN_00475550((entry & 0xffff0000) + piece, 0, 1);
+    Scenery *made =
+        (Scenery *)make_map_object((entry & 0xffff0000) + piece, 0, 1);
     let_go(part);
     part = made;
     part->FUN_004c0f30(x, y, height, way);
@@ -861,31 +861,31 @@ POINTS(DAT_0075e390, FUN_00443270)
 // A bridge two tiles wide, from one tile to another, of parts of an entry's kind
 int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
-    Class_00733060 *part = 0;
+    Scenery *part = 0;
     NEED(DAT_0075e390, DAT_0075e3a4, 1, FUN_00443270)
-    if (DAT_0075e390.field_8 > 0)
-        DAT_0075e390.field_8 = 0;
+    if (DAT_0075e390.count > 0)
+        DAT_0075e390.count = 0;
     int height;
-    Type_004127b0 from(x, y, 0);
-    Type_004127b0 to(to_x, to_y, 0);
+    Position from(x, y, 0);
+    Position to(to_x, to_y, 0);
     if (!FUN_00440820(by_value(from), by_value(to), &DAT_0075e390, &height)) {
-        if (DAT_0075e390.field_8 > 0)
-            DAT_0075e390.field_8 = 0;
+        if (DAT_0075e390.count > 0)
+            DAT_0075e390.count = 0;
         return 0;
     }
-    int count = DAT_0075e390.field_8;
+    int count = DAT_0075e390.count;
     if (count < 2) {
-        if (DAT_0075e390.field_8 > 0)
-            DAT_0075e390.field_8 = 0;
+        if (DAT_0075e390.count > 0)
+            DAT_0075e390.count = 0;
         return 0;
     }
     int dx = to_x - x;
     int dy = to_y - y;
     int below = height - 0x20;
     Corner end[3], under[3];
-    Type_004127b0 *points = DAT_0075e390.field_4;
-    int first_on = (DAT_008dc8a0[points[0].field_2][points[0].field_0] & 15) == BRIDGE;
-    int second_on = (DAT_008dc8a0[points[1].field_2][points[1].field_0] & 15) == BRIDGE;
+    Position *points = DAT_0075e390.elements;
+    int first_on = (g_tiles[points[0].y][points[0].x] & 15) == BRIDGE;
+    int second_on = (g_tiles[points[1].y][points[1].x] & 15) == BRIDGE;
     if (!first_on || !second_on) {
         // The corners of those that aren't on a bridge already
         int used[3];
@@ -909,11 +909,11 @@ int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
     }
     int i;
     for (i = 2; i < count; i++)
-        if (DAT_0075e390.field_4[i].field_4 == 2)
+        if (DAT_0075e390.elements[i].z == 2)
             break;
-    if (i < count - 1 && DAT_0075e390.field_4[i].field_4 == 2
-        && DAT_0075e390.field_4[i + 1].field_4 == 2) {
-        find_corners(DAT_0075e390.field_4[i], DAT_0075e390.field_4[i + 1], dx > 0 ? 0 : 1,
+    if (i < count - 1 && DAT_0075e390.elements[i].z == 2
+        && DAT_0075e390.elements[i + 1].z == 2) {
+        find_corners(DAT_0075e390.elements[i], DAT_0075e390.elements[i + 1], dx > 0 ? 0 : 1,
                      dy > 0 ? 0 : 1, end, under);
         raise(end[0].x, end[0].y, height);
         lower(under[0].x, under[0].y, below);
@@ -928,40 +928,40 @@ int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
     }
     int stopped = 0;
     for (i = 0; i < count && !stopped; i++) {
-        Type_004127b0 point(&DAT_0075e390.field_4[i]);
-        if (point.field_4 == 0) {
+        Position point(&DAT_0075e390.elements[i]);
+        if (point.z == 0) {
             stopped = 1;
-        } else if (point.field_4 == 1) {
-            put_part(&DAT_0075e390, i, point.field_0, point.field_2, -1, height, entry, part);
-        } else if (point.field_4 == 2) {
+        } else if (point.z == 1) {
+            put_part(&DAT_0075e390, i, point.x, point.y, -1, height, entry, part);
+        } else if (point.z == 2) {
             // An end's two, each way
             int way;
-            int beside_x = DAT_0075e390.field_4[i + 1].field_0;
-            int beside_y = DAT_0075e390.field_4[i + 1].field_2;
+            int beside_x = DAT_0075e390.elements[i + 1].x;
+            int beside_y = DAT_0075e390.elements[i + 1].y;
             if (i == 0) {
-                if (absolute(point.field_2 - beside_y) == 0)
+                if (absolute(point.y - beside_y) == 0)
                     way = dy > 0 ? 0 : 1;
-                else if (absolute(point.field_0 - beside_x) == 0)
+                else if (absolute(point.x - beside_x) == 0)
                     way = dx > 0 ? 2 : 3;
                 else
                     way = -1;
             } else {
-                if (absolute(point.field_2 - beside_y) == 0)
+                if (absolute(point.y - beside_y) == 0)
                     way = -dy > 0 ? 0 : 1;
-                else if (absolute(point.field_0 - beside_x) == 0)
+                else if (absolute(point.x - beside_x) == 0)
                     way = -dx > 0 ? 2 : 3;
                 else
                     way = -1;
             }
-            put_part(&DAT_0075e390, i, point.field_0, point.field_2, way, height, entry, part);
+            put_part(&DAT_0075e390, i, point.x, point.y, way, height, entry, part);
             i++;
             put_part(&DAT_0075e390, i, beside_x, beside_y, way, height, entry, part);
         } else {
             stopped = 1;
         }
     }
-    if (DAT_0075e390.field_8 > 0)
-        DAT_0075e390.field_8 = 0;
+    if (DAT_0075e390.count > 0)
+        DAT_0075e390.count = 0;
     let_go(part);
     return 1;
 }
@@ -973,44 +973,44 @@ POINTS(DAT_0075e378, FUN_00443ca0)
 // And one a tile wide
 int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
-    Class_00733060 *part = 0;
+    Scenery *part = 0;
     NEED(DAT_0075e378, DAT_0075e38c, 1, FUN_00443ca0)
-    if (DAT_0075e378.field_8 > 0)
-        DAT_0075e378.field_8 = 0;
+    if (DAT_0075e378.count > 0)
+        DAT_0075e378.count = 0;
     int height;
-    Type_004127b0 from(x, y, 0);
-    Type_004127b0 to(to_x, to_y, 0);
+    Position from(x, y, 0);
+    Position to(to_x, to_y, 0);
     if (!FUN_00441370(by_value(from), by_value(to), &DAT_0075e378, &height)) {
-        if (DAT_0075e378.field_8 > 0)
-            DAT_0075e378.field_8 = 0;
+        if (DAT_0075e378.count > 0)
+            DAT_0075e378.count = 0;
         return 0;
     }
-    int count = DAT_0075e378.field_8;
+    int count = DAT_0075e378.count;
     if (count == 0)
         return 0;
     int dx = to_x - x;
     int dy = to_y - y;
     int across = absolute(dx) > absolute(dy);
     int onward = across ? dx > 0 : dy > 0;
-    int first_x = DAT_0075e378.field_4[0].field_0;
-    int first_y = DAT_0075e378.field_4[0].field_2;
-    if ((DAT_008dc8a0[first_y][first_x] & 15) != BRIDGE)
+    int first_x = DAT_0075e378.elements[0].x;
+    int first_y = DAT_0075e378.elements[0].y;
+    if ((g_tiles[first_y][first_x] & 15) != BRIDGE)
         meet_ground(first_x, first_y, across, onward, height);
     int i;
     for (i = 1; i < count; i++)
-        if (DAT_0075e378.field_4[i].field_4 == 2)
+        if (DAT_0075e378.elements[i].z == 2)
             break;
     if (i < count)
-        meet_ground(DAT_0075e378.field_4[i].field_0, DAT_0075e378.field_4[i].field_2, across,
+        meet_ground(DAT_0075e378.elements[i].x, DAT_0075e378.elements[i].y, across,
                     !onward, height);
     int stopped = 0;
     for (i = 0; i < count && !stopped; i++) {
-        Type_004127b0 point(&DAT_0075e378.field_4[i]);
-        if (point.field_4 == 0) {
+        Position point(&DAT_0075e378.elements[i]);
+        if (point.z == 0) {
             stopped = 1;
-        } else if (point.field_4 == 1) {
-            put_part(&DAT_0075e378, i, point.field_0, point.field_2, -1, height, entry, part);
-        } else if (point.field_4 == 2) {
+        } else if (point.z == 1) {
+            put_part(&DAT_0075e378, i, point.x, point.y, -1, height, entry, part);
+        } else if (point.z == 2) {
             int way;
             if (i == 0) {
                 if (absolute(dx) > absolute(dy))
@@ -1023,13 +1023,13 @@ int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
                 else
                     way = -dy > 0 ? 0 : 1;
             }
-            put_part(&DAT_0075e378, i, point.field_0, point.field_2, way, height, entry, part);
+            put_part(&DAT_0075e378, i, point.x, point.y, way, height, entry, part);
         } else {
             stopped = 1;
         }
     }
-    if (DAT_0075e378.field_8 > 0)
-        DAT_0075e378.field_8 = 0;
+    if (DAT_0075e378.count > 0)
+        DAT_0075e378.count = 0;
     let_go(part);
     return 1;
 }
@@ -1039,9 +1039,9 @@ int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 // Whether a tunnel can begin at a tile: from one beside it
 int __stdcall FUN_00443ce0(int x, int y, int layer)
 {
-    if (layer == 1 && !(DAT_008dc8a0[y][x] & TUNNEL) && DAT_007b00a0[y][x] != 'A'
-        && (DAT_008dc8a0[y][x - 1] & TUNNEL || DAT_008dc8a0[y][x + 1] & TUNNEL
-            || DAT_008dc8a0[y - 1][x] & TUNNEL || DAT_008dc8a0[y + 1][x] & TUNNEL))
+    if (layer == 1 && !(g_tiles[y][x] & TUNNEL) && DAT_007b00a0[y][x] != 'A'
+        && (g_tiles[y][x - 1] & TUNNEL || g_tiles[y][x + 1] & TUNNEL
+            || g_tiles[y - 1][x] & TUNNEL || g_tiles[y + 1][x] & TUNNEL))
         return 1;
     return 0;
 }
@@ -1049,30 +1049,30 @@ int __stdcall FUN_00443ce0(int x, int y, int layer)
 // Each point's third word set: 1 where a tunnel is to be dug, 0 where there's
 // one, and from the first where none can be
 #define MARK_POINTS(list)                                                                         \
-    int count = list->field_8;                                                                    \
+    int count = list->count;                                                                      \
     int stopped = 0;                                                                              \
     for (int i = 0; i < count; i++) {                                                             \
         if (!stopped) {                                                                           \
-            Type_004127b0 *point = &list->field_4[i];                                             \
-            if (!(DAT_008dc8a0[point->field_2][point->field_0] & TUNNEL)) {                       \
-                if (DAT_007b00a0[point->field_2][point->field_0] != 'A') {                        \
-                    point->field_4 = 1;                                                           \
+            Position *point = &list->elements[i];                                                 \
+            if (!(g_tiles[point->y][point->x] & TUNNEL)) {                                        \
+                if (DAT_007b00a0[point->y][point->x] != 'A') {                                    \
+                    point->z = 1;                                                                 \
                     continue;                                                                     \
                 }                                                                                 \
                 stopped = 1;                                                                      \
             }                                                                                     \
-            point->field_4 = 0;                                                                   \
+            point->z = 0;                                                                         \
         } else {                                                                                  \
-            list->field_4[i].field_4 = 0;                                                         \
+            list->elements[i].z = 0;                                                              \
         }                                                                                         \
     }
 
 // A tunnel two tiles wide
-int __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list)
+int __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list)
 {
     if (from.field_4 != 1 || to.field_4 != 1)
         return 0;
-    FUN_00411ea0(from, to, 2, list);
+    line_tiles(from, to, 2, list);
     MARK_POINTS(list)
     return 1;
 }
@@ -1084,13 +1084,13 @@ POINTS(DAT_0075e360, FUN_00444040)
 // A tile dug, and shown
 static __forceinline void dig(int x, int y, BYTE look)
 {
-    if (!(DAT_008dc8a0[y][x] & TUNNEL))
+    if (!(g_tiles[y][x] & TUNNEL))
         DAT_0097c8b8[y][x] -= 0x200;
-    DWORD &tile = DAT_008dc8a0[y][x];
+    DWORD &tile = g_tiles[y][x];
     tile |= TUNNEL;
-    if (DAT_009d08c4 == DAT_00767abc)
+    if (g_map_level == g_current_level)
         FUN_0056a730(1, x, y, 1);
-    if (DAT_009d08c4 == DAT_00767abc)
+    if (g_map_level == g_current_level)
         FUN_0056a730(1, x, y, 1);
     DAT_007b00a0[y][x] = look;
     RECT tiles;
@@ -1098,46 +1098,46 @@ static __forceinline void dig(int x, int y, BYTE look)
     tiles.top = y - 1;
     tiles.right = x + 2;
     tiles.bottom = y + 2;
-    DAT_00767abc->FUN_00561180(&tiles, 1);
+    g_current_level->ground_changed(&tiles, 1);
 }
 
 // Dug at once, from one tile to another. The tiles at its ends have the look
 // given, those between one of the four from it on
 int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
-    Type_004127b0 from(x, y, 1);
-    Type_004127b0 to(to_x, to_y, 1);
+    Position from(x, y, 1);
+    Position to(to_x, to_y, 1);
     NEED(DAT_0075e360, DAT_0075e374, 1, FUN_00444040)
-    if (DAT_0075e360.field_8 > 0)
-        DAT_0075e360.field_8 = 0;
+    if (DAT_0075e360.count > 0)
+        DAT_0075e360.count = 0;
     if (!FUN_00443d40(by_value(from), by_value(to), &DAT_0075e360)) {
-        if (DAT_0075e360.field_8 > 0)
-            DAT_0075e360.field_8 = 0;
+        if (DAT_0075e360.count > 0)
+            DAT_0075e360.count = 0;
         return 0;
     }
-    int count = DAT_0075e360.field_8;
+    int count = DAT_0075e360.count;
     for (int i = 0; i < count; i++) {
-        Type_004127b0 point(&DAT_0075e360.field_4[i]);
-        if (point.field_4 == 1) {
+        Position point(&DAT_0075e360.elements[i]);
+        if (point.z == 1) {
             int own;
             if (i >= 2 && i < count - 2)
                 own = i % 4 + look;
             else
                 own = look;
-            dig(point.field_0, point.field_2, (BYTE)own);
+            dig(point.x, point.y, (BYTE)own);
         }
     }
-    if (DAT_0075e360.field_8 > 0)
-        DAT_0075e360.field_8 = 0;
+    if (DAT_0075e360.count > 0)
+        DAT_0075e360.count = 0;
     return 1;
 }
 
 // The same for one a tile wide
-int __stdcall FUN_00444080(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list)
+int __stdcall FUN_00444080(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list)
 {
     if (from.field_4 != 1 || to.field_4 != 1)
         return 0;
-    FUN_00411ea0(from, to, 1, list);
+    line_tiles(from, to, 1, list);
     MARK_POINTS(list)
     return 1;
 }
@@ -1148,30 +1148,30 @@ POINTS(DAT_0075e348, FUN_00444370)
 
 int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
-    Type_004127b0 from(x, y, 1);
-    Type_004127b0 to(to_x, to_y, 1);
+    Position from(x, y, 1);
+    Position to(to_x, to_y, 1);
     NEED(DAT_0075e348, DAT_0075e35c, 1, FUN_00444370)
-    if (DAT_0075e348.field_8 > 0)
-        DAT_0075e348.field_8 = 0;
+    if (DAT_0075e348.count > 0)
+        DAT_0075e348.count = 0;
     if (!FUN_00444080(by_value(from), by_value(to), &DAT_0075e348)) {
-        if (DAT_0075e348.field_8 > 0)
-            DAT_0075e348.field_8 = 0;
+        if (DAT_0075e348.count > 0)
+            DAT_0075e348.count = 0;
         return 0;
     }
-    int count = DAT_0075e348.field_8;
+    int count = DAT_0075e348.count;
     for (int i = 0; i < count; i++) {
-        Type_004127b0 point(&DAT_0075e348.field_4[i]);
-        if (point.field_4 == 1) {
+        Position point(&DAT_0075e348.elements[i]);
+        if (point.z == 1) {
             int own;
             if (i != 0 && i != count - 1)
                 own = i % 4 + look;
             else
                 own = look;
-            dig(point.field_0, point.field_2, (BYTE)own);
+            dig(point.x, point.y, (BYTE)own);
         }
     }
-    if (DAT_0075e348.field_8 > 0)
-        DAT_0075e348.field_8 = 0;
+    if (DAT_0075e348.count > 0)
+        DAT_0075e348.count = 0;
     return 1;
 }
 
@@ -1189,11 +1189,11 @@ Type_0044c530 *Type_0044c530::FUN_00446fc0()
 
 static __forceinline int price_of(int entry)
 {
-    return DAT_00767ac0.field_4.field_4[entry >> 16].entry((WORD)entry)->field_18[4].word;
+    return g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values[4].word;
 }
 
 // The price of what a command has it build, by its two entries'; 0 for others
-int Class_0072d2e4::FUN_004473e0(WORD command)
+int BuilderVehicle::FUN_004473e0(WORD command)
 {
     if (command == 0x23) {
         if (values()->field_c8 != -1)

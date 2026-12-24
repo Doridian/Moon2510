@@ -1,4 +1,4 @@
-// The interface's update each tick (Class_00730f90, src/game.h), and the
+// The interface's update each tick (GameInterface, src/game.h), and the
 // two files of the player's directory whose ids its player is given.
 #include <windows.h>
 #include <string.h>
@@ -15,23 +15,23 @@
 #include "dialog.h"
 #include "playerdir.h"
 
-extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
+extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
 extern "C" int DAT_00745718;
-extern "C" HINSTANCE DAT_00a6a104;
+extern "C" HINSTANCE g_instance;
 extern "C" const GUID DAT_00730960;     // no id
 
-extern "C" int FUN_0040b030();          // whether the game is paused
+extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall FUN_00652a70(int a);
 extern "C" void __stdcall FUN_00652810(int a);
 extern "C" void __stdcall FUN_00652910(int a);
-extern "C" void __stdcall FUN_00652db0(int paused);
+extern "C" void __stdcall pause_game(int paused);
 extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
-extern "C" void __stdcall FUN_00475e30(Class_007309d0 *ids);
+extern "C" void __stdcall list_object_ids(IdArray *ids);
 extern "C" int DAT_0076cbb0;            // whether the temperature's shown,
 extern "C" int DAT_007456fc;            // and the time
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // the file
+extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file
                                         // of a player's colour read, by its name
 
 
@@ -43,22 +43,22 @@ extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // t
     STATIC_STRING(directory, directory_end) \
     STATIC_STRING(name, name_end) \
     extern "C" BYTE guard; \
-    extern "C" int __stdcall function(Type_006fe590 *out) \
+    extern "C" int __stdcall function(ByteText *out)      \
     { \
         START_STATIC(directory, guard, 1, directory_end) \
         START_STATIC(name, guard, 2, name_end) \
-        if (name.field_0->field_8 == 0) { \
+        if (name.buffer->length == 0) {   \
             char text[256]; \
-            unsigned length = LoadStringA(DAT_00a6a104, resource, text, 255); \
+            unsigned length = LoadStringA(g_instance, resource, text, 255);   \
             assign(name, text, length); \
         } \
         in_players(directory); \
-        Type_006fe590 path; \
-        out->ref(FUN_006ff5c0(&path, &directory, &name)); \
+        ByteText path;      \
+        out->ref(join_strings(&path, &directory, &name)); \
         path.release(); \
-        if (DAT_00759f58.FUN_006f77c0(out->field_0->field_c) != 0) \
+        if (g_index.stamp_of(out->buffer->text) != 0)              \
             return 1; \
-        Type_006fe590 empty; \
+        ByteText empty;      \
         empty.init(); \
         out->ref(&empty); \
         empty.release(); \
@@ -71,39 +71,39 @@ PLAYERS_FILE(FUN_00494330, 0x1b06, DAT_0076bfb4, FUN_004945f0, DAT_0076bfb0, FUN
              DAT_0076bfb8)
 
 // A held id let go of, out of line, and the entry's name
-static __forceinline void drop(Type_006f67d0 &entry)
+static __forceinline void drop(IndexRecord &entry)
 {
-    ((Type_006cde90 *)&entry.field_14)->FUN_006cde90();
-    entry.field_c.release();
-    entry.field_c.field_0 = 0;
+    ((HeldReference *)&entry.archive_id)->FUN_006cde90();
+    entry.entry_name.release();
+    entry.entry_name.buffer = 0;
 }
 
-static __forceinline void drop_id(Type_006f67d0 &entry)
+static __forceinline void drop_id(IndexRecord &entry)
 {
-    if (entry.field_14)
-        entry.field_14->FUN_00462c20();
-    entry.field_c.release();
-    entry.field_c.field_0 = 0;
+    if (entry.archive_id)
+        entry.archive_id->release_reference();
+    entry.entry_name.release();
+    entry.entry_name.buffer = 0;
 }
 
-static __forceinline void drop_all(Type_006f67d0 &entry)
+static __forceinline void drop_all(IndexRecord &entry)
 {
-    entry.FUN_00408670();
+    entry.destruct();
 }
 
 // The id an entry holds, or none
-static __forceinline const GUID *id_of(const Type_006f67d0 &entry)
+static __forceinline const GUID *id_of(const IndexRecord &entry)
 {
-    return entry.field_14 ? &entry.field_14->field_8 : &DAT_00730960;
+    return entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
 }
 
 // The id the index holds for a name; done: how the entry is let go of
 #define ID_OF(name, done) \
 static __forceinline const GUID *name(const char *file) \
 { \
-    Type_006f67d0 entry; \
-    entry.FUN_006f67d0(); \
-    if (!DAT_00759f58.FUN_006f7530(file, &entry)) { \
+    IndexRecord entry;   \
+    entry.construct();    \
+    if (!g_index.find_file(file, &entry)) {         \
         drop(entry); \
         return &DAT_00730960; \
     } \
@@ -118,47 +118,47 @@ ID_OF(file_id_update, drop_all)
 // A player given its files: the first read by its name, the second's id kept
 static __forceinline void give_first(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && memcmp(id, &DAT_0073ded8, sizeof *id) != 0) {
-        int colour = DAT_00767a6c[player]->field_38;
-        Type_006fe590 name;
-        DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, colour);
+    if (g_players[player] && memcmp(id, &g_no_guid, sizeof *id) != 0) {
+        int colour = g_players[player]->colour;
+        ByteText name;
+        g_index.name_of_id(&name, id);
+        load_banner(&name, colour);
         name.release();
     }
 }
 
 static __forceinline void give_second(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && memcmp(id, &DAT_0073ded8, sizeof *id) != 0)
-        DAT_00767a6c[player]->FUN_0046de70((const Type_0046de70 *)id);
+    if (g_players[player] && memcmp(id, &g_no_guid, sizeof *id) != 0)
+        g_players[player]->FUN_0046de70((const Type_0046de70 *)id);
 }
 
 STATIC_STRING(DAT_0076cb94, FUN_0047d620)
 STATIC_STRING(DAT_0076cb90, FUN_0047d5f0)
 extern "C" BYTE DAT_0076cb98;
 
-void Class_00730f90::FUN_0047d370()
+void GameInterface::FUN_0047d370()
 {
-    if (DAT_00a3d258) {
-        int shown = DAT_00a3d258->FUN_004f3040();
+    if (g_production_panel) {
+        int shown = g_production_panel->FUN_004f3040();
         if (shown == 1)
             FUN_00652a70(1);
         else if (shown == 2)
             FUN_00652a70(0);
     }
-    if (!(DAT_00a3ea10 & 4)) {
+    if (!(g_turn_flags & 4)) {
         START_STATIC(DAT_0076cb94, DAT_0076cb98, 1, FUN_0047d620)
         START_STATIC(DAT_0076cb90, DAT_0076cb98, 2, FUN_0047d5f0)
         if (FUN_00494040(&DAT_0076cb94)) {
-            const GUID *id = file_id(DAT_0076cb94.field_0->field_c);
-            give_first(field_8->field_1c, id);
+            const GUID *id = file_id(DAT_0076cb94.buffer->text);
+            give_first(part->player_number, id);
         }
         if (FUN_00494330(&DAT_0076cb90)) {
-            const GUID *id = file_id_again(DAT_0076cb90.field_0->field_c);
-            give_second(field_8->field_1c, id);
+            const GUID *id = file_id_again(DAT_0076cb90.buffer->text);
+            give_second(part->player_number, id);
         }
     }
-    FUN_0048f560(FUN_0040b030(), 0);
+    FUN_0048f560(is_paused(), 0);
 }
 
 // --- the players' files sent ------------------------------------------------
@@ -168,38 +168,38 @@ STATIC_STRING(DAT_0076bfc8, FUN_00493d10)
 extern "C" BYTE DAT_0076bfd0;
 
 // This player's files, found again and sent to the other machines
-void Class_00730f90::FUN_004939c0()
+void GameInterface::FUN_004939c0()
 {
-    int player = field_8->field_1c;
-    if (field_4ac[player].field_8.field_8 > 0)
-        field_4ac[player].field_8.field_8 = 0;
+    int player = part->player_number;
+    if (field_4ac[player].field_8.count > 0)
+        field_4ac[player].field_8.count = 0;
     START_STATIC(DAT_0076bfcc, DAT_0076bfd0, 1, FUN_00493d40)
     START_STATIC(DAT_0076bfc8, DAT_0076bfd0, 2, FUN_00493d10)
     if (FUN_00494040(&DAT_0076bfcc))
-        field_4ac[player].field_1c = *file_id(DAT_0076bfcc.field_0->field_c);
+        field_4ac[player].field_1c = *file_id(DAT_0076bfcc.buffer->text);
     else
-        field_4ac[player].field_1c = DAT_0073ded8;
+        field_4ac[player].field_1c = g_no_guid;
     if (FUN_00494330(&DAT_0076bfc8))
-        field_4ac[player].field_2c = *file_id(DAT_0076bfc8.field_0->field_c);
+        field_4ac[player].field_2c = *file_id(DAT_0076bfc8.buffer->text);
     else
-        field_4ac[player].field_2c = DAT_0073ded8;
-    FUN_00475e30(&field_4ac[player].field_8);
-    int size = (field_4ac[player].field_8.field_8 + 3) * sizeof(GUID);
+        field_4ac[player].field_2c = g_no_guid;
+    list_object_ids(&field_4ac[player].field_8);
+    int size = (field_4ac[player].field_8.count + 3) * sizeof(GUID);
     if (size > field_3dc) {
         if (field_3d8)
-            FUN_0071e2bc(field_3d8);
+            deallocate(field_3d8);
         field_3dc = size;
-        field_3d8 = (BYTE *)FUN_006f32e0(size);
+        field_3d8 = (BYTE *)allocate_cleared(size);
     }
     Type_004939c0 *message = (Type_004939c0 *)field_3d8;
     message->field_0 = 3;
     message->field_4 = size & 0xffff;
-    message->field_8 = (BYTE)field_8->field_1c;
+    message->field_8 = (BYTE)part->player_number;
     message->field_c = field_4ac[player].field_1c;
     message->field_1c = field_4ac[player].field_2c;
-    message->field_2c = field_4ac[player].field_8.field_8;
+    message->field_2c = field_4ac[player].field_8.count;
     if (message->field_2c > 0)
-        memcpy(message->field_30, field_4ac[player].field_8.field_4,
+        memcpy(message->field_30, field_4ac[player].field_8.elements,
                message->field_2c * sizeof(GUID));
     FUN_00699610((BYTE *)message, size);
 }
@@ -210,14 +210,14 @@ STATIC_TEXT(DAT_0076c0d4, FUN_0048ea50)
 extern "C" BYTE DAT_0076c0d8;
 
 // One of the panel's texts set, and to nothing
-static __forceinline void show(int id, LSType_00715ff0 &text)
+static __forceinline void show(int id, WideText &text)
 {
-    ((Class_0073badc *)child(DAT_00a3d224, id))->FUN_0062b8c0(&text);
+    ((Control *)child(DAT_00a3d224, id))->set_text(&text);
 }
 
 static __forceinline void show_none(int id)
 {
-    LSType_00715ff0 empty;
+    WideText empty;
     empty.init();
     show(id, empty);
     empty.release();
@@ -233,23 +233,23 @@ static __forceinline int tens(int minute)
 
 // The temperature, the time, the wind and the level's text, each if it has
 // changed
-void Class_00730f90::FUN_0047e970()
+void GameInterface::FUN_0047e970()
 {
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    int temperature = field_8->FUN_004c82b0()->field_ec;
+    int temperature = part->get_level()->field_ec;
     if (temperature != field_374) {
         if (DAT_0076cbb0) {
             START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
-            if (DAT_0076c0d4.field_0->field_8 == 0)
+            if (DAT_0076c0d4.buffer->length == 0)
                 look_up_text(&DAT_0076c0d4, "translateTemperatureFormat");
-            LS_00408f00(&text, DAT_0076c0d4.field_0->field_c, temperature);
+            format_wide(&text, DAT_0076c0d4.buffer->text, temperature);
             show(0x2110, text);
         } else if (field_374 == 0x80000000 && !DAT_007456fc)
             show_none(0x2110);
         field_374 = temperature;
     }
-    int time = (int)(DAT_00767a50 & 0x3fff) * 1440 / 0x3fff;
+    int time = (int)(g_world_tick & 0x3fff) * 1440 / 0x3fff;
     int hour = time / 60;
     int minute = time % 60;
     if (hour != field_384 || minute / 10 != field_385 / 10) {
@@ -262,14 +262,14 @@ void Class_00730f90::FUN_0047e970()
         field_385 = (BYTE)minute;
         field_384 = (BYTE)hour;
     }
-    Class_0073a940 *level = field_8->FUN_004c82b0();
+    Level *level = part->get_level();
     int x = level->field_f0;
     int y = level->field_f4;
     if (x != field_378 || y != field_37c) {
-        if (field_8->FUN_004c82b0()->field_f8 > 0)
-            FUN_0048ea80(field_8->FUN_004c82b0()->field_f8, x, y, &text);
+        if (part->get_level()->field_f8 > 0)
+            FUN_0048ea80(part->get_level()->field_f8, x, y, &text);
         else {
-            LSType_00715ff0 empty;
+            WideText empty;
             empty.init();
             text.ref(&empty);
             empty.release();
@@ -278,17 +278,17 @@ void Class_00730f90::FUN_0047e970()
         field_378 = x;
         field_37c = y;
     }
-    int index = field_8->FUN_004c82c0();
-    if (!same(field_380, field_2cc[index].field_0->field_c)) {
+    int index = part->get_level_index();
+    if (!same(field_380, field_2cc[index].buffer->text)) {
         share(field_380, field_2cc[index]);
-        FUN_00657c20(field_380.field_0->field_c, 1);
+        FUN_00657c20(field_380.buffer->text, 1);
     }
     text.release();
 }
 
 // --- the wind ---------------------------------------------------------------
 
-extern "C" const int DAT_00757140[];    // arc tangents, by the tangent in 256ths
+extern "C" const int g_arc_tangents[];  // arc tangents, by the tangent in 256ths
 
 // The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
 static __forceinline int angle_to(int x, int y)
@@ -300,21 +300,21 @@ static __forceinline int angle_to(int x, int y)
     if (x > 0) {
         if (y > 0) {
             if (x > y)
-                return DAT_00757140[y * 256 / x] + 0x40;
-            return 0x80 - DAT_00757140[x * 256 / y];
+                return g_arc_tangents[y * 256 / x] + 0x40;
+            return 0x80 - g_arc_tangents[x * 256 / y];
         }
         if (x > -y)
-            return 0x40 - DAT_00757140[-(y * 256 / x)] & 0xff;
-        return DAT_00757140[-(x * 256 / y)] + 0x100;
+            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
+        return g_arc_tangents[-(x * 256 / y)] + 0x100;
     }
     if (y > 0) {
         if (-x > y)
-            return 0xc0 - DAT_00757140[-(y * 256 / x)];
-        return DAT_00757140[-(x * 256 / y)] + 0x80;
+            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
+        return g_arc_tangents[-(x * 256 / y)] + 0x80;
     }
     if (x < y)
-        return DAT_00757140[y * 256 / x] + 0xc0;
-    return 0x100 - DAT_00757140[x * 256 / y];
+        return g_arc_tangents[y * 256 / x] + 0xc0;
+    return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
 STATIC_TEXT(DAT_0076c0a8, FUN_0048f070)
@@ -332,17 +332,17 @@ extern "C" BYTE DAT_0076c0d0;
 // A static text, read from the language table the first time
 #define STATIC_LOOKED_UP(string, guard, bit, destroyed, key)                         \
     START_STATIC(string, guard, bit, destroyed)                                 \
-    if (string.field_0->field_8 == 0)                                           \
+    if (string.buffer->length == 0)                                             \
         look_up_text(&string, key);
 
 // A wind as text: its strength, and where it comes from. The game's bug: the
 // north-east is only 0x90 and 0x91, and the rest of it is called east.
-void Class_00730f90::FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *out)
+void GameInterface::FUN_0048ea80(int strength, int x, int y, WideText *out)
 {
     STATIC_LOOKED_UP(DAT_0076c0cc, DAT_0076c0d0, 1, FUN_0048f1f0, "translateWindFormat")
     BYTE angle = (BYTE)angle_to(x, y);
-    LS_00408f00(out, DAT_0076c0cc.field_0->field_c, strength);
-    LSType_00715ff0 from;
+    format_wide(out, DAT_0076c0cc.buffer->text, strength);
+    WideText from;
     from.init();
     if (angle >= 0xf0 || angle < 0x10) {
         STATIC_LOOKED_UP(DAT_0076c0c8, DAT_0076c0d0, 2, FUN_0048f1c0, "translateWindDirectionS")
@@ -370,56 +370,56 @@ void Class_00730f90::FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *o
         from.ref(&DAT_0076c0a8);
     }
     out->append(L" ", 1);
-    out->append(from.field_0->field_c);
+    out->append(from.buffer->text);
     from.release();
 }
 
 // Whether an object is of a kind
-static __forceinline int is_kind(Class_0073d150 *object, unsigned kind)
+static __forceinline int is_kind(CountedObject *object, unsigned kind)
 {
-    return (object->FUN_00404110() & kind) == kind;
+    return (object->class_bits() & kind) == kind;
 }
 
 // A slot's list given an object, made if there's none
-static __forceinline void add_to(Type_00455890 *slot, Class_0073d150 *object)
+static __forceinline void add_to(ListSlot *slot, CountedObject *object)
 {
-    if (!slot->field_0)
-        slot->field_0 = (Class_0072bcd4 *)new_array((Class_0072b384 *)0);
-    add(slot->field_0, object);
+    if (!slot->array)
+        slot->array = (ObjectArray *)new_array((OrderArray *)0);
+    add(slot->array, object);
 }
 
-static __forceinline Class_0072b6fc *at(const Type_00455890 *slot, int i)
+static __forceinline CActive *at(const ListSlot *slot, int i)
 {
-    return (Class_0072b6fc *)slot->field_0->field_4[i];
+    return (CActive *)slot->array->elements[i];
 }
 
 // What's selected in each level rid of what's gone, hidden or in another
 // level. A building of the kind 0x1a gives its place to the vehicle on its
 // tile, if there's one.
-void Class_00730f90::FUN_0047efc0()
+void GameInterface::FUN_0047efc0()
 {
     int changed = 0;
     for (int level = 0; level < 4; level++) {
         int i = -1;
-        Class_0073d150 *instead = 0;
-        while (List<ByDeleting>::next_live(field_c[level].field_0, i)) {
-            Class_0072b6fc *object;
-            start(object, at(&field_c[level], i));
-            if (!(object->field_4 & 2)
+        CountedObject *instead = 0;
+        while (List<ByDeleting>::next_live(selected[level].array, i)) {
+            CActive *object;
+            start(object, at(&selected[level], i));
+            if (!(object->flags & 2)
                     && !(is_kind(object, 0x20101)
-                         && ((Class_00733594 *)object)->FUN_004c2f70())
-                || !(object->field_4 & 4) && !is_kind(object, 0x20101)
-                || !object->FUN_0054b6c0(bit_of(field_8)) && !is_kind(object, 0x20101)
-                || object->FUN_00477690()->FUN_004c82c0() != level) {
+                         && ((UnitList *)object)->FUN_004c2f70())
+                || !(object->flags & 4) && !is_kind(object, 0x20101)
+                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, 0x20101)
+                || object->player_part()->get_level_index() != level) {
                 object->FUN_00410640(0, 1);
-                field_c[level].FUN_0056cbf0(i);
+                selected[level].FUN_0056cbf0(i);
                 i--;
-                if (level == field_1c)
+                if (level == level_index)
                     changed = 1;
-                if (is_kind(object, 0x10101) && object->field_10[0x7c / 4] == 0x1a
-                    && object->FUN_0054b6c0(bit_of(field_8))) {
-                    Type_004127b0 place(&object->field_24);
-                    FUN_00549010(place.field_0 >> 8, place.field_2 >> 8, place.field_4 >> 13,
+                if (is_kind(object, 0x10101) && object->entry_values[0x7c / 4] == 0x1a
+                    && object->FUN_0054b6c0(bit_of(part))) {
+                    Position place(&object->position);
+                    FUN_00549010(place.x >> 8, place.y >> 8, place.z >> 13,
                                  &instead);
                     if (!instead || !is_kind(instead, 0x10101))
                         clear(instead, DAT_00730f8c);
@@ -428,17 +428,17 @@ void Class_00730f90::FUN_0047efc0()
             release(object);
         }
         if (instead) {
-            Class_0072bcd4 *array = field_c[level].field_0;
-            if (array && array->field_8 > 0) {
-                Class_0073d150 **gone = (Class_0073d150 **)array->field_4;
-                for (int count = array->field_8; count; count--, gone++)
+            ObjectArray *array = selected[level].array;
+            if (array && array->count > 0) {
+                CountedObject **gone = (CountedObject **)array->elements;
+                for (int count = array->count; count; count--, gone++)
                     Inline::let_go(gone);
-                array->field_8 = 0;
+                array->count = 0;
             }
-            add_to(&field_c[level], instead);
-            ((Class_0072b6fc *)instead)->FUN_00410640(1, 1);
-            if (DAT_00a3d258) {
-                int shown = DAT_00a3d258->FUN_004f3350();
+            add_to(&selected[level], instead);
+            ((CActive *)instead)->FUN_00410640(1, 1);
+            if (g_production_panel) {
+                int shown = g_production_panel->FUN_004f3350();
                 if (shown == 1)
                     FUN_00652a70(1);
                 else if (shown == 2)
@@ -452,27 +452,27 @@ void Class_00730f90::FUN_0047efc0()
 }
 
 // An element let go of, and the list once it's empty
-static __forceinline void drop_at(Type_00455890 *slot, int i)
+static __forceinline void drop_at(ListSlot *slot, int i)
 {
-    List<ByDeleting>::remove_at(slot->field_0, i);
-    if (slot->field_0->field_8 == 0)
-        FUN_0056d130(&slot->field_0);
+    List<ByDeleting>::remove_at(slot->array, i);
+    if (slot->array->count == 0)
+        FUN_0056d130(&slot->array);
 }
 
 // In the levels whose bits are set in +0x2d4, what's selected now that an
 // object may be another player's: of several, those of others are no longer;
 // one alone stays, selected again
-void Class_00730f90::FUN_0047fa20()
+void GameInterface::FUN_0047fa20()
 {
     for (int level = 0; level < 4; level++) {
-        Type_00455890 *slot = &field_c[level];
-        if (field_328 & 1 << level && slot->field_0) {
-            if (slot->field_0->field_8 > 1) {
+        ListSlot *slot = &selected[level];
+        if (field_328 & 1 << level && slot->array) {
+            if (slot->array->count > 1) {
                 int i = -1;
                 int told = 0;
-                while (List<ByDeleting>::next_live_at(slot->field_0, i)) {
-                    if (bit_of(at(slot, i)->FUN_00477690()) != bit_of(field_8)) {
-                        if (!told && level == field_1c) {
+                while (List<ByDeleting>::next_live_at(slot->array, i)) {
+                    if (bit_of(at(slot, i)->player_part()) != bit_of(part)) {
+                        if (!told && level == level_index) {
                             told = 1;
                             FUN_00489e10(0);
                         }
@@ -481,15 +481,15 @@ void Class_00730f90::FUN_0047fa20()
                         i--;
                     }
                 }
-                if (level == field_1c) {
+                if (level == level_index) {
                     if (!told)
                         FUN_00489e10(0);
                     FUN_00489f80(1, 0, 0);
                 }
             } else {
                 int i = -1;
-                if (List<ByDestructor>::next_live_at(slot->field_0, i) && level == field_1c) {
-                    Class_0072b6fc *object;
+                if (List<ByDestructor>::next_live_at(slot->array, i) && level == level_index) {
+                    CActive *object;
                     start(object, at(slot, i));
                     FUN_00489e10(0);
                     at(slot, i)->FUN_00410640(0, 1);
@@ -509,7 +509,7 @@ void Class_00730f90::FUN_0047fa20()
 // --- each tick --------------------------------------------------------------
 
 // The window at +0x334 closed and what it was for let go of, inline
-__forceinline void Class_00730f90::close_window()
+__forceinline void GameInterface::close_window()
 {
     if (field_394 > 0) {
         field_394 = 0;
@@ -523,9 +523,9 @@ __forceinline void Class_00730f90::close_window()
 // The buildings no longer live (their object's bit 1) taken out
 static __forceinline void tidy(Class_00731034 *array)
 {
-    int count = array->field_8;
+    int count = array->count;
     for (int i = 0; i < count;) {
-        if (!(array->field_4[i].field_0->field_4 & 2)) {
+        if (!(array->elements[i].field_0->flags & 2)) {
             array->remove_at_out(i);
             count--;
         } else
@@ -538,24 +538,24 @@ STATIC_STRING(DAT_0076cb84, FUN_0047e910)
 STATIC_TEXT(DAT_0076cb80, FUN_0047e8e0)
 extern "C" BYTE DAT_0076cb8c;
 
-int Class_00730f90::FUN_0047e0b0(int a)
+int GameInterface::FUN_0047e0b0(int a)
 {
-    if (FUN_0040b030() && OPEN() && DIALOG(20))
+    if (is_paused() && OPEN() && DIALOG(20))
         return 1;
     if (field_20) {
         field_20 = 0;
-        if (DAT_00a3ea10 & 4)
+        if (g_turn_flags & 4)
             FUN_004939c0();
         else {
             START_STATIC(DAT_0076cb88, DAT_0076cb8c, 1, FUN_0047e940)
             START_STATIC(DAT_0076cb84, DAT_0076cb8c, 2, FUN_0047e910)
             if (FUN_00494040(&DAT_0076cb88)) {
-                const GUID *id = file_id_update(DAT_0076cb88.field_0->field_c);
-                give_first(field_8->field_1c, id);
+                const GUID *id = file_id_update(DAT_0076cb88.buffer->text);
+                give_first(part->player_number, id);
             }
             if (FUN_00494330(&DAT_0076cb84)) {
-                const GUID *id = file_id_update(DAT_0076cb84.field_0->field_c);
-                give_second(field_8->field_1c, id);
+                const GUID *id = file_id_update(DAT_0076cb84.buffer->text);
+                give_second(part->player_number, id);
             }
         }
         if (DAT_00745714)
@@ -572,24 +572,24 @@ int Class_00730f90::FUN_0047e0b0(int a)
         field_338 = -1;
         begun = 1;
         field_284 = 0;
-        field_3c.FUN_0053d590();
+        order_marks.FUN_0053d590();
         field_27c = 0;
     }
-    if (!(DAT_00a3ea10 & 4) || field_86c)
+    if (!(g_turn_flags & 4) || field_86c)
         field_2a4.start();
     field_2dc.FUN_004b89c0();
     if (field_284-- <= 0) {
         field_284 = 15;
         FUN_0048dcc0();
     }
-    field_3c.FUN_0053d5a0();
+    order_marks.FUN_0053d5a0();
     if (field_324) {
         FUN_0047fa20();
         field_324 = 0;
         field_328 = 0;
     }
     if (field_32c >= 0 && field_32c-- <= 0) {
-        field_3c.FUN_0053dd60(field_330);
+        order_marks.FUN_0053dd60(field_330);
         field_330 = 0;
         field_32c = -1;
     }
@@ -598,7 +598,7 @@ int Class_00730f90::FUN_0047e0b0(int a)
         FUN_0047efc0();
         FUN_0047f3e0();
         tidy(&field_e8);
-        field_344->FUN_004e25c0();
+        selection_page->FUN_004e25c0();
         if (field_348)
             field_348->FUN_004ee000();
         field_34c->FUN_004eec70();
@@ -606,57 +606,57 @@ int Class_00730f90::FUN_0047e0b0(int a)
             field_350->FUN_004efd70();
         if (field_354)
             field_354->FUN_004f0c90();
-        if (DAT_00a3d258)
-            DAT_00a3d258->FUN_004f2c40();
+        if (g_production_panel)
+            g_production_panel->FUN_004f2c40();
         // An offer of an alliance shown, once no dialog is
         if (field_280 > 0)
             field_280--;
-        else if (field_8->field_8->field_72 && !OPEN()) {
+        else if (part->player->field_72 && !OPEN()) {
             close_window();
-            clear_window(field_33c);
-            Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(sizeof(Class_00734bec));
-            dialog = dialog ? dialog->FUN_00518da0() : 0;
-            dialog->FUN_00518df0(field_8->field_8->FUN_00470340());
-            set_window(field_33c, (Class_0073b1bc *)dialog);
+            clear_window(dialog);
+            Class_00734bec *dialog = (Class_00734bec *)allocate_cleared(sizeof(Class_00734bec));
+            dialog = dialog ? dialog->construct() : 0;
+            dialog->FUN_00518df0(part->player->FUN_00470340());
+            set_window(this->dialog, (Dialog *)dialog);
         }
         if (OPEN() && DIALOG(17)) {
-            const Class_00730a1c *player = field_8->field_8;
-            if (!(player->field_72 & (1 << ((Class_00734bec *)field_33c)->FUN_0062f4c0()))) {
-                field_33c->FUN_006278e0(-1);
-                clear_window(field_33c);
+            const Player *player = part->player;
+            if (!(player->field_72 & (1 << ((Class_00734bec *)dialog)->FUN_0062f4c0()))) {
+                dialog->close(-1);
+                clear_window(dialog);
             }
         }
-        if (field_33c) {
-            if (field_33c->FUN_00546c50_s3()) {
+        if (dialog) {
+            if (dialog->FUN_00546c50_s3()) {
                 if (DIALOG(12))
-                    ((Class_00734818 *)field_33c)->FUN_0050c860();
+                    ((Class_00734818 *)dialog)->FUN_0050c860();
                 else if (DIALOG(14))
-                    ((Class_00734a04 *)field_33c)->FUN_00513bb0();
+                    ((ResearchTree *)dialog)->FUN_00513bb0();
                 else if (DIALOG(16))
-                    ((Class_00734b54 *)field_33c)->FUN_00517740();
+                    ((Class_00734b54 *)dialog)->FUN_00517740();
                 else if (DIALOG(18))
-                    ((Class_00734c84 *)field_33c)->FUN_00519660();
+                    ((Class_00734c84 *)dialog)->FUN_00519660();
                 else if (DIALOG(10))
-                    ((Class_00734658 *)field_33c)->FUN_004f9040();
+                    ((ConstructionDialog *)dialog)->FUN_004f9040();
             } else
-                clear_window(field_33c);
+                clear_window(dialog);
         }
         START_STATIC(DAT_0076cb80, DAT_0076cb8c, 4, FUN_0047e8e0)
-        int money = field_8->field_48;
+        int money = part->money;
         if (money != field_36c) {
             field_36c = money;
-            LS_00408f00(&DAT_0076cb80, L"%d", money);
-            ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076cb80);
+            format_wide(&DAT_0076cb80, L"%d", money);
+            ((Control *)child(g_top_bar, 0x2110))->set_text(&DAT_0076cb80);
         }
-        money = field_8->FUN_004ce120();
+        money = part->FUN_004ce120();
         if (money != field_370) {
             field_370 = money;
-            LS_00408f00(&DAT_0076cb80, L"%d", money);
-            ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076cb80);
+            format_wide(&DAT_0076cb80, L"%d", money);
+            ((Control *)child(g_top_bar, 0x2111))->set_text(&DAT_0076cb80);
         }
         FUN_0047e970();
     }
     if (begun)
-        FUN_00652db0(1);
+        pause_game(1);
     return 1;
 }

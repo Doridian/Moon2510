@@ -9,33 +9,33 @@
 
 // --- the arrays' elements -------------------------------------------------------
 
-__forceinline void destroy_elements(Class_0073c898 **elements, int count)
+__forceinline void destroy_elements(Look **elements, int count)
 {
     while (--count >= 0)
         if (elements[count])
-            elements[count]->FUN_0065c070(1);
+            elements[count]->deleting_destructor(1);
 }
 
-__forceinline void destroy_elements(Class_0073c8ac **elements, int count)
+__forceinline void destroy_elements(ScreenPicture **elements, int count)
 {
     while (--count >= 0)
         if (elements[count])
-            elements[count]->FUN_0065dc90(1);
+            elements[count]->deleting_destructor(1);
 }
 
 __forceinline void destroy_elements(LineCharacters *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_00438a10(0);
+        elements->deleting_destructor(0);
 }
 
-__forceinline void destroy_elements(Type_0065de70 **elements, int count)
+__forceinline void destroy_elements(GameFont **elements, int count)
 {
     for (int i = count - 1; i >= 0; i--)
         if (elements[i]) {
-            Type_0065de70 *font = elements[i];
+            GameFont *font = elements[i];
             font->field_52074.LS_0067dcf0();
-            FUN_0071e2bc(font);
+            deallocate(font);
         }
 }
 
@@ -43,14 +43,14 @@ __forceinline void destroy_elements(Sound **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
-            (*elements)->FUN_00676180();
+            (*elements)->release_reference();
 }
 
-__forceinline void destroy_elements(Class_0073ae70 **elements, int count)
+__forceinline void destroy_elements(Texture **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
-            (*elements)->FUN_005ed2c0();
+            (*elements)->release_reference();
 }
 
 // MFC's SetSize of the looks', fonts' and sounds' arrays: S is an element
@@ -63,40 +63,40 @@ template <class A, class S>
 static __forceinline void set_size(A *array, int new_size, int grow_by, int release, S *)
 {
     if (grow_by != -1)
-        array->field_10 = grow_by;
+        array->grow_by = grow_by;
     if (new_size == 0 && release) {
-        if (array->field_4) {
-            destroy_elements(array->field_4, array->field_8);
-            FUN_0071e2bc(array->field_4);
-            array->field_4 = 0;
+        if (array->elements) {
+            destroy_elements(array->elements, array->count);
+            deallocate(array->elements);
+            array->elements = 0;
         }
-        array->field_8 = array->field_c = 0;
+        array->count = array->room = 0;
         return;
     }
-    if (!array->field_4) {
-        array->field_4 = (typename A::Element **)FUN_006f32e0(new_size * sizeof(S));
-        construct_elements((S *)array->field_4, new_size);
-        array->field_8 = array->field_c = new_size;
-    } else if (new_size <= array->field_c) {
-        if (new_size > array->field_8)
-            construct_elements((S *)&array->field_4[array->field_8], new_size - array->field_8);
-        else if (array->field_8 > new_size)
-            destroy_elements(&array->field_4[new_size], array->field_8 - new_size);
-        array->field_8 = new_size;
+    if (!array->elements) {
+        array->elements = (typename A::Element **)allocate_cleared(new_size * sizeof(S));
+        construct_elements((S *)array->elements, new_size);
+        array->count = array->room = new_size;
+    } else if (new_size <= array->room) {
+        if (new_size > array->count)
+            construct_elements((S *)&array->elements[array->count], new_size - array->count);
+        else if (array->count > new_size)
+            destroy_elements(&array->elements[new_size], array->count - new_size);
+        array->count = new_size;
     } else {
-        int grow = array->field_10;
+        int grow = array->grow_by;
         if (grow == 0) {
-            grow = array->field_8 / 8;
+            grow = array->count / 8;
             grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
         }
-        int new_room = new_size < array->field_c + grow ? array->field_c + grow : new_size;
-        S *data = (S *)FUN_006f32e0(new_room * sizeof(S));
-        memcpy((void *)data, array->field_4, array->field_8 * sizeof(S));
-        construct_elements(&data[array->field_8], new_size - array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = (typename A::Element **)data;
-        array->field_8 = new_size;
-        array->field_c = new_room;
+        int new_room = new_size < array->room + grow ? array->room + grow : new_size;
+        S *data = (S *)allocate_cleared(new_room * sizeof(S));
+        memcpy((void *)data, array->elements, array->count * sizeof(S));
+        construct_elements(&data[array->count], new_size - array->count);
+        deallocate(array->elements);
+        array->elements = (typename A::Element **)data;
+        array->count = new_size;
+        array->room = new_room;
     }
 }
 

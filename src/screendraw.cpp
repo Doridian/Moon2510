@@ -27,30 +27,30 @@ extern "C" void FUN_005ff700();                     // the frames' times
 extern "C" void FUN_005ed700();
 extern "C" void FUN_005feb80();
 extern "C" void FUN_00658430();                     // the current view, and the windows over it
-extern "C" int FUN_00658490();                      // the windows' cursor,
-extern "C" int __stdcall FUN_00658780(Class_00730aec *object, int x, int y);    // and the view's
-extern "C" int FUN_0040b030();                      // whether the game is paused
+extern "C" int mouse_over_map();                    // the windows' cursor,
+extern "C" int __stdcall FUN_00658780(MapObject *object, int x, int y);         // and the view's
+extern "C" int is_paused();                         // whether the game is paused
 extern "C" void __stdcall FUN_00469a40(int a);
 extern "C" void FUN_00546c50();
 extern "C" void FUN_0060c280();
 extern "C" void FUN_0060cab0();
 extern "C" void FUN_0060d7a0();
 extern "C" void FUN_005fa4d0();                     // the camera's matrix made again
-extern "C" __int64 FUN_006f3060();                  // the clock
+extern "C" __int64 game_clock();                    // the clock
 extern "C" int FUN_006f3070();                      // its rate measured
 
 extern "C" HWND DAT_00759f34;           // the game's window
-extern "C" int DAT_00759f2c;            // the tick
-extern "C" int DAT_00745420;            // the game's state: 4 and up, no game is shown
-extern "C" HINSTANCE DAT_00a6a104;      // the game's module, for its resources
-extern "C" Type_006fe590 DAT_0075a028;  // the empty string
-extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
+extern "C" int g_frame_count;           // the tick
+extern "C" int g_game_state;            // the game's state: 4 and up, no game is shown
+extern "C" HINSTANCE g_instance;        // the game's module, for its resources
+extern "C" ByteText DAT_0075a028;       // the empty string
+extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
 extern "C" float DAT_009dc7f8;          // the same on the screen, y as the backend has it
 extern "C" float DAT_009dc7f4;
 extern "C" int DAT_009dcd8c;            // the tile it's over
 extern "C" int DAT_009dcd90;
-extern "C" Class_00730aec *DAT_009dcd10;    // the object it's over
+extern "C" MapObject *DAT_009dcd10;         // the object it's over
 extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's place, copied
 extern "C" int DAT_009dcd70;            // how many views there are
 extern "C" int DAT_009dd0a0;            // the frames drawn
@@ -63,7 +63,7 @@ extern "C" int DAT_009db7fc;            // the player's colour
 extern "C" int DAT_00751230;            // depth is compared by the smaller
 extern "C" int DAT_009db3fc;            // the view and the setting 0x5d6480 changed
 extern "C" int DAT_009db3f8;
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
+extern "C" Level *g_current_level;          // the current level
 
 // The console's commands' settings
 extern "C" int DAT_009db8b0;            // the views tinted, a colour each
@@ -72,7 +72,7 @@ extern "C" int DAT_009db8cc;            // the banners shown
 extern "C" int DAT_009db8d4;
 extern "C" int DAT_009db8d8;            // the screen under the mouse shown so many times larger
 extern "C" int DAT_009db8e4;            // so many textures made each frame
-extern "C" Type_006fe590 DAT_009db874;  // a texture shown
+extern "C" ByteText DAT_009db874;       // a texture shown
 extern "C" int DAT_007501cc;            // the cursor's number, or -1
 
 extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the console
@@ -83,21 +83,21 @@ extern "C" int DAT_009db3f0;            // the first of them,
 extern "C" int DAT_009db3f4;            // and where the next goes
 
 // The pictures and meshes drawn with
-extern "C" Class_0073ae70 *DAT_009db860;    // the cursors
-extern "C" Class_0073ae70 *DAT_009db89c;    // the marks in the players' colours, by their
-extern "C" Class_0073ae70 *DAT_009db898;    // two looks (src/options.cpp)
-extern "C" Class_0073ae70 *DAT_009db7e8;
-extern "C" Class_0073ae70 *DAT_009db448;
-extern "C" Class_0073ae70 *DAT_009db850;
-extern "C" Class_0073ae70 *DAT_009db848;    // the players' banners, an image each
-extern "C" Class_0073ae70 *DAT_009db85c;    // the logo's three parts
-extern "C" Class_0073ae70 *DAT_009db858;
-extern "C" Class_0073ae70 *DAT_009db854;
-extern "C" Class_0073ae94 *DAT_009db86c;
-extern "C" Class_0073ae94 *DAT_009db868;
-extern "C" Class_0073ae94 *DAT_009db864;
-extern "C" Class_0073ae94 *LSDAT_009fca30;
-extern "C" Class_0073ae94 *LSDAT_009fca2c;
+extern "C" Texture *DAT_009db860;           // the cursors
+extern "C" Texture *DAT_009db89c;           // the marks in the players' colours, by their
+extern "C" Texture *DAT_009db898;           // two looks (src/options.cpp)
+extern "C" Texture *DAT_009db7e8;
+extern "C" Texture *DAT_009db448;
+extern "C" Texture *DAT_009db850;
+extern "C" Texture *DAT_009db848;           // the players' banners, an image each
+extern "C" Texture *DAT_009db85c;           // the logo's three parts
+extern "C" Texture *DAT_009db858;
+extern "C" Texture *DAT_009db854;
+extern "C" Mesh *DAT_009db86c;
+extern "C" Mesh *DAT_009db868;
+extern "C" Mesh *DAT_009db864;
+extern "C" Mesh *LSDAT_009fca30;
+extern "C" Mesh *LSDAT_009fca2c;
 extern "C" const char DAT_00750b30[];       // their files
 extern "C" const char DAT_00750b44[];
 extern "C" const char DAT_00750b60[];
@@ -115,9 +115,9 @@ extern "C" const char DAT_00750c44[];
 extern "C" const char DAT_00750c30[];
 extern "C" int DAT_009db904;            // how much longer the logo is shown
 
-extern "C" Type_006fe590 DAT_009db7e4;  // the name of a movie to show
+extern "C" ByteText DAT_009db7e4;       // the name of a movie to show
 
-extern "C" int DAT_009db788;
+extern "C" int g_moving_shadows_on;
 extern "C" int DAT_009db8a0;
 extern "C" int DAT_009db8a4;
 extern "C" int LSDAT_009fc73c;
@@ -134,10 +134,10 @@ extern "C" int LSDAT_009fca4c;
 
 #define COUNT(array) (sizeof(array) / sizeof(*(array)))
 
-__forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
+__forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     if (slot)
-        slot->FUN_005efa20();
+        slot->release_reference();
     slot = mesh;
 }
 
@@ -198,21 +198,21 @@ static __forceinline void set_climates()
 }
 
 // The renderer started on a device, over the window. 0 if it can't be
-extern "C" int __stdcall FUN_005cf050(int device, HWND window)
+extern "C" int __stdcall start_renderer(int device, HWND window)
 {
     if (!FUN_005fdcf0(device, window))
         return 0;
-    array_set_size_step(&DAT_009db430, 200, -1, 1);
-    array_set_size_step(&DAT_009db418, 200, -1, 1);
-    array_set_size_step(&DAT_009db400, 200, -1, 1);
+    array_set_size_step(&g_seen_objects, 200, -1, 1);
+    array_set_size_step(&g_seen_effects, 200, -1, 1);
+    array_set_size_step(&g_seen_first_effects, 200, -1, 1);
     set_texture(DAT_009db860, FUN_005ece90(DAT_00750bd0));
     DAT_009db8a0 = 0;
     DAT_009db8a4 = 0;
-    set_mesh(DAT_009db86c, FUN_005ef7a0(DAT_00750bc8));
-    set_mesh(DAT_009db868, FUN_005ef7a0(DAT_00750bc0));
-    set_mesh(DAT_009db864, FUN_005ef7a0(DAT_00750bb8));
-    set_mesh(LSDAT_009fca30, FUN_005ef7a0(LSDAT_0076fb30));
-    set_mesh(LSDAT_009fca2c, FUN_005ef7a0(LSDAT_0076fb28));
+    set_mesh(DAT_009db86c, load_mesh(DAT_00750bc8));
+    set_mesh(DAT_009db868, load_mesh(DAT_00750bc0));
+    set_mesh(DAT_009db864, load_mesh(DAT_00750bb8));
+    set_mesh(LSDAT_009fca30, load_mesh(LSDAT_0076fb30));
+    set_mesh(LSDAT_009fca2c, load_mesh(LSDAT_0076fb28));
     set_texture(DAT_009db89c, FUN_005ece90(DAT_00750ba0));
     set_texture(DAT_009db898, FUN_005ece90(DAT_00750b88));
     set_texture(DAT_009db7e8, FUN_005ece90(DAT_00750b74));
@@ -235,13 +235,13 @@ extern "C" int __stdcall FUN_005cf050(int device, HWND window)
     LSDAT_009fca4c = 1;
     LSDAT_009fc73c = 60;
     DAT_009db570 = 1;
-    DAT_009db788 = 1;
+    g_moving_shadows_on = 1;
     set_climates();
     return 1;
 }
 
 // Let go of, the window too if asked
-extern "C" void __stdcall FUN_005cfdf0(int window)
+extern "C" void __stdcall stop_renderer(int window)
 {
     set_texture(DAT_009db860, 0);
     FUN_005feb00(window);
@@ -282,20 +282,20 @@ void Type_006790b0::FUN_006790b0()
 }
 
 // The cursors' file; 0 if there's none
-extern "C" int __stdcall FUN_005d8f60(const char *file)
+extern "C" int __stdcall load_cursors(const char *file)
 {
-    Class_0073ae70 *texture = FUN_005ece90(file);
+    Texture *texture = FUN_005ece90(file);
     set_texture(DAT_009db860, texture);
     return texture != 0;
 }
 
 // The name of a movie to show, set, and given
-extern "C" void __stdcall FUN_005d9c30(const char *name)
+extern "C" void __stdcall set_movie(const char *name)
 {
     DAT_009db7e4.assign(name);
 }
 
-extern "C" Type_006fe590 *FUN_005d9ca0()
+extern "C" ByteText *next_movie()
 {
     return &DAT_009db7e4;
 }
@@ -303,9 +303,9 @@ extern "C" Type_006fe590 *FUN_005d9ca0()
 // --- the players' banners ----------------------------------------------------------------
 
 // A player's banner made black
-extern "C" void __stdcall FUN_005d8fd0(Class_00730a1c *player)
+extern "C" void __stdcall clear_banner(Player *player)
 {
-    int colour = player->field_38;
+    int colour = player->colour;
     if (DAT_009db848) {
         HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
         memset(banner.pixels, 0, BANNER * BANNER * sizeof(DWORD));
@@ -313,9 +313,9 @@ extern "C" void __stdcall FUN_005d8fd0(Class_00730a1c *player)
 }
 
 // A colour's banner from a texture's file
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour)
+extern "C" void __stdcall load_banner(ByteText *name, int colour)
 {
-    Class_0073ae70 *texture = FUN_005ece90(name->chars());
+    Texture *texture = FUN_005ece90(name->chars());
     if (texture) {
         {
             HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
@@ -323,23 +323,23 @@ extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour)
             for (int i = 0; i < BANNER * BANNER; i++)
                 banner.pixels[i] = from.pixels[i];
         }
-        texture->FUN_005ed2c0();
+        texture->release_reference();
     }
 }
 
 // The texts of the resources with the banners' directory and files
 #define TEXT_BANNERS 0x1000
 
-static __forceinline void load_text(Type_006fe590 &out, unsigned id)
+static __forceinline void load_text(ByteText &out, unsigned id)
 {
     char text[256];
-    unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
+    unsigned length = LoadStringA(g_instance, id, text, 255);
     out.make(text, length);
 }
 
-static __forceinline void banner_file(Type_006fe590 &file, unsigned id)
+static __forceinline void banner_file(ByteText &file, unsigned id)
 {
-    Type_006fe590 directory, name, path;
+    ByteText directory, name, path;
     load_text(directory, TEXT_BANNERS);
     load_text(name, id);
     FUN_0051b160(&path, directory.chars(), name.chars());
@@ -350,12 +350,12 @@ static __forceinline void banner_file(Type_006fe590 &file, unsigned id)
 }
 
 // A player's banner its race's
-extern "C" void __stdcall FUN_005d9090(Class_00730a1c *player)
+extern "C" void __stdcall set_race_banner(Player *player)
 {
-    int colour = player->field_38;
-    Type_006fe590 file;
+    int colour = player->colour;
+    ByteText file;
     file.init();
-    switch (player->field_2c) {
+    switch (player->race) {
     case 1:
         banner_file(file, 0x1003);
         break;
@@ -369,7 +369,7 @@ extern "C" void __stdcall FUN_005d9090(Class_00730a1c *player)
         file.release();
         return;
     }
-    FUN_005d94d0(&file, colour);
+    load_banner(&file, colour);
     file.release();
 }
 
@@ -387,12 +387,12 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
     int last_y = DAT_009dcf3c - lines;
     x = x < 0 ? 0 : x > last_x ? last_x : x;
     y = y < 0 ? 0 : y > last_y ? last_y : y;
-    Class_0073ae70 *texture = FUN_005ecb00(ZOOMED, ZOOMED, 1, 0, 0);
+    Texture *texture = FUN_005ecb00(ZOOMED, ZOOMED, 1, 0, 0);
     {
         HeldImage image(texture, 0);
         DAT_009dd084(x, y, x + ZOOMED - 1, y + ZOOMED - 1, image.pixels);
     }
-    texture->FUN_005ed240(0, 0x1000);
+    texture->use(0, 0x1000);
     DAT_009dd150(0, 0);
     int size = DAT_009db8d8 * ZOOMED;
     double part = 1.0f / DAT_009db8d8;
@@ -402,16 +402,16 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
                  DAT_009dd0dc[0] + 100.0f, (float)(size + 100) + DAT_009dd0dc[0],
                  from, to, from, to, WHITE, NEAREST);
     DAT_009dd150(1, 0);
-    texture->FUN_005ed2c0();
+    texture->release_reference();
 }
 
 // One of the cursors' images drawn, its point at x and y: the .tex says
 // where that is in it, how many ticks each of its four quarters is shown for,
 // and whether they go back and forth. once: only once, by the game's own count
-extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float height, int cursor, int once)
+extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float height, int cursor, int once)
 {
-    DAT_009db860->FUN_005ed240(cursor, 0x1000);
-    const Type_0061a5b0 *image = &DAT_009db860->field_1c.field_4[cursor];
+    DAT_009db860->use(cursor, 0x1000);
+    const TextureImage *image = &DAT_009db860->texture_images.elements[cursor];
     int ticks = image->field_18[3];
     int back = image->field_18[2];
     if (!ticks)
@@ -421,22 +421,22 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
     float below = rounded((double)(32 - image->field_18[1]) * height * (1 / 32.0f));
     float above = rounded((double)height - below);
 
-    Type_005f12e0 a, b, c, d;
-    a.field_0[0] = c.field_0[0] = (float)(int)(x - left);
-    a.field_0[1] = b.field_0[1] = (float)(int)((double)below + y);
-    b.field_0[0] = d.field_0[0] = (float)(int)((double)right + x);
-    c.field_0[1] = d.field_0[1] = (float)(int)((double)y - above);
-    a.field_0[2] = b.field_0[2] = c.field_0[2] = d.field_0[2] = NEAREST;
-    Type_005f0a20 white;
-    white.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
+    ScreenPoint a, b, c, d;
+    a.parts[0] = c.parts[0] = (float)(int)(x - left);
+    a.parts[1] = b.parts[1] = (float)(int)((double)below + y);
+    b.parts[0] = d.parts[0] = (float)(int)((double)right + x);
+    c.parts[1] = d.parts[1] = (float)(int)((double)y - above);
+    a.parts[2] = b.parts[2] = c.parts[2] = d.parts[2] = NEAREST;
+    Colour white;
+    white.set(g_colour_scale, g_colour_scale, g_colour_scale);
 
     int step;
     if (once) {
-        step = DAT_00767a68->FUN_004834b0() / ticks;
+        step = g_interface->FUN_004834b0() / ticks;
         if (step > (back ? 6 : 3))
             return;
     } else
-        step = (unsigned)DAT_00759f2c / (unsigned)ticks;
+        step = (unsigned)g_frame_count / (unsigned)ticks;
     if (back) {
         step %= 6;
         if (step == 4)
@@ -446,7 +446,7 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
     } else
         step &= 3;
 
-    float half = DAT_009dd0c0 * 0.5f;
+    float half = g_texture_scale * 0.5f;
     double u = (step & 1) * half;
     float v = rounded((step >> 1 & 1) * half);
     double far_side = (double)DAT_009dd0f4[1] - 1 / 64.0f;
@@ -463,20 +463,20 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
 #define VIEW_CURSORS 0x24               // the numbers from here on: the view's to choose
 
 // The cursor drawn: up to four images over each other, a byte each
-extern "C" void __stdcall FUN_005d88a0(Class_00730aec *object)
+extern "C" void __stdcall draw_cursor(MapObject *object)
 {
     int x = DAT_009dcd8c;
     int y = DAT_009dcd90;
-    unsigned cursor = FUN_00658490();
+    unsigned cursor = mouse_over_map();
     if ((int)cursor >= VIEW_CURSORS)
         cursor = FUN_00658780(object, x, y);
-    else if (DAT_00745420 < 4 && DAT_00767a68)
-        DAT_00767a68->FUN_00483400();
+    else if (g_game_state < 4 && g_interface)
+        g_interface->FUN_00483400();
     float width = DAT_009dd038 * 0.1f;
     float height = DAT_009dd034 * -0.1f;
     if (DAT_009db8b8)
         width = height = (float)DAT_009db8b8;
-    DAT_009dc7f8 = (float)(DAT_00a3d530 / 8);
+    DAT_009dc7f8 = (float)(g_mouse_position / 8);
     double down = DAT_00a3d534 / 8;
     if (DAT_009dd034 > 0)
         down = DAT_009dcfc4 - down;
@@ -487,27 +487,27 @@ extern "C" void __stdcall FUN_005d88a0(Class_00730aec *object)
     }
     if (DAT_007501cc >= 0)
         cursor = DAT_007501cc;
-    FUN_005d8ba0(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor & 0xff, 0);
+    draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor & 0xff, 0);
     if (cursor >> 8 & 0xff)
-        FUN_005d8ba0(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 8 & 0xff, 0);
+        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 8 & 0xff, 0);
     if (cursor >> 16 & 0xff)
-        FUN_005d8ba0(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 16 & 0xff, 0);
+        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 16 & 0xff, 0);
     if (cursor >> 24)
-        FUN_005d8ba0(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 24, 1);
+        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 24, 1);
 }
 
 // --- a frame -----------------------------------------------------------------------------
 
 #define LOGO_PART 192                   // the logo: three of these across, one down
 
-__forceinline void load_texture(Class_0073ae70 *&slot, const char *file)
+__forceinline void load_texture(Texture *&slot, const char *file)
 {
     if (!slot)
         set_texture(slot, FUN_005ece90(file));
 }
 
 // The logo over a black screen that goes away
-extern "C" void FUN_005d85a0()
+extern "C" void draw_logo()
 {
     if (DAT_009db904 <= 0) {
         DAT_009db904 = 0;
@@ -523,16 +523,16 @@ extern "C" void FUN_005d85a0()
         gone = 0x40;
     int alpha = (int)((1.0f - (gone - 0x40) * (1 / 64.0f)) * 255.0f);
     DWORD colour = alpha << 24 | 0xffffff;
-    DAT_009db85c->FUN_005ed240(0, 0x1000);
-    DAT_009dd108();
+    DAT_009db85c->use(0, 0x1000);
+    g_blend_alpha();
     DAT_009dd064(0, x, 0, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
     DAT_009dd064(x + 3 * LOGO_PART, (float)DAT_009dcf40, 0, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
     DAT_009dd064(x, x + 3 * LOGO_PART, 0, y, 0, 0, 0, 0, colour, CLOSE);
     DAT_009dd064(x, x + 3 * LOGO_PART, y + LOGO_PART, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
-    Class_0073ae70 *parts[3] = { DAT_009db85c, DAT_009db858, DAT_009db854 };
+    Texture *parts[3] = { DAT_009db85c, DAT_009db858, DAT_009db854 };
     for (int i = 0; i < 3; i++) {
-        parts[i]->FUN_005ed240(0, 0x1000);
-        DAT_009dd108();
+        parts[i]->use(0, 0x1000);
+        g_blend_alpha();
         DAT_009dd064(x, x + LOGO_PART, y, y + LOGO_PART, 0, 1.0f, 0, 1.0f, colour, CLOSE);
         x += LOGO_PART;
     }
@@ -540,7 +540,7 @@ extern "C" void FUN_005d85a0()
 }
 
 // A colour the fog has now, or black, as the backend takes it
-static __forceinline void fog_colour(Type_005f0a20 &colour, int fog)
+static __forceinline void fog_colour(Colour &colour, int fog)
 {
     colour.set(0, 0, 0);
     if (fog)
@@ -559,11 +559,11 @@ static __forceinline float shaken(float place, float by)
 }
 
 // A view of the game drawn; object: what's under the mouse
-static __forceinline void draw_view(int view, int first, int current, Class_00730aec **object)
+static __forceinline void draw_view(int view, int first, int current, MapObject **object)
 {
     DAT_009dcdb8 = 0;
-    DAT_009dd0c8++;
-    FUN_005cff70();
+    g_frame_number++;
+    set_day_light();
     FUN_00546c50();
     RECT place = DAT_009dcd18.field_c;
     POINT mouse;
@@ -577,64 +577,64 @@ static __forceinline void draw_view(int view, int first, int current, Class_0073
         FUN_0060a620();
     }
     FUN_006187d0();
-    Type_005f0a20 fog;
-    fog.field_0[0] = DAT_009db7f0[0] * DAT_009dd0bc;
-    fog.field_0[1] = DAT_009db7f0[1] * DAT_009dd0bc;
-    fog.field_0[2] = DAT_009db7f0[2] * DAT_009dd0bc;
-    fog.field_0[3] = 1.0f;
-    DAT_009dd158(&fog);
-    DAT_007518fc = -2;
-    DAT_00751904 = -2;
-    DAT_007518f8 = -1;
-    DAT_00751900 = -1;
-    if (view_camera().field_bc > 0 && !FUN_0040b030() && !view_camera().field_b4) {
-        FUN_005fca20(DAT_009dc90c);
+    Colour fog;
+    fog.parts[0] = DAT_009db7f0[0] * g_colour_scale;
+    fog.parts[1] = DAT_009db7f0[1] * g_colour_scale;
+    fog.parts[2] = DAT_009db7f0[2] * g_colour_scale;
+    fog.parts[3] = 1.0f;
+    g_set_fog_colour(&fog);
+    g_drawn_right = -2;
+    g_drawn_bottom = -2;
+    g_drawn_left = -1;
+    g_drawn_top = -1;
+    if (view_camera().field_bc > 0 && !is_paused() && !view_camera().field_b4) {
+        FUN_005fca20(g_view_index);
         float by = view_camera().field_bc;
-        float y = shaken(DAT_009dc840.field_14[1], by);
-        float x = shaken(DAT_009dc840.field_14[0], by);
+        float y = shaken(g_camera_record.look_at[1], by);
+        float x = shaken(g_camera_record.look_at[0], by);
         FUN_005fc1e0(x, y, -1.0f, -1.0f, -1.0f, -1);
     }
     FUN_005fa4d0();
     if (!first) {
         // The first is cleared with the screen
-        Type_005f0a20 clear;
+        Colour clear;
         fog_colour(clear, FUN_006187d0() == 2);
         DAT_009dd130(0);
-        DAT_009dd114(0);
-        DWORD colour = ((int)(clear.blue() * DAT_009dd0bc) * 0x100
-                        + (int)(clear.green() * DAT_009dd0bc)) * 0x100
-                       + (int)(clear.red() * DAT_009dd0bc);
+        g_test_depth(0);
+        DWORD colour = ((int)(clear.blue() * g_colour_scale) * 0x100
+                        + (int)(clear.green() * g_colour_scale)) * 0x100
+                       + (int)(clear.red() * g_colour_scale);
         fill(DAT_009dcd18.field_c, colour | 0xff000000, DAT_009dcfbc - 0.001f);
-        DAT_009dd114(1);
+        g_test_depth(1);
     }
     FUN_00546c50();
     if (FUN_0060a630()) {
         FUN_00617cc0();
         if (view_camera().field_84) {
-            FUN_005d3020(DAT_00745420 == 3, 1);
+            gather_objects(g_game_state == 3, 1);
             FUN_0060d7a0();
         } else {
-            FUN_005d3020(DAT_00745420 == 3, 0);
+            gather_objects(g_game_state == 3, 0);
             FUN_00612c80();
         }
         FUN_00615a90();
         if (DAT_007501b0)
-            FUN_005d41e0(object);
+            draw_objects(object);
         if (!view_camera().field_84)
             FUN_00612f30();
-        FUN_005d5690();
-        DAT_009dd11c(0);
-        FUN_005d6050();
-        DAT_009dd11c(1);
-        DAT_009dd110(0);
+        draw_shadows();
+        g_set_fog(0);
+        draw_lamp_beams();
+        g_set_fog(1);
+        g_write_depth(0);
         DAT_009dd070(0);
-        DAT_009dd110(1);
+        g_write_depth(1);
         DAT_009dcdb8 = 0;
         if (DAT_007501b0)
-            FUN_005d38d0();
-        DAT_009dd110(0);
+            draw_effects();
+        g_write_depth(0);
         DAT_009dd070(0);
-        DAT_009dd110(1);
+        g_write_depth(1);
         DAT_009dcdb8 = 0;
         FUN_00615020();
         if (view_camera().field_84)
@@ -643,21 +643,21 @@ static __forceinline void draw_view(int view, int first, int current, Class_0073
             FUN_0060c280();
             FUN_0060cab0();
         }
-        FUN_005d6220(*object);
+        draw_bars(*object);
     }
     if (view != DAT_009dcd70) {
         // The place's depth cleared for the one in it
         DAT_009dd130(0);
-        DAT_009dd108();
-        DAT_009dd114(0);
-        DAT_009dd110(1);
+        g_blend_alpha();
+        g_test_depth(0);
+        g_write_depth(1);
         fill(DAT_009dcd18.field_c, 0, CLOSE);
-        DAT_009dd114(1);
-        DAT_009dd104();
+        g_test_depth(1);
+        g_blend_off();
     }
     if (DAT_009db8b0) {
         DAT_009dd130(0);
-        DAT_009dd108();
+        g_blend_alpha();
         switch (view) {
         case 0:
             fill(place, 0x400000ff, NEAREST);
@@ -701,18 +701,18 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
-extern "C" void __stdcall FUN_005d7010(int still)
+extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = DAT_00759f34;
     if (!DAT_009dd09c || GetForegroundWindow() != window)
         return;
-    __int64 time = FUN_006f3060();
+    __int64 time = game_clock();
     if (DAT_009db8f0) {
-        DAT_009dd0c8++;
-        Type_005f0a20 none = { { 0, 0, 0, 0 } };
+        g_frame_number++;
+        Colour none = { { 0, 0, 0, 0 } };
         if (DAT_009dd120(&none, 0)) {
             FUN_00658430();
-            time = FUN_006f3060() - time;
+            time = game_clock() - time;
             DAT_009dd124(1);
             FUN_005ff700();
         }
@@ -720,91 +720,91 @@ extern "C" void __stdcall FUN_005d7010(int still)
         return;
     }
     if (!still)
-        DAT_007518f0 = !FUN_0040b030();
+        DAT_007518f0 = !is_paused();
 
-    int current = DAT_009dc90c;
-    Type_005f0a20 clear;
+    int current = g_view_index;
+    Colour clear;
     fog_colour(clear, 0);
     if (current >= 0) {
         for (int i = 0; i <= DAT_009dcd70; i++) {
             if (i != current && FUN_005fba90(i == DAT_009dcd70 ? current : i)) {
-                FUN_005cff70();
-                fog_colour(clear, DAT_00745420 < 4 && DAT_009dc90c >= 0 && FUN_006187d0() == 2);
+                set_day_light();
+                fog_colour(clear, g_game_state < 4 && g_view_index >= 0 && FUN_006187d0() == 2);
                 FUN_005fba90(current);
                 break;
             }
         }
     }
     FUN_005fef40();
-    DAT_009dd0c8++;
-    clear.field_0[0] *= DAT_009dd0bc;
-    clear.field_0[1] *= DAT_009dd0bc;
-    clear.field_0[2] *= DAT_009dd0bc;
-    clear.field_0[3] = 1.0f;
+    g_frame_number++;
+    clear.parts[0] *= g_colour_scale;
+    clear.parts[1] *= g_colour_scale;
+    clear.parts[2] *= g_colour_scale;
+    clear.parts[3] = 1.0f;
     if (DAT_009dd120(&clear, 1)) {
         FUN_005fee20(0);
-        if (DAT_00745420 == 5)
+        if (g_game_state == 5)
             FUN_00469a40(4);
         FUN_005ed700();
         FUN_005feb80();
         DAT_009dcfc0 = 0;
         DAT_009dd0a0++;
-        Class_00730aec *object = 0;
-        DAT_009dc7f8 = (float)(DAT_00a3d530 / 8);
+        MapObject *object = 0;
+        DAT_009dc7f8 = (float)(g_mouse_position / 8);
         DAT_009dc7f4 = (float)(DAT_00a3d534 / 8);
         if (DAT_009dd034 > 0)
             DAT_009dc7f4 = DAT_009dcfc4 - DAT_009dc7f4;
-        if (DAT_00745420 < 4 && DAT_009dc90c >= 0) {
-            DAT_009db7fc = DAT_00767a68->FUN_0047e0a0()->field_8->field_38;
+        if (g_game_state < 4 && g_view_index >= 0) {
+            DAT_009db7fc = g_interface->get_part()->player->colour;
             int first = 1;
-            current = DAT_009dc90c;
+            current = g_view_index;
             for (int i = 0; i <= DAT_009dcd70; i++) {
                 if (i != current && FUN_005fba90(i == DAT_009dcd70 ? current : i)) {
                     draw_view(i, first, current, &object);
                     first = 0;
                 }
             }
-            DAT_009dd114(1);
-            DAT_009dd104();
+            g_test_depth(1);
+            g_blend_off();
             FUN_005fba90(current);
         }
         for (int i = 0; i < DAT_009db8e4; i++) {
-            Class_0073ae70 *texture = FUN_005ecb00(64, 64, 1, 0, 0);
-            texture->FUN_005ed240(0, 0x1000);
+            Texture *texture = FUN_005ecb00(64, 64, 1, 0, 0);
+            texture->use(0, 0x1000);
             if (texture)
-                texture->FUN_005ed2c0();
+                texture->release_reference();
         }
         DAT_009dcdb8 = 0;
         FUN_00658430();
         if (DAT_009db808.FUN_00678880())
-            DAT_009db808.FUN_00678e90();
+            DAT_009db808.show_frame();
         char text[256];
         sprintf(text, DAT_00750c24, DAT_009dcd8c, DAT_009dcd90);
-        FUN_00619810(3, 8, text);
+        print_console_at(3, 8, text);
         FUN_006193f0();
         if (DAT_007501b4)
-            FUN_005d88a0(object);
-        Class_00730aec *old = DAT_009dcd10;
+            draw_cursor(object);
+        MapObject *old = DAT_009dcd10;
         DAT_009dcd10 = object;
         if (object)
-            object->field_8++;
+            object->references++;
         if (old)
             old->give_up();
-        FUN_005d85a0();
-        if (DAT_009db874.field_0 && DAT_009db874.field_0->field_8) {
-            Class_0073ae70 *texture = FUN_005ece90(DAT_009db874.chars());
-            texture->FUN_005ed240(0, 0x1000);
+        draw_logo();
+        if (DAT_009db874.buffer && DAT_009db874.buffer->length) {
+            Texture *texture = FUN_005ece90(DAT_009db874.chars());
+            texture->use(0, 0x1000);
             DAT_009dd150(0, 0);
             DAT_009dd064(0, 256.0f, 0, 256.0f, 0, 1.0f, 0, 1.0f, WHITE, CLOSE);
             DAT_009dd150(1, 0);
             if (texture)
-                texture->FUN_005ed2c0();
+                texture->release_reference();
         }
         if (DAT_009db8d4)
-            FUN_005d7ed0();
+            draw_test_pictures();
         if (DAT_009db8cc) {
             for (int i = 0; i < BANNERS; i++) {
-                DAT_009db848->FUN_005ed240(BANNER_NUMBER(i), 0x1000);
+                DAT_009db848->use(BANNER_NUMBER(i), 0x1000);
                 int x = i % 4 * 64 + 100;
                 int y = i / 4 * 64 + 100;
                 DAT_009dd064((float)x + DAT_009dd0dc[1], (float)(x + BANNER) + DAT_009dd0e4[1],
@@ -814,7 +814,7 @@ extern "C" void __stdcall FUN_005d7010(int still)
                              WHITE, DAT_00751230 ? CLOSE : 0.5f);
             }
         }
-        time = FUN_006f3060() - time;
+        time = game_clock() - time;
         DAT_009dd124(1);
         FUN_005ff700();
         if (object)
@@ -825,7 +825,7 @@ extern "C" void __stdcall FUN_005d7010(int still)
 
 // Only the interface drawn from now on, as a game is loaded, over a last
 // picture of it; progress: its window, drawn with it. Or the game again
-extern "C" void __stdcall FUN_005d6f80(int shown, Class_0073b1bc *progress)
+extern "C" void __stdcall show_only_interface(int shown, Dialog *progress)
 {
     if (!shown) {
         DAT_007501b4 = 1;
@@ -835,14 +835,14 @@ extern "C" void __stdcall FUN_005d6f80(int shown, Class_0073b1bc *progress)
     DAT_007501b4 = 0;
     if (!DAT_009db8f0) {
         DAT_007518f0 = 0;
-        FUN_005d7010(1);
-        FUN_005d7010(1);
-        FUN_005d7010(1);
+        draw_screen(1);
+        draw_screen(1);
+        draw_screen(1);
     }
     DAT_009db8f0 = 1;
     if (progress)
-        progress->FUN_00629420(0, 0, 1, 0);
-    FUN_005d7010(0);
+        progress->set_procedure(0, 0, 1, 0);
+    draw_screen(0);
 }
 
 void Type_005d6b60::FUN_005d6b60()

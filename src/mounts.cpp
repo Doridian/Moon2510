@@ -8,26 +8,26 @@
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static Class_0073d150 *const DAT_0072f508 = 0;
+static CountedObject *const DAT_0072f508 = 0;
 
 // An object on it off it, and let go of
-static __forceinline void let_off(Class_00730aec *&slot)
+static __forceinline void let_off(MapObject *&slot)
 {
     if (slot) {
-        slot->field_30 = 0;
+        slot->parent = 0;
         clear(slot, DAT_0072f508);
     }
 }
 
 void Class_0072f50c::FUN_0045dd10()
 {
-    field_30->FUN_005e4480_s31(this, (Type_004127b0 *)&field_62);
-    field_30->FUN_004c62b0(this, &field_56, &field_58);
+    parent->FUN_005e4480_s31(this, (Position *)&field_62);
+    parent->FUN_004c62b0(this, &field_56, &field_58);
     if (field_58 == 0x80)
         field_5c = 1;
     else
         field_5c = 0;
-    if ((field_50->FUN_00404110() & 0x10101) != 0x10101 && abs((signed char)field_56) - field_58 <= 0)
+    if ((mounted_on->class_bits() & 0x10101) != 0x10101 && abs((signed char)field_56) - field_58 <= 0)
         field_57 = 0;
     else
         field_57 = field_56;
@@ -48,10 +48,10 @@ void Class_0072f50c::FUN_0045de50()
     for (int i = 0; i < 4; i++)
         if (field_40[i])
             field_40[i]->FUN_004a7da0_s14();
-    Class_00730aec::FUN_004a7da0();
+    MapObject::FUN_004a7da0();
 }
 
-void Class_0072f50c::FUN_0045de90(Class_0073a940 *level)
+void Class_0072f50c::FUN_0045de90(Level *level)
 {
     __try {
         if (field_3c)
@@ -60,14 +60,14 @@ void Class_0072f50c::FUN_0045de90(Class_0073a940 *level)
     }
 }
 
-int Class_0072f50c::FUN_0045df00(Class_0073d078 *stream)
+int Class_0072f50c::FUN_0045df00(Stream *stream)
 {
     if (!FUN_00476a50(stream))
         return 0;
     read_object(stream, field_3c);
     for (int i = 0; i < 4; i++)
         read_object(stream, field_40[i]);
-    stream->FUN_006ef240((Class_0073d150 **)&field_50);
+    stream->read_object((CountedObject **)&mounted_on);
     read_value(stream, field_54);
     read_value(stream, field_55);
     read_value(stream, field_56);
@@ -76,18 +76,18 @@ int Class_0072f50c::FUN_0045df00(Class_0073d078 *stream)
     read_value(stream, field_5c);
     read_value(stream, field_60);
     read_value(stream, field_61);
-    read_position(stream, *(Type_004127b0 *)&field_62);
+    read_position(stream, *(Position *)&field_62);
     return 1;
 }
 
-int Class_0072f50c::FUN_0045e070(Class_0073d078 *stream)
+int Class_0072f50c::FUN_0045e070(Stream *stream)
 {
     if (!FUN_00476c70(stream))
         return 0;
-    stream->FUN_006ef0b0(field_3c);
+    stream->write_object(field_3c);
     for (int i = 0; i < 4; i++)
-        stream->FUN_006ef0b0(field_40[i]);
-    stream->FUN_006ef0b0(field_50);
+        stream->write_object(field_40[i]);
+    stream->write_object(mounted_on);
     write_value(stream, field_54);
     write_value(stream, field_55);
     write_value(stream, field_56);
@@ -96,33 +96,33 @@ int Class_0072f50c::FUN_0045e070(Class_0073d078 *stream)
     write_value(stream, field_5c);
     write_value(stream, field_60);
     write_value(stream, field_61);
-    write_position(stream, *(Type_004127b0 *)&field_62);
+    write_position(stream, *(Position *)&field_62);
     return 1;
 }
 
-Class_00730aec *Class_0072f50c::FUN_0045e4c0(int a, int b)
+MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
 {
-    if (field_10[0x34 / 4] != -1) {
-        Type_004127b0 position(0, 0, 0);
-        Type_006ff9e0 facing;
-        facing.field_0 = 0;
+    if (entry_values[0x34 / 4] != -1) {
+        Position position(0, 0, 0);
+        Angles facing;
+        facing.heading = 0;
         facing.field_1 = 0;
         facing.field_2 = 0;
         FUN_004775d0(&position);
-        FUN_00477650(&facing.field_0);
-        Class_00730aec *left = FUN_00475550(field_10[0x34 / 4], FUN_0045e630(), 1);
-        ((Class_007372b8 *)left)->FUN_0054b6f0(FUN_00477df0());
-        if ((left->FUN_00404110() & 0x201) == 0x201) {
-            left->FUN_0049bd80(position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13,
-                               field_2a, 1);
-        } else if ((left->FUN_00404110() & 0x40401) == 0x40401) {
-            Class_00730aec *on = field_30;
-            if ((on->FUN_00404110() & 2) != 2 && on->FUN_005463a0(0) == this)
+        FUN_00477650(&facing.heading);
+        MapObject *left = make_map_object(entry_values[0x34 / 4], FUN_0045e630(), 1);
+        ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
+        if ((left->class_bits() & 0x201) == 0x201) {
+            left->FUN_0049bd80(position.x >> 8, position.y >> 8, position.z >> 13,
+                               heading, 1);
+        } else if ((left->class_bits() & 0x40401) == 0x40401) {
+            MapObject *on = parent;
+            if ((on->class_bits() & 2) != 2 && on->child(0) == this)
                 ((Class_00730438 *)left)->FUN_00462650(&position, &facing);
             else
                 ((Class_00730438 *)left)->FUN_00462650(&position, &facing);
         } else {
-            left->FUN_00477700(&position, &facing.field_0, 1);
+            left->place_at(&position, &facing.heading, 1);
         }
         left->give_up();
     }
@@ -133,56 +133,56 @@ Class_00730aec *Class_0072f50c::FUN_0045e4c0(int a, int b)
 
 BYTE Class_0072f50c::FUN_0045e6b0()
 {
-    if ((field_30->FUN_00404110() & 0x101) == 0x101)
-        return field_2a;
-    return field_30->field_2a + field_2a;
+    if ((parent->class_bits() & 0x101) == 0x101)
+        return heading;
+    return parent->heading + heading;
 }
 
-void Class_0072f50c::FUN_0045e6e0(Class_00730aec *part, Type_004127b0 *position)
+void Class_0072f50c::FUN_0045e6e0(MapObject *part, Position *position)
 {
-    Type_004127b0 place(0, 0, 0);
-    field_14->FUN_005f0100(0, 0, position);
-    field_30->FUN_005e4480_s31(this, &place);
+    Position place(0, 0, 0);
+    mesh->point_of_slot(0, 0, position);
+    parent->FUN_005e4480_s31(this, &place);
     position->add(place);
 }
 
-void Class_0072f50c::FUN_0045e740(Class_00730aec *part, BYTE *a, BYTE *b)
+void Class_0072f50c::FUN_0045e740(MapObject *part, BYTE *a, BYTE *b)
 {
-    *b = field_14->field_1e0[0].field_7;
-    *a = field_14->field_1e0[0].field_6;
+    *b = mesh->mesh_slots[0].field_7;
+    *a = mesh->mesh_slots[0].field_6;
 }
 
 // Turned a tick's worth from one heading towards another, no further from
 // the middle of its turn than it goes: 1 if it's there
-int Class_0072f50c::FUN_0045e810(Type_006ff9e0 *from, Type_006ff9e0 *to)
+int Class_0072f50c::FUN_0045e810(Angles *from, Angles *to)
 {
     if (field_5c) {
-        signed char turn = from->field_0 - to->field_0;
+        signed char turn = from->heading - to->heading;
         if ((BYTE)abs(turn) <= field_54) {
-            field_2a += to->field_0 - from->field_0;
+            heading += to->heading - from->heading;
             return 1;
         }
         if (turn > 0)
-            field_2a -= field_54;
+            heading -= field_54;
         else
-            field_2a += field_54;
+            heading += field_54;
         return 0;
     }
-    signed char turn = from->field_0 - to->field_0;
+    signed char turn = from->heading - to->heading;
     if ((BYTE)abs(turn) <= field_54) {
-        BYTE heading = to->field_0 - from->field_0 + field_2a;
+        BYTE heading = to->heading - from->heading + this->heading;
         signed char off = heading - field_56;
         if ((BYTE)abs(off) <= field_58)
-            field_2a = heading;
+            this->heading = heading;
         else if (off > 0)
-            field_2a = field_56 + field_58;
+            this->heading = field_56 + field_58;
         else
-            field_2a = field_56 - field_58;
+            this->heading = field_56 - field_58;
         return 1;
     }
-    BYTE heading = field_2a;
+    BYTE heading = this->heading;
     signed char off = heading - field_56;
-    signed char after = off - from->field_0 + to->field_0;
+    signed char after = off - from->heading + to->heading;
     if (off >= 0) {
         if (after < 0 || turn > 0)
             heading -= field_54;
@@ -197,11 +197,11 @@ int Class_0072f50c::FUN_0045e810(Type_006ff9e0 *from, Type_006ff9e0 *to)
     off = heading - field_56;
     if ((BYTE)abs(off) > field_58) {
         if (off > 0) {
-            field_2a = field_56 + field_58;
+            this->heading = field_56 + field_58;
             return 0;
         }
         heading = field_56 - field_58;
     }
-    field_2a = heading;
+    this->heading = heading;
     return 0;
 }

@@ -10,10 +10,10 @@
 #include "scene.h"
 #include "terrain.h"
 
-extern "C" unsigned DAT_00767a50;       // the game's tick
+extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
-extern "C" float DAT_00751248;          // how bright textures that aren't lit are
-extern "C" __int64 FUN_006f3060();      // the clock
+extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
+extern "C" __int64 game_clock();        // the clock
 
 enum { ALONG = 31 };                   // along a lightning, on each of its sides
 // 1 / 31.0f as the float it is: VC6 would work it out at compile time and keep
@@ -29,26 +29,26 @@ struct Progress {
 };
 
 // How far through its ticks an effect is, one at least
-static __forceinline int ticks_done(const Class_0072eabc *effect)
+static __forceinline int ticks_done(const TimedEffect *effect)
 {
-    int done = effect->field_6c - effect->field_68;
+    int done = effect->field_6c - effect->ticks_left;
     return done ? done : 1;
 }
 
-static __forceinline void take_progress(const Class_0073acf0 *tree, const Class_0072eabc *effect,
+static __forceinline void take_progress(const TreeMesh *tree, const TimedEffect *effect,
                                         Progress &progress)
 {
-    if (!tree->field_388) {
+    if (!tree->ticks_per_frame) {
         int whole = effect->field_6c;
-        int done = whole - effect->field_68;
+        int done = whole - effect->ticks_left;
         if (done == 0)
             done = 1;
         progress.done = (float)((double)done / whole);
-        progress.frame = tree->field_37c * done / whole + tree->field_378;
+        progress.frame = tree->frame_count * done / whole + tree->first_frame;
     } else {
-        int whole = tree->field_37c;
-        int done = DAT_00767a50 / tree->field_388 % (unsigned)whole;
-        progress.frame = tree->field_378 + done;
+        int whole = tree->frame_count;
+        int done = g_world_tick / tree->ticks_per_frame % (unsigned)whole;
+        progress.frame = tree->first_frame + done;
         progress.done = (float)((double)done / whole);
     }
     progress.rest = 1.0f - progress.done;
@@ -62,11 +62,11 @@ struct Picture {
     float bottom;
 };
 
-static __forceinline void take_picture(const Class_0073acf0 *tree, int frame, Picture &picture)
+static __forceinline void take_picture(const TreeMesh *tree, int frame, Picture &picture)
 {
-    int row = frame / tree->field_380, column = frame % tree->field_380;
-    double width = (double)DAT_009dd0c0 * tree->field_38c;
-    double height = (double)DAT_009dd0c0 * tree->field_390;
+    int row = frame / tree->columns, column = frame % tree->columns;
+    double width = (double)g_texture_scale * tree->column_width;
+    double height = (double)g_texture_scale * tree->row_height;
     picture.left = (float)(column * width);
     picture.top = (float)(row * height);
     picture.right = (float)(picture.left + width);
@@ -75,50 +75,50 @@ static __forceinline void take_picture(const Class_0073acf0 *tree, int frame, Pi
 
 // Its colour, and the alpha between its two: by the same time, or with
 // field_3e0 by the effect's ticks in any case
-static __forceinline void take_color(const Class_0073acf0 *tree, const Class_0072eabc *effect,
-                                     const Progress &progress, Type_005f0a20 &color)
+static __forceinline void take_color(const TreeMesh *tree, const TimedEffect *effect,
+                                     const Progress &progress, Colour &color)
 {
-    color.field_0[0] = tree->field_3d0[0];
-    color.field_0[1] = tree->field_3d0[1];
-    color.field_0[2] = tree->field_3d0[2];
-    color.field_0[0] *= DAT_009dd0bc;
-    color.field_0[1] *= DAT_009dd0bc;
-    color.field_0[2] *= DAT_009dd0bc;
-    double alpha = progress.rest * tree->field_3e8 + progress.done * tree->field_3e4;
-    if (tree->field_3e0) {
+    color.parts[0] = tree->colour[0];
+    color.parts[1] = tree->colour[1];
+    color.parts[2] = tree->colour[2];
+    color.parts[0] *= g_colour_scale;
+    color.parts[1] *= g_colour_scale;
+    color.parts[2] *= g_colour_scale;
+    double alpha = progress.rest * tree->alpha + progress.done * tree->alpha2;
+    if (tree->alpha_by_ticks) {
         double done = (double)ticks_done(effect) / effect->field_6c;
-        alpha = done * tree->field_3e4 + (1.0f - done) * tree->field_3e8;
+        alpha = done * tree->alpha2 + (1.0f - done) * tree->alpha;
     }
-    color.field_0[3] = (float)(alpha * DAT_009dd0bc);
+    color.parts[3] = (float)(alpha * g_colour_scale);
 }
 
 // How foggy it is where the node is
 static __forceinline float node_fog()
 {
-    int y = (int)DAT_009dccd0.field_0[3][1];
-    int x = (int)DAT_009dccd0.field_0[3][0];
-    if (x > DAT_007518fc)
-        x = DAT_007518fc;
-    if (y > DAT_00751904)
-        y = DAT_00751904;
-    if (x < DAT_007518f8)
-        x = DAT_007518f8;
-    if (y < DAT_00751900)
-        y = DAT_00751900;
-    return DAT_00a20408.field_4[(y - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + x].field_14;
+    int y = (int)g_node_to_map.rows[3][1];
+    int x = (int)g_node_to_map.rows[3][0];
+    if (x > g_drawn_right)
+        x = g_drawn_right;
+    if (y > g_drawn_bottom)
+        y = g_drawn_bottom;
+    if (x < g_drawn_left)
+        x = g_drawn_left;
+    if (y < g_drawn_top)
+        y = g_drawn_top;
+    return g_cell_looks.elements[(y - g_drawn_top) * g_corner_row - g_drawn_left + x].fog;
 }
 
-static __forceinline void set_point(Type_005f12e0 &point, double x, double y, double z)
+static __forceinline void set_point(ScreenPoint &point, double x, double y, double z)
 {
-    point.field_0[0] = rounded(x);
-    point.field_0[1] = rounded(y);
-    point.field_0[2] = rounded(z);
+    point.parts[0] = rounded(x);
+    point.parts[1] = rounded(y);
+    point.parts[2] = rounded(z);
 }
 
 // The camera's numbers. What's computed of them below is seen to its last bit
 // (docs/HOOK.md, "Frames"): so which of three products the original adds last,
 // and what it rounds on the way, is said for each point.
-#define CAMERA(row, column) (double)DAT_009dc800.field_0[row][column]
+#define CAMERA(row, column) (double)g_map_to_camera.rows[row][column]
 enum Last { X_LAST, Y_LAST, Z_LAST };
 
 static __forceinline double summed(double x, double y, double z, double rest, Last last)
@@ -147,27 +147,27 @@ static __forceinline double down_of(double x, double y, double z, Last last)
 }
 
 // A place on the screen: its depth as stored, and as it's divided by
-static __forceinline void put_on_screen(Type_005f12e0 &point, double across, double down,
+static __forceinline void put_on_screen(ScreenPoint &point, double across, double down,
                                         float depth, double divisor)
 {
-    double scale = DAT_009dcd88 / divisor;
-    point.field_0[0] = rounded(scale * across + DAT_009dcd1c);
-    point.field_0[1] = rounded(scale * down + DAT_009dcd20);
-    point.field_0[2] = depth;
+    double scale = g_tile_pixels / divisor;
+    point.parts[0] = rounded(scale * across + g_screen_middle_x);
+    point.parts[1] = rounded(scale * down + g_screen_middle_y);
+    point.parts[2] = depth;
 }
 
 // A point of the map on the screen
-static __forceinline void project(Type_005f12e0 &point, Last last)
+static __forceinline void project(ScreenPoint &point, Last last)
 {
-    double x = point.field_0[0], y = point.field_0[1], z = point.field_0[2];
+    double x = point.parts[0], y = point.parts[1], z = point.parts[2];
     float depth = rounded(depth_of(x, y, z, last));
     put_on_screen(point, across_of(x, y), down_of(x, y, z, last), depth, depth);
 }
 
 // The same, divided by the depth before it's rounded
-static __forceinline void project_kept(Type_005f12e0 &point, Last last)
+static __forceinline void project_kept(ScreenPoint &point, Last last)
 {
-    double x = point.field_0[0], y = point.field_0[1], z = point.field_0[2];
+    double x = point.parts[0], y = point.parts[1], z = point.parts[2];
     double depth = depth_of(x, y, z, last);
     put_on_screen(point, across_of(x, y), down_of(x, y, z, last), rounded(depth), depth);
 }
@@ -178,32 +178,32 @@ struct Place {
     float y;
     float z;
 };
-static __forceinline void take_place(Place &place, const Type_004127b0 &position)
+static __forceinline void take_place(Place &place, const Position &position)
 {
-    place.x = position.field_0 * (1 / 256.0f);
-    place.y = position.field_2 * (1 / 256.0f);
-    place.z = (position.field_4 & 0x1fff) * (1 / 256.0f);
+    place.x = position.x * (1 / 256.0f);
+    place.y = position.y * (1 / 256.0f);
+    place.z = (position.z & 0x1fff) * (1 / 256.0f);
 }
 
 // The picture between the two sides at a point and at the next
-static __forceinline void draw_piece(const Type_005f12e0 *right, const Type_005f12e0 *left,
-                                     const Type_005f0a20 &color, const Picture &picture, float fog)
+static __forceinline void draw_piece(const ScreenPoint *right, const ScreenPoint *left,
+                                     const Colour &color, const Picture &picture, float fog)
 {
-    DAT_009dd170(&right[0], &color, picture.left, picture.bottom, fog, &right[1], &color,
-                 picture.left, picture.top, fog, &left[0], &color, picture.right, picture.bottom, fog);
-    DAT_009dd170(&left[0], &color, picture.right, picture.bottom, fog, &right[1], &color,
-                 picture.left, picture.top, fog, &left[1], &color, picture.right, picture.top, fog);
+    g_draw_coloured_triangle(&right[0], &color, picture.left, picture.bottom, fog, &right[1], &color,
+                             picture.left, picture.top, fog, &left[0], &color, picture.right, picture.bottom, fog);
+    g_draw_coloured_triangle(&left[0], &color, picture.right, picture.bottom, fog, &right[1], &color,
+                             picture.left, picture.top, fog, &left[1], &color, picture.right, picture.top, fog);
 }
 
 // How wide it is to its right, as it faces: across and down
-static __forceinline void take_width(const Class_0073acf0 *tree, int direction, float &across, float &down)
+static __forceinline void take_width(const TreeMesh *tree, int direction, float &across, float &down)
 {
-    across = rounded((double)DAT_00a69900[direction] * tree->field_3b8);
-    down = rounded(-((double)DAT_00a69d00[direction] * tree->field_3b8));
+    across = rounded((double)g_cosines[direction] * tree->half_width);
+    down = rounded(-((double)g_sines[direction] * tree->half_width));
 }
 
 // The four corners between two places, on the screen
-static __forceinline void put_corners(Type_005f12e0 *right, Type_005f12e0 *left, const Place &from,
+static __forceinline void put_corners(ScreenPoint *right, ScreenPoint *left, const Place &from,
                                       const Place &to, float across, float down)
 {
     // The first isn't rounded before it's on the screen
@@ -220,74 +220,74 @@ static __forceinline void put_corners(Type_005f12e0 *right, Type_005f12e0 *left,
 }
 
 // 6: a laser, from the effect to where it goes
-int Class_0073acf0::FUN_005c5b70(const Class_0072eabc *effect)
+int TreeMesh::draw_laser(const TimedEffect *effect)
 {
     if (!effect)
         return 0;
-    DAT_00751248 = 1.0f;
+    g_unlit_brightness = 1.0f;
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
     take_picture(this, progress.frame, picture);
-    field_414->FUN_005ed240(0, 0x1000);
-    Type_005f0a20 color;
+    texture->use(0, 0x1000);
+    Colour color;
     take_color(this, effect, progress, color);
     float fog = node_fog();
-    if (field_3c0) {
-        DAT_009dd100();
+    if (additive) {
+        g_blend_adding();
         fog = 255.0f;
     }
 
-    Type_004127b0 end(0, 0, 0);
-    ((Class_0072eabc *)effect)->FUN_00547ac0_s321(&end);
+    Position end(0, 0, 0);
+    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
     float across, down;
-    take_width(this, effect->field_2a, across, down);
+    take_width(this, effect->heading, across, down);
     Place from, to;
-    take_place(from, effect->field_24);
+    take_place(from, effect->position);
     take_place(to, end);
-    Type_005f12e0 right[2], left[2];
+    ScreenPoint right[2], left[2];
     put_corners(right, left, from, to, across, down);
-    DAT_009dd110(0);
+    g_write_depth(0);
     draw_piece(right, left, color, picture, fog);
-    if (field_3c0)
-        DAT_009dd104();
-    DAT_009dd110(1);
+    if (additive)
+        g_blend_off();
+    g_write_depth(1);
     return 0;
 }
 
 // 7: a laser wall, the same
-int Class_0073acf0::FUN_005c7a70(const Class_0072eabc *effect)
+int TreeMesh::draw_laser_wall(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
-    Type_004127b0 end(0, 0, 0);
+    g_unlit_brightness = 1.0f;
+    Position end(0, 0, 0);
     if (!effect)
         return 0;
-    ((Class_0072eabc *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
     float across, down;
-    take_width(this, effect->field_2a, across, down);
+    take_width(this, effect->heading, across, down);
     Place from, to;
-    take_place(from, effect->field_24);
+    take_place(from, effect->position);
     take_place(to, end);
-    Type_005f12e0 right[2], left[2];
+    ScreenPoint right[2], left[2];
     put_corners(right, left, from, to, across, down);
 
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
     take_picture(this, progress.frame, picture);
-    field_414->FUN_005ed240(0, 0x1000);
-    Type_005f0a20 color;
+    texture->use(0, 0x1000);
+    Colour color;
     take_color(this, effect, progress, color);
     float fog = node_fog();
-    if (field_3c0) {
-        DAT_009dd100();
+    if (additive) {
+        g_blend_adding();
         fog = 255.0f;
     }
-    DAT_009dd110(0);
+    g_write_depth(0);
     draw_piece(right, left, color, picture, fog);
-    if (field_3c0)
-        DAT_009dd104();
-    DAT_009dd110(1);
+    if (additive)
+        g_blend_off();
+    g_write_depth(1);
     return 0;
 }
 
@@ -309,7 +309,7 @@ static __forceinline void go_aside(Aside &aside, int i, float along_x, float alo
 }
 
 // The flash's two sides about a point of its first half
-static __forceinline void put_sides(Type_005f12e0 &right, Type_005f12e0 &left, double x, double y,
+static __forceinline void put_sides(ScreenPoint &right, ScreenPoint &left, double x, double y,
                                     float z, double aside_x, float aside_y, float across, float down)
 {
     set_point(right, added(x, aside_x, across), added(y, -down, aside_y), z);
@@ -317,30 +317,30 @@ static __forceinline void put_sides(Type_005f12e0 &right, Type_005f12e0 &left, d
 }
 
 // 12: a lightning, from 12 tiles above where the effect goes
-int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
+int TreeMesh::draw_lightning(const TimedEffect *effect)
 {
-    put_node(effect->field_24.field_0 * (1 / 256.0f), effect->field_24.field_2 * (1 / 256.0f),
+    put_node(effect->position.x * (1 / 256.0f), effect->position.y * (1 / 256.0f),
              height_of(effect) * (1 / 256.0f));
-    turn_node(DAT_009dc880 & 0xff, -effect->field_2b & 0xff, effect->field_2c);
-    DAT_00751248 = 1.0f;
-    Type_004127b0 end(0, 0, 0);
-    ((Class_0072eabc *)effect)->FUN_00547ac0_s321(&end);
+    turn_node(g_camera_direction & 0xff, -effect->field_2b & 0xff, effect->field_2c);
+    g_unlit_brightness = 1.0f;
+    Position end(0, 0, 0);
+    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
     take_picture(this, progress.frame, picture);
 
     float across, down;
-    take_width(this, DAT_009dc880 & 0xff, across, down);
+    take_width(this, g_camera_direction & 0xff, across, down);
     Place at;
     take_place(at, end);
     float sky = at.z + 12.0f;
-    Type_005f12e0 right[ALONG], left[ALONG];
+    ScreenPoint right[ALONG], left[ALONG];
     set_point(right[0], (double)at.x + across, (double)at.y - down, sky);
     set_point(left[0], (double)at.x - across, (double)at.y + down, sky);
     set_point(right[ALONG - 1], (double)at.x + across, (double)at.y - down, at.z);
     set_point(left[ALONG - 1], (double)at.x - across, (double)at.y + down, at.z);
-    srand((unsigned)FUN_006f3060());
+    srand((unsigned)game_clock());
     float fall = at.z - sky;
     Aside aside;
     aside.x[0] = 0.0f;
@@ -367,51 +367,51 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
     project(right[ALONG - 1], X_LAST);
     project(left[ALONG - 1], X_LAST);
 
-    field_414->FUN_005ed240(0, 0x1000);
-    Type_005f0a20 color;
+    texture->use(0, 0x1000);
+    Colour color;
     take_color(this, effect, progress, color);
     float fog = node_fog();
-    if (field_3c0) {
+    if (additive) {
         fog = 255.0f;
-        DAT_009dd100();
+        g_blend_adding();
     }
-    DAT_009dd110(0);
+    g_write_depth(0);
     for (i = 0; i < ALONG - 1; i++)
         draw_piece(&right[i], &left[i], color, picture, fog);
-    if (field_3c0)
-        DAT_009dd104();
-    DAT_009dd110(1);
+    if (additive)
+        g_blend_off();
+    g_write_depth(1);
     return 0;
 }
 
 // 11: an electrical cannon's flash, in more pieces the farther it goes
-int Class_0073acf0::FUN_005c6e10(const Class_0072eabc *effect)
+int TreeMesh::draw_electrical_cannon(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
-    Type_004127b0 end(0, 0, 0);
+    g_unlit_brightness = 1.0f;
+    Position end(0, 0, 0);
     if (!effect)
         return 0;
-    ((Class_0072eabc *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
     take_picture(this, progress.frame, picture);
 
     float across, down;
-    take_width(this, effect->field_2a, across, down);
+    take_width(this, effect->heading, across, down);
     Place from, to;
-    take_place(from, effect->field_24);
+    take_place(from, effect->position);
     take_place(to, end);
-    int count = abs(effect->field_24.field_2 - end.field_2) / 64
-        + abs(effect->field_24.field_0 - end.field_0) / 64;
+    int count = abs(effect->position.y - end.y) / 64
+        + abs(effect->position.x - end.x) / 64;
     count = count < 5 ? 5 : count > ALONG / 2 ? ALONG / 2 : count;
     count = count * 2 + 1;
-    Type_005f12e0 right[ALONG], left[ALONG];
+    ScreenPoint right[ALONG], left[ALONG];
     set_point(right[0], (double)from.x + across, (double)from.y - down, from.z);
     set_point(left[0], (double)from.x - across, (double)from.y + down, from.z);
     set_point(right[count - 1], (double)to.x + across, (double)to.y - down, to.z);
     set_point(left[count - 1], (double)to.x - across, (double)to.y + down, to.z);
-    srand((unsigned)FUN_006f3060());
+    srand((unsigned)game_clock());
     float way_x = to.x - from.x, way_y = to.y - from.y, way_z = to.z - from.z;
     float pieces = (float)count;
     float step_x = rounded((double)way_x * 0.5f / pieces);
@@ -446,57 +446,57 @@ int Class_0073acf0::FUN_005c6e10(const Class_0072eabc *effect)
     project_kept(right[count - 1], X_LAST);
     project_kept(left[count - 1], X_LAST);
 
-    field_414->FUN_005ed240(0, 0x1000);
-    Type_005f0a20 color;
+    texture->use(0, 0x1000);
+    Colour color;
     take_color(this, effect, progress, color);
     float fog = node_fog();
-    if (field_3c0) {
+    if (additive) {
         fog = 255.0f;
-        DAT_009dd100();
+        g_blend_adding();
     }
-    DAT_009dd110(0);
+    g_write_depth(0);
     for (i = 0; i < count - 1; i++)
         draw_piece(&right[i], &left[i], color, picture, fog);
-    if (field_3c0)
-        DAT_009dd104();
-    DAT_009dd110(1);
+    if (additive)
+        g_blend_off();
+    g_write_depth(1);
     return 0;
 }
 
 // 3: its mesh, from one scale to another, all in its colour
-void Class_0073acf0::FUN_005c8370(const Class_0072eabc *effect)
+void TreeMesh::draw_scaleable_object(const TimedEffect *effect)
 {
-    if (!field_40c) {
-        Class_0073ae94 *mesh = FUN_005ef7a0(field_410.chars());
-        if (field_40c)
-            field_40c->FUN_005efa20();
-        field_40c = mesh;
+    if (!mesh) {
+        Mesh *mesh = load_mesh(mesh_name.chars());
+        if (this->mesh)
+            this->mesh->release_reference();
+        this->mesh = mesh;
     }
     float alone = -1.0f;
     Progress progress;
     take_progress(this, effect, progress);
     DAT_009dd094 = progress.frame;
-    field_414->FUN_005ed240(progress.frame, 0x1000);
-    float scale = rounded((double)progress.done * field_3ec + (double)progress.rest * field_3f0);
-    Type_005f0a20 color;
+    texture->use(progress.frame, 0x1000);
+    float scale = rounded((double)progress.done * scale2 + (double)progress.rest * this->scale);
+    Colour color;
     take_color(this, effect, progress, color);
     for (int row = 0; row < 3; row++) {
-        DAT_009dccd0.field_0[row][0] *= scale;
-        DAT_009dccd0.field_0[row][1] *= scale;
-        DAT_009dccd0.field_0[row][2] *= scale;
+        g_node_to_map.rows[row][0] *= scale;
+        g_node_to_map.rows[row][1] *= scale;
+        g_node_to_map.rows[row][2] *= scale;
     }
     DAT_009dd118(0);
-    DAT_009dd110(0);
-    if (field_3c0) {
-        DAT_009dd100();
+    g_write_depth(0);
+    if (additive) {
+        g_blend_adding();
         alone = 255.0f;
     }
     DAT_009dc3d0 = 1;
-    DAT_009dd17c(&((Class_0073af5c *)field_40c)->field_5d8, &color, alone);
-    DAT_009dd128(field_414, &((Class_0073af5c *)field_40c)->field_5d8.field_30, 1);
-    if (field_3c0)
-        DAT_009dd104();
-    DAT_009dd110(1);
+    DAT_009dd17c(&((GeometryMesh *)mesh)->field_5d8, &color, alone);
+    DAT_009dd128(texture, &((GeometryMesh *)mesh)->field_5d8.field_30, 1);
+    if (additive)
+        g_blend_off();
+    g_write_depth(1);
     DAT_009dd118(1);
     DAT_009dc3d0 = 0;
 }

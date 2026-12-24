@@ -10,8 +10,8 @@
 
 // The sine and cosine of a direction, 256 a turn (0x604410's and the
 // renderers' too)
-inline float sine(int direction) { return DAT_00a69900[direction]; }
-inline float cosine(int direction) { return DAT_00a69d00[direction]; }
+inline float cosine(int direction) { return g_cosines[direction]; }
+inline float sine(int direction) { return g_sines[direction]; }
 
 // The spot lights' strength on the terrain, and the omni lights'
 extern "C" float DAT_00750e4c;
@@ -29,17 +29,17 @@ extern "C" float DAT_00750e54;
     { \
         array_destruct(this); \
         if (flags & 1) \
-            FUN_0071e2bc(this); \
+            deallocate(this);   \
         return this; \
     }
 
-ARRAY_DESTRUCTOR(Class_0073afc4, FUN_006082f0)
-ARRAY_DESTRUCTOR(Class_0073afa4, FUN_00608320)
-ARRAY_DESTRUCTOR(Class_0073afb4, FUN_00608350)
-ARRAY_DELETE(Class_0073afc4, FUN_00608570)
-ARRAY_DELETE(Class_0073afa4, FUN_006085b0)
-ARRAY_DELETE(Class_0073afb4, FUN_006085f0)
-ARRAY_DELETE(Class_0073af94, FUN_00608630)
+ARRAY_DESTRUCTOR(Class_0073afc4, destruct)
+ARRAY_DESTRUCTOR(Class_0073afa4, destruct)
+ARRAY_DESTRUCTOR(Class_0073afb4, destruct)
+ARRAY_DELETE(Class_0073afc4, deleting_destructor)
+ARRAY_DELETE(Class_0073afa4, deleting_destructor)
+ARRAY_DELETE(Class_0073afb4, deleting_destructor)
+ARRAY_DELETE(Class_0073af94, deleting_destructor)
 
 void Class_0073af94::FUN_00608380(int size, int step, int free)
 {
@@ -53,7 +53,7 @@ void Class_0073afc4::FUN_00608100(int size, int step, int free)
 
 // --- made, let go of, written ------------------------------------------------
 
-Class_0073b020 *Class_0073b020::FUN_00603f70()
+Class_0073b020 *Class_0073b020::construct()
 {
     array_construct(this);
     field_14 = 0;
@@ -61,12 +61,12 @@ Class_0073b020 *Class_0073b020::FUN_00603f70()
     return this;
 }
 
-__forceinline void Class_0073af84::construct()
+__forceinline void MeshNode::construct()
 {
     array_construct(this);
     field_14 = 0;
     field_24 = 0;
-    field_28 = 0;
+    node_flags = 0;
     field_2c = 0;
     set_vftable(&field_30, &Class_0073afa4::vftable);
     array_construct(&field_30);
@@ -80,32 +80,32 @@ __forceinline void Class_0073af84::construct()
     set_vftable(this, &vftable);
 }
 
-Class_0073af84 *Class_0073af84::FUN_00603f90()
+MeshNode *MeshNode::FUN_00603f90()
 {
     construct();
     return this;
 }
 
-Class_0073af84 *Class_0073af84::FUN_00600a90(unsigned flags)
+MeshNode *MeshNode::FUN_00600a90(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_24)
-        field_24->FUN_00608570(1);
+        field_24->deleting_destructor(1);
     array_destruct(&field_6c);
     array_destruct(&field_58);
     array_destruct(&field_44);
     array_destruct(&field_30);
     if (field_2c)
-        field_2c->FUN_005ed2c0();
+        field_2c->release_reference();
     array_destruct((Class_0073afc4 *)this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073af5c *Class_0073af5c::FUN_00600980()
+GeometryMesh *GeometryMesh::construct()
 {
-    FUN_005ee8b0();
+    Mesh::construct();
     field_370 = 0;
     int i;
     for (i = 0; i < 4; i++)
@@ -117,101 +117,101 @@ Class_0073af5c *Class_0073af5c::FUN_00600980()
     return this;
 }
 
-Class_0073af5c *Class_0073af5c::FUN_00600b80(unsigned flags)
+GeometryMesh *GeometryMesh::FUN_00600b80(unsigned flags)
 {
     set_vftable(this, &vftable);
-    Class_0073af84 *node = &field_5d8;
-    set_vftable(node, &Class_0073af84::vftable);
+    MeshNode *node = &field_5d8;
+    set_vftable(node, &MeshNode::vftable);
     if (node->field_24)
-        node->field_24->FUN_00608570(1);
+        node->field_24->deleting_destructor(1);
     array_destruct(&node->field_6c);
     array_destruct(&node->field_58);
-    node->field_44.FUN_00608350();
-    node->field_30.FUN_00608320();
+    node->field_44.destruct();
+    node->field_30.destruct();
     if (node->field_2c)
-        node->field_2c->FUN_005ed2c0();
-    node->FUN_006082f0();
-    Class_0073ae70 **shadow = &field_374[4];
+        node->field_2c->release_reference();
+    node->Class_0073afc4::destruct();
+    Texture **shadow = &field_374[4];
     for (int i = 4; i; i--) {
         shadow--;
         if (*shadow)
-            (*shadow)->FUN_005ed2c0();
+            (*shadow)->release_reference();
     }
     if (field_370)
-        field_370->FUN_005ed2c0();
-    FUN_005ee9f0();
+        field_370->release_reference();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0073af5c::FUN_006078b0(Class_0073d078 *stream)
+int GeometryMesh::FUN_006078b0(Stream *stream)
 {
-    if (!Class_0073ae94::FUN_005efdc0(stream))
+    if (!Mesh::FUN_005efdc0(stream))
         return 0;
-    if (!stream->FUN_006f4990(&field_5d4, 4)->good())
+    if (!stream->write(&field_5d4, 4)->good())
         return 0;
     return field_5d8.FUN_00607590(stream) != 0;
 }
 
 template <class T>
-__forceinline bool write_elements(Class_0073d078 *stream, const T *elements, int count)
+__forceinline bool write_elements(Stream *stream, const T *elements, int count)
 {
     const void *data = elements;
     unsigned size = count * sizeof(T);
-    return stream->FUN_006f4990(data, size)->good();
+    return stream->write(data, size)->good();
 }
 
-__forceinline bool Class_0073af84::write_vertices(Class_0073d078 *stream)
+__forceinline bool MeshNode::write_vertices(Stream *stream)
 {
-    if (!stream->FUN_006f4990(&field_14, 4)->good())
+    if (!stream->write(&field_14, 4)->good())
         return false;
-    int blocks = field_8;
-    if (!stream->FUN_006f4990(&blocks, 4)->good())
+    int blocks = count;
+    if (!stream->write(&blocks, 4)->good())
         return false;
-    return write_elements(stream, field_4, blocks);
+    return write_elements(stream, elements, blocks);
 }
 
 // A node and the ones after it, as 0x607910 reads them
-int Class_0073af84::FUN_00607590(Class_0073d078 *stream)
+int MeshNode::FUN_00607590(Stream *stream)
 {
     if (!write_vertices(stream))
         return 0;
-    if (!stream->FUN_006f4990(&field_28, 4)->good())
+    if (!stream->write(&node_flags, 4)->good())
         return 0;
     const char *name = field_2c->name();
     int n = strlen(name);
-    if (!stream->FUN_006f4990(&n, 4)->good())
+    if (!stream->write(&n, 4)->good())
         return 0;
-    if (!stream->FUN_006f4990(name, n)->good())
+    if (!stream->write(name, n)->good())
         return 0;
-    n = field_30.field_8;
-    if (!stream->FUN_006f4990(&n, 4)->good())
+    n = field_30.count;
+    if (!stream->write(&n, 4)->good())
         return 0;
-    if (n && !write_elements(stream, field_30.field_4, n))
+    if (n && !write_elements(stream, field_30.elements, n))
         return 0;
-    n = field_44.field_8;
-    if (!stream->FUN_006f4990(&n, 4)->good())
+    n = field_44.count;
+    if (!stream->write(&n, 4)->good())
         return 0;
-    if (n && !write_elements(stream, field_44.field_4, n))
+    if (n && !write_elements(stream, field_44.elements, n))
         return 0;
-    n = field_58.field_8;
-    if (!stream->FUN_006f4990(&n, 4)->good())
+    n = field_58.count;
+    if (!stream->write(&n, 4)->good())
         return 0;
-    if (n && !write_elements(stream, field_58.field_4, n))
+    if (n && !write_elements(stream, field_58.elements, n))
         return 0;
-    n = field_6c.field_8;
-    if (!stream->FUN_006f4990(&n, 4)->good())
+    n = field_6c.count;
+    if (!stream->write(&n, 4)->good())
         return 0;
-    if (n && !write_elements(stream, field_6c.field_4, n))
+    if (n && !write_elements(stream, field_6c.elements, n))
         return 0;
-    if (!stream->FUN_006f4990(&field_80, 4)->good())
+    if (!stream->write(&field_80, 4)->good())
         return 0;
-    if (!stream->FUN_006f4990(field_84, sizeof field_84)->good())
+    if (!stream->write(field_84, sizeof field_84)->good())
         return 0;
-    if (!stream->FUN_006f4990(&field_90, 1)->good())
+    if (!stream->write(&field_90, 1)->good())
         return 0;
-    if (!stream->FUN_006f4990(&field_24, 4)->good())
+    if (!stream->write(&field_24, 4)->good())
         return 0;
     if (field_24 && !field_24->FUN_00607590(stream))
         return 0;
@@ -235,29 +235,29 @@ __forceinline void move_by_half(float *at)
 // The top level's vertices and the second's positions moved half a tile up
 // and left, and with them the spot lights and the slots; the second level's
 // spots stay with their node. Slots 5 to 8 are the spots' own.
-void Class_0073af5c::FUN_00604010()
+void GeometryMesh::FUN_00604010()
 {
     int level = 0;
-    for (Class_0073af84 *node = &field_5d8; node; node = node->field_24) {
-        if (node->field_28 & NODE_OPENS)
+    for (MeshNode *node = &field_5d8; node; node = node->field_24) {
+        if (node->node_flags & NODE_OPENS)
             level++;
-        level -= node->field_28 & NODE_LEVELS;
+        level -= node->node_flags & NODE_LEVELS;
         if (level == 0) {
             for (int i = 0; i < (int)node->field_14; i++) {
-                node->field_4[i >> 2].field_0[0][i & 3] -= 0.5f;
-                node->field_4[i >> 2].field_0[1][i & 3] -= 0.5f;
+                node->elements[i >> 2].positions[0][i & 3] -= 0.5f;
+                node->elements[i >> 2].positions[1][i & 3] -= 0.5f;
             }
             for (int spot = 0; spot < 4; spot++) {
-                if ((node->field_28 & NODE_SPOT(spot))
-                    && field_1e0[spot + 4].field_0[0] != NO_PLACE) {
-                    field_1e0[spot + 4].field_0[0] -= 0x80;
-                    field_1e0[spot + 4].field_0[1] -= 0x80;
+                if ((node->node_flags & NODE_SPOT(spot))
+                    && mesh_slots[spot + 4].point[0] != NO_PLACE) {
+                    mesh_slots[spot + 4].point[0] -= 0x80;
+                    mesh_slots[spot + 4].point[1] -= 0x80;
                 }
             }
         } else if (level == 1) {
             move_by_half(node->field_84);
-            for (int i = 0; i < node->field_58.field_8; i++)
-                move_by_half(node->field_58.field_4[i].field_0);
+            for (int i = 0; i < node->field_58.count; i++)
+                move_by_half(node->field_58.elements[i].field_0);
         }
     }
     int i;
@@ -266,39 +266,39 @@ void Class_0073af5c::FUN_00604010()
     for (i = 0; i < 4; i++)
         move_by_half(field_4c[i].field_0);
     for (i = 0; i < 49; i++) {
-        if (i != 4 && i != 5 && i != 6 && i != 7 && field_1e0[i].field_0[0] != NO_PLACE) {
-            field_1e0[i].field_0[0] -= 0x80;
-            field_1e0[i].field_0[1] -= 0x80;
+        if (i != 4 && i != 5 && i != 6 && i != 7 && mesh_slots[i].point[0] != NO_PLACE) {
+            mesh_slots[i].point[0] -= 0x80;
+            mesh_slots[i].point[1] -= 0x80;
         }
     }
 }
 
-BYTE Class_0073af5c::FUN_00605f20(int)
+BYTE GeometryMesh::FUN_00605f20(int)
 {
-    for (Class_0073af84 *node = &field_5d8; node; node = node->field_24)
-        if (node->field_28 & NODE_BARREL)
+    for (MeshNode *node = &field_5d8; node; node = node->field_24)
+        if (node->node_flags & NODE_BARREL)
             return node->field_90;
     return 0;
 }
 
-void Class_0073af5c::FUN_00605f50(Type_00605f50 *place, int spot, int direction)
+void GeometryMesh::FUN_00605f50(Type_00605f50 *place, int spot, int direction)
 {
     int level = 0;
-    for (Class_0073af84 *node = &field_5d8; node; node = node->field_24) {
-        if (node->field_28 & NODE_LEVELS)
-            level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+    for (MeshNode *node = &field_5d8; node; node = node->field_24) {
+        if (node->node_flags & NODE_LEVELS)
+            level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
-        if (node->field_28 & NODE_SPOT(spot)) {
+        if (node->node_flags & NODE_SPOT(spot)) {
             if (level == 1) {
-                place->field_0 = field_1e0[spot + 4].field_0[0];
-                place->field_2 = field_1e0[spot + 4].field_0[1];
-                place->field_4 = field_1e0[spot + 4].field_0[2];
+                place->field_0 = mesh_slots[spot + 4].point[0];
+                place->field_2 = mesh_slots[spot + 4].point[1];
+                place->field_4 = mesh_slots[spot + 4].point[2];
                 Type_00605f50 turned;
                 float x = place->field_0;
                 float z = place->field_4;
-                turned.field_0 = (short)(int)(sine(direction) * x - cosine(direction) * z);
-                turned.field_4 = (short)(int)(sine(direction) * z + cosine(direction) * x);
+                turned.field_0 = (short)(int)(cosine(direction) * x - sine(direction) * z);
+                turned.field_4 = (short)(int)(cosine(direction) * z + sine(direction) * x);
                 place->field_4 = (short)(int)(turned.field_4 + node->field_84[2] * 256.0f);
                 place->field_0 = (short)(int)(node->field_84[0] * 256.0f + turned.field_0);
                 place->field_2 += (short)(int)(node->field_84[1] * 256.0f);
@@ -307,9 +307,9 @@ void Class_0073af5c::FUN_00605f50(Type_00605f50 *place, int spot, int direction)
                 place->field_0 = y;
                 return;
             }
-            place->field_0 = field_1e0[spot + 4].field_0[1];
-            place->field_2 = -field_1e0[spot + 4].field_0[0];
-            place->field_4 = field_1e0[spot + 4].field_0[2];
+            place->field_0 = mesh_slots[spot + 4].point[1];
+            place->field_2 = -mesh_slots[spot + 4].point[0];
+            place->field_4 = mesh_slots[spot + 4].point[2];
             return;
         }
     }
@@ -317,19 +317,19 @@ void Class_0073af5c::FUN_00605f50(Type_00605f50 *place, int spot, int direction)
 }
 
 // Left, right, top and bottom, each without its sign
-void Class_0073af5c::FUN_006070e0()
+void GeometryMesh::FUN_006070e0()
 {
     float left = 10000.0f, right = -10000.0f, top = 10000.0f, bottom = -10000.0f;
     int level = 0;
-    for (Class_0073af84 *node = &field_5d8; node; node = node->field_24) {
-        if (node->field_28 & NODE_LEVELS)
-            level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+    for (MeshNode *node = &field_5d8; node; node = node->field_24) {
+        if (node->node_flags & NODE_LEVELS)
+            level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
         if (level == 0) {
             for (int i = 0; i < (int)node->field_14; i++) {
-                float x = node->field_4[i >> 2].field_0[0][i & 3];
-                float y = node->field_4[i >> 2].field_0[1][i & 3];
+                float x = node->elements[i >> 2].positions[0][i & 3];
+                float y = node->elements[i >> 2].positions[1][i & 3];
                 if (x < left)
                     left = x;
                 if (x >= right)
@@ -351,53 +351,53 @@ void Class_0073af5c::FUN_006070e0()
 
 // The spots that shine (the low four bits), each where its beam meets the
 // ground: its reach ahead, half of it in the tunnels
-void Class_0073af5c::FUN_006060e0(const Class_00730aec *object)
+void GeometryMesh::add_spot_lights(const MapObject *object)
 {
-    BYTE on = object->field_38;
+    BYTE on = object->lights_on;
     if (!(on & 0xf))
         return;
-    int direction = object->field_2a;
-    int x = object->field_24.field_0;
-    int y = object->field_24.field_2;
+    int direction = object->heading;
+    int x = object->position.x;
+    int y = object->position.y;
     for (int i = 0; i < 4; i++) {
-        if (!(on & 1 << i) || field_1e0[i + 12].field_0[0] == NO_PLACE)
+        if (!(on & 1 << i) || mesh_slots[i + 12].point[0] == NO_PLACE)
             continue;
         float reach = field_4c[i].field_18 * 256.0f;
         int tunnels = view_layer();
         if (tunnels)
             reach *= 0.5f;
         int beam = (direction - field_4c[i].field_1c - 0x40) & 0xff;
-        int at_x = (int)(sine(beam) * reach)
-            + (int)(field_4c[i].field_0[1] * DAT_00a69900[direction] * 256.0f)
-            + (int)(field_4c[i].field_0[0] * DAT_00a69d00[direction] * 256.0f);
-        int at_y = (int)(cosine(beam) * reach)
-            + (int)(field_4c[i].field_0[1] * DAT_00a69d00[direction] * 256.0f)
-            - (int)(field_4c[i].field_0[0] * DAT_00a69900[direction] * 256.0f);
+        int at_x = (int)(cosine(beam) * reach)
+            + (int)(field_4c[i].field_0[1] * g_cosines[direction] * 256.0f)
+            + (int)(field_4c[i].field_0[0] * g_sines[direction] * 256.0f);
+        int at_y = (int)(sine(beam) * reach)
+            + (int)(field_4c[i].field_0[1] * g_sines[direction] * 256.0f)
+            - (int)(field_4c[i].field_0[0] * g_cosines[direction] * 256.0f);
         if (tunnels)
-            FUN_00617aa0(at_x + x, at_y + y, &field_4c[i].field_c, DAT_00750e4c * field_4c[i].field_2c);
+            add_tunnel_light(at_x + x, at_y + y, &field_4c[i].field_c, DAT_00750e4c * field_4c[i].field_2c);
         else
-            FUN_00617880(at_x + x, at_y + y, &field_4c[i].field_c, DAT_00750e4c * field_4c[i].field_2c);
+            add_ground_light(at_x + x, at_y + y, &field_4c[i].field_c, DAT_00750e4c * field_4c[i].field_2c);
     }
 }
 
 // The omnis (the high four)
-void Class_0073af5c::FUN_00606fc0(const Class_00730aec *object)
+void GeometryMesh::add_omni_lights(const MapObject *object)
 {
-    BYTE on = object->field_38;
+    BYTE on = object->lights_on;
     if (!(on & 0xf0))
         return;
-    int x = object->field_24.field_0;
-    int direction = object->field_2a;
-    int y = object->field_24.field_2;
+    int x = object->position.x;
+    int direction = object->heading;
+    int y = object->position.y;
     for (int i = 0; i < 4; i++) {
-        if (!(on & 0x10 << i) || field_1e0[i + 16].field_0[0] == NO_PLACE)
+        if (!(on & 0x10 << i) || mesh_slots[i + 16].point[0] == NO_PLACE)
             continue;
         float bright = DAT_00750e54 * field_10c[i].field_18;
-        FUN_00617880((int)(sine(direction) * field_10c[i].field_0[1] * 256.0f)
-                         + (int)(field_10c[i].field_0[0] * DAT_00a69d00[direction] * 256.0f) + x,
-                     (int)(field_10c[i].field_0[1] * DAT_00a69d00[direction] * 256.0f)
-                         - (int)(sine(direction) * field_10c[i].field_0[0] * 256.0f) + y,
-                     &field_10c[i].field_c, bright);
+        add_ground_light((int)(cosine(direction) * field_10c[i].field_0[1] * 256.0f)
+                         + (int)(field_10c[i].field_0[0] * g_sines[direction] * 256.0f) + x,
+                         (int)(field_10c[i].field_0[1] * g_sines[direction] * 256.0f)
+                         - (int)(cosine(direction) * field_10c[i].field_0[0] * 256.0f) + y,
+                         &field_10c[i].field_c, bright);
     }
 }
 
@@ -413,7 +413,7 @@ __forceinline void clear(Type_006055d0 &shadow, int sun)
 
 // Its dots in a texture of their size, this colour or nothing. Turned
 // left to right; the two at each edge stay empty.
-__forceinline void put_dots(Class_0073ae70 *texture, const Type_00605270 &shadow, DWORD color)
+__forceinline void put_dots(Texture *texture, const Type_00605270 &shadow, DWORD color)
 {
     texture->field_8++;
     DWORD *pixels = image(texture, 0, 0, 0)->field_2c;
@@ -448,9 +448,9 @@ struct Type_00605700 {
 // The mesh's vertices moved along the sun's light to the ground, for each of
 // the ways it can face. The sun counts as 0.5 higher than it is, so that a low
 // one's shadow stays short; the higher it is, the more the shadow covers.
-void Class_0073af5c::FUN_00605700(int facing, int sun)
+void GeometryMesh::draw_shadow(int facing, int sun)
 {
-    Type_005cff70 light = DAT_009dd048;
+    SunDirection light = g_sun_vector;
     float across = 0.0f;
     Type_006055d0 &shadow = field_384[facing];
     clear(shadow, sun);
@@ -459,38 +459,38 @@ void Class_0073af5c::FUN_00605700(int facing, int sun)
     float part;
     switch (facing) {
     case 0:
-        along = light.field_0[1] / (light.field_0[2] + 0.5f);
-        across = -1.0f / (light.field_0[2] + 0.5f) * light.field_0[0];
+        along = light.direction[1] / (light.direction[2] + 0.5f);
+        across = -1.0f / (light.direction[2] + 0.5f) * light.direction[0];
         break;
     case 1:
-        part = -1.0f / (light.field_0[2] + 0.5f);
-        along = light.field_0[0] * part;
-        across = light.field_0[1] * part;
+        part = -1.0f / (light.direction[2] + 0.5f);
+        along = light.direction[0] * part;
+        across = light.direction[1] * part;
         break;
     case 2:
-        along = -1.0f / (light.field_0[2] + 0.5f) * light.field_0[1];
-        across = light.field_0[0] / (light.field_0[2] + 0.5f);
+        along = -1.0f / (light.direction[2] + 0.5f) * light.direction[1];
+        across = light.direction[0] / (light.direction[2] + 0.5f);
         break;
     case 3:
-        part = 1.0f / (light.field_0[2] + 0.5f);
-        along = light.field_0[0] * part;
-        across = light.field_0[1] * part;
+        part = 1.0f / (light.direction[2] + 0.5f);
+        along = light.direction[0] * part;
+        across = light.direction[1] * part;
         break;
     }
 
     float left = 10000.0f, right = -10000.0f, top = 10000.0f, bottom = -10000.0f;
     int level = 0;
-    const Class_0073af84 *node;
+    const MeshNode *node;
     for (node = &field_5d8; node; node = node->field_24) {
-        level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+        level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
         if (level == 0) {
             for (int i = 0; i < (int)node->field_14; i++) {
-                float x = node->field_4[i >> 2].field_0[2][i & 3] * along
-                    + node->field_4[i >> 2].field_0[0][i & 3];
-                float y = node->field_4[i >> 2].field_0[2][i & 3] * across
-                    + node->field_4[i >> 2].field_0[1][i & 3];
+                float x = node->elements[i >> 2].positions[2][i & 3] * along
+                    + node->elements[i >> 2].positions[0][i & 3];
+                float y = node->elements[i >> 2].positions[2][i & 3] * across
+                    + node->elements[i >> 2].positions[1][i & 3];
                 if (x < left)
                     left = x;
                 if (x > right)
@@ -504,18 +504,18 @@ void Class_0073af5c::FUN_00605700(int facing, int sun)
     }
     level = 0;
     for (node = &field_5d8; node; node = node->field_24) {
-        level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+        level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
         if (level == 0) {
             Type_00605700 *corners =
-                (Type_00605700 *)FUN_006f32e0(node->field_14 * sizeof(Type_00605700));
+                (Type_00605700 *)allocate_cleared(node->field_14 * sizeof(Type_00605700));
             int i;
             for (i = 0; i < (int)node->field_14; i++) {
-                corners[i].field_0 = node->field_4[i >> 2].field_0[2][i & 3] * along
-                    + node->field_4[i >> 2].field_0[0][i & 3];
-                corners[i].field_4 = node->field_4[i >> 2].field_0[2][i & 3] * across
-                    + node->field_4[i >> 2].field_0[1][i & 3];
+                corners[i].field_0 = node->elements[i >> 2].positions[2][i & 3] * along
+                    + node->elements[i >> 2].positions[0][i & 3];
+                corners[i].field_4 = node->elements[i >> 2].positions[2][i & 3] * across
+                    + node->elements[i >> 2].positions[1][i & 3];
                 if (corners[i].field_0 < left)
                     left = corners[i].field_0;
                 if (corners[i].field_0 > right)
@@ -529,43 +529,43 @@ void Class_0073af5c::FUN_00605700(int facing, int sun)
             shadow.field_0.field_84 = right;
             shadow.field_0.field_88 = top;
             shadow.field_0.field_8c = bottom;
-            for (i = 0; i < node->field_30.field_8; i++) {
-                const Type_00605700 &a = corners[node->field_30.field_4[i].field_0[0]];
-                const Type_00605700 &b = corners[node->field_30.field_4[i].field_0[1]];
-                const Type_00605700 &c = corners[node->field_30.field_4[i].field_0[2]];
+            for (i = 0; i < node->field_30.count; i++) {
+                const Type_00605700 &a = corners[node->field_30.elements[i].field_0[0]];
+                const Type_00605700 &b = corners[node->field_30.elements[i].field_0[1]];
+                const Type_00605700 &c = corners[node->field_30.elements[i].field_0[2]];
                 shadow.field_0.FUN_00605270(a.field_0, a.field_4, b.field_0, b.field_4, c.field_0,
                                             c.field_4);
             }
-            FUN_0071e2bc(corners);
+            deallocate(corners);
         }
     }
-    DWORD color = (DWORD)((light.field_0[2] + 0.5f) * DAT_0075168c * 4278190080.0f) & 0xff000000;
-    Class_0073ae70 *texture = FUN_005ecb00(32, 32, 1, 0x80, 0);
+    DWORD color = (DWORD)((light.direction[2] + 0.5f) * DAT_0075168c * 4278190080.0f) & 0xff000000;
+    Texture *texture = FUN_005ecb00(32, 32, 1, 0x80, 0);
     put_dots(texture, shadow.field_0, color);
     set_texture(field_374[facing], texture);
 }
 
-void Class_0073af5c::FUN_00605bd0()
+void GeometryMesh::FUN_00605bd0()
 {
     Type_006055d0 shadow;
     clear(shadow, 0);
     float left = 10000.0f, right = -10000.0f, top = 10000.0f, bottom = -10000.0f;
     int level = 0;
-    const Class_0073af84 *node;
+    const MeshNode *node;
     for (node = &field_5d8; node; node = node->field_24) {
-        level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+        level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
         if (level == 0) {
             for (int i = 0; i < (int)node->field_14; i++) {
-                if (node->field_4[i >> 2].field_0[0][i & 3] < left)
-                    left = node->field_4[i >> 2].field_0[0][i & 3];
-                if (node->field_4[i >> 2].field_0[0][i & 3] > right)
-                    right = node->field_4[i >> 2].field_0[0][i & 3];
-                if (node->field_4[i >> 2].field_0[1][i & 3] < top)
-                    top = node->field_4[i >> 2].field_0[1][i & 3];
-                if (node->field_4[i >> 2].field_0[1][i & 3] > bottom)
-                    bottom = node->field_4[i >> 2].field_0[1][i & 3];
+                if (node->elements[i >> 2].positions[0][i & 3] < left)
+                    left = node->elements[i >> 2].positions[0][i & 3];
+                if (node->elements[i >> 2].positions[0][i & 3] > right)
+                    right = node->elements[i >> 2].positions[0][i & 3];
+                if (node->elements[i >> 2].positions[1][i & 3] < top)
+                    top = node->elements[i >> 2].positions[1][i & 3];
+                if (node->elements[i >> 2].positions[1][i & 3] > bottom)
+                    bottom = node->elements[i >> 2].positions[1][i & 3];
             }
         }
     }
@@ -575,19 +575,19 @@ void Class_0073af5c::FUN_00605bd0()
     shadow.field_0.field_8c = bottom;
     level = 0;
     for (node = &field_5d8; node; node = node->field_24) {
-        level -= node->field_28 & NODE_LEVELS;
-        if (node->field_28 & NODE_OPENS)
+        level -= node->node_flags & NODE_LEVELS;
+        if (node->node_flags & NODE_OPENS)
             level++;
         if (level == 0) {
-            for (int i = 0; i < node->field_30.field_8; i++) {
-                int a = node->field_30.field_4[i].field_0[0];
-                int b = node->field_30.field_4[i].field_0[1];
-                int c = node->field_30.field_4[i].field_0[2];
-                const Type_00608100 *blocks = node->field_4;
+            for (int i = 0; i < node->field_30.count; i++) {
+                int a = node->field_30.elements[i].field_0[0];
+                int b = node->field_30.elements[i].field_0[1];
+                int c = node->field_30.elements[i].field_0[2];
+                const FourVertices *blocks = node->elements;
                 shadow.field_0.FUN_00605270(
-                    blocks[a >> 2].field_0[0][a & 3], blocks[a >> 2].field_0[1][a & 3],
-                    blocks[b >> 2].field_0[0][b & 3], blocks[b >> 2].field_0[1][b & 3],
-                    blocks[c >> 2].field_0[0][c & 3], blocks[c >> 2].field_0[1][c & 3]);
+                    blocks[a >> 2].positions[0][a & 3], blocks[a >> 2].positions[1][a & 3],
+                    blocks[b >> 2].positions[0][b & 3], blocks[b >> 2].positions[1][b & 3],
+                    blocks[c >> 2].positions[0][c & 3], blocks[c >> 2].positions[1][c & 3]);
             }
         }
     }
@@ -686,14 +686,14 @@ void Type_00605270::FUN_00605350(int x1, int y1, int x2, int y2, int x3, int y3)
     }
 }
 
-Class_0073ae70 *Class_0073af5c::FUN_006055d0(int facing, int sun, float *left, float *right,
-                                             float *top, float *bottom)
+Texture *GeometryMesh::FUN_006055d0(int facing, int sun, float *left, float *right,
+                                    float *top, float *bottom)
 {
     if (!field_374[facing] || field_384[facing].field_90 != sun)
-        FUN_00605700(facing, sun);
+        draw_shadow(facing, sun);
     if (!field_374[facing])
         return 0;
-    field_374[facing]->field_4++;
+    field_374[facing]->references++;
     *left = field_384[facing].field_0.field_80;
     *right = field_384[facing].field_0.field_84;
     *top = field_384[facing].field_0.field_88;
@@ -708,10 +708,10 @@ Class_0073ae70 *Class_0073af5c::FUN_006055d0(int facing, int sun, float *left, f
 // turn too. The top byte of field_1ac: two bits each for the corner the
 // cells are counted from (0 or 3, across and down) and for the footprint's
 // middle.
-void Class_0073af5c::FUN_00607220()
+void GeometryMesh::FUN_00607220()
 {
     for (int facing = 0; facing < 4; facing++) {
-        field_1ac[facing] = 0;
+        turned_footprints[facing] = 0;
         field_1c0[facing].field_0 = 0;
         int i = 0;
         for (int bit = 15; bit > -1; i++, bit--) {
@@ -751,7 +751,7 @@ void Class_0073af5c::FUN_00607220()
                 break;
             }
             if (field_10 & 1 << bit) {
-                field_1ac[facing] |= 1 << (15 - cell);
+                turned_footprints[facing] |= 1 << (15 - cell);
                 field_1c0[facing].field_0 |= (unsigned __int64)((side8 ? 8 : 0) + (side4 ? 4 : 0)
                                                                 + (side2 ? 2 : 0) + (side1 ? 1 : 0))
                                              << (15 - cell) * 4;
@@ -772,7 +772,7 @@ void Class_0073af5c::FUN_00607220()
             down = 3;
             break;
         }
-        DWORD cells = field_1ac[facing];
+        DWORD cells = turned_footprints[facing];
         int height = 0, width = 0;
         if (cells & 0x1111)
             height = 4;
@@ -797,12 +797,12 @@ void Class_0073af5c::FUN_00607220()
             width--;
         height /= 2;
         width /= 2;
-        for (mask = 0xf000; !(mask & field_1ac[facing]); mask >>= 4)
+        for (mask = 0xf000; !(mask & turned_footprints[facing]); mask >>= 4)
             height++;
-        for (mask = 0x8888; !(mask & field_1ac[facing]); mask >>= 1)
+        for (mask = 0x8888; !(mask & turned_footprints[facing]); mask >>= 1)
             width++;
-        field_1ac[facing] = (((across << 2 | down) << 2 | height) << 2 | width) << 24
-                            | field_1ac[facing] & 0xffff;
+        turned_footprints[facing] = (((across << 2 | down) << 2 | height) << 2 | width) << 24
+                            | turned_footprints[facing] & 0xffff;
     }
     FUN_006070e0();
 }

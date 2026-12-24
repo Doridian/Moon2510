@@ -7,57 +7,57 @@
 
 extern "C" const WCHAR DAT_00752414[];  // a backslash and an n: a new line in a text
 // The colours and the like that a line ends with, for the next to begin with
-extern "C" int __stdcall FUN_0065a750(LSType_00715ff0 *line, LSType_00715ff0 *out);
+extern "C" int __stdcall FUN_0065a750(WideText *line, WideText *out);
 
 enum { MEASURE = 0xc0 };                // as drawn, only its size
 
-static __forceinline int width_of(const WCHAR *text, Type_0065de70 *font)
+static __forceinline int width_of(const WCHAR *text, GameFont *font)
 {
-    return FUN_00665980(text, MEASURE, font, -1, 0).cx;
+    return measure_text(text, MEASURE, font, -1, 0).cx;
 }
 
-static __forceinline void add_line(LSClass_0074facc *lines, const LSType_00715ff0 *line)
+static __forceinline void add_line(LSClass_0074facc *lines, const WideText *line)
 {
-    int index = lines->field_8;
+    int index = lines->count;
     lines->FUN_004095a0(index + 1, -1, 1);
-    lines->field_4[index].ref(line);
+    lines->elements[index].ref(line);
 }
 
 // A line that ends here: after the first, with the blank before it
-static __forceinline void end_line(LSClass_0074facc *lines, LSType_00715ff0 *line,
-                                   const WCHAR *blank, const LSType_00715ff0 *before,
-                                   LSType_00715ff0 *text, int from, int count)
+static __forceinline void end_line(LSClass_0074facc *lines, WideText *line,
+                                   const WCHAR *blank, const WideText *before,
+                                   WideText *text, int from, int count)
 {
     if (from <= 0) {
-        LSType_00715ff0 none;
-        none.field_0 = 0;
+        WideText none;
+        none.buffer = 0;
         none.init();
         line->ref(&none);
         none.release();
     } else {
         line->assign(blank);
     }
-    line->append(before->field_0->field_c);
-    LSType_00715ff0 part;
-    line->append(text->LS_00716c10(&part, from, count)->field_0->field_c);
+    line->append(before->buffer->text);
+    WideText part;
+    line->append(text->middle(&part, from, count)->buffer->text);
     part.release();
     add_line(lines, line);
 }
 
 // hangs: the lines after the first begin below what follows its colon.
 // How many lines there are
-extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, Type_0065de70 *font,
+extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, GameFont *font,
                                       LSClass_0074faa4 *out)
 {
     LSClass_0074facc *lines = (LSClass_0074facc *)out;
-    LSType_00715ff0 all;
-    all.field_0 = 0;
+    WideText all;
+    all.buffer = 0;
     all.init();
-    LSType_00715ff0 line;
-    line.field_0 = 0;
+    WideText line;
+    line.buffer = 0;
     line.init();
-    LSType_00715ff0 before;
-    before.field_0 = 0;
+    WideText before;
+    before.buffer = 0;
     before.init();
     lines->FUN_004095a0(0, -1, 1);
     if (!text || !font) {
@@ -68,9 +68,9 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
     }
     int whole = width_of(text, font);
     all.assign(text);
-    if (width >= whole && !wcsstr(all.field_0->field_c, DAT_00752414)) {
-        LSType_00715ff0 only;
-        only.field_0 = 0;
+    if (width >= whole && !wcsstr(all.buffer->text, DAT_00752414)) {
+        WideText only;
+        only.buffer = 0;
         only.make(text);
         add_line(lines, &only);
         only.release();
@@ -79,13 +79,13 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
         unsigned at = 0;
         int x = 0;                      // how wide the line is so far,
         int indent = 0;                 // and how far in the next begins
-        unsigned colon = all.LS_00716da0(':', -1);
-        if (hangs && colon != -1 && colon < all.field_0->field_8 - 1) {
-            LSType_00715ff0 part;
-            line.ref(all.LS_00716ca0(&part, colon + 1 + (all.own_char(colon + 1) == ' ')));
+        unsigned colon = all.find(':', -1);
+        if (hangs && colon != -1 && colon < all.buffer->length - 1) {
+            WideText part;
+            line.ref(all.left(&part, colon + 1 + (all.own_char(colon + 1) == ' ')));
             part.release();
-            x = width_of(line.field_0->field_c, font);
-            int space = font->field_5c[' '].field_2;
+            x = width_of(line.buffer->text, font);
+            int space = font->glyphs[' '].glyph_width;
             if (space == 0)
                 space = 1;
             _wcsnset(blank, ' ', x / space);
@@ -103,8 +103,8 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
         }
         int from = 0;
         int space = -1;                 // the last one the line can end at
-        while (at < all.field_0->field_8) {
-            if (all.own_char(at) == '\\' && at < all.field_0->field_8 - 1
+        while (at < all.buffer->length) {
+            if (all.own_char(at) == '\\' && at < all.buffer->length - 1
                 && all.own_char(at + 1) == 'n') {
                 if (at == 0 || all.own_char(at - 1) != '\\') {
                     end_line(lines, &line, blank, &before, &all, from, at - from);
@@ -116,9 +116,9 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
                     continue;
                 }
                 // Two backslashes: one is meant, and no new line
-                LSType_00715ff0 left, right, joined;
-                all.LS_00716bf0(&right, at + 1);
-                all.LS_00716ca0(&left, at);
+                WideText left, right, joined;
+                all.from(&right, at + 1);
+                all.left(&left, at);
                 all.ref(LS_00716de0(&joined, &left, &right));
                 joined.release();
                 left.release();
@@ -128,22 +128,22 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
             if (all.own_char(at) == ' ')
                 space = at;
             if (all.own_char(at) == '<') {
-                if (at < all.field_0->field_8 - 1 && all.own_char(at + 1) == '<') {
-                    x += font->field_5c[all.own_char(at)].field_2;
+                if (at < all.buffer->length - 1 && all.own_char(at + 1) == '<') {
+                    x += font->glyphs[all.own_char(at)].glyph_width;
                     unsigned next = at + 1;
-                    if (next < all.field_0->field_8 - 1 && all.own_char(next + 1) == '>')
+                    if (next < all.buffer->length - 1 && all.own_char(next + 1) == '>')
                         next = at + 2;
                     at = next;
                 } else {
                     // What's between these isn't shown
-                    unsigned end = all.LS_00716da0('>', at);
+                    unsigned end = all.find('>', at);
                     if (end == -1)
-                        x += font->field_5c[all.own_char(at)].field_2;
+                        x += font->glyphs[all.own_char(at)].glyph_width;
                     else
                         at = end;
                 }
             } else {
-                x += font->field_5c[all.own_char(at)].field_2;
+                x += font->glyphs[all.own_char(at)].glyph_width;
             }
             if (x > width && space >= 0) {
                 end_line(lines, &line, blank, &before, &all, from, space + 1 - from);
@@ -151,10 +151,10 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
                 x = indent;
                 from = space + 1;
                 if ((int)at - from >= 0) {
-                    LSType_00715ff0 part;
-                    line.ref(all.LS_00716c10(&part, from, at - from + 1));
+                    WideText part;
+                    line.ref(all.middle(&part, from, at - from + 1));
                     part.release();
-                    x = width_of(line.field_0->field_c, font) + indent;
+                    x = width_of(line.buffer->text, font) + indent;
                 }
                 space = -1;
             }
@@ -163,7 +163,7 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
         if ((int)at > from)
             end_line(lines, &line, blank, &before, &all, from, at - from);
     }
-    int count = lines->field_8;
+    int count = lines->count;
     before.release();
     line.release();
     all.release();
@@ -172,10 +172,10 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, T
 
 // A line without its marks: the icons', and those of a paragraph from the one
 // that starts it to the one that ends it
-extern "C" LSType_00715ff0 *__stdcall LS_0065c820(LSType_00715ff0 *out, const WCHAR *text)
+extern "C" WideText *__stdcall LS_0065c820(WideText *out, const WCHAR *text)
 {
-    LSType_00715ff0 plain;
-    plain.field_0 = 0;
+    WideText plain;
+    plain.buffer = 0;
     plain.init();
     int icon = 0;
     int paragraph = 0;

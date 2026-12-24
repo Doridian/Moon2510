@@ -10,8 +10,8 @@
 #include "index.h"
 
 struct Type_006f3310 {
-    Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
-    void LS_0070acf0();                 // the destructor (src/setup.cpp)
+    Type_006f3310 *construct(int a); // the constructor: Windows is to tell it
+    void destruct();                    // the destructor (src/setup.cpp)
 };
 
 struct Description {
@@ -60,11 +60,11 @@ extern "C" const char DAT_00757118[];   // the file's name ends so
 extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception);
 extern "C" void FUN_006f3370();
 extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module);
-extern "C" void __stdcall FUN_006f3730(DWORD offset);
+extern "C" void __stdcall name_place(DWORD offset);
 extern "C" void __stdcall LS_0070b1f0(DWORD offset);
-extern "C" void __cdecl FUN_006f3900(const char *format, ...);
+extern "C" void __cdecl write_log_line(const char *format, ...);
 
-Type_006f3310 *Type_006f3310::FUN_006f3310(int a)
+Type_006f3310 *Type_006f3310::construct(int a)
 {
     DAT_00a66eb4 = a;
     SetUnhandledExceptionFilter(FUN_006f3350);
@@ -81,26 +81,26 @@ extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception)
 extern "C" void FUN_006f3370()
 {
 #ifndef PORT
-    FUN_006f3900(DAT_00757018, DAT_00a66ecc->ExceptionRecord->ExceptionCode);
+    write_log_line(DAT_00757018, DAT_00a66ecc->ExceptionRecord->ExceptionCode);
     int i;
     for (i = 20; i >= 0; i--)
         if (DAT_00756b58[i].field_0 == DAT_00a66ecc->ExceptionRecord->ExceptionCode)
             break;
     if (i >= 0)
-        FUN_006f3900(DAT_00756eac, DAT_00756b58[i].field_4);
+        write_log_line(DAT_00756eac, DAT_00756b58[i].field_4);
     else
-        FUN_006f3900(DAT_00756ffc);
-    FUN_006f3900(DAT_00756fe0, DAT_00a66ecc->ExceptionRecord->ExceptionAddress);
+        write_log_line(DAT_00756ffc);
+    write_log_line(DAT_00756fe0, DAT_00a66ecc->ExceptionRecord->ExceptionAddress);
     CONTEXT *context = DAT_00a66ecc->ContextRecord;
-    FUN_006f3900(DAT_00756f9c, context->Eax, context->Ebx, context->Ecx, context->Edx);
+    write_log_line(DAT_00756f9c, context->Eax, context->Ebx, context->Ecx, context->Edx);
     context = DAT_00a66ecc->ContextRecord;
-    FUN_006f3900(DAT_00756f58, context->Esi, context->Edi, context->Ebp, context->Esp);
+    write_log_line(DAT_00756f58, context->Esi, context->Edi, context->Ebp, context->Esp);
     context = DAT_00a66ecc->ContextRecord;
-    FUN_006f3900(DAT_00756f14, context->Eip, context->SegCs, context->SegSs, context->EFlags);
+    write_log_line(DAT_00756f14, context->Eip, context->SegCs, context->SegSs, context->EFlags);
     context = DAT_00a66ecc->ContextRecord;
-    FUN_006f3900(DAT_00756ed0, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
-    FUN_006f3900(DAT_00756ec0);
-    FUN_006f3900(DAT_00756c00);
+    write_log_line(DAT_00756ed0, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
+    write_log_line(DAT_00756ec0);
+    write_log_line(DAT_00756c00);
     // Each function's frame begins with its caller's and where it returns to
     struct Frame {
         const Frame *field_0;
@@ -122,7 +122,7 @@ extern "C" void FUN_006f3370()
         FUN_006f3550(address, (HMODULE)memory.AllocationBase);
         address = 0;
     }
-    FUN_006f3900(DAT_00756c00);
+    write_log_line(DAT_00756c00);
 #endif
 }
 
@@ -133,24 +133,24 @@ extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module)
     GetModuleFileNameA(module, path, sizeof path);
     if (_stricmp(path, DAT_00a66ff4)) {
         strcpy(DAT_00a66ff4, path);
-        FUN_006f3900(DAT_007570b0, DAT_00a66ff4);
+        write_log_line(DAT_007570b0, DAT_00a66ff4);
     }
     if (DAT_00a66ee4) {
         try {
             DWORD offset = (const char *)address - (const char *)module;
             if (DAT_00a66ed8 && DAT_00a66edc) {
-                FUN_006f3730(offset);
+                name_place(offset);
                 if (DAT_00a66ed0)
                     LS_0070b1f0(offset);
             } else {
-                FUN_006f3900(DAT_00757070);
-                FUN_006f3900(DAT_00757058, address);
+                write_log_line(DAT_00757070);
+                write_log_line(DAT_00757058, address);
             }
         } catch (...) {
         }
     } else {
-        FUN_006f3900(LSDAT_00775db0);
-        FUN_006f3900(DAT_00757058, address);
+        write_log_line(LSDAT_00775db0);
+        write_log_line(DAT_00757058, address);
     }
 }
 
@@ -166,7 +166,7 @@ static __forceinline void name_symbol(const IMAGE_SYMBOL *symbol)
 }
 
 // The source file and the function of a place in the module
-extern "C" void __stdcall FUN_006f3730(DWORD offset)
+extern "C" void __stdcall name_place(DWORD offset)
 {
     const IMAGE_SYMBOL *symbol = DAT_00a66edc;
     const IMAGE_SYMBOL *function = 0;
@@ -194,17 +194,17 @@ extern "C" void __stdcall FUN_006f3730(DWORD offset)
         const char *name = (const char *)((const IMAGE_AUX_SYMBOL *)(found + 1))->File.Name;
         if (_stricmp(DAT_00a66ef0, name)) {
             strcpy(DAT_00a66ef0, name);
-            FUN_006f3900(DAT_00757100, name);
+            write_log_line(DAT_00757100, name);
         }
     } else {
         DAT_00a66ef0[0] = 0;
-        FUN_006f3900(DAT_007570ec);
+        write_log_line(DAT_007570ec);
     }
     if (function) {
         name_symbol(function);
-        FUN_006f3900(DAT_007570d8, DAT_00a670f8);
+        write_log_line(DAT_007570d8, DAT_00a670f8);
     } else {
-        FUN_006f3900(DAT_007570c0);
+        write_log_line(DAT_007570c0);
     }
 }
 
@@ -223,21 +223,21 @@ extern "C" void __stdcall LS_0070b1f0(DWORD offset)
         }
     }
     if (number != -1)
-        FUN_006f3900(DAT_007570a0, number);
+        write_log_line(DAT_007570a0, number);
     else
-        FUN_006f3900(DAT_0075708c);
+        write_log_line(DAT_0075708c);
 }
 
 // A line written; the first makes the file, and says when and which program
-extern "C" void __cdecl FUN_006f3900(const char *format, ...)
+extern "C" void __cdecl write_log_line(const char *format, ...)
 {
     char text[260];
     memset(text, 0, sizeof text);
     DWORD written;
     if (DAT_00756c04 == INVALID_HANDLE_VALUE) {
-        Type_006fe590 directory;
-        directory.copy(&DAT_00759f58.field_60);
-        strcpy(text, directory.field_0->field_c);
+        ByteText directory;
+        directory.copy(&g_index.field_60);
+        strcpy(text, directory.buffer->text);
         directory.release();
         written = sizeof text - strlen(text);
         GetComputerNameA(text + strlen(text), &written);

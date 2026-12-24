@@ -56,20 +56,20 @@ extern "C" void FUN_0067c030()
 
 // The videos' files, each beside two words more
 struct Type_0067be20 {
-    Type_006fe590 field_0;
+    ByteText field_0;
     int field_4;
     int field_8;
 };
 
 class Class_0073cc94 {
 public:
-    Class_0073cc94 *FUN_0067be20(unsigned flags);   // the deleting destructor
+    Class_0073cc94 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     const Vftable *field_0;
-    Type_0067be20 *field_4;             // the elements
-    int field_8;                        // how many
+    Type_0067be20 *elements;            // the elements
+    int count;                          // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
@@ -80,7 +80,7 @@ static __forceinline void destruct_elements(Type_0067be20 *elements, int count)
         (elements++)->field_0.destroy();
 }
 
-Class_0073cc94 *Class_0073cc94::FUN_0067be20(unsigned flags)
+Class_0073cc94 *Class_0073cc94::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_0073cc94::vftable, (Type_0067be20 *)0, flags);
 }

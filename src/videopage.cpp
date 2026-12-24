@@ -49,17 +49,17 @@ extern "C" DWORD DAT_00a3e46c;
 // What's said in the film: the text, from where in it (0 to 1), and how far
 // down the film the text is
 struct Subtitle {
-    LSType_00715ff0 field_0;
+    WideText field_0;
     float field_4;
     float field_8;
 };
 // Their array: of the goals' class, by the same code
 class Subtitles : public Class_0073ac34 {
 public:
-    Subtitle &at(int index) { return ((Subtitle *)field_4)[index]; }
+    Subtitle &at(int index) { return ((Subtitle *)elements)[index]; }
 };
 
-extern "C" Class_0073b1bc *DAT_00a3e21c;    // what's behind the page, held, or 0
+extern "C" Dialog *DAT_00a3e21c;            // what's behind the page, held, or 0
 extern "C" Class_007309e0 DAT_00a3e220; // the films to show after this,
 extern "C" Class_007309e0 DAT_00a3e238; // and those in the list
 extern "C" Subtitles DAT_00a3e250;
@@ -73,77 +73,77 @@ extern "C" int LSDAT_007719cc;          // a skirmish,
 extern "C" int LSDAT_00a614a4;          // and a network's game
 extern "C" Class_007309e0 DAT_00789d50; // the videos seen
 
-extern "C" int DAT_00745420;            // the game's state: 2 a network's, 4 the main menu
-extern "C" Class_0073a940 *DAT_00767aac[4];     // the levels
-extern "C" Type_006ce670 *DAT_009d0944; // the campaign's script
-extern "C" int DAT_00a3d238;            // the screen's size
-extern "C" int DAT_00a3d23c;
+extern "C" int g_game_state;            // the game's state: 2 a network's, 4 the main menu
+extern "C" Level *g_levels[4];                  // the levels
+extern "C" RunningScript *DAT_009d0944; // the campaign's script
+extern "C" int g_screen_width;          // the screen's size
+extern "C" int g_screen_height;
 extern "C" int DAT_00746398;            // whether there's music
-extern "C" Type_00752078 DAT_00752078;
-extern "C" HINSTANCE DAT_00a6a104;      // the texts' module
+extern "C" Type_00752078 g_panels_shown;
+extern "C" HINSTANCE g_instance;        // the texts' module
 
 extern "C" int __stdcall FUN_0064f300(int page);
 extern "C" void __stdcall FUN_004b8930(int on);     // the music
-extern "C" int FUN_0040b030();          // whether the game is paused
-extern "C" void __stdcall FUN_00652db0(int paused);
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
-extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
-extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, int id, int param);
+extern "C" int is_paused();             // whether the game is paused
+extern "C" void __stdcall pause_game(int paused);
+extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
+extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
+extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, int param);
 
 // Lost Souls' files are 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) TextFile : public Class_0073d0b4 {
+class __declspec(novtable) TextFile : public IndexedFile {
 public:
     BYTE unknown_38[8];
 };
 
-static __forceinline Type_00677620 &movie_of(Class_0073b1bc *window)
+static __forceinline Type_00677620 &movie_of(Dialog *window)
 {
-    return ((Class_0073b3c8 *)window->FUN_0062a140(VIDEO_MOVIE))->field_88;
+    return ((Class_0073b3c8 *)window->control(VIDEO_MOVIE))->field_88;
 }
 
 // A film's file by its name: its path, empty if there's none
-static __forceinline void find_film(Type_006fe590 *path, const char *name)
+static __forceinline void find_film(ByteText *path, const char *name)
 {
-    Type_006fe590 file;
-    FUN_006f5fb0(path, FUN_00462c40(&file, 0x1701, DAT_00759e7c, name)->field_0->field_c);
+    ByteText file;
+    find_file_path(path, resource_name(&file, 0x1701, g_empty_text, name)->buffer->text);
     file.release();
 }
 
 // One more name in an array of them
-static __forceinline void add_name(Class_007309e0 &names, const Type_006fe590 &name)
+static __forceinline void add_name(Class_007309e0 &names, const ByteText &name)
 {
-    int index = names.field_8;
-    names.FUN_004095a0(index + 1, -1, 1);
-    names.field_4[index].ref(&name);
+    int index = names.count;
+    names.set_size(index + 1, -1, 1);
+    names.elements[index].ref(&name);
 }
 
 static __forceinline void copy_names(Class_007309e0 &names, const Class_007309e0 &from)
 {
-    names.FUN_004095a0(from.field_8, -1, 1);
-    FUN_006ffd50(names.field_4, from.field_4, from.field_8);
+    names.set_size(from.count, -1, 1);
+    FUN_006ffd50(names.elements, from.elements, from.count);
 }
 
 static __forceinline void clear_names(Class_007309e0 &names)
 {
-    if (names.field_8 > 0) {
-        FUN_006ffd10(names.field_4, names.field_8);
-        names.field_8 = 0;
+    if (names.count > 0) {
+        destruct_strings(names.elements, names.count);
+        names.count = 0;
     }
 }
 
 // One of the pieces of a look's first state, that let go of by a call
-static __forceinline const RECT &found_piece(Class_0073c898 *look, int index)
+static __forceinline const RECT &found_piece(Look *look, int index)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    look->field_10.find(0, found);
-    const RECT &piece = found.field_0->field_10[index];
+    HeldReference found;
+    found.held = 0;
+    look->states.find(0, found);
+    const RECT &piece = found.held->field_10[index];
     found.FUN_006cde90();
     return piece;
 }
 
 // The frame of a look around a place
-static __forceinline void add_frame(RECT &place, Class_0073c898 *look)
+static __forceinline void add_frame(RECT &place, Look *look)
 {
     {
         RECT piece = found_piece(look, 3);
@@ -164,28 +164,28 @@ static __forceinline void add_frame(RECT &place, Class_0073c898 *look)
 }
 
 // From a screen of 640 by 480
-static __forceinline int across(int x) { return (int)(DAT_00a3d238 * x * (1 / 640.0f)); }
-static __forceinline int down(int y) { return (int)(DAT_00a3d23c * y * (1 / 480.0f)); }
+static __forceinline int across(int x) { return (int)(g_screen_width * x * (1 / 640.0f)); }
+static __forceinline int down(int y) { return (int)(g_screen_height * y * (1 / 480.0f)); }
 
 // --- opened ----------------------------------------------------------------------------
 
 // The page over the main menu, or with page -1 over the game: 0 in a
 // network's game
-extern "C" Class_0073b1bc *__stdcall FUN_00679470(int page, Class_00734d1c *background)
+extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *background)
 {
     LSDAT_007719c4 = page;
-    assign_window(DAT_00a3e21c, (Class_0073b1bc *)background);
+    assign_window(DAT_00a3e21c, (Dialog *)background);
     clear_names(DAT_00a3e238);
-    if (DAT_00745420 == 2)
+    if (g_game_state == 2)
         return 0;
     int left, top;
-    if (DAT_00745420 == 4) {
+    if (g_game_state == 4) {
         left = 90;
         top = 40;
     } else {
-        const RECT &side = DAT_00a3d2ec[0]->freed_piece(0, 3);
+        const RECT &side = g_looks[0]->freed_piece(0, 3);
         left = abs(side.right - side.left);
-        const RECT &head = DAT_00a3d2ec[0]->freed_piece(0, 1);
+        const RECT &head = g_looks[0]->freed_piece(0, 1);
         top = abs(head.bottom - head.top);
     }
     int right, bottom;
@@ -196,84 +196,84 @@ extern "C" Class_0073b1bc *__stdcall FUN_00679470(int page, Class_00734d1c *back
         right = left + 256;
         bottom = top + 192;
     }
-    bottom += 20 + DAT_00a3d2ec[41]->field_8;
-    LSType_00715ff0 close;
+    bottom += 20 + g_looks[41]->width;
+    WideText close;
     close.init();
     look_up_text(&close, "translateCloseVideo");
-    SIZE size = FUN_00665980(close.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font_first(0), -1, 0);
+    SIZE size = measure_text(close.buffer->text, 0, g_looks[2]->found_font_first(0), -1, 0);
     bottom += size.cy * 2;
     RECT place;
     place.left = across(left);
     place.top = down(top);
     place.right = across(right);
     place.bottom = down(bottom);
-    add_frame(place, DAT_00a3d2ec[0]);
+    add_frame(place, g_looks[0]);
     copy_names(DAT_00a3e238, DAT_00789d50);
     DAT_007529a4 = -1;
-    Class_0073b1bc *window = (Class_0073b1bc *)FUN_006f32e0(sizeof *window);
+    Dialog *window = (Dialog *)allocate_cleared(sizeof *window);
     window = window ? window->FUN_00626e10(0x400101, &place, 0) : 0;
     window->FUN_00629fb0();
     window->FUN_00629d30(place.left, place.top, 0);
-    window->FUN_00629520(SW_SHOW);
-    window->FUN_00629420(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
+    window->set_shown(SW_SHOW);
+    window->set_procedure(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
     close.destroy();
     return window;
 }
 
 // The page over the game for films that are new: all of a list, or the one of
 // that number at once; another waits until the page that's open is done
-extern "C" void __stdcall FUN_00679930(const Class_007309e0 *films, int film)
+extern "C" void __stdcall show_films(const Class_007309e0 *films, int film)
 {
-    if (DAT_00745420 <= 3) {
+    if (g_game_state <= 3) {
         int several = 0;
         int levels = 0;
         int i;
         for (i = 0; i < 4; i++)
-            if (DAT_00767aac[i])
+            if (g_levels[i])
                 levels++;
         if (levels >= 2) {
             several = 1;
         } else {
             for (i = 1; i < 4; i++)
-                if (DAT_00767aac[i]) {
+                if (g_levels[i]) {
                     several = 1;
                     break;
                 }
             if (DAT_009d0944)
                 several = 1;
         }
-        int wanted = DAT_00745420 == 2 ? LSDAT_00a614a4 : several ? LSDAT_007719c8 : LSDAT_007719cc;
+        int wanted = g_game_state == 2 ? LSDAT_00a614a4 : several ? LSDAT_007719c8 : LSDAT_007719cc;
         if (!wanted)
             return;
     }
     LSDAT_007719c4 = -1;
     copy_names(DAT_00a3e238, *films);
     if (DAT_00a3e46c & OPEN) {
-        if (DAT_00a3e238.field_8 == 1)
-            add_name(DAT_00a3e220, DAT_00a3e238.field_4[0]);
-        else if (film >= 0 && film < DAT_00a3e238.field_8)
-            add_name(DAT_00a3e220, DAT_00a3e238.field_4[film]);
+        if (DAT_00a3e238.count == 1)
+            add_name(DAT_00a3e220, DAT_00a3e238.elements[0]);
+        else if (film >= 0 && film < DAT_00a3e238.count)
+            add_name(DAT_00a3e220, DAT_00a3e238.elements[film]);
         return;
     }
-    if (DAT_00a3e238.field_8 == 1 || film >= 0)
+    if (DAT_00a3e238.count == 1 || film >= 0)
         DAT_00a3e46c |= AT_ONCE;
     RECT place = {0, 0, 256, 192};
     if (DAT_00a3e46c & LARGE) {
         place.right = 384;
         place.bottom = 288;
     }
-    if (DAT_00a3e238.field_8 > 1 && film < 0) {
-        LSType_00715ff0 close;
-        place.bottom += 20 + DAT_00a3d2ec[41]->field_8;
+    if (DAT_00a3e238.count > 1 && film < 0) {
+        WideText close;
+        place.bottom += 20 + g_looks[41]->width;
         close.init();
         look_up_text(&close, "translateCloseVideo");
-        SIZE size = FUN_00665980(close.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font_first(0), -1, 0);
+        SIZE size = measure_text(close.buffer->text, 0, g_looks[2]->found_font_first(0), -1, 0);
         place.bottom += size.cy;
         close.destroy();
     }
     place.right = across(place.right);
     place.bottom = down(place.bottom);
-    Class_0073c898 *look = DAT_00a3d2ec[0];
+    Look *look = g_looks[0];
     {
         RECT piece = look->found_piece_freed(0, 3);
         place.right += piece.right - piece.left;
@@ -291,9 +291,9 @@ extern "C" void __stdcall FUN_00679930(const Class_007309e0 *films, int film)
         place.bottom += piece.bottom - piece.top;
     }
     DAT_007529a4 = film;
-    Class_0073b1bc *window = (Class_0073b1bc *)FUN_006f32e0(sizeof *window);
+    Dialog *window = (Dialog *)allocate_cleared(sizeof *window);
     window = window ? window->FUN_00626e10(0x10400101, &place, 0) : 0;
-    window->FUN_00629420(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
+    window->set_procedure(FUN_00679ff0, ADDRESS_WORD(&DAT_00a3e238), 1, 0);
     window->give_up();
 }
 
@@ -301,12 +301,12 @@ extern "C" void __stdcall FUN_00679930(const Class_007309e0 *films, int film)
 
 // The next line that isn't empty or a remark, without the spaces around it:
 // 0 at the end
-static __forceinline int is_over(const TextFile *file) { return file->field_8 & STATUS_END; }
+static __forceinline int is_over(const TextFile *file) { return file->status & STATUS_END; }
 
-extern "C" int __stdcall FUN_0067ae70(TextFile *file)
+extern "C" int __stdcall next_subtitle_line(TextFile *file)
 {
     do {
-        if (is_over(file) || !file->LS_0070bc40(LSDAT_00a610a0, 0x200, '\n')->good())
+        if (is_over(file) || !file->read_wide_line(LSDAT_00a610a0, 0x200, '\n')->good())
             return 0;
         for (DAT_00a3e268 = LSDAT_00a610a0; *DAT_00a3e268 == ' ' || *DAT_00a3e268 == '\t';
              DAT_00a3e268++)
@@ -337,14 +337,14 @@ static __forceinline int read_subtitles(TextFile *file)
             Subtitle said;
             said.field_0.init();
             said.field_0.assign(DAT_00a3e268 + 1 + start);
-            LSType_00715ff0 part;
-            said.field_0.LS_00716ca0(&part, end - start - 1);
+            WideText part;
+            said.field_0.left(&part, end - start - 1);
             said.field_0.release();
             said.field_0.copy(&part);
             part.destroy();
             said.field_4 = at;
             said.field_8 = height;
-            int index = DAT_00a3e250.field_8;
+            int index = DAT_00a3e250.count;
             DAT_00a3e250.FUN_005b5870(index + 1, -1, 1);
             Subtitle &added = DAT_00a3e250.at(index);
             added.field_0.ref(&said.field_0);
@@ -355,7 +355,7 @@ static __forceinline int read_subtitles(TextFile *file)
                    || swscanf(DAT_00a3e268 + 5, L"%f", &height) != 1) {
             return 0;
         }
-        if (!FUN_0067ae70(file))
+        if (!next_subtitle_line(file))
             return 0;
     }
     return 1;
@@ -363,30 +363,30 @@ static __forceinline int read_subtitles(TextFile *file)
 
 // What's said in a film, from the file that has it for all of them: 0 if
 // there's nothing
-extern "C" int __stdcall FUN_0067a810(const Type_006fe590 *film)
+extern "C" int __stdcall load_film_subtitles(const ByteText *film)
 {
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    Type_006fe590 path;
+    ByteText path;
     char name[256];
-    unsigned length = LoadStringA(DAT_00a6a104, 0x1a01, name, 255);
+    unsigned length = LoadStringA(g_instance, 0x1a01, name, 255);
     path.make(name, length);
     TextFile file;
     DAT_00a3e250.FUN_005b5870(0, -1, 1);
-    if (file.FUN_006f59d0(path.field_0->field_c, 0x41)) {
-        while (!is_over(&file) && FUN_0067ae70(&file)) {
+    if (file.open(path.buffer->text, 0x41)) {
+        while (!is_over(&file) && next_subtitle_line(&file)) {
             if (_wcsnicmp(DAT_00a3e268, L"cutscene", 8))
                 continue;
-            LSType_00715ff0 found;
+            WideText found;
             found.make(DAT_00a3e268 + 9);
-            Type_006fe590 bytes;
-            found.LS_00717cd0(&bytes);
-            int same = film->is(bytes.field_0->field_c);
+            ByteText bytes;
+            found.to_bytes(&bytes);
+            int same = film->is(bytes.buffer->text);
             bytes.destroy();
             found.destroy();
             if (!same)
                 continue;
-            if (FUN_0067ae70(&file) && !_wcsicmp(DAT_00a3e268, L"{") && FUN_0067ae70(&file)) {
+            if (next_subtitle_line(&file) && !_wcsicmp(DAT_00a3e268, L"{") && next_subtitle_line(&file)) {
                 if (read_subtitles(&file)) {
                     file.FUN_006f5910();
                     path.destroy();
@@ -404,19 +404,19 @@ extern "C" int __stdcall FUN_0067a810(const Type_006fe590 *film)
     return 0;
 }
 
-static __forceinline void close_line(Class_0073b1bc *window, int id)
+static __forceinline void close_line(Dialog *window, int id)
 {
-    Class_0073c8d0 *line = window->FUN_0062a140(id);
+    Window *line = window->control(id);
     if (line)
-        ((Class_0073badc *)line)->FUN_0062b190();
+        ((Control *)line)->close();
 }
 
 // One of the texts shown on the film, in as many lines as it needs, or none
 // (-1)
-extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
+extern "C" void __stdcall show_subtitle(Dialog *window, int index)
 {
     RECT place = {0, 0, 0, 0};
-    LSType_00715ff0 part;
+    WideText part;
     part.init();
     int i;
     if (index < 0) {
@@ -426,9 +426,9 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
         return;
     }
     Subtitle *said = &DAT_00a3e250.at(index);
-    place = window->FUN_0062a140(VIDEO_MOVIE)->field_20;
-    SIZE size = FUN_00665980(DAT_00a3e250.at(index).field_0.field_0->field_c, 0,
-                             DAT_00a3d2ec[2]->found_font_first(0), -1, 0);
+    place = window->control(VIDEO_MOVIE)->screen_place;
+    SIZE size = measure_text(DAT_00a3e250.at(index).field_0.buffer->text, 0,
+                             g_looks[2]->found_font_first(0), -1, 0);
     int width = place.right - place.left;
     int lines = (int)ceil((double)size.cx / width);
     // (the original goes on past the ten there's room for)
@@ -436,27 +436,27 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
         lines = LINES;
     int starts[LINES + 1];
     starts[0] = 0;
-    int each = said->field_0.field_0->field_8 / (unsigned)lines;
+    int each = said->field_0.buffer->length / (unsigned)lines;
     for (i = 1; i <= lines; i++) {
         int end = starts[i - 1] + each;
-        if (end < (int)said->field_0.field_0->field_8) {
+        if (end < (int)said->field_0.buffer->length) {
             // As many words as fit, from about there
-            while (said->field_0.own_char(end) != ' ' && ++end < (int)said->field_0.field_0->field_8)
+            while (said->field_0.own_char(end) != ' ' && ++end < (int)said->field_0.buffer->length)
                 ;
-            LSType_00715ff0 line;
-            said->field_0.LS_00716c10(&line, starts[i - 1], end - starts[i - 1]);
+            WideText line;
+            said->field_0.middle(&line, starts[i - 1], end - starts[i - 1]);
             part.release();
             part.copy(&line);
             line.destroy();
-            SIZE taken = FUN_00665980(part.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font(0), -1, 0);
+            SIZE taken = measure_text(part.buffer->text, 0, g_looks[2]->found_font(0), -1, 0);
             if (taken.cx >= place.right - place.left)
                 for (end--; end > starts[i - 1] && said->field_0.own_char(end) != ' '; end--)
                     ;
             starts[i] = end + 1;
-            if (i == lines && lines < LINES && (int)said->field_0.field_0->field_8 != end + 1)
+            if (i == lines && lines < LINES && (int)said->field_0.buffer->length != end + 1)
                 lines++;
         } else {
-            starts[i] = said->field_0.field_0->field_8;
+            starts[i] = said->field_0.buffer->length;
             if (i < lines)
                 lines = i;
         }
@@ -467,14 +467,14 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
         place.top = bottom - size.cy * lines;
     place.bottom = size.cy + place.top;
     for (i = 0; i < lines; i++) {
-        Class_0073c8d0 *line = window->FUN_0062a140(VIDEO_LINES + i);
+        Window *line = window->control(VIDEO_LINES + i);
         if (!line)
-            new_label()->LS_00638770(DAT_00759e7c, 0x90000001, &place, window, VIDEO_LINES + i,
-                                     DAT_00a3d2ec[51]);
+            new_label()->LS_00638770(g_empty_text, 0x90000001, &place, window, VIDEO_LINES + i,
+                                     g_looks[51]);
         else
-            line->FUN_00667b20(place.left - line->field_20.left, place.top - line->field_20.top);
-        LSType_00715ff0 words;
-        said->field_0.LS_00716c10(&words, starts[i], starts[i + 1] - starts[i]);
+            line->move_by(place.left - line->screen_place.left, place.top - line->screen_place.top);
+        WideText words;
+        said->field_0.middle(&words, starts[i], starts[i + 1] - starts[i]);
         part.release();
         part.copy(&words);
         words.destroy();
@@ -488,19 +488,19 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
 }
 
 // Where in the film it is, as a number over it
-extern "C" void __stdcall FUN_0067bc80(Class_0073b1bc *window, float at)
+extern "C" void __stdcall FUN_0067bc80(Dialog *window, float at)
 {
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    if (!window->FUN_0062a140(VIDEO_TIME)) {
-        RECT place = window->FUN_0062a140(VIDEO_MOVIE)->field_20;
-        Class_0073b310 *label = new_label();
-        SIZE size = LS_00678500("WWW", 0, DAT_00a3d2ec[2]->found_font_freed(0), -1, 0);
+    if (!window->control(VIDEO_TIME)) {
+        RECT place = window->control(VIDEO_MOVIE)->screen_place;
+        TextControl *label = new_label();
+        SIZE size = LS_00678500("WWW", 0, g_looks[2]->found_font_freed(0), -1, 0);
         place.bottom = size.cy + place.top;
         place.left += (place.right - place.left) / 2;
-        label->LS_00638770(DAT_00759e7c, 0x90000002, &place, window, VIDEO_TIME, DAT_00a3d2ec[51]);
+        label->LS_00638770(g_empty_text, 0x90000002, &place, window, VIDEO_TIME, g_looks[51]);
     }
-    LS_00408f00(&text, L"%f", (double)at);
+    format_wide(&text, L"%f", (double)at);
     window->FUN_0062afc0(VIDEO_TIME, &text);
     text.release();
 }
@@ -509,29 +509,29 @@ extern "C" void __stdcall FUN_0067bc80(Class_0073b1bc *window, float at)
 
 // The film that's chosen in the list shown, from where the slider is: 0 if
 // there's none, or it can't be
-extern "C" int __stdcall FUN_00679d90(Class_0073b1bc *window)
+extern "C" int __stdcall FUN_00679d90(Dialog *window)
 {
     if (DAT_007529a4 >= 0)
         movie_of(window).FUN_00678800();
-    Class_0073b744 *box = (Class_0073b744 *)window->FUN_0062a140(VIDEO_LIST);
-    int film = box->field_6c->selection();
-    Type_006fe590 name;
+    ComboBox *box = (ComboBox *)window->control(VIDEO_LIST);
+    int film = box->list->selection();
+    ByteText name;
     name.init();
-    if (film >= 0 && film < DAT_00a3e238.field_8) {
-        name.ref(&DAT_00a3e238.field_4[film]);
+    if (film >= 0 && film < DAT_00a3e238.count) {
+        name.ref(&DAT_00a3e238.elements[film]);
         Type_00677620 &movie = movie_of(window);
-        Type_006fe590 file, path;
-        FUN_006f5fb0(&path, FUN_00462c40(&file, 0x1701, DAT_00759e7c, name.field_0->field_c)
-                                ->field_0->field_c);
-        int opened = movie.FUN_00677800(path.field_0->field_c);
+        ByteText file, path;
+        find_file_path(&path, resource_name(&file, 0x1701, g_empty_text, name.buffer->text)
+                                ->buffer->text);
+        int opened = movie.FUN_00677800(path.buffer->text);
         path.destroy();
         file.destroy();
         if (opened) {
             DAT_007529a8 = 0;
-            if (DAT_007529a4 != film && !FUN_0067a810(&name))
+            if (DAT_007529a4 != film && !load_film_subtitles(&name))
                 DAT_007529a8 = -1;
             DAT_007529a4 = film;
-            int at = ((Class_0073b690 *)window->FUN_0062a140(VIDEO_PLACE))->field_98;
+            int at = ((Class_0073b690 *)window->control(VIDEO_PLACE))->field_98;
             movie_of(window).FUN_006787b0(at * 0.01f);
             movie_of(window).FUN_00678720(1);
             DAT_00a3e46c |= RUNNING;
@@ -544,20 +544,20 @@ extern "C" int __stdcall FUN_00679d90(Class_0073b1bc *window)
     return 0;
 }
 
-static __forceinline Class_0073b264 *new_button()
+static __forceinline Button *new_button()
 {
-    Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof *button);
-    return button ? button->FUN_0062c570() : 0;
+    Button *button = (Button *)allocate_cleared(sizeof *button);
+    return button ? button->construct() : 0;
 }
 
 // Its controls made, with the films' names; or without any the film about the
 // player's race: 0 if there isn't one either
-extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309e0 *films)
+extern "C" int __stdcall fill_films_page(Dialog *window, const Class_007309e0 *films)
 {
     RECT place = {0, 0, 0, 0};
-    LSType_00715ff0 title;
+    WideText title;
     title.init();
-    Type_006fe590 key;
+    ByteText key;
     key.init();
     int alone = !films;
     if (DAT_007529a4 >= 0)
@@ -575,12 +575,12 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
     int left = whole.left, top = whole.top;
     int side;
     {
-        RECT piece = DAT_00a3d2ec[0]->freed_piece(0, 3);
+        RECT piece = g_looks[0]->freed_piece(0, 3);
         side = (piece.right - piece.left) / 2;
     }
     left += side;
     {
-        RECT piece = DAT_00a3d2ec[0]->freed_piece(0, 1);
+        RECT piece = g_looks[0]->freed_piece(0, 1);
         top += piece.bottom - piece.top;
     }
     float larger = DAT_00a3e46c & (LARGE | MISSING) ? 1.5f : 1.0f;
@@ -594,59 +594,59 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
     place.top = top;
     place.right = width + start;
     place.bottom = height + top;
-    Class_0073b3c8 *movie = (Class_0073b3c8 *)FUN_006f32e0(sizeof *movie);
-    movie = movie ? movie->FUN_0062c280() : 0;
-    movie->FUN_0062c320(DAT_00759e7c, 0x90000000, 0, &place, window, VIDEO_MOVIE);
+    Class_0073b3c8 *movie = (Class_0073b3c8 *)allocate_cleared(sizeof *movie);
+    movie = movie ? movie->construct() : 0;
+    movie->FUN_0062c320(g_empty_text, 0x90000000, 0, &place, window, VIDEO_MOVIE);
 
-    int button = DAT_00a3d2ec[41]->field_8;
+    int button = g_looks[41]->width;
     place.right = button + place.left;
     if (!alone)
         place.top = place.bottom + 5;
     place.bottom = button + place.top;
     if (!alone)
-        new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, window, VIDEO_PLAY,
-                                   DAT_00a3d2ec[53]);
+        new_button()->make_button(g_empty_text, 0x90000000, &place, window, VIDEO_PLAY,
+                                  g_looks[53]);
     int step = button + button / 2;
     place.left += step;
     place.right += step;
     if (!alone)
-        new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, window, VIDEO_STOP,
-                                   DAT_00a3d2ec[38]);
+        new_button()->make_button(g_empty_text, 0x90000000, &place, window, VIDEO_STOP,
+                                  g_looks[38]);
     place.left += step;
     place.right = inside + left + width;
-    Class_0073b690 *slider = (Class_0073b690 *)FUN_006f32e0(sizeof *slider);
-    slider = slider ? slider->FUN_006305e0() : 0;
+    Class_0073b690 *slider = (Class_0073b690 *)allocate_cleared(sizeof *slider);
+    slider = slider ? slider->construct() : 0;
     slider->FUN_00630620(alone ? 0x80000008 : 0x90000008, &place, window, VIDEO_PLACE, 0);
-    slider->FUN_00630700(0, 100, 0);
-    slider->FUN_006307c0(0);
+    slider->set_range(0, 100, 0);
+    slider->set_value(0);
 
-    LSType_00715ff0 close;
+    WideText close;
     close.init();
     look_up_text(&close, "translateCloseVideo");
-    SIZE size = FUN_00665980(close.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font_first(0), -1, 0);
+    SIZE size = measure_text(close.buffer->text, 0, g_looks[2]->found_font_first(0), -1, 0);
     place.top = place.bottom + 5;
     place.bottom = whole.bottom + size.cx * 2;
     place.right = width - (size.cx * 2 + 10) + start;
     place.left = start;
-    Class_0073b744 *box = (Class_0073b744 *)FUN_006f32e0(sizeof *box);
-    box = box ? box->FUN_00637f70() : 0;
+    ComboBox *box = (ComboBox *)allocate_cleared(sizeof *box);
+    box = box ? box->construct() : 0;
     box->FUN_00638060(alone ? 0x80000003 : 0x90000003, &place, window, VIDEO_LIST, 0);
     if (films) {
-        for (int i = 0; i < films->field_8; i++) {
+        for (int i = 0; i < films->count; i++) {
             {
-                Type_006fe590 name;
-                name.field_0 = films->field_4[i].field_0;
-                name.field_0->field_0++;
-                FUN_00408c50(&key, "translate%s", name.field_0->field_c);
+                ByteText name;
+                name.buffer = films->elements[i].buffer;
+                name.buffer->references++;
+                format_bytes(&key, "translate%s", name.buffer->text);
                 name.release();
             }
-            look_up_text(&title, key.field_0->field_c);
-            box->field_6c->add_last(title.field_0->field_c);
+            look_up_text(&title, key.buffer->text);
+            box->list->add_last(title.buffer->text);
         }
-        box->FUN_006391b0(DAT_007529a4 >= 0 ? DAT_007529a4 : 0);
+        box->select_line(DAT_007529a4 >= 0 ? DAT_007529a4 : 0);
     } else {
         const char *name;
-        switch (DAT_00752078.bits >> 13 & 7) {
+        switch (g_panels_shown.bits >> 13 & 7) {
         default:
             name = "VideoUCS";
             break;
@@ -657,12 +657,12 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
             name = "VideoLC";
             break;
         }
-        Type_006fe590 path;
+        ByteText path;
         find_film(&path, name);
         int found = 0;
-        if (path.field_0 && path.field_0->field_8) {
+        if (path.buffer && path.buffer->length) {
             _finddata_t data;
-            long search = _findfirst(path.field_0->field_c, &data);
+            long search = _findfirst(path.buffer->text, &data);
             if (search != -1) {
                 _findclose(search);
                 found = 1;
@@ -677,33 +677,33 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
         }
         clear_names(DAT_00a3e238);
         {
-            Type_006fe590 added;
+            ByteText added;
             added.make(name);
             add_name(DAT_00a3e238, added);
             added.release();
         }
-        FUN_00408c50(&key, "translate%s", name);
-        look_up_text(&title, key.field_0->field_c);
+        format_bytes(&key, "translate%s", name);
+        look_up_text(&title, key.buffer->text);
         {
-            Type_006fe590 bytes;
+            ByteText bytes;
             bytes.make(name);
-            LSType_00715ff0 wide;
-            bytes.LS_00717dd0(&wide);
-            LSType_00715ff0 shown;      // passed by its value in the original
+            WideText wide;
+            bytes.to_wide(&wide);
+            WideText shown;             // passed by its value in the original
             shown.copy(&wide);
-            box->field_6c->add_last(shown.field_0->field_c);
+            box->list->add_last(shown.buffer->text);
             shown.release();
             wide.destroy();
             bytes.destroy();
         }
-        box->FUN_006391b0(0);
+        box->select_line(0);
         path.destroy();
     }
     place.left = place.right + 5;
     place.right = place.left + size.cx * 2;
     place.bottom = size.cy + place.top;
     if (!alone)
-        new_button()->LS_00639810(close.field_0->field_c, 0x90000000, &place, window, VIDEO_CLOSE, 0);
+        new_button()->LS_00639810(close.buffer->text, 0x90000000, &place, window, VIDEO_CLOSE, 0);
     DAT_007529a4 = -1;
     close.destroy();
     key.destroy();
@@ -712,84 +712,84 @@ extern "C" int __stdcall FUN_0067af20(Class_0073b1bc *window, const Class_007309
 }
 
 // The page closed: over the menu or the game
-static __forceinline void close_page(Class_0073b1bc *window, DWORD bits)
+static __forceinline void close_page(Dialog *window, DWORD bits)
 {
     if (DAT_00a3e46c & MISSING) {
         DAT_00a3e46c &= ~(MISSING | bits);
-        window->FUN_006278e0(0);
+        window->close(0);
     } else {
         DAT_00a3e46c &= ~bits;
-        window->FUN_006278e0(-1);
+        window->close(-1);
     }
 }
 
 // The slider's place taken: the film goes on from there, and its texts from
 // the last one before it
-static __forceinline void go_to(Class_0073b1bc *window, unsigned place)
+static __forceinline void go_to(Dialog *window, unsigned place)
 {
     int before = DAT_007529a8;
     float at = place * 0.01f;
     movie_of(window).FUN_006787b0(at);
-    int count = DAT_00a3e250.field_8;
+    int count = DAT_00a3e250.count;
     if (!count || before < 0)
         return;
     int text = before;
     if (text >= count)
         text = count - 1;
     if (DAT_00a3e250.at(text).field_4 < at) {
-        while (text + 1 < DAT_00a3e250.field_8 && DAT_00a3e250.at(text + 1).field_4 < at)
+        while (text + 1 < DAT_00a3e250.count && DAT_00a3e250.at(text + 1).field_4 < at)
             text++;
     } else {
         while (DAT_00a3e250.at(text).field_4 > at) {
             if (--text < 0) {
                 text = 0;
                 DAT_007529a8 = 0;
-                FUN_0067b780(window, -1);
+                show_subtitle(window, -1);
                 break;
             }
         }
     }
     if (text != DAT_007529a8) {
         DAT_007529a8 = text + 1;
-        if (DAT_007529a8 >= DAT_00a3e250.field_8 - 1)
-            DAT_007529a8 = DAT_00a3e250.field_8 - 1;
+        if (DAT_007529a8 >= DAT_00a3e250.count - 1)
+            DAT_007529a8 = DAT_00a3e250.count - 1;
         if (DAT_00a3e46c & WITH_TEXT)
-            FUN_0067b780(window, text);
+            show_subtitle(window, text);
     }
 }
 
 // The film is over: the next that waits is shown, or the page is closed if
 // it was only for this one
-static __forceinline void end_film(Class_0073b1bc *window)
+static __forceinline void end_film(Dialog *window)
 {
     Class_0073b690 *slider;
     movie_of(window).FUN_00678800();
-    slider = (Class_0073b690 *)window->FUN_0062a140(VIDEO_PLACE);
-    slider->FUN_006307c0(0);
+    slider = (Class_0073b690 *)window->control(VIDEO_PLACE);
+    slider->set_value(0);
     if (DAT_007529a4 >= 0)
         DAT_00a3e46c &= ~RUNNING;
     DAT_007529a8 = -1;
-    FUN_0067b780(window, -1);
+    show_subtitle(window, -1);
     if (DAT_007529a4 < 0)
         return;
-    if (DAT_00a3e220.field_8) {
-        Class_0073b744 *box = (Class_0073b744 *)window->FUN_0062a140(VIDEO_LIST);
-        if (box->field_6c->field_78.field_8 == 1)
-            box->field_6c->FUN_006331e0(DAT_007529a4);
-        Type_006fe590 key;
+    if (DAT_00a3e220.count) {
+        ComboBox *box = (ComboBox *)window->control(VIDEO_LIST);
+        if (box->list->texts.count == 1)
+            box->list->FUN_006331e0(DAT_007529a4);
+        ByteText key;
         key.init();
-        LSType_00715ff0 title;
+        WideText title;
         title.init();
-        FUN_00408c50(&key, "translate%s", DAT_00a3e220.field_4[0].field_0->field_c);
-        look_up_text(&title, key.field_0->field_c);
-        box->field_6c->add_last(title.field_0->field_c);
-        DAT_007529a4 = box->field_6c->field_78.field_8 - 1;
-        box->FUN_006391b0(DAT_007529a4);
-        int left = DAT_00a3e220.field_8 - 1;
-        FUN_006ffd10(DAT_00a3e220.field_4, 1);
+        format_bytes(&key, "translate%s", DAT_00a3e220.elements[0].buffer->text);
+        look_up_text(&title, key.buffer->text);
+        box->list->add_last(title.buffer->text);
+        DAT_007529a4 = box->list->texts.count - 1;
+        box->select_line(DAT_007529a4);
+        int left = DAT_00a3e220.count - 1;
+        destruct_strings(DAT_00a3e220.elements, 1);
         for (int i = 0; i < left; i++)
-            DAT_00a3e220.field_4[i].field_0 = DAT_00a3e220.field_4[i + 1].field_0;
-        DAT_00a3e220.field_8--;
+            DAT_00a3e220.elements[i].buffer = DAT_00a3e220.elements[i + 1].buffer;
+        DAT_00a3e220.count--;
         DAT_007529a4 = -1;
         FUN_00679d90(window);
         title.destroy();
@@ -800,20 +800,20 @@ static __forceinline void end_film(Class_0073b1bc *window)
     }
 }
 
-extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, int id, int param)
+extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_TIMER:
         if (DAT_007529a4 >= 0 && DAT_00a3e46c & RUNNING) {
             float at = movie_of(window).FUN_00678770();
-            if (DAT_007529a8 >= 0 && DAT_007529a8 < DAT_00a3e250.field_8
+            if (DAT_007529a8 >= 0 && DAT_007529a8 < DAT_00a3e250.count
                 && DAT_00a3e250.at(DAT_007529a8).field_4 <= at) {
                 if (DAT_00a3e46c & WITH_TEXT)
-                    FUN_0067b780(window, DAT_007529a8);
+                    show_subtitle(window, DAT_007529a8);
                 DAT_007529a8++;
             }
             int place = (int)(at * 100.0f);
-            ((Class_0073b690 *)window->FUN_0062a140(VIDEO_PLACE))->FUN_006307c0(place);
+            ((Class_0073b690 *)window->control(VIDEO_PLACE))->set_value(place);
             if (DAT_00a3e46c & WITH_TIME)
                 FUN_0067bc80(window, at);
         }
@@ -824,12 +824,12 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
         break;
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
-        if (DAT_00a3e46c & AT_ONCE && DAT_00745420 == 4)
+        if (DAT_00a3e46c & AT_ONCE && g_game_state == 4)
             FUN_00679ff0(window, WM_KEYDOWN, 0, VK_ESCAPE);
         break;
     case WM_CREATE:
-        if (!FUN_0067af20(window, WORD_ADDRESS(const Class_007309e0 *, param))) {
-            if (DAT_00745420 == 4)
+        if (!fill_films_page(window, WORD_ADDRESS(const Class_007309e0 *, param))) {
+            if (g_game_state == 4)
                 FUN_0064f300(0);
             return 0;
         }
@@ -838,9 +838,9 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
             DAT_00a3e46c |= MUSIC_OFF;
             FUN_004b8930(0);
         }
-        if (!FUN_0040b030()) {
+        if (!is_paused()) {
             DAT_00a3e46c |= PAUSED;
-            FUN_00652db0(!FUN_0040b030());
+            pause_game(!is_paused());
         }
         break;
     case WM_DESTROY: {
@@ -851,17 +851,17 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
             DAT_00a3e46c &= ~MUSIC_OFF;
         }
         if (DAT_00a3e46c & PAUSED) {
-            FUN_00652db0(!FUN_0040b030());
+            pause_game(!is_paused());
             DAT_00a3e46c &= ~PAUSED;
         }
         if (DAT_00a3e21c) {
             if (DAT_00a3e21c->FUN_00546c50_s3())
-                DAT_00a3e21c->FUN_006278e0(-1);
+                DAT_00a3e21c->close(-1);
             if (DAT_00a3e21c)
                 DAT_00a3e21c->give_up();
         }
         DAT_00a3e21c = 0;
-        if (DAT_00745420 == 4 && LSDAT_007719c4 != -1) {
+        if (g_game_state == 4 && LSDAT_007719c4 != -1) {
             FUN_0064f300(LSDAT_007719c4);
             LSDAT_007719c4 = -1;
         }
@@ -873,10 +873,10 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
     case WM_ERASEBKGND:
         if (DAT_00a3e46c & AT_ONCE && !FUN_00679d90(window)) {
             DAT_007529a4 = -1;
-            if (DAT_00745420 == 4)
-                window->FUN_006278e0(0);
+            if (g_game_state == 4)
+                window->close(0);
             else
-                window->FUN_006278e0(-1);
+                window->close(-1);
         }
         break;
     case 0:
@@ -890,7 +890,7 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
         } else if (id == VIDEO_PLAY) {
             FUN_00679d90(window);
         } else if (id == VIDEO_CLOSE || id == 0 && (BYTE)param == VK_ESCAPE) {
-            if (!(window->field_6c & 0xff000000) && ~window->field_6c & 0x4000) {
+            if (!(window->dialog_flags & 0xff000000) && ~window->dialog_flags & 0x4000) {
                 if (DAT_007529a4 >= 0) {
                     movie_of(window).FUN_00678800();
                     DAT_007529a4 = -1;
@@ -900,5 +900,5 @@ extern "C" int __stdcall FUN_00679ff0(Class_0073b1bc *window, unsigned message, 
         }
         break;
     }
-    return FUN_00629760(window, message, id, param);
+    return default_dialog_procedure(window, message, id, param);
 }

@@ -3,7 +3,7 @@
 #include <string.h>
 
 // Allocates size bytes, cleared. It doesn't check what malloc returns.
-extern "C" void *FUN_006f32e0(unsigned int size)
+extern "C" void *allocate_cleared(unsigned int size)
 {
     void *memory = malloc(size);
     memset(memory, 0, size);

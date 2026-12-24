@@ -96,7 +96,7 @@ their callers in the game logic. That boundary is their callers outside
 0x640000–0x697000.
 
 In Lost Souls (its addresses) the seam runs through the setup of a game,
-0x650270-0x65da80, whose object (`Type_00644e90`, src/gamesetup.h) every
+0x650270-0x65da80, whose object (`GameSetup`, src/gamesetup.h) every
 kind of game uses. What the game's side asks, and src/network.h declares:
 
 | what | Lost Souls | first game |
@@ -176,7 +176,7 @@ the layer is named, because the evidence doesn't yet support a name.
 
 ### The map editor
 
-One class, `Class_0073cd9c` (`src/editor.h`), a game object like the others
+One class, `MapEditor` (`src/editor.h`), a game object like the others
 (docs/HOOK.md, "The map editor"). Its parts, by first-game address, each with
 what says so:
 

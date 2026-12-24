@@ -10,7 +10,7 @@
 #include <windows.h>
 #include "globals.h"
 
-extern "C" unsigned __int64 FUN_006f3060()
+extern "C" unsigned __int64 game_clock()
 {
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);

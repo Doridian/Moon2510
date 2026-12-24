@@ -7,17 +7,17 @@
 #include "index.h"
 #include "region.h"
 
-extern "C" Class_0073a910 DAT_0078a070;     // the terrain's tiles
+extern "C" TileTable g_tile_table;          // the terrain's tiles
 extern "C" GUID DAT_0091c8a8;               // the id of the file they're from
 extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
-extern "C" Class_0072bcd4 DAT_00789db8;     // the vehicles 0x566150 looks through
+extern "C" ObjectArray DAT_00789db8;        // the vehicles 0x566150 looks through
 
 extern "C" short DAT_009d08bc;              // the regions seen by the present search have this
 extern "C" WORD DAT_009d08be;               // and the vehicles in 0x5671d0's, plus 0 or 1
 
 extern "C" void FUN_005625f0()
 {
-    DAT_0091c8a8 = DAT_0073ded8;
+    DAT_0091c8a8 = g_no_guid;
 }
 
 // The kinds of a tile's four corners (3 bits each, below bit 12) turned and
@@ -69,11 +69,11 @@ extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tile
     int mirrored = turned & 4;
     turned &= 3;
     Class_0073a9b8 *found;
-    if (!DAT_0078a070.lookup(key, found))
+    if (!g_tile_table.lookup(key, found))
         return 0;
     int i;
-    for (i = 0; i < found->field_8; i++) {
-        WORD tile = found->field_4[i];
+    for (i = 0; i < found->count; i++) {
+        WORD tile = found->elements[i];
         int mirror = tile >> 9 & 4;
         int turn = ((tile >> 9 & 3) - turned + 4) % 4;
         if (mirror)
@@ -83,9 +83,9 @@ extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tile
         tiles[i] = (mirror ? 0x800 : 0) | tile & 0x1ff | turn << 9;
     }
     if (alike)
-        for (i = 0; i < found->field_8; i++)
+        for (i = 0; i < found->count; i++)
             tiles[i] = tiles[i] & 0x1ff | direction << 9;
-    return found->field_8;
+    return found->count;
 }
 
 static __forceinline int magnitude(int value)
@@ -101,12 +101,12 @@ static __forceinline int distance(int x, int y, int other_x, int other_y)
 }
 
 // Of the regions the present search has seen, the one nearest to a tile
-extern "C" Class_0073a9c8 *__stdcall FUN_00566600(int x, int y, const Class_00732c54 *regions)
+extern "C" MapRegion *__stdcall FUN_00566600(int x, int y, const RegionArray *regions)
 {
-    Class_0073a9c8 *nearest = 0;
+    MapRegion *nearest = 0;
     int least = 0x7fffffff;
-    for (int i = 0; i < regions->field_8; i++) {
-        Class_0073a9c8 *region = regions->field_4[i].field_0;
+    for (int i = 0; i < regions->count; i++) {
+        MapRegion *region = regions->elements[i].region;
         if (region->field_14 == (WORD)DAT_009d08bc) {
             int away = distance(x, y, region->field_8, region->field_c);
             if (away < least) {
@@ -119,7 +119,7 @@ extern "C" Class_0073a9c8 *__stdcall FUN_00566600(int x, int y, const Class_0073
 }
 
 // A tile moved to the nearest one in a region
-extern "C" void __stdcall FUN_00566690(int *x, int *y, const Class_0073a9c8 *region)
+extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region)
 {
     int nearest_x, nearest_y;
     int least = 0x7fffffff;
@@ -144,16 +144,16 @@ extern "C" void __stdcall FUN_00566690(int *x, int *y, const Class_0073a9c8 *reg
 extern "C" void FUN_005677a0()
 {
     set_vftable(&DAT_00789db8, &DAT_0072bce4);
-    if (DAT_00789db8.field_4) {
-        Class_0073d150 **object = (Class_0073d150 **)DAT_00789db8.field_4;
-        int count = DAT_00789db8.field_8;
+    if (DAT_00789db8.elements) {
+        CountedObject **object = (CountedObject **)DAT_00789db8.elements;
+        int count = DAT_00789db8.count;
         for (int i = 0; i != count; i++, object++)
             if (*object)
                 (*object)->give_up();
-        FUN_0071e2bc(DAT_00789db8.field_4);
-        DAT_00789db8.field_4 = 0;
+        deallocate(DAT_00789db8.elements);
+        DAT_00789db8.elements = 0;
     }
-    set_vftable(&DAT_00789db8, &Class_0072b394::vftable);
+    set_vftable(&DAT_00789db8, &ArrayRoot::vftable);
 }
 
 // The next search among the vehicles: its number, each vehicle's cleared
@@ -169,11 +169,11 @@ extern "C" WORD FUN_00567820()
     for (int row = 0; row < GRID_WIDTH; row++)
         for (int column = 0; column < GRID_WIDTH; column++) {
             int index = -1;
-            while (List<Inline>::next_live(DAT_009cc8b8[row * GRID_WIDTH + column], index)) {
-                Class_00730aec *unit =
-                    (Class_00730aec *)DAT_009cc8b8[row * GRID_WIDTH + column]->field_4[index];
-                if (!unit->field_30 && (unit->FUN_00404110() & 0xc00101) == 0xc00101)
-                    ((Class_00732688 *)unit)->field_156 = 0;
+            while (List<Inline>::next_live(g_cells[row * GRID_WIDTH + column], index)) {
+                MapObject *unit =
+                    (MapObject *)g_cells[row * GRID_WIDTH + column]->elements[index];
+                if (!unit->parent && (unit->class_bits() & 0xc00101) == 0xc00101)
+                    ((Vehicle *)unit)->field_156 = 0;
             }
         }
     number = 1;

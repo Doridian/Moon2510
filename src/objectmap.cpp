@@ -10,7 +10,7 @@
 
 // The number the next object without one gets
 extern "C" int DAT_00748ed8;
-extern "C" DWORD DAT_00a3ea10;          // the game's kind: bit 2 a multiplayer game
+extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 extern "C" BYTE DAT_00789cc0;           // bit 0: the map has been destroyed
 
 extern "C" void FUN_00546400()
@@ -20,7 +20,7 @@ extern "C" void FUN_00546400()
     DAT_00789cc0 |= 1;
     set_vftable(&DAT_00789cd0, &Class_007372a8::vftable);
     DAT_00789cd0.remove_all((Inline *)0);
-    set_vftable(&DAT_00789cd0, &Class_0072b394::vftable);
+    set_vftable(&DAT_00789cd0, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005463c0()
@@ -46,28 +46,28 @@ extern "C" void FUN_0054bf50()
 }
 
 // In a multiplayer game, an object given a number, if it has none, and put in
-void Class_007372b8::FUN_0054c020()
+void PlacedObject::FUN_0054c020()
 {
-    if ((DAT_00a3ea10 & 4) && FUN_00546c50_s297()) {
+    if ((g_turn_flags & 4) && FUN_00546c50_s297()) {
         if (field_64 == -1)
             field_64 = DAT_00748ed8++;
-        hold(DAT_00789cd0.at(field_64), (Class_0073d150 *)this);
+        hold(DAT_00789cd0.at(field_64), (CountedObject *)this);
     }
 }
 
 // And taken out
-void Class_007372b8::FUN_0054c140()
+void PlacedObject::FUN_0054c140()
 {
-    if ((DAT_00a3ea10 & 4) && FUN_00546c50_s297())
+    if ((g_turn_flags & 4) && FUN_00546c50_s297())
         DAT_00789cd0.remove(field_64, (ByDestructor *)0, (Inline *)0);
 }
 
-extern "C" Class_0073d150 *__stdcall FUN_0054c2a0(unsigned number)
+extern "C" CountedObject *__stdcall FUN_0054c2a0(unsigned number)
 {
-    Class_0073d150 *object;
+    CountedObject *object;
     if (!DAT_00789cd0.find(number, object))
         return 0;
-    Class_0073d150 *held;
+    CountedObject *held;
     start(held, object);
     let_go(held);
     return held;
@@ -77,16 +77,16 @@ Class_007372a8 *Class_007372a8::FUN_0054c310(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all((Inline *)0);
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 Type_007372a8 *Class_007372a8::FUN_0054c3f0()
 {
     if (!field_10) {
-        Type_007372a8 *entry = (Type_007372a8 *)(FUN_006ffe20(&field_14, field_18,
+        Type_007372a8 *entry = (Type_007372a8 *)(add_pool_block(&field_14, field_18,
                                                              sizeof(Type_007372a8)) + 1);
         entry += field_18 - 1;
         for (int i = field_18 - 1; i >= 0; i--, entry--) {

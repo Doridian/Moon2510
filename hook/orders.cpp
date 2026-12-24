@@ -33,11 +33,11 @@ struct Selection {
     int count;
 };
 
-extern "C" unsigned DAT_00767a50;    // the world tick counter
+extern "C" unsigned g_world_tick;    // the world tick counter
 extern "C" void __stdcall FUN_00572320(int mission);    // MISSION_ORDER's
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX
-extern "C" void __fastcall FUN_004c9fb0(void *controller, int, Class_0072dd94 *command, Selection **units);
+extern "C" void __fastcall FUN_004c9fb0(void *controller, int, UnitCommand *command, Selection **units);
 
 const DWORD QUEUE = 32;             // orders given in one tick
 const DWORD UNITS = 64;             // units an order is for
@@ -69,7 +69,7 @@ static void copy(void *to, const void *from, DWORD size)
 }
 
 // 0x49178e: the interface's call of 0x4c9fb0 in a single-player game.
-extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *command, Selection **units)
+extern "C" void __fastcall probe_order(void *controller, int, UnitCommand *command, Selection **units)
 {
     if (g_out == INVALID_HANDLE_VALUE || !command || !units || !*units) {
         FUN_004c9fb0(controller, 0, command, units);
@@ -79,16 +79,16 @@ extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *co
     EnterCriticalSection(&g_lock);
     if (g_queued < QUEUE) {
         Pending &p = g_queue[g_queued++];
-        p.type = command->field_c;
+        p.type = command->type;
         command_params(command, p.params);
-        p.target = static_cast<GridObject *>(command->field_24);
+        p.target = static_cast<GridObject *>(command->target_object);
         if (p.target)
-            InterlockedIncrement((LONG *)&p.target->field_8);
+            InterlockedIncrement((LONG *)&p.target->references);
         p.count = 0;
         for (int i = 0; i < s->count && p.count < UNITS; i++) {
             GridObject *o = s->items[i];
-            if (o && (o->field_4 & 1)) {
-                InterlockedIncrement((LONG *)&o->field_8);
+            if (o && (o->flags & 1)) {
+                InterlockedIncrement((LONG *)&o->references);
                 p.units[p.count++] = o;
             }
         }
@@ -98,7 +98,7 @@ extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *co
 
 static void give(WORD type, const BYTE *params, GridObject *target, GridObject *unit)
 {
-    Class_0072dd94 *c = new_command(type, params, target);
+    UnitCommand *c = new_command(type, params, target);
     if (!c)
         return;
     give_command(unit, c);
@@ -141,8 +141,8 @@ static void give_player(WORD type, const BYTE *params, WORD number, GridObject *
 {
     if (record_order(type, params, number, target))
         return;
-    Class_00733b90 *part = player_part(number);
-    Class_0072dd94 *c = part ? new_command(type, params, target) : NULL;
+    PlayerPart *part = player_part(number);
+    UnitCommand *c = part ? new_command(type, params, target) : NULL;
     if (!c)
         return;
     part->FUN_004c96e0(c);
@@ -176,7 +176,7 @@ bool orders_before_tick()
             r.target.rank = 0;
             if (p.target && !grid_find(p.target, r.target.cell, r.target.rank))
                 r.target.cell = NO_CELL;
-            r.tick = DAT_00767a50;
+            r.tick = g_world_tick;
             r.type = p.type;
             r.units = n;
             copy(r.params, p.params, sizeof r.params);
@@ -194,17 +194,17 @@ bool orders_before_tick()
     while (g_in && g_inAt + sizeof(OrderRecord) <= g_inSize) {
         const OrderRecord *r = (const OrderRecord *)(g_in + g_inAt);
         DWORD end = g_inAt + sizeof(OrderRecord) + r->units * sizeof(UnitRef);
-        if (r->tick > DAT_00767a50 || end > g_inSize)
+        if (r->tick > g_world_tick || end > g_inSize)
             break;
-        if (r->tick == DAT_00767a50 && r->type == MISSION_ORDER) {
+        if (r->tick == g_world_tick && r->type == MISSION_ORDER) {
             FUN_00572320(*(const int *)r->params);
-        } else if (r->tick == DAT_00767a50 && r->type == SAVE_ORDER) {
+        } else if (r->tick == g_world_tick && r->type == SAVE_ORDER) {
             save_game(*(const int *)r->params);
-        } else if (r->tick == DAT_00767a50 && r->type == LOAD_ORDER) {
+        } else if (r->tick == g_world_tick && r->type == LOAD_ORDER) {
             g_inAt = end;
             load_game();
             return false;
-        } else if (r->tick == DAT_00767a50 && !given_to_scene(r)) {
+        } else if (r->tick == g_world_tick && !given_to_scene(r)) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {

@@ -1,4 +1,4 @@
-// The game's strings (Type_006fe590, src/string.h): the pieces out of line,
+// The game's strings (ByteText, src/string.h): the pieces out of line,
 // and the hash of the table of strings by key.
 #include <windows.h>
 #include <ctype.h>
@@ -13,148 +13,148 @@
 
 // A buffer for length characters, one reference, inline. The room is counted
 // in characters of UTF-16, twice what these bytes need
-static __forceinline Type_006fe590::Buffer *new_buffer(unsigned room, unsigned length)
+static __forceinline ByteText::Buffer *new_buffer(unsigned room, unsigned length)
 {
-    Type_006fe590::Buffer *buffer =
-        (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
-                                                      + sizeof(Type_006fe590::Buffer));
-    buffer->field_4 = room;
-    buffer->field_8 = length;
-    buffer->field_0 = 1;
+    ByteText::Buffer *buffer =
+        (ByteText::Buffer *)allocate_cleared(room * sizeof(WCHAR)
+                                                      + sizeof(ByteText::Buffer));
+    buffer->room = room;
+    buffer->length = length;
+    buffer->references = 1;
     return buffer;
 }
 
-Type_006fe590 *Type_006fe590::FUN_006fe230()
+ByteText *ByteText::construct()
 {
-    field_0 = 0;
+    buffer = 0;
     init();
     return this;
 }
 
-Type_006fe590 *Type_006fe590::FUN_006fe1f0(unsigned flags)
+ByteText *ByteText::deleting_destructor(unsigned flags)
 {
     release();
-    field_0 = 0;
+    buffer = 0;
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Type_006fe590 *Type_006fe590::FUN_00633190(const char *text)
+ByteText *ByteText::FUN_00633190(const char *text)
 {
     make(text);
     return this;
 }
 
-void Type_006fe590::FUN_006fe590(unsigned length)
+void ByteText::make_buffer(unsigned length)
 {
-    field_0 = (Buffer *)FUN_006f32e0(length * sizeof(WCHAR) + sizeof(Buffer));
-    field_0->field_4 = length;
-    field_0->field_8 = length;
-    field_0->field_0 = 1;
+    buffer = (Buffer *)allocate_cleared(length * sizeof(WCHAR) + sizeof(Buffer));
+    buffer->room = length;
+    buffer->length = length;
+    buffer->references = 1;
 }
 
 // Lost Souls made its class of bytes from the one of UTF-16: room for twice
 // the characters, and as much copied
-void Type_006fe590::FUN_006fe5c0(unsigned room)
+void ByteText::reserve(unsigned room)
 {
-    if (field_0) {
-        Buffer *buffer = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
-        buffer->field_4 = room;
-        buffer->field_8 = field_0->field_8;
-        buffer->field_0 = 1;
-        memcpy(buffer->field_c, field_0->field_c, field_0->field_8 * sizeof(WCHAR));
-        buffer->field_c[field_0->field_8] = 0;
-        Type_006fe590::Buffer *old = field_0;
-        if (--old->field_0 == 0)
-            FUN_0071e2bc(old);
-        field_0 = buffer;
+    if (buffer) {
+        Buffer *buffer = (Buffer *)allocate_cleared(room * sizeof(WCHAR) + sizeof(Buffer));
+        buffer->room = room;
+        buffer->length = this->buffer->length;
+        buffer->references = 1;
+        memcpy(buffer->text, this->buffer->text, this->buffer->length * sizeof(WCHAR));
+        buffer->text[this->buffer->length] = 0;
+        ByteText::Buffer *old = this->buffer;
+        if (--old->references == 0)
+            deallocate(old);
+        this->buffer = buffer;
     } else {
-        field_0 = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
-        field_0->field_4 = room;
-        field_0->field_8 = 0;
-        field_0->field_0 = 1;
+        buffer = (Buffer *)allocate_cleared(room * sizeof(WCHAR) + sizeof(Buffer));
+        buffer->room = room;
+        buffer->length = 0;
+        buffer->references = 1;
     }
 }
 
 // 0x6fe660, inline in 0x6fe4d0, 0x6fe6e0 and 0x6ff0e0
-static __forceinline void new_room(Type_006fe590 *string, unsigned room)
+static __forceinline void new_room(ByteText *string, unsigned room)
 {
-    if (string->field_0) {
-        Type_006fe590::Buffer *buffer = new_buffer(room, 0);
-        Type_006fe590::Buffer *old = string->field_0;
-        if (--old->field_0 == 0)
-            FUN_0071e2bc(old);
-        string->field_0 = buffer;
+    if (string->buffer) {
+        ByteText::Buffer *buffer = new_buffer(room, 0);
+        ByteText::Buffer *old = string->buffer;
+        if (--old->references == 0)
+            deallocate(old);
+        string->buffer = buffer;
     } else {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
-                                                      + sizeof(Type_006fe590::Buffer));
-        string->field_0->field_4 = room;
-        string->field_0->field_8 = 0;
-        string->field_0->field_0 = 1;
+        string->buffer = (ByteText::Buffer *)allocate_cleared(room * sizeof(WCHAR)
+                                                      + sizeof(ByteText::Buffer));
+        string->buffer->room = room;
+        string->buffer->length = 0;
+        string->buffer->references = 1;
     }
 }
 
-void Type_006fe590::FUN_006fe660(unsigned room)
+void ByteText::reserve_empty(unsigned room)
 {
     new_room(this, room);
 }
 
-char *Type_006fe590::FUN_006fe460(unsigned length, int clear)
+char *ByteText::get_buffer(unsigned length, int clear)
 {
-    if (field_0->field_0 > 1 || field_0->field_8 < length)
-        FUN_006fe5c0(length);
+    if (buffer->references > 1 || buffer->length < length)
+        reserve(length);
     if (clear)
-        field_0->field_c[0] = 0;
-    return field_0->field_c;
+        buffer->text[0] = 0;
+    return buffer->text;
 }
 
-void Type_006fe590::FUN_006fe4a0(int length)
+void ByteText::release_buffer(int length)
 {
-    field_0->field_8 = length;
-    field_0->field_c[length] = 0;
+    buffer->length = length;
+    buffer->text[length] = 0;
 }
 
 // --- the texts by key -------------------------------------------------------
 
-extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(Type_006fe590 *out, const char *key))
+extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(ByteText *out, const char *key))
 {
     DAT_00757544 = function;
 }
 
-// The assignment (Type_006fe590::assign) with the buffers' code inline too
-static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
+// The assignment (ByteText::assign) with the buffers' code inline too
+static __forceinline void assign_inline(ByteText *string, const char *text)
 {
     unsigned length = strlen(text);
-    if (!string->field_0) {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
-                                                      + sizeof(Type_006fe590::Buffer));
-        string->field_0->field_4 = length;
-        string->field_0->field_8 = length;
-        string->field_0->field_0 = 1;
-    } else if (string->field_0->field_0 > 1 || string->field_0->field_4 < length) {
-        Type_006fe590::Buffer *buffer = new_buffer(string->field_0->field_8 + length, 0);
-        Type_006fe590::Buffer *old = string->field_0;
-        if (--old->field_0 == 0)
-            FUN_0071e2bc(old);
-        string->field_0 = buffer;
+    if (!string->buffer) {
+        string->buffer = (ByteText::Buffer *)allocate_cleared(length * sizeof(WCHAR)
+                                                      + sizeof(ByteText::Buffer));
+        string->buffer->room = length;
+        string->buffer->length = length;
+        string->buffer->references = 1;
+    } else if (string->buffer->references > 1 || string->buffer->room < length) {
+        ByteText::Buffer *buffer = new_buffer(string->buffer->length + length, 0);
+        ByteText::Buffer *old = string->buffer;
+        if (--old->references == 0)
+            deallocate(old);
+        string->buffer = buffer;
     }
-    Type_006fe590::Buffer *buffer = string->field_0;
-    memcpy(buffer->field_c, text, length);
-    buffer->field_8 = length;
-    buffer->field_c[length] = 0;
+    ByteText::Buffer *buffer = string->buffer;
+    memcpy(buffer->text, text, length);
+    buffer->length = length;
+    buffer->text[length] = 0;
 }
 
-extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key)
+extern "C" int __stdcall FUN_006fe4d0(WideText *out, const char *key)
 {
-    Type_006fe590 bytes;
+    ByteText bytes;
     unsigned length = strlen(key);
-    bytes.field_0 = new_buffer(length, length);
-    memcpy(bytes.field_0->field_c, key, length);
-    bytes.field_0->field_8 = length;
-    bytes.field_0->field_c[length] = 0;
-    LSType_00715ff0 text;
-    bytes.LS_00717dd0(&text);
+    bytes.buffer = new_buffer(length, length);
+    memcpy(bytes.buffer->text, key, length);
+    bytes.buffer->length = length;
+    bytes.buffer->text[length] = 0;
+    WideText text;
+    bytes.to_wide(&text);
     out->ref(&text);
     text.destroy();
     bytes.release();
@@ -171,7 +171,7 @@ enum {
 
 // MFC's CString::FormatV, by its code: the longest the text can be, counted
 // from the format, then the text printed into a buffer of that size
-void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
+void ByteText::format_list(const char *format, va_list arguments)
 {
     COPY_ARGUMENTS(first, arguments);
     int longest = 0;
@@ -305,31 +305,31 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
         longest += item;
     }
     new_room(this, longest);
-    field_0->field_8 = _vsnprintf(field_0->field_c, longest + 1, format, first);
+    buffer->length = _vsnprintf(buffer->text, longest + 1, format, first);
 }
 
 // --- in a stream ------------------------------------------------------------
 
 // A string read: its length, then its characters. The stream, for the next.
-extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *string)
+extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *string)
 {
     int length = 0;
     read_value(stream, length);
     new_room(string, length);
-    Class_0073d078 *volatile result = stream->FUN_006f4590(string->field_0->field_c, length);
-    string->field_0->field_8 = length;
-    string->field_0->field_c[length] = 0;
+    Stream *volatile result = stream->read(string->buffer->text, length);
+    string->buffer->length = length;
+    string->buffer->text[length] = 0;
     return stream;
 }
 
 // --- parts ------------------------------------------------------------------
 
-void Type_006fe590::FUN_006ff1a0()
+void ByteText::trim_right()
 {
-    if (field_0->field_0 > 1)
-        FUN_006fe5c0(field_0->field_8);
+    if (buffer->references > 1)
+        reserve(buffer->length);
     char *spaces = 0;                   // the run of spaces c is in, if any
-    for (char *c = field_0->field_c; *c; c++) {
+    for (char *c = buffer->text; *c; c++) {
         if (isspace(*c)) {
             if (!spaces)
                 spaces = c;
@@ -339,144 +339,144 @@ void Type_006fe590::FUN_006ff1a0()
     }
     if (spaces) {
         *spaces = 0;
-        field_0->field_8 = spaces - field_0->field_c;
+        buffer->length = spaces - buffer->text;
     }
 }
 
-void Type_006fe590::FUN_006ff200()
+void ByteText::trim_left()
 {
-    if (field_0->field_0 > 1)
-        FUN_006fe5c0(field_0->field_8);
-    const char *c = field_0->field_c;
+    if (buffer->references > 1)
+        reserve(buffer->length);
+    const char *c = buffer->text;
     while (isspace(*c))
         c++;
-    FUN_0071eb10(field_0->field_c, c,
-                 (field_0->field_8 - (c - field_0->field_c) + 1) * sizeof(WCHAR));
-    field_0->field_8 -= c - field_0->field_c;
+    FUN_0071eb10(buffer->text, c,
+                 (buffer->length - (c - buffer->text) + 1) * sizeof(WCHAR));
+    buffer->length -= c - buffer->text;
 }
 
 // 0x6ff440 inline: the first count characters
-static __forceinline void left(Type_006fe590 *out, const Type_006fe590 *string, int count)
+static __forceinline void left(ByteText *out, const ByteText *string, int count)
 {
     if (count < 0)
         count = 0;
-    else if (count > (int)string->field_0->field_8)
-        count = string->field_0->field_8;
-    Type_006fe590 part;
-    part.make(string->field_0->field_c, count);
+    else if (count > (int)string->buffer->length)
+        count = string->buffer->length;
+    ByteText part;
+    part.make(string->buffer->text, count);
     part.give(out);
-    part.field_0 = 0;
+    part.buffer = 0;
 }
 
-Type_006fe590 *Type_006fe590::FUN_006ff270(Type_006fe590 *out, const char *ends)
+ByteText *ByteText::take_until(ByteText *out, const char *ends)
 {
-    Type_006fe590 token;
+    ByteText token;
     token.init();
-    int length = strcspn(field_0->field_c, ends);
+    int length = strcspn(buffer->text, ends);
     {
-        Type_006fe590 first;
-        left(&first, this, length);
+        ByteText first;
+        ::left(&first, this, length);
         token.ref(&first);
         first.release();
     }
-    field_0->field_8 -= length;
-    FUN_0071eb10(field_0->field_c, field_0->field_c + length,
-                 (field_0->field_8 + 1) * sizeof(WCHAR));
-    out->field_0 = token.field_0;
-    out->field_0->field_0++;
-    if (token.field_0 && --token.field_0->field_0 == 0)
-        FUN_0071e2bc(token.field_0);
+    buffer->length -= length;
+    FUN_0071eb10(buffer->text, buffer->text + length,
+                 (buffer->length + 1) * sizeof(WCHAR));
+    out->buffer = token.buffer;
+    out->buffer->references++;
+    if (token.buffer && --token.buffer->references == 0)
+        deallocate(token.buffer);
     return out;
 }
 
-Type_006fe590 *Type_006fe590::FUN_006ff390(Type_006fe590 *out, int start)
+ByteText *ByteText::from(ByteText *out, int start)
 {
-    FUN_006ff3b0(out, start, field_0->field_8 - start);
+    middle(out, start, buffer->length - start);
     return out;
 }
 
 // A new string of length characters, 0x6fe590's code inline
-static __forceinline void make_inline(Type_006fe590 *string, const char *text, int length)
+static __forceinline void make_inline(ByteText *string, const char *text, int length)
 {
-    string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
-                                                      + sizeof(Type_006fe590::Buffer));
-    string->field_0->field_4 = length;
-    string->field_0->field_8 = length;
-    string->field_0->field_0 = 1;
-    Type_006fe590::Buffer *buffer = string->field_0;
-    memcpy(buffer->field_c, text, length);
-    buffer->field_8 = length;
-    buffer->field_c[length] = 0;
+    string->buffer = (ByteText::Buffer *)allocate_cleared(length * sizeof(WCHAR)
+                                                      + sizeof(ByteText::Buffer));
+    string->buffer->room = length;
+    string->buffer->length = length;
+    string->buffer->references = 1;
+    ByteText::Buffer *buffer = string->buffer;
+    memcpy(buffer->text, text, length);
+    buffer->length = length;
+    buffer->text[length] = 0;
 }
 
-Type_006fe590 *Type_006fe590::FUN_006ff3b0(Type_006fe590 *out, int start, int count)
+ByteText *ByteText::middle(ByteText *out, int start, int count)
 {
     if (start < 0)
         start = 0;
     if (count < 0)
         count = 0;
-    if (start + count > (int)field_0->field_8)
-        count = field_0->field_8 - start;
-    if (start > (int)field_0->field_8)
+    if (start + count > (int)buffer->length)
+        count = buffer->length - start;
+    if (start > (int)buffer->length)
         count = 0;
-    Type_006fe590 part;
-    make_inline(&part, field_0->field_c + start, count);
+    ByteText part;
+    make_inline(&part, buffer->text + start, count);
     return part.give_part(out);
 }
 
-Type_006fe590 *Type_006fe590::FUN_006ff440(Type_006fe590 *out, int count)
+ByteText *ByteText::left(ByteText *out, int count)
 {
     if (count < 0)
         count = 0;
-    else if (count > (int)field_0->field_8)
-        count = field_0->field_8;
-    Type_006fe590 part;
-    make_inline(&part, field_0->field_c, count);
+    else if (count > (int)buffer->length)
+        count = buffer->length;
+    ByteText part;
+    make_inline(&part, buffer->text, count);
     return part.give_part(out);
 }
 
-Type_006fe590 *Type_006fe590::FUN_006ff4c0(Type_006fe590 *out, int count)
+ByteText *ByteText::right(ByteText *out, int count)
 {
-    int length = field_0->field_8;
+    int length = buffer->length;
     if (count < 0)
         count = 0;
     else if (count > length)
         count = length;
-    Type_006fe590 part;
-    make_inline(&part, field_0->field_c + length - count, count);
+    ByteText part;
+    make_inline(&part, buffer->text + length - count, count);
     return part.give_part(out);
 }
 
-int Type_006fe590::FUN_006ff540(char c, int start)
+int ByteText::find(char c, int start)
 {
-    char *found = strchr(field_0->field_c + start + 1, c);
+    char *found = strchr(buffer->text + start + 1, c);
     if (!found)
         return -1;
-    return found - field_0->field_c;
+    return found - buffer->text;
 }
 
-int Type_006fe590::FUN_006ff580(char c, int start)
+int ByteText::find_last(char c, int start)
 {
-    char *found = strrchr(field_0->field_c + start + 1, c);
+    char *found = strrchr(buffer->text + start + 1, c);
     if (!found)
         return -1;
-    return found - field_0->field_c;
+    return found - buffer->text;
 }
 
 // --- joined -----------------------------------------------------------------
 
-extern "C" Type_006fe590 *__stdcall FUN_006ff5c0(Type_006fe590 *out, const Type_006fe590 *a, const Type_006fe590 *b)
+extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a, const ByteText *b)
 {
-    Type_006fe590 joined;
+    ByteText joined;
     joined.init();
     joined.ref(a);
-    joined.append(b->field_0->field_c);
+    joined.append(b->buffer->text);
     return joined.give(out);
 }
 
-extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_006fe590 *a, const char *b)
+extern "C" ByteText *__stdcall FUN_006ff6a0(ByteText *out, const ByteText *a, const char *b)
 {
-    Type_006fe590 joined;
+    ByteText joined;
     joined.init();
     joined.ref(a);
     joined.append(b);
@@ -489,7 +489,7 @@ extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_
 // language table's texts, 0x6ee0e0, and the strings 0x6eda90 keeps), case
 // blind: each character, lowercased, added to 33 times the hash so far.
 // __stdcall: the original returns with ret 4.
-extern "C" unsigned int __stdcall FUN_006ffde0(const char *key)
+extern "C" unsigned int __stdcall hash_ignoring_case(const char *key)
 {
     unsigned int hash = 0;
     while (*key)
@@ -498,9 +498,9 @@ extern "C" unsigned int __stdcall FUN_006ffde0(const char *key)
 }
 
 // And with its arguments one by one (MFC's Format)
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...)
+extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...)
 {
     va_list arguments;
     va_start(arguments, format);
-    out->FUN_006fe6e0(format, arguments);
+    out->format_list(format, arguments);
 }

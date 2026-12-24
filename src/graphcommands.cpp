@@ -9,7 +9,7 @@
 #include "terrain.h"
 
 // The one that's let go of by the destructor out of line
-struct Registered : public Type_006f0090 {
+struct Registered : public ConsoleEntry {
     __forceinline ~Registered() { FUN_004630c0(); }
 };
 
@@ -71,44 +71,44 @@ extern "C" int __stdcall FUN_005fdc80(const char *text);
 extern "C" void __stdcall FUN_005ffa80(const char *text);
 extern "C" int __stdcall FUN_006187a0();
 extern "C" void __stdcall FUN_006198a0();
-extern "C" int __stdcall FUN_005b5bb0(Type_005f0a20 *color, const char *text);
-extern "C" int __stdcall FUN_005b5b60(Type_00617880 *color, const char *text);
+extern "C" int __stdcall FUN_005b5bb0(Colour *color, const char *text);
+extern "C" int __stdcall parse_colour(LightColour *color, const char *text);
 
 // The cameras'
 extern "C" void FUN_005f95d0()
 {
     DAT_009dc788 = TRUE
-            && Command().FUN_006f0090("Graph.Limited.View", DAT_0075109c)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Friction", DAT_00751090)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.Force", DAT_0075108c)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.FrictionH", DAT_00751098)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.ForceH", DAT_00751094)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.ViewAngle.Max", DAT_007510a4)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.ViewAngle.Min", DAT_007510a8)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.Zoom.Max", DAT_007510ac)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.Zoom.Min", DAT_007510b0)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.Zoom.A", DAT_007510b4)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.ViewAngle.A", DAT_007510b8)->FUN_006f1480()
-            && Registered().FUN_006f0090("Graph.ViewAngle.Auto", DAT_009dcd84)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.Limit", DAT_007510bc)->FUN_006f1480()
-            && Registered().FUN_006f0430("Graph.3D", DAT_007510c8)
-            ->FUN_006f1410(0.0f, 10.0f)->FUN_006f1480();
+            && Command().add_int("Graph.Limited.View", DAT_0075109c)
+            ->limits(0, 1)->add()
+            && Command().add_float("Graph.Friction", DAT_00751090)->add()
+            && Registered().add_float("Graph.Force", DAT_0075108c)->add()
+            && Registered().add_float("Graph.FrictionH", DAT_00751098)->add()
+            && Registered().add_float("Graph.ForceH", DAT_00751094)->add()
+            && Registered().add_float("Graph.ViewAngle.Max", DAT_007510a4)->add()
+            && Registered().add_float("Graph.ViewAngle.Min", DAT_007510a8)->add()
+            && Registered().add_float("Graph.Zoom.Max", DAT_007510ac)->add()
+            && Registered().add_float("Graph.Zoom.Min", DAT_007510b0)->add()
+            && Registered().add_float("Graph.Zoom.A", DAT_007510b4)->add()
+            && Registered().add_float("Graph.ViewAngle.A", DAT_007510b8)->add()
+            && Registered().add_int("Graph.ViewAngle.Auto", DAT_009dcd84)->add()
+            && Registered().add_float("Graph.Limit", DAT_007510bc)->add()
+            && Registered().add_float("Graph.3D", DAT_007510c8)
+            ->limits(0.0f, 10.0f)->add();
 }
 
 // The cameras' commands and the ears'
 extern "C" void FUN_005f9330()
 {
     DAT_009dc78c = TRUE
-            && Command().FUN_006f0d00("Follow", FUN_005fbd60)->FUN_006f1480()
-            && Command().FUN_006f0d00("FollowAlpha", FUN_005fbf00)->FUN_006f1480()
-            && Command().FUN_006f1080("LookAt", FUN_005fc160)->FUN_006f1480()
-            && Command().FUN_006f1080("DelayedLookAt", FUN_005fc390)->FUN_006f1480()
-            && Registered().FUN_006f0090("Graph.Margin", DAT_007510a0)->FUN_006f1480()
-            && Registered().FUN_006f0430("Sound.Ear.Diff", DAT_007510c0)
-            ->FUN_006f1410((float)-100.0f, 100.0f)->FUN_006f1480()
-            && Registered().FUN_006f0430("Sound.Ear.Mul", DAT_007510c4)
-            ->FUN_006f1410(0.0f, 100.0f)->FUN_006f1480();
+            && Command().add_int_function("Follow", FUN_005fbd60)->add()
+            && Command().add_int_function("FollowAlpha", FUN_005fbf00)->add()
+            && Command().FUN_006f1080("LookAt", FUN_005fc160)->add()
+            && Command().FUN_006f1080("DelayedLookAt", FUN_005fc390)->add()
+            && Registered().add_int("Graph.Margin", DAT_007510a0)->add()
+            && Registered().add_float("Sound.Ear.Diff", DAT_007510c0)
+            ->limits((float)-100.0f, 100.0f)->add()
+            && Registered().add_float("Sound.Ear.Mul", DAT_007510c4)
+            ->limits(0.0f, 100.0f)->add();
 }
 
 // For objects that need nothing made
@@ -131,38 +131,38 @@ extern "C" void FUN_005fd310()
 // The renderer's
 extern "C" void FUN_005fd330()
 {
-    DAT_009dcdd4 = Command().FUN_006f0090("Graph.Katmai", DAT_009dd08c)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X1", DAT_009dd0dc[0])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X2", DAT_009dd0e4[0])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S1", DAT_009dd0ec[0])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S2", DAT_009dd0f4[0])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X1B", DAT_009dd0dc[1])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X2B", DAT_009dd0e4[1])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S1B", DAT_009dd0ec[1])->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S2B", DAT_009dd0f4[1])->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Lights", DAT_00751234)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Smooth.Shades", DAT_00751238)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Smooth.Textures", DAT_0075123c)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0d00("Graph.ScreenShot", FUN_005ff7e0)->FUN_006f1480()
-            && Command().FUN_006f1080("Graph.Ambient", FUN_005fdc20)->FUN_006f1480()
-            && Command().FUN_006f1080("Graph.Diffuse", FUN_005fdc80)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Mesh.Light", DAT_00751250)
-            ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.VSync", DAT_00751254)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0b40("Graph.SetGamma", FUN_005ffa80)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Avi", DAT_009dd0fc)->FUN_006f1480();
+    DAT_009dcdd4 = Command().add_int("Graph.Katmai", DAT_009dd08c)->add()
+            && Command().add_float("Graph.X1", DAT_009dd0dc[0])->add()
+            && Command().add_float("Graph.X2", DAT_009dd0e4[0])->add()
+            && Command().add_float("Graph.S1", DAT_009dd0ec[0])->add()
+            && Command().add_float("Graph.S2", DAT_009dd0f4[0])->add()
+            && Command().add_float("Graph.X1B", DAT_009dd0dc[1])->add()
+            && Command().add_float("Graph.X2B", DAT_009dd0e4[1])->add()
+            && Command().add_float("Graph.S1B", DAT_009dd0ec[1])->add()
+            && Command().add_float("Graph.S2B", DAT_009dd0f4[1])->add()
+            && Command().add_int("Graph.Lights", DAT_00751234)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Smooth.Shades", DAT_00751238)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Smooth.Textures", DAT_0075123c)
+            ->limits(0, 1)->add()
+            && Command().add_int_function("Graph.ScreenShot", FUN_005ff7e0)->add()
+            && Command().FUN_006f1080("Graph.Ambient", FUN_005fdc20)->add()
+            && Command().FUN_006f1080("Graph.Diffuse", FUN_005fdc80)->add()
+            && Command().add_float("Graph.Mesh.Light", DAT_00751250)
+            ->limits(0.0f, 1.0f)->add()
+            && Command().add_int("Graph.VSync", DAT_00751254)
+            ->limits(0, 1)->add()
+            && Command().FUN_006f0b40("Graph.SetGamma", FUN_005ffa80)->add()
+            && Command().add_int("Graph.Avi", DAT_009dd0fc)->add();
 }
 
 // The shadows'
 extern "C" void FUN_00605660()
 {
-    int added = Command().FUN_006f0430("Graph.ShadowIntensity", DAT_0075168c)
+    int added = Command().add_float("Graph.ShadowIntensity", DAT_0075168c)
             
-            ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480();
+            ->limits(0.0f, 1.0f)->add();
     DAT_009dd198 = added != 0;
 }
 
@@ -175,69 +175,69 @@ extern "C" void FUN_005fd320()
 extern "C" void FUN_00608780()
 {
     DAT_00a203f0 = TRUE
-            && Command().FUN_006f0090("Graph.Quake", DAT_007518b4)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Rain", DAT_007518d0)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Snow", DAT_007518d4)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Terrain", DAT_007518d8)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Tunnels", DAT_007518dc)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Tunnels.Wall", DAT_007518e4)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Tunnels.Wall.Transparent", DAT_007518e8)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Tunnels.Ceiling", DAT_00a30894)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Tunnels.Forbidden", DAT_007518ec)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f1240("Graph.WaterColor",
-                                      (ObjectHandler)FUN_005b5bb0, &DAT_00a203e0)->FUN_006f1480()
-            && Command().FUN_006f1240("Graph.Tunnels.Ambient",
-                                      (ObjectHandler)FUN_005b5b60, &DAT_00a30868)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Shadows", DAT_00a30888)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Resources", DAT_007518e0)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Rain.Length", DAT_00a20460)
-            ->FUN_006f1410(0.0f, 10.0f)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Fog.a", DAT_00a30874)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Fog.b", DAT_00a30878)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.Fog.c", DAT_00a3087c)->FUN_006f1480()
+            && Command().add_int("Graph.Quake", DAT_007518b4)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Rain", DAT_007518d0)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Snow", DAT_007518d4)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Terrain", DAT_007518d8)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Tunnels", DAT_007518dc)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Tunnels.Wall", DAT_007518e4)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Tunnels.Wall.Transparent", DAT_007518e8)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Tunnels.Ceiling", DAT_00a30894)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Tunnels.Forbidden", DAT_007518ec)
+            ->limits(0, 1)->add()
+            && Command().add_text_function("Graph.WaterColor",
+                                           (ObjectHandler)FUN_005b5bb0, &DAT_00a203e0)->add()
+            && Command().add_text_function("Graph.Tunnels.Ambient",
+                                           (ObjectHandler)parse_colour, &DAT_00a30868)->add()
+            && Command().add_int("Graph.Shadows", DAT_00a30888)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Resources", DAT_007518e0)
+            ->limits(0, 1)->add()
+            && Command().add_float("Graph.Rain.Length", DAT_00a20460)
+            ->limits(0.0f, 10.0f)->add()
+            && Command().add_float("Graph.Fog.a", DAT_00a30874)->add()
+            && Command().add_float("Graph.Fog.b", DAT_00a30878)->add()
+            && Command().add_float("Graph.Fog.c", DAT_00a3087c)->add()
             && Command().FUN_006f0260("Graph.MipMap.Level", (unsigned &)DAT_00a30880)
-            ->FUN_006f1410(0, 2)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.MipMap.Factor", DAT_00751908)
-            ->FUN_006f1410(0.0f, 1000.0f)->FUN_006f1480()
-            && Command().FUN_006f0d00("Graph.Tunnels.Test", FUN_006187a0)->FUN_006f1480()
-            && Command().FUN_006f0d00("Graph.Tunnels.Reload",
-                                      (int (__stdcall *)())LoadTunnelsAtd)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.DrawDistance", DAT_007518bc)
-            ->FUN_006f1410(0.0f, 1000.0f)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Fog.Smooth", DAT_007518c8)
-            ->FUN_006f1410(0, 10)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Web", DAT_00a3088c)->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Cloud.Shadows", DAT_007518b8)
-            ->FUN_006f1410(0, 1)->FUN_006f1480();
+            ->limits(0, 2)->add()
+            && Command().add_float("Graph.MipMap.Factor", DAT_00751908)
+            ->limits(0.0f, 1000.0f)->add()
+            && Command().add_int_function("Graph.Tunnels.Test", FUN_006187a0)->add()
+            && Command().add_int_function("Graph.Tunnels.Reload",
+                                          (int (__stdcall *)())LoadTunnelsAtd)->add()
+            && Command().add_float("Graph.DrawDistance", DAT_007518bc)
+            ->limits(0.0f, 1000.0f)->add()
+            && Command().add_int("Graph.Fog.Smooth", DAT_007518c8)
+            ->limits(0, 10)->add()
+            && Command().add_int("Graph.Web", DAT_00a3088c)->limits(0, 1)->add()
+            && Command().add_int("Graph.Cloud.Shadows", DAT_007518b8)
+            ->limits(0, 1)->add();
 }
 
 // The display's texts
 extern "C" void FUN_00618f00()
 {
-    DAT_00a308bc = Command().FUN_006f0090("Display.Show", DAT_00a308c0)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0600("Display.Clear", FUN_006198a0)->FUN_006f1480();
+    DAT_00a308bc = Command().add_int("Display.Show", DAT_00a308c0)
+            ->limits(0, 1)->add()
+            && Command().FUN_006f0600("Display.Clear", FUN_006198a0)->add();
 }
 
 // The textures'
 extern "C" void FUN_006198c0()
 {
     DAT_00a3c8f4 = TRUE
-            && Command().FUN_006f0090("Graph.ShowReloading", DAT_00a3c8fc)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-            && Command().FUN_006f0090("Graph.Textures", DAT_00751c48)
-            ->FUN_006f1410(0, 1)->FUN_006f1480();
+            && Command().add_int("Graph.ShowReloading", DAT_00a3c8fc)
+            ->limits(0, 1)->add()
+            && Command().add_int("Graph.Textures", DAT_00751c48)
+            ->limits(0, 1)->add();
 }
 
 extern "C" void FUN_00608770()
@@ -249,26 +249,26 @@ extern "C" void FUN_00608770()
 
 // Red, green and blue; and an alpha with them, 1 if there's none: whether it
 // was such a text
-extern "C" int __stdcall FUN_005b5b60(Type_00617880 *color, const char *text)
+extern "C" int __stdcall parse_colour(LightColour *color, const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) != 3)
         return 0;
-    color->field_0[0] = red;
-    color->field_0[1] = green;
-    color->field_0[2] = blue;
+    color->parts[0] = red;
+    color->parts[1] = green;
+    color->parts[2] = blue;
     return 1;
 }
 
-extern "C" int __stdcall FUN_005b5bb0(Type_005f0a20 *color, const char *text)
+extern "C" int __stdcall FUN_005b5bb0(Colour *color, const char *text)
 {
     float red, green, blue, alpha;
     int count = sscanf(text, "%f,%f,%f,%f", &red, &green, &blue, &alpha);
     if (count != 4 && count != 3)
         return 0;
-    color->field_0[0] = red;
-    color->field_0[1] = green;
-    color->field_0[2] = blue;
-    color->field_0[3] = count == 4 ? alpha : 1.0f;
+    color->parts[0] = red;
+    color->parts[1] = green;
+    color->parts[2] = blue;
+    color->parts[3] = count == 4 ? alpha : 1.0f;
     return 1;
 }

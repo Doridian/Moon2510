@@ -19,52 +19,52 @@
 
 // The records like one of them are taken out, or one is put in: the ids of
 // its entries by their groups alone
-extern "C" void __stdcall FUN_005271d0(int index, const Class_00732cc0 *record)
+extern "C" void __stdcall FUN_005271d0(int index, const ProductionRecord *record)
 {
-    Class_00735110 *records = &DAT_00789d54[index];
-    int count = records->field_8;
+    ProductionRecordArray *records = &DAT_00789d54[index];
+    int count = records->count;
     for (int i = 0; i < count; i++)
-        if (FUN_00527460(record, &DAT_00789d54[index].field_4[i])) {
+        if (FUN_00527460(record, &DAT_00789d54[index].elements[i])) {
             if (i != -1) {
                 DAT_00789d54[index].remove_at(i);
                 return;
             }
             break;
         }
-    char room[sizeof(Class_00732cc0)];
-    Class_00732cc0 &made = *(Class_00732cc0 *)room;
-    made.FUN_004b9140();
-    made.field_18 = record->field_18;
-    made.field_8 = record->field_8 & 0xffff0000;
-    made.field_4 = -1;
-    made.field_1c = record->field_1c;
-    share(made.field_4c, record->field_4c);
+    char room[sizeof(ProductionRecord)];
+    ProductionRecord &made = *(ProductionRecord *)room;
+    made.construct();
+    made.shield = record->shield;
+    made.product = record->product & 0xffff0000;
+    made.record_id = -1;
+    made.script_id = record->script_id;
+    share(made.record_name, record->record_name);
     for (int place = 0; place < 4; place++) {
-        if (record->field_2c[place].field_0 != -1)
-            made.field_2c[place].field_0 = record->field_2c[place].field_0 & 0xffff0000;
-        if (record->field_2c[place].field_4 != -1)
-            made.field_2c[place].field_4 = record->field_2c[place].field_4 & 0xffff0000;
+        if (record->places[place].equipment != -1)
+            made.places[place].equipment = record->places[place].equipment & 0xffff0000;
+        if (record->places[place].record_id != -1)
+            made.places[place].record_id = record->places[place].record_id & 0xffff0000;
     }
     records->add(made);
     made.FUN_004b9460();
 }
 
-static __forceinline void destruct_records(Class_00735110 *records)
+static __forceinline void destruct_records(ProductionRecordArray *records)
 {
     set_vftable(records, &Class_00735120::vftable);
-    if (records->field_4) {
-        destruct_elements(records->field_4, records->field_8);
-        FUN_0071e2bc(records->field_4);
-        records->field_4 = 0;
+    if (records->elements) {
+        destruct_elements(records->elements, records->count);
+        deallocate(records->elements);
+        records->elements = 0;
     }
-    set_vftable(records, &Class_0072b394::vftable);
+    set_vftable(records, &ArrayRoot::vftable);
 }
 
-Class_00735100 *Class_00735100::FUN_005269f0()
+Class_00735100 *Class_00735100::construct()
 {
-    field_14.field_4 = 0;
-    field_14.field_8 = field_14.field_c = field_14.field_10 = 0;
-    set_vftable(&field_14, &Class_00735110::vftable);
+    field_14.elements = 0;
+    field_14.count = field_14.room = field_14.grow_by = 0;
+    set_vftable(&field_14, &ProductionRecordArray::vftable);
     set_vftable(this, &vftable);
     field_4 = 0;
     field_8 = 0;
@@ -73,35 +73,35 @@ Class_00735100 *Class_00735100::FUN_005269f0()
     return this;
 }
 
-Class_00735100 *Class_00735100::FUN_00526a20(unsigned flags)
+Class_00735100 *Class_00735100::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct_records(&field_14);
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-void Class_00735100::FUN_00526aa0()
+void Class_00735100::destruct()
 {
     set_vftable(this, &vftable);
     destruct_records(&field_14);
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
 // MFC's Copy
-static __forceinline void copy_records(Class_00735110 *to, const Class_00735110 *from)
+static __forceinline void copy_records(ProductionRecordArray *to, const ProductionRecordArray *from)
 {
-    array_set_size(to, from->field_8);
-    Class_00732cc0 *next = to->field_4;
-    const Class_00732cc0 *record = from->field_4;
-    for (int count = from->field_8; count; count--)
+    array_set_size(to, from->count);
+    ProductionRecord *next = to->elements;
+    const ProductionRecord *record = from->elements;
+    for (int count = from->count; count; count--)
         *next++ = *record++;
 }
 
 // The records themselves aren't saved: the race says them
-int Class_00735100::FUN_00526b00(Class_0073d078 *stream)
+int Class_00735100::FUN_00526b00(Stream *stream)
 {
     read_value(stream, field_4);
     read_value(stream, field_8);
@@ -112,7 +112,7 @@ int Class_00735100::FUN_00526b00(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_00735100::FUN_00526e50(Class_0073d078 *stream)
+int Class_00735100::FUN_00526e50(Stream *stream)
 {
     write_value(stream, field_4);
     write_value(stream, field_8);
@@ -130,24 +130,24 @@ void Class_00735100::FUN_00526ec0(int race, int a)
 }
 
 // Bits of the kind of game; 2: one of several
-extern "C" int DAT_00a3ea10;
-extern "C" void __stdcall FUN_00475e30(Class_007309d0 *ids);
-extern "C" int __stdcall FUN_00494860(const Class_007309d0 *ids, const GUID *id);
-extern "C" void __stdcall FUN_004948a0(Class_00732cc0 *record);
+extern "C" int g_turn_flags;
+extern "C" void __stdcall list_object_ids(IdArray *ids);
+extern "C" int __stdcall FUN_00494860(const IdArray *ids, const GUID *id);
+extern "C" void __stdcall FUN_004948a0(ProductionRecord *record);
 
 // A record of the orders' own
 #define MADE_RECORD(name)                                                       \
-    int name##_room[sizeof(Class_00732cc0) / sizeof(int)];                      \
-    Class_00732cc0 &name = *(Class_00732cc0 *)name##_room;                      \
-    name.FUN_004b9140()
+    int name##_room[sizeof(ProductionRecord) / sizeof(int)];                    \
+    ProductionRecord &name = *(ProductionRecord *)name##_room;                  \
+    name.construct()
 
 // The record ordered, if the player can make it, and out of the array
-static __forceinline int order(Class_00735134 *research, Class_00735110 *records, int index)
+static __forceinline int order(PlayerResearch *research, ProductionRecordArray *records, int index)
 {
     MADE_RECORD(made);
-    int able = Class_00735134::FUN_005277b0(research, &records->field_4[index], &made);
+    int able = PlayerResearch::FUN_005277b0(research, &records->elements[index], &made);
     if (able) {
-        DAT_00767a68->FUN_00491e60(&made);
+        g_interface->FUN_00491e60(&made);
         records->remove_at(index);
     }
     made.FUN_004b9460();
@@ -157,27 +157,27 @@ static __forceinline int order(Class_00735134 *research, Class_00735110 *records
 // In a game of several the scripts' ids are looked at first
 void Class_00735100::FUN_00527560()
 {
-    Class_00735134 *research = DAT_00767a68->FUN_0047e0a0()->field_8->field_58;
-    if (DAT_00a3ea10 & 4) {
-        Class_007309d0 ids;
-        ids.field_4 = 0;
-        ids.field_8 = ids.field_c = ids.field_10 = 0;
-        set_vftable(&ids, &Class_007309d0::vftable);
-        FUN_00475e30(&ids);
-        int count = field_14.field_8;
+    PlayerResearch *research = g_interface->get_part()->player->research;
+    if (g_turn_flags & 4) {
+        IdArray ids;
+        ids.elements = 0;
+        ids.count = ids.room = ids.grow_by = 0;
+        set_vftable(&ids, &IdArray::vftable);
+        list_object_ids(&ids);
+        int count = field_14.count;
         for (int i = 0; i < count; ) {
-            if (FUN_00494860(&ids, &field_14.field_4[i].field_1c) == -1)
-                FUN_004948a0(&field_14.field_4[i]);
+            if (FUN_00494860(&ids, &field_14.elements[i].script_id) == -1)
+                FUN_004948a0(&field_14.elements[i]);
             if (order(research, &field_14, i))
                 count--;
             else
                 i++;
         }
         set_vftable(&ids, &Class_007309f0::vftable);
-        if (ids.field_4)
-            FUN_0071e2bc(ids.field_4);
+        if (ids.elements)
+            deallocate(ids.elements);
     } else {
-        int count = field_14.field_8;
+        int count = field_14.count;
         for (int i = 0; i < count; ) {
             if (order(research, &field_14, i))
                 count--;
@@ -189,7 +189,7 @@ void Class_00735100::FUN_00527560()
 
 // Whether the research has every item the group's first entry needs, the
 // one now done among them
-static __forceinline int is_new(Class_00735134 *research, Class_00738318 *entry, int item)
+static __forceinline int is_new(PlayerResearch *research, ParameterEntry *entry, int item)
 {
     int count = entry->field_8, i;
     for (i = 0; i < count; i++)
@@ -207,21 +207,21 @@ static __forceinline int is_new(Class_00735134 *research, Class_00738318 *entry,
 // the records are ordered
 void Class_00735100::FUN_00527a80(int item)
 {
-    if (!field_c || !field_14.field_8)
+    if (!field_c || !field_14.count)
         return;
-    Class_00735134 *research = DAT_00767a68->FUN_0047e0a0()->field_8->field_58;
-    int groups = DAT_00767ac0.field_4.field_8;
+    PlayerResearch *research = g_interface->get_part()->player->research;
+    int groups = g_parameters.groups.count;
     for (int i = 0; i < groups; i++) {
-        Class_00730f78 *group = &DAT_00767ac0.field_4.field_4[(short)i];
+        ParameterGroup *group = &g_parameters.groups.elements[(short)i];
         if (group->field_4 != field_10)
             continue;
         if (group->field_8 != 1 && group->field_8 != 2 && group->field_8 != 6 && group->field_8 != 7)
             continue;
-        if (!is_new(research, group->field_10, item))
+        if (!is_new(research, group->entries, item))
             continue;
-        int count = field_14.field_8;
+        int count = field_14.count;
         for (int j = 0; j < count; ) {
-            if (FUN_005279e0(i << 16, group->field_8, &field_14.field_4[j])
+            if (FUN_005279e0(i << 16, group->field_8, &field_14.elements[j])
                 && order(research, &field_14, j))
                 count--;
             else
@@ -234,25 +234,25 @@ void Class_00735100::FUN_00527a80(int item)
 
 #define STREAM_PART(part, slot)                                                 \
     if (!(&part)->slot(stream))                                                 \
-        stream->field_8 = STATUS_MISUSE
+        stream->status = STATUS_MISUSE
 
-static __forceinline void read_many(Class_0073d078 *stream, int *values, int count)
+static __forceinline void read_many(Stream *stream, int *values, int count)
 {
     for (int i = 0; i < count; i++)
         read_value(stream, values[i]);
 }
 
-static __forceinline void write_many(Class_0073d078 *stream, const int *values, int count)
+static __forceinline void write_many(Stream *stream, const int *values, int count)
 {
     for (int i = 0; i < count; i++)
         write_value(stream, values[i]);
 }
 
-Type_004c93a0 *Type_004c93a0::FUN_005263c0()
+PartStatistics *PartStatistics::construct()
 {
-    field_11c.field_0 = 0;
+    field_11c.buffer = 0;
     field_11c.init();
-    memset(field_0, 0, sizeof field_0);
+    memset(money_by_reason, 0, sizeof money_by_reason);
     field_3c = 0;
     field_40[0] = 0;
     field_40[1] = 0;
@@ -269,15 +269,15 @@ Type_004c93a0 *Type_004c93a0::FUN_005263c0()
     memset(field_ac, 0, sizeof field_ac);
     memset(field_ec, 0, sizeof field_ec);
     field_124 = 0;
-    field_13c = *(const Type_0046de70 *)&DAT_0073ded8;
+    field_13c = *(const Type_0046de70 *)&g_no_guid;
     return this;
 }
 
-extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
+extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
 
-extern "C" Class_0073d078 *__stdcall FUN_005267a0(Class_0073d078 *stream, Type_004c93a0 *record)
+extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record)
 {
-    read_many(stream, record->field_0, 15);
+    read_many(stream, record->money_by_reason, 15);
     read_value(stream, record->field_3c);
     read_value(stream, record->field_40[0]);
     read_value(stream, record->field_40[1]);
@@ -296,7 +296,7 @@ extern "C" Class_0073d078 *__stdcall FUN_005267a0(Class_0073d078 *stream, Type_0
     read_value(stream, record->field_110);
     read_value(stream, record->field_114);
     read_value(stream, record->field_118);
-    LS_00716a40(stream, &record->field_11c);
+    read_wide_string(stream, &record->field_11c);
     read_value(stream, record->field_120);
     read_value(stream, record->field_124);
     read_value(stream, record->field_128);
@@ -308,10 +308,10 @@ extern "C" Class_0073d078 *__stdcall FUN_005267a0(Class_0073d078 *stream, Type_0
     return stream;
 }
 
-extern "C" Class_0073d078 *__stdcall FUN_00526460(Class_0073d078 *stream,
-                                                  const Type_004c93a0 *record)
+extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
+                                          const PartStatistics *record)
 {
-    write_many(stream, record->field_0, 15);
+    write_many(stream, record->money_by_reason, 15);
     write_value(stream, record->field_3c);
     write_value(stream, record->field_40[0]);
     write_value(stream, record->field_40[1]);
@@ -351,13 +351,13 @@ extern "C" Class_0073d078 *__stdcall FUN_00526460(Class_0073d078 *stream,
 
 // --- a player's research --------------------------------------------------------
 
-extern "C" void __stdcall FUN_00477030(Class_0073d078 *stream, Class_0072cd70 *ids);
-extern "C" void __stdcall FUN_00477220(Class_0073d078 *stream, const Class_0072cd70 *ids);
+extern "C" void __stdcall FUN_00477030(Stream *stream, SortedNumberArray *ids);
+extern "C" void __stdcall FUN_00477220(Stream *stream, const SortedNumberArray *ids);
 
-int Class_00735134::FUN_005285e0(Class_0073d078 *stream)
+int PlayerResearch::FUN_005285e0(Stream *stream)
 {
     int i;
-    stream->FUN_006ef240((Class_0073d150 **)&field_4);
+    stream->read_object((CountedObject **)&field_4);
     read_value(stream, field_8);
     STREAM_PART(field_c, FUN_00409470);
     STREAM_PART(field_24, FUN_00409470);
@@ -372,25 +372,25 @@ int Class_00735134::FUN_005285e0(Class_0073d078 *stream)
         FUN_00477030(stream, &field_f4[i]);
     for (i = 0; i < 4; i++)
         FUN_00477030(stream, &field_154[i]);
-    FUN_00477030(stream, &field_1b4[0]);
-    FUN_00477030(stream, &field_1b4[1]);
-    FUN_00477030(stream, &field_1b4[2]);
-    FUN_00477030(stream, &field_1b4[3]);
-    FUN_00477030(stream, &field_1b4[4]);
-    FUN_00477030(stream, &field_1b4[5]);
-    FUN_00477030(stream, &field_1b4[6]);
+    FUN_00477030(stream, &best_entries[0]);
+    FUN_00477030(stream, &best_entries[1]);
+    FUN_00477030(stream, &best_entries[2]);
+    FUN_00477030(stream, &best_entries[3]);
+    FUN_00477030(stream, &best_entries[4]);
+    FUN_00477030(stream, &best_entries[5]);
+    FUN_00477030(stream, &best_entries[6]);
     read_value(stream, field_25c);
-    STREAM_PART(field_260[0], FUN_00527d10);
-    STREAM_PART(field_260[1], FUN_00527d10);
-    STREAM_PART(field_260[2], FUN_00527d10);
-    STREAM_PART(field_260[3], FUN_00527d10);
+    STREAM_PART(records[0], FUN_00527d10);
+    STREAM_PART(records[1], FUN_00527d10);
+    STREAM_PART(records[2], FUN_00527d10);
+    STREAM_PART(records[3], FUN_00527d10);
     return 1;
 }
 
-int Class_00735134::FUN_005287c0(Class_0073d078 *stream)
+int PlayerResearch::FUN_005287c0(Stream *stream)
 {
     int i;
-    stream->FUN_006ef0b0((Class_0073d150 *)field_4);
+    stream->write_object((CountedObject *)field_4);
     write_value(stream, field_8);
     STREAM_PART(field_c, FUN_00409530);
     STREAM_PART(field_24, FUN_00409530);
@@ -405,44 +405,44 @@ int Class_00735134::FUN_005287c0(Class_0073d078 *stream)
         FUN_00477220(stream, &field_f4[i]);
     for (i = 0; i < 4; i++)
         FUN_00477220(stream, &field_154[i]);
-    FUN_00477220(stream, &field_1b4[0]);
-    FUN_00477220(stream, &field_1b4[1]);
-    FUN_00477220(stream, &field_1b4[2]);
-    FUN_00477220(stream, &field_1b4[3]);
-    FUN_00477220(stream, &field_1b4[4]);
-    FUN_00477220(stream, &field_1b4[5]);
-    FUN_00477220(stream, &field_1b4[6]);
+    FUN_00477220(stream, &best_entries[0]);
+    FUN_00477220(stream, &best_entries[1]);
+    FUN_00477220(stream, &best_entries[2]);
+    FUN_00477220(stream, &best_entries[3]);
+    FUN_00477220(stream, &best_entries[4]);
+    FUN_00477220(stream, &best_entries[5]);
+    FUN_00477220(stream, &best_entries[6]);
     write_value(stream, field_25c);
-    STREAM_PART(field_260[0], FUN_00527e90);
-    STREAM_PART(field_260[1], FUN_00527e90);
-    STREAM_PART(field_260[2], FUN_00527e90);
-    STREAM_PART(field_260[3], FUN_00527e90);
+    STREAM_PART(records[0], FUN_00527e90);
+    STREAM_PART(records[1], FUN_00527e90);
+    STREAM_PART(records[2], FUN_00527e90);
+    STREAM_PART(records[3], FUN_00527e90);
     return 1;
 }
 
-static __forceinline void destruct_words(Class_0072cd70 *words)
+static __forceinline void destruct_words(SortedNumberArray *words)
 {
     set_vftable(words, &Class_0072b6b0::vftable);
-    if (words->field_4) {
-        FUN_0071e2bc(words->field_4);
-        words->field_4 = 0;
+    if (words->elements) {
+        deallocate(words->elements);
+        words->elements = 0;
     }
-    set_vftable(words, &Class_0072b394::vftable);
+    set_vftable(words, &ArrayRoot::vftable);
 }
 
-void Class_00735134::FUN_00528420()
+void PlayerResearch::destruct()
 {
     int i;
     set_vftable(this, &vftable);
     for (i = 4; --i >= 0;)
-        field_260[i].FUN_0052e290();
+        records[i].FUN_0052e290();
     for (i = 7; --i >= 1;)
-        field_1b4[i].FUN_00438a50();
-    destruct_words(&field_1b4[0]);
+        best_entries[i].destruct();
+    destruct_words(&best_entries[0]);
     for (i = 4; --i >= 0;)
-        field_154[i].FUN_00438a50();
+        field_154[i].destruct();
     for (i = 4; --i >= 0;)
-        field_f4[i].FUN_00438a50();
+        field_f4[i].destruct();
     for (i = 4; --i >= 0;)
         destruct_words(&field_94[i]);
     destruct_words(&field_6c);
@@ -450,27 +450,27 @@ void Class_00735134::FUN_00528420()
     destruct_words(&field_3c);
     destruct_words(&field_24);
     destruct_words(&field_c);
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-Class_00735134 *Class_00735134::FUN_005283f0(unsigned flags)
+PlayerResearch *PlayerResearch::deleting_destructor(unsigned flags)
 {
-    FUN_00528420();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // Whether an item can take its place in the research tree: each it needs is
 // the first of its own line (it needs itself alone) and is among those
 // placed (src/params.h)
-static __forceinline int is_placed_first(int need, Class_0072cd70 *placed)
+static __forceinline int is_placed_first(int need, SortedNumberArray *placed)
 {
-    Class_00735bb0 *item = &DAT_00767ac0.field_18.field_4[need];
+    ResearchItem *item = &g_parameters.items.elements[need];
     return item->field_30 == 1 && item->field_34[0] == need && placed->index_of(need) != -1;
 }
 
-extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *placed)
+extern "C" int __stdcall LS_00516cf0(const ResearchItem *item, SortedNumberArray *placed)
 {
     if (!item->field_30)
         return 1;
@@ -484,7 +484,7 @@ extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 
 }
 
 // The same, where one of the needs is the item given, which isn't asked for
-extern "C" int __stdcall LS_00517300(const Class_00735bb0 *item, int given, Class_0072cd70 *placed)
+extern "C" int __stdcall LS_00517300(const ResearchItem *item, int given, SortedNumberArray *placed)
 {
     int i;
     for (i = 0; i < item->field_30; i++)

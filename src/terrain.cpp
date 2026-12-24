@@ -17,17 +17,17 @@
     { \
         array_destruct(this); \
         if (flags & 1) \
-            FUN_0071e2bc(this); \
+            deallocate(this);   \
         return this; \
     }
 
-ARRAY_DELETE(Class_0073b060, FUN_00618d20)
-ARRAY_DELETE(Class_0073b070, FUN_00618d60)
-ARRAY_DELETE(Class_0073b080, FUN_00618da0)
-ARRAY_DELETE(Class_0073b0a0, FUN_00618de0)
-ARRAY_DELETE(Class_0073b090, FUN_00618e20)
+ARRAY_DELETE(CellLightArray, deleting_destructor)
+ARRAY_DELETE(Class_0073b070, deleting_destructor)
+ARRAY_DELETE(CellLookArray, deleting_destructor)
+ARRAY_DELETE(Class_0073b0a0, deleting_destructor)
+ARRAY_DELETE(Class_0073b090, deleting_destructor)
 
-void Class_0073b080::FUN_00618b90(int size, int step, int free)
+void CellLookArray::FUN_00618b90(int size, int step, int free)
 {
     array_set_size_step(this, size, step, free);
 }
@@ -56,20 +56,20 @@ __forceinline int far_from(int dx, int dy)
     return dx / 4 + dy + 0x80;
 }
 
-__forceinline void light_ground(int x, int y, const Type_00617880 *color, float bright, int before,
+__forceinline void light_ground(int x, int y, const LightColour *color, float bright, int before,
                                 int after)
 {
     int tile_x = x >> 8;
     int tile_y = y >> 8;
-    int left = LARGER(tile_x - before, DAT_007518f8);
-    int top = LARGER(tile_y - before, DAT_00751900);
+    int left = LARGER(tile_x - before, g_drawn_left);
+    int top = LARGER(tile_y - before, g_drawn_top);
     tile_x += after;
-    int right = SMALLER(tile_x, DAT_007518fc);
+    int right = SMALLER(tile_x, g_drawn_right);
     tile_y += after;
-    int bottom = SMALLER(tile_y, DAT_00751904);
+    int bottom = SMALLER(tile_y, g_drawn_bottom);
     for (int column = left; column < right; column++) {
         for (int row = top; row < bottom; row++) {
-            int cell = (row - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + column;
+            int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
             int dx = magnitude(x - (column << 8));
             int dy = magnitude(y - (row << 8));
             float distance = far_from(dx, dy) * (1 / 256.0f);
@@ -79,20 +79,20 @@ __forceinline void light_ground(int x, int y, const Type_00617880 *color, float 
             float blue = color->blue() * light;
             float green = color->green() * light;
             float red = color->red() * light;
-            Type_00617880 *at = &DAT_00a20408.field_4[cell].field_0;
-            at->field_0[0] = red > at->field_0[0] ? red : at->field_0[0];
-            at->field_0[1] = LARGER(at->field_0[1], green);
-            at->field_0[2] = LARGER(at->field_0[2], blue);
+            LightColour *at = &g_cell_looks.elements[cell].light;
+            at->parts[0] = red > at->parts[0] ? red : at->parts[0];
+            at->parts[1] = LARGER(at->parts[1], green);
+            at->parts[2] = LARGER(at->parts[2], blue);
         }
     }
 }
 
-extern "C" void __stdcall FUN_00617880(int x, int y, const Type_00617880 *color, float bright)
+extern "C" void __stdcall add_ground_light(int x, int y, const LightColour *color, float bright)
 {
     light_ground(x, y, color, bright, 5, 7);
 }
 
-extern "C" void __stdcall FUN_00617aa0(int x, int y, const Type_00617880 *color, float bright)
+extern "C" void __stdcall add_tunnel_light(int x, int y, const LightColour *color, float bright)
 {
     light_ground(x, y, color, bright, 2, 3);
 }
@@ -115,19 +115,19 @@ extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float gre
 {
     int tile_x = x >> 8;
     int tile_y = y >> 8;
-    int left = LARGER(tile_x - 5, DAT_007518f8);
-    int top = LARGER(tile_y - 5, DAT_00751900);
+    int left = LARGER(tile_x - 5, g_drawn_left);
+    int top = LARGER(tile_y - 5, g_drawn_top);
     tile_x += 7;
-    int right = SMALLER(tile_x, DAT_007518fc);
+    int right = SMALLER(tile_x, g_drawn_right);
     tile_y += 7;
-    int bottom = SMALLER(tile_y, DAT_00751904);
+    int bottom = SMALLER(tile_y, g_drawn_bottom);
     for (int column = left; column < right; column++) {
         for (int row = top; row < bottom; row++) {
-            int cell = (row - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + column;
+            int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
             int dx = magnitude(x - (column << 8));
             int dy = magnitude(y - (row << 8));
-            int water = DAT_008180a0[row][column] & 0x1fff;
-            int ground = DAT_0099c8b8[row][column];
+            int water = g_water_height[row][column] & 0x1fff;
+            int ground = g_ground_height[row][column];
             int dz = magnitude(z - LARGER(ground, water));
             float distance = far_from(dx, dy, dz) * (1 / 256.0f);
             float light = 1.0f / (distance * distance + 1.0f);
@@ -136,25 +136,25 @@ extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float gre
             float b = light * blue;
             float g = light * green;
             float r = light * red;
-            Type_00617880 *at = &DAT_00a20408.field_4[cell].field_0;
-            at->field_0[0] = r > at->field_0[0] ? r : at->field_0[0];
-            at->field_0[1] = LARGER(at->field_0[1], g);
-            at->field_0[2] = LARGER(at->field_0[2], b);
+            LightColour *at = &g_cell_looks.elements[cell].light;
+            at->parts[0] = r > at->parts[0] ? r : at->parts[0];
+            at->parts[1] = LARGER(at->parts[1], g);
+            at->parts[2] = LARGER(at->parts[2], b);
         }
     }
 }
 
-__forceinline void add_light(Type_00617880 *at, float part, float red, float green, float blue)
+__forceinline void add_light(LightColour *at, float part, float red, float green, float blue)
 {
-    at->field_0[0] += part * red;
-    at->field_0[1] += part * green;
-    at->field_0[2] += part * blue;
+    at->parts[0] += part * red;
+    at->parts[1] += part * green;
+    at->parts[2] += part * blue;
 }
 
 // A cell at a time along the longer way, the light shared between the two
 // the line passes between
-extern "C" void __stdcall FUN_00617320(int x1, int y1, int x2, int y2, float red, float green,
-                                       float blue)
+extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float red, float green,
+                                         float blue)
 {
     int dy = y2 - y1;
     int dx = x2 - x1;
@@ -172,18 +172,18 @@ extern "C" void __stdcall FUN_00617320(int x1, int y1, int x2, int y2, float red
             y2 = t;
         }
         float slope = (float)(x2 - x1) / (y2 - y1) * (1 / 256.0f);
-        int last = SMALLER(y2 >> 8, DAT_00751904);
+        int last = SMALLER(y2 >> 8, g_drawn_bottom);
         float start = x1 * (1 / 256.0f);
-        int first = LARGER(y1 >> 8, DAT_00751900);
+        int first = LARGER(y1 >> 8, g_drawn_top);
         for (int row = first; row <= last; row++) {
             float x = ((row << 8) - y1) * slope + start;
             int column = (int)x;
-            if (column >= DAT_007518f8 && column <= DAT_007518fc) {
-                int cell = (row - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + column;
+            if (column >= g_drawn_left && column <= g_drawn_right) {
+                int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
                 float part = x - column;
-                add_light(&DAT_00a20408.field_4[cell].field_0, 1.0f - part, red, green, blue);
-                if (column < DAT_007518fc)
-                    add_light(&DAT_00a20408.field_4[cell + 1].field_0, part, red, green, blue);
+                add_light(&g_cell_looks.elements[cell].light, 1.0f - part, red, green, blue);
+                if (column < g_drawn_right)
+                    add_light(&g_cell_looks.elements[cell + 1].light, part, red, green, blue);
             }
         }
     } else if (x1 != x2) {
@@ -196,63 +196,63 @@ extern "C" void __stdcall FUN_00617320(int x1, int y1, int x2, int y2, float red
             x2 = t;
         }
         float slope = (float)(y2 - y1) / (x2 - x1) * (1 / 256.0f);
-        int last = SMALLER(x2 >> 8, DAT_007518fc);
+        int last = SMALLER(x2 >> 8, g_drawn_right);
         float start = y1 * (1 / 256.0f);
-        int first = LARGER(x1 >> 8, DAT_007518f8);
+        int first = LARGER(x1 >> 8, g_drawn_left);
         for (int column = first; column <= last; column++) {
             float y = ((column << 8) - x1) * slope + start;
             int row = (int)y;
-            if (row >= DAT_00751900 && row <= DAT_00751904) {
-                int cell = (row - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + column;
+            if (row >= g_drawn_top && row <= g_drawn_bottom) {
+                int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
                 float part = y - row;
-                add_light(&DAT_00a20408.field_4[cell].field_0, 1.0f - part, red, green, blue);
-                if (row < DAT_00751904)
-                    add_light(&DAT_00a20408.field_4[cell + DAT_00a2041c].field_0, part, red, green, blue);
+                add_light(&g_cell_looks.elements[cell].light, 1.0f - part, red, green, blue);
+                if (row < g_drawn_bottom)
+                    add_light(&g_cell_looks.elements[cell + g_corner_row].light, part, red, green, blue);
             }
         }
     }
 }
 
-extern "C" void __stdcall FUN_006186d0(int x, int y, Type_00617880 *color)
+extern "C" void __stdcall light_at(int x, int y, LightColour *color)
 {
-    if (x > DAT_007518fc)
-        x = DAT_007518fc;
-    if (y > DAT_00751904)
-        y = DAT_00751904;
-    if (x < DAT_007518f8)
-        x = DAT_007518f8;
-    if (y < DAT_00751900)
-        y = DAT_00751900;
-    int cell = (y - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + x;
-    WORD water = DAT_008180a0[y][x] & 0x1fff;
-    if (DAT_0099c8b8[y][x] < water)
-        *color = DAT_00a203b0.field_4[cell].field_0;
+    if (x > g_drawn_right)
+        x = g_drawn_right;
+    if (y > g_drawn_bottom)
+        y = g_drawn_bottom;
+    if (x < g_drawn_left)
+        x = g_drawn_left;
+    if (y < g_drawn_top)
+        y = g_drawn_top;
+    int cell = (y - g_drawn_top) * g_corner_row - g_drawn_left + x;
+    WORD water = g_water_height[y][x] & 0x1fff;
+    if (g_ground_height[y][x] < water)
+        *color = DAT_00a203b0.elements[cell].field_0;
     else
-        *color = DAT_00a203c8.field_4[cell];
-    color->add(DAT_00a20408.field_4[cell].field_0);
+        *color = g_cell_lights.elements[cell];
+    color->add(g_cell_looks.elements[cell].light);
 }
 
 // --- the start and the end ---------------------------------------------------
 
 extern "C" float DAT_00a203ec;          // the same
-extern "C" Type_00617880 DAT_00a30570[3];   // red, green, blue at first
+extern "C" LightColour DAT_00a30570[3];     // red, green, blue at first
 extern "C" float DAT_00a20468[3];       // nothing else has it
 extern "C" Type_0073b070 DAT_00a20450;  // two colours 0x5cff70 sets and 0x60c280 reads
 extern "C" Type_0073b070 DAT_00a20440;
 
-inline float color_largest() { return DAT_009dd0bc; }
+inline float color_largest() { return g_colour_scale; }
 
-__forceinline void set_color(Type_00617880 *color, float red, float green, float blue)
+__forceinline void set_color(LightColour *color, float red, float green, float blue)
 {
-    color->field_0[0] = red;
-    color->field_0[1] = green;
-    color->field_0[2] = blue;
+    color->parts[0] = red;
+    color->parts[1] = green;
+    color->parts[2] = blue;
 }
 
 extern "C" int FUN_00617070()
 {
     DAT_00a203ec = color_largest();
-    DAT_00751904 = DAT_00751900 = DAT_007518fc = DAT_007518f8 = -1;
+    g_drawn_bottom = g_drawn_top = g_drawn_right = g_drawn_left = -1;
     set_color(&DAT_00a30570[0], 1.0f, 0.0f, 0.0f);
     set_color(&DAT_00a30570[1], 0.0f, 1.0f, 0.0f);
     set_color(&DAT_00a30570[2], 0.0f, 0.0f, 1.0f);
@@ -271,7 +271,7 @@ extern "C" int FUN_00617070()
 
 extern "C" int FUN_006171b0()
 {
-    DAT_00751904 = DAT_00751900 = DAT_007518fc = DAT_007518f8 = -1;
+    g_drawn_bottom = g_drawn_top = g_drawn_right = g_drawn_left = -1;
     set_texture(DAT_00a20398, DAT_0073b05c);
     set_texture(DAT_00a20394, DAT_0073b05c);
     set_texture(DAT_00a20384, DAT_0073b05c);
@@ -303,8 +303,8 @@ extern "C" void FUN_0060a620()
 
 __forceinline void unload_textures()
 {
-    for (int i = 0; i < DAT_009dc3a0.field_8; i++)
-        DAT_009dc3a0.field_4[i]->FUN_005ed3a0();
+    for (int i = 0; i < g_texture_table.count; i++)
+        g_texture_table.elements[i]->FUN_005ed3a0();
 }
 
 extern "C" void __stdcall FUN_00618870(int setting)
@@ -456,45 +456,45 @@ extern "C" int FUN_006187a0()
 // The ground's normals after a change to its heights in a rectangle (its
 // edges, and one more each way), as 1 over their length; the level's own
 // edges are left dark (0). With skip, nothing. Always 1.
-int Class_0073a940::FUN_00618500(const RECT *edges, int skip)
+int Level::FUN_00618500(const RECT *edges, int skip)
 {
     if (skip)
         return 1;
     int left = edges->left + 1, right = edges->right - 1;
     int top = edges->top + 1, bottom = edges->bottom - 1;
-    if (left < field_8.left + 1)
-        left = field_8.left + 1;
-    if (right >= field_8.right - 1)
-        right = field_8.right - 1;
-    if (top < field_8.top + 1)
-        top = field_8.top + 1;
-    if (bottom >= field_8.bottom - 1)
-        bottom = field_8.bottom - 1;
+    if (left < this->edges.left + 1)
+        left = this->edges.left + 1;
+    if (right >= this->edges.right - 1)
+        right = this->edges.right - 1;
+    if (top < this->edges.top + 1)
+        top = this->edges.top + 1;
+    if (bottom >= this->edges.bottom - 1)
+        bottom = this->edges.bottom - 1;
     int x, y;
-    if (field_8.left + 1 == left) {
+    if (this->edges.left + 1 == left) {
         for (y = top; y <= bottom; y++)
             DAT_008380a0[y][left] = 0.0f;
         left++;
     }
-    if (field_8.right - 1 == right) {
+    if (this->edges.right - 1 == right) {
         for (y = top; y <= bottom; y++)
             DAT_008380a0[y][right] = 0.0f;
         right--;
     }
-    if (field_8.top + 1 == top) {
+    if (this->edges.top + 1 == top) {
         for (x = left; x <= right; x++)
             DAT_008380a0[top][x] = 0.0f;
         top++;
     }
-    if (field_8.bottom - 1 == bottom) {
+    if (this->edges.bottom - 1 == bottom) {
         for (x = left; x <= right; x++)
             DAT_008380a0[bottom][x] = 0.0f;
         bottom--;
     }
     for (x = left; x < right; x++) {
         for (y = top; y < bottom; y++) {
-            float east = DAT_0099c8b8[y][x + 1], west = DAT_0099c8b8[y][x - 1];
-            float south = DAT_0099c8b8[y + 1][x], north = DAT_0099c8b8[y - 1][x];
+            float east = g_ground_height[y][x + 1], west = g_ground_height[y][x - 1];
+            float south = g_ground_height[y + 1][x], north = g_ground_height[y - 1][x];
             float across = east - west;
             float down = south - north;
             DAT_008380a0[y][x] = 1.0f / (float)sqrt(across * across + down * down + 65536.0f);
@@ -559,11 +559,11 @@ extern "C" char DAT_009e01a4[0x104];    // and all of it
 
 // The next line that isn't a comment, its blanks before and controls after
 // left out. Always 1.
-extern "C" int __stdcall FUN_0060d2f0(Class_0073d078 *stream)
+extern "C" int __stdcall FUN_0060d2f0(Stream *stream)
 {
     do {
         memset(DAT_009e01a4, 0, sizeof DAT_009e01a4);
-        stream->FUN_006f4200(DAT_009e01a4, sizeof DAT_009e01a4, '\n');
+        stream->read_line(DAT_009e01a4, sizeof DAT_009e01a4, '\n');
         for (DAT_009e01a0 = DAT_009e01a4; *DAT_009e01a0 == ' ' || *DAT_009e01a0 == '\t'; DAT_009e01a0++)
             ;
         for (int i = strlen(DAT_009e01a4); i && DAT_009e01a4[i - 1] < ' ' && DAT_009e01a4[i - 1] > 0; i--)
@@ -578,9 +578,9 @@ extern "C" int __stdcall FUN_0060d2f0(Class_0073d078 *stream)
 // file can't be read.
 extern "C" int LoadTunnelsAtd()
 {
-    Class_0073d0b4 file;
+    IndexedFile file;
     file.FUN_006f54f0();
-    file.FUN_006f59d0("Terrains\\Tunnels.atd", 1);
+    file.open("Terrains\\Tunnels.atd", 1);
     if (!FUN_0060d2f0(&file) || _stricmp(DAT_009e01a0, "Tunnels"))
         goto failed;
     if (!FUN_0060d2f0(&file) || _stricmp(DAT_009e01a0, "{"))
@@ -615,7 +615,7 @@ extern "C" int LoadTunnelsAtd()
                     DAT_009dd1a0[kind].field_0[i].field_0[1] = y;
                     DAT_009dd1a0[kind].field_0[i].field_0[2] = z;
                     DAT_009dd1a0[kind].field_0[i].field_c = c;
-                    DAT_009dd1a0[kind].field_0[i].field_14 = bright * DAT_009dd0bc;
+                    DAT_009dd1a0[kind].field_0[i].field_14 = bright * g_colour_scale;
                     points |= 1 << i;
                 } else if (!_strnicmp(DAT_009e01a0, "Light1", 6)) {
                     float x, y, red, green, blue;
@@ -645,7 +645,7 @@ extern "C" int LoadTunnelsAtd()
                     DAT_009dd1a0[kind].field_0[0].field_0[1] = 0.0f;
                     DAT_009dd1a0[kind].field_0[0].field_0[2] = 0.0f;
                     DAT_009dd1a0[kind].field_0[0].field_c = 1.0f;
-                    DAT_009dd1a0[kind].field_0[0].field_14 = DAT_009dd0bc * 0.5f;
+                    DAT_009dd1a0[kind].field_0[0].field_14 = g_colour_scale * 0.5f;
                 } else {
                     DAT_009dd1a0[kind].field_0[i] = DAT_009dd1a0[kind].field_0[i - 1];
                 }
@@ -673,12 +673,12 @@ __forceinline int on_screen(float x, float y)
 // Whether the camera sees a point on the map; the farthest depth is kept
 __forceinline int in_sight(double x, double y, float z, float &farthest)
 {
-    float across = rounded(DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y);
-    y = DAT_009dc840.field_64[0] * x + DAT_009dc840.field_64[1] * y;    // how far ahead
-    float nearer = rounded((double)DAT_009dc840.field_6c[0] * z + DAT_009dc840.field_6c[1] * y);
-    double up = (double)DAT_009dc840.field_74[0] * z + DAT_009dc840.field_74[1] * y;
-    float depth = rounded((double)DAT_009dc840.field_0[2] - nearer);
-    double scale = (double)DAT_009dc840.field_58 / depth;
+    float across = rounded(g_camera_record.field_5c[0] * x + g_camera_record.field_5c[1] * y);
+    y = g_camera_record.field_64[0] * x + g_camera_record.field_64[1] * y;  // how far ahead
+    float nearer = rounded((double)g_camera_record.field_6c[0] * z + g_camera_record.field_6c[1] * y);
+    double up = (double)g_camera_record.field_74[0] * z + g_camera_record.field_74[1] * y;
+    float depth = rounded((double)g_camera_record.field_0[2] - nearer);
+    double scale = (double)g_camera_record.field_58 / depth;
     float screen_x = rounded(across * scale);
     float screen_y = rounded(up * scale);
     if (depth > farthest)
@@ -689,12 +689,12 @@ __forceinline int in_sight(double x, double y, float z, float &farthest)
 // The same for a cell: only the depth stays unrounded, not how far up it is
 __forceinline int cell_in_sight(double x, double y, float z, float &farthest)
 {
-    float across = rounded(DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y);
-    y = DAT_009dc840.field_64[0] * x + DAT_009dc840.field_64[1] * y;
-    double nearer = (double)DAT_009dc840.field_6c[0] * z + DAT_009dc840.field_6c[1] * y;
-    float up = rounded((double)DAT_009dc840.field_74[0] * z + DAT_009dc840.field_74[1] * y);
-    double depth = DAT_009dc840.field_0[2] - nearer;
-    double scale = DAT_009dc840.field_58 / depth;
+    float across = rounded(g_camera_record.field_5c[0] * x + g_camera_record.field_5c[1] * y);
+    y = g_camera_record.field_64[0] * x + g_camera_record.field_64[1] * y;
+    double nearer = (double)g_camera_record.field_6c[0] * z + g_camera_record.field_6c[1] * y;
+    float up = rounded((double)g_camera_record.field_74[0] * z + g_camera_record.field_74[1] * y);
+    double depth = g_camera_record.field_0[2] - nearer;
+    double scale = g_camera_record.field_58 / depth;
     float screen_x = rounded(across * scale);
     float screen_y = rounded(up * scale);
     if (depth > farthest)
@@ -719,36 +719,36 @@ __forceinline void widen(int x, int y)
 // twice; the second time it's looked at already.
 __forceinline WORD *beside(WORD *next, int x, int y)
 {
-    if (x > DAT_00a20364 && !(DAT_00a20474[x - 1][y] & 1)) {
+    if (x > DAT_00a20364 && !(g_cell_marks[x - 1][y] & 1)) {
         *next++ = y << 8 | (x - 1);
-        DAT_00a20474[x][y] = 1;
-        if (y > DAT_00a2035c && !(DAT_00a20474[x - 1][y - 1] & 1)) {
+        g_cell_marks[x][y] = 1;
+        if (y > DAT_00a2035c && !(g_cell_marks[x - 1][y - 1] & 1)) {
             *next++ = (y - 1) << 8 | (x - 1);
-            DAT_00a20474[x][y] = 1;
+            g_cell_marks[x][y] = 1;
         }
-        if (y < DAT_00a20358 && !(DAT_00a20474[x - 1][y + 1] & 1)) {
+        if (y < DAT_00a20358 && !(g_cell_marks[x - 1][y + 1] & 1)) {
             *next++ = (y + 1) << 8 | (x - 1);
-            DAT_00a20474[x][y] = 1;
+            g_cell_marks[x][y] = 1;
         }
     }
-    if (x < DAT_00a20360 && !(DAT_00a20474[x + 1][y] & 1)) {
+    if (x < DAT_00a20360 && !(g_cell_marks[x + 1][y] & 1)) {
         *next++ = y << 8 | (x + 1);
-        DAT_00a20474[x][y] = 1;
-        if (y < DAT_00a20358 && !(DAT_00a20474[x + 1][y + 1] & 1)) {
+        g_cell_marks[x][y] = 1;
+        if (y < DAT_00a20358 && !(g_cell_marks[x + 1][y + 1] & 1)) {
             *next++ = (y + 1) << 8 | (x + 1);
-            DAT_00a20474[x][y] = 1;
+            g_cell_marks[x][y] = 1;
         }
-        if (y > DAT_00a2035c && !(DAT_00a20474[x + 1][y - 1] & 1)) {
+        if (y > DAT_00a2035c && !(g_cell_marks[x + 1][y - 1] & 1)) {
             *next++ = (y - 1) << 8 | (x + 1);
-            DAT_00a20474[x][y] = 1;
+            g_cell_marks[x][y] = 1;
         }
     }
-    if (y > DAT_00a2035c && !(DAT_00a20474[x][y - 1] & 1)) {
-        DAT_00a20474[x][y] = 1;
+    if (y > DAT_00a2035c && !(g_cell_marks[x][y - 1] & 1)) {
+        g_cell_marks[x][y] = 1;
         *next++ = (y - 1) << 8 | x;
     }
-    if (y < DAT_00a20358 && !(DAT_00a20474[x][y + 1] & 1)) {
-        DAT_00a20474[x][y] = 1;
+    if (y < DAT_00a20358 && !(g_cell_marks[x][y + 1] & 1)) {
+        g_cell_marks[x][y] = 1;
         *next++ = (y + 1) << 8 | x;
     }
     return next;
@@ -764,16 +764,16 @@ extern "C" int __stdcall FUN_00609d70(WORD x0, BYTE y0)
         next--;
         int x = *next & 0xff;
         int y = *next >> 8;
-        if (DAT_00a20474[x][y] & 1)
+        if (g_cell_marks[x][y] & 1)
             continue;
-        WORD ground = DAT_0099c8b8[y][x];
+        WORD ground = g_ground_height[y][x];
         float height = ground * (1 / 256.0f);
         count += 1.0f;
         sum += height;
-        double map_x = (double)x + DAT_009dc840.field_0[0];
-        double map_y = (double)y + DAT_009dc840.field_0[1];
+        double map_x = (double)x + g_camera_record.field_0[0];
+        double map_y = (double)y + g_camera_record.field_0[1];
         int visible = in_sight(map_x, map_y, height, farthest);
-        WORD water = DAT_008180a0[y][x] & 0x1fff;
+        WORD water = g_water_height[y][x] & 0x1fff;
         height = water * (1 / 256.0f);
         if (height > 0.0f) {
             count += 1.0f;
@@ -781,10 +781,10 @@ extern "C" int __stdcall FUN_00609d70(WORD x0, BYTE y0)
             if (in_sight(rounded(map_x), rounded(map_y), height, farthest))
                 visible = 1;
         }
-        float far_y = DAT_009dc840.field_14[1] - y;
+        float far_y = g_camera_record.look_at[1] - y;
         if (far_y < 0.0f)
             far_y = -far_y;
-        float far_x = DAT_009dc840.field_14[0] - x;
+        float far_x = g_camera_record.look_at[0] - x;
         if (far_x < 0.0f)
             far_x = -far_x;
         float distance = far_x < far_y ? far_x * 0.5f + far_y : far_y * 0.5f + far_x;
@@ -793,9 +793,9 @@ extern "C" int __stdcall FUN_00609d70(WORD x0, BYTE y0)
         widen(x, y);
         next = beside(next, x, y);
         if (ground < water)
-            DAT_00a20474[x][y] = ground + 0x100 >= water ? 1 | 2 | 4 : 1 | 2 | 4 | 8;
+            g_cell_marks[x][y] = ground + 0x100 >= water ? 1 | 2 | 4 : 1 | 2 | 4 | 8;
         else
-            DAT_00a20474[x][y] = 1 | 2;
+            g_cell_marks[x][y] = 1 | 2;
         seen = 1;
     } while (next != DAT_00a002a8);
     DAT_00a20354 = farthest;
@@ -813,17 +813,17 @@ extern "C" int __stdcall FUN_0060a2b0(WORD x0, BYTE y0)
         next--;
         int x = *next & 0xff;
         int y = *next >> 8;
-        if (DAT_00a20474[x][y] & 1)
+        if (g_cell_marks[x][y] & 1)
             continue;
         DAT_00a308b0 += 1.0f;
         DAT_00a308ac += 8.0f;
-        double map_x = (double)x + DAT_009dc840.field_0[0];
-        double map_y = (double)y + DAT_009dc840.field_0[1];
+        double map_x = (double)x + g_camera_record.field_0[0];
+        double map_y = (double)y + g_camera_record.field_0[1];
         if (!cell_in_sight(map_x, map_y, 8.0f, DAT_00a20354))
             continue;
         widen(x, y);
         next = beside(next, x, y);
-        DAT_00a20474[x][y] = 1 | 2;
+        g_cell_marks[x][y] = 1 | 2;
         seen = 1;
     } while (next != DAT_009e02a8);
     return seen;
@@ -835,21 +835,21 @@ extern "C" float DAT_007518c4;          // and what its least comes from (0x404d
 extern "C" int DAT_007518c8;            // Graph.Fog.Smooth
 extern "C" int DAT_007518b8;            // Graph.Cloud.Shadows
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];   // the clouds' shadows, 255 half the sun
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
+extern "C" Level *g_current_level;          // the current level
 extern "C" float DAT_009dc854;          // the point the camera looks at
 extern "C" float DAT_009dc858;
-extern "C" void __stdcall FUN_005fc0a0(float *x, float *y, float *z);   // where the camera is
+extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 extern "C" void FUN_005fa4d0();         // the camera's matrix made again
 
 // The lights of the hour, beside the direction to the sun: its colour, the
 // ambient light; and, for a ground under water, the colours it goes to
-extern "C" Type_00617880 DAT_009dd028;
-extern "C" Type_00617880 DAT_009dcff8;
-extern "C" Type_00617880 DAT_009dd018;
-extern "C" Type_00617880 DAT_009dd008;
+extern "C" LightColour g_light_everywhere;
+extern "C" LightColour g_ambient_light;
+extern "C" LightColour DAT_009dd018;
+extern "C" LightColour DAT_009dd008;
 
 // The cells near a node, for the renderer
-extern "C" Class_0073b080 *DAT_009dcf80;
+extern "C" CellLookArray *DAT_009dcf80;
 extern "C" int DAT_009dcf7c;            // how many in a row
 extern "C" int DAT_009dcf90;            // left
 extern "C" int DAT_009dcf88;            // top
@@ -864,15 +864,15 @@ __forceinline int view_fog_of_war()
 
 __forceinline int cell_index(unsigned x, unsigned y)
 {
-    return (y - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + x;
+    return (y - g_drawn_top) * g_corner_row - g_drawn_left + x;
 }
 
 // How much of the fog of war a cell has for the player, 0 to 8: 4 for each
 // of x and y. The fog's squares are 4 cells wide; near a side, a cell is
 // darkened by the square beside too, and what's off the level is fogged.
-__forceinline int fogged(unsigned x, unsigned y, int layer, const Class_00733b90 *part)
+__forceinline int fogged(unsigned x, unsigned y, int layer, const PlayerPart *part)
 {
-    WORD player = part->field_8->field_30;
+    WORD player = part->player->player_bit;
 #define FOGGED(x, y) ((DAT_00767f70[layer][(y) / 4][(x) / 4] & player) != 0)
     int west = x < (unsigned)DAT_00a20364 + 3 ? 1 : FOGGED(x - 4, y);
     int east = x > (unsigned)DAT_00a20360 - 4 ? 1 : FOGGED(x + 4, y);
@@ -910,21 +910,21 @@ __forceinline int fogged(unsigned x, unsigned y, int layer, const Class_00733b90
 
 __forceinline float &brightness(int cell)
 {
-    return DAT_00a20408.field_4[cell].field_c;
+    return g_cell_looks.elements[cell].brightness;
 }
 
 // A cell in shadow, and half of it on the ones beside it
 __forceinline void shade(unsigned x, unsigned y, int cell)
 {
-    DAT_00a202c0.field_4[cell].field_c = 0.0f;
-    if (x > (unsigned)DAT_007518f8)
-        DAT_00a202c0.field_4[cell - 1].field_c -= 0.5f;
-    if (x < (unsigned)DAT_007518fc)
-        DAT_00a202c0.field_4[cell + 1].field_c -= 0.5f;
-    if (y > (unsigned)DAT_00751900)
-        DAT_00a202c0.field_4[cell - DAT_00a2041c].field_c -= 0.5f;
-    if (y < (unsigned)DAT_00751904)
-        DAT_00a202c0.field_4[cell + DAT_00a2041c].field_c -= 0.5f;
+    DAT_00a202c0.elements[cell].field_c = 0.0f;
+    if (x > (unsigned)g_drawn_left)
+        DAT_00a202c0.elements[cell - 1].field_c -= 0.5f;
+    if (x < (unsigned)g_drawn_right)
+        DAT_00a202c0.elements[cell + 1].field_c -= 0.5f;
+    if (y > (unsigned)g_drawn_top)
+        DAT_00a202c0.elements[cell - g_corner_row].field_c -= 0.5f;
+    if (y < (unsigned)g_drawn_bottom)
+        DAT_00a202c0.elements[cell + g_corner_row].field_c -= 0.5f;
 }
 
 __forceinline int inside_level(int x, int y)
@@ -934,13 +934,13 @@ __forceinline int inside_level(int x, int y)
 
 __forceinline void darken(int cell)
 {
-    DAT_00a203c8.field_4[cell].field_0[0] = 0.0f;
-    DAT_00a203c8.field_4[cell].field_0[1] = 0.0f;
-    DAT_00a203c8.field_4[cell].field_0[2] = 0.0f;
-    DAT_00a20408.field_4[cell].field_c = 0.0f;
-    DAT_00a20408.field_4[cell].field_0.field_0[0] = 0.0f;
-    DAT_00a20408.field_4[cell].field_0.field_0[1] = 0.0f;
-    DAT_00a20408.field_4[cell].field_0.field_0[2] = 0.0f;
+    g_cell_lights.elements[cell].parts[0] = 0.0f;
+    g_cell_lights.elements[cell].parts[1] = 0.0f;
+    g_cell_lights.elements[cell].parts[2] = 0.0f;
+    g_cell_looks.elements[cell].brightness = 0.0f;
+    g_cell_looks.elements[cell].light.parts[0] = 0.0f;
+    g_cell_looks.elements[cell].light.parts[1] = 0.0f;
+    g_cell_looks.elements[cell].light.parts[2] = 0.0f;
 }
 
 __forceinline float clamp(const float &value, const float &least, const float &most)
@@ -958,13 +958,13 @@ extern "C" int FUN_0060a630()
         return 0;
     float least = DAT_007518c4 * DAT_007518c4 * DAT_007518c4 * (1 / 65536.0f) + 5.0f;
     DAT_007518bc = clamp(DAT_007518bc, least, DAT_007518c0);
-    DAT_00a20364 = DAT_00767abc->field_8.left + 1;
-    DAT_00a20360 = DAT_00767abc->field_8.right - 1;
-    DAT_00a2035c = DAT_00767abc->field_8.top + 1;
-    DAT_00a20358 = DAT_00767abc->field_8.bottom - 1;
+    DAT_00a20364 = g_current_level->edges.left + 1;
+    DAT_00a20360 = g_current_level->edges.right - 1;
+    DAT_00a2035c = g_current_level->edges.top + 1;
+    DAT_00a20358 = g_current_level->edges.bottom - 1;
     FUN_005fa4d0();
     DAT_00a203a0 = DAT_00a203a8 = 256;
-    memset(DAT_00a20474, 0, sizeof DAT_00a20474);
+    memset(g_cell_marks, 0, sizeof g_cell_marks);
     DAT_00a2039c = DAT_00a203a4 = 0;
     DAT_00a20354 = 0.0f;
     DAT_00a308b0 = DAT_00a308ac = 0.0f;
@@ -982,41 +982,41 @@ extern "C" int FUN_0060a630()
         int right = DAT_00a203a4 + 1 < DAT_00a20360 ? DAT_00a203a4 + 1 : DAT_00a20360;
         int top = DAT_00a2035c < DAT_00a203a0 - 1 ? DAT_00a203a0 - 1 : DAT_00a2035c;
         int bottom = DAT_00a2039c + 1 < DAT_00a20358 ? DAT_00a2039c + 1 : DAT_00a20358;
-        if (left != DAT_007518f8 || right != DAT_007518fc || top != DAT_00751900
-            || bottom != DAT_00751904) {
-            DAT_007518f8 = left;
-            DAT_007518fc = right;
-            DAT_00751900 = top;
-            DAT_00751904 = bottom;
-            DAT_00a2041c = right - left + 1;
+        if (left != g_drawn_left || right != g_drawn_right || top != g_drawn_top
+            || bottom != g_drawn_bottom) {
+            g_drawn_left = left;
+            g_drawn_right = right;
+            g_drawn_top = top;
+            g_drawn_bottom = bottom;
+            g_corner_row = right - left + 1;
             DAT_00a203f4 = (unsigned)left <= (unsigned)right && (unsigned)top <= (unsigned)bottom
-                ? (bottom - top + 1) * DAT_00a2041c : 0;
-            DAT_00a203c8.FUN_004bd970(DAT_00a203f4, -1, 1);
+                ? (bottom - top + 1) * g_corner_row : 0;
+            g_cell_lights.FUN_004bd970(DAT_00a203f4, -1, 1);
             DAT_00a203b0.FUN_004741c0(DAT_00a203f4, -1, 1);
-            DAT_00a20408.FUN_00618b90(DAT_00a203f4, -1, 1);
+            g_cell_looks.FUN_00618b90(DAT_00a203f4, -1, 1);
             DAT_00a202c0.FUN_004741c0(DAT_00a203f4, -1, 1);
-            DAT_009dc840.field_7c = 1.0f / (DAT_00a20354 * 1.2f);
+            g_camera_record.field_7c = 1.0f / (DAT_00a20354 * 1.2f);
             DAT_00a308ac /= DAT_00a308b0;
         }
     }
     FUN_005fa4d0();
-    if (DAT_00a203f4 == 0 || (unsigned)DAT_007518f8 >= (unsigned)DAT_007518fc
-        || (unsigned)DAT_00751900 >= (unsigned)DAT_00751904)
+    if (DAT_00a203f4 == 0 || (unsigned)g_drawn_left >= (unsigned)g_drawn_right
+        || (unsigned)g_drawn_top >= (unsigned)g_drawn_bottom)
         return 0;
 
     unsigned x, y;
     int i;
-    for (i = 0; i < DAT_00a202c0.field_8; i++)
-        DAT_00a202c0.field_4[i].field_c = 1.0f;
+    for (i = 0; i < DAT_00a202c0.count; i++)
+        DAT_00a202c0.elements[i].field_c = 1.0f;
     if (DAT_00a30888) {
         // From each cell towards the sun, a cell at a time along the longer
         // way, until the ground is higher than the ray
-        Type_005cff70 sun = DAT_009dd048;
-        float scale = 32.0f / sun.field_0[2];
-        int far_x = (int)(sun.field_0[0] * scale);
-        int far_y = (int)(sun.field_0[1] * scale);
-        int rise_x = (int)(sun.field_0[2] / sun.field_0[0] * 256.0f);
-        int rise_y = (int)(sun.field_0[2] / sun.field_0[1] * 256.0f);
+        SunDirection sun = g_sun_vector;
+        float scale = 32.0f / sun.direction[2];
+        int far_x = (int)(sun.direction[0] * scale);
+        int far_y = (int)(sun.direction[1] * scale);
+        int rise_x = (int)(sun.direction[2] / sun.direction[0] * 256.0f);
+        int rise_y = (int)(sun.direction[2] / sun.direction[1] * 256.0f);
         int step_x = 1, step_y = 1;
         if (far_x < 0) {
             step_x = -1;
@@ -1029,9 +1029,9 @@ extern "C" int FUN_0060a630()
             step_y = -1;
         }
         if (far_x > far_y) {
-            for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++) {
-                for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++) {
-                    int height = DAT_0099c8b8[y][x];
+            for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++) {
+                for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++) {
+                    int height = g_ground_height[y][x];
                     int cell = cell_index(x, y);
                     int ray_x = x, ray_y = y, error = 0, left = far_x;
                     while (left--) {
@@ -1044,7 +1044,7 @@ extern "C" int FUN_0060a630()
                         height += rise_x;
                         if (!inside_level(ray_x, ray_y))
                             break;
-                        if (DAT_0099c8b8[ray_y][ray_x] > height) {
+                        if (g_ground_height[ray_y][ray_x] > height) {
                             shade(x, y, cell);
                             break;
                         }
@@ -1052,9 +1052,9 @@ extern "C" int FUN_0060a630()
                 }
             }
         } else {
-            for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++) {
-                for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++) {
-                    int height = DAT_0099c8b8[y][x];
+            for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++) {
+                for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++) {
+                    int height = g_ground_height[y][x];
                     int cell = cell_index(x, y);
                     int ray_x = x, ray_y = y, error = 0, left = far_y;
                     while (left--) {
@@ -1067,7 +1067,7 @@ extern "C" int FUN_0060a630()
                         height += rise_y;
                         if (!inside_level(ray_x, ray_y))
                             break;
-                        if (DAT_0099c8b8[ray_y][ray_x] > height) {
+                        if (g_ground_height[ray_y][ray_x] > height) {
                             shade(x, y, cell);
                             break;
                         }
@@ -1075,26 +1075,26 @@ extern "C" int FUN_0060a630()
                 }
             }
         }
-        for (i = 0; i < DAT_00a202c0.field_8; i++)
-            if (DAT_00a202c0.field_4[i].field_c < 0.0f)
-                DAT_00a202c0.field_4[i].field_c = 0.0f;
+        for (i = 0; i < DAT_00a202c0.count; i++)
+            if (DAT_00a202c0.elements[i].field_c < 0.0f)
+                DAT_00a202c0.elements[i].field_c = 0.0f;
     }
 
-    float largest = DAT_009dd0bc;
-    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    unsigned left = DAT_007518f8, right = DAT_007518fc, top = DAT_00751900, bottom = DAT_00751904;
+    float largest = g_colour_scale;
+    PlayerPart *part = g_interface->get_part();
+    unsigned left = g_drawn_left, right = g_drawn_right, top = g_drawn_top, bottom = g_drawn_bottom;
     int cell;
     if (fog_of_war() == 1 || fog_of_war() == 0 || view_layer()) {
         // The level's edge is black
         if (left == (unsigned)DAT_00a20364) {
             cell = cell_index(left, top);
-            for (y = top; y <= bottom; y++, cell += DAT_00a2041c)
+            for (y = top; y <= bottom; y++, cell += g_corner_row)
                 darken(cell);
             left++;
         }
         if (right == (unsigned)DAT_00a20360) {
             cell = cell_index(right, top);
-            for (y = top; y <= bottom; y++, cell += DAT_00a2041c)
+            for (y = top; y <= bottom; y++, cell += g_corner_row)
                 darken(cell);
             right--;
         }
@@ -1112,13 +1112,13 @@ extern "C" int FUN_0060a630()
         }
     }
 
-    Type_00617880 deep_ambient = DAT_009dd008, deep_sun = DAT_009dd018;
-    deep_ambient.field_0[0] -= DAT_009dcff8.field_0[0];
-    double green = (double)deep_ambient.field_0[1] - DAT_009dcff8.field_0[1];
-    deep_ambient.field_0[2] -= DAT_009dcff8.field_0[2];
-    deep_ambient.field_0[0] -= DAT_009dd028.field_0[0];
-    deep_ambient.field_0[1] = (float)(green - DAT_009dd028.field_0[1]);
-    deep_ambient.field_0[2] -= DAT_009dd028.field_0[2];
+    LightColour deep_ambient = DAT_009dd008, deep_sun = DAT_009dd018;
+    deep_ambient.parts[0] -= g_ambient_light.parts[0];
+    double green = (double)deep_ambient.parts[1] - g_ambient_light.parts[1];
+    deep_ambient.parts[2] -= g_ambient_light.parts[2];
+    deep_ambient.parts[0] -= g_light_everywhere.parts[0];
+    deep_ambient.parts[1] = (float)(green - g_light_everywhere.parts[1]);
+    deep_ambient.parts[2] -= g_light_everywhere.parts[2];
     int layer = view_layer() != 0;
     for (y = top; y <= bottom; y++) {
         cell = cell_index(left, y);
@@ -1134,71 +1134,71 @@ extern "C" int FUN_0060a630()
                 float distance = far_x < far_y ? far_x * 0.5f + far_y : far_y * 0.5f + far_x;
                 if (distance > DAT_007518bc)
                     dark = 8;
-                DAT_00a20408.field_4[cell].field_c = (8 - dark) * largest * 0.125f;
+                g_cell_looks.elements[cell].brightness = (8 - dark) * largest * 0.125f;
             } else {
-                DAT_00a20408.field_4[cell].field_c = largest;
+                g_cell_looks.elements[cell].brightness = largest;
             }
             if (DAT_007518b8)
-                DAT_00a202c0.field_4[cell].field_c = (510.0f - DAT_0078b09c[(int)y >> 2][(int)x >> 2])
-                    * DAT_00a202c0.field_4[cell].field_c * (1 / 510.0f);
-            DAT_00a20408.field_4[cell].field_0.field_0[0] = 0.0f;
-            DAT_00a20408.field_4[cell].field_0.field_0[1] = 0.0f;
-            DAT_00a20408.field_4[cell].field_0.field_0[2] = 0.0f;
-            float west = DAT_0099c8b8[y][x - 1], north = DAT_0099c8b8[y - 1][x];
-            float south = y < (unsigned)DAT_00a20358 ? DAT_0099c8b8[y + 1][x] : north;
-            float east = x < (unsigned)DAT_00a20360 ? DAT_0099c8b8[y][x + 1] : west;
+                DAT_00a202c0.elements[cell].field_c = (510.0f - DAT_0078b09c[(int)y >> 2][(int)x >> 2])
+                    * DAT_00a202c0.elements[cell].field_c * (1 / 510.0f);
+            g_cell_looks.elements[cell].light.parts[0] = 0.0f;
+            g_cell_looks.elements[cell].light.parts[1] = 0.0f;
+            g_cell_looks.elements[cell].light.parts[2] = 0.0f;
+            float west = g_ground_height[y][x - 1], north = g_ground_height[y - 1][x];
+            float south = y < (unsigned)DAT_00a20358 ? g_ground_height[y + 1][x] : north;
+            float east = x < (unsigned)DAT_00a20360 ? g_ground_height[y][x + 1] : west;
             if (layer) {
-                DAT_00a203c8.field_4[cell] = DAT_009dcff8;
+                g_cell_lights.elements[cell] = g_ambient_light;
                 continue;
             }
-            float light = (DAT_009dd048.field_0[2] * 256.0f - ((east - west) * DAT_009dd048.field_0[0]
-                           + (south - north) * DAT_009dd048.field_0[1]))
-                * DAT_00a202c0.field_4[cell].field_c * DAT_008380a0[y][x];
+            float light = (g_sun_vector.direction[2] * 256.0f - ((east - west) * g_sun_vector.direction[0]
+                           + (south - north) * g_sun_vector.direction[1]))
+                * DAT_00a202c0.elements[cell].field_c * DAT_008380a0[y][x];
             if (light > 1.0f)
                 light = 1.0f;
             else if (light < 0.0f)
                 light = 0.0f;
-            WORD water = DAT_008180a0[y][x] & 0x1fff;
-            WORD ground = DAT_0099c8b8[y][x];
-            Type_00617880 *color = &DAT_00a203c8.field_4[cell];
+            WORD water = g_water_height[y][x] & 0x1fff;
+            WORD ground = g_ground_height[y][x];
+            LightColour *color = &g_cell_lights.elements[cell];
             if (ground < water) {
                 float depth = (water - ground) * (1 / 256.0f);
-                if (DAT_00767abc->field_48.field_14 == 2)
+                if (g_current_level->header.field_14 == 2)
                     depth = 0.0f;
-                color->field_0[0] = (deep_sun.field_0[0] * depth + DAT_009dd028.red()) * light
-                    + deep_ambient.field_0[0] * depth + DAT_009dcff8.red();
-                color->field_0[1] = (deep_sun.field_0[1] * depth + DAT_009dd028.green()) * light
-                    + deep_ambient.field_0[1] * depth + DAT_009dcff8.green();
-                color->field_0[2] = (deep_sun.field_0[2] * depth + DAT_009dd028.blue()) * light
-                    + deep_ambient.field_0[2] * depth + DAT_009dcff8.blue();
-                if (DAT_00767abc->field_48.field_14 == 2) {
+                color->parts[0] = (deep_sun.parts[0] * depth + g_light_everywhere.red()) * light
+                    + deep_ambient.parts[0] * depth + g_ambient_light.red();
+                color->parts[1] = (deep_sun.parts[1] * depth + g_light_everywhere.green()) * light
+                    + deep_ambient.parts[1] * depth + g_ambient_light.green();
+                color->parts[2] = (deep_sun.parts[2] * depth + g_light_everywhere.blue()) * light
+                    + deep_ambient.parts[2] * depth + g_ambient_light.blue();
+                if (g_current_level->header.field_14 == 2) {
                     // Lava glows, on the cells beside it as well
                     int row = cell - x;
-                    Type_00617880 *&colors = DAT_00a203c8.field_4;
-                    colors[cell].field_0[0] += 0.3f;
-                    if (y > (unsigned)DAT_00751900)
-                        colors[row - DAT_00a2041c + x].field_0[0] += 0.1f;
-                    if (y < (unsigned)DAT_00751904)
-                        colors[row + DAT_00a2041c + x].field_0[0] += 0.1f;
-                    if (x > (unsigned)DAT_007518f8) {
-                        colors[cell - 1].field_0[0] += 0.1f;
-                        if (y > (unsigned)DAT_00751900)
-                            colors[row - DAT_00a2041c + x - 1].field_0[0] += 0.1f;
-                        if (y < (unsigned)DAT_00751904)
-                            colors[row + DAT_00a2041c + x - 1].field_0[0] += 0.1f;
+                    LightColour *&colors = g_cell_lights.elements;
+                    colors[cell].parts[0] += 0.3f;
+                    if (y > (unsigned)g_drawn_top)
+                        colors[row - g_corner_row + x].parts[0] += 0.1f;
+                    if (y < (unsigned)g_drawn_bottom)
+                        colors[row + g_corner_row + x].parts[0] += 0.1f;
+                    if (x > (unsigned)g_drawn_left) {
+                        colors[cell - 1].parts[0] += 0.1f;
+                        if (y > (unsigned)g_drawn_top)
+                            colors[row - g_corner_row + x - 1].parts[0] += 0.1f;
+                        if (y < (unsigned)g_drawn_bottom)
+                            colors[row + g_corner_row + x - 1].parts[0] += 0.1f;
                     }
-                    if (x < (unsigned)DAT_007518fc) {
-                        colors[cell + 1].field_0[0] += 0.1f;
-                        if (y > (unsigned)DAT_00751900)
-                            colors[row - DAT_00a2041c + x + 1].field_0[0] += 0.1f;
-                        if (y < (unsigned)DAT_00751904)
-                            colors[row + DAT_00a2041c + x + 1].field_0[0] += 0.1f;
+                    if (x < (unsigned)g_drawn_right) {
+                        colors[cell + 1].parts[0] += 0.1f;
+                        if (y > (unsigned)g_drawn_top)
+                            colors[row - g_corner_row + x + 1].parts[0] += 0.1f;
+                        if (y < (unsigned)g_drawn_bottom)
+                            colors[row + g_corner_row + x + 1].parts[0] += 0.1f;
                     }
                 }
             } else {
-                color->field_0[0] = DAT_009dd028.red() * light + DAT_009dcff8.red();
-                color->field_0[1] = DAT_009dd028.green() * light + DAT_009dcff8.green();
-                color->field_0[2] = DAT_009dd028.blue() * light + DAT_009dcff8.blue();
+                color->parts[0] = g_light_everywhere.red() * light + g_ambient_light.red();
+                color->parts[1] = g_light_everywhere.green() * light + g_ambient_light.green();
+                color->parts[2] = g_light_everywhere.blue() * light + g_ambient_light.blue();
             }
         }
     }
@@ -1211,12 +1211,12 @@ extern "C" int FUN_0060a630()
                 cell = cell_index(left + 1, y);
                 for (x = left + 1; x < right; x++, cell++) {
                     if (brightness(cell) > 0.0f) {
-                        float average = brightness(cell + DAT_00a2041c + 1);
-                        average += brightness(cell + DAT_00a2041c - 1);
-                        average += brightness(cell + DAT_00a2041c);
-                        average += brightness(cell - DAT_00a2041c + 1);
-                        average += brightness(cell - DAT_00a2041c - 1);
-                        average += brightness(cell - DAT_00a2041c);
+                        float average = brightness(cell + g_corner_row + 1);
+                        average += brightness(cell + g_corner_row - 1);
+                        average += brightness(cell + g_corner_row);
+                        average += brightness(cell - g_corner_row + 1);
+                        average += brightness(cell - g_corner_row - 1);
+                        average += brightness(cell - g_corner_row);
                         average += brightness(cell + 1);
                         average += brightness(cell - 1);
                         average += brightness(cell);
@@ -1229,25 +1229,25 @@ extern "C" int FUN_0060a630()
             }
         }
     }
-    DAT_009dcf8c = DAT_007518fc;
-    DAT_009dcf7c = DAT_007518fc - DAT_007518f8 + 1;
-    DAT_009dcf88 = DAT_00751900;
-    DAT_009dcf90 = DAT_007518f8;
-    DAT_009dcf84 = DAT_00751904;
-    DAT_009dcf80 = &DAT_00a20408;
+    DAT_009dcf8c = g_drawn_right;
+    DAT_009dcf7c = g_drawn_right - g_drawn_left + 1;
+    DAT_009dcf88 = g_drawn_top;
+    DAT_009dcf90 = g_drawn_left;
+    DAT_009dcf84 = g_drawn_bottom;
+    DAT_009dcf80 = &g_cell_looks;
     return 1;
 }
 
 // --- the ground drawn ---------------------------------------------------------
 
-extern "C" BYTE DAT_00a3d520;           // what the editor shows, a bit each
+extern "C" BYTE g_mouse_buttons;        // what the editor shows, a bit each
 extern "C" int DAT_00a30884;            // 0: the ground isn't lit
 extern "C" int DAT_00a30890;            // the kinds of terrain shown
 extern "C" int FUN_00483c70();          // the keys that show the arrows are down
-extern "C" Type_00608380 DAT_009dc800;  // from the map to the camera
-extern "C" float DAT_009dcd88;          // pixels to a tile at a depth of 1
-extern "C" float DAT_009dcd1c;          // the middle of the screen
-extern "C" float DAT_009dcd20;
+extern "C" Matrix g_map_to_camera;      // from the map to the camera
+extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
+extern "C" float g_screen_middle_x;     // the middle of the screen
+extern "C" float g_screen_middle_y;
 
 __forceinline void set_fog_of_war(int mode)
 {
@@ -1275,43 +1275,43 @@ extern "C" int __stdcall FUN_00609c10(const char *tiles)
     return 1;
 }
 
-__forceinline int lit_alike(const Type_00612c80 *a, const Type_00612c80 *b)
+__forceinline int lit_alike(const CellLook *a, const CellLook *b)
 {
-    if (a->field_0.field_0[0] == b->field_0.field_0[0]
-        && a->field_0.field_0[1] == b->field_0.field_0[1]
-        && a->field_0.field_0[2] == b->field_0.field_0[2] && a->field_c == b->field_c)
+    if (a->light.parts[0] == b->light.parts[0]
+        && a->light.parts[1] == b->light.parts[1]
+        && a->light.parts[2] == b->light.parts[2] && a->brightness == b->brightness)
         return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c80 *b)
+extern "C" int __stdcall FUN_005be4d0(const CellLook *a, const CellLook *b)
 {
     return lit_alike(a, b);
 }
 
-extern "C" void __stdcall FUN_00612be0(Type_005f12e0 *point, float x, float y, float z)
+extern "C" void __stdcall FUN_00612be0(ScreenPoint *point, float x, float y, float z)
 {
-    double up = (double)DAT_009dc800.field_0[0][1] * x + (double)DAT_009dc800.field_0[1][1] * y
-        + (double)DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1];
-    z = rounded((double)DAT_009dc800.field_0[0][2] * x + (double)DAT_009dc800.field_0[1][2] * y
-                + (double)DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2]);     // the depth
-    double scale = (double)DAT_009dcd88 / z;
+    double up = (double)g_map_to_camera.rows[0][1] * x + (double)g_map_to_camera.rows[1][1] * y
+        + (double)g_map_to_camera.rows[2][1] * z + g_map_to_camera.rows[3][1];
+    z = rounded((double)g_map_to_camera.rows[0][2] * x + (double)g_map_to_camera.rows[1][2] * y
+                + (double)g_map_to_camera.rows[2][2] * z + g_map_to_camera.rows[3][2]);     // the depth
+    double scale = (double)g_tile_pixels / z;
     // The scale is rounded for x, not for y
-    up = scale * up + DAT_009dcd20;
-    point->field_0[0] = (float)(((double)DAT_009dc800.field_0[0][0] * x
-                                 + (double)DAT_009dc800.field_0[1][0] * y
-                                 + DAT_009dc800.field_0[3][0]) * rounded(scale) + DAT_009dcd1c);
-    point->field_0[1] = (float)up;
-    point->field_0[2] = z;
+    up = scale * up + g_screen_middle_y;
+    point->parts[0] = (float)(((double)g_map_to_camera.rows[0][0] * x
+                               + (double)g_map_to_camera.rows[1][0] * y
+                               + g_map_to_camera.rows[3][0]) * rounded(scale) + g_screen_middle_x);
+    point->parts[1] = (float)up;
+    point->parts[2] = z;
 }
 
 // Which cells look like their neighbours
 __forceinline void find_alike()
 {
     int i;
-    for (i = 0; i < DAT_00a203f4 - DAT_00a2041c - 1; i++) {
-        Type_00612c80 *cells = DAT_00a20408.field_4;
-        int below = DAT_00a2041c + i;
+    for (i = 0; i < DAT_00a203f4 - g_corner_row - 1; i++) {
+        CellLook *cells = g_cell_looks.elements;
+        int below = g_corner_row + i;
         cells[i].field_10 = 0;
         if (lit_alike(&cells[i], &cells[i + 1])) {
             if (FUN_005be4d0(&cells[below], &cells[below + 1]))
@@ -1321,11 +1321,11 @@ __forceinline void find_alike()
             cells[i].field_10 = 2;
         }
     }
-    for (i = DAT_00a203f4 - DAT_00a2041c; i < DAT_00a203f4; i++)
-        DAT_00a20408.field_4[i].field_10 = 2;
-    for (i = DAT_00a2041c - 1; i < DAT_00a203f4; i += DAT_00a2041c)
-        DAT_00a20408.field_4[i].field_10 = 1;
-    DAT_00a20408.field_4[DAT_00a203f4 - 1].field_10 = 3;
+    for (i = DAT_00a203f4 - g_corner_row; i < DAT_00a203f4; i++)
+        g_cell_looks.elements[i].field_10 = 2;
+    for (i = g_corner_row - 1; i < DAT_00a203f4; i += g_corner_row)
+        g_cell_looks.elements[i].field_10 = 1;
+    g_cell_looks.elements[DAT_00a203f4 - 1].field_10 = 3;
 }
 
 extern "C" void FUN_00612c80()
@@ -1337,11 +1337,11 @@ extern "C" void FUN_00612c80()
         find_alike();
         return;
     }
-    if (DAT_00751900 == -1)
+    if (g_drawn_top == -1)
         return;
-    int lit = !(DAT_00a3d520 & 8);
+    int lit = !(g_mouse_buttons & 8);
     int arrows = FUN_00483c70() || DAT_00a3088c;
-    int kinds = (DAT_00a3d520 & 0x20) || DAT_00a30890;
+    int kinds = (g_mouse_buttons & 0x20) || DAT_00a30890;
     if (!DAT_00a30884) {
         lit = 1;
         kinds = 0;
@@ -1383,7 +1383,7 @@ __forceinline float far_along(float dx, float dy)
 extern "C" void FUN_00617cc0()
 {
     float camera_x, camera_y, camera_z;
-    FUN_005fc0a0(&camera_x, &camera_y, &camera_z);
+    camera_place(&camera_x, &camera_y, &camera_z);
     float at_x = DAT_009dc854, at_y = DAT_009dc858;
     int fog = DAT_007518f4;
     if (view_fog_of_war() == 1)
@@ -1391,9 +1391,9 @@ extern "C" void FUN_00617cc0()
     float farthest = 0.0f;
     unsigned x, y;
     int cell = 0;
-    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++) {
-        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, cell++) {
-            int height = DAT_0099c8b8[y][x], water = DAT_008180a0[y][x] & 0x1fff;
+    for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++) {
+        for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, cell++) {
+            int height = g_ground_height[y][x], water = g_water_height[y][x] & 0x1fff;
             if (water > height)
                 height = water;
             // The longest of the three ways, half the next and a quarter of
@@ -1420,11 +1420,11 @@ extern "C" void FUN_00617cc0()
                 distance = dz * 0.5f + dx * 0.25f + dy;
             }
             float along = far_along(at_x - (float)x, at_y - (float)y);
-            DAT_00a20408.field_4[cell].field_18 = distance;
+            g_cell_looks.elements[cell].distance = distance;
             if (along > farthest)
                 farthest = along;
             if (!fog) {
-                DAT_00a20408.field_4[cell].field_14 = 255.0f;
+                g_cell_looks.elements[cell].fog = 255.0f;
             } else {
                 if (distance < 0.0f)
                     distance = 0.0f;
@@ -1433,42 +1433,42 @@ extern "C" void FUN_00617cc0()
                     thick = 255.0f;
                 else if (thick < 0.0f)
                     thick = 0.0f;
-                DAT_00a20408.field_4[cell].field_14 = (float)(255.0f - thick);
+                g_cell_looks.elements[cell].fog = (float)(255.0f - thick);
                 if (along > DAT_007518bc)
-                    DAT_00a20408.field_4[cell].field_14 = 0.0f;
+                    g_cell_looks.elements[cell].fog = 0.0f;
             }
         }
     }
     if (view_fog_of_war() == 2) {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++) {
-            cell = (y - DAT_00751900) * DAT_00a2041c;
-            for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, cell++) {
+        PlayerPart *part = g_interface->get_part();
+        for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++) {
+            cell = (y - g_drawn_top) * g_corner_row;
+            for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, cell++) {
                 float seen = (8 - fogged(x, y, 0, part)) * 32.0f;
-                float &here = DAT_00a20408.field_4[cell].field_14;
+                float &here = g_cell_looks.elements[cell].fog;
                 here = here > seen ? seen : here;
             }
         }
         cell = 0;
-        for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++)
-            for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, cell++)
+        for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++)
+            for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, cell++)
                 if (far_along(at_x - (float)x, at_y - (float)y) > DAT_007518bc)
-                    DAT_00a20408.field_4[cell].field_14 = 0.0f;
+                    g_cell_looks.elements[cell].fog = 0.0f;
         // Smoothed as the brightness is in 0x60a630
-#define FOG(cell) DAT_00a20408.field_4[cell].field_14
+#define FOG(cell) g_cell_looks.elements[cell].fog
         for (int times = DAT_007518c8; times; times--) {
-            for (y = DAT_00751900 + 1; y < (unsigned)DAT_00751904; y++) {
-                cell = (y - DAT_00751900) * DAT_00a2041c + 1;
-                for (x = DAT_007518f8 + 1; x < (unsigned)DAT_007518fc; x++, cell++) {
+            for (y = g_drawn_top + 1; y < (unsigned)g_drawn_bottom; y++) {
+                cell = (y - g_drawn_top) * g_corner_row + 1;
+                for (x = g_drawn_left + 1; x < (unsigned)g_drawn_right; x++, cell++) {
                     if (FOG(cell) > 0.0f) {
                         float average = FOG(cell + 1);
                         average += FOG(cell - 1);
-                        average += FOG(cell + DAT_00a2041c + 1);
-                        average += FOG(cell + DAT_00a2041c);
-                        average += FOG(cell + DAT_00a2041c - 1);
-                        average += FOG(cell - DAT_00a2041c + 1);
-                        average += FOG(cell - DAT_00a2041c);
-                        average += FOG(cell - DAT_00a2041c - 1);
+                        average += FOG(cell + g_corner_row + 1);
+                        average += FOG(cell + g_corner_row);
+                        average += FOG(cell + g_corner_row - 1);
+                        average += FOG(cell - g_corner_row + 1);
+                        average += FOG(cell - g_corner_row);
+                        average += FOG(cell - g_corner_row - 1);
                         average += FOG(cell);
                         average *= 1 / 9.0f;
                         FOG(cell) = average;
@@ -1503,55 +1503,55 @@ __forceinline float most(float a, float b)
 // As 0x612be0, but the terms are added from z to x: a statement each, or VC6
 // adds them in its own order, and the last bit differs. The height on the
 // screen, the depth and the scale are rounded too, or only the first (exact).
-__forceinline void project(Type_005f12e0 &point, float x, float y, float z, int exact = 0)
+__forceinline void project(ScreenPoint &point, float x, float y, float z, int exact = 0)
 {
-    double sum = (double)DAT_009dc800.field_0[2][1] * z;
-    sum += (double)DAT_009dc800.field_0[1][1] * y;
-    sum += (double)DAT_009dc800.field_0[0][1] * x;
-    sum += DAT_009dc800.field_0[3][1];
+    double sum = (double)g_map_to_camera.rows[2][1] * z;
+    sum += (double)g_map_to_camera.rows[1][1] * y;
+    sum += (double)g_map_to_camera.rows[0][1] * x;
+    sum += g_map_to_camera.rows[3][1];
     float up = rounded(sum);
-    sum = (double)DAT_009dc800.field_0[2][2] * z;
-    sum += (double)DAT_009dc800.field_0[1][2] * y;
-    sum += (double)DAT_009dc800.field_0[0][2] * x;
-    sum += DAT_009dc800.field_0[3][2];
+    sum = (double)g_map_to_camera.rows[2][2] * z;
+    sum += (double)g_map_to_camera.rows[1][2] * y;
+    sum += (double)g_map_to_camera.rows[0][2] * x;
+    sum += g_map_to_camera.rows[3][2];
     double depth = exact ? sum : rounded(sum);
-    double scale = exact ? DAT_009dcd88 / depth : rounded(DAT_009dcd88 / depth);
-    sum = (double)DAT_009dc800.field_0[1][0] * y;
-    sum += (double)DAT_009dc800.field_0[0][0] * x;
-    sum += DAT_009dc800.field_0[3][0];
-    point.field_0[0] = (float)(sum * scale + DAT_009dcd1c);
-    point.field_0[1] = (float)(scale * up + DAT_009dcd20);
-    point.field_0[2] = (float)depth;
+    double scale = exact ? g_tile_pixels / depth : rounded(g_tile_pixels / depth);
+    sum = (double)g_map_to_camera.rows[1][0] * y;
+    sum += (double)g_map_to_camera.rows[0][0] * x;
+    sum += g_map_to_camera.rows[3][0];
+    point.parts[0] = (float)(sum * scale + g_screen_middle_x);
+    point.parts[1] = (float)(scale * up + g_screen_middle_y);
+    point.parts[2] = (float)depth;
 }
 
 // Where the water is above the ground, its point there goes where this one is
-__forceinline void put_water(int cell, unsigned x, unsigned y, const Type_005f12e0 &point)
+__forceinline void put_water(int cell, unsigned x, unsigned y, const ScreenPoint &point)
 {
-    if (DAT_0099c8b8[y][x] < (DAT_008180a0[y][x] & 0x1fff)) {
-        DAT_00a202c0.field_4[cell].field_0 = point;
+    if (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff)) {
+        DAT_00a202c0.elements[cell].field_0 = point;
     }
 }
 
 // The cell under the mouse, if it's the nearest so far
-__forceinline void look(const Type_005f12e0 &a, const Type_005f12e0 &b, const Type_005f12e0 &c,
-                        const Type_005f12e0 &d, unsigned x, unsigned y, int layer = 0)
+__forceinline void look(const ScreenPoint &a, const ScreenPoint &b, const ScreenPoint &c,
+                        const ScreenPoint &d, unsigned x, unsigned y, int layer = 0)
 {
     if (!DAT_00a308a8)
         return;
     const Type_00610ff0 mouse = { { DAT_009dc7f8, DAT_009dc7f4 } };
-    const Type_00610ff0 left_top = { { a.field_0[0], a.field_0[1] } };
-    const Type_00610ff0 left_bottom = { { b.field_0[0], b.field_0[1] } };
-    const Type_00610ff0 right_top = { { c.field_0[0], c.field_0[1] } };
-    const Type_00610ff0 right_bottom = { { d.field_0[0], d.field_0[1] } };
+    const Type_00610ff0 left_top = { { a.parts[0], a.parts[1] } };
+    const Type_00610ff0 left_bottom = { { b.parts[0], b.parts[1] } };
+    const Type_00610ff0 right_top = { { c.parts[0], c.parts[1] } };
+    const Type_00610ff0 right_bottom = { { d.parts[0], d.parts[1] } };
     float depth;
     if (FUN_00610ff0(&left_top, &left_bottom, &right_bottom, &mouse, DAT_009dd0c4)) {
-        depth = a.field_0[2];
-        depth += b.field_0[2];
-        depth += d.field_0[2];
+        depth = a.parts[2];
+        depth += b.parts[2];
+        depth += d.parts[2];
     } else if (FUN_00610ff0(&left_top, &right_bottom, &right_top, &mouse, DAT_009dd0c4)) {
-        depth = a.field_0[2];
-        depth += c.field_0[2];
-        depth += d.field_0[2];
+        depth = a.parts[2];
+        depth += c.parts[2];
+        depth += d.parts[2];
     } else {
         return;
     }
@@ -1568,29 +1568,29 @@ __forceinline void look(const Type_005f12e0 &a, const Type_005f12e0 &b, const Ty
 // it's lower
 extern "C" void FUN_00615020()
 {
-    if (!DAT_00a308a4 || !DAT_00a30898 || DAT_00751900 == -1)
+    if (!DAT_00a308a4 || !DAT_00a30898 || g_drawn_top == -1)
         return;
     DAT_009dd130(0);
-    DAT_009dd108();
+    g_blend_alpha();
     int layer = view_layer() != 0;
-#define GROUND(x, y) (layer ? 0x800 : DAT_0099c8b8[y][x])
-    for (unsigned y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
-        for (unsigned x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
-            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
-                   | DAT_00a20474[x][y]) & 6))
+#define GROUND(x, y) (layer ? 0x800 : g_ground_height[y][x])
+    for (unsigned y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
+        for (unsigned x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
+            if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
+                   | g_cell_marks[x][y]) & 6))
                 continue;
             int height = DAT_0095c8b8[layer][y][x];
             if (height == GROUND(x, y))
                 continue;
-            Type_005f0a20 color = { { 0.0f, 0.0f, DAT_009dd0bc, 128.0f } };
+            Colour color = { { 0.0f, 0.0f, g_colour_scale, 128.0f } };
             if (height < GROUND(x, y)) {
-                color.set(DAT_009dd0bc, 0.0f, 0.0f);
+                color.set(g_colour_scale, 0.0f, 0.0f);
                 height = GROUND(x, y) + 0x200;
             }
             float z = height * (1 / 256.0f);
             int at = cell_index(x, y);
             int below = cell_index(x, y + 1);
-            Type_005f12e0 a, b, c, d;
+            ScreenPoint a, b, c, d;
             project(a, (float)x, (float)y, z);
             put_water(at, x, y, a);
             project(b, (float)x, (float)(y + 1), z, 1);
@@ -1599,31 +1599,31 @@ extern "C" void FUN_00615020()
             put_water(at + 1, x + 1, y, c);
             project(d, (float)(x + 1), (float)(y + 1), z);
             put_water(below + 1, x + 1, y + 1, d);
-            float right = most(most(a.field_0[0], b.field_0[0]), most(c.field_0[0], d.field_0[0]));
-            float left = least(least(a.field_0[0], b.field_0[0]), least(c.field_0[0], d.field_0[0]));
-            float bottom = most(most(a.field_0[1], b.field_0[1]), most(c.field_0[1], d.field_0[1]));
-            float top = least(least(a.field_0[1], b.field_0[1]), least(c.field_0[1], d.field_0[1]));
+            float right = most(most(a.parts[0], b.parts[0]), most(c.parts[0], d.parts[0]));
+            float left = least(least(a.parts[0], b.parts[0]), least(c.parts[0], d.parts[0]));
+            float bottom = most(most(a.parts[1], b.parts[1]), most(c.parts[1], d.parts[1]));
+            float top = least(least(a.parts[1], b.parts[1]), least(c.parts[1], d.parts[1]));
             if (left < DAT_009dc7f8 && DAT_009dc7f8 < right && top < DAT_009dc7f4
                 && DAT_009dc7f4 < bottom)
                 look(a, b, c, d, x, y);
-            const Type_00612c80 *cells = DAT_00a20408.field_4;
-            DAT_009dd170(&b, &color, 0.0f, 0.0f, cells[below].field_14, &d, &color, 0.0f, 0.0f,
-                         cells[below + 1].field_14, &c, &color, 0.0f, 0.0f, cells[at + 1].field_14);
-            cells = DAT_00a20408.field_4;
-            DAT_009dd170(&b, &color, 0.0f, 0.0f, cells[below].field_14, &c, &color, 0.0f, 0.0f,
-                         cells[at + 1].field_14, &a, &color, 0.0f, 0.0f, cells[at].field_14);
+            const CellLook *cells = g_cell_looks.elements;
+            g_draw_coloured_triangle(&b, &color, 0.0f, 0.0f, cells[below].fog, &d, &color, 0.0f, 0.0f,
+                                     cells[below + 1].fog, &c, &color, 0.0f, 0.0f, cells[at + 1].fog);
+            cells = g_cell_looks.elements;
+            g_draw_coloured_triangle(&b, &color, 0.0f, 0.0f, cells[below].fog, &c, &color, 0.0f, 0.0f,
+                                     cells[at + 1].fog, &a, &color, 0.0f, 0.0f, cells[at].fog);
         }
     }
 #undef GROUND
-    DAT_009dd104();
+    g_blend_off();
 }
 
 // --- the water and the lava -----------------------------------------------------------------
 
-extern "C" Class_0073b060 DAT_00a202a8;     // the lava's colour at each cell
+extern "C" CellLightArray DAT_00a202a8;     // the lava's colour at each cell
 extern "C" BYTE DAT_00a672fc[256];          // random numbers
-extern "C" unsigned DAT_00767a50;           // the tick
-extern "C" DWORD DAT_008dc8a0[256][256];    // what each cell is, a tunnel's ways among it
+extern "C" unsigned g_world_tick;           // the tick
+extern "C" DWORD g_tiles[256][256];         // what each cell is, a tunnel's ways among it
 extern "C" int DAT_00a30474[63];            // the editor's pictures
 
 // Whether a unit gets from a cell one of the ways, by the bits the cells
@@ -1638,7 +1638,7 @@ __forceinline int way_open(int x, int y, int way, int layer)
         at_x--;
     if (way == 7 || way == 2 || way == 6)
         y++;
-    return (DAT_008dc8a0[y][at_x] & 1 << (way % 2 + 4 + layer * 4 + way / 4 * 2)) != 0;
+    return (g_tiles[y][at_x] & 1 << (way % 2 + 4 + layer * 4 + way / 4 * 2)) != 0;
 }
 
 // Where in a square texture a corner is, as the texture's turned eighths of
@@ -1670,39 +1670,39 @@ struct Type_00615a90 {
 };
 
 // A cell's brightness as a colour
-__forceinline void take_bright(Type_00617880 &color, float bright)
+__forceinline void take_bright(LightColour &color, float bright)
 {
-    color.field_0[0] = bright;
-    color.field_0[1] = bright;
-    color.field_0[2] = bright;
+    color.parts[0] = bright;
+    color.parts[1] = bright;
+    color.parts[2] = bright;
 }
 
-#define AS_COLOR(color) ((const Type_005f0a20 *)&(color))
-#define CELL(at) DAT_00a20408.field_4[at]
+#define AS_COLOR(color) ((const Colour *)&(color))
+#define CELL(at) g_cell_looks.elements[at]
 
 // What's shown over a cell: the ways off it if they are to be seen, and the
 // editor's picture. across: whether its triangles meet from its lower left to
 // its upper right. The corners at the sides have each other's colour.
 // fog_at, fog_below: the cells whose fog they take, its own and the one below.
-__forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *left_top,
-                              const Type_005f12e0 *left_bottom, const Type_005f12e0 *right_top,
-                              const Type_005f12e0 *right_bottom, int across, int fog_at,
+__forceinline void draw_marks(int arrows, int x, int y, const ScreenPoint *left_top,
+                              const ScreenPoint *left_bottom, const ScreenPoint *right_top,
+                              const ScreenPoint *right_bottom, int across, int fog_at,
                               int fog_below, int layer = 0)
 {
     int at = cell_index(x, y);
     int below = cell_index(x, y + 1);
-    Type_00617880 left_top_color, left_bottom_color, right_top_color, right_bottom_color;
+    LightColour left_top_color, left_bottom_color, right_top_color, right_bottom_color;
     if (arrows) {
         // Four in a picture, and then the four between
-        float right_bottom_fog = CELL(fog_below + 1).field_14;
-        float right_top_fog = CELL(fog_at + 1).field_14;
-        float left_bottom_fog = CELL(fog_below).field_14;
-        float left_top_fog = CELL(fog_at).field_14;
-        Type_00615a90 turned(DAT_009dd0c0 * 0.03125f, DAT_009dd0c0 * 0.96875f);
-        take_bright(left_top_color, CELL(at).field_c);
-        take_bright(left_bottom_color, CELL(at + 1).field_c);
-        take_bright(right_top_color, CELL(below).field_c);
-        take_bright(right_bottom_color, CELL(below + 1).field_c);
+        float right_bottom_fog = CELL(fog_below + 1).fog;
+        float right_top_fog = CELL(fog_at + 1).fog;
+        float left_bottom_fog = CELL(fog_below).fog;
+        float left_top_fog = CELL(fog_at).fog;
+        Type_00615a90 turned(g_texture_scale * 0.03125f, g_texture_scale * 0.96875f);
+        take_bright(left_top_color, CELL(at).brightness);
+        take_bright(left_bottom_color, CELL(at + 1).brightness);
+        take_bright(right_top_color, CELL(below).brightness);
+        take_bright(right_bottom_color, CELL(below + 1).brightness);
         for (int i = 0; i < 2; i++) {
             int ways = 0;
             if (way_open(x, y, i * 2, layer))
@@ -1715,7 +1715,7 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
                 ways |= 8;
             if (!ways)
                 continue;
-            DAT_00a2038c->FUN_005ed240(ways, 0x1000 - DAT_00a30880);
+            DAT_00a2038c->use(ways, 0x1000 - DAT_00a30880);
             int turn = i * 2;
 #define LEFT_TOP                                                                \
     left_top, AS_COLOR(left_top_color), turned.left_top_u[turn], turned.left_top_v[turn], left_top_fog
@@ -1742,19 +1742,19 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
         }
     }
 
-    float right_bottom_fog = CELL(fog_below + 1).field_14;
-    float right_top_fog = CELL(fog_at + 1).field_14;
-    float left_bottom_fog = CELL(fog_below).field_14;
-    float left_top_fog = CELL(fog_at).field_14;
-    unsigned picture = layer ? DAT_008dc8a0[y][x] >> 27 : DAT_008dc8a0[y][x] >> 22 & 31;
+    float right_bottom_fog = CELL(fog_below + 1).fog;
+    float right_top_fog = CELL(fog_at + 1).fog;
+    float left_bottom_fog = CELL(fog_below).fog;
+    float left_top_fog = CELL(fog_at).fog;
+    unsigned picture = layer ? g_tiles[y][x] >> 27 : g_tiles[y][x] >> 22 & 31;
     if (!picture)
         return;
-    float far_edge = DAT_009dd0c0 * 0.96875f, near_edge = DAT_009dd0c0 * 0.03125f;
-    take_bright(left_top_color, CELL(at).field_c);
-    take_bright(left_bottom_color, CELL(at + 1).field_c);
-    take_bright(right_top_color, CELL(below).field_c);
-    take_bright(right_bottom_color, CELL(below + 1).field_c);
-    DAT_00a20368->FUN_005ed240(DAT_00a30474[picture - 1], 0x1000 - DAT_00a30880);
+    float far_edge = g_texture_scale * 0.96875f, near_edge = g_texture_scale * 0.03125f;
+    take_bright(left_top_color, CELL(at).brightness);
+    take_bright(left_bottom_color, CELL(at + 1).brightness);
+    take_bright(right_top_color, CELL(below).brightness);
+    take_bright(right_bottom_color, CELL(below + 1).brightness);
+    DAT_00a20368->use(DAT_00a30474[picture - 1], 0x1000 - DAT_00a30880);
 #define LEFT_TOP left_top, AS_COLOR(left_top_color), near_edge, near_edge, left_top_fog
 #define LEFT_BOTTOM left_bottom, AS_COLOR(left_bottom_color), near_edge, far_edge, left_bottom_fog
 #define RIGHT_TOP right_top, AS_COLOR(right_top_color), far_edge, near_edge, right_top_fog
@@ -1773,86 +1773,86 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
 }
 
 // The light on level ground, from 0 to 1; its blue as it is before it's rounded
-__forceinline double light_level_ground(Type_00617880 &color)
+__forceinline double light_level_ground(LightColour &color)
 {
-    double sun = (DAT_009dd048.field_0[1] + DAT_009dd048.field_0[0]) * 0.0f + DAT_009dd048.field_0[2];
+    double sun = (g_sun_vector.direction[1] + g_sun_vector.direction[0]) * 0.0f + g_sun_vector.direction[2];
     if (sun < 0.0f)
         sun = 0.0f;
-    color.field_0[0] = (float)(sun * DAT_009dd028.field_0[0] + DAT_009dcff8.field_0[0]);
-    color.field_0[1] = (float)(sun * DAT_009dd028.field_0[1] + DAT_009dcff8.field_0[1]);
-    double blue = sun * DAT_009dd028.field_0[2] + DAT_009dcff8.field_0[2];
-    if (color.field_0[0] > 1.0f)
-        color.field_0[0] = 1.0f;
-    if (color.field_0[1] > 1.0f)
-        color.field_0[1] = 1.0f;
+    color.parts[0] = (float)(sun * g_light_everywhere.parts[0] + g_ambient_light.parts[0]);
+    color.parts[1] = (float)(sun * g_light_everywhere.parts[1] + g_ambient_light.parts[1]);
+    double blue = sun * g_light_everywhere.parts[2] + g_ambient_light.parts[2];
+    if (color.parts[0] > 1.0f)
+        color.parts[0] = 1.0f;
+    if (color.parts[1] > 1.0f)
+        color.parts[1] = 1.0f;
     if (blue > 1.0f)
         blue = 1.0f;
-    if (color.field_0[0] < 0.0f)
-        color.field_0[0] = 0.0f;
-    if (color.field_0[1] < 0.0f)
-        color.field_0[1] = 0.0f;
+    if (color.parts[0] < 0.0f)
+        color.parts[0] = 0.0f;
+    if (color.parts[1] < 0.0f)
+        color.parts[1] = 0.0f;
     if (blue < 0.0f)
         blue = 0.0f;
-    color.field_0[2] = (float)blue;
+    color.parts[2] = (float)blue;
     return blue;
 }
 
 extern "C" void FUN_00615a90()
 {
-    if (!DAT_00a308a4 || DAT_00767abc->field_48.field_14 != 2 || DAT_00751900 == -1)
+    if (!DAT_00a308a4 || g_current_level->header.field_14 != 2 || g_drawn_top == -1)
         return;
-    srand(DAT_00751904 * DAT_007518fc * DAT_007518f8 * DAT_00751900);
+    srand(g_drawn_bottom * g_drawn_right * g_drawn_left * g_drawn_top);
     int arrows = FUN_00483c70() || DAT_00a3088c;
-    float high = DAT_009dd0c0 * (63 / 64.0f);
-    float low = DAT_009dd0c0 * (1 / 64.0f);
+    float high = g_texture_scale * (63 / 64.0f);
+    float low = g_texture_scale * (1 / 64.0f);
     DAT_009dd130(0);
-    int tick = DAT_00767a50;
+    int tick = g_world_tick;
 
-    Type_00617880 color;
+    LightColour color;
     light_level_ground(color);
     array_set_size(&DAT_00a202a8, DAT_00a203f4);
     int cell = 0;
     unsigned x, y;
-    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++)
-        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, cell++) {
-            DAT_00a202a8.field_4[cell] = color;
-            if (DAT_0099c8b8[y][x] < (DAT_008180a0[y][x] & 0x1fff)) {
+    for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++)
+        for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, cell++) {
+            DAT_00a202a8.elements[cell] = color;
+            if (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff)) {
                 // It glows red
-                DAT_00a20408.field_4[cell].field_0.field_0[0] += 1.0f;
-                DAT_00a202a8.field_4[cell].add(DAT_00a20408.field_4[cell].field_0);
+                g_cell_looks.elements[cell].light.parts[0] += 1.0f;
+                DAT_00a202a8.elements[cell].add(g_cell_looks.elements[cell].light);
             }
             // Up to 1, and then from 1: all are 1
-            Type_00617880 *own = &DAT_00a202a8.field_4[cell];
-            if (own->field_0[0] > 1.0f)
-                own->field_0[0] = 1.0f;
-            if (own->field_0[1] > 1.0f)
-                own->field_0[1] = 1.0f;
-            if (own->field_0[2] > 1.0f)
-                own->field_0[2] = 1.0f;
-            own = &DAT_00a202a8.field_4[cell];
-            if (own->field_0[0] < 1.0f)
-                own->field_0[0] = 1.0f;
-            if (own->field_0[1] < 1.0f)
-                own->field_0[1] = 1.0f;
-            if (own->field_0[2] < 1.0f)
-                own->field_0[2] = 1.0f;
-            float bright = DAT_00a20408.field_4[cell].field_c;
-            own = &DAT_00a202a8.field_4[cell];
-            own->field_0[0] *= bright;
-            own->field_0[1] *= bright;
-            own->field_0[2] *= bright;
+            LightColour *own = &DAT_00a202a8.elements[cell];
+            if (own->parts[0] > 1.0f)
+                own->parts[0] = 1.0f;
+            if (own->parts[1] > 1.0f)
+                own->parts[1] = 1.0f;
+            if (own->parts[2] > 1.0f)
+                own->parts[2] = 1.0f;
+            own = &DAT_00a202a8.elements[cell];
+            if (own->parts[0] < 1.0f)
+                own->parts[0] = 1.0f;
+            if (own->parts[1] < 1.0f)
+                own->parts[1] = 1.0f;
+            if (own->parts[2] < 1.0f)
+                own->parts[2] = 1.0f;
+            float bright = g_cell_looks.elements[cell].brightness;
+            own = &DAT_00a202a8.elements[cell];
+            own->parts[0] *= bright;
+            own->parts[1] *= bright;
+            own->parts[2] *= bright;
         }
 
-    for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
+    for (y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
         int first = 1;
-        Type_005f12e0 left_top, left_bottom, right_top, right_bottom;
-        for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
-            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
-                   | DAT_00a20474[x][y]) & 4)) {
+        ScreenPoint left_top, left_bottom, right_top, right_bottom;
+        for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
+            if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
+                   | g_cell_marks[x][y]) & 4)) {
                 first = 1;
                 continue;
             }
-#define HEIGHT(x, y) ((DAT_008180a0[y][x] & 0x1fff) * (1 / 256.0f))
+#define HEIGHT(x, y) ((g_water_height[y][x] & 0x1fff) * (1 / 256.0f))
             if (first) {
                 project(left_top, (float)x, (float)y, HEIGHT(x, y));
                 project(left_bottom, (float)x, (float)(y + 1), HEIGHT(x, y + 1));
@@ -1866,14 +1866,14 @@ extern "C" void FUN_00615a90()
             first = 0;
             int at = cell_index(x, y);
             int below = cell_index(x, y + 1);
-            float right = most(most(left_top.field_0[0], left_bottom.field_0[0]),
-                               most(right_top.field_0[0], right_bottom.field_0[0]));
-            float left = least(least(left_top.field_0[0], left_bottom.field_0[0]),
-                               least(right_top.field_0[0], right_bottom.field_0[0]));
-            float bottom = most(most(left_top.field_0[1], left_bottom.field_0[1]),
-                                most(right_top.field_0[1], right_bottom.field_0[1]));
-            float top = least(least(left_top.field_0[1], left_bottom.field_0[1]),
-                              least(right_top.field_0[1], right_bottom.field_0[1]));
+            float right = most(most(left_top.parts[0], left_bottom.parts[0]),
+                               most(right_top.parts[0], right_bottom.parts[0]));
+            float left = least(least(left_top.parts[0], left_bottom.parts[0]),
+                               least(right_top.parts[0], right_bottom.parts[0]));
+            float bottom = most(most(left_top.parts[1], left_bottom.parts[1]),
+                                most(right_top.parts[1], right_bottom.parts[1]));
+            float top = least(least(left_top.parts[1], left_bottom.parts[1]),
+                              least(right_top.parts[1], right_bottom.parts[1]));
             if (left < DAT_009dc7f8 && DAT_009dc7f8 < right && top < DAT_009dc7f4
                 && DAT_009dc7f4 < bottom)
                 look(left_top, left_bottom, right_top, right_bottom, x, y);
@@ -1881,15 +1881,15 @@ extern "C" void FUN_00615a90()
             // Its picture: one of the texture's four rows, and in it the
             // frame, not the same as its neighbours'
             int random = DAT_00a672fc[(int)((y + 1) * x + y) % 256];
-            DAT_00a20390->FUN_005ed240((tick / 8 + random) % 4 + random % 4 * 4,
-                                       0x1000 - DAT_00a30880);
-#define LAVA(at) AS_COLOR(DAT_00a202a8.field_4[at])
-            DAT_009dd160(&left_bottom, LAVA(below), low, high, CELL(below).field_14, &right_bottom,
-                         LAVA(below + 1), high, high, CELL(below + 1).field_14, &left_top, LAVA(at),
-                         low, low, CELL(at).field_14);
-            DAT_009dd160(&left_top, LAVA(at), low, low, CELL(at).field_14, &right_bottom,
-                         LAVA(below + 1), high, high, CELL(below + 1).field_14, &right_top,
-                         LAVA(at + 1), high, low, CELL(at + 1).field_14);
+            DAT_00a20390->use((tick / 8 + random) % 4 + random % 4 * 4,
+                              0x1000 - DAT_00a30880);
+#define LAVA(at) AS_COLOR(DAT_00a202a8.elements[at])
+            DAT_009dd160(&left_bottom, LAVA(below), low, high, CELL(below).fog, &right_bottom,
+                         LAVA(below + 1), high, high, CELL(below + 1).fog, &left_top, LAVA(at),
+                         low, low, CELL(at).fog);
+            DAT_009dd160(&left_top, LAVA(at), low, low, CELL(at).fog, &right_bottom,
+                         LAVA(below + 1), high, high, CELL(below + 1).fog, &right_top,
+                         LAVA(at + 1), high, low, CELL(at + 1).fog);
 
             draw_marks(arrows, x, y, &left_top, &left_bottom, &right_top, &right_bottom, 1, at, below);
 #undef LAVA
@@ -1899,62 +1899,62 @@ extern "C" void FUN_00615a90()
 
 // --- the tunnels' walls ---------------------------------------------------------
 
-const DWORD TUNNEL = 0x80000;       // of DAT_008dc8a0
+const DWORD TUNNEL = 0x80000;       // of g_tiles
 
 extern "C" float DAT_00751908;      // Graph.MipMap.Factor
 
 // A point as the camera sees it, with the last of the sums' terms chosen: the
 // inlined copies of 0x612be0 differ in it, and so in the last bit
 #define LAST_X(axis, x, y, z)                                                   \
-    ((double)DAT_009dc800.field_0[2][axis] * z + (double)DAT_009dc800.field_0[1][axis] * y \
-     + (double)DAT_009dc800.field_0[0][axis] * x)
+    ((double)g_map_to_camera.rows[2][axis] * z + (double)g_map_to_camera.rows[1][axis] * y \
+     + (double)g_map_to_camera.rows[0][axis] * x)
 #define LAST_Z(axis, x, y, z)                                                   \
-    ((double)DAT_009dc800.field_0[0][axis] * x + (double)DAT_009dc800.field_0[1][axis] * y \
-     + (double)DAT_009dc800.field_0[2][axis] * z)
+    ((double)g_map_to_camera.rows[0][axis] * x + (double)g_map_to_camera.rows[1][axis] * y \
+     + (double)g_map_to_camera.rows[2][axis] * z)
 #define PUT_POINT(point, x, y, z, UP, DEPTH)                                    \
     {                                                                           \
-        float up = rounded(UP(1, x, y, z) + DAT_009dc800.field_0[3][1]);        \
-        float depth = rounded(DEPTH(2, x, y, z) + DAT_009dc800.field_0[3][2]);  \
-        float scale = rounded((double)DAT_009dcd88 / depth);                    \
-        point.field_0[0] = (float)(((double)DAT_009dc800.field_0[1][0] * y      \
-                                    + (double)DAT_009dc800.field_0[0][0] * x    \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
-        point.field_0[1] = (float)((double)scale * up + DAT_009dcd20);          \
-        point.field_0[2] = depth;                                               \
+        float up = rounded(UP(1, x, y, z) + g_map_to_camera.rows[3][1]);        \
+        float depth = rounded(DEPTH(2, x, y, z) + g_map_to_camera.rows[3][2]);  \
+        float scale = rounded((double)g_tile_pixels / depth);                   \
+        point.parts[0] = (float)(((double)g_map_to_camera.rows[1][0] * y        \
+                                  + (double)g_map_to_camera.rows[0][0] * x      \
+                                  + g_map_to_camera.rows[3][0]) * scale + g_screen_middle_x); \
+        point.parts[1] = (float)((double)scale * up + g_screen_middle_y);       \
+        point.parts[2] = depth;                                                 \
     }
 
 // A side of a tunnel's cell, from its edge at the floor up: six points at
 // each end, what a corner's profile has, halfway between the cell's own and
 // that of the cell around the corner
 struct Type_006111e0 {
-    Type_005f12e0 a[6];
-    Type_005f12e0 b[6];
+    ScreenPoint a[6];
+    ScreenPoint b[6];
     float a_v[6];
     float b_v[6];
-    Type_005f0a20 a_color[6];
-    Type_005f0a20 b_color[6];
+    Colour a_color[6];
+    Colour b_color[6];
 };
 
 // A corner's colour: the ground's light there, as bright and as solid as the
 // two profiles say
-__forceinline void take_wall(Type_005f0a20 &color, int cell, const Type_0060d380 &one,
-                             const Type_0060d380 &other, int i)
+__forceinline void take_wall(Colour &color, int cell, const TunnelCellLook &one,
+                             const TunnelCellLook &other, int i)
 {
-    const Type_00617880 &light = DAT_00a203c8.field_4[cell];
-    color.field_0[0] = light.field_0[0];
-    color.field_0[1] = light.field_0[1];
-    color.field_0[2] = light.field_0[2];
+    const LightColour &light = g_cell_lights.elements[cell];
+    color.parts[0] = light.parts[0];
+    color.parts[1] = light.parts[1];
+    color.parts[2] = light.parts[2];
     double bright = ((double)one.field_0[i].field_c + other.field_0[i].field_c) * 0.5f;
-    color.field_0[0] = (float)(bright * color.field_0[0]);
-    color.field_0[1] = (float)(bright * color.field_0[1]);
-    color.field_0[2] = (float)(bright * color.field_0[2]);
-    color.field_0[3] = (float)(((double)one.field_0[i].field_14 + other.field_0[i].field_14) * 0.5f);
+    color.parts[0] = (float)(bright * color.parts[0]);
+    color.parts[1] = (float)(bright * color.parts[1]);
+    color.parts[2] = (float)(bright * color.parts[2]);
+    color.parts[3] = (float)(((double)one.field_0[i].field_14 + other.field_0[i].field_14) * 0.5f);
 }
 
 __forceinline void draw_wall(const Type_006111e0 &wall, int kind, float low, float high)
 {
-    DAT_00a2037c->FUN_005ed240(kind, 0x1000 - DAT_00a30880);
-    DAT_009dd108();
+    DAT_00a2037c->use(kind, 0x1000 - DAT_00a30880);
+    g_blend_alpha();
     for (int i = 0; i < 5; i++) {
         DAT_009dd174(&wall.b[i + 1], &wall.b_color[i + 1], high, wall.b_v[i + 1], 255.0f,
                      &wall.b[i], &wall.b_color[i], high, wall.b_v[i], 255.0f, &wall.a[i],
@@ -1975,27 +1975,27 @@ extern "C" void FUN_006111e0()
         find_alike();
         return;
     }
-    if (DAT_00751900 == -1 || !DAT_00a30894 && !DAT_007518e8)
+    if (g_drawn_top == -1 || !DAT_00a30894 && !DAT_007518e8)
         return;
     find_alike();
-    for (int y = DAT_00751900; (unsigned)y < (unsigned)DAT_00751904; y++) {
-        for (int x = DAT_007518f8; (unsigned)x < (unsigned)DAT_007518fc; x++) {
-            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
-                   | DAT_00a20474[x][y]) & 2))
+    for (int y = g_drawn_top; (unsigned)y < (unsigned)g_drawn_bottom; y++) {
+        for (int x = g_drawn_left; (unsigned)x < (unsigned)g_drawn_right; x++) {
+            if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
+                   | g_cell_marks[x][y]) & 2))
                 continue;
-            if (!(DAT_008dc8a0[y][x] & TUNNEL))
+            if (!(g_tiles[y][x] & TUNNEL))
                 continue;
-            int away = (int)(DAT_00a20408.field_4[cell_index(x, y)].field_18 / DAT_00751908
+            int away = (int)(g_cell_looks.elements[cell_index(x, y)].distance / DAT_00751908
                              * (1 / 256.0f));
-            DAT_00a20398->FUN_005ed240(DAT_007b00a0[y][x], 0x1000 - away - DAT_00a30880);
-            DAT_009dd108();
+            DAT_00a20398->use(DAT_007b00a0[y][x], 0x1000 - away - DAT_00a30880);
+            g_blend_alpha();
             if (!DAT_007518e8)
                 continue;
             int kind = DAT_007b00a0[y][x];
-            const Type_0060d380 *own = &DAT_009dd1a0[kind];
+            const TunnelCellLook *own = &DAT_009dd1a0[kind];
             Type_006111e0 wall;
             int a_way, b_way, a_kind, b_kind, i;
-#define IS_TUNNEL(across, down) (DAT_008dc8a0[y + (down)][x + (across)] & TUNNEL)
+#define IS_TUNNEL(across, down) (g_tiles[y + (down)][x + (across)] & TUNNEL)
 #define KIND(across, down) DAT_007b00a0[y + (down)][x + (across)]
             // Around a corner: outwards along the next cell's side, straight on
             // beside this one's, or inwards along its own
@@ -2016,21 +2016,21 @@ extern "C" void FUN_006111e0()
 #define HEIGHT(profile) (HALF(profile, field_0[1]) + 8.0f)
 #define ENDS(a_x, a_y, b_x, b_y)                                                \
     {                                                                           \
-        const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind]; \
+        const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind]; \
         wall.a_v[i] = (float)(both - ((double)a.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
-                              * DAT_009dd0c0 * 0.5f);                           \
+                              * g_texture_scale * 0.5f);                        \
         wall.b_v[i] = (float)(both - ((double)b.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
-                              * DAT_009dd0c0 * 0.5f);                           \
+                              * g_texture_scale * 0.5f);                        \
         take_wall(wall.a_color[i], cell_index(a_x, a_y), a, *own, i);           \
         take_wall(wall.b_color[i], cell_index(b_x, b_y), b, *own, i);           \
     }
             if (!IS_TUNNEL(1, 0)) {
                 CORNER(a_way, a_kind, (1, -1), (0, -1), 1, -1);
                 CORNER(b_way, b_kind, (1, 1), (0, 1), -1, 1);
-                float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f);
+                float high = g_texture_scale * (63 / 64.0f), low = g_texture_scale * (1 / 64.0f);
                 float both = low + high;
                 for (i = 0; i < 6; i++) {
-                    const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+                    const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
                     FUN_00612be0(&wall.a[i], (float)(SUM(a) * 0.5f + (float)(x + 1)),
                                  (float)((float)a_way * SUM(a) * 0.5f + (float)y), (float)HEIGHT(a));
                     FUN_00612be0(&wall.b[i], (float)(SUM(b) * 0.5f + (float)(x + 1)),
@@ -2043,10 +2043,10 @@ extern "C" void FUN_006111e0()
             if (!IS_TUNNEL(-1, 0)) {
                 CORNER(b_way, b_kind, (-1, -1), (0, -1), 1, -1);
                 CORNER(a_way, a_kind, (-1, 1), (0, 1), -1, 1);
-                float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f);
+                float high = g_texture_scale * (63 / 64.0f), low = g_texture_scale * (1 / 64.0f);
                 float both = low + high;
                 for (i = 0; i < 6; i++) {
-                    const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+                    const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
                     float at_y = rounded((float)a_way * SUM(a) * 0.5f + (float)(y + 1));
                     double at_x = (float)x - SUM(a) * 0.5f, height = HEIGHT(a);
                     PUT_POINT(wall.a[i], at_x, at_y, height, LAST_X, LAST_Z);
@@ -2061,10 +2061,10 @@ extern "C" void FUN_006111e0()
             if (!IS_TUNNEL(0, 1)) {
                 CORNER(b_way, b_kind, (-1, 1), (-1, 0), 1, -1);
                 CORNER(a_way, a_kind, (1, 1), (1, 0), -1, 1);
-                float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f);
+                float high = g_texture_scale * (63 / 64.0f), low = g_texture_scale * (1 / 64.0f);
                 float both = low + high;
                 for (i = 0; i < 6; i++) {
-                    const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+                    const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
                     float at_y = rounded(SUM(a) * 0.5f + (float)(y + 1));
                     double at_x = (float)a_way * SUM(a) * 0.5f + (float)(x + 1), height = HEIGHT(a);
                     PUT_POINT(wall.a[i], at_x, at_y, height, LAST_Z, LAST_Z);
@@ -2079,10 +2079,10 @@ extern "C" void FUN_006111e0()
             if (!IS_TUNNEL(0, -1)) {
                 CORNER(a_way, a_kind, (-1, -1), (-1, 0), 1, -1);
                 CORNER(b_way, b_kind, (1, -1), (1, 0), -1, 1);
-                float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f);
+                float high = g_texture_scale * (63 / 64.0f), low = g_texture_scale * (1 / 64.0f);
                 float both = low + high;
                 for (i = 0; i < 6; i++) {
-                    const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+                    const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
                     float at_y = rounded((float)y - SUM(a) * 0.5f);
                     double at_x = (float)a_way * SUM(a) * 0.5f + (float)x, height = HEIGHT(a);
                     PUT_POINT(wall.a[i], at_x, at_y, height, LAST_Z, LAST_X);
@@ -2106,52 +2106,52 @@ extern "C" void FUN_006111e0()
 }
 
 // The brighter of each colour
-__forceinline void take_brighter(Type_00617880 &color, const Type_00617880 &light)
+__forceinline void take_brighter(LightColour &color, const LightColour &light)
 {
-    color.field_0[0] = most(light.field_0[0], color.field_0[0]);
-    color.field_0[1] = most(light.field_0[1], color.field_0[1]);
-    color.field_0[2] = most(light.field_0[2], color.field_0[2]);
+    color.parts[0] = most(light.parts[0], color.parts[0]);
+    color.parts[1] = most(light.parts[1], color.parts[1]);
+    color.parts[2] = most(light.parts[2], color.parts[2]);
 }
 
 // A cell's corner as the camera sees it, 8 up: the tunnels' floor. EXACT: the
 // scale and how far up it is stay as they are (double), or are rounded
 #define PUT_CORNER(point, at, x, y, EXACT)                                      \
     {                                                                           \
-        double up = EXACT(LAST_Z(1, x, y, 8.0f) + DAT_009dc800.field_0[3][1]); \
-        float depth = rounded(LAST_Z(2, x, y, 8.0f) + DAT_009dc800.field_0[3][2]); \
-        double scale = EXACT((double)DAT_009dcd88 / depth);                     \
-        point.field_0[0] = (float)(((double)DAT_009dc800.field_0[1][0] * y      \
-                                    + (double)DAT_009dc800.field_0[0][0] * x    \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
-        point.field_0[1] = (float)(scale * up + DAT_009dcd20);                  \
-        point.field_0[2] = depth;                                               \
-        DAT_00a202c0.field_4[at].field_0 = point;                               \
+        double up = EXACT(LAST_Z(1, x, y, 8.0f) + g_map_to_camera.rows[3][1]); \
+        float depth = rounded(LAST_Z(2, x, y, 8.0f) + g_map_to_camera.rows[3][2]); \
+        double scale = EXACT((double)g_tile_pixels / depth);                    \
+        point.parts[0] = (float)(((double)g_map_to_camera.rows[1][0] * y        \
+                                  + (double)g_map_to_camera.rows[0][0] * x      \
+                                  + g_map_to_camera.rows[3][0]) * scale + g_screen_middle_x); \
+        point.parts[1] = (float)(scale * up + g_screen_middle_y);               \
+        point.parts[2] = depth;                                                 \
+        DAT_00a202c0.elements[at].field_0 = point;                              \
     }
 
 // A side of a tunnel's cell, from the floor's corners (the first point of
 // each end) up
 struct Type_0060d7a0 {
-    Type_005f12e0 a[6];
-    Type_005f12e0 b[6];
+    ScreenPoint a[6];
+    ScreenPoint b[6];
     float a_v[6];
     float b_v[6];
-    Type_00617880 a_color[6];
-    Type_00617880 b_color[6];
+    LightColour a_color[6];
+    LightColour b_color[6];
 };
 
-__forceinline void take_wall(Type_00617880 &color, const Type_00617880 &light, const Type_0060d380 &one,
-                             const Type_0060d380 &other, int i)
+__forceinline void take_wall(LightColour &color, const LightColour &light, const TunnelCellLook &one,
+                             const TunnelCellLook &other, int i)
 {
     color = light;
     double bright = ((double)one.field_0[i].field_c + other.field_0[i].field_c) * 0.5f;
-    color.field_0[0] = (float)(bright * color.field_0[0]);
-    color.field_0[1] = (float)(bright * color.field_0[1]);
-    color.field_0[2] = (float)(bright * color.field_0[2]);
+    color.parts[0] = (float)(bright * color.parts[0]);
+    color.parts[1] = (float)(bright * color.parts[1]);
+    color.parts[2] = (float)(bright * color.parts[2]);
 }
 
 __forceinline void draw_wall(const Type_0060d7a0 &wall, int kind, float low, float high)
 {
-    DAT_00a2037c->FUN_005ed240(kind, 0x1000 - DAT_00a30880);
+    DAT_00a2037c->use(kind, 0x1000 - DAT_00a30880);
     for (int i = 0; i < 5; i++) {
         DAT_009dd168(&wall.b[i], AS_COLOR(wall.b_color[i]), high, wall.b_v[i], 255.0f, &wall.b[i + 1],
                      AS_COLOR(wall.b_color[i + 1]), high, wall.b_v[i + 1], 255.0f, &wall.a[i],
@@ -2182,73 +2182,73 @@ extern "C" void FUN_0060d7a0()
         find_alike();
         return;
     }
-    if (DAT_00751900 == -1)
+    if (g_drawn_top == -1)
         return;
     int cell;
     unsigned x, y;
     for (cell = 0; cell < DAT_00a203f4; cell++)
-        DAT_00a203c8.field_4[cell] = DAT_00a30868;
-#define IS_TUNNEL(across, down) (DAT_008dc8a0[y + (down)][x + (across)] & TUNNEL)
+        g_cell_lights.elements[cell] = DAT_00a30868;
+#define IS_TUNNEL(across, down) (g_tiles[y + (down)][x + (across)] & TUNNEL)
 #define KIND(across, down) DAT_007b00a0[y + (down)][x + (across)]
 #define LIGHT(i, at)                                                            \
     if (DAT_009dd1a0[KIND(0, 0)].field_90[i].field_0)                           \
-        take_brighter(DAT_00a20408.field_4[at].field_0, DAT_009dd1a0[KIND(0, 0)].field_90[i].field_c)
+        take_brighter(g_cell_looks.elements[at].light, DAT_009dd1a0[KIND(0, 0)].field_90[i].field_c)
     cell = 0;
-    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++)
-        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++) {
-            DAT_00a203c8.field_4[cell] = DAT_00a30868;
+    for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++)
+        for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++) {
+            g_cell_lights.elements[cell] = DAT_00a30868;
             if (IS_TUNNEL(0, 0)) {
                 // The lamps along its walls, at two corners each
                 if (!IS_TUNNEL(0, -1)) {
                     LIGHT(0, cell);
-                    if (x < (unsigned)DAT_007518fc)
+                    if (x < (unsigned)g_drawn_right)
                         LIGHT(1, cell + 1);
                 }
                 if (!IS_TUNNEL(-1, 0)) {
-                    if (y < (unsigned)DAT_00751904)
-                        LIGHT(0, cell + DAT_00a2041c);
+                    if (y < (unsigned)g_drawn_bottom)
+                        LIGHT(0, cell + g_corner_row);
                     LIGHT(1, cell);
                 }
-                if (y < (unsigned)DAT_00751904 && !IS_TUNNEL(0, 1)) {
-                    if (x < (unsigned)DAT_007518fc)
-                        LIGHT(0, cell + DAT_00a2041c + 1);
-                    LIGHT(1, cell + DAT_00a2041c);
+                if (y < (unsigned)g_drawn_bottom && !IS_TUNNEL(0, 1)) {
+                    if (x < (unsigned)g_drawn_right)
+                        LIGHT(0, cell + g_corner_row + 1);
+                    LIGHT(1, cell + g_corner_row);
                 }
-                if (x < (unsigned)DAT_007518fc && !IS_TUNNEL(1, 0)) {
+                if (x < (unsigned)g_drawn_right && !IS_TUNNEL(1, 0)) {
                     LIGHT(0, cell + 1);
-                    if (y < (unsigned)DAT_00751904)
-                        LIGHT(1, cell + DAT_00a2041c + 1);
+                    if (y < (unsigned)g_drawn_bottom)
+                        LIGHT(1, cell + g_corner_row + 1);
                 }
             }
-            DAT_00a203c8.field_4[cell].add(DAT_00a20408.field_4[cell].field_0);
-            Type_00617880 *own = &DAT_00a203c8.field_4[cell];
-            if (own->field_0[0] > 1.0f)
-                own->field_0[0] = 1.0f;
-            if (own->field_0[1] > 1.0f)
-                own->field_0[1] = 1.0f;
-            if (own->field_0[2] > 1.0f)
-                own->field_0[2] = 1.0f;
-            own = &DAT_00a203c8.field_4[cell];
-            if (own->field_0[0] < 0.0f)
-                own->field_0[0] = 0.0f;
-            if (own->field_0[1] < 0.0f)
-                own->field_0[1] = 0.0f;
-            if (own->field_0[2] < 0.0f)
-                own->field_0[2] = 0.0f;
-            float bright = DAT_00a20408.field_4[cell].field_c;
-            own = &DAT_00a203c8.field_4[cell];
-            own->field_0[0] *= bright;
-            own->field_0[1] *= bright;
-            own->field_0[2] *= bright;
+            g_cell_lights.elements[cell].add(g_cell_looks.elements[cell].light);
+            LightColour *own = &g_cell_lights.elements[cell];
+            if (own->parts[0] > 1.0f)
+                own->parts[0] = 1.0f;
+            if (own->parts[1] > 1.0f)
+                own->parts[1] = 1.0f;
+            if (own->parts[2] > 1.0f)
+                own->parts[2] = 1.0f;
+            own = &g_cell_lights.elements[cell];
+            if (own->parts[0] < 0.0f)
+                own->parts[0] = 0.0f;
+            if (own->parts[1] < 0.0f)
+                own->parts[1] = 0.0f;
+            if (own->parts[2] < 0.0f)
+                own->parts[2] = 0.0f;
+            float bright = g_cell_looks.elements[cell].brightness;
+            own = &g_cell_lights.elements[cell];
+            own->parts[0] *= bright;
+            own->parts[1] *= bright;
+            own->parts[2] *= bright;
             cell++;
         }
 #undef LIGHT
     find_alike();
 
-    int width = DAT_007518fc - DAT_007518f8 + 1;
-    int lit = !(DAT_00a3d520 & 8);
+    int width = g_drawn_right - g_drawn_left + 1;
+    int lit = !(g_mouse_buttons & 8);
     int arrows = FUN_00483c70() || DAT_00a3088c;
-    int kinds = (DAT_00a3d520 & 0x20) || DAT_00a30890;
+    int kinds = (g_mouse_buttons & 0x20) || DAT_00a30890;
     if (!DAT_00a30884) {
         lit = 1;
         kinds = 0;
@@ -2257,17 +2257,17 @@ extern "C" void FUN_0060d7a0()
         set_texture(DAT_00a2038c, FUN_005ece90("Textures\\Arrows.tex"));
     if (kinds && !DAT_00a20388)
         set_texture(DAT_00a20388, FUN_005ece90("Textures\\Terrains.tex"));
-    float far_edge = DAT_009dd0c0 * (63 / 64.0f), near_edge = DAT_009dd0c0 * (1 / 64.0f);
-    float full = DAT_009dd0bc;
+    float far_edge = g_texture_scale * (63 / 64.0f), near_edge = g_texture_scale * (1 / 64.0f);
+    float full = g_colour_scale;
 
-    for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
-        for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
-            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
-                   | DAT_00a20474[x][y]) & 2))
+    for (y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
+        for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
+            if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
+                   | g_cell_marks[x][y]) & 2))
                 continue;
-            int at = (y - DAT_00751900) * width - DAT_007518f8 + x;
+            int at = (y - g_drawn_top) * width - g_drawn_left + x;
             int below = at + width;
-            Type_005f12e0 left_top, left_bottom, right_top, right_bottom;
+            ScreenPoint left_top, left_bottom, right_top, right_bottom;
             {
                 float left = (float)x, top = (float)y, right = (float)(x + 1), bottom = (float)(y + 1);
                 PUT_CORNER(left_top, at, left, top, double);
@@ -2276,31 +2276,31 @@ extern "C" void FUN_0060d7a0()
                 PUT_CORNER(right_bottom, below + 1, right, bottom, rounded);
             }
             int kind = KIND(0, 0);
-            if (least(least(left_top.field_0[0], left_bottom.field_0[0]),
-                      least(right_top.field_0[0], right_bottom.field_0[0])) < DAT_009dc7f8
-                && most(most(left_top.field_0[0], left_bottom.field_0[0]),
-                        most(right_top.field_0[0], right_bottom.field_0[0])) > DAT_009dc7f8
-                && least(least(left_top.field_0[1], left_bottom.field_0[1]),
-                         least(right_top.field_0[1], right_bottom.field_0[1])) < DAT_009dc7f4
-                && most(most(left_top.field_0[1], left_bottom.field_0[1]),
-                        most(right_top.field_0[1], right_bottom.field_0[1])) > DAT_009dc7f4)
+            if (least(least(left_top.parts[0], left_bottom.parts[0]),
+                      least(right_top.parts[0], right_bottom.parts[0])) < DAT_009dc7f8
+                && most(most(left_top.parts[0], left_bottom.parts[0]),
+                        most(right_top.parts[0], right_bottom.parts[0])) > DAT_009dc7f8
+                && least(least(left_top.parts[1], left_bottom.parts[1]),
+                         least(right_top.parts[1], right_bottom.parts[1])) < DAT_009dc7f4
+                && most(most(left_top.parts[1], left_bottom.parts[1]),
+                        most(right_top.parts[1], right_bottom.parts[1])) > DAT_009dc7f4)
                 look(left_top, left_bottom, right_top, right_bottom, x, y, 1);
             int tunnel = IS_TUNNEL(0, 0) != 0;
-            if (!tunnel && !(DAT_008dc8a0[y][x] & 0xf8000000) && !arrows
+            if (!tunnel && !(g_tiles[y][x] & 0xf8000000) && !arrows
                 && !(DAT_007518ec && KIND(0, 0) == ROCK))
                 continue;
-            int away = 0x1000 - (int)((double)(1 / 256.0f) / DAT_00751908 * DAT_00a20408.field_4[at].field_18);
+            int away = 0x1000 - (int)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
             if (kinds)
-                DAT_00a20388->FUN_005ed240(FUN_0056c310(x, y, 1), away - DAT_00a30880);
+                DAT_00a20388->use(FUN_0056c310(x, y, 1), away - DAT_00a30880);
             else if (tunnel)
-                DAT_00a20374->FUN_005ed240(kind, away - DAT_00a30880);
+                DAT_00a20374->use(kind, away - DAT_00a30880);
             else if (KIND(0, 0) == ROCK)
-                DAT_00a20370->FUN_005ed240(0, away - DAT_00a30880);
+                DAT_00a20370->use(0, away - DAT_00a30880);
             else
-                DAT_00a2036c->FUN_005ed240(0, away - DAT_00a30880);
+                DAT_00a2036c->use(0, away - DAT_00a30880);
             if (!lit) {
                 // Without light: a triangle in blue and one in green
-                Type_00617880 color;
+                LightColour color;
                 set_color(&color, 0.0f, 0.0f, full);
                 DAT_009dd15c(&left_bottom, AS_COLOR(color), near_edge, far_edge, &right_bottom,
                              AS_COLOR(color), far_edge, far_edge, &left_top, AS_COLOR(color), near_edge,
@@ -2310,14 +2310,14 @@ extern "C" void FUN_0060d7a0()
                              AS_COLOR(color), far_edge, far_edge, &right_top, AS_COLOR(color), far_edge,
                              near_edge);
             } else {
-#define LEFT_TOP &left_top, AS_COLOR(DAT_00a203c8.field_4[at]), near_edge, near_edge, CELL(at).field_14
+#define LEFT_TOP &left_top, AS_COLOR(g_cell_lights.elements[at]), near_edge, near_edge, CELL(at).fog
 #define LEFT_BOTTOM                                                             \
-    &left_bottom, AS_COLOR(DAT_00a203c8.field_4[below]), near_edge, far_edge, CELL(below).field_14
+    &left_bottom, AS_COLOR(g_cell_lights.elements[below]), near_edge, far_edge, CELL(below).fog
 #define RIGHT_TOP                                                               \
-    &right_top, AS_COLOR(DAT_00a203c8.field_4[at + 1]), far_edge, near_edge, CELL(at + 1).field_14
+    &right_top, AS_COLOR(g_cell_lights.elements[at + 1]), far_edge, near_edge, CELL(at + 1).fog
 #define RIGHT_BOTTOM                                                            \
-    &right_bottom, AS_COLOR(DAT_00a203c8.field_4[below + 1]), far_edge, far_edge, \
-        CELL(below + 1).field_14
+    &right_bottom, AS_COLOR(g_cell_lights.elements[below + 1]), far_edge, far_edge, \
+        CELL(below + 1).fog
                 DAT_009dd160(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
                 DAT_009dd160(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
 #undef LEFT_TOP
@@ -2330,7 +2330,7 @@ extern "C" void FUN_0060d7a0()
                 continue;
 
             kind = KIND(0, 0);
-            const Type_0060d380 *own = &DAT_009dd1a0[kind];
+            const TunnelCellLook *own = &DAT_009dd1a0[kind];
             Type_0060d7a0 wall;
             int a_way, b_way, a_kind, b_kind, i;
             // Around a corner: outwards along the next cell's side, straight on
@@ -2352,25 +2352,25 @@ extern "C" void FUN_0060d7a0()
 #define HEIGHT(profile) (HALF(profile, field_0[1]) + 8.0f)
 #define ENDS                                                                    \
     {                                                                           \
-        const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind]; \
+        const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind]; \
         wall.a_v[i] = (float)(both - ((double)a.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
-                              * DAT_009dd0c0 * 0.5f);                           \
+                              * g_texture_scale * 0.5f);                        \
         wall.b_v[i] = (float)(both - ((double)b.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
-                              * DAT_009dd0c0 * 0.5f);                           \
+                              * g_texture_scale * 0.5f);                        \
         take_wall(wall.a_color[i], a_light, a, *own, i);                        \
         take_wall(wall.b_color[i], b_light, b, *own, i);                        \
     }
 #define WALL(a_corner, a_x, a_y, b_corner, b_x, b_y)                            \
-    float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f); \
+    float high = g_texture_scale * (63 / 64.0f), low = g_texture_scale * (1 / 64.0f); \
     double both = low + high;                                                   \
-    const Type_00617880 &a_light = DAT_00a203c8.field_4[cell_index(a_x, a_y)];  \
-    const Type_00617880 &b_light = DAT_00a203c8.field_4[cell_index(b_x, b_y)];  \
+    const LightColour &a_light = g_cell_lights.elements[cell_index(a_x, a_y)];  \
+    const LightColour &b_light = g_cell_lights.elements[cell_index(b_x, b_y)];  \
     wall.a[0] = a_corner;                                                       \
     wall.b[0] = b_corner;                                                       \
     i = 0;                                                                      \
     ENDS;                                                                       \
     for (i = 1; i < 6; i++) {                                                   \
-        const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+        const TunnelCellLook &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
             if (!IS_TUNNEL(1, 0)) {
                 CORNER(a_way, a_kind, (1, -1), (0, -1), 1, -1);
                 CORNER(b_way, b_kind, (1, 1), (0, 1), -1, 1);
@@ -2445,12 +2445,12 @@ extern "C" void FUN_0060d7a0()
 
 // --- the water -----------------------------------------------------------------
 
-extern "C" int DAT_00759f2c;                // the tick
-extern "C" Type_0073b070 DAT_00a203f8;      // the water's colour, lit
+extern "C" int g_frame_count;               // the tick
+extern "C" Type_0073b070 g_ground_light;    // the water's colour, lit
 extern "C" DWORD DAT_0091c8b8[256][256];    // bit 15: a cell's triangles meet the other way
 
 // Whether a cell has water
-#define WET(x, y) (DAT_0099c8b8[y][x] < (DAT_008180a0[y][x] & 0x1fff))
+#define WET(x, y) (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff))
 
 // The water, or ice, drawn: the cells with a corner under it. Pictures of the
 // texture's rows, four frames each: 0 all water, then the shores, by which of
@@ -2458,67 +2458,67 @@ extern "C" DWORD DAT_0091c8b8[256][256];    // bit 15: a cell's triangles meet t
 extern "C" void FUN_00612f30()
 {
     if (!DAT_00a308a4
-        || DAT_00767abc->field_48.field_14 != 1 && DAT_00767abc->field_48.field_14 != 0
-        || DAT_00751900 == -1)
+        || g_current_level->header.field_14 != 1 && g_current_level->header.field_14 != 0
+        || g_drawn_top == -1)
         return;
-    srand(DAT_00751904 * DAT_007518fc * DAT_007518f8 * DAT_00751900);
+    srand(g_drawn_bottom * g_drawn_right * g_drawn_left * g_drawn_top);
     int arrows = FUN_00483c70() || DAT_00a3088c;
-    Type_00615a90 turned(DAT_009dd0c0 * (1 / 64.0f), DAT_009dd0c0 * (63 / 64.0f));
+    Type_00615a90 turned(g_texture_scale * (1 / 64.0f), g_texture_scale * (63 / 64.0f));
     DAT_009dd130(0);
-    int tick = DAT_00759f2c;
+    int tick = g_frame_count;
     Type_0073b070 color;
     color.field_c = DAT_00a203ec;
     double blue = light_level_ground(color.field_0);
-    color.field_0.field_0[0] *= DAT_00a203e0.field_0[0];
-    color.field_0.field_0[1] *= DAT_00a203e0.field_0[1];
-    color.field_0.field_0[2] = (float)(blue * DAT_00a203e0.field_0[2]);
-    DAT_00a203f8.field_0.field_0[0] = color.field_0.field_0[0] * DAT_009dd0bc;
-    DAT_00a203f8.field_0.field_0[1] = color.field_0.field_0[1] * DAT_009dd0bc;
-    DAT_00a203f8.field_0.field_0[2] = color.field_0.field_0[2] * DAT_009dd0bc;
-    DAT_00a203f8.field_c = DAT_00a203ec;
+    color.field_0.parts[0] *= DAT_00a203e0.parts[0];
+    color.field_0.parts[1] *= DAT_00a203e0.parts[1];
+    color.field_0.parts[2] = (float)(blue * DAT_00a203e0.parts[2]);
+    g_ground_light.field_0.parts[0] = color.field_0.parts[0] * g_colour_scale;
+    g_ground_light.field_0.parts[1] = color.field_0.parts[1] * g_colour_scale;
+    g_ground_light.field_0.parts[2] = color.field_0.parts[2] * g_colour_scale;
+    g_ground_light.field_c = DAT_00a203ec;
 
     array_set_size(&DAT_00a203b0, DAT_00a203f4);
     int cell = 0;
     unsigned x, y;
-    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++)
-        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, cell++) {
-            DAT_00a203b0.field_4[cell] = color;
+    for (y = g_drawn_top; y <= (unsigned)g_drawn_bottom; y++)
+        for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, cell++) {
+            DAT_00a203b0.elements[cell] = color;
             if (WET(x, y))
-                DAT_00a203b0.field_4[cell].field_0.add(DAT_00a20408.field_4[cell].field_0);
-            Type_00617880 *own = &DAT_00a203b0.field_4[cell].field_0;
-            if (own->field_0[0] < 0.0f)
-                own->field_0[0] = 0.0f;
-            if (own->field_0[1] < 0.0f)
-                own->field_0[1] = 0.0f;
-            if (own->field_0[2] < 0.0f)
-                own->field_0[2] = 0.0f;
-            own = &DAT_00a203b0.field_4[cell].field_0;
-            if (own->field_0[0] > 1.0f)
-                own->field_0[0] = 1.0f;
-            if (own->field_0[1] > 1.0f)
-                own->field_0[1] = 1.0f;
-            if (own->field_0[2] > 1.0f)
-                own->field_0[2] = 1.0f;
-            float bright = DAT_00a20408.field_4[cell].field_c;
-            own = &DAT_00a203b0.field_4[cell].field_0;
-            own->field_0[0] *= bright;
-            own->field_0[1] *= bright;
-            own->field_0[2] *= bright;
-            DAT_00a203b0.field_4[cell].field_c = DAT_009dd0bc;
+                DAT_00a203b0.elements[cell].field_0.add(g_cell_looks.elements[cell].light);
+            LightColour *own = &DAT_00a203b0.elements[cell].field_0;
+            if (own->parts[0] < 0.0f)
+                own->parts[0] = 0.0f;
+            if (own->parts[1] < 0.0f)
+                own->parts[1] = 0.0f;
+            if (own->parts[2] < 0.0f)
+                own->parts[2] = 0.0f;
+            own = &DAT_00a203b0.elements[cell].field_0;
+            if (own->parts[0] > 1.0f)
+                own->parts[0] = 1.0f;
+            if (own->parts[1] > 1.0f)
+                own->parts[1] = 1.0f;
+            if (own->parts[2] > 1.0f)
+                own->parts[2] = 1.0f;
+            float bright = g_cell_looks.elements[cell].brightness;
+            own = &DAT_00a203b0.elements[cell].field_0;
+            own->parts[0] *= bright;
+            own->parts[1] *= bright;
+            own->parts[2] *= bright;
+            DAT_00a203b0.elements[cell].field_c = g_colour_scale;
         }
 
-    for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
+    for (y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
         int first = 1;
-        Type_005f12e0 left_top, left_bottom, right_top, right_bottom;
-        for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
-            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
-                   | DAT_00a20474[x][y]) & 4)) {
+        ScreenPoint left_top, left_bottom, right_top, right_bottom;
+        for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
+            if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
+                   | g_cell_marks[x][y]) & 4)) {
                 first = 1;
                 continue;
             }
             int at = cell_index(x, y);
             int below = cell_index(x, y + 1);
-#define HEIGHT(x, y) ((DAT_008180a0[y][x] & 0x1fff) * (1 / 256.0f))
+#define HEIGHT(x, y) ((g_water_height[y][x] & 0x1fff) * (1 / 256.0f))
             if (first) {
                 project(left_top, (float)x, (float)y, HEIGHT(x, y));
                 put_water(at, x, y, left_top);
@@ -2534,14 +2534,14 @@ extern "C" void FUN_00612f30()
             put_water(below + 1, x + 1, y + 1, right_bottom);
 #undef HEIGHT
             first = 0;
-            float right = most(most(left_top.field_0[0], left_bottom.field_0[0]),
-                               most(right_top.field_0[0], right_bottom.field_0[0]));
-            float left = least(least(left_top.field_0[0], left_bottom.field_0[0]),
-                               least(right_top.field_0[0], right_bottom.field_0[0]));
-            float bottom = most(most(left_top.field_0[1], left_bottom.field_0[1]),
-                                most(right_top.field_0[1], right_bottom.field_0[1]));
-            float top = least(least(left_top.field_0[1], left_bottom.field_0[1]),
-                              least(right_top.field_0[1], right_bottom.field_0[1]));
+            float right = most(most(left_top.parts[0], left_bottom.parts[0]),
+                               most(right_top.parts[0], right_bottom.parts[0]));
+            float left = least(least(left_top.parts[0], left_bottom.parts[0]),
+                               least(right_top.parts[0], right_bottom.parts[0]));
+            float bottom = most(most(left_top.parts[1], left_bottom.parts[1]),
+                                most(right_top.parts[1], right_bottom.parts[1]));
+            float top = least(least(left_top.parts[1], left_bottom.parts[1]),
+                              least(right_top.parts[1], right_bottom.parts[1]));
             if (left < DAT_009dc7f8 && DAT_009dc7f8 < right && top < DAT_009dc7f4
                 && DAT_009dc7f4 < bottom)
                 look(left_top, left_bottom, right_top, right_bottom, x, y);
@@ -2627,29 +2627,29 @@ extern "C" void FUN_00612f30()
                 picture += tick / 4 % 4;
             else
                 picture = (DAT_00a672fc[(int)((y + 1) * x + y) % 256] + tick / 4) % 4;
-            DAT_00a20394->FUN_005ed240(picture, 0x1000 - DAT_00a30880);
-#define WATER(at) AS_COLOR(DAT_00a203b0.field_4[at])
+            DAT_00a20394->use(picture, 0x1000 - DAT_00a30880);
+#define WATER(at) AS_COLOR(DAT_00a203b0.elements[at])
 #define LEFT_TOP                                                                \
-    &left_top, WATER(at), turned.left_top_u[turn], turned.left_top_v[turn], CELL(at).field_14
+    &left_top, WATER(at), turned.left_top_u[turn], turned.left_top_v[turn], CELL(at).fog
 #define LEFT_BOTTOM                                                             \
     &left_bottom, WATER(below), turned.left_bottom_u[turn], turned.left_bottom_v[turn], \
-        CELL(below).field_14
+        CELL(below).fog
 #define RIGHT_TOP                                                               \
     &right_top, WATER(at + 1), turned.right_top_u[turn], turned.right_top_v[turn], \
-        CELL(at + 1).field_14
+        CELL(at + 1).fog
 #define RIGHT_BOTTOM                                                            \
     &right_bottom, WATER(below + 1), turned.right_bottom_u[turn], turned.right_bottom_v[turn], \
-        CELL(below + 1).field_14
+        CELL(below + 1).fog
             if (!across) {
                 if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x, y))
-                    DAT_009dd170(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
+                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
                 if (WET(x, y) || WET(x + 1, y + 1) || WET(x + 1, y))
-                    DAT_009dd170(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
+                    g_draw_coloured_triangle(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
             } else {
                 if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x + 1, y))
-                    DAT_009dd170(LEFT_BOTTOM, RIGHT_BOTTOM, RIGHT_TOP);
+                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, RIGHT_TOP);
                 if (WET(x, y + 1) || WET(x + 1, y) || WET(x, y))
-                    DAT_009dd170(LEFT_BOTTOM, RIGHT_TOP, LEFT_TOP);
+                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_TOP, LEFT_TOP);
             }
 #undef LEFT_TOP
 #undef LEFT_BOTTOM
@@ -2657,10 +2657,10 @@ extern "C" void FUN_00612f30()
 #undef RIGHT_BOTTOM
 #undef WATER
             // On whichever is above, the ground or the water
-            draw_marks(arrows, x, y, &DAT_00a202c0.field_4[at].field_0,
-                       &DAT_00a202c0.field_4[below].field_0, &DAT_00a202c0.field_4[at + 1].field_0,
-                       &DAT_00a202c0.field_4[below + 1].field_0, across, at, below);
+            draw_marks(arrows, x, y, &DAT_00a202c0.elements[at].field_0,
+                       &DAT_00a202c0.elements[below].field_0, &DAT_00a202c0.elements[at + 1].field_0,
+                       &DAT_00a202c0.elements[below + 1].field_0, across, at, below);
         }
     }
-    DAT_009dd104();
+    g_blend_off();
 }

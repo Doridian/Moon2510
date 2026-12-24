@@ -15,14 +15,14 @@ extern "C" int FUN_006f3070();        // the clock's rate measured
     }
 
 extern "C" HANDLE DAT_00759f24;         // set while the game goes on
-extern "C" int DAT_00745420;            // 2: a game over the network
-extern "C" DWORD DAT_00a3ea10;
+extern "C" int g_game_state;            // 2: a game over the network
+extern "C" DWORD g_turn_flags;
 
 // Whether the game stands still
-extern "C" int FUN_0040b030()
+extern "C" int is_paused()
 {
-    if (DAT_00745420 == 2)
-        return DAT_00a3ea10 & 0x3000;
+    if (g_game_state == 2)
+        return g_turn_flags & 0x3000;
     return WaitForSingleObject(DAT_00759f24, 0) != WAIT_OBJECT_0;
 }
 
@@ -87,7 +87,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
             return BROADCAST_QUERY_DENY;
         break;
     case WM_DEVICECHANGE:
-        DAT_00759f58.FUN_00488420(a, b);
+        g_index.FUN_00488420(a, b);
         break;
     case WM_HOST_FIRST:
     case WM_HOST_SECOND:
@@ -102,7 +102,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
 
 extern "C" int DAT_00740f18;            // frames a second
 extern "C" int DAT_00740f1c;            // and the second rate
-extern "C" int DAT_00740f20;            // ticks a second
+extern "C" int g_ticks_a_second;        // ticks a second
 extern "C" volatile __int64 DAT_00759ef0;        // their intervals
 extern "C" volatile __int64 DAT_00759ee8;
 extern "C" volatile __int64 DAT_00759f10;
@@ -111,9 +111,9 @@ extern "C" int DAT_00759f20;
 extern "C" void __stdcall FUN_0069edd0(__int64 interval);
 
 // The ticks a second set
-extern "C" void __stdcall FUN_0040b260(int rate)
+extern "C" void __stdcall set_tick_rate(int rate)
 {
-    DAT_00740f20 = rate;
+    g_ticks_a_second = rate;
     MAKE_INTERVAL(DAT_00759f10, rate)
     DAT_00759f20 = 1;
     FUN_0069edd0(DAT_00759f10);
@@ -143,11 +143,11 @@ extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit)
     if (!DAT_00a66d74)
         FUN_006f3070();
     unsigned __int64 most = (unsigned __int64)(unsigned)DAT_00a66d74 * 1000000
-        / (unsigned)((1000 - limit) * DAT_00740f20);
+        / (unsigned)((1000 - limit) * g_ticks_a_second);
     if (!DAT_00a66d74)
         FUN_006f3070();
     unsigned __int64 least = (unsigned __int64)(unsigned)DAT_00a66d74 * 1000000
-        / (unsigned)((limit + 1000) * DAT_00740f20);
+        / (unsigned)((limit + 1000) * g_ticks_a_second);
     unsigned __int64 interval = DAT_00759f10 + DAT_00759f10 * change / 1000;
     if (interval < least)
         DAT_00759f10 = least;

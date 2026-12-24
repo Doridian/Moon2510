@@ -26,8 +26,8 @@ once.
 | `DAT_009dd038`, `DAT_009dd040` | half the width |
 | `DAT_009dd034` | the same; negated by Direct3D and Glide |
 | `DAT_009dd03c` | half the height |
-| `DAT_009dd0bc` | a colour's largest value: 1, or 255 under Glide |
-| `DAT_009dd0c0` | what texture coordinates are multiplied by: 1, or 256 under Glide |
+| `g_colour_scale` | a colour's largest value: 1, or 255 under Glide |
+| `g_texture_scale` | what texture coordinates are multiplied by: 1, or 256 under Glide |
 | `DAT_009dd0c4` | 1 under Glide |
 | `DAT_009dd0d8` | the gamma slot works; 0 under OpenGL |
 
@@ -42,16 +42,16 @@ always takes y down from the top.
 ## Formats
 
 - **Vertex** (`Type_005f3510`, 0x40 bytes): x, y, z; red, green, blue,
-  alpha (0 to `DAT_009dd0bc`); 4 bytes not known; u, v; whether it's clipped
+  alpha (0 to `g_colour_scale`); 4 bytes not known; u, v; whether it's clipped
   (its faces aren't drawn); the map's lights' red, green, blue; the map's
   brightness; the sun's light on it. The transforms fill `DAT_009dcf68`, up
   to 50000. The kept faces' are 150000 in `DAT_009dcf50`.
-- **Texture** (`Type_0061a5b0`): 32 bits a pixel, red in the low byte,
+- **Texture** (`TextureImage`): 32 bits a pixel, red in the low byte,
   alpha in the high, the levels one after another from the largest.
   Without the flags 0x70 it has no alpha. It repeats.
 - **Detail** (+0x54): 0x1000 is all of it, and each less leaves out a level,
   while it's wider than 32 and has another.
-- **The .tex's flags** (`Class_0073ae70` +0x44): 8 u moves by a quarter
+- **The .tex's flags** (`Texture` +0x44): 8 u moves by a quarter
   every 8 ticks; 0x20 by 1/64 every tick; 0x40 not lit by the sun, and
   left out unless `DAT_00751244` is set; 0x80 its faces are kept, and drawn
   at the frame's end.

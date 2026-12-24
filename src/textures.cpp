@@ -1,4 +1,4 @@
-// The textures, kept by their names: DAT_009dc3a0 has them all, sorted, each
+// The textures, kept by their names: g_texture_table has them all, sorted, each
 // let go of with its last reference.
 #include <windows.h>
 #include <stdio.h>
@@ -33,148 +33,148 @@ class Class_0073ae30 { public: static const Vftable vftable; };     // the sorte
 static __forceinline void destruct_images(Class_0073ae50 *images)
 {
     set_vftable(images, &Class_0073ae50::vftable);
-    if (images->field_4) {
-        Type_0061a5b0 *image = images->field_4;
-        for (int count = images->field_8; count; count--, image++)
-            image->FUN_00619a60();
-        FUN_0071e2bc(images->field_4);
-        images->field_4 = 0;
+    if (images->elements) {
+        TextureImage *image = images->elements;
+        for (int count = images->count; count; count--, image++)
+            image->destruct();
+        deallocate(images->elements);
+        images->elements = 0;
     }
-    set_vftable(images, &Class_0072b394::vftable);
+    set_vftable(images, &ArrayRoot::vftable);
 }
 
-void Type_0061b330::FUN_0061b330()
+void Type_0061b330::destruct()
 {
     if (field_0)
-        FUN_0071e2bc(field_0);
+        deallocate(field_0);
 }
 
-void Class_0073ae50::FUN_005edb60()
+void Class_0073ae50::destruct()
 {
     destruct_images(this);
 }
 
-Class_0073ae50 *Class_0073ae50::FUN_005edbb0(unsigned flags)
+Class_0073ae50 *Class_0073ae50::deleting_destructor(unsigned flags)
 {
     destruct_images(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073ae60 *Class_0073ae60::FUN_005edc20(unsigned flags)
+Class_0073ae60 *Class_0073ae60::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        Type_0073ae60 *element = field_4;
-        for (int count = field_8; count; count--, element++) {
+    if (elements) {
+        Type_0073ae60 *element = elements;
+        for (int count = this->count; count; count--, element++) {
             destruct_images(&element->field_10);
             if (element->field_c.field_0)
-                FUN_0071e2bc(element->field_c.field_0);
+                deallocate(element->field_c.field_0);
         }
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073ae70 *Class_0073ae70::FUN_005eca20(unsigned flags)
+Texture *Texture::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     field_5c.release();
-    field_5c.field_0 = 0;
+    field_5c.buffer = 0;
     set_vftable(&field_30, &Class_0073ae60::vftable);
-    if (field_30.field_4) {
-        Type_0073ae60 *element = field_30.field_4;
-        for (int count = field_30.field_8; count; count--, element++) {
-            element->field_10.FUN_005edb60();
-            element->field_c.FUN_0061b330();
+    if (field_30.elements) {
+        Type_0073ae60 *element = field_30.elements;
+        for (int count = field_30.count; count; count--, element++) {
+            element->field_10.destruct();
+            element->field_c.destruct();
         }
-        FUN_0071e2bc(field_30.field_4);
-        field_30.field_4 = 0;
+        deallocate(field_30.elements);
+        field_30.elements = 0;
     }
-    set_vftable(&field_30, &Class_0072b394::vftable);
-    destruct_images(&field_1c);
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(&field_30, &ArrayRoot::vftable);
+    destruct_images(&texture_images);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // --- all of them -------------------------------------------------------------
 
 // Whether a texture's name comes before another's
-extern "C" int __stdcall FUN_005edb30(Class_0073ae70 **element, Class_0073ae70 *texture)
+extern "C" int __stdcall FUN_005edb30(Texture **element, Texture *texture)
 {
     return _stricmp((*element)->name(), texture->name()) < 0;
 }
 
-int Class_0073ae20::FUN_005ec990(const char *name)
+int TextureTable::FUN_005ec990(const char *name)
 {
     return find(name);
 }
 
 // One put in its place
-__forceinline void Class_0073ae20::add(Class_0073ae70 *texture)
+__forceinline void TextureTable::add(Texture *texture)
 {
     int low = 0;
-    int high = field_8;
+    int high = count;
     while (low < high) {
         int middle = (high + low) / 2;
-        if (field_14(&field_4[middle], texture))
+        if (field_14(&elements[middle], texture))
             low = middle + 1;
         else
             high = middle;
     }
-    int size = field_8;
+    int size = count;
     if (low >= size)
         array_set_size(this, low + 1);
     else {
         FUN_00496090(size + 1, -1, 1);
-        FUN_0071eb10(&field_4[low + 1], &field_4[low], (size - low) * sizeof *field_4);
-        field_4[low] = 0;
+        FUN_0071eb10(&elements[low + 1], &elements[low], (size - low) * sizeof *elements);
+        elements[low] = 0;
     }
-    field_4[low] = texture;
+    elements[low] = texture;
 }
 
 // Read from a stream, as the template has it: nothing calls it, and the
 // elements are what the stream is
-int Class_0073ae20::FUN_005eda90(int stream)
+int TextureTable::FUN_005eda90(int stream)
 {
-    Class_0073d078 *from = (Class_0073d078 *)(size_t)stream;
+    Stream *from = (Stream *)(size_t)stream;
     int count = 0;
     int grow = 0;
     read_value(from, count);
     read_value(from, grow);
     if (grow != -1)
-        field_10 = grow;
-    if (field_4) {
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+        grow_by = grow;
+    if (elements) {
+        deallocate(elements);
+        elements = 0;
     }
-    field_c = 0;
-    field_8 = 0;
+    room = 0;
+    this->count = 0;
     for (int i = 0; i < count; i++) {
-        int index = field_8;
+        int index = this->count;
         FUN_00496090(index + 1, -1, 1);
-        field_4[index] = (Class_0073ae70 *)from;
+        elements[index] = (Texture *)from;
     }
     return 1;
 }
 
-Class_0073ae20 *Class_0073ae20::FUN_005ec6e0(unsigned flags)
+TextureTable *TextureTable::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_0073ae30::vftable);
-    if (field_4) {
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -183,128 +183,128 @@ extern "C" void __cdecl FUN_005ec690()
     if (DAT_009dc39d & 1)
         return;
     DAT_009dc39d |= 1;
-    set_vftable(&DAT_009dc3a0, &Class_0073ae30::vftable);
-    if (DAT_009dc3a0.field_4) {
-        FUN_0071e2bc(DAT_009dc3a0.field_4);
-        DAT_009dc3a0.field_4 = 0;
+    set_vftable(&g_texture_table, &Class_0073ae30::vftable);
+    if (g_texture_table.elements) {
+        deallocate(g_texture_table.elements);
+        g_texture_table.elements = 0;
     }
-    set_vftable(&DAT_009dc3a0, &Class_0072b394::vftable);
+    set_vftable(&g_texture_table, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ec650()
 {
-    DAT_009dc3a0.field_4 = 0;
-    DAT_009dc3a0.field_8 = DAT_009dc3a0.field_c = DAT_009dc3a0.field_10 = 0;
-    DAT_009dc3a0.field_14 = FUN_005edb30;
-    set_vftable(&DAT_009dc3a0, &Class_0073ae20::vftable);
+    g_texture_table.elements = 0;
+    g_texture_table.count = g_texture_table.room = g_texture_table.grow_by = 0;
+    g_texture_table.field_14 = FUN_005edb30;
+    set_vftable(&g_texture_table, &TextureTable::vftable);
     atexit(FUN_005ec690);
 }
 
 // --- one ---------------------------------------------------------------------
 
-int Class_0073ae70::FUN_005ed2c0()
+int Texture::release_reference()
 {
     return give_up(this);
 }
 
-__forceinline void Class_0073ae70::construct()
+__forceinline void Texture::construct()
 {
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     field_8 = 0;
-    set_vftable(&field_1c, &Class_0073ae50::vftable);
-    field_1c.field_4 = 0;
-    field_1c.field_8 = field_1c.field_c = field_1c.field_10 = 0;
+    set_vftable(&texture_images, &Class_0073ae50::vftable);
+    texture_images.elements = 0;
+    texture_images.count = texture_images.room = texture_images.grow_by = 0;
     set_vftable(&field_30, &Class_0073ae60::vftable);
-    field_30.field_4 = 0;
-    field_30.field_8 = field_30.field_c = field_30.field_10 = 0;
+    field_30.elements = 0;
+    field_30.count = field_30.room = field_30.grow_by = 0;
     field_54 = 0;
     field_58 = 0;
-    field_5c.field_0 = 0;
+    field_5c.buffer = 0;
     field_5c.init();
     set_vftable(this, &vftable);
-    field_4 = 1;
+    references = 1;
 }
 
-static __forceinline Class_0073ae70 *new_texture()
+static __forceinline Texture *new_texture()
 {
-    Class_0073ae70 *texture = (Class_0073ae70 *)FUN_006f32e0(sizeof(Class_0073ae70));
+    Texture *texture = (Texture *)allocate_cleared(sizeof(Texture));
     if (texture)
         texture->construct();
     return texture;
 }
 
-extern "C" Class_0073ae70 *__stdcall FUN_005ecb00(int width, int height, int count, unsigned flags,
-                                                  const char *name)
+extern "C" Texture *__stdcall FUN_005ecb00(int width, int height, int count, unsigned flags,
+                                           const char *name)
 {
-    Class_0073ae70 *texture = new_texture();
-    FUN_00619b00(&texture->field_1c, count, width, height, flags == 0x80 ? 0x20 : 0);
+    Texture *texture = new_texture();
+    FUN_00619b00(&texture->texture_images, count, width, height, flags == 0x80 ? 0x20 : 0);
     if (!name) {
         char made[20];
         sprintf(made, DAT_00750e1c, DAT_009dc3cc++);
         texture->field_5c.assign(made);
     } else
         texture->field_5c.assign(name);
-    texture->field_44 = flags | 1;
+    texture->texture_flags = flags | 1;
     texture->FUN_005ed670(count, 0, 0);
-    DAT_009dc3a0.add(texture);
+    g_texture_table.add(texture);
     return texture;
 }
 
-extern "C" Class_0073ae70 *__stdcall FUN_005ece90(const char *name)
+extern "C" Texture *__stdcall FUN_005ece90(const char *name)
 {
     if (name) {
-        int index = DAT_009dc3a0.find(name);
+        int index = g_texture_table.find(name);
         if (index >= 0) {
-            DAT_009dc3a0.field_4[index]->field_4++;
-            return DAT_009dc3a0.field_4[index];
+            g_texture_table.elements[index]->references++;
+            return g_texture_table.elements[index];
         }
     }
-    Class_0073ae70 *texture = new_texture();
+    Texture *texture = new_texture();
     int a = 0;
     int b = 0;
     int c = 0;
-    if (!FUN_00619e40(&texture->field_1c, name, &a, &b, &c)) {
+    if (!FUN_00619e40(&texture->texture_images, name, &a, &b, &c)) {
         if (texture)
-            texture->FUN_005eca20(1);
+            texture->deleting_destructor(1);
         return FUN_005ece90(DAT_00750e24);
     }
     texture->FUN_005ed670(a, b, c);
     texture->field_5c.assign(name);
     texture->FUN_005ed3d0();
-    DAT_009dc3a0.add(texture);
+    g_texture_table.add(texture);
     return texture;
 }
 
-void Class_0073ae70::FUN_005ed240(int number, unsigned detail)
+void Texture::use(int number, unsigned detail)
 {
     if (DAT_009dc3d0)
         return;
-    if (field_1c.field_8 && DAT_00750ddc)
-        field_1c.field_4[image((unsigned)number)].FUN_0061a5b0(detail);
+    if (texture_images.count && DAT_00750ddc)
+        texture_images.elements[image((unsigned)number)].FUN_0061a5b0(detail);
     else
         DAT_009dd130(0);
 }
 
-void Class_0073ae70::FUN_005ed3d0()
+void Texture::FUN_005ed3d0()
 {
-    field_44 = 2;
-    if (field_1c.field_8 > 0) {
-        Type_0061a5b0 *first = field_1c.field_4;
-        field_44 = 1;
+    texture_flags = 2;
+    if (texture_images.count > 0) {
+        TextureImage *first = texture_images.elements;
+        texture_flags = 1;
         if (first->field_4 & 0x10)
-            field_44 = 0x81;
+            texture_flags = 0x81;
         if (first->field_4 & 0x60)
-            field_44 |= 0x80;
+            texture_flags |= 0x80;
         if (first->field_4 & 0x400)
-            field_44 |= 0x40;
+            texture_flags |= 0x40;
         if (first->field_4 & 0x200)
-            field_44 |= 8;
+            texture_flags |= 8;
         if (first->field_4 & 0x100)
-            field_44 |= 0x20;
+            texture_flags |= 0x20;
     }
 }
 
-void Class_0073ae70::FUN_005ed670(unsigned a, unsigned b, unsigned c)
+void Texture::FUN_005ed670(unsigned a, unsigned b, unsigned c)
 {
     BYTE shift = 0;
     unsigned bit = 1;
@@ -339,10 +339,10 @@ void Class_0073ae70::FUN_005ed670(unsigned a, unsigned b, unsigned c)
 
 // --- read again --------------------------------------------------------------
 
-static __forceinline void unload(Class_0073ae70 *texture)
+static __forceinline void unload(Texture *texture)
 {
-    for (int i = 0; i < texture->field_1c.field_8; i++)
-        texture->field_1c.field_4[i].FUN_0061aaf0();
+    for (int i = 0; i < texture->texture_images.count; i++)
+        texture->texture_images.elements[i].FUN_0061aaf0();
 }
 
 // Whether a texture was drawn by the game: its name starts and ends so
@@ -354,19 +354,19 @@ static __forceinline int is_made(const char *name)
 static __forceinline int read_again(int index)
 {
     int a, b, c;
-    if (!FUN_00619e40(&DAT_009dc3a0.field_4[index]->field_1c,
-                      DAT_009dc3a0.field_4[index]->name(), &a, &b, &c))
+    if (!FUN_00619e40(&g_texture_table.elements[index]->texture_images,
+                      g_texture_table.elements[index]->name(), &a, &b, &c))
         return 0;
-    DAT_009dc3a0.field_4[index]->FUN_005ed670(a, b, c);
-    DAT_009dc3a0.field_4[index]->FUN_005ed3d0();
+    g_texture_table.elements[index]->FUN_005ed670(a, b, c);
+    g_texture_table.elements[index]->FUN_005ed3d0();
     return 1;
 }
 
 extern "C" int __stdcall FUN_005ed440()
 {
-    for (int i = 0; i < DAT_009dc3a0.field_8; i++) {
-        unload(DAT_009dc3a0.field_4[i]);
-        const char *name = DAT_009dc3a0.field_4[i]->name();
+    for (int i = 0; i < g_texture_table.count; i++) {
+        unload(g_texture_table.elements[i]);
+        const char *name = g_texture_table.elements[i]->name();
         if (!is_made(name) && _stricmp(name, DAT_00750b30) != 0)
             if (!read_again(i))
                 return 0;
@@ -376,9 +376,9 @@ extern "C" int __stdcall FUN_005ed440()
 
 extern "C" int __stdcall FUN_005ed550()
 {
-    for (int i = 0; i < DAT_009dc3a0.field_8; i++) {
-        unload(DAT_009dc3a0.field_4[i]);
-        const char *name = DAT_009dc3a0.field_4[i]->name();
+    for (int i = 0; i < g_texture_table.count; i++) {
+        unload(g_texture_table.elements[i]);
+        const char *name = g_texture_table.elements[i]->name();
         if (!is_made(name) && _strnicmp(name, DAT_00750e3c, 5) != 0
             && _stricmp(name, DAT_00750b30) != 0)
             if (!read_again(i))
@@ -389,6 +389,6 @@ extern "C" int __stdcall FUN_005ed550()
 
 extern "C" void FUN_005ec8b0()
 {
-    DAT_009dc398 = Command().FUN_006f0d00(DAT_00750e00, FUN_005ed440)->FUN_006f1480()
-                   && Command().FUN_006f0d00(DAT_00750de0, FUN_005ed550)->FUN_006f1480();
+    DAT_009dc398 = Command().add_int_function(DAT_00750e00, FUN_005ed440)->add()
+                   && Command().add_int_function(DAT_00750de0, FUN_005ed550)->add();
 }

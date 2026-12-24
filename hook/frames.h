@@ -12,7 +12,7 @@
 struct FrameHeader {
     char magic[4];      // "E2GL"
     DWORD version;
-    DWORD tick;         // the world tick the frame shows (DAT_00767a50)
+    DWORD tick;         // the world tick the frame shows (g_world_tick)
     DWORD frame;        // frames since the first world tick, this one included
     DWORD ticks;        // world ticks since the first, that one included
     DWORD width;        // the viewport's

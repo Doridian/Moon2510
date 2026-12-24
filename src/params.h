@@ -12,12 +12,12 @@
 #include "collection.h"
 #include "index.h"
 
-class Class_0073d078;
+class Stream;
 
-// A value of an entry: a word, or a string the file held (Class_00738318's
+// A value of an entry: a word, or a string the file held (ParameterEntry's
 // reader, 0x550230, chooses by the value's kind byte). Code reads them by
 // byte offset into the values, as the schema gives them: 4 bytes a value.
-union Type_00550230 {
+union ParameterValue {
     unsigned word;
 #ifdef PORT
     ADDRESS_FIELD(const char) text;     // src/address.h
@@ -26,50 +26,50 @@ union Type_00550230 {
 #endif
 };
 #ifdef PORT
-static_assert(sizeof(Type_00550230) == 4, "a value is a word");
+static_assert(sizeof(ParameterValue) == 4, "a value is a word");
 #endif
 
 // An entry (0x1c bytes; reader 0x550230): a name, words, and values
-class __declspec(novtable) Class_00738318 {
+class __declspec(novtable) ParameterEntry {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00550230(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_00550400(Class_0073d078 *stream);   // written to one
-    virtual Class_00738318 *FUN_0047afe0(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_00550230(Stream *stream);           // read from a stream
+    virtual int FUN_00550400(Stream *stream);           // written to one
+    virtual ParameterEntry *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00738318 *FUN_00550180();                // the constructor
-    void FUN_005501a0();                // the destructor
-    Class_00738318 *FUN_00550590(const Class_00738318 *other);  // operator =
+    ParameterEntry *construct();                   // the constructor
+    void destruct();                    // the destructor
+    ParameterEntry *FUN_00550590(const ParameterEntry *other);  // operator =
 
     char *field_4;                      // the name
     int field_8;                        // how many words
     unsigned *field_c;                  // the words
     int field_10;                       // how many values
     BYTE *field_14;                     // each value's kind: 0 a word, else a string
-    Type_00550230 *field_18;            // the values; value 0 is the kind of object
+    ParameterValue *values;             // the values; value 0 is the kind of object
 
     // The value at a byte offset (the schema's offsets are in bytes)
-    __forceinline Type_00550230 *value_at(unsigned offset)
+    __forceinline ParameterValue *value_at(unsigned offset)
     {
-        return (Type_00550230 *)((char *)field_18 + offset);
+        return (ParameterValue *)((char *)values + offset);
     }
 };
 
 // A group (0x14 bytes; reader 0x47af00): two words, then its entries
-class __declspec(novtable) Class_00730f78 {
+class __declspec(novtable) ParameterGroup {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0047af00(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0047b050(Class_0073d078 *stream);   // written to one
-    virtual Class_00730f78 *FUN_0047aea0(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0047af00(Stream *stream);           // read from a stream
+    virtual int FUN_0047b050(Stream *stream);           // written to one
+    virtual ParameterGroup *FUN_0047aea0(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00730f78 *FUN_0047ae80();                // the constructor
-    void FUN_0047aee0();                // the destructor
-    Class_00730f78 *FUN_0047b0f0(const Class_00730f78 *other);  // operator =
+    ParameterGroup *construct();                   // the constructor
+    void destruct();                    // the destructor
+    ParameterGroup *FUN_0047b0f0(const ParameterGroup *other);  // operator =
     int FUN_0047b1b0(int id);           // which of the player's three kinds of record an
                                         // entry of this group makes: 1, 2 or 3
     int FUN_0047b230(unsigned id);      // three bits of an entry's +0x98 (>> 3), if its
@@ -77,26 +77,26 @@ public:
 
     int field_4;                        // the side, 0 to 3, by the entries' names
     int field_8;                        // the type: 7 to 10 hold data, the others objects
-    int field_c;                        // how many entries
-    Class_00738318 *field_10;           // the entries
+    int entry_count;                    // how many entries
+    ParameterEntry *entries;            // the entries
 
     // An entry, by an index the game takes as a WORD
-    __forceinline Class_00738318 *entry(WORD index) { return &field_10[index]; }
+    __forceinline ParameterEntry *entry(WORD index) { return &entries[index]; }
 };
 
 // An item (0x38 bytes; reader 0x531910): what AddResearch looks up by name
-class __declspec(novtable) Class_00735bb0 {
+class __declspec(novtable) ResearchItem {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00531910(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_00531b00(Class_0073d078 *stream);   // written to one
-    virtual Class_00735bb0 *FUN_00531840(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_00531910(Stream *stream);           // read from a stream
+    virtual int FUN_00531b00(Stream *stream);           // written to one
+    virtual ResearchItem *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00735bb0 *FUN_00531820();                // the constructor
-    void FUN_005318b0();                // the destructor
-    Class_00735bb0 *FUN_00531d10(const Class_00735bb0 *other);  // operator =
+    ResearchItem *construct();                     // the constructor
+    void destruct();                    // the destructor
+    ResearchItem *FUN_00531d10(const ResearchItem *other);      // operator =
 
     // Its cost and its time where fewer than two levels are loaded (a
     // skirmish) and where more are (a campaign's base and a mission)
@@ -124,53 +124,53 @@ public:
 // The groups (the shape of MFC's CArray, vtable 0x732d04)
 class __declspec(novtable) Class_00732d04 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004ba7d0(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_004ba8c0(Class_0073d078 *stream);   // written to one
-    virtual Class_00732d04 *FUN_004b9b20(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004ba7d0(Stream *stream);           // read from a stream
+    virtual int FUN_004ba8c0(Stream *stream);           // written to one
+    virtual Class_00732d04 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
-    typedef Class_00730f78 Element;
+    typedef ParameterGroup Element;
 
     void FUN_004baab0(int size, int grow, int release);     // MFC's SetSize
     void FUN_004bacf0();                // the destructor
     __forceinline void destruct();      // and inline
 
-    Class_00730f78 *field_4;            // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step
+    ParameterGroup *elements;           // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step
 
     // A group, by an index the game takes as a short
-    __forceinline Class_00730f78 *at(int index) { return &field_4[(short)index]; }
+    __forceinline ParameterGroup *at(int index) { return &elements[(short)index]; }
 };
 
 // The items (the shape of MFC's CArray, vtable 0x732cf4)
 class __declspec(novtable) Class_00732cf4 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004ba940(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_004baa30(Class_0073d078 *stream);   // written to one
-    virtual Class_00732cf4 *FUN_004b9b90(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004ba940(Stream *stream);           // read from a stream
+    virtual int FUN_004baa30(Stream *stream);           // written to one
+    virtual Class_00732cf4 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
-    typedef Class_00735bb0 Element;
+    typedef ResearchItem Element;
 
     void FUN_004bad40(int size, int grow, int release);     // MFC's SetSize
     void FUN_004bafb0();                // the destructor
     __forceinline void destruct();      // and inline
 
-    Class_00735bb0 *field_4;            // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step
+    ResearchItem *elements;             // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step
 };
 
 // An entry of the names (0x10 bytes)
 struct Type_004ba660 {
     Type_004ba660 *field_0;             // the next in its bucket, or in the free list
     unsigned field_4;                   // its hash
-    Type_006fe590 field_8;              // the key: the name
+    ByteText field_8;                   // the key: the name
     int field_c;                        // the entry's id: its group's index << 16, its own
 };
 
@@ -178,10 +178,10 @@ struct Type_004ba660 {
 // compared as text with case ignored, 0x6ffde0's hash), built by 0x4ba3d0
 class __declspec(novtable) Class_00732ce4 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00732ce4 *FUN_004bb000(unsigned flags);   // the deleting destructor
+    virtual Class_00732ce4 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -189,17 +189,17 @@ public:
     unsigned field_8;                   // how many (199, the constructor 0x4b9930)
     int field_c;                        // how many entries
     Type_004ba660 *field_10;            // the free ones
-    Type_006ffe20 *field_14;            // the blocks they come from
+    BlockLink *field_14;                // the blocks they come from
     int field_18;                       // entries to a block
 
     // The buckets made, count of them (MFC's InitHashTable)
     __forceinline void init_buckets(unsigned count)
     {
         if (field_4) {
-            FUN_0071e2bc(field_4);
+            deallocate(field_4);
             field_4 = 0;
         }
-        field_4 = (Type_004ba660 **)FUN_006f32e0(count * sizeof *field_4);
+        field_4 = (Type_004ba660 **)allocate_cleared(count * sizeof *field_4);
         memset(field_4, 0, count * sizeof *field_4);
         field_8 = count;
     }
@@ -207,7 +207,7 @@ public:
     // The key's entry, or 0 (MFC's GetAssocAt)
     __forceinline Type_004ba660 *find(const char *key)
     {
-        unsigned hash = FUN_006ffde0(key) % field_8;
+        unsigned hash = hash_ignoring_case(key) % field_8;
         if (!field_4)
             return 0;
         for (Type_004ba660 *entry = field_4[hash]; entry; entry = entry->field_0)
@@ -220,7 +220,7 @@ public:
     // operator [], with NewAssoc)
     __forceinline int &at(const char *key)
     {
-        unsigned hash = FUN_006ffde0(key) % field_8;
+        unsigned hash = hash_ignoring_case(key) % field_8;
         Type_004ba660 *entry = 0;
         if (field_4) {
             for (entry = field_4[hash]; entry; entry = entry->field_0)
@@ -230,12 +230,12 @@ public:
         if (!entry) {
             if (!field_4) {
                 unsigned count = field_8;
-                field_4 = (Type_004ba660 **)FUN_006f32e0(count * sizeof *field_4);
+                field_4 = (Type_004ba660 **)allocate_cleared(count * sizeof *field_4);
                 memset(field_4, 0, count * sizeof *field_4);
                 field_8 = count;
             }
             if (!field_10) {
-                Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Type_004ba660));
+                BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Type_004ba660));
                 Type_004ba660 *free = (Type_004ba660 *)(block + 1) + field_18 - 1;
                 for (int i = field_18 - 1; i >= 0; i--, free--) {
                     free->field_0 = field_10;
@@ -245,7 +245,7 @@ public:
             entry = field_10;
             field_10 = entry->field_0;
             field_c++;
-            FUN_006ffcf0(&entry->field_8, 1);
+            construct_strings(&entry->field_8, 1);
             entry->field_c = 0;
             entry->field_4 = hash;
             entry->field_8.assign(key);
@@ -263,46 +263,46 @@ public:
 // static's; 0x4b9d40 loads it, through slot 1, from the .par file)
 class __declspec(novtable) Class_00732cd4 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004ba160(Class_0073d078 *stream);   // the .par file read from a stream
-    virtual int FUN_004ba360(Class_0073d078 *stream);   // and written to one
-    virtual Class_00732cd4 *FUN_004b99d0(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004ba160(Stream *stream);           // the .par file read from a stream
+    virtual int FUN_004ba360(Stream *stream);           // and written to one
+    virtual Class_00732cd4 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00732cd4 *FUN_004b9930();     // the constructor
+    Class_00732cd4 *construct();        // the constructor
     void FUN_004b9c00();                // the destructor
     __forceinline void destruct();      // and inline
     int FUN_004b9d40();                 // the .par file loaded
 
     int FUN_004ba3d0();                 // field_40 made: 0 if a name is there twice
-    int FUN_004ba660(const char *name); // an entry's id by its name, or -1
+    int find_entry(const char *name); // an entry's id by its name, or -1
     int FUN_004ba6b0(const char *name); // an item's index by its name, or -1
     // A value of the special groups' entries, by the entry's index: value 1
     // of field_5c's (an entry's id, or -1; 9: the ranks', 0xa to 0xc: the
     // voices of the three races), the values themselves of field_60's, value 0 of
     // field_64's
     int FUN_004ba710(int index);
-    Type_00550230 *FUN_004ba750(int index);
+    ParameterValue *FUN_004ba750(int index);
     unsigned FUN_004ba790(int index);
 
-    __forceinline Type_00550230 *values(int id)
+    __forceinline ParameterValue *values(int id)
     {
-        return field_4.field_4[id >> 16].field_10[id & 0xffff].field_18;
+        return groups.elements[id >> 16].entries[id & 0xffff].values;
     }
 
     // An entry by its id: its group's index << 16, its own
-    __forceinline Class_00738318 *entry_by_id(int id)
+    __forceinline ParameterEntry *entry_by_id(int id)
     {
-        return &field_4.field_4[id >> 16].field_10[id & 0xffff];
+        return &groups.elements[id >> 16].entries[id & 0xffff];
     }
-    __forceinline Type_00550230 *values_by_id(int id)
+    __forceinline ParameterValue *values_by_id(int id)
     {
-        return field_4.field_4[id >> 16].field_10[id & 0xffff].field_18;
+        return groups.elements[id >> 16].entries[id & 0xffff].values;
     }
 
-    Class_00732d04 field_4;             // the groups
-    Class_00732cf4 field_18;            // the items
+    Class_00732d04 groups;              // the groups
+    Class_00732cf4 items;               // the items
     Class_0072b690 field_2c;            // the names of the .par files loaded (0x4b9d40)
     Class_00732ce4 field_40;            // the entries' ids by name
     int field_5c;                       // the id of the entry 0x4b9d40 looks up, the
@@ -310,7 +310,7 @@ public:
     int field_60;                       // the ids its next two entries name, in value 1
     int field_64;
 };
-extern "C" Class_00732cd4 DAT_00767ac0;
+extern "C" Class_00732cd4 g_parameters;
 
 // --- the schema -------------------------------------------------------------
 //
@@ -337,10 +337,10 @@ struct Type_004bd150 {
 // 0x76cec8)
 class __declspec(novtable) Class_00732d38 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00732d38 *FUN_004bcd20(unsigned flags);   // the deleting destructor
+    virtual Class_00732d38 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
     typedef Type_004bcda0 Element;
@@ -348,10 +348,10 @@ public:
     // The size; grow, unless -1, the step; release: given back when 0
     void FUN_004bd970(int size, int grow, int release);
 
-    Type_004bcda0 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step
+    Type_004bcda0 *elements;            // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step
 };
 extern "C" Class_00732d38 DAT_0076cec8;
 
@@ -359,18 +359,18 @@ extern "C" Class_00732d38 DAT_0076cec8;
 // global at 0x76ceb0)
 class __declspec(novtable) Class_00732d48 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00732d48 *FUN_004bcd60(unsigned flags);   // the deleting destructor
+    virtual Class_00732d48 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
     typedef Type_004bd150 Element;
 
-    Type_004bd150 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step
+    Type_004bd150 *elements;            // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step
 };
 extern "C" Class_00732d48 DAT_0076ceb0;
 
@@ -378,7 +378,7 @@ extern "C" Class_00732d48 DAT_0076ceb0;
 // adds an element to one of the two arrays
 class __declspec(novtable) Class_00732d58 {
 public:
-    virtual Class_00732d58 *FUN_004bcf60(unsigned flags);   // the deleting destructor
+    virtual Class_00732d58 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -389,14 +389,14 @@ public:
     // a name's offset and its id's, for a kind and for a group type
     Class_00732d58 *FUN_004bd150(unsigned kind, unsigned name, unsigned id);
     Class_00732d58 *FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id);
-    void FUN_004bd4d0();                // the destructor
+    void destruct();                    // the destructor
 };
 
 extern "C" int DAT_0076cedc;            // the schema checked: it's checked once
 
 // A name read from a stream and looked up in the parameter database: the
 // entry's id, or -1; and an entry's name written
-extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
-extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
+extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
+extern "C" void __stdcall write_entry_id(Stream *stream, int id);
 
 #endif

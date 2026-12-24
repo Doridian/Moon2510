@@ -33,14 +33,14 @@ const int GL_PROCS = 355;               // up to 0x74d7bc, where LoadOpenGL stop
 extern "C" int DAT_00a66da4;            // the processor has SSE
 extern "C" const GLProc g_OpenGLProcs[GL_PROCS];
 extern "C" HMODULE g_hOpenGL;
-extern "C" DWORD DAT_00767a50;          // the world tick counter
-extern "C" DWORD DAT_00740f20;          // ticks a second
+extern "C" DWORD g_world_tick;          // the world tick counter
+extern "C" DWORD g_ticks_a_second;      // ticks a second
 extern "C" DWORD DAT_00759ef8;          // when the main thread's frame started, the low half
 extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
 extern "C" DWORD DAT_00759ee8;          // the longest the tick thread goes on without a
 extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
-extern "C" DWORD DAT_00759f2c;          // the frames drawn since the program started (0x40a980)
-extern "C" unsigned __int64 FUN_006f3060();     // the game's clock (src/clock.cpp)
+extern "C" DWORD g_frame_count;         // the frames drawn since the program started (0x40a980)
+extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
 extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
 
 // What the calls take: DWORDs of arguments, and for a pointer among them,
@@ -257,7 +257,7 @@ static void frame_begin(DWORD tick)
         wsprintfA(path, ", FPU control word %04x\r\n", control);
         say(path);
     }
-    if (g_pins & PIN_CLOCK && FUN_006f3060() != g_clock) {
+    if (g_pins & PIN_CLOCK && game_clock() != g_clock) {
         say("hook: frames: the clock isn't pinned, nothing recorded\r\n");
         return;
     }
@@ -277,16 +277,16 @@ static void frame_begin(DWORD tick)
     h.width = viewport[2];
     h.height = viewport[3];
     h.pins = g_pins;
-    unsigned __int64 now = FUN_006f3060();
+    unsigned __int64 now = game_clock();
     h.clock[0] = (DWORD)now;
     h.clock[1] = ((DWORD *)&now)[1];
     h.level = -1;
-    const Class_0073c828 *view = current_view();
+    const View *view = current_view();
     if (view) {
-        const Type_005fb9b0 &c = DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8];
-        h.camera[0] = c.field_14[0];
-        h.camera[1] = c.field_14[1];
-        h.camera[2] = c.field_14[2];
+        const Type_005fb9b0 &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
+        h.camera[0] = c.look_at[0];
+        h.camera[1] = c.look_at[1];
+        h.camera[2] = c.look_at[2];
         h.camera[3] = c.field_3c;
         h.camera[4] = c.field_54;
         h.level = c.field_88;
@@ -413,9 +413,9 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
         g_frameOver = false;
         g_frames++;
         for (int i = 0; i < g_wantedCount; i++)
-            if (g_wanted[i] == DAT_00767a50) {
+            if (g_wanted[i] == g_world_tick) {
                 g_wanted[i] = g_wanted[--g_wantedCount];
-                frame_begin(DAT_00767a50);
+                frame_begin(g_world_tick);
                 break;
             }
     }
@@ -566,7 +566,7 @@ extern "C" FARPROC __wrap_GetProcAddress(HMODULE module, LPCSTR name)
 }
 
 static unsigned __int64 pinned_clock();
-extern "C" unsigned __int64 __wrap_FUN_006f3060() { return pinned_clock(); }
+extern "C" unsigned __int64 __wrap_game_clock() { return pinned_clock(); }
 #else
 // The executable's import slot for a function of KERNEL32's
 static DWORD *import_slot(const char *function)
@@ -643,7 +643,7 @@ static void pins_install()
                 p++;
         }
     // The clock at the game's address, for its callers, and ours, which our
-    // functions call directly. FUN_006f3060 here is neither: a thunk to the
+    // functions call directly. game_clock here is neither: a thunk to the
     // game's address (tools/hook.py, through_original).
 #ifndef PORT
     if (g_pins)
@@ -729,7 +729,7 @@ void clock_step()
         bool first = !g_clockPinned;
         if (first)
             ((DWORD *)&g_clock)[1] = 0x10000;
-        g_clock += (DWORD)(DAT_00a66d74 * 1000) / DAT_00740f20;     // a tick's time, as 0x40ab40 has it
+        g_clock += (DWORD)(DAT_00a66d74 * 1000) / g_ticks_a_second;  // a tick's time, as 0x40ab40 has it
         g_clockPinned = true;
         // The main thread, done with a frame, sleeps for what's left of its
         // time: the low halves of the clock then and now, subtracted. Between
@@ -750,7 +750,7 @@ void frames_before_tick()
         DAT_00759ee8 = DAT_00759eec = 0;
         // the cursor's and other animations go by the frame counter, which
         // the menus have run up by some number or other
-        DAT_00759f2c = FRAME_COUNTER + g_ticks;
+        g_frame_count = FRAME_COUNTER + g_ticks;
         // 0x5d7010 draws less far after frames that took over a twelfth of a
         // second, the menus' and the level's first among them: from here as
         // far as it may (0x60a630 and 0x617cc0 cut it to that)
