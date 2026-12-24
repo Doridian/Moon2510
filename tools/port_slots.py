@@ -158,7 +158,7 @@ def results() -> dict[str, str]:
             if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
                 within = m[1]
             elif within and (m := re.match(r"\s+((?:[\w:<>]+ )+[*&]*)(?:__\w+ )*(\w+)\([^;]*\)(?: const)?;", line)):
-                found[f"{within}::{m[2]}"] = kind(re.sub(r"\b(?:virtual|static|__\w+|const|class|struct) ?", "", m[1]).strip())
+                found[names.old(f"{within}::{m[2]}")] = kind(re.sub(r"\b(?:virtual|static|__\w+|const|class|struct) ?", "", m[1]).strip())
     return found
 
 
@@ -195,7 +195,7 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
     wrong: list[Wrong] = []
     looked = 0
     gives = results()
-    read = {a for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
+    read = {names.old(a) for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
     classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp")
                                      if f.name not in known and f.name not in port.blocked(32)}, {},
                               {owner(m) for found in ours.values() for m in found if "::" in m.split("(")[0]} | set(layouts))

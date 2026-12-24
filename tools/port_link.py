@@ -21,6 +21,7 @@ undefined, so it's asked until nothing new comes.
 """
 from __future__ import annotations
 
+import functools
 import re
 import struct
 import subprocess
@@ -75,6 +76,13 @@ def demangled(symbols: list[str]) -> dict[str, str]:
     """{a symbol: what it names, by address names}"""
     lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
+
+
+@functools.cache
+def by_address(symbol: str) -> str:
+    """What symbols are put in order by: of several at one address the first
+    is taken, whatever src/ calls them."""
+    return names.old_elf(names.names(), symbol)
 
 
 def bare(name: str) -> str:
@@ -375,7 +383,7 @@ class Linker:
         found = self.ours.get(address, [])
         same = [s for s in found if self.takes_object(s) == member]
         if same:
-            return sorted(same, key=lambda s: (s.startswith("_ZTh"), s))[0]
+            return sorted(same, key=lambda s: (s.startswith("_ZTh"), by_address(s)))[0]
         if found and member:
             thunk = f"moon_without_object_{found[0]}"
             self.thunks[thunk] = found[0]
@@ -421,7 +429,7 @@ class Linker:
     def take(self, undefined: set[str]) -> None:
         """Finds a place for each undefined name."""
         plain = demangled(sorted(undefined))
-        for symbol in sorted(undefined):
+        for symbol in sorted(undefined, key=by_address):
             name = plain[symbol]
             short = bare(name)
             if symbol.startswith("_ZTV"):
@@ -467,7 +475,7 @@ class Linker:
     def write_vtables(self) -> None:
         lines: list[str] = []
         done: set[str] = set()
-        while todo := sorted(set(self.vtables) - done):
+        while todo := sorted(set(self.vtables) - done, key=by_address):
             for symbol in todo:
                 done.add(symbol)
                 address = self.vtables[symbol]
@@ -489,7 +497,8 @@ class Linker:
 
     def entries(self) -> list[Entry]:
         """The globals by address, each with a size."""
-        placed = sorted((a, s) for s, a in self.globals.items() if s not in self.unplaced)
+        placed = sorted(((a, s) for s, a in self.globals.items() if s not in self.unplaced),
+                        key=lambda e: (e[0], by_address(e[1])))
         found: list[Entry] = []
         for i, (address, symbol) in enumerate(placed):
             size = self.sizes.get(symbol)
@@ -535,7 +544,7 @@ class Linker:
             if (len(self.texts), len(self.vtables)) == before:
                 break
         data = [self.section("moon_unplaced", "bss"), ".balign 16"]
-        for symbol in sorted(self.unplaced):
+        for symbol in sorted(self.unplaced, key=by_address):
             data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
         owner: Entry | None = None
         for e in entries:
@@ -571,7 +580,7 @@ class Linker:
         load += [f"{self.word} 0, 0", ".globl moon_vtables", "moon_vtables:"]
         head = 2 * self.bits // 8       # past the two words before gcc's table
         load += [f"{self.word} {symbol} + {head if symbol.startswith('_ZTV') else 0}, {address:#x}"
-                 for symbol, address in sorted(self.vtables.items()) if address]
+                 for symbol, address in sorted(self.vtables.items(), key=lambda e: by_address(e[0])) if address]
         load += [f"{self.word} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
@@ -744,11 +753,11 @@ class Linker:
         # At even addresses: an odd one in a pointer to a member function is
         # a slot's place in the table
         lines: list[str] = []
-        for symbol, target in sorted(self.aliases.items()):
+        for symbol, target in sorted(self.aliases.items(), key=lambda e: by_address(e[0])):
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
         for name, how in sorted(self.readers.items()):
             lines += [self.section(name, "ax"), ".balign 16", f".globl {name}", f"{name}: {how}", "ret"]
-        for thunk, target in sorted(self.thunks.items()):
+        for thunk, target in sorted(self.thunks.items(), key=lambda e: by_address(e[0])):
             lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
             if self.bits == 32:     # eight words of arguments again, without the object
                 lines += ["pushl 36(%esp)"] * 8 + [f"call {target}", "addl $32, %esp", "ret"]
@@ -756,7 +765,7 @@ class Linker:
                 lines += [f"movq %{b}, %{a}" for a, b in
                           (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))]
                 lines += [f"jmp {target}"]
-        for symbol, say in sorted(self.stubs.items()):
+        for symbol, say in sorted(self.stubs.items(), key=lambda e: by_address(e[0])):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
             lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
