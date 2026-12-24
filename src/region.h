@@ -227,12 +227,33 @@ inline void RegionArray::add_inline(MapRegion *region)
 extern "C" RegionArray DAT_0089a0a0[2 * 16][16];
 extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 
+#ifdef PORT
+// The original's callers look a tile past the map's edges, too. Before the
+// table's start that reads the lists in front of it, where the original finds
+// 0 (the high byte of a virtual table's address, or an empty list's elements)
+// and a port's addresses give anything: no region is there. Within the table
+// a tile past a row's end is the next row's, as in the original.
+static inline int region_number_at(int x, int y, int layer, int kind)
+{
+    int at = ((layer * 2 + (kind & 1)) * 256 + y) * 256 + x;
+    if (at < 0 || at >= (int)sizeof DAT_0089c8a0)
+        return 0;
+    int number = (&DAT_0089c8a0[0][0][0][0])[at];
+    return number <= DAT_0089a0a0[y / 16 + layer * 16][x / 16].count ? number : 0;
+}
+#endif
+
 static __forceinline MapRegion *region_at(int x, int y, int layer, int kind)
 {
+#ifdef PORT
+    int number = region_number_at(x, y, layer, kind);
+    return number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1].region : 0;
+#else
     return (DAT_0089c8a0[layer][kind & 1][y][x]
         ? (const Type_0063b4f0 &)DAT_0089a0a0[y / 16 + layer * 16][x / 16]
               .elements[DAT_0089c8a0[layer][kind & 1][y][x] - 1]
         : (const Type_0063b4f0 &)Type_0063b4f0(0)).region;
+#endif
 }
 
 extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
