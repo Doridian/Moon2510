@@ -56,7 +56,11 @@ The games:
             keyboard of config/replay/ui.input.tsv, given by the hook DLL
             frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
-            hashes, and in build/replay/ui-ours.input.log as it changes
+            hashes, and in build/replay/ui-ours.input.log as it changes:
+            check compares the two logs of every game played by input, line by
+            line to the shorter one's end. They hold what the windows contain
+            (places, states, texts), the camera, the selection and the mouse,
+            not what's drawn: a wrong pixel is in none of them
   battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
             armies of every race made by the console out of battle.*.con, set
             on each other, and saved and loaded in the fight
@@ -530,6 +534,7 @@ def input_args(game: str) -> list[str]:
         inputs.write(inputs.read_tsv(path), scratch("input.bin"))
     except inputs.InputError as e:
         raise ReplayError(str(e)) from None
+    scratch("input.log").unlink(missing_ok=True)        # an earlier run's would be compared, if this has none
     shutil.rmtree(run_dir() / "out" / "Players", ignore_errors=True)
     # Lines for the game's console, read by its @NAME.con: it knows the files that
     # are there as it starts
@@ -593,16 +598,36 @@ def put_scripts(game: str) -> None:
         (run_dir() / f).write_bytes(d)
 
 
-def shown(log: Path) -> list[tuple[int, str]]:
-    """What the interface showed in a game played by input, by its frame
-    (build/replay/INSTANCE.input.log, a line when it changes), without the mouse's buttons:
-    those the machine itself reports are in it."""
-    out: list[tuple[int, str]] = []
+class Shown(NamedTuple):
+    """A line of the interface's log."""
+    frame: int
+    line: str
+
+    def without_buttons(self) -> str:
+        """The mouse's buttons left out: the machine can report one of its own."""
+        return re.sub(r"(mouse -?\d+,-?\d+) \S+", r"\1", self.line)
+
+
+def shown(log: Path) -> list[Shown]:
+    """What the interface showed in a game played by input (build/replay/
+    INSTANCE.input.log), a line for each frame where it changed: the tick; how
+    many windows there are and a hash of their classes, places, states and
+    texts; hashes of the game's mode and of what's selected; the camera's; the
+    mouse, what's under it, the command chosen and the dialog open. Nothing of
+    what's drawn: a wrong colour or picture, a mesh, a text's font show in no
+    line (`make frames-check` is for those). A last line, "done", is where the
+    input ended."""
+    out: list[Shown] = []
     for line in log.read_text().splitlines():
         frame, _, rest = line.partition(" ")
-        if frame.isdigit() and rest:
-            out.append((int(frame), re.sub(r"(mouse -?\d+,-?\d+) \S+", r"\1", rest)))
+        if frame.isdigit():
+            out.append(Shown(int(frame), rest))
     return out
+
+
+def plays_input(game: str) -> bool:
+    """Whether a game is played by input, and so has a log of what was shown."""
+    return (ORDERS / f"{game}.input.tsv").exists()
 
 
 def input_log() -> Path:
@@ -614,28 +639,48 @@ def play_on(game: str) -> None:
     """The game is over: the rest of its input, played to its last frame."""
     last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
     deadline = time.monotonic() + 600
-    while not (log := shown(input_log())) or log[-1][0] < last:
+    while not (log := shown(input_log())) or log[-1].frame < last:
         if time.monotonic() > deadline:
             brightness(scratch("shot.png"))
-            raise ReplayError(f"{game}: frame {log[-1][0] if log else 0} of {last} after its end"
+            raise ReplayError(f"{game}: frame {log[-1].frame if log else 0} of {last} after its end"
                               f" ({scratch('shot.png')})")
         time.sleep(1)
 
 
 def compare_shown(game: str, ours: Path, original: Path) -> int:
-    """What a game's windows showed after its end, where there are no ticks to
-    hold it: 1 if it isn't the same with ours and with the original's."""
-    last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
-    a, b = ([x for x in shown(p) if x[0] <= last] for p in (ours, original))
-    for x, y in zip(a, b):
-        if x != y:
-            print(f"replay: {game}: the windows differ:\n  ours:     {x[0]} {x[1]}\n  original: {y[0]} {y[1]}")
+    """What a game's windows showed (`shown`), line by line: 1 if it isn't the
+    same with ours and with the original's. As far as the shorter log goes: a
+    game is stopped some ticks after those asked for, not at the same one each
+    time. A game in AFTER must have come to its input's last frame in both."""
+    a, b = shown(ours), shown(original)
+    if game in AFTER:
+        last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
+        for path, log in ((ours, a), (original, b)):
+            if not log or log[-1].frame < last:
+                print(f"replay: {game}: the windows: {path} ends at frame {log[-1].frame if log else 0},"
+                      f" not at the input's last, {last}")
+                return 1
+        a, b = ([x for x in log if x.frame <= last] for log in (a, b))
+        if len(a) != len(b):
+            print(f"replay: {game}: the windows: {len(a)} lines with ours, {len(b)} without, to frame {last}")
             return 1
-    if len(a) != len(b) or not a or a[-1][0] < last:
-        print(f"replay: {game}: the windows: {len(a)} changes with ours, {len(b)} without, to frame"
-              f" {a[-1][0] if a else 0} of {last}")
+    lines = min(len(a), len(b))
+    if not lines:
+        print(f"replay: {game}: the windows: not one line in {original if a else ours}: nothing was compared")
         return 1
-    print(f"replay: {game}: its windows agree over {len(a)} changes, to frame {last}")
+    buttons = 0
+    for i, (x, y) in enumerate(zip(a, b), 1):
+        if x == y:
+            continue
+        if x.frame == y.frame and x.without_buttons() == y.without_buttons():
+            buttons += 1
+            continue
+        print(f"replay: {game}: the windows differ at line {i}:\n  ours:     {x.frame} {x.line}\n"
+              f"  original: {y.frame} {y.line}")
+        return 1
+    print(f"replay: {game}: the windows agree over {lines} lines, to frame {a[lines - 1].frame}"
+          + (f" (the longer log has {abs(len(a) - len(b))} more, not compared)" if len(a) != len(b) else "")
+          + (f"; the mouse's buttons aren't the same in {buttons}" if buttons else ""))
     return 0
 
 
@@ -981,7 +1026,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     for game in games:
         if compare_game(game, ticks_of(game, args), off, ran):
             return 1
-        if game in AFTER and compare_shown(game, OUT / f"{game}-ours.input.log", OUT / f"{game}-original.input.log"):
+        if plays_input(game) and compare_shown(game, OUT / f"{game}-ours.input.log", OUT / f"{game}-original.input.log"):
             return 1
         if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
             return 1
