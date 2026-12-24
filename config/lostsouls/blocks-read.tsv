@@ -177,8 +177,8 @@
 004789e0	FUN_00477030	27b1e5a2baefb3f4	dd|dd	agent ra	the same, side by side; registers
 00479430	Class_00730aec::FUN_00477b80	0e9d508d2a632434	cd-eb,fc-123|e1-ee	agent ra	the same: what the new one's place let go of is always null there; the same, side by side; registers
 00479700	Class_00731024::FUN_00477e30	831ecc27ec8479d0	da-f5,16d-17c,195-21b,2d9-308,332-33a,46c,32>37,240>2c5,26f>2bf,2bf>26f,352>40e,3b8>408,408>3b8,436>475,475>49d,49d>4c5|d6-eb,15c-16b,181-1f6,2a2-2c5,2f1-2f8,412,5a>30,219>291,248>28b,28b>248,308>3b4,36b>3ae,3ae>36b,3d9>41b,41b>443,443>46b	agent ra	the same, beside the original: where the names differ, the array's growth and cut; ours lets a command go by 43be20(0) where the original calls 47c100, which does the same
-0047a380	FUN_00478ae0	f0f8db9747ec535e	314,3df,56a-577,587-5a3,5b7-5d5,2e6>3fa,3b2>3eb|327,3dc,56a-586,5e2-5ef,5ff-61b,2fc>401,3b5>3f4	loose2	the same
-0047ac70	FUN_00479420	656d70fd5d4ce7d5	407,4cd-4e1,3f1>4fa,4b4>4ed,5f0>61b,757>7cb,7a0>7cb,7d7>891,828>891,85d>891|402,4bf-4cf,3ef>4f4,4a8>4e7,75b>7ce,7da>88f,85b>88f	loose2	the same
+0047a380	FUN_00478ae0	e154cc0c90234644	314,3df,56a-577,587-5a3,5b7-5d5,2e6>3fa,3b2>3eb|327,3dc,56a-586,5e2-5ef,5ff-61b,2fc>401,3b5>3f4	loose2	the same
+0047ac70	FUN_00479420	68831be846d4e5e2	407,4cd-4e1,3f1>4fa,4b4>4ed,5f0>61b,757>7cb,7a0>7cb,7d7>891,828>891,85d>891|402,4bf-4cf,3ef>4f4,4a8>4e7,75b>7ce,7da>88f,85b>88f	loose2	the same
 0047b560	FUN_00479d50	6e1782e50b6f5d2e	406,529,573,606,697,731|40e,52a,591,624,6b5,74f	agent ra	the same, side by side; registers
 0047dfd0	Class_00730f90::FUN_0047cfa0	42fa4ca0378fb43c	53-61,8b-99,33a,b0>c5,1fc>225|4e-61,76-84,34f,8b>ca,20d>236	loose2	the same
 0047e940	Class_00730f90::FUN_0047d9a0	7c0f7e32eea73ff0	2c4,45a,4b0|2a2,453,4a5	agent ra	the same, side by side; registers
@@ -190,7 +190,7 @@
 004812e0	Class_00730f90::FUN_00480550	ff40ebb1a2e46719	235-314,65>382,a4>367,1c4>323|239-31f,65>395,a4>37a,1c6>32e,1e6>223	rb	the same
 00481690	Class_00730f90::FUN_00480930	f63efc1ca3dce48f	211>21a|211>21a	rb	the same
 00481a10	FUN_00480ce0	050cff489dfe9adf	484>506|48a>51f	rb	the same
-00482200	Class_00730f90::FUN_004814f0	06b4e01373d4879a	283,2b2,342-35f,37f-3f1,100>13b,117>133,133>13b,293>2c9,2a4>2c9,40d>41a|144,26b,29a,32a-347,367-3dc,109>421,11b>13c,27b>2b1,28c>2b1,400>40d	loose2	the same
+00482200	Class_00730f90::FUN_004814f0	73892aa3ee1f5ef0	283,2b2,342-35f,37f-3f1,100>13b,117>133,133>13b,293>2c9,2a4>2c9,40d>41a|144,26b,29a,32a-347,367-3dc,109>421,11b>13c,27b>2b1,28c>2b1,400>40d	loose2	the same
 00482700	Class_00730f90::FUN_00481a20	a5da3e8888e5fd64	133,d2>1f8,113>146|120,be>200,fd>130	rb	the same
 00482920	Class_00730f90::FUN_00481c60	1993d663874c777e	132-17e,1ff,5f>290,193>1a0,228>245|db-121,1a2,5f>231,136>143,1bd>231,1c9>1e6	rb	the same
 00483700	Class_00730f90::FUN_004827c0	99ed8a8dc3499d44	1df,1ec,ff>17b,1f5>205,205>21d,21d>230|1e7,1f4,103>183,1fd>20d,20d>226,226>239	rb	the same
@@ -216,7 +216,7 @@
 00488e90	Class_00730f90::LS_00488e90	eced4305a5ca69d7	91,162,67>a7,138>178,1ac>332,294>303,31c>332|95,163,69>ab,139>179,1a9>316,27a>2eb,2eb>316,2ff>316	rb	the same
 004891d0	Class_00730f90::LS_004891d0	de2539ac76c3c483	7c,5c>8f,13a>174,18a>1c6,1f8>21d,203>21d|7a,5a>8d,139>171,187>1bc,1c7>1e7,1e7>212,1f0>212,1fb>212	rb	the same
 00489400	Class_00730f90::LS_00489400	9d661f581257d1ca	7c,5c>8f,203>21d|7a,5a>8d,1e7>212,1fb>212	rb	the same
-00489f80	Class_00730f90::FUN_00488460	8904b5eb50ed9032	4ca|4d6	loose	the same, or joined on one side
+00489f80	Class_00730f90::FUN_00488460	725e4d16e0f9f236	4ca|4d6	loose	the same, or joined on one side
 0048a510	Class_00730f90::FUN_004889f0	053af894cc743180	eb,186>1c5,1cc>194,22c>239|eb,185>19a,1a1>1b0,236>243	rb	the same
 0048a760	Class_00730f90::FUN_00488d60	b999122633ebc8e8	11e,155-159,183,1b1,310,1c9>1eb|136,16e-172,1a3,1b9,338,1e9>20b	rb	the same
 0048abd0	Class_00730f90::FUN_00489310	d4315dc7c9eec65c	94>13b,d8>107|96>143,e0>10f	rb	the same
@@ -331,8 +331,8 @@
 004c28d0	Class_00733594::FUN_004c2020	0ede9476bd3664c4	12d-143,bd>f6|12d-143,bd>f6	rb	the same
 004c3260	Class_00733594::FUN_004c2a70	177e12e5b3b5d0e6	107,284>2b1|107,286>2b3	rb	the same
 004c3820	Class_00733594::FUN_004c2f90	08d63d242b42c2f1	18c,19c,1ea,24d,293>2ba,2ba>2d8,2d8>2f6|18c,19c,1ea,24d,293>2ba,2ba>2d8,2d8>2f6	table	the same: a name's copy into an unset string and a string left as it is
-004c40d0	Class_00733594::FUN_004c3840	deeb015374fdc639	511-51e,2ec>2f2,4fe>527,527>555,53f>54c|4ba-4c7,2cf>2d5,4d0>4fb,4e5>4f2	loose2	the same
-004c4b50	Class_00733594::FUN_004c42c0	49786643cdb5ceba	1d4-3f6,42>7d|1bc-370,3f>6c	loose2	the same; a kind the original works out from field_108 is never used there
+004c40d0	Class_00733594::FUN_004c3840	e42cf7eba2112a03	511-51e,2ec>2f2,4fe>527,527>555,53f>54c|4ba-4c7,2cf>2d5,4d0>4fb,4e5>4f2	loose2	the same
+004c4b50	Class_00733594::FUN_004c42c0	0ba5c6a1a89bde0f	1d4-3f6,42>7d|1bc-370,3f>6c	loose2	the same; a kind the original works out from field_108 is never used there
 004c5a20	Class_00733594::FUN_004c51b0	e2a1376135cd3882	99,1c6-1cf,1e5>228,202>233,21b>233|9e,1d2-1db,1f1>242,229>234,22b>234	rb	the same
 004c5dd0	Class_00733594::FUN_004c5560	941474781378ca37	d9,227-230,28c-29f,2b3-2ec,339-355,37f-387,433-43c,31d>327,398>3f3,3e3>3ed,3ed>3e3,445>460|d3-dc,229-232,287-29d,2b1-2ec,336-35c,382-38a,437-440,276>281,31b>325,325>31b,39e>3fe,3e8>3f5,3f5>3e8,449>464	rb	the same
 004c74b0	Class_00733b48::FUN_004c6bf0	d2cb5705a5fad5e9	8e,112-18d|8e,112-18d	rb	the same
@@ -379,7 +379,7 @@
 004e18a0	FUN_004e1fd0	26234d4e8ced6b95	10d,273,41a,1ae>51a,314>51a,4bb>51a|15b,2f5,4d0,3a4>3c8,57a>5dc	rb	the same
 004e1dd0	Class_00733ce4::FUN_004e25c0	b51e4efd7fef0599	3ce>4d9|3dc>4e7	rb	the same
 004e2ce0	Class_00733ce4::FUN_004e3520	ced717e2bf10cb77	1f0,26b,56>348,173>2cc,2ea>315|1ea,25f,56>335,16e>2ba,2d8>302	rb	the same
-004e3710	Class_00733ce4::FUN_004e3fa0	bfaedbd9e0b91c58	308,37c,4b6-4ec,509-547,59b-5b7,5e6-5ee,6b0-6b9,b2>6d4,199>1b6,20d>22a,281>29e,2f4>311,368>385,57d>587,600>665,655>65f,65f>655|2e0,350,476-4b6,4d3-511,56b-58e,5be-5c5,684-68d,9d>6a5,181>19a,1f1>20a,261>27a,2d0>2e9,340>359,539>55d,54d>557,557>54d,5d6>63b,62b>635,635>62b	loose2	the same
+004e3710	Class_00733ce4::FUN_004e3fa0	cdbd71c21005d3c3	308,37c,4b6-4ec,509-547,59b-5b7,5e6-5ee,6b0-6b9,b2>6d4,199>1b6,20d>22a,281>29e,2f4>311,368>385,57d>587,600>665,655>65f,65f>655|2e0,350,476-4b6,4d3-511,56b-58e,5be-5c5,684-68d,9d>6a5,181>19a,1f1>20a,261>27a,2d0>2e9,340>359,539>55d,54d>557,557>54d,5d6>63b,62b>635,635>62b	loose2	the same
 004e4d40	Class_00733da8::FUN_004e5550	2f86f4b6a6b6f010	127,ea>f4|11f,e2>ec	rb	the same
 004e5cd0	Class_00733da8::FUN_004e64d0	cb7e9a1111e0b68c	c9|cb	rb	the same
 004e6380	Class_00733da8::FUN_004e6bb0	723fd2a9dc8c2e8c	3ed,527,661,908,57>6d,5f>76,31c>321,4ac>4c8,52f>551,5e6>602,669>68b,8ab>9ae,8cf>9ae,93f>96d|3b0,4e7,620,8c1,53>69,5b>72,2e6>2eb,46f>48a,4ef>511,5a8>5c3,628>64a,865>963,888>963,8f8>922	loose2	the same
@@ -403,8 +403,8 @@
 004f3250	Class_007343b0::FUN_004f3350	b9ba844512d1f596	83,63>96|8b,6b>9e	rb	the same
 004f3500	Class_007343b0::FUN_004f35f0	347dbd1ed5e1f045	10a,25c-263,50>5b,224>2cf|105,260-267,50>5b,224>239	rb	the same
 004f3800	Class_007343b0::FUN_004f3900	2802d9d196db9d03	160|163	rb	the same
-004f42c0	Class_007343b0::FUN_004f4270	28a65e4c579a1b27	1bc-1d5,1f8,22d-246,440-459,508-52e,55d-565,627-630,bc>649,206>32b,32b>348,4a4>4ae,4ea>4f4,577>5dc,5cc>5d6,5d6>5cc|19a,30e-327,3e2-3fe,434-43b,4f9-502,ab>516,1fe>217,217>23f,376>380,3c1>3cb,3cb>3c1,44c>4ad,49d>4a7,4a7>49d	loose2	the same
-004f4c10	Class_00734448::FUN_004f4d60	d5b03c5e03beb97c	148,19f,1bd,265,283,32b,349,35d-417,10c>13c,16c>198,1d1>201,201>231,231>25e|159,1bb,1e3,295,2bd,36f,397,3aa-479,d0>eb,eb>113,11d>14d,17d>1a9,1a9>1c4,1c4>1ec,1f6>226,226>256,256>283,283>29e,29e>2c6,35d>378,378>3a0,486>4c7,4c7>4e2	loose2	the same
+004f42c0	Class_007343b0::FUN_004f4270	0b26d6a5f4258190	1bc-1d5,1f8,22d-246,440-459,508-52e,55d-565,627-630,bc>649,206>32b,32b>348,4a4>4ae,4ea>4f4,577>5dc,5cc>5d6,5d6>5cc|19a,30e-327,3e2-3fe,434-43b,4f9-502,ab>516,1fe>217,217>23f,376>380,3c1>3cb,3cb>3c1,44c>4ad,49d>4a7,4a7>49d	loose2	the same
+004f4c10	Class_00734448::FUN_004f4d60	7953fa0efee08249	148,19f,1bd,265,283,32b,349,35d-417,10c>13c,16c>198,1d1>201,201>231,231>25e|159,1bb,1e3,295,2bd,36f,397,3aa-479,d0>eb,eb>113,11d>14d,17d>1a9,1a9>1c4,1c4>1ec,1f6>226,226>256,256>283,283>29e,29e>2c6,35d>378,378>3a0,486>4c7,4c7>4e2	loose2	the same
 004f6160	Class_00734448::FUN_004f6300	4e62de228f352133	199|191	rb	the same
 004f6460	Class_00734550::FUN_004f6600	4e9ac7bd7593d26e	74,a4,cb,ea,fe-340,3c9,404,414,3f>68,355>3be|74,a0,d2,fa,10d-390,41e,45c,47e,3d>6b,c0>db,db>103,3a6>413,424>465,465>487	rb	the same
 004f6a30	Class_00734550::FUN_004f6c50	cc6c0600be22c4a0	10e,262,2eb,306,36d,3c1,3d8,26a>287,30f>32a,376>3ca,406>46b|10e,262,2eb,30c,36a,3bd,3df,26a>287,315>373,373>3c6,3c6>3e8,40f>473,473>491	rb	the same
@@ -729,7 +729,7 @@
 00631a60	FUN_00626090	185453cd7a62281e	289,35f,0>62,62>9b,9b>d4,367>380,4a7>4d2,4b1>4c7|28b,361,0>62,62>9b,9b>d4,369>382,4a6>4d1,4b0>4c6	agent high	the same
 00631f70	FUN_00626590	a7f7de5a39311e93	f1,16b-21f,292,301,36f,413,4a6-4ea,55f>57a,57a>598,5c1>5dc,5dc>5fe|f3,16d-239,297,308,376,41a,498,49b>4b7,4b7>4d2,4d2>4ed,52e>57b,57b>596,596>5b1	agent high	the same: the release of a found file and its texts is one piece in ours
 00632580	FUN_00626cd0	e1ae1ef1d57f29ec	79,39>3f,5e>70,84>8a|79,39>3f,5e>70,84>8a	rd	the same; jbe for je after a test of a word with itself
-006345e0	Class_0073b1bc::FUN_00628b20	4dbf7688178511b5	e2>fd,228>245,65e>67b,681>6a5|100>11b,25c>277,75e>779,80b>828	agent high	the same: texts let go under flags there, on each way in ours
+006345e0	Class_0073b1bc::FUN_00628b20	903a0db2476eecee	e2>fd,228>245,65e>67b,681>6a5|100>11b,25c>277,75e>779,80b>828	agent high	the same: texts let go under flags there, on each way in ours
 00634fd0	Class_0073b1bc::FUN_00629300	719771bbd5c3e307	e8|ec-f0	rd	the same; a null test of ours alone
 00635200	Class_0073b1bc::FUN_00629520	0ee725d16dc85a89	103-135,201|109-149,21a	agent high	the same: a window let go of, its count written out in place
 006354d0	Class_0073b1bc::LS_006354d0	672fc034215735ca	2b6,1b6>1d0,1d4>1d0,215>264|1f4,141>f4,1a0>1bb,1d4>23a,204>1bb,20e>1bb	rd	the same: the flag's arms joined elsewhere, the scroll's place cleared by a mask
@@ -782,12 +782,12 @@
 0064b100	Type_0063b7f0::FUN_0063b960	2b8ad7c886c40ebb	187-18e,210>23c|18a-191,213>23f	rd	the same: an array's growth
 0064b3a0	FUN_0063bc30	420293e52eebb482	89>96|89>96	rd	the same: the ways never taken, side by side
 0064b740	FUN_0063c100	1321e5098874d9a7	39f,3f1,405-41c,432,e1>f5,fe>140,176>194|2e7,384,3d9,438,44c,462,e7>129,15f>183,3e8>409,415>441,4b6>4ca	agent high	the same, side by side: a null text's length can't be asked for (its characters are at +c); one way out more for the name in ours
-0064bbe0	FUN_0063c550	29e0fa8a68775c98	5e3>5fe,606>625,70e>72c,734>74f|617>632	agent high	read whole: every message and every control's number the same (<= 53b there, < 53c in ours); the line typed and the texts' releases
+0064bbe0	FUN_0063c550	e21b56b3893f7edd	5e3>5fe,606>625,70e>72c,734>74f|617>632	agent high	read whole: every message and every control's number the same (<= 53b there, < 53c in ours); the line typed and the texts' releases
 0064c760	Type_00644e90::FUN_0063d070	a0713c87c7c910b6	292,2b8,32a,3dc,504,546,568,812,8fe-90f,91f-93d,945-957,98f,9b4,a1c,a60,a7b,af9,b25,b8d,bac,bf2-cd8,d45,d67,d79-d99,db4,e09,e35,e87,ec4,1005,101f-14a7,14d0,14ee,150c,151f-1520,154e-1d4d,25c>279,27e>29b,2a0>2c1,2c9>2f1,333>372,4a9>4e8,4d4>4e8,4e8>50d,50d>54f,571>58f,8b8>8f9,8df>8f9,998>9bd,a0a>a25,a25>a47,a47>a69,b35>b3a,cdb>d0e,cf3>d70,d0e>d4e,df5>e12,e73>e90,f78>f78,fb7>fd2,fd2>ff0,ff0>100e,14be>14d9,14d9>14f7,14f7>1515|207,256,271,36f,41f,535,579,59e,86c-953,a2b,a50,b1b,b50,bb8,bd7,c0e-cf9,d7d,da3,db3-dda,df5,e56,e82,ede,f13,1016-1af5,1b47,1b5e,1b7b,216>21b,228>25f,25f>27a,27a>32b,2f4>32b,32b>378,378>3b8,4da>519,505>519,519>53e,53e>582,582>5a7,5a7>5c5,9f8>a34,a34>a59,b60>b65,d0c>d42,d24>d40,d42>dac,d46>d86,d86>dac,e42>e5f,eca>ee7,fd2>fd2,1aff>1b1a,1b1a>1b35,1b35>1b50,1b50>1b67	agent high	read whole: every list, box and way out the same; four ways out there, one in ours
 0064e4c0	Type_00644e90::FUN_0063e7f0	9ff466316afa84c7	155,34f,51a,575,76>c0,103>126,1b3>1da,292>31d,2bb>2fb,450>49d,4bf>4fe,4fe>523,523>559,545>559,559>57e,b5f>b79,c08>c26|15a,2be,368,52f,58a,77>c1,c1>e7,108>12b,1a8>1cf,1cf>205,2c1>335,2cf>30f,30f>335,461>4ae,4ae>4d4,4d4>513,513>538,538>56e,55a>56e,56e>593,c0f>c2d	agent high	the same: the path's name, then without its extension; the slots to b4 there, below c8 in ours
 0064f0f0	Type_00644e90::FUN_0063f480	df11048af7113c1e	163-185,204,207>235,235>253,3c9>425,47b>4c0,4d1>4ec|26c-277,13e>1c9,1c9>1f5,1f5>213,3a6>408,458>49d,4ab>4c6	agent high	read whole: the known map, the new one, the size's names, the places' boxes: the same
 0064f660	Type_00644e90::FUN_0063f8d0	5d2a7ab4ccf74e31	81,13c,154,21a,2e5,21f>2b5,25f>2b5,408>44e,462>480|85,142,15a,220,2ac,236>288,3c9>40f,423>441	rd	the same: a session with no players' table, a name for each
-00650270	Type_00644e90::FUN_006405d0	96725a541a3afcaf	e9-ed,4dd,537,573,621,63c,1dd>1fe,250>25a,411>41a,437>45d,4e2>500,51c>540,558>57c,5ab>5cc,626>645,7b0>7ca,7d6>7fa,84e>866,8cb>8ec|225-230,461,47b,53c,59e,1a9>1b3,3ad>3d3,466>484,484>497,4a1>4c4,541>55f,57d>5a7,70a>725,76b>783,7e8>809,873>894	agent high	read whole: the places mixed, the scripts loaded once, the races drawn by lot (<= 3fff there, < 4000): the same
+00650270	Type_00644e90::FUN_006405d0	60feb8d934d4fead	e9-ed,4dd,537,573,621,63c,1dd>1fe,250>25a,411>41a,437>45d,4e2>500,51c>540,558>57c,5ab>5cc,626>645,7b0>7ca,7d6>7fa,84e>866,8cb>8ec|225-230,461,47b,53c,59e,1a9>1b3,3ad>3d3,466>484,484>497,4a1>4c4,541>55f,57d>5a7,70a>725,76b>783,7e8>809,873>894	agent high	read whole: the places mixed, the scripts loaded once, the races drawn by lot (<= 3fff there, < 4000): the same
 00651760	FUN_00641970	56f604967ce1a46a	530-53a,80>8b,114>12f,1cb>1e6,293>2bb,344>35f,406>410,461>47c,56f>58a,62e>649,6ed>708,708>7ad,84d>868,88a>8c2|5bb-5c5,89>103,103>129,129>144,15f>1f1,1f1>20c,2b2>2d7,367>382,382>39d,39d>3c8,3d4>89,48d>497,4a9>4cc,4cc>4e7,5e1>604,604>61f,642>6d4,6d4>6ef,79b>7b6,7b6>854,8e4>90c,90c>927	rd	the same, read whole: a session that's new or renamed; the end mark's index
 00652060	Type_00644e90::FUN_00641d90	0d8b6e2d97fab810	211,2ba,3af,463,67f,6a5,6ea,81e,86a,890,8b6,21a>237,223>237,237>255,241>255,25d>27b,283>2a1,2a9>2c3,3b8>3d5,3d5>3f3,3df>3f3,3fe>41f,40b>41f,42a>44b,437>44b,452>46c,4a3>4ca,645>663,66a>688,690>6ae,6b6>6d4,6c0>6d4,6dc>6f3,6ff>71d,709>71d,810>827,82f>84d,839>84d,855>873,87b>899,8a1>8bf,8c7>8e5,8d1>8e5|319,349,472,4f5,5f2,675,176>19c,283>307,307>337,337>352,352>36d,359>36d,47b>496,496>4b1,49d>4b1,4b8>4cc,4d3>4e7,5fb>616,602>616,616>631,61d>631	agent high	read whole: the name's colour, whether it waits, the releases by flags there: the same
 006536a0	Type_00644e90::FUN_006431d0	d6799874e5708c11	12e,18a,1dc,e7>124,1af>1e5,244>296,2cc>2f0,3b6>3dc,443>469,53e>559,5a1>5dc,5dc>602,618>4a3,6af>6ca|135,1f2,509,f1>12e,174>1a2,1c5>1fb,26a>2bc,2f1>315,467>482,4ed>512,525>729,558>57e,5c0>5fb,5fb>621,634>5b5,667>6f2	agent high	read whole: the list's array constructor in line there, a call in ours; the same
@@ -904,7 +904,7 @@
 0068cf90	FUN_00679470	12667de6e974f438	2cf,33c,3a9,443,1a8>278,247>278,264>278,278>2e5,2b4>2e5,2d1>2e5,2e5>352,321>352,33e>352,352>3bf,38e>3bf,3ab>3bf|33,18c,2f3,35a,3c1,460,129>1a6,171>1a6,192>1a6,1d1>2a6,271>2a6,292>2a6,2a6>30d,2d8>30d,2f9>30d,30d>374,33f>374,360>374,374>3db,3a6>3db,3c7>3db	rd2	the same: read whole
 0068d440	FUN_00679930	453a7a8aed526279	48-52,7b,214,239,280,354,3b4,41e,59>61,1ac>22a,1fa>22a,216>22a,252>28c,30c>360,33a>360,356>360,360>36c,36c>3c0,39a>3c0,3b6>3c0,3c0>3d6,3d6>42a,404>42a,420>42a,42a>440|3b-45,6f,203,229,278,343,39e,3f9,4c>55,1a2>21d,1e8>21d,209>21d,248>281,304>353,328>353,349>353,353>35f,35f>3ae,383>3ae,3a4>3ae,3ae>3ba,3ba>409,3de>409,3ff>409,409>415	rd2	the same: read whole
 0068d900	FUN_00679d90	841b34adff028668	204>241|7c>a0,20e>233	rd2	the same
-0068db50	FUN_00679ff0	bfed3f225d98cbef	4d9-6b9,302>31b,3c5>6c3,41d>6c3|4b8-691,12e>14b,3ae>6bb,40d>417,425>6bb	agent high	read whole beside the original: the same; what isn't reached is arrays growing and the last lines' places
+0068db50	FUN_00679ff0	a51efbff089f382d	4d9-6b9,302>31b,3c5>6c3,41d>6c3|4b8-691,12e>14b,3ae>6bb,40d>417,425>6bb	agent high	read whole beside the original: the same; what isn't reached is arrays growing and the last lines' places
 0068e8c0	FUN_0067ae70	e7a0cf364f104b0d	68>83,9d>a7|79>8b,a5>ba	rd2	the same
 0068f930	FUN_0067bea0	e852956d5094f79a	3d|3b	rd2	the same
 0068f9c0	FUN_0067bf30	c78a21936c7a1d13	3d,24>61|3b,24>5d	rd2	the same
@@ -944,7 +944,7 @@
 006cc100	FUN_006b5040	e092fe0f1bfa9969	ed,135-19f,97>f6,1a8>1cd|112,150-194,bc>11b,19d>1c1	loose2	the same; the original holds the path once more during each save
 006cd210	FUN_006b6130	588c68d78d2549ba	52,e6,ab>106|50,b4>102	rd2	the same
 006d20e0	FUN_006bb010	52ec6d4889b0e158	1a8,401,4df-4ee,5c6,2e3>573|170,3c4,493-4ab,579	loose2	the same
-006d2e00	FUN_006bbd40	dd8631e5b1c71c20	118-124,13f,23a,25f-295,2aa,32e,428,45b,4eb,4fc-51d,52a,5b9,5e0,6b5,6dc,91>187,c6>165,151>f6,165>c6,24b>2b5,2be>381,30c>33a,360>30c,381>399,3a8>48b,405>43a,473>405,48b>625,4d7>535,4ef>535,53e>610,5f2>597,610>625,634>1eb,6a2>6c1,6ee>693|14e-153,1a1,1d5,1fa,cb>d9,d0>d9,114>183,174>12d,183>114,1ac>20b	loose	whole function read beside the original: its bits of the square kept from cell to cell, ours looks at the square again for each
+006d2e00	FUN_006bbd40	72e4985fe7e4dbf3	118-124,13f,23a,25f-295,2aa,32e,428,45b,4eb,4fc-51d,52a,5b9,5e0,6b5,6dc,91>187,c6>165,151>f6,165>c6,24b>2b5,2be>381,30c>33a,360>30c,381>399,3a8>48b,405>43a,473>405,48b>625,4d7>535,4ef>535,53e>610,5f2>597,610>625,634>1eb,6a2>6c1,6ee>693|14e-153,1a1,1d5,1fa,cb>d9,d0>d9,114>183,174>12d,183>114,1ac>20b	loose	whole function read beside the original: its bits of the square kept from cell to cell, ours looks at the square again for each
 006d57d0	FUN_006be830	57e1c66a571263a9	1fa,1bd>1d1|15e,ac>1b0,c0>f7,c5>181,c5>190,c5>193,c5>1a2,c5>1f7,c5>1ff,c5>207,c5>20f,175>1a6	rd2	the same
 006d7140	Class_0073cd9c::FUN_006c0250	66a3ec3ca1fb80d5	ed|10e	rd2	the same
 006dc4e0	Class_00730f90::FUN_006c58d0	3a2f44a6f6f6b2f3	d>2d|d>31	rd2	the same

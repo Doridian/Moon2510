@@ -65,7 +65,7 @@ Class_00734a04::FUN_00511940	9d593a06c7749207	open: every block read once; the c
 Class_00734abc::FUN_00516f10	e7b9a8026af7dd38	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
 Class_00734b54::FUN_00517b10	5382adba118ae1d2	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
 Class_00734c84::FUN_00519940	6ddb3297f90f1ec4	seen in both listings: the argument that differs is 00640380's BYTE, read there as one: only what's above it differs, what the register held
-Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame's address in edi on both sides: a made-up vtable slot was a real function that takes nothing off the stack
+Class_00734e68::FUN_0051b3c0	2d849f367c6e4af3	2 runs of 2,130 end with the frame's address in edi on both sides: a made-up vtable slot was a real function that takes nothing off the stack
 Class_00734f14::FUN_00521530	465f4e85c63c88ff	seen in both listings: what differs at +4 lies past the 4 bytes of the text the argument points at
 Class_00735134::FUN_00529b80	97ff2444bedf6994	read by table, 23 Dec, the binary searches and both insertions: a leftover ecx where the arrays' own comparison is called, which takes its two on the stack
 Class_007355e0::FUN_0052ee90	73631931f53e9c55	seen in both listings: field_1a0 is read again after slots 0x3d0 and 0x3d4 of field_198 in the original, kept in ours; the buildings' methods there give 0 or ask another's
@@ -94,7 +94,7 @@ Class_0073acf0::FUN_005c7a70	7852db7ef299d885	leftover ecx at [9fe2ac] and [9fe2
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 1,338 of 1,364 runs ended and all agree
-Class_0073af5c::FUN_006027a0	89be3d062e326e51	the angles are of x, y and z, which sscanf fills in; its stand-in doesn't here, and the original keeps x in the slot of its own second argument (a pointer's bits then), ours in a local
+Class_0073af5c::FUN_006027a0	b8dd11e5d2ab51e1	the angles are of x, y and z, which sscanf fills in; its stand-in doesn't here, and the original keeps x in the slot of its own second argument (a pointer's bits then), ours in a local
 Class_0073af5c::FUN_00605700	c336a57bba07d3c0	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 4,857 of 5,600 runs ended and all agree
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 2,084 of 2,227 runs ended and all agree
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
@@ -115,7 +115,7 @@ Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside 
 Class_0073c8d0::FUN_0065f2c0	b915495a9c290c94	seen in both listings: 00497830's first argument is a WORD, what lies above it differs (the lead ran it with 004969b0 itself, which ours calls and the original has in line: no fault)
 Class_0073c8d0::FUN_00666a10	8d9f032d1c181127	seen in both listings: what differs at +2c lies past the rectangle the argument points at
 Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours reads the rectangle through the pointer that the window's call gives back, the original where it lies itself; the made-up call doesn't give back its argument
-Class_0073c8d0::LS_006745b0	61be4d3164a30c0a	equivcheck's few runs differ in a line's left edge after a made-up call of 0x675800, which gets the window's place and only reads it; with the game's own functions under it both make the same images (hand-check layout, 800 texts)
+Class_0073c8d0::LS_006745b0	e349d6effa15f9d8	equivcheck's few runs differ in a line's left edge after a made-up call of 0x675800, which gets the window's place and only reads it; with the game's own functions under it both make the same images (hand-check layout, 800 texts)
 Class_0073ca8c::FUN_0066afa0	93803d1049a06c99	seen in both listings: the direction, the caller's, is loaded again in one version and kept in the other over 006803b0 and 006806a0, which get its value and measure
 Class_0073ca8c::FUN_0066b580	1a5850519bd56e73	seen in both listings: field_64 is kept over 0067f220 in the original, read again after it in ours; it only follows field_64 to the last
 Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read whole by loose: the same; equivcheck: ours copies the rectangle through a temporary and by the address its callee returns, which the stand-in gives no memory; the original hands on its own
@@ -138,7 +138,7 @@ FUN_0056af50	99f284bc943ef424	read twice, every block the same; what differs in 
 FUN_0056b300	8a75c526f9c4291a	seen in both listings: DAT_007ab1f8, the map's size, is read before 0056e440 in the original, after it in ours; that writes only its arguments' places (its one virtual call not followed); with it kept still over the calls, the run that faulted agrees; two of 236 runs differ in what 0056e440 gets at +4, which wasn't come upon again
 FUN_005be4d0	fb7a6227e4e5e385	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_005be520	b827c8278323b4c5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, and a <= b likewise, every difference gone (1,087 runs)
-FUN_005d17b0	ceaa5e160284eedc	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
+FUN_005d17b0	8a79b9eaaaa7c40b	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005d1c90	ff273e7dfa6c7148	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 937 runs with the same arguments
 FUN_005d1f70	ce9036a558514fde	what lies past what [9fe318] reads: three floats of each point, four of each colour (compared: argument 1, a colour, from +14 on)
 FUN_005d2df0	df8065c9eacfdad6	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 2,100 runs with the same arguments
@@ -165,14 +165,14 @@ FUN_005fa4d0	d2a5e5cbb4d7d037	-0 there, 0 in ours, in one cell of the matrix: ou
 FUN_005fa670	2977e84e0a607b6c	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 FUN_005fb6c0	52db099b06d7a3fa	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone
 FUN_00601830	22f56aca23b4df14	read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
-FUN_0060a630	fc0dcd74a728f8d5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (1,183 runs to the last bit, 83% of the blocks)
+FUN_0060a630	1ef1db13cc55b72d	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (1,183 runs to the last bit, 83% of the blocks)
 FUN_0060c280	63223d3185cef216	what a number that isn't one does; with none among the made-up values (--numbers) 5,361 of 5,544 runs ended and all agree
 FUN_0060cab0	a407d3fd6edb38cd	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 FUN_0060d7a0	7f6678dcbdf6a96d	what a number that isn't one does: < 0 is false for it there, true in ours; with none among the made-up values all runs agree (the checker's agent)
 FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 2,825 of 2,864 runs ended and all agree
 FUN_006111e0	80006240c69bf1ed	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_00612c80	520fb3cf033fefdf	seen in both listings: what differs is ecx at a call through a pointer to a __stdcall function (005f50d0), which doesn't read it
-FUN_00612f30	957fabc127b6a1b1	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (579 runs to the last bit, 92% of the blocks)
+FUN_00612f30	9984f4374b5a5173	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, every difference gone (579 runs to the last bit, 92% of the blocks)
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 790 of 874 runs ended and all agree
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 5,589 of 5,896 runs ended and all agree
 FUN_00624360	930887ca0cc3aff9	seen in both listings: the lines a page has, a global, are read after slot 0xbc in the original, before it in ours; it looks a child window up
