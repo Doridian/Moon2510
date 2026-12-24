@@ -1978,8 +1978,8 @@ extern "C" Type_005f7130_corner *DAT_00a202c4;
 // The map's cells, by row and then column: 0x8000 the cell is cut from its
 // other corner
 extern "C" DWORD DAT_0091c8b8[256][256];
-// The image of what lies on the terrain (Textures\Symbolic.tex's)
-extern "C" int DAT_00a30470[4];
+// The images of what's marked on the terrain (Textures\Symbolic.tex's)
+extern "C" int DAT_00a30474[63];
 
 // The first 0x28 bytes of a vertex
 struct Type_005f8c60 {
@@ -2027,7 +2027,7 @@ extern "C" void __stdcall FUN_005f8c60(Type_005f8c60 *corners, int x, int y, int
         corners[1].field_c.set(b, b, b);
         corners[2].field_c.set(c, c, c);
         corners[3].field_c.set(d, d, d);
-        DAT_00a20368->use(DAT_00a30470[which], 0x1000);
+        DAT_00a20368->use(DAT_00a30474[which - 1], 0x1000);
         corners[0].field_20[0] = low;
         corners[0].field_20[1] = low;
         corners[1].field_20[0] = low;
