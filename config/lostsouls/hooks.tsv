@@ -7888,7 +7888,7 @@
 0070f960	Type_006f6940::FUN_006f7e70	equiv	the same work in other instructions (only ...; agrees, part: 1126 of 1128 runs, 74%
 0070fbb0	Type_006f6940::FUN_006f8120	equiv	the same work in other instructions (only ...; agrees: 627 of 636 runs, 91%
 0070fd60	Type_006f6940::FUN_006f8320	equiv	the same work in other instructions (only ...; agrees, but: 1127 of 1445 runs, 100%
-0070ff60	Type_006f6940::FUN_006f8570	equiv	the exits shared where the original repeats ...; index-check: the same index; 682 of 855 blocks
+0070ff60	Type_006f6940::FUN_006f8570	equiv	the exits shared where the original repeats ...; index-check: the same index; 706 of 855 blocks
 00713b20	Type_006fe590::FUN_00633190	equiv	the same calls, constants and addresses, in ...; agrees: 51 of 52 runs, 100%
 00713b70	Class_0073d0c8::FUN_006fc3c0	match
 00713b80	Type_006f6940::FUN_006fc3d0	equiv	other registers, two exits shared; make ...; index-check: the same index; 102 of 115 blocks

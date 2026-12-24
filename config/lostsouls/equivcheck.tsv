@@ -3327,6 +3327,7 @@
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
+0070ff60	run	715780	what a name's entry holds let go: called in the original, inline in ours
 00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
 00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
 00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
