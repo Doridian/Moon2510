@@ -15,6 +15,7 @@
 #define E2150_STREAM_H
 
 #include <windows.h>
+#include "port.h"
 #include "counted.h"
 #include "string.h"
 #include "zlib.h"
@@ -208,7 +209,12 @@ public:
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
+#ifdef PORT
+        if (!Stream::FUN_006f3f60())
+            GIVE_UP_FILE(file);
+#else
         Stream::FUN_006f3f60();
+#endif
         if (file)
             CloseHandle(file);
         file = 0;
@@ -223,6 +229,10 @@ public:
     int close()
     {
         int result = Stream::FUN_006f3f60();
+#ifdef PORT
+        if (!result)
+            GIVE_UP_FILE(file);
+#endif
         if (file && CloseHandle(file)) {
             file = 0;
             return result;

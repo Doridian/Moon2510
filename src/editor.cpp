@@ -550,12 +550,18 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
         invalid.release();
     }
     if (name.buffer->length) {
+#ifdef PORT
+        ByteText map;
+        save_map(name.to_bytes(&map)->buffer->text);
+        map.release();
+#else
         ByteText land;
         g_current_level->SaveLnd(name.to_bytes(&land)->buffer->text, &g_no_guid, 0);
         land.release();
         ByteText mission;
         SaveMisAndLnd(name.to_bytes(&mission)->buffer->text, &g_no_guid, 0);
         mission.release();
+#endif
     }
     dialog->close(-1);
     name.release();

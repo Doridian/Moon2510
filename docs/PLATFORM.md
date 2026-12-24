@@ -348,6 +348,15 @@ closed well goes into the index at once (`IndexedFile::FUN_006f5bf0`):
 | files taken over the network, `Temp\` | 0x6ae740 |
 | the errors | 0x70b260, see "Errors" |
 
+In the port a file written anew stays beside its place (`.unfinished`) until
+it's closed, and then takes the place of the old one, if all of it was
+written (`File`, port/platform/files.h). If a write fails, or the game gives
+it up (`GIVE_UP_FILE`, src/port.h), or the program ends, the old one is still
+there, where the original leaves a cut off file or none. A map's land and
+its mission belong together, as the mission names its land by an id that each
+save makes anew: both take their places at the end, or neither
+(`files_together`). The log says what was given up.
+
 One thing goes elsewhere: 0x6ae370 makes a file in `GetTempPathA`'s
 directory, for the network.
 
