@@ -207,7 +207,7 @@ class Machine(indexcheck.Machine):
                 self._panel(uc, at)
             elif at == EXIT:
                 raise Ended
-            if at == SIZE_OF:
+            elif at == SIZE_OF:
                 name = self.text(a)
                 self.trace.append(("size", name))
                 found = self.of("size", name).random() < 0.9
@@ -776,6 +776,9 @@ class Machine(indexcheck.Machine):
             return self.given(0, 1000, r.randint(6, 40), r.randint(2, 12), 0, self.given(self.given(0, 0, 0, state)), 1, 1,
                               *[0] * 10)
         self.set(LOOKS - 4, 0, self.given(*[look() for _ in range(100)]), 100)
+        level = self.give(bytes(0x1C4))
+        self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))       # what its water is called
+        self.set(LEVEL, level)
         editor = self.give(bytes(0x1600))
         got = self.run(PAGES, editor, editor + 0x14D4)
         return [got, [self.shown_argument(v) for v in struct.unpack("<9I", self.uc.mem_read(editor + 0x14D4, 36))],
