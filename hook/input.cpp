@@ -289,6 +289,11 @@ static void act(const InputRecord &r)
     case INPUT_CAMERA:
         FUN_005725c0(v[0], v[1], v[2], v[3], v[4], 0, 0);
         break;
+    case INPUT_WHEEL:
+        e.what = 8;
+        e.data = v[0];
+        FUN_0066ef40(&e);
+        break;
     case INPUT_STATISTICS:
         FUN_0046a1c0(1, -1);
         g_interface->FUN_0048e370();
