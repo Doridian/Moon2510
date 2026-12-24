@@ -16,6 +16,7 @@
 #include "view.h"
 #include "views.h"
 #include "widgets.h"
+#include "port.h"
 
 // g_mission_window_state's bits
 enum {
@@ -553,7 +554,7 @@ extern "C" void __stdcall move_globe(Dialog *window)
         if (PtInRect(&rect, mouse)) {
             x -= DAT_00a3d348;
             y -= DAT_00a3d34c;
-            float turn = x * g_pi * (1.0f / 600);
+            KeptFloat turn = x * g_pi * (1.0f / 600);
             DAT_00a3d390 += turn;
             DAT_00a3d394 += turn;
             DAT_00a3d38c += y * g_pi * (1.0f / 600);
@@ -570,7 +571,7 @@ extern "C" void __stdcall move_globe(Dialog *window)
         }
     }
     if (g_mission_window_state & MISSION_MARK_X) {
-        float across = DAT_00a3d370;
+        KeptFloat across = DAT_00a3d370;
         across += DAT_00a3d378;
         DAT_00a3d370 = across;
         wrap(DAT_00a3d370);
@@ -621,7 +622,7 @@ extern "C" void __stdcall move_globe(Dialog *window)
 
 extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
 {
-    float x = g_pi * 2 - g_mission_entries[DAT_00752434].field_14 * g_pi * (1.0f / 180);
+    KeptFloat x = g_pi * 2 - g_mission_entries[DAT_00752434].field_14 * g_pi * (1.0f / 180);
     float y = g_mission_entries[DAT_00752434].field_18 * g_pi * (1.0f / 180);
     if (x >= g_pi * 2)
         x -= g_pi * 2;

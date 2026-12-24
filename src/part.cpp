@@ -28,7 +28,7 @@ extern "C" int g_ticks_a_second;
 
 // By message, whether it's said through the player's part that's shown when
 // this one isn't
-extern "C" int DAT_00749010[];
+extern "C" int DAT_00749010[24];
 
 // The resources of a tile in money
 extern "C" int DAT_0074119c;            // what ResourcesLeftInMoney divides by, and

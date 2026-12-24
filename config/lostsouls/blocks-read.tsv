@@ -1000,6 +1000,7 @@
 006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4|-	rd2	the same
 006c2db0	FUN_006abbd0	4aeb86af0566ae79	108-114|e9-f4	loose2	the same: all four corners alike and 1 give 11
 006c3e30	FUN_006acc90	aeeb73aa28da24bd	-|1b1	rd2	the same
+006c47b0	Class_0073cd9c::FUN_006ad5f0	bf0f5c67f1a71eaa	39a-3b0,5c2,88f,a06-a13,62>8cd,3be>417,409>417,5de>5f9,702>70f,87d>8cd|38e-3a4,5bf,9cc-9d9,3be>405,3f7>405,471>475,522>567,62e>632,65c>695,695>af0,6ea>6f7,76d>771,7fc>841,8a8>8ac,952>996,a08>af0	editor3	an object given up, released as elsewhere; a gate opened or shut by its entry's kind 0x1b; a text freed twice in the original and once in ours: read, the same
 006c5d30	FUN_006aec60	db16b759899d2d64	da,eb,f9,108,48f,121>229,3be>3d4|2df>2f8	rd2	the same
 006c8340	FUN_006b1500	5c5e1b23545fcca7	86,66>99|86,66>99	rd2	the same
 006c8db0	FUN_006b1f60	2df1fb5209bfeaa0	-|-	rd2	the same
@@ -1007,7 +1008,9 @@
 006cd210	FUN_006b6130	588c68d78d2549ba	52,e6,ab>106|50,b4>102	rd2	the same
 006d20e0	FUN_006bb010	52ec6d4889b0e158	1a8,401,4df-4ee,5c6,2e3>573|170,3c4,493-4ab,579	loose2	the same
 006d2e00	FUN_006bbd40	01a45278171d2eda	221,252,27b,4de,4f6,510,91>187,c6>165,236>2b5,258>2b5,28e>2b5,2be>381,381>399,3a8>48b,48b>625,4e4>535,4fc>535,516>535,53e>610,610>625,634>1eb|fe>1be,136>1a5,1c6>23b	audit2	read whole; both run over 450 made-up grids at sizes 0 to 5, a level's being 5: the same grid and the same redraw calls in the same order, every block of both run
+006d3600	Class_0073cd9c::FUN_006bc570	e7714312feb5d3aa	181-1a1,319,5be-5cd,659-671,6e8-6ed,9c2-9cc,c4e-c55,cda-ce1,d47,d6b,db4-df5,eae,391>3b9,40b>4cf,422>4cc,74a>a04,79c>96b,801>83c,806>83c,83c>8b5,87e>8b5,882>8b5,8b5>8f7,8e9>96b,905>92c,91e>96b,92c>a04,946>96b,959>96b,96b>983,979>983,9ad>a04,c15>c5f,c66>c8d,c7a>c94,c9e>d2d,ceb>d2d,cf0>d1c,d09>d23,d2d>d39,d54>d73,d58>d60|16c-198,567-576,6b5-6ba,91a,96f-979,c2d-c3c,cb1,d1a,d28,d58,e29,20f>314,229>314,366>4de,389>3ca,3a2>3ca,427>4d7,43e>4d4,600>618,60e>618,715>9b6,77e>91c,7de>87a,815>87a,852>8af,87a>8af,8a1>91c,8ba>8e1,8d3>91c,8f2>91f,91f>937,92d>937,95a>9b6,c49>c6d,c5d>c6d,c7e>d01,cc2>d01,cc7>d01,ccc>cf0,ce0>cf0,d01>d0d	editor3	each block that both have was gone into by force and did the same; the others are one body written twice in the original (a way opened or closed, what is told of it) and once in ours
 006d57d0	FUN_006be830	57e1c66a571263a9	1fa,1bd>1d1|15e,ac>1b0,c0>f7,c5>181,c5>190,c5>193,c5>1a2,c5>1f7,c5>1ff,c5>207,c5>20f,175>1a6	rd2	the same
+006d5a50	FUN_006beaa0	34ba574027c5b949	5d-73,18e,226,6d8,778,811,49>a65,136>1a4,174>1a4,190>1a4,1cc>23c,20b>23c,228>23c,693>6ee,6bd>6ee,6da>6ee,6fb>704,71b>78e,75d>78e,77a>78e,79b>7a6,7de>827,7f6>827,813>827,834>83d,841>853,9c3>9e2|61-77,74c,4d>7e8	editor3	a window of the dialog given up is released as in the others; the rest is the font of a look found (its state looked for, or none), asked for by name of its own in ours and written out in the original
 006d7140	Class_0073cd9c::FUN_006c0250	66a3ec3ca1fb80d5	ed|10e	rd2	the same
 006dc4e0	Class_00730f90::FUN_006c58d0	12d378855d6a26bd	d>2d|d>31	audit2	the same, read whole; every block is run
 006e41b0	Class_0073cecc::FUN_006cdba0	627cd704f50e88db	5d,c8,ef-11c,1b4-1cc,1ff,15d>167,196>1a0,210>268,258>262,289>2a2|5d,ce,ed-129,1c5-1eb,21d,16a>174,1a9>1b3,1b3>1a9,22e>286,276>280,2a7>2c0	rd2	the same

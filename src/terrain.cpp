@@ -9,6 +9,7 @@
 #include "player.h"
 #include "stream.h"
 #include "terrain.h"
+#include "port.h"
 
 // --- the cells' arrays -------------------------------------------------------
 
@@ -73,7 +74,7 @@ __forceinline void light_ground(int x, int y, const LightColour *color, float br
             int dx = magnitude(x - (column << 8));
             int dy = magnitude(y - (row << 8));
             float distance = far_from(dx, dy) * (1 / 256.0f);
-            float light = bright / (distance * distance + 1.0f);
+            KeptFloat light = bright / (distance * distance + 1.0f);
             if (light < 0.05f)
                 light = 0.0f;
             float blue = color->blue() * light;
@@ -130,7 +131,7 @@ extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float gre
             int ground = g_ground_height[row][column];
             int dz = magnitude(z - LARGER(ground, water));
             float distance = far_from(dx, dy, dz) * (1 / 256.0f);
-            float light = 1.0f / (distance * distance + 1.0f);
+            KeptFloat light = 1.0f / (distance * distance + 1.0f);
             if (light < 0.05f)
                 light = 0.0f;
             float b = light * blue;
@@ -144,7 +145,7 @@ extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float gre
     }
 }
 
-__forceinline void add_light(LightColour *at, float part, float red, float green, float blue)
+__forceinline void add_light(LightColour *at, KeptFloat part, float red, float green, float blue)
 {
     at->parts[0] += part * red;
     at->parts[1] += part * green;
@@ -180,7 +181,7 @@ extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float r
             int column = (int)x;
             if (column >= g_drawn_left && column <= g_drawn_right) {
                 int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
-                float part = x - column;
+                KeptFloat part = x - column;
                 add_light(&g_cell_looks.elements[cell].light, 1.0f - part, red, green, blue);
                 if (column < g_drawn_right)
                     add_light(&g_cell_looks.elements[cell + 1].light, part, red, green, blue);
@@ -204,7 +205,7 @@ extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float r
             int row = (int)y;
             if (row >= g_drawn_top && row <= g_drawn_bottom) {
                 int cell = (row - g_drawn_top) * g_corner_row - g_drawn_left + column;
-                float part = y - row;
+                KeptFloat part = y - row;
                 add_light(&g_cell_looks.elements[cell].light, 1.0f - part, red, green, blue);
                 if (row < g_drawn_bottom)
                     add_light(&g_cell_looks.elements[cell + g_corner_row].light, part, red, green, blue);
@@ -660,8 +661,8 @@ failed:
 // --- the cells in sight ------------------------------------------------------
 
 extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's, copied (src/camera.cpp)
-extern "C" WORD DAT_009e02a8[];         // the cells to look at: y << 8 | x
-extern "C" WORD DAT_00a002a8[];
+extern "C" WORD DAT_009e02a8[0x10000];         // the cells to look at: y << 8 | x
+extern "C" WORD DAT_00a002a8[0x10000];
 
 // Whether a point the camera's put on the screen is there, or a little beyond
 // its top and bottom
@@ -782,10 +783,10 @@ extern "C" int __stdcall FUN_00609d70(WORD x0, BYTE y0)
             if (in_sight(rounded(map_x), rounded(map_y), height, farthest))
                 visible = 1;
         }
-        float far_y = g_camera_record.look_at[1] - y;
+        KeptFloat far_y = g_camera_record.look_at[1] - y;
         if (far_y < 0.0f)
             far_y = -far_y;
-        float far_x = g_camera_record.look_at[0] - x;
+        KeptFloat far_x = g_camera_record.look_at[0] - x;
         if (far_x < 0.0f)
             far_x = -far_x;
         float distance = far_x < far_y ? far_x * 0.5f + far_y : far_y * 0.5f + far_x;
@@ -1366,14 +1367,14 @@ extern "C" float DAT_00a30874;          // a cell's fog: this, times its distanc
 extern "C" float DAT_00a30878;          // this, plus
 extern "C" float DAT_00a3087c;          // this (0x5cff70)
 
-__forceinline float without_sign(float a)
+__forceinline KeptFloat without_sign(KeptFloat a)
 {
     return a < 0.0f ? -a : a;
 }
 
 // How far a cell is from where the camera looks, along the ground: the
 // longer way and half the other
-__forceinline float far_along(float dx, float dy)
+__forceinline KeptFloat far_along(KeptFloat dx, KeptFloat dy)
 {
     dy = without_sign(dy);
     dx = without_sign(dx);
@@ -1402,9 +1403,9 @@ extern "C" void FUN_00617cc0()
                 height = water;
             // The longest of the three ways, half the next and a quarter of
             // the last
-            float dz = without_sign(camera_z - height * (1 / 256.0f));
-            float dy = without_sign(camera_y - (float)y);
-            float dx = without_sign(camera_x - (float)x);
+            KeptFloat dz = without_sign(camera_z - height * (1 / 256.0f));
+            KeptFloat dy = without_sign(camera_y - (float)y);
+            KeptFloat dx = without_sign(camera_x - (float)x);
             float distance;
             if (dx > dz) {
                 if (dx > dy) {
@@ -1423,7 +1424,7 @@ extern "C" void FUN_00617cc0()
             } else {
                 distance = dz * 0.5f + dx * 0.25f + dy;
             }
-            float along = far_along(at_x - (float)x, at_y - (float)y);
+            KeptFloat along = far_along(at_x - (float)x, at_y - (float)y);
             g_cell_looks.elements[cell].distance = distance;
             if (along > farthest)
                 farthest = along;

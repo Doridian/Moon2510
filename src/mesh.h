@@ -8,6 +8,7 @@
 #include "array.h"
 #include "string.h"
 #include "stream.h"
+#include "port.h"
 
 struct TextureImage;                    // an image (src/renderer.h)
 
@@ -325,7 +326,7 @@ public:
     int FUN_005c9bf0(Stream *stream);           // and slot 5: writes it
     unsigned __stdcall draw_effect(MapObject *object);          // slot 6: drawn, for the effect
     void add_light(const MapObject *object);            // slot 7: its light put on the ground
-    float light_now(const class TimedEffect *effect);           // how bright that is now
+    KeptFloat light_now(const class TimedEffect *effect);           // how bright that is now
     // Drawn, by what they are (field_370): 1, 5, 4, 2, 13, 12, 6, 11, 7 and 3
     int draw_explosion(const TimedEffect *effect);
     int draw_flat_explosion(const TimedEffect *effect);

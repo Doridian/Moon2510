@@ -25,6 +25,7 @@
 #include "unit.h"
 #include "view.h"
 #include "gamestate.h"
+#include "port.h"
 
 // The libraries' functions, by the jumps the original has to them
 extern "C" HRESULT WINAPI FUN_0071e286(LPGUID, LPDIRECTSOUND *made, LPUNKNOWN);  // DirectSoundCreate
@@ -1168,7 +1169,7 @@ extern "C" void __stdcall FUN_00674190(int start)
                         clouds += DAT_0078b09c[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
             }
         if (g_current_level->FUN_00568110() && DAT_00752690 > 0) {
-            float rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
+            KeptFloat rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
             if (rain > 0.0f) {
                 int volume = (int)(DAT_00752690 * rain);
                 FUN_006724d0(1, DAT_00a3e134.object, volume / 2, -(volume / 2));

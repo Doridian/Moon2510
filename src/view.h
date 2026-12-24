@@ -6,6 +6,7 @@
 
 #include "player.h"
 #include "string.h"
+#include "port.h"
 
 // A camera (0x10 bytes; vtable 0x73c824, one slot; 0x658a79 makes them and
 // 0x65af10 sets one up, with a record of its own)
@@ -101,7 +102,7 @@ struct Type_005fb9b0 {
     void FUN_005fa7b0(float x, float y, float distance, float angle, float slope);
     void FUN_005f9f00();                // a step of its way
     // Sent on its way: how many steps, where to, and whether it turns up or down
-    void FUN_005fc400(int steps, float x, float y, float distance, float angle, float slope,
+    void FUN_005fc400(int steps, float x, float y, float distance, KeptFloat angle, float slope,
                       int up);
 
     float field_0[3];                   // what brings the map to where it looks: added to x and

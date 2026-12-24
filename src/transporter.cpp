@@ -253,17 +253,17 @@ void Transporter::LS_00550890()
     }
 }
 
-void Transporter::LS_00550920(int *cursors)
+void Transporter::LS_00550920(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[7] = 0x12;
-    cursors[9] = 0x12;
-    cursors[11] = 0x12;
-    cursors[13] = 0x12;
-    cursors[15] = 0x12;
-    cursors[17] = 0x12;
-    cursors[19] = 0x12;
-    cursors[21] = 0x12;
+    cursors->field_4.field_0[6] = 0x12;
+    cursors->field_4.field_0[8] = 0x12;
+    cursors->field_4.field_0[10] = 0x12;
+    cursors->field_4.field_0[12] = 0x12;
+    cursors->field_4.field_0[14] = 0x12;
+    cursors->field_4.field_0[16] = 0x12;
+    cursors->field_4.field_0[18] = 0x12;
+    cursors->field_4.field_0[20] = 0x12;
 }
 
 void Transporter::LS_00550950(PlayerPart *part, int b)

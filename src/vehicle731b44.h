@@ -21,7 +21,7 @@ public:
     Class_00731b44 *FUN_00498cf0(unsigned flags);   // 3: the deleting destructor
     int FUN_00498d90(int entry);        // 6: made from a parameter entry
     void FUN_00498de0(int a);           // 16
-    void FUN_00499260(int *cursors);    // 350: what a click on each kind of thing does
+    void FUN_00499260(class Class_0072eaac *cursors); // 350: what a click on each kind of thing does
     void FUN_00499330();                // 355
     void FUN_004993d0();                // 356
     void FUN_004992a0(PlayerPart *part, int b);         // 360, ChangePlayer

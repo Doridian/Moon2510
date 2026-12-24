@@ -9,6 +9,7 @@
 #include "script.h"
 #include "mesh.h"
 #include "array.h"
+#include "port.h"
 
 class Class_00734fac;                // src/mission.h
 
@@ -155,7 +156,7 @@ public:
 class Class_0073bf7c : public Control {
 public:
     Class_0073bf7c *LS_0063ca50();      // the constructor
-    virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
+    virtual KeptFloat FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
                                         // -1 on, 0 none) from there
     virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
 
@@ -175,16 +176,13 @@ public:
 
     // The thumb put there, inline
 #ifdef PORT
-    // Not rounded to a float on the way in, as in the original's inline copies.
     // A range of one value gives 0 / 0: the original keeps the lower half of a
     // conversion to 64 bits, which is 0
-    typedef double Place;
 #define PIXEL_AT(at) ((int)(__int64)(field_70 * (at) + field_74))
 #else
-    typedef float Place;
 #define PIXEL_AT(at) ((int)(field_70 * (at) + field_74))
 #endif
-    __forceinline void put(Place at)
+    __forceinline void put(KeptFloat at)
     {
         if (field_6c != at) {
             field_6c = (float)at;
@@ -201,8 +199,8 @@ public:
         }
     }
 
-    // The same with the place it was in cleared first
-    __forceinline void put_cleared(Place at)
+    // The same with the place it was in cleared first (what it's given is a float in the original's code)
+    __forceinline void put_cleared(float at)
     {
         Type_005d6b60 thumb;
         thumb.FUN_005d6b60();
@@ -272,7 +270,7 @@ public:
                 update();
         }
     }
-    float FUN_006304c0(float at, int step);     // slot 42
+    KeptFloat FUN_006304c0(float at, int step);     // slot 42
     void FUN_00630530(float at, int last);      // slot 43
 
     static const Vftable vftable;
@@ -303,7 +301,7 @@ public:
                      Look *look);               // made
     void set_range(int low, int high, int put);     // its range set
     void set_value(int value);                  // its value set
-    float FUN_00630860(float at, int step);     // slot 42
+    KeptFloat FUN_00630860(float at, int step);     // slot 42
     int FUN_006308d0(float at, int last);       // slot 43: it moved, and the window told
 
     static const Vftable vftable;

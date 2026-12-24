@@ -8,7 +8,7 @@
 extern "C" Dialog *DAT_00767a28;
 extern "C" int DAT_00767b38;
 extern "C" float DAT_007679f0;          // how far it is, in hundredths: a float, as
-extern "C" float DAT_007679f4[];        // each step adds its share of them
+extern "C" float DAT_007679f4[12];        // each step adds its share of them
 
 // Whose the window is while the scripts have it: 0x46b500 keeps it open after
 // the levels are read (DAT_00788cb4) and sets the first; 0x46b520 has it go

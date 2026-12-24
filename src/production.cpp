@@ -8,6 +8,7 @@
 #include "production.h"
 #include "effects.h"
 #include "params.h"
+#include "entryname.h"
 #include "player.h"
 #include "objectkind.h"
 
@@ -1144,31 +1145,6 @@ unsigned __stdcall PlayerResearch::FUN_0052b570(const ProductionRecord *record)
             bits |= 0x20;
     }
     return bits;
-}
-
-// A text shared with a new empty one
-static __forceinline void empty_text(WideText &text)
-{
-    WideText empty;
-    empty.init();
-    text.release();
-    text.copy(&empty);
-    empty.release();
-}
-
-// An entry's name in the player's language, by its id, or its group's short
-// one: an empty text where there's none
-static __forceinline void entry_name(WideText &name, int id, const char *start, int first)
-{
-    if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
-        ByteText key;
-        key.make(start);
-        key.append(g_parameters.groups.elements[id >> 16].entries[first ? 0 : id & 0xffff].field_4);
-        if (!look_up_text(&name, key.buffer->text))
-            empty_text(name);
-        key.release();
-    } else
-        empty_text(name);
 }
 
 // What the two below do: the name of what's made, and the short one of what

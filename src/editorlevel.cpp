@@ -8,27 +8,13 @@
 #include "levels.h"
 #include "views.h"
 #include "region.h"
+#include "editorplayers.h"
 
 extern "C" const char DAT_00754870[];   // "translateEditorWrongObjects"
 extern "C" const char DAT_007547cc[];   // "translateEditorStartingPointRequired"
-extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];    // the players a cell is hidden from
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
 extern "C" int __stdcall FUN_00569bb0(Player *player);
 
 // --- players ----------------------------------------------------------------
-
-// A cell of a layer hidden no longer from a player and those whose view it has
-static __forceinline void show_cell(Player *player, int x, int y, int layer)
-{
-    Player *owner = player->part_in(0)->player;
-    WORD &cell = DAT_00767f70[layer][y][x];
-    WORD bits = cell;
-    if ((WORD)((owner->field_42 | owner->field_3e) & bits)) {
-        cell = owner->field_44 & owner->field_40 & bits;
-        if (DAT_0078b094 & (WORD)((owner->field_42 | owner->field_3e) & bits))
-            FUN_0046fa20(x, y, layer);
-    }
-}
 
 // A player made for the editor, which sees the whole level
 static __forceinline Player *make_player(int number, int race)
@@ -42,18 +28,6 @@ static __forceinline Player *make_player(int number, int race)
     return player;
 }
 
-// Every player the friend of all the others
-static __forceinline void make_friends()
-{
-    int all = 0;
-    for (int i = 0; i < 16; i++)
-        if (g_players[i])
-            all |= 1 << i;
-    for (Player **player = g_players; player < g_players + 16; player++)
-        if (*player)
-            (*player)->FUN_0046fc70(~(*player)->player_bit & all);
-}
-
 // A starting point's object put at a tile, and the level told
 __forceinline void MapEditor::put_start(Level *level, Player *player, int number,
                                         int x, int y)
@@ -62,11 +36,7 @@ __forceinline void MapEditor::put_start(Level *level, Player *player, int number
     let_go(point_objects[number]);
     point_objects[number] = object;
     object->FUN_0049bd80(x, y, 0, 0, 1);
-    if (x >= 0 && y >= 0) {
-        x -= level->edges.left;
-        y -= level->edges.top;
-    }
-    level->header.FUN_00568b00(number, x, y);
+    set_start(level, number, x, y);
 }
 
 // --- shown ------------------------------------------------------------------

@@ -146,11 +146,12 @@ class Original:
                 count += 1
         return self.words(address, count)
 
-    def string_at(self, address: int) -> int | None:
-        """The size of a text that starts there, after another's end."""
+    def string_at(self, address: int, after_global: bool = False) -> int | None:
+        """The size of a text that starts there, after another's end or a
+        global's (after_global)."""
         import port
-        if address % 4 or not self.exe.code_end <= address < self.end or self.read(address - 1, 1) != b"\0" \
-                or not any(self.read(address, 2)):
+        if address % 4 or not self.exe.code_end <= address < self.end \
+                or not after_global and self.read(address - 1, 1) != b"\0" or not any(self.read(address, 2)):
             return None
         return port.text_size(self.read(address, 0x1000))
 
@@ -547,11 +548,13 @@ class Linker:
         for symbol in sorted(self.unplaced, key=by_address):
             data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
         owner: Entry | None = None
+        across, across_end = "", 0      # an alias that ends behind its owner, and where
         for e in entries:
             if owner is not None and e.address < owner.address + owner.size:
                 over = e.address + e.size - owner.address - owner.size
                 if over > 0:
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
+                    across, across_end = max((across, across_end), (e.symbol, e.address + e.size), key=lambda a: a[1])
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
                 if self.bits == 64 and self.room(e) >= 16 and self.at(owner, e.address - owner.address) % 16:
@@ -559,6 +562,9 @@ class Linker:
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
             owner = e
+            if e.address < across_end:
+                # Ours has two things where the original has one
+                self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
             aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
             data += [self.section(e.symbol, "bss"), f".balign {aligned}",
@@ -620,7 +626,7 @@ class Linker:
         for e in entries:
             if e.address < word < e.address + e.size and e.size > 4:
                 return self.named(e, word - e.address)
-        size = self.original.string_at(word)
+        size = self.original.string_at(word, any(e.address + e.size == word for e in entries))
         if size is not None:
             self.texts[word] = size
             return f"moon_text_{word:08x}"

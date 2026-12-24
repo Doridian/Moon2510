@@ -29,6 +29,16 @@ inline T *address_of_temporary(T &&value) { return &value; }
 #define COPY_ARGUMENTS(to, from) va_list to = from
 #endif
 
+// A file written that failed is given up before it's closed: the layer keeps
+// the one there was before (port/platform/files.h). The original writes in
+// place, and deletes what failed.
+#ifdef PORT
+extern "C" void __stdcall moon_give_up_file(void *file);
+#define GIVE_UP_FILE(file) moon_give_up_file(file)
+#else
+#define GIVE_UP_FILE(file) ((void)0)
+#endif
+
 // An object's address as a number that is only shown (the scripts' error
 // messages print one with %X): its low 32 bits do.
 #ifdef PORT
@@ -60,6 +70,14 @@ inline float in_memory(float value)
 #define STORED(value) in_memory(value)
 #else
 #define STORED(value) (value)
+#endif
+
+// And the other way: a local float that VC6's code keeps on the x87, with all
+// its bits. The port's compilers round whatever is stored in a float
+#if defined(PORT) || defined(KEPT_AS_DOUBLE)     // (the second for a check: docs/PORT.md)
+typedef double KeptFloat;
+#else
+typedef float KeptFloat;
 #endif
 
 #endif
