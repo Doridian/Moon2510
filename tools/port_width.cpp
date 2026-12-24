@@ -3,6 +3,7 @@
 // first part that differs.
 #include <clang/AST/ASTConsumer.h>
 #include <clang/AST/ASTContext.h>
+#include <clang/AST/ParentMapContext.h>
 #include <clang/AST/RecordLayout.h>
 #include <clang/AST/RecursiveASTVisitor.h>
 #include <clang/Frontend/CompilerInstance.h>
@@ -357,6 +358,93 @@ public:
         llvm::outs() << "abi\t" << at.getFilename() << '\t' << at.getLine() << '\t' << function->getNameAsString()
                      << '\t' << way << '\t' << (function->isThisDeclarationADefinition() ? "here" : "") << '\n';
         return true;
+    }
+
+    // --- floats: what an x87 keeps longer than a float ----------------------------------
+
+    static bool is_float(const Expr *e) { return bare(e->getType())->isSpecificBuiltinType(BuiltinType::Float); }
+    static bool arithmetic(const Expr *e)
+    {
+        const BinaryOperator *sum = dyn_cast<BinaryOperator>(e);
+        return sum && is_float(sum) && (sum->isAdditiveOp() || sum->isMultiplicativeOp());
+    }
+    // How many operations are between an expression and what's in memory
+    static int steps(const Expr *e)
+    {
+        e = e->IgnoreParenImpCasts();
+        if (const UnaryOperator *sign = dyn_cast<UnaryOperator>(e))
+            return sign->getOpcode() == UO_Minus || sign->getOpcode() == UO_Plus ? steps(sign->getSubExpr()) : 0;
+        if (const ConditionalOperator *either = dyn_cast<ConditionalOperator>(e))
+            return std::max(steps(either->getTrueExpr()), steps(either->getFalseExpr()));
+        if (!arithmetic(e))
+            return 0;
+        const BinaryOperator *sum = cast<BinaryOperator>(e);
+        return 1 + steps(sum->getLHS()) + steps(sum->getRHS());
+    }
+    void say_float(SourceLocation where, const char *use, int count)
+    {
+        SourceManager &sources = context.getSourceManager();
+        PresumedLoc at = sources.getPresumedLoc(sources.getExpansionLoc(where));
+        if (at.isInvalid() || !strstr(at.getFilename(), "/src/"))
+            return;
+        llvm::outs() << "float\t" << at.getFilename() << '\t' << at.getLine() << '\t' << count << "\t" << use << "\t\n";
+    }
+
+    bool VisitCompoundAssignOperator(CompoundAssignOperator *sum)
+    {
+        if (is_float(sum) && steps(sum->getRHS()) > 0)
+            say_float(sum->getBeginLoc(), "stored", 1 + steps(sum->getRHS()));
+        return true;
+    }
+
+    bool VisitExpr(Expr *e)
+    {
+        if (e->isValueDependent() || e->isTypeDependent() || !arithmetic(e))
+            return true;
+        int count = steps(e);
+        // Outwards to who takes the value
+        DynTypedNode node = DynTypedNode::create(*e);
+        for (;;) {
+            auto parents = context.getParents(node);
+            if (parents.empty())
+                return true;
+            node = parents[0];
+            const Expr *outer = node.get<Expr>();
+            if (!outer) {
+                if (count > 1)
+                    say_float(e->getBeginLoc(), node.get<ReturnStmt>() ? "returned" : "stored", count);
+                return true;
+            }
+            if (isa<ParenExpr>(outer) || isa<ConditionalOperator>(outer) && is_float(outer) || isa<UnaryOperator>(outer) && is_float(outer))
+                continue;
+            if (const CastExpr *cast = dyn_cast<CastExpr>(outer)) {
+                switch (cast->getCastKind()) {
+                case CK_FloatingToIntegral:
+                case CK_FloatingToBoolean:
+                    say_float(e->getBeginLoc(), "converted", count);
+                    return true;
+                case CK_FloatingCast:
+                    if (is_float(outer))
+                        continue;
+                    say_float(e->getBeginLoc(), "widened", count);
+                    return true;
+                default:
+                    continue;
+                }
+            }
+            if (arithmetic(outer))
+                return true;                // a part of that one
+            if (const BinaryOperator *two = dyn_cast<BinaryOperator>(outer))
+                if (two->isComparisonOp()) {
+                    say_float(e->getBeginLoc(), "compared", count);
+                    return true;
+                }
+            if (isa<CompoundAssignOperator>(outer))
+                return true;                // its own line
+            if (count > 1)
+                say_float(e->getBeginLoc(), isa<CallExpr>(outer) || isa<CXXConstructExpr>(outer) ? "given" : "stored", count);
+            return true;
+        }
     }
 
     bool VisitCXXRecordDecl(CXXRecordDecl *record)

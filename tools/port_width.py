@@ -24,6 +24,12 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
                  its place, a result that's cut
         call     a function cast to one that has a number where it has an
                  address, or the other way
+        float    not of addresses, and only when it's asked for: how many
+                 operations on floats are done before the result is converted
+                 to a whole number, compared, widened to a double, stored,
+                 given or returned. An x87 keeps a double's precision between
+                 them, SSE a float's (docs/PORT.md, "Numbers"). A single one
+                 that is stored comes out the same and isn't listed.
 
 Every place is a question, not a mistake. tools/port_width.cpp reads the
 trees; it's built here, with clang's own headers and libraries.
@@ -41,7 +47,7 @@ import port  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 READER = ROOT / "tools" / "port_width.cpp"
-KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]
+KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]     # and "float"
 
 
 def build() -> Path:
