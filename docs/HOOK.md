@@ -2556,12 +2556,15 @@ matches. The equivalents:
 
 Two functions are too long for that search and have a check of their own, for
 Lost Souls. `make register-check` runs the natives' registration once on each
-side and compares its calls in order. `make index-check` (`tools/indexcheck.py`)
+side and compares its calls in order, then again with allocations that fail.
+`make index-check` (`tools/indexcheck.py`)
 runs the index's builder, its reader of files and archives and its removal of
 names whole, over the original's own streams and maps, with Windows' file and
-registry calls answered from made-up files, and compares the two indexes; with
-`--install`, from the install's files, also with what `tools/wd.py` reads.
-Locals are filled with one byte first: the original compares a file's stamp it
+registry calls answered from made-up files, and compares the two indexes. Every
+second run is of a few names, ids and stamps in files written anew between, so
+that copies meet and tables empty. With
+`--install`, it's the install's files, compared also with what `tools/wd.py`
+reads. Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
 
 `make queue-check` (`tools/queuecheck.py`) plays a network game's turns with

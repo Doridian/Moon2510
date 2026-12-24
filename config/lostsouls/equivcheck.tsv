@@ -1334,6 +1334,7 @@
 0055f5a0	arg3	0,0,10,40	
 0055f5a0	[00788bc4]	0,1400,2000,3000,3800	the time of day
 0055f5a0	00564b90()	1,1,0	the tile set is read
+0055f890	run	526200	a reference let go: called in ours, inline there
 0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
 0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
 00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
@@ -1354,6 +1355,17 @@
 00561980	[[00900300]+0]()	10101,10101,101	
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
+005625a0	007069a0>ecx+4	1,1,1,1,1,3	the land's stream is good
+005625a0	007069a0>ecx+8	0,0,0,0,0,1	and had no error
+005625a0	0070f120()	1,1,0	its index knows the file
+005625a0	[ecx+8]	0,2,5	the map's edges
+005625a0	[ecx+c]	0,3,4	
+005625a0	[ecx+10]	5,8,9	
+005625a0	[ecx+14]	4,7,8	
+005625a0	[arg0+4]	1,1,1,2	the stream written to is good
+005625a0	[arg0+8]	0	
+005625a0	[ecx+44]	1,1,1,0	there's a land
+005625a0	0070c020>out arg0	300444c,300444c,5,1	what's read of the land
 00569920	arg0	8,9,1f	where from
 00569920	arg1	8,9,1f	
 00569920	arg2	0,1	the layer
@@ -1670,6 +1682,9 @@
 00609ed0	[009fe110]	80,60	
 0060a660	[009fe2a8]	1	a picture is asked for
 0060a660	0070f390()	0,0,0,1	whether there's a file of the name
+0060c730	00735dfc()	2,2,1,0	how many numbers it finds
+0060c730	00735dfc>out arg2	3f800000,41200000,0	the first, a float
+0060c730	00735dfc>out arg3	40400000,3f800000,0	and the second
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
@@ -3256,6 +3271,16 @@
 006d1590	[[00788c30]+c]	10	top
 006d1590	[[00788c30]+10]	14,18	right
 006d1590	[[00788c30]+14]	14,18	bottom
+006d2e00	arg4	5,5,4,3,2,1,0	the square's size: a level's is 5
+006d2e00	arg0	8	a few tiles: ours looks at each one's square anew, which takes more steps than a run has for many
+006d2e00	arg1	8	
+006d2e00	arg2	8,9,7,4	
+006d2e00	arg3	9,8,7,4	
+006d2e00	[[00788c30]+8]	0,5	the level's edges
+006d2e00	[[00788c30]+c]	0,5	
+006d2e00	[[00788c30]+10]	40,c	
+006d2e00	[[00788c30]+14]	40,c	
+006d2e00	[[00788c30]+34]	0,1,2,4	and border
 006d65b0	arg0	1,0	with the message, or not
 006d65b0	[[00788c30]+8]	0	left
 006d65b0	[[00788c30]+c]	0	top
@@ -3316,6 +3341,7 @@
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
+0070ff60	run	715780	what a name's entry holds let go: called in the original, inline in ours
 00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
 00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
 00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item

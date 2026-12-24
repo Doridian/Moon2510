@@ -2005,8 +2005,10 @@ void Transport::FUN_0055ac10()
             }
         }
     }
-    if (!done)
+    if (!done) {
+        const RECT *edges = &player_part()->get_level()->edges;
         FUN_00433cb0(position.tile_x(), position.tile_y(), position.z >> 13, heading, 3, 0,
-                     &player_part()->get_level()->edges, &field_144);
+                     edges, &field_144);
+    }
     release(building);
 }

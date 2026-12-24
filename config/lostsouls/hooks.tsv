@@ -734,7 +734,7 @@
 00448d20	Class_0072d2e4::FUN_00446fe0	equiv	the same work in other instructions (only ...; agrees: 2639 of 2691 runs, 100%
 00449100	Class_0072d2e4::FUN_004473e0	equiv	equivcheck disagrees only by faults of ours ...; agrees: 84 of 84 runs, 100%
 00449170	Class_0072d2e4::FUN_00447450	equiv	8168 has the inline arrays and the corners' ...; agrees, part: 2433 of 2465 runs, 81%
-0044ad80	Class_0072d2e4::FUN_00449280	equiv	8168 has the inline arrays and the corners' ...; agrees, but: 1907 of 1928 runs, 91%
+0044ad80	Class_0072d2e4::FUN_00449280	equiv	8168 has the inline arrays and the corners' ...; agrees: 6335 of 6432 runs, 96%
 0044ba20	Class_0072d2e4::FUN_00449f50	equiv	9044 loads the flags' low byte, 8168 all of ...; agrees: 68 of 68 runs, 100%
 0044ba50	Class_0072d2e4::FUN_00449f80	equiv	8168 copies the points' words through other ...; agrees: 1598 of 1624 runs, 91%
 0044bd50	Class_0072d2e4::FUN_0044a2c0	match
@@ -3442,7 +3442,7 @@
 004f8c70	Class_0073b520::FUN_004f8f20	match
 004f8c90	Class_00734658::FUN_004f8f40	match
 004f8d60	FUN_004f9010	match
-004f8d90	Class_00734658::FUN_004f9040	equiv	agrees, but: 1516 of 1560 runs, 80%
+004f8d90	Class_00734658::FUN_004f9040	equiv	agrees: 5758 of 6218 runs, 100%
 004f9720	LS_004f9720	match
 004f9750	LS_004f9750	match
 004f9780	LS_004f9780	match
@@ -4872,7 +4872,7 @@
 0055d440	Class_007398f0::FUN_0055a380	equiv	the same operations and offsets; registers ...; agrees: 159 of 159 runs, 100%
 0055d550	Class_007398f0::FUN_0055a4a0	equiv	the same operations; the cell's array is ...; agrees: 1184 of 1304 runs, 98%
 0055d7a0	Class_007398f0::FUN_0055a720	equiv	the same operations; the cell's array is ...; agrees: 1280 of 1576 runs, 100%
-0055dc30	Class_007398f0::FUN_0055ac10	equiv	the same operations and offsets; registers ...; agrees, but: 1109 of 1192 runs, 100%
+0055dc30	Class_007398f0::FUN_0055ac10	equiv	the same operations and offsets; registers ...; agrees: 5236 of 5592 runs, 100%
 0055de20	Class_00739ec0::FUN_0055ae50	match
 0055de40	Class_00739ec0::FUN_0055ae70	match
 0055de70	Class_00739ec0::FUN_0055aea0	equiv	the same instructions; a register saved in ...; agrees: 60 of 60 runs, 100%
@@ -4955,7 +4955,7 @@
 00565810	Class_0073a9c8::FUN_00562d50	equiv	read: read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
 00565850	Class_0073a9c8::FUN_00562d90	match
 00565880	Class_0073a940::FUN_00562dc0	equiv	the same operations and offsets; registers ...; agrees: 260 of 260 runs, 100%
-00565a80	FUN_00562fb0	equiv	read: seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes only the count at +4, and both write the vtable last
+00565a80	FUN_00562fb0	equiv	read: seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes a vtable of its own and the count at +4, and both write the right vtable last
 00565f40	FUN_005634d0	equiv	the same operations and offsets; registers ...; agrees: 969 of 1040 runs, 97%
 00566170	FUN_005636f0	equiv	read: the same operations; the original has ...; read by low: whole, beside the original; the link of two regions is inline there
 005664d0	FUN_00563a60	equiv	read: the same calls, the two kinds in a ...; read by mvunit: whole, beside the original
@@ -6438,7 +6438,7 @@
 0060c1a0	FUN_006012a0	match
 0060c1c0	FUN_006012c0	equiv	registers and order; agrees: 1037 of 1112 runs, 97%
 0060c4f0	FUN_006015f0	equiv	registers and order; agrees: 346 of 371 runs, 100%
-0060c730	FUN_00601830	equiv	read: read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
+0060c730	FUN_00601830	equiv	registers and order; agrees: 948 of 1004 runs, 95%
 0060c930	FUN_00601a50	equiv	registers and order; agrees: 716 of 733 runs, 96%
 0060cb70	FUN_00601c90	equiv	registers and order; agrees: 737 of 764 runs, 100%
 0060ce10	Class_0073af5c::FUN_00601f30	equiv	registers and order; agrees: 610 of 619 runs, 100%
@@ -7888,7 +7888,7 @@
 0070f960	Type_006f6940::FUN_006f7e70	equiv	the same work in other instructions (only ...; agrees, part: 1126 of 1128 runs, 74%
 0070fbb0	Type_006f6940::FUN_006f8120	equiv	the same work in other instructions (only ...; agrees: 627 of 636 runs, 91%
 0070fd60	Type_006f6940::FUN_006f8320	equiv	the same work in other instructions (only ...; agrees, but: 1127 of 1445 runs, 100%
-0070ff60	Type_006f6940::FUN_006f8570	equiv	the exits shared where the original repeats ...; index-check: the same index; 682 of 855 blocks
+0070ff60	Type_006f6940::FUN_006f8570	equiv	the exits shared where the original repeats ...; index-check: the same index; 706 of 855 blocks
 00713b20	Type_006fe590::FUN_00633190	equiv	the same calls, constants and addresses, in ...; agrees: 51 of 52 runs, 100%
 00713b70	Class_0073d0c8::FUN_006fc3c0	match
 00713b80	Type_006f6940::FUN_006fc3d0	equiv	other registers, two exits shared; make ...; index-check: the same index; 102 of 115 blocks
