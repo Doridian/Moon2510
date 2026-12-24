@@ -202,7 +202,6 @@
 00640380	Class_0073b8b0::FUN_006326d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00641030	Class_0073b8b0::FUN_006331e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00641ec0	Class_0073b8b0::FUN_00633cb0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
-00642730	Class_0073b8b0::FUN_00634390	read by wr7	whole, beside the original
 00644bf0	Class_0073b97c::LS_00644bf0	read by wr8	whole, beside the original
 006462a0	Class_0073b97c::FUN_00636b70	read by wr7	whole, beside the original
 00646940	Class_0073b97c::FUN_00637120	read by wr7	whole, beside the original
@@ -253,7 +252,7 @@
 006b5160	FUN_0069d7e0	queue-check	75 of 82 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b5600	FUN_0069dca0	queue-check	73 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b5b50	FUN_0069e210	queue-check	81 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
-006b6120	FUN_0069e7f0	queue-check	43 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6120	FUN_0069e7f0	queue-check	43 of 50 blocks, 300 games of 2 to 4 machines, 24,250 orders carried out, the same (again on 23 Dec); the other 7 read by rd2; no real network game played
 006b6510	FUN_0069ec00	queue-check	8 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b6610	FUN_0069ed10	queue-check	6 of 7 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b66d0	FUN_0069edd0	queue-check	4 of 5 blocks, 300 games of 2 to 4 machines the same; no real network game played

@@ -110,6 +110,24 @@ def named(name: str) -> int | None:
     return here(a)
 
 
+def old_hook() -> str:
+    """What to say when the hook DLL isn't built from the objects and the
+    table that are there, or isn't there; empty if it is. `make objects`
+    makes the objects anew and not the DLL, so a game would play another
+    table's functions."""
+    made = THIS.build / "hook"
+    built = [made / "e2150hook.dll", made / "e2150load.exe"]
+    if not all(f.exists() for f in built):
+        return "no hook DLL: run make hook"
+    of = min(f.stat().st_mtime for f in built)
+    newer = [f for f in (CONFIG / "hooks.tsv", CONFIG / "probes.tsv", *sorted((made / "obj").rglob("*.obj")))
+             if f.exists() and f.stat().st_mtime > of]
+    if not newer:
+        return ""
+    more = f" and {len(newer) - 1} more" if len(newer) > 1 else ""
+    return f"the hook DLL is older than {newer[0].relative_to(ROOT)}{more}: run make hook"
+
+
 def missing() -> str:
     """What to say when the executable isn't there."""
     make = "make import" if THIS is FIRST else f"MOON_GAME={NAME} make import"

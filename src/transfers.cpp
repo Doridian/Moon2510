@@ -68,9 +68,10 @@ TransferArray *TransferArray::FUN_006a0570(unsigned flags)
 {
     set_vftable(this, &Class_0073cd00::vftable);
     if (field_4) {
-        for (int count = field_8, i = 0; count; count--, i++)
-            if (field_4[i])
-                field_4[i]->less();
+        Class_0073cd94 **file = field_4;
+        for (int count = field_8; count; count--, file++)
+            if (*file)
+                (*file)->less();
         FUN_0071e2bc(field_4);
         field_4 = 0;
     }

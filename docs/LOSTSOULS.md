@@ -512,15 +512,15 @@ The input by frame (`ui`, below) and the recordings (docs/HOOK.md,
 is in the table by `make register-check`: ours makes the same 5,144 calls with
 the same arguments (1,346 natives) and 20 writes, in the same order. All 1,188
 functions it names are written, and all but one are in the table (0x479fc0 is a
-bare `ret`). All six games play with it.
+bare `ret`). All eleven games play with it.
 
 ### The game `ui`
 
 The skirmish by mouse and keyboard (`config/lostsouls/replay/ui.input.tsv`),
-7,310 ticks: the design, research, alliance, save, load and options dialogs,
-building, producing, groups, a platoon and the statistics. With 7,763
+7,300 ticks: the design, research, alliance, save, load and options dialogs,
+building, producing, groups, a platoon and the statistics. With 7,980
 functions ours and with the original's it agrees in every tick, also after its
-save is loaded; it calls 3,254 of them.
+save is loaded; it calls 3,344 of them.
 
 A listed function of ours calls the probe that its original has on a call
 (tools/hook.py, `probed_calls`): the original's own call doesn't run any more.
@@ -540,12 +540,11 @@ every tick, also after a save is loaded, and a skirmish on Xvfb agrees with one
 in gamescope. Two saves of one game differ only in addresses and one or two
 other bytes, as in the first game.
 
-With 6,848 functions ours and with the original's (all but the clock's
-fixes), the five agree in every tick, also after the loads, and the saves
-differ as two runs of the original's do. The games call 2,602 of the 6,848;
-the others have only been run by equivcheck, or match.
+With all 7,980 functions of the table ours and with the original's (all but
+the clock's fixes), these and the six below agree in every tick, also after the
+loads, and the saves differ as two runs of the original's do.
 
-Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
+Six more are played by input, frame by frame (docs/HOOK.md, "Input"):
 
 - `ui`: the skirmish through its interface (above).
 - `ui2`: the console, a defeat, the menus after it, a campaign's start.
@@ -573,10 +572,11 @@ Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
   base away, the script sees its goals reached, and the button that ends it
   shows the statistics. The next is chosen on the globe, saved and loaded.
 
-`battle` (5,000 ticks) and `battle2` (3,900) agree with the original's in every
-tick with 7,687 functions ours; `ui` (7,310), `mission` (2,820) and `battle3`
-(4,420) with 7,763. The eleven games call 4,457 of the 7,763 between them; a
-recorded skirmish of 117,955 ticks (docs/HOOK.md, "Recordings") calls 131 more.
+They last 7,300 (`ui`), 5,000 (`ui2`, `battle`), 3,900 (`battle2`), 4,400
+(`battle3`) and 2,800 ticks (`mission`). The eleven games call 4,565 of the
+7,980 between them; a recorded skirmish of 117,955 ticks (docs/HOOK.md,
+"Recordings") calls 132 more. The others have only been run by equivcheck, or
+match.
 
 **A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
 function that says how high the ground is, and 0x548020 and 0x548200 compare

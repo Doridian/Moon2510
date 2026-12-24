@@ -76,9 +76,7 @@ static __forceinline void destroy_held_array(Array *array, const Vftable *table)
 {
     set_vftable(array, table);
     if (array->field_4) {
-        for (int count = array->field_8, i = 0; count; count--, i++)
-            if (array->field_4[i])
-                array->field_4[i]->less();
+        destruct_elements(array->field_4, array->field_8);
         FUN_0071e2bc(array->field_4);
         array->field_4 = 0;
     }

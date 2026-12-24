@@ -242,7 +242,7 @@
 00668f50	global:006693e0	equivcheck agrees, every block run: the two empty exit functions, by address there as well
 00668f50	global:006693f0	equivcheck agrees, every block run: the two empty exit functions, by address there as well
 00669850	bits:00771050&80	the byte at +1 compared with 8f there, the dword's bits with 8f00 here; equivcheck agrees, 90%
-00669850	told:00771050=8f00	the byte at +1 compared with 8f there, the dword's bits with 8f00 here; equivcheck agrees, 90%
+00669850	told:00771050=8f00	read: the second byte against 0x8f there, masked here
 0066ee90	bits:+44&40000000	equivcheck agrees, every block run
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
@@ -254,7 +254,7 @@
 00681910	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 006874d0	field:+30	equivcheck agrees, every block run
 00688280	field:+34	read by calls: the channel by a pointer in ours, by its place in the array there
-0068b970	told:?=4b5057	the pack's mark compared as the same dword, 4b5057, from another slot; equivcheck agrees, 95%
+0068b970	told:?=4b5057	read: the same comparison, of the record on the stack
 0068db50	bits:007719b8&10	the page's closing is one piece of code in ours, reached from both ways
 0068db50	bits:007719b8&40	the page's closing is one piece of code in ours, reached from both ways
 0068db50	bits:007719b8&8	the page's closing is one piece of code in ours, reached from both ways
@@ -267,7 +267,7 @@
 006b4290	bits:+1c&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b4290	bits:+8&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
-006b5b50	told:00a6186c<2	read: at most 1 in ours, less than 2 there
+006b5b50	told:00a6186c<2	read: <= 1 here, < 2 there
 006b8d80	global:00800100	the mode it starts with, 0x800100: a number, not an address, and ours has it
 006bc9e0	told:007602b0<17a	equivcheck agrees: the keys told apart by another tree of comparisons
 006bc9e0	told:007602b0<17c	equivcheck agrees: the keys told apart by another tree of comparisons
@@ -329,7 +329,7 @@
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original
-00705b30	told:?=4e414c	read: the same test, in the frame there, of a register in ours
+00705b30	told:?=4e414c	read: the same comparison, of a word on the stack
 00707160	global:007463d4	equivcheck agrees, every block run
 0070aa70	global:00a89dbc	the clock's rate exactly, by another way (hooks.tsv)
 0070aa70	told:?=7fffffff	the clock's rate exactly, by another way (hooks.tsv)
@@ -344,5 +344,5 @@
 00716140	told:+c<100640000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
 00716140	told:+c<740000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
 00716140	told:+c=630000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
-00718a60	global:00776274	read by games: the last id's address there, the first's in ours; the names' numbers go with it
+00718a60	global:00776274	read: the end less 0xd0 there, the same start
 00719060	global:00a8d148	equivcheck agrees, every block run

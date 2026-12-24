@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """config/lostsouls/hooks.tsv from what our functions are found to be.
 
-  hooktable.py check [-j N] [--runs N] [NAME...]
+  hooktable.py check [-j N] [--runs N] [--time N] [--through CMD] [NAME...]
               equivcheck for each function in src/ that doesn't match (or
               those named) and hasn't been checked as it's compiled now. The
               verdicts are kept in build/lostsouls/equivcheck/verdicts.tsv by
-              a hash of the function's code
+              a hash of the function's code. --through: the command that runs
+              it elsewhere, given equivcheck.py and its arguments (a script
+              that copies the tree to a server first). The hashes are this
+              tree's as it starts, so the tree may change while it runs
   hooktable.py write [--notes TSV...]
               the table: every function that matches the original's, those
               equivcheck agrees on (equiv, with the verdict; a reason first
@@ -40,6 +43,7 @@ import fnmatch
 import hashlib
 import os
 import re
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -60,7 +64,7 @@ PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
-NOTE = 60           # characters of a noted reason: the guard refuses a table over 512 KB
+NOTE = 48           # characters of a noted reason: the guard refuses a table over 512 KB
 AGREES = ("agrees", "agrees, part", "agrees, but")
 SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of (\d+) runs ended: (.*)")
 # Agreements that say too little: with what the virtual calls pop guessed again
@@ -87,17 +91,54 @@ def compared(obj: Path) -> list[tuple[int, str, bool]]:
     return out
 
 
+NUMBERED = re.compile(r"(?<=\$)[LTSE]\d+")      # the names the compiler numbers through a file: labels, constants, statics
+
+
+def tables(sec: fcompare.Section, coff: fcompare.Coff, f: fcompare.Function, end: int) -> str:
+    """What lies between a function's code and the next one's: its switches'
+    tables, each address by its place in the function."""
+    data = sec.data[f.end:end].rstrip(b"\x90\xcc")
+    to = [f"{off - f.start}>{coff.symbols[si].value - f.start}" for off, (si, _) in sorted(sec.relocs.items())
+          if f.end <= off < end and si in coff.symbols]
+    raw = bytearray(data)
+    for off in sec.relocs:
+        if f.end <= off < f.end + len(raw):
+            raw[off - f.end:off - f.end + 4] = b"\0\0\0\0"
+    return f"{raw.hex()} {' '.join(to)}"
+
+
 def hashes(obj: Path, imports: dict[str, int], named: dict[str, int]) -> dict[str, str]:
-    """{function: a hash of its bytes and of where each name in it is}"""
+    """{function: a hash of its bytes and of where each name in it is}. A name
+    the compiler has numbered goes by what it stands for, as its number changes
+    with every function added above: a label by its place in the function, a
+    constant by its bytes, a static of the function's by its order in it."""
     coff = fcompare.Coff(obj)
     out: dict[str, str] = {}
-    for f in coff.functions():
+    functions = coff.functions()
+    for f in functions:
         sec = coff.sections[f.sec - 1]
         h = hashlib.sha1(sec.data[f.start:f.end])
+        seen: dict[str, int] = {}
+        switches = False
         for off, (si, _) in sorted(sec.relocs.items()):
             if f.start <= off < f.end and si in coff.symbols:
                 s = coff.symbols[si]
-                h.update(f"{off - f.start} {s.name} {hook.resolve(s.name, imports, named)}\n".encode())
+                name = s.name
+                if m := NUMBERED.search(name):
+                    if m[0][0] == "L" and s.sec == f.sec:
+                        name = f"$L+{s.value - f.start}"
+                        switches |= s.value >= f.end
+                    elif m[0][0] == "T" and s.sec > 0:
+                        held = coff.sections[s.sec - 1]
+                        end = min([y.value for y in coff.symbols.values() if y.sec == s.sec and y.value > s.value]
+                                  + [len(held.data)])
+                        name = f"$T={held.data[s.value:end].hex()}"
+                    else:
+                        name = NUMBERED.sub(f"{m[0][0]}{seen.setdefault(name, len(seen))}", name)
+                h.update(f"{off - f.start} {name} {hook.resolve(s.name, imports, named)}\n".encode())
+        if switches:
+            end = min([g.start for g in functions if g.sec == f.sec and g.start > f.start] + [len(sec.data)])
+            h.update(tables(sec, coff, f, end).encode())
         out[fcompare.plain(f.name)] = h.hexdigest()[:16]
     return out
 
@@ -176,19 +217,41 @@ def cmd_check(args: argparse.Namespace) -> int:
     if not todo:
         return 0
     VERDICTS.parent.mkdir(parents=True, exist_ok=True)
-    p = subprocess.Popen([sys.executable, "-I", str(ROOT / "tools" / "equivcheck.py"), "-j", str(args.jobs),
-                          "--runs", str(args.runs), *todo], stdout=subprocess.PIPE, text=True)
-    assert p.stdout
+    first = shlex.split(args.through) if args.through else [sys.executable, "-I"]
     count: Counter[str] = Counter()
+    left = dict(todo)
     with open(VERDICTS, "a") as f:
-        for name, verdict, ran in shown(p.stdout):
-            if name in todo:
-                f.write("\t".join((name, todo[name].code, verdict, ran)) + "\n")
-                f.flush()
-                count[verdict] += 1
-    p.wait()
+        while left:
+            p = subprocess.Popen([*first, "tools/equivcheck.py", "-j", str(args.jobs), "--runs", str(args.runs),
+                                  *(["--time", str(args.time)] if args.time else []), *left],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
+            assert p.stdout
+            said: list[str] = []
+            for name, verdict, ran in shown(kept(p.stdout, said)):
+                if name in left:
+                    f.write("\t".join((name, left.pop(name).code, verdict, ran)) + "\n")
+                    f.flush()
+                    count[verdict] += 1
+            p.wait()
+            # it refuses the whole list for a name it doesn't know: without those, once more
+            refused = {n for line in said if line.startswith("equivcheck: not in") for n in line.replace(",", " ").split() if n in left}
+            if not refused:
+                break
+            print("hooktable: equivcheck doesn't know " + ", ".join(sorted(refused)), flush=True)
+            for n in refused:
+                del left[n]
     print("hooktable: " + ", ".join(f"{n} {v}" for v, n in count.most_common()))
-    return 0
+    if left:
+        print(f"hooktable: {len(left)} without a verdict; equivcheck ended with {p.returncode}: " + "".join(said[-3:]))
+    return 1 if left else 0
+
+
+def kept(lines: Iterable[str], last: list[str]) -> Iterator[str]:
+    """The lines, and the last of them in LAST too."""
+    for line in lines:
+        last.append(line)
+        del last[:-20]
+        yield line
 
 
 def reasons(files: list[str]) -> dict[str, str]:
@@ -263,6 +326,8 @@ def cmd_write(args: argparse.Namespace) -> int:
         if o.name in fixes:
             rows.append(fixes[o.name])
             count["fix"] += 1
+        elif o.name not in symbol:
+            count["left out: static in its file, so no hook finds it"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
         elif not o.match and not by and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
@@ -311,6 +376,8 @@ def main() -> int:
     s.add_argument("function", nargs="*", type=names.old)
     s.add_argument("-j", "--jobs", type=int, default=8)
     s.add_argument("--runs", type=int, default=600)
+    s.add_argument("--time", type=int, metavar="N")
+    s.add_argument("--through", metavar="CMD")
     s = sub.add_parser("write")
     s.add_argument("--notes", nargs="*", default=[])
     s = sub.add_parser("read")

@@ -407,10 +407,10 @@ def cmd_start(args: argparse.Namespace) -> None:
     if args.frames and not (args.trace and args.frames_dir and args.renderer == "opengl"):
         raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
+        if old := game.old_hook():
+            raise SystemExit(f"run: {old}")
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = game.THIS.build / "hook" / name
-            if not built.exists():
-                raise SystemExit("run: no hook DLL (tools/hook.py build)")
             (RUN / name).unlink(missing_ok=True)
             shutil.copyfile(built, RUN / name)      # its own: a build would pull the DLL from under a game being played
         program = "e2150load.exe"
