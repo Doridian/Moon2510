@@ -7,6 +7,7 @@
 #include <windows.h>
 #include "array.h"
 #include "mesh.h"
+#include "port.h"
 #include "renderer.h"
 #include "view.h"
 
@@ -65,6 +66,10 @@ union Type_00609d70 {
     float value;
     DWORD bits;
 };
+#ifdef PORT                             // (a union's copy is only a conversion to gcc, and one from a
+                                        // float's expression to double and back is none)
+__forceinline float rounded(double value) { return in_memory((float)value); }
+#else
 __forceinline float rounded(double value)
 {
     Type_00609d70 stored, copy;
@@ -72,6 +77,7 @@ __forceinline float rounded(double value)
     copy.bits = stored.bits;
     return copy.value;
 }
+#endif
 
 // Three added in this order, which the last bit shows: a statement each, or VC6
 // adds them in its own

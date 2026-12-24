@@ -14,8 +14,7 @@ end give them again.
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
 - It's drawn by the original's OpenGL backend, on a window of X11's: the same
-  calls as the original's but for the last bits of some colours
-  ("The pictures"). What isn't written is a stub that says its name and stops.
+  calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
 - **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
   pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
   with.
@@ -101,9 +100,11 @@ zlib and FreeType, and the player's own Lost Souls (`make import`):
 
 ```
 export MOON_GAME=lostsouls
-make port-x11
-build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls
+make port-play          # builds it (make port-x11) and starts it, in a window
 ```
+
+The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
+names the install (`orig-lostsouls` with `make port-play`).
 
 - Settings (`moon2510.ini`), players and saved games go to
   `~/.local/share/moon2510`, or to the directory `MOON_USER` names. The
@@ -486,10 +487,15 @@ keeps widths in files (`FontsCache`); the port turns that off
 native build and compares its traces with the original's, tick for tick:
 
 ```
-make replay-check                       # once, with Wine: the original's traces
-make port-replay                        # skirmish, save, lc, savelc and tutorial
+make port-originals                     # once, with Wine: the original's traces, by OpenGL
+make port-replay                        # all the games
 make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
 ```
+
+The original is played with its OpenGL renderer, which is the port's. What's
+under the mouse is the renderer's answer, and the original's Direct3D and
+OpenGL don't always give the same one. Both sides play at the same `--speed`,
+too: the pinned clock's step follows it, and seeds the shaking of the view.
 
 The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
@@ -501,12 +507,17 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
-| skirmish | 2429 | the same: every object, player and random state |
-| lc | 2403 | the same |
-| tutorial | 2402 | the same |
-| save | 2400 | the same, before the save and after it's loaded |
-| savelc | 2409 | the same, before and after |
-| battle, battle2 | | not yet: see below |
+| skirmish | 2423 | the same: every object, player and random state, and what the interface shows |
+| lc | 2402 | the same |
+| tutorial | 2406 | the same |
+| save | 2405 | the same, before the save and after it's loaded |
+| savelc | 2423 | the same, before and after |
+| ui | 7301 | the same |
+| ui2 | 5007 | the same |
+| battle | 5001 | the same |
+| battle2 | 3902 | the same |
+| battle3 | 4402 | the same |
+| mission | 2810 | the same |
 
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
@@ -544,17 +555,16 @@ tables already had (each was a difference or a crash in one of these games):
 records frames as `tools/frames.py capture` does, with the same code
 (`hook/frames.cpp`), and `tools/frames.py diff` compares the two: every OpenGL
 call with its arguments, the vertices, colours and textures, and the picture.
-Of five frames of the skirmish, all 6,400 to 6,900 records are in the same
-order with the same textures. What differs:
+Five frames of the skirmish are the original's: all 6,400 to 6,900 records of
+each, and every pixel. The window has 8 samples a pixel for that
+(`MOON_SAMPLES=8`): Wine gives the original such a format, though the game
+asks for none. Without it 0.4% of the pixels differ, most in two rows where
+the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
+says so.
 
-- The mouse cursor's place, one pixel off. A test's, not the game's.
-- The last bits of the colours of some lit triangles of the meshes. Open:
-  `FUN_005f24d0` isn't exact in its last bits by VC6 either.
-- About 0.5% of the pixels, most by less than 16 of 255, and two rows of them
-  whole, though the terrain's calls are the same to the bit. Mesa is another
-  build in each (64 bits under Wine, 32 here), and two such builds do differ
-  over a test's triangles, but only by 1 of 255: so that isn't the whole
-  cause. Open.
+The colours of some lit triangles differed, until `rounded()`
+(`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
+bits on the x87 even when it's cast to `float`.
 
 VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
 53 bits. Where that shows, `STORED` (`src/port.h`) keeps them so too.
