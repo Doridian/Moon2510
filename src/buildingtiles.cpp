@@ -13,6 +13,7 @@
 #include "shot.h"
 #include "effects.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
@@ -125,7 +126,7 @@ __forceinline void drive_off(Building *building, int x, int y, int height,
         Vehicle *vehicle = (Vehicle *)found;
         if (!vehicle->IsMoving()
             || building->FUN_005487b0(vehicle->field_11c, vehicle->field_11d, 0)) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[1] = (BYTE)y;
             command->parameters[0] = (BYTE)(x + 5);
             command->parameters[2] = 0;

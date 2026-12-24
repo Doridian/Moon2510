@@ -13,6 +13,7 @@
 #include "interface.h"
 #include "unit.h"
 #include "pages.h"
+#include "commandnumbers.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
 // one that decides (0x4865d0, 0x486640 and 0x486110 act only while it's clear)
@@ -357,7 +358,7 @@ void GameInterface::FUN_0048b160()
 // The research queue's commands: an item queued, taken out and held (0x4c96e0)
 void GameInterface::FUN_0048d330(int item)
 {
-    UnitCommand *command = make_command(0x152);
+    UnitCommand *command = make_command(COMMAND_RESEARCH_ITEM);
     command->field_18 = item;
     give_command(command, 0);
     release(command);
@@ -381,7 +382,7 @@ void GameInterface::FUN_0048d3f0(int item)
 
 void GameInterface::FUN_0048d450(int a, BYTE b)
 {
-    UnitCommand *command = make_command(0x12e);
+    UnitCommand *command = make_command(COMMAND_PRODUCE);
     command->field_18 = a;
     command->parameters[0] = b;
     give_command(command, 0);
@@ -605,7 +606,7 @@ void GameInterface::FUN_00486110()
                 FUN_00699880(0);
         } else if (!field_3b0) {
             if (field_3ac < 5) {
-                UnitCommand *command = make_command(0xa8);
+                UnitCommand *command = make_command(COMMAND_PAUSE);
                 command->parameters[0] = 1;
                 give_command(command, 0);
                 field_3b0 = 1;

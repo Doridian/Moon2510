@@ -6,6 +6,7 @@
 #include "unit.h"
 #include "scripterror.h"
 #include "port.h"
+#include "commandnumbers.h"
 
 static inline int is_unit(CountedObject *object)
 {
@@ -114,7 +115,7 @@ extern "C" const char DAT_0074a4fc[];   // CommandUserArea9
 extern "C" void __stdcall CommandStop(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x5));
+        give(unit, make_command(COMMAND_STOP));
         return;
     }
     ReportScriptError_V(DAT_00749e80, unit);
@@ -123,7 +124,7 @@ extern "C" void __stdcall CommandStop(CountedObject *unit)
 extern "C" void __stdcall CommandLand(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x6));
+        give(unit, make_command(COMMAND_LAND));
         return;
     }
     ReportScriptError_V(DAT_00749e8c, unit);
@@ -132,7 +133,7 @@ extern "C" void __stdcall CommandLand(CountedObject *unit)
 extern "C" void __stdcall CommandMove(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x7);
+        UnitCommand *command = make_command(COMMAND_MOVE);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -145,7 +146,7 @@ extern "C" void __stdcall CommandMove(CountedObject *unit, int x, int y, int z)
 extern "C" void __stdcall CommandAttack(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -156,7 +157,7 @@ extern "C" void __stdcall CommandAttack(CountedObject *unit, CountedObject *targ
 extern "C" void __stdcall CommandAttackOnPoint(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x9);
+        UnitCommand *command = make_command(COMMAND_ATTACK_ON_POINT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -169,7 +170,7 @@ extern "C" void __stdcall CommandAttackOnPoint(CountedObject *unit, int x, int y
 extern "C" void __stdcall CommandEscort(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0xa);
+        UnitCommand *command = make_command(COMMAND_ESCORT);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -180,7 +181,7 @@ extern "C" void __stdcall CommandEscort(CountedObject *unit, CountedObject *targ
 extern "C" void __stdcall CommandHoldPosition(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0xb));
+        give(unit, make_command(COMMAND_HOLD_POSITION));
         return;
     }
     ReportScriptError_V(DAT_00749edc, unit);
@@ -189,7 +190,7 @@ extern "C" void __stdcall CommandHoldPosition(CountedObject *unit)
 extern "C" void __stdcall CommandPatrol(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0xc);
+        UnitCommand *command = make_command(COMMAND_PATROL);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -202,7 +203,7 @@ extern "C" void __stdcall CommandPatrol(CountedObject *unit, int x, int y, int z
 extern "C" void __stdcall CommandSetHarvestPoint(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0xd);
+        UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -215,7 +216,7 @@ extern "C" void __stdcall CommandSetHarvestPoint(CountedObject *unit, int x, int
 extern "C" void __stdcall CommandRepair(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0xe);
+        UnitCommand *command = make_command(COMMAND_REPAIR);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -226,7 +227,7 @@ extern "C" void __stdcall CommandRepair(CountedObject *unit, CountedObject *targ
 extern "C" void __stdcall CommandConvert(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0xf);
+        UnitCommand *command = make_command(COMMAND_CONVERT);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -237,7 +238,7 @@ extern "C" void __stdcall CommandConvert(CountedObject *unit, CountedObject *tar
 extern "C" void __stdcall CommandRepaint(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x10);
+        UnitCommand *command = make_command(COMMAND_REPAINT);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -248,7 +249,7 @@ extern "C" void __stdcall CommandRepaint(CountedObject *unit, CountedObject *tar
 extern "C" void __stdcall CommandUpgrade(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x11);
+        UnitCommand *command = make_command(COMMAND_UPGRADE);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -259,7 +260,7 @@ extern "C" void __stdcall CommandUpgrade(CountedObject *unit, CountedObject *tar
 extern "C" void __stdcall CommandSetContainerSource(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x1a);
+        UnitCommand *command = make_command(COMMAND_SET_CONTAINER_SOURCE);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -270,7 +271,7 @@ extern "C" void __stdcall CommandSetContainerSource(CountedObject *unit, Counted
 extern "C" void __stdcall CommandGetSingleContainer(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x1b);
+        UnitCommand *command = make_command(COMMAND_GET_SINGLE_CONTAINER);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -281,7 +282,7 @@ extern "C" void __stdcall CommandGetSingleContainer(CountedObject *unit, Counted
 extern "C" void __stdcall CommandSetContainerDestination(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x1c);
+        UnitCommand *command = make_command(COMMAND_SET_CONTAINER_DESTINATION);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -292,7 +293,7 @@ extern "C" void __stdcall CommandSetContainerDestination(CountedObject *unit, Co
 extern "C" void __stdcall CommandEnter(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x1d);
+        UnitCommand *command = make_command(COMMAND_ENTER);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -303,7 +304,7 @@ extern "C" void __stdcall CommandEnter(CountedObject *unit, CountedObject *targe
 extern "C" void __stdcall CommandSendSupplyRequest(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x1e));
+        give(unit, make_command(COMMAND_SEND_SUPPLY_REQUEST));
         return;
     }
     ReportScriptError_V(DAT_00749fc0, unit);
@@ -312,7 +313,7 @@ extern "C" void __stdcall CommandSendSupplyRequest(CountedObject *unit)
 extern "C" void __stdcall CommandFlyForSupply(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x1f));
+        give(unit, make_command(COMMAND_FLY_FOR_SUPPLY));
         return;
     }
     ReportScriptError_V(DAT_00749fdc, unit);
@@ -321,7 +322,7 @@ extern "C" void __stdcall CommandFlyForSupply(CountedObject *unit)
 extern "C" void __stdcall CommandSetTransporterSupplyCenter(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x2d);
+        UnitCommand *command = make_command(COMMAND_SET_TRANSPORTER_SUPPLY_CENTER);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -332,7 +333,7 @@ extern "C" void __stdcall CommandSetTransporterSupplyCenter(CountedObject *unit,
 extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x2e));
+        give(unit, make_command(COMMAND_MOVE_TO_SUPPLY_CENTER_FOR_LOADING));
         return;
     }
     ReportScriptError_V(DAT_0074a014, unit);
@@ -341,7 +342,7 @@ extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(CountedObject *uni
 extern "C" void __stdcall CommandUserNoParam0(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x40));
+        give(unit, make_command(COMMAND_USER_NO_PARAM_0));
         return;
     }
     ReportScriptError_V(DAT_0074a038, unit);
@@ -422,7 +423,7 @@ extern "C" void __stdcall CommandUserNoParam8(CountedObject *unit)
 extern "C" void __stdcall CommandUserNoParam9(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x49));
+        give(unit, make_command(COMMAND_USER_NO_PARAM_9));
         return;
     }
     ReportScriptError_V(DAT_0074a0ec, unit);
@@ -431,7 +432,7 @@ extern "C" void __stdcall CommandUserNoParam9(CountedObject *unit)
 extern "C" void __stdcall CommandUserObject0(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x54);
+        UnitCommand *command = make_command(COMMAND_USER_OBJECT_0);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -530,7 +531,7 @@ extern "C" void __stdcall CommandUserObject8(CountedObject *unit, CountedObject 
 extern "C" void __stdcall CommandUserObject9(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x5d);
+        UnitCommand *command = make_command(COMMAND_USER_OBJECT_9);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -541,7 +542,7 @@ extern "C" void __stdcall CommandUserObject9(CountedObject *unit, CountedObject 
 extern "C" void __stdcall CommandUserPoint0(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x5e);
+        UnitCommand *command = make_command(COMMAND_USER_POINT_0);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -658,7 +659,7 @@ extern "C" void __stdcall CommandUserPoint8(CountedObject *unit, int x, int y, i
 extern "C" void __stdcall CommandUserPoint9(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x67);
+        UnitCommand *command = make_command(COMMAND_USER_POINT_9);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -671,7 +672,7 @@ extern "C" void __stdcall CommandUserPoint9(CountedObject *unit, int x, int y, i
 extern "C" void __stdcall CommandUserLine0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x68);
+        UnitCommand *command = make_command(COMMAND_USER_LINE_0);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -788,7 +789,7 @@ extern "C" void __stdcall CommandUserLine8(CountedObject *unit, int a, int b, in
 extern "C" void __stdcall CommandUserLine9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x71);
+        UnitCommand *command = make_command(COMMAND_USER_LINE_9);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -801,7 +802,7 @@ extern "C" void __stdcall CommandUserLine9(CountedObject *unit, int a, int b, in
 extern "C" void __stdcall CommandUserDoubleLine0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x72);
+        UnitCommand *command = make_command(COMMAND_USER_DOUBLE_LINE_0);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -918,7 +919,7 @@ extern "C" void __stdcall CommandUserDoubleLine8(CountedObject *unit, int a, int
 extern "C" void __stdcall CommandUserDoubleLine9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x7b);
+        UnitCommand *command = make_command(COMMAND_USER_DOUBLE_LINE_9);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -931,7 +932,7 @@ extern "C" void __stdcall CommandUserDoubleLine9(CountedObject *unit, int a, int
 extern "C" void __stdcall CommandUserArea0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x7c);
+        UnitCommand *command = make_command(COMMAND_USER_AREA_0);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1048,7 +1049,7 @@ extern "C" void __stdcall CommandUserArea8(CountedObject *unit, int a, int b, in
 extern "C" void __stdcall CommandUserArea9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x85);
+        UnitCommand *command = make_command(COMMAND_USER_AREA_9);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1087,7 +1088,7 @@ extern "C" const char LSDAT_0076935c[];   // BuildingRemoveCloud
 extern "C" void __stdcall BeginRecord(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11a));
+        give(unit, make_command(COMMAND_BEGIN_RECORD));
         return;
     }
     ReportScriptError_V(LSDAT_0076887c, unit);
@@ -1096,7 +1097,7 @@ extern "C" void __stdcall BeginRecord(CountedObject *unit)
 extern "C" void __stdcall EndRecord(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11b));
+        give(unit, make_command(COMMAND_END_RECORD));
         return;
     }
     ReportScriptError_V(LSDAT_00768888, unit);
@@ -1105,7 +1106,7 @@ extern "C" void __stdcall EndRecord(CountedObject *unit)
 extern "C" void __stdcall BeginQuickRecord(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11d));
+        give(unit, make_command(COMMAND_BEGIN_QUICK_RECORD));
         return;
     }
     ReportScriptError_V(LSDAT_00768894, unit);
@@ -1114,7 +1115,7 @@ extern "C" void __stdcall BeginQuickRecord(CountedObject *unit)
 extern "C" void __stdcall EndQuickRecord(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11e));
+        give(unit, make_command(COMMAND_END_QUICK_RECORD));
         return;
     }
     ReportScriptError_V(LSDAT_007688a8, unit);
@@ -1123,7 +1124,7 @@ extern "C" void __stdcall EndQuickRecord(CountedObject *unit)
 extern "C" void __stdcall RepeatRecordExecution(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11f));
+        give(unit, make_command(COMMAND_REPEAT_RECORD_EXECUTION));
         return;
     }
     ReportScriptError_V(LSDAT_007688b8, unit);
@@ -1132,7 +1133,7 @@ extern "C" void __stdcall RepeatRecordExecution(CountedObject *unit)
 extern "C" void __stdcall ExecuteRecord(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x11c));
+        give(unit, make_command(COMMAND_EXECUTE_RECORD));
         return;
     }
     ReportScriptError_V(LSDAT_007688d0, unit);
@@ -1141,7 +1142,7 @@ extern "C" void __stdcall ExecuteRecord(CountedObject *unit)
 extern "C" void __stdcall CommandTransporterGetUnit(CountedObject *unit, CountedObject *target)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x2f);
+        UnitCommand *command = make_command(COMMAND_TRANSPORTER_GET_UNIT);
         hold(command->target_object, target);
         give(unit, command);
         return;
@@ -1152,7 +1153,7 @@ extern "C" void __stdcall CommandTransporterGetUnit(CountedObject *unit, Counted
 extern "C" void __stdcall CommandTransporterPutUnit(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x30));
+        give(unit, make_command(COMMAND_TRANSPORTER_PUT_UNIT));
         return;
     }
     ReportScriptError_V(LSDAT_00768cfc, unit);
@@ -1161,7 +1162,7 @@ extern "C" void __stdcall CommandTransporterPutUnit(CountedObject *unit)
 extern "C" void __stdcall CommandTransporterPutUnitToPoint(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x31);
+        UnitCommand *command = make_command(COMMAND_TRANSPORTER_PUT_UNIT_TO_POINT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1174,7 +1175,7 @@ extern "C" void __stdcall CommandTransporterPutUnitToPoint(CountedObject *unit, 
 extern "C" void __stdcall CommandTransporterDropUnit(CountedObject *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make_command(0x32));
+        give(unit, make_command(COMMAND_TRANSPORTER_DROP_UNIT));
         return;
     }
     ReportScriptError_V(LSDAT_00768d3c, unit);
@@ -1183,7 +1184,7 @@ extern "C" void __stdcall CommandTransporterDropUnit(CountedObject *unit)
 extern "C" void __stdcall CommandTransporterDropUnitToPoint(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x33);
+        UnitCommand *command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1196,7 +1197,7 @@ extern "C" void __stdcall CommandTransporterDropUnitToPoint(CountedObject *unit,
 extern "C" void __stdcall CommandTransporterSetAutoGetUnit(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x35);
+        UnitCommand *command = make_command(COMMAND_TRANSPORTER_SET_AUTO_GET_UNIT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1209,7 +1210,7 @@ extern "C" void __stdcall CommandTransporterSetAutoGetUnit(CountedObject *unit, 
 extern "C" void __stdcall CommandTransporterSetAutoPutUnit(CountedObject *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        UnitCommand *command = make_command(0x36);
+        UnitCommand *command = make_command(COMMAND_TRANSPORTER_SET_AUTO_PUT_UNIT);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1222,7 +1223,7 @@ extern "C" void __stdcall CommandTransporterSetAutoPutUnit(CountedObject *unit, 
 extern "C" void __stdcall BuildingTurnOnOff(CountedObject *building, int on)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x12a);
+        UnitCommand *command = make_command(COMMAND_BUILDING_TURN_ON_OFF);
         command->parameters[0] = (BYTE)on;
         give_point(building, command);
         return;
@@ -1233,7 +1234,7 @@ extern "C" void __stdcall BuildingTurnOnOff(CountedObject *building, int on)
 extern "C" void __stdcall BuildingSuperAttack(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x120);
+        UnitCommand *command = make_command(COMMAND_BUILDING_SUPER_ATTACK);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1246,7 +1247,7 @@ extern "C" void __stdcall BuildingSuperAttack(CountedObject *building, int x, in
 extern "C" void __stdcall BuildingAutodestruction(CountedObject *building)
 {
     if (building && is_unit(building)) {
-        give(building, make_command(0x12b));
+        give(building, make_command(COMMAND_BUILDING_AUTODESTRUCTION));
         return;
     }
     ReportScriptError_V(LSDAT_007692c4, building);
@@ -1255,7 +1256,7 @@ extern "C" void __stdcall BuildingAutodestruction(CountedObject *building)
 extern "C" void __stdcall SoldBuilding(CountedObject *building)
 {
     if (building && is_unit(building)) {
-        give(building, make_command(0x12c));
+        give(building, make_command(COMMAND_SELL_BUILDING));
         return;
     }
     ReportScriptError_V(LSDAT_007692dc, building);
@@ -1264,7 +1265,7 @@ extern "C" void __stdcall SoldBuilding(CountedObject *building)
 extern "C" void __stdcall BuildingCreateRain(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x12f);
+        UnitCommand *command = make_command(COMMAND_CREATE_RAIN);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1277,7 +1278,7 @@ extern "C" void __stdcall BuildingCreateRain(CountedObject *building, int x, int
 extern "C" void __stdcall BuildingCreateSnow(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x130);
+        UnitCommand *command = make_command(COMMAND_CREATE_SNOW);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1290,7 +1291,7 @@ extern "C" void __stdcall BuildingCreateSnow(CountedObject *building, int x, int
 extern "C" void __stdcall BuildingCreateRainStorm(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x131);
+        UnitCommand *command = make_command(COMMAND_CREATE_RAIN_STORM);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1303,7 +1304,7 @@ extern "C" void __stdcall BuildingCreateRainStorm(CountedObject *building, int x
 extern "C" void __stdcall BuildingCreateMeteorRain(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x132);
+        UnitCommand *command = make_command(COMMAND_CREATE_METEOR_RAIN);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1316,7 +1317,7 @@ extern "C" void __stdcall BuildingCreateMeteorRain(CountedObject *building, int 
 extern "C" void __stdcall BuildingCreateWind(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x133);
+        UnitCommand *command = make_command(COMMAND_CREATE_WIND);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;
@@ -1329,7 +1330,7 @@ extern "C" void __stdcall BuildingCreateWind(CountedObject *building, int x, int
 extern "C" void __stdcall BuildingRemoveCloud(CountedObject *building, int x, int y, int z)
 {
     if (building && is_unit(building)) {
-        UnitCommand *command = make_command(0x134);
+        UnitCommand *command = make_command(COMMAND_REMOVE_CLOUD);
         command->parameters[0] = (BYTE)x;
         command->parameters[1] = (BYTE)y;
         command->parameters[2] = (BYTE)z;

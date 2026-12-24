@@ -16,6 +16,7 @@
 #include "params.h"
 #include "serial.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const DAT_00733b8c = 0;
@@ -354,7 +355,7 @@ int PlayerPart::FUN_004c96c0(int time)
 int PlayerPart::FUN_004c96e0(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x152:
+    case COMMAND_RESEARCH_ITEM:
         player->FUN_0046e880(command->field_18);
         return 1;
     case 0x153:
@@ -383,7 +384,7 @@ int PlayerPart::FUN_004c96e0(UnitCommand *command)
             && (command->target_object->class_bits() & 0x10101) == 0x10101)
             static_cast<Building *>(command->target_object)->FUN_00411b30(command->field_18);
         return 1;
-    case 0x160:
+    case COMMAND_BUILD_FROM_ORBIT:
     case 0x161:
         player->FUN_00471870(command, this);
         return 1;
@@ -1394,7 +1395,7 @@ void PlayerPart::FUN_004ca940()
 int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
 {
     switch (command->type) {
-    case 0x151:
+    case COMMAND_CREATE_PLATOON:
         FUN_004ca340(objects);
         return 1;
     case 0x15d:
@@ -1403,7 +1404,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
     case 0x15f:
         FUN_004ca820(*(GUID *)command->parameters, objects);
         return 1;
-    case 0x166: {
+    case COMMAND_ADD_UNIT_TO_SPECIAL_TAB: {
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];
@@ -1412,7 +1413,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
         }
         break;
     }
-    case 0x167: {
+    case COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB: {
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];

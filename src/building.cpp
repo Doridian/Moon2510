@@ -9,6 +9,7 @@
 #include "mission.h"
 #include "transport.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -2593,7 +2594,7 @@ void Building::FUN_00433ad0(const Position *position)
 // A command to move to the position its +0x1d4 holds, for the vehicle
 __forceinline UnitCommand *Building::send_away(CActive *vehicle)
 {
-    UnitCommand *command = make_command(7);
+    UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)field_1d8.x;
     command->parameters[1] = (BYTE)field_1d8.y;
     command->parameters[2] = (BYTE)field_1d8.z;
@@ -3082,7 +3083,7 @@ int Building::FUN_00425db0()
             unsigned now = g_world_tick;
             if (FUN_00433130((Type_00433130 *)waiting_orders.elements) + waiting_orders.elements[0].field_c < now
                 || FUN_00433270()) {
-                UnitCommand *command = make_command(0x2e);
+                UnitCommand *command = make_command(COMMAND_MOVE_TO_SUPPLY_CENTER_FOR_LOADING);
                 unit->give_command(command);
                 state_ticks = 100;
                 release(command);

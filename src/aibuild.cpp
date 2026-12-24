@@ -15,6 +15,7 @@
 #include "research.h"
 #include "window.h"
 #include "names.h"
+#include "commandnumbers.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -340,7 +341,7 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
                 }
             return;
         }
-        UnitCommand *command = make_command(0x121);
+        UnitCommand *command = make_command(COMMAND_BUILDING_ADD_PART);
         fill(command, x, y, c, d, entry);
         kept = command;
         add_command(this, building, command);
@@ -350,12 +351,12 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
             return;
         }
         if (part->player->race == 3) {
-            UnitCommand *command = make_command(0x160);
+            UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
             fill(command, x, y, c, d, entry);
             kept = command;
             add_command(this, 0, command);
         } else {
-            UnitCommand *command = make_command(0x20);
+            UnitCommand *command = make_command(COMMAND_BUILD);
             fill(command, x, y, c, d, entry);
             kept = command;
             for (int i = 0; i < field_8.count; i++)

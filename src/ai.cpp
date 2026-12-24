@@ -16,6 +16,7 @@
 #include "weapon.h"
 #include "port.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -1926,7 +1927,7 @@ const char *PartAi::building_name(int kind)
 
 void PartAi::FUN_0057adf0(CActive *unit, int x, int y, int entry, int number)
 {
-    UnitCommand *command = make_command(0x20);
+    UnitCommand *command = make_command(COMMAND_BUILD);
     command->parameters[0] = x;
     command->parameters[1] = y;
     command->parameters[2] = 0;
@@ -1940,7 +1941,7 @@ void PartAi::FUN_0057adf0(CActive *unit, int x, int y, int entry, int number)
 void PartAi::FUN_0057b1c0(int x, int y, int entry, int number)
 {
     if (part->player->race == 3) {
-        UnitCommand *command = make_command(0x160);
+        UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
         command->parameters[0] = x;
         command->parameters[1] = y;
         command->parameters[2] = 0;
@@ -1983,7 +1984,7 @@ static __forceinline Building *numbered(PlayerPart *part, int number)
 
 void PartAi::FUN_0057ae90(int number, WORD x, WORD y)
 {
-    UnitCommand *command = make_command(0x121);
+    UnitCommand *command = make_command(COMMAND_BUILDING_ADD_PART);
     command->parameters[0] = (BYTE)x;
     command->parameters[1] = (BYTE)y;
     command->parameters[2] = 0;
@@ -2062,7 +2063,7 @@ int PartAi::FUN_0057b690(int unused, int a, int role)
     }
     if (!building)
         return 0;
-    UnitCommand *command = make_command(0x12e);
+    UnitCommand *command = make_command(COMMAND_PRODUCE);
     command->parameters[0] = 1;
     command->field_18 = id;
     command->parameters[1] = 1;
@@ -2372,7 +2373,7 @@ void PartAi::FUN_00580070()
     }
     for (i = 0; i < field_70.count; i++) {
         if (patroller(this, i)->field_fc.object == 0 && patroller(this, i)->command == 0) {
-            UnitCommand *command = make_command(0x5e);
+            UnitCommand *command = make_command(COMMAND_USER_POINT_0);
             {
                 int most = patroller(this, i)->FUN_0049bd90_s93();
                 int least = patroller(this, i)->FUN_0049bd90_s91();
@@ -2498,7 +2499,7 @@ void PartAi::FUN_00583b40(UnitList *group, CActive *vehicle, int index)
     vehicle->set_leader(group, 1);
     group->FUN_004c5160();
     if (index >= 0 && index < field_f0.count) {
-        UnitCommand *command = make_command(7);
+        UnitCommand *command = make_command(COMMAND_MOVE);
         command->parameters[0] = (BYTE)field_f0.elements[index].x;
         command->parameters[1] = (BYTE)field_f0.elements[index].y;
         command->parameters[2] = (BYTE)field_f0.elements[index].z;

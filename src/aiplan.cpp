@@ -25,6 +25,7 @@
 #include "views.h"
 #include "angles.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -1359,7 +1360,7 @@ void PartAi::FUN_0057c510(int a)
     }
     if (field_ac.count > 0) {
         // The first attacked by its groups
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
@@ -1382,7 +1383,7 @@ void PartAi::FUN_0057c510(int a)
     }
     for (i = 0; i < field_104.count; i++)
         if (field_188.count > i + 1) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)field_104.elements[i].x;
             command->parameters[1] = (BYTE)field_104.elements[i].y;
             command->parameters[2] = (BYTE)field_104.elements[i].z;
@@ -1673,11 +1674,11 @@ int PartAi::LS_00580e60(int player)
             if (((CActive *)field_98.elements[i])->LS_00557310_s310()) {
                 int x, y;
                 LS_00580870(&x, &y);
-                command = make_command(0x33);
+                command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
             } else {
-                command = make_command(0x2f);
+                command = make_command(COMMAND_TRANSPORTER_GET_UNIT);
                 hold(command->target_object, hero);
             }
             ((CActive *)field_98.elements[i])->give_command(command);
@@ -1723,7 +1724,7 @@ void PartAi::LS_00583d10()
             }
         number = (number + 1) % count;
         if (building && ((CActive *)field_84.elements[n])->FUN_0049bd90_s253() != building) {
-            UnitCommand *command = make_command(0x2d);
+            UnitCommand *command = make_command(COMMAND_SET_TRANSPORTER_SUPPLY_CENTER);
             command->parameters[0] = 0;
             command->parameters[1] = 0;
             command->parameters[2] = 0;
@@ -2235,7 +2236,7 @@ void PartAi::FUN_0057f040()
             }
         }
         if (target) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             to_tile(command, target);
             field_2a8.x = command->parameters[0];
             field_2a8.y = command->parameters[1];
@@ -2244,7 +2245,7 @@ void PartAi::FUN_0057f040()
             send_groups(&field_174, command);
             send_groups(&field_160, command);
             if (features & 0x10000000) {
-                UnitCommand *second = make_command(7);
+                UnitCommand *second = make_command(COMMAND_MOVE);
                 to_tile(second, target);
                 send_groups(&field_188, second);
                 send_groups(&field_1b0, second);
@@ -2395,10 +2396,10 @@ void PartAi::FUN_00582160()
             UnitCommand *current = (UnitCommand *)((ScriptedUnit *)field_98.elements[i])->field_fc.object;
             if (current)
                 current->references++;
-            if (!current || current->type != 0x33) {
+            if (!current || current->type != COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT) {
                 int x, y;
                 LS_00580870(&x, &y);
-                UnitCommand *command = make_command(0x33);
+                UnitCommand *command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
                 ((CActive *)field_98.elements[i])->give_command(command);
@@ -2553,7 +2554,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         int x, y;
         if (FUN_00582f30(0, high_byte(vehicle->position.x),
                          high_byte(vehicle->position.y), &x, &y, (Right)FUN_005850f0, 0)) {
-            UnitCommand *command = make_command(0xd);
+            UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = 0;

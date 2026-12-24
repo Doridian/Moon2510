@@ -9,6 +9,7 @@
 #include "weapon.h"
 #include "interface.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
@@ -93,7 +94,7 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
     state = 0x1a;
     if (building_kind != BUILDING_RECYCLE_CENTER) {
         UnitCommand *command = (UnitCommand *)vehicle->field_fc.object;
-        if (command && command->type == 0x1d && command->target_object == this
+        if (command && command->type == COMMAND_ENTER && command->target_object == this
             && (!(vehicle->command_flags & 4) || vehicle->command_index == vehicle->commands.count - 1))
             field_1d4 = 1;
         else

@@ -13,6 +13,7 @@
 #include "interface.h"
 #include "port.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_00738d78 = 0;
@@ -1242,11 +1243,11 @@ void Transport::FUN_00557840()
 int Transport::FUN_00557920(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x14a:
-    case 0x14b:
-    case 0x14c:
-    case 0x14d:
-    case 0x14e:
+    case COMMAND_TRANSPORTER_UNLOAD:
+    case COMMAND_TRANSPORTER_MOVE_TO_MISSION:
+    case COMMAND_TRANSPORTER_MOVE_TO_MAIN_BASE:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_1:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_2:
         if ((transport_state == 3 && (field_120 == 4 || field_120 == 5 || field_120 == 6))
             || (transport_state == 4 && (field_120 == 8 || field_120 == 9 || field_120 == 10)))
             hold(field_124, command);
@@ -1675,7 +1676,7 @@ void Transport::FUN_00558a20(Vehicle *vehicle)
     vehicle->FUN_004b32c0(&position, angles, player_part());
     vehicle->set_seen_by(FUN_00477df0());
     vehicle->FUN_00414ec0();
-    UnitCommand *command = make_command(7);
+    UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)field_144.x;
     command->parameters[1] = (BYTE)field_144.y;
     command->parameters[2] = 0;
@@ -1729,7 +1730,7 @@ int Transport::FUN_00558b70()
 void Transport::FUN_00558cf0(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x14a:
+    case COMMAND_TRANSPORTER_UNLOAD:
         if (transport_state == 3 && carried_vehicles.count > 0) {
             transport_state = 4;
             set_changed();
@@ -1737,10 +1738,10 @@ void Transport::FUN_00558cf0(UnitCommand *command)
             FUN_0055ac10();
         }
         break;
-    case 0x14b:
-    case 0x14c:
-    case 0x14d:
-    case 0x14e: {
+    case COMMAND_TRANSPORTER_MOVE_TO_MISSION:
+    case COMMAND_TRANSPORTER_MOVE_TO_MAIN_BASE:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_1:
+    case COMMAND_TRANSPORTER_MOVE_TO_BASE_2: {
         int level = command->parameters[0];
         PlayerPart *own = player_part();
         if (!own->player->FUN_004729c0(level) || !transport_state)
@@ -1904,7 +1905,7 @@ static __forceinline int tiles_apart(const Position &to, int x, int y)
 
 static __forceinline UnitCommand *move_command(const Position &to)
 {
-    UnitCommand *command = make_command(7);
+    UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)to.x;
     command->parameters[1] = (BYTE)to.y;
     command->parameters[2] = 0;
@@ -1944,22 +1945,22 @@ void Transport::FUN_0055a720()
         }
         UnitCommand *given = (UnitCommand *)vehicle->field_fc.object;
         if (!(vehicle->command_flags & 3) && commands.count < 10 && given &&
-            given->type == 0x1d && given->target_object == this) {
+            given->type == COMMAND_ENTER && given->target_object == this) {
             UnitCommand *first = move_command(to);
             vehicle->FUN_0040df70(first);
-            UnitCommand *second = make_command(0x11d);
+            UnitCommand *second = make_command(COMMAND_BEGIN_QUICK_RECORD);
             vehicle->FUN_0040df70(second);
-            UnitCommand *third = make_command(0x1d);
+            UnitCommand *third = make_command(COMMAND_ENTER);
             hold(third->target_object, (CountedObject *)this);
             vehicle->FUN_0040df70(third);
-            UnitCommand *fourth = make_command(0x11e);
+            UnitCommand *fourth = make_command(COMMAND_END_QUICK_RECORD);
             vehicle->FUN_0040df70(fourth);
             release(fourth);
             release(third);
             release(second);
             release(first);
         } else {
-            if (given && given->type == 7 && given->parameters[0] == (BYTE)field_144.x &&
+            if (given && given->type == COMMAND_MOVE && given->parameters[0] == (BYTE)field_144.x &&
                 given->parameters[1] == (BYTE)field_144.y)
                 continue;
             UnitCommand *command = move_command(to);

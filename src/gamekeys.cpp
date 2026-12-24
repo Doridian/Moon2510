@@ -709,11 +709,11 @@ void GameInterface::FUN_00487550(int kind, int second)
                 order_marks.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
             } else if (mouse_state == 4)
                 order_marks.FUN_0053b500();
-            const CommandType *type = FUN_00458a60(0x20);
+            const CommandType *type = FUN_00458a60(COMMAND_BUILD);
             order_marks.FUN_00539510(entry, type ? type->field_5 : 3);
             mouse_state = 4;
             field_210 = 7;
-            click_command = 0x20;
+            click_command = COMMAND_BUILD;
             field_208 = 0x15;
             field_20c = 0;
             FUN_004891f0(0);

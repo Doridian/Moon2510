@@ -19,6 +19,7 @@
 #include "spans.h"
 #include "transport.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -674,9 +675,10 @@ int GameInterface::FUN_00481c60(int x, int y)
         return 1;
     // Out of its guns' range
     CActive *chosen = own_building();
-    if (chosen && (click_command == 8 || click_command == 0x120)
+    if (chosen && (click_command == COMMAND_ATTACK
+        || click_command == COMMAND_BUILDING_SUPER_ATTACK)
         && (chosen->position.z >> 13 != layer
-            || far_from(chosen, x * 0x100, y * 0x100) > chosen->FUN_004151b0() * 0x100)
+        || far_from(chosen, x * 0x100, y * 0x100) > chosen->FUN_004151b0() * 0x100)
         && LSDAT_00764050)
         return 1;
     if (part->player->player_bit & DAT_00767f70[layer][y >> 2][x >> 2]
@@ -721,7 +723,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
     int reaches = 1;
     CActive *chosen = own_building();
     if (chosen) {
-        if (click_command == 8 || click_command == 0x120) {
+        if (click_command == COMMAND_ATTACK || click_command == COMMAND_BUILDING_SUPER_ATTACK) {
             if (!((chosen->position.z ^ object->position.z) & 0xe000)
                 && far_from(chosen, object->position.x, object->position.y)
                        <= chosen->FUN_004151b0() * 0x100)
@@ -1113,7 +1115,7 @@ void GameInterface::FUN_00489e10(int orders)
         click_command = 2;
         break;
     case 4:
-        if (orders || (click_command != 0x161 && click_command != 0x160)) {
+        if (orders || (click_command != 0x161 && click_command != COMMAND_BUILD_FROM_ORBIT)) {
             order_marks.FUN_0053b500();
             mouse_state = 0;
             click_command = 2;
@@ -1242,7 +1244,7 @@ void GameInterface::FUN_00489f80(int orders, int all, int mouse)
         }
         break;
     case 4:
-        if (all || (click_command != 0x161 && click_command != 0x160)) {
+        if (all || (click_command != 0x161 && click_command != COMMAND_BUILD_FROM_ORBIT)) {
             order_marks.FUN_0053b500();
             mouse_state = 0;
             click_command = 2;
@@ -1683,14 +1685,14 @@ void GameInterface::FUN_0048d000()
             if (again != -1 && more()) {                                        \
                 if (part->player->race != 3) {                                  \
                     leave_it;                                                   \
-                    const CommandType *entry = FUN_00458a60(0x20);              \
+                    const CommandType *entry = FUN_00458a60(COMMAND_BUILD);              \
                     if (entry)                                                  \
                         order_marks.FUN_00539510(again, entry->field_5);        \
                     else                                                        \
                         order_marks.FUN_00539510(again, 3);                     \
                     mouse_state = 4;                                            \
                     field_210 = 7;                                              \
-                    click_command = 0x20;                                       \
+                    click_command = COMMAND_BUILD;                                       \
                     field_208 = 0x15;                                           \
                     field_20c = 0;                                              \
                     FUN_004891f0(0);                                            \
@@ -1771,7 +1773,7 @@ int GameInterface::FUN_004880f0(const Position *position, int a)
     if (stopped())
         return 1;
     if (field_240.FUN_00477e00(7) != -1) {
-        UnitCommand *command = make_command(7);
+        UnitCommand *command = make_command(COMMAND_MOVE);
         command->parameters[0] = high_byte(position->x);
         command->parameters[1] = high_byte(position->y);
         command->parameters[2] = !(current_view() ? surface(get_view(-1)->FUN_004030c0(-1)) : 0);
@@ -1780,7 +1782,7 @@ int GameInterface::FUN_004880f0(const Position *position, int a)
         release(command);
         return 1;
     }
-    if (click_command == 0x120) {
+    if (click_command == COMMAND_BUILDING_SUPER_ATTACK) {
         FUN_004889f0(high_byte(position->x), high_byte(position->y));
         if (mouse_state == 2) {
             mouse_state = 0;

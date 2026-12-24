@@ -13,6 +13,7 @@
 #include "script.h"
 #include "ai.h"
 #include "port.h"
+#include "commandnumbers.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -907,7 +908,7 @@ extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer
         pt.y = y;
         if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
             PartAi *ai = player->get_ai();
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
@@ -926,7 +927,7 @@ extern "C" void __stdcall Attack_421(PlayerPart *player, CountedObject *target)
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
@@ -952,7 +953,7 @@ extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, in
         pt.y = y;
         if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
             PartAi *ai = player->get_ai();
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
@@ -974,7 +975,7 @@ extern "C" void __stdcall RussianAttack_420(PlayerPart *player, CountedObject *t
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;

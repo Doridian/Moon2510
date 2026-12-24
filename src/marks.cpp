@@ -26,6 +26,7 @@
 #include "points.h"
 #include "serial.h"
 #include "buildingkind.h"
+#include "commandnumbers.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0073675c = 0;
@@ -3590,19 +3591,19 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
                              OrderMark *mark)
 {
     switch (command->type) {
-    case 0x20:
-    case 0x21:
-    case 0x22:
-    case 0x23:
+    case COMMAND_BUILD:
+    case COMMAND_DITCH:
+    case COMMAND_FLATTEN:
+    case COMMAND_WALL:
     case 0x24:
-    case 0x25:
-    case 0x26:
-    case 0x27:
-    case 0x28:
+    case COMMAND_WIDE_BRIDGE:
+    case COMMAND_NARROW_BRIDGE:
+    case COMMAND_WIDE_TUNNEL:
+    case COMMAND_NARROW_TUNNEL:
         if (unit && is_of_kind(unit, 0x2c00101))
             return mark_builder_order((BuilderVehicle *)unit, command, now, mark);
         return 0;
-    case 0x29:
+    case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
     case 0x2c:
@@ -3637,14 +3638,14 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
         mark->last_tile.z = command->parameters[2];
     }
     switch (command->type) {
-    case 7:
-    case 0x1d:
-    case 0x31:
-    case 0x33:
+    case COMMAND_MOVE:
+    case COMMAND_ENTER:
+    case COMMAND_TRANSPORTER_PUT_UNIT_TO_POINT:
+    case COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT:
         mark->field_28 = 10;
         return 1;
-    case 8:
-    case 9:
+    case COMMAND_ATTACK:
+    case COMMAND_ATTACK_ON_POINT:
         mark->field_28 = 0x1e;
         return 1;
     default:
@@ -3666,7 +3667,7 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
     BYTE kinds;
     int height;
     switch (command->type) {
-    case 0x20: {
+    case COMMAND_BUILD: {
         if (now && builder->FUN_00449f50())
             return 0;
         begin(mark, 0, command, now);
@@ -3687,9 +3688,9 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
                              ->FUN_00428630(&at, mark->field_20, 0, 1, &from);
         return 1;
     }
-    case 0x21:
-    case 0x22:
-    case 0x23:
+    case COMMAND_DITCH:
+    case COMMAND_FLATTEN:
+    case COMMAND_WALL:
     case 0x24:
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
@@ -3710,8 +3711,8 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         FUN_0053bad0(marked_part->get_level()->edges, marked_part->get_level()->border,
                      &mark->field_30, mark->field_1c, asks, kinds);
         return 1;
-    case 0x25:
-    case 0x26: {
+    case COMMAND_WIDE_BRIDGE:
+    case COMMAND_NARROW_BRIDGE: {
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
                 return 0;
@@ -3722,14 +3723,14 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         begin(mark, 4, command, 0);
         mark->field_1c = 0;
         TILES(from, to, command);
-        if (command->type == 0x25)
+        if (command->type == COMMAND_WIDE_BRIDGE)
             FUN_00440820(by_value(from), by_value(to), &mark->field_30, &height);
         else
             FUN_00441370(by_value(from), by_value(to), &mark->field_30, &height);
         return 1;
     }
-    case 0x27:
-    case 0x28: {
+    case COMMAND_WIDE_TUNNEL:
+    case COMMAND_NARROW_TUNNEL: {
         if (now) {
             if (!builder->FUN_00449f80(&mark->field_30))
                 return 0;
@@ -3742,7 +3743,7 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         TILES(from, to, command);
         // A bridge's number, which it never is here: every tunnel is marked
         // as one of 0x28's
-        if (command->type == 0x25)
+        if (command->type == COMMAND_WIDE_BRIDGE)
             FUN_00443d40(by_value(from), by_value(to), &mark->field_30);
         else
             FUN_00444080(by_value(from), by_value(to), &mark->field_30);
@@ -3757,7 +3758,7 @@ int OrderMarks::FUN_00540820(MineLayer *layer, UnitCommand *command, int now,
                              OrderMark *mark)
 {
     switch (command->type) {
-    case 0x29:
+    case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
         mark->field_4a.x = command->parameters[0];

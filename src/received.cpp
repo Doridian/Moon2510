@@ -14,6 +14,7 @@
 #include "player.h"
 #include "string.h"
 #include "names.h"
+#include "commandnumbers.h"
 
 #pragma inline_depth(255)
 
@@ -555,7 +556,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
                                  ListSlot *objects, int player)
 {
     switch (command->type) {
-    case 0xa8:
+    case COMMAND_PAUSE:
         FUN_00652df0(command->parameters[0]);
         FUN_0048f4d0(0);
         if (command->parameters[0]) {
@@ -567,7 +568,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
             TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->player, part->player->colour)
         }
         break;
-    case 0xa9: {
+    case COMMAND_INCREASE_SPEED: {
         int most = g_ticks_a_second >= 50;
         FUN_0065a900();
         START_STATIC(DAT_0076c004, DAT_0076c014, 8, FUN_00493740)
@@ -580,7 +581,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
         }
         break;
     }
-    case 0xaa: {
+    case COMMAND_DECREASE_SPEED: {
         int least = g_ticks_a_second <= 5;
         FUN_0065a920();
         START_STATIC(DAT_0076bff8, DAT_0076c014, 0x40, FUN_004936b0)
@@ -593,7 +594,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
         }
         break;
     }
-    case 0xab: {
+    case COMMAND_DEFAULT_SPEED: {
         int same = g_ticks_a_second == 20;
         FUN_0065a940();
         START_STATIC(DAT_0076bfe8, DAT_0076bff0, 2, FUN_00493620)

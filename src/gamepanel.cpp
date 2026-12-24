@@ -20,6 +20,7 @@
 #include "part.h"
 #include "string.h"
 #include "view.h"
+#include "commandnumbers.h"
 
 #pragma inline_depth(255)
 
@@ -471,7 +472,7 @@ void GameInterface::FUN_0048c410(int id)
         order_marks.FUN_00539290(1, 0x161);
     } else {
         field_210 = 7;
-        click_command = 0x160;
+        click_command = COMMAND_BUILD_FROM_ORBIT;
         field_208 = 0x15;
         order_marks.FUN_00539510(id, 1);
         field_20c = 0;
@@ -484,11 +485,11 @@ void GameInterface::FUN_0048c410(int id)
 void GameInterface::FUN_0048c550(int id)
 {
     leave_order();
-    const CommandType *type = FUN_00458a60(0x20);
+    const CommandType *type = FUN_00458a60(COMMAND_BUILD);
     order_marks.FUN_00539510(id, type ? type->field_5 : 3);
     mouse_state = 4;
     field_210 = 7;
-    click_command = 0x20;
+    click_command = COMMAND_BUILD;
     field_208 = 0x15;
     field_20c = 0;
     FUN_004891f0(0);
