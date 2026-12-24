@@ -5,7 +5,6 @@
 Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	whether an array follows is read into a byte that nothing set where the stream is in error, and it lies elsewhere in ours: with the original's stale byte there every run agrees (wr1, 1,515 runs)
 Class_0072c744::FUN_0041d6a0	a4fc09c56b50721b	the way it stands, unset before slot 0x5a4, whose methods for a building (00430660) always write it; the rest past three-byte angles; every block run or read
 Class_0072c744::FUN_004324b0	f0b8058575f42272	ecx at the array's own comparison, a function that takes its two on the stack; every block run or read
-Class_0072cd00::FUN_00438ab0	6bd88b63ba06ab1d	read by mvunit: every block the same but that the original calls the constructor and destructor of the element's array for some elements, where ours has them in line; read again by calls, the same
 Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	the byte angle handed to 004a9070 (LS 004a9c70) has other upper bytes, which only that byte is used of; every block run or read
 Class_0072d2e4::FUN_0043cbb0	d233744064c8fa3a	arguments read before two getters or after them, seen only where a call changes memory
 Class_0072d2e4::FUN_0043e0b0	523cefcd0b671fa5	a tile read again after 0056ce70 there, seen only where that call changes memory: it only draws the map
@@ -24,7 +23,6 @@ Class_00734658::FUN_00504010	7eba95d35350cd60	every block the same; the check ha
 Class_00734a04::FUN_00511940	9d593a06c7749207	every block the same; made-up counts and arrays of a window that isn't made: 4 of 121 runs end
 Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame's address in edi on both sides: a made-up vtable slot was a real function that takes nothing off the stack
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
-Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
@@ -45,7 +43,7 @@ FUN_00443e00	1abbdf34c4a3f42b	the padding after a six-byte point given by value:
 FUN_00444140	f6f3574eb5b0bf0e	the padding after a six-byte point given by value: 00446090 uses its six
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
-FUN_0056af50	99f284bc943ef424	read, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+FUN_0056af50	99f284bc943ef424	read twice, every block the same; what differs in runs is where the window's rectangle isn't given back, or where there is no level or its scale is 0: 0056e5b0 then sets no last tile, there and here
 FUN_005f12e0	5dfd99a79f29f226	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1540	97361a9fa54980b0	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways

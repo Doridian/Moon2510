@@ -58,7 +58,7 @@
 0041ec30	[009900fc]	24,1	
 0041ec30	[00990260]	0,50	
 0041ec30	[00990028]	0,50,130	
-00422860	run	415f20	the lists on its stack grow
+00422860	run	415f20,43ae60,404990	the lists on its stack grow; one taken out and let go of
 00422860	[ecx+178]	980000,980000,0	those it draws from
 00422860	[00980004]	980100	
 00422860	[00980008]	1,2	
@@ -244,6 +244,7 @@
 00435500	[[00715f20().out0+0]+10]	420041	
 0043a8a0	0043b310>ecx+4	900000	the array made larger: its items, over statics
 0043aba0	00416590>ecx+4	900000	the array made larger: its items, over statics
+0043b310	run	43b2b0,431b80	an array's constructor and destructor, in line in ours
 0043d880	004a8be0()	0,0,0,1	whether that is all for the tick
 0043d880	[ecx+198]	1,2,3,4,5,6,7,8,9	the work
 0043d880	[ecx+1c4]	1,2,3,0	how many points
@@ -357,6 +358,8 @@
 00454730	run	0042d320	a point handed over by its copy constructor
 00454730	[[ecx+50]+0]	749240	a vehicle's own vtable, whose slot 0x5bc always writes the angle
 00454730	004b33b0>out arg1	0,20,40,c0	
+00464e60	run	715f20	it writes the text it is given and nothing beside it
+00464e60	00468f70>out arg0	900000	the saved game's path: it writes the text it is given and nothing beside it
 004652f0	00717810>out arg0	900000	a part of a text
 004652f0	007178c0>out arg0	900000	a part of a text
 004652f0	run	00717dd0	the text made wide: the original reads it back from where it was told to, ours from what it returns, the same place
@@ -1139,6 +1142,7 @@
 0054aed0	arg9	ffffffff,ffffffff,f,10	and another
 0054aed0	arg10	ffffffff,f,10	
 0054aed0	[arg4+0]	11000f80,14800f80,8001000	the point
+0054f310	run	43b2e0	an array's destructor, in line in ours
 00550ae0	[ecx+24]	3000200,3000200,3000200,2000200,3000100,2000100	its tile
 00550ae0	[ecx+28]	0,0,0,100,2000	
 00550ae0	[[ecx+10]+98]	0,0,1,18,20,28	how it moves
