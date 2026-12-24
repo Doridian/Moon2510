@@ -23,24 +23,24 @@ static __forceinline int surface_ground(DWORD tile, int layer)
     return layer == 0 ? tile & 15 : 0;
 }
 
-static __forceinline bool is_at(const Class_00730aec *object, int x, int y, int layer)
+static __forceinline bool is_at(const MapObject *object, int x, int y, int layer)
 {
-    Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
-                           object->field_24.field_4);
+    Position position(object->position.x, object->position.y,
+                      object->position.z);
     return position.tile_x() == x && position.tile_y() == y && position.layer() == layer;
 }
 
-static __forceinline bool is_at(const Class_00730aec *object, int x, int y)
+static __forceinline bool is_at(const MapObject *object, int x, int y)
 {
-    Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
-                           object->field_24.field_4);
-    return position.tile_x() == x && position.tile_y() == y && !(position.field_4 & 0xe000);
+    Position position(object->position.x, object->position.y,
+                      object->position.z);
+    return position.tile_x() == x && position.tile_y() == y && !(position.z & 0xe000);
 }
 
 // A slot let go of and set to none
-static __forceinline void give_none(Class_0073d150 **out)
+static __forceinline void give_none(CountedObject **out)
 {
-    Class_0073d150 *none = DAT_007372a4;
+    CountedObject *none = DAT_007372a4;
     let_go(*out);
     *out = none;
 }
@@ -49,50 +49,50 @@ static __forceinline void give_none(Class_0073d150 **out)
 // and without slot 46.
 // With nothing standing on the tile, the first of those with slot 45 and
 // without 46
-extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    Type_004127b0 position(0, 0, 0);
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    Position position(0, 0, 0);
+    DWORD tile = g_tiles[y][x];
     int any = standing(tile, layer) || surface_ground(tile, layer) == 5;
     if (any) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDeleting>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
             if (!object->FUN_00546c50_s302()
                 || (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()))
                 continue;
             if (object->field_54) {
-                position.FUN_00413220(&object->field_24);
+                position.assign(&object->position);
                 if (!(position.tile_x() == x && position.tile_y() == y
                       && position.layer() == layer))
                     continue;
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
             if (object->FUN_005487b0(x, y, layer)) {
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
         }
     }
     if (!any && DAT_007e80a0[y][x] > 0) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
             if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()) {
-                position.copy(object->field_24);
+                position.copy(object->position);
                 if (position.tile_x() == x && position.tile_y() == y
                     && position.layer() == layer) {
-                    hold(*out, (Class_0073d150 *)object);
+                    hold(*out, (CountedObject *)object);
                     let_go(object);
                     return;
                 }
@@ -104,16 +104,16 @@ extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 *
 }
 
 // The first of them, slots 45 and 46 as in 0x5488c0
-extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    DWORD tile = g_tiles[y][x];
     if (standing(tile, layer) || surface_ground(tile, layer) == 5) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDeleting>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
             if (!object->FUN_00546c50_s302()
                 || (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()))
@@ -121,12 +121,12 @@ extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 *
             if (object->field_54) {
                 if (!is_at(object, x, y, layer))
                     continue;
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
             if (object->FUN_005487b0(x, y, layer)) {
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
@@ -137,28 +137,28 @@ extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 *
 }
 
 // The first object with slot 324 there
-extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall FUN_00549010(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    DWORD tile = g_tiles[y][x];
     if (standing(tile, layer) || surface_ground(tile, layer) == 5) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
             if (!object->FUN_0049bd90_s324())
                 continue;
             if (object->field_54) {
                 if (!is_at(object, x, y, layer))
                     continue;
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
             if (object->FUN_005487b0(x, y, layer)) {
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
@@ -169,20 +169,20 @@ extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 *
 }
 
 // The building of kind 0x10 or 0x19 there, or 0
-extern "C" Class_007372b8 *__stdcall FUN_005492d0(int x, int y, int layer)
+extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer)
 {
-    Class_007372b8 *object = 0, *old;
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    DWORD tile = g_tiles[y][x];
     if (standing(tile, layer) == 4) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDeleting>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->FUN_00404110() & 0x10101) != 0x10101)
+            if ((object->class_bits() & 0x10101) != 0x10101)
                 continue;
-            int kind = ((Class_0072c744 *)object)->field_fc;
+            int kind = ((Building *)object)->building_kind;
             if (kind != 0x10 && kind != 0x19)
                 continue;
             if (object->field_54) {
@@ -202,19 +202,19 @@ extern "C" Class_007372b8 *__stdcall FUN_005492d0(int x, int y, int layer)
 }
 
 // The bridge's object there; what the slot had stays if there's none
-extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    if (surface_ground(DAT_008dc8a0[y][x], layer) == 5) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+    PlacedObject *object = 0, *old;
+    if (surface_ground(g_tiles[y][x], layer) == 5) {
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->FUN_00404110() & 0x201) == 0x201 && (object->field_10[0x54 / 4] & 0x100)
+            if ((object->class_bits() & 0x201) == 0x201 && (object->entry_values[0x54 / 4] & 0x100)
                 && is_at(object, x, y)) {
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
@@ -224,19 +224,19 @@ extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_0073d150 *
 }
 
 // The vehicle there
-extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    DWORD tile = g_tiles[y][x];
     if (standing(tile, layer)) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
-                hold(*out, (Class_0073d150 *)object);
+            if ((object->class_bits() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }
@@ -248,21 +248,21 @@ extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 *
 
 // The vehicle there that stands on it: of those with 0x18, 0x20 or 0x28 in
 // their values' +0x98, only the ones with bit 18 or 19 of +4
-extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 **out)
+extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **out)
 {
-    Class_007372b8 *object = 0, *old;
-    DWORD tile = DAT_008dc8a0[y][x];
+    PlacedObject *object = 0, *old;
+    DWORD tile = g_tiles[y][x];
     if (standing(tile, layer)) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
-                int kind = object->field_10[0x98 / 4] >> 3 & 7;
-                if ((kind != 3 && kind != 4 && kind != 5) || (object->field_4 & 0xc0000)) {
-                    hold(*out, (Class_0073d150 *)object);
+            if ((object->class_bits() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
+                int kind = object->entry_values[0x98 / 4] >> 3 & 7;
+                if ((kind != 3 && kind != 4 && kind != 5) || (object->flags & 0xc0000)) {
+                    hold(*out, (CountedObject *)object);
                     let_go(object);
                     return;
                 }
@@ -276,19 +276,19 @@ extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 *
 // The vehicle that has one of the ways' bits of a tile (0x7e80a0's), on the
 // surface: it's on the tile, and that place of its route is taken up. The slot
 // is left as it was if there's none
-extern "C" void __stdcall FUN_00549c30(int x, int y, int index, Class_0073d150 **out)
+extern "C" void __stdcall object_at_height(int x, int y, int index, CountedObject **out)
 {
-    Class_00732688 *object = 0, *old;
+    Vehicle *object = 0, *old;
     if (DAT_007e80a0[y][x] & 1 << index) {
-        Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+        CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
             old = object;
-            start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
+            start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y)
+            if ((object->class_bits() & 0xc00101) == 0xc00101 && is_at(object, x, y)
                 && object->FUN_004b5210(index)) {
-                hold(*out, (Class_0073d150 *)object);
+                hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;
             }

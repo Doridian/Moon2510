@@ -12,13 +12,13 @@ class Class_0072bcf8 : public Class_00737df8 {
 public:
     static const Vftable vftable;
 
-    Class_0072bcf8 *FUN_004163d0();     // the constructor
+    Class_0072bcf8 *construct();        // the constructor
     Class_0072bcf8 *FUN_00416410(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_00416440(Class_0073d078 *stream);   // slot 1: read
-    int FUN_004164f0(Class_0073d078 *stream);   // slot 2: written
+    int FUN_00416440(Stream *stream);           // slot 1: read
+    int FUN_004164f0(Stream *stream);           // slot 2: written
     int FUN_00416590(int a);            // slot 40: a tick
-    int FUN_00416710(Class_0072b6fc *unit); // slot 327: taken by a unit; 0 if it was
-    int take(Class_0072b6fc *unit);     // its own part of that, inline
+    int FUN_00416710(CActive *unit); // slot 327: taken by a unit; 0 if it was
+    int take(CActive *unit);            // its own part of that, inline
     void leave(int &taken);             // the last part of that, inline
     void FUN_00416930(int a);           // slot 303: seen by its player only
     int FUN_004169e0(WORD players);     // slot 304: which of the players see it

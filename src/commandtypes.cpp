@@ -1,11 +1,11 @@
-// The types of the commands (Type_004589d0, src/command.h): what the game knows
+// The types of the commands (CommandType, src/command.h): what the game knows
 // of each, put in their sorted array as it starts. src/command.cpp has the
 // array and what reads it.
 #include <windows.h>
 #include "command.h"
 
-extern "C" Class_0072ddb0 DAT_0075e3b0;
-extern "C" void __stdcall FUN_00455f50(Class_0072ddb0 *array, const Type_004589d0 *element);
+extern "C" UnitCommandArray DAT_0075e3b0;
+extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandType *element);
 extern "C" void FUN_00458a90();         // the keys' codes by character
 extern "C" void FUN_00458ad0();         // the places in the table of names by command
 
@@ -37,8 +37,8 @@ extern "C" void FUN_00458ad0();         // the places in the table of names by c
 
 extern "C" void FUN_00456050()
 {
-    Type_004589d0 made;
-    made.FUN_004589d0();
+    CommandType made;
+    made.construct();
     FUN_00458a90();
     FUN_00458ad0();
     DAT_0075e3b0.FUN_00458e90();

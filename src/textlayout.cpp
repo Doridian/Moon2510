@@ -24,15 +24,15 @@
 extern "C" float DAT_009dd0f0;
 extern "C" float DAT_009dd0f8;
 
-extern "C" int DAT_00759f2c;            // the moment, in ticks
+extern "C" int g_frame_count;           // the moment, in ticks
 
 extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a sound, a reference held
 
 // A text's lines, added to an array, and its size; and one line's size
-extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, GameFont *font,
                                        int width, Class_0073c974 *lines);
-extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0065de70 *font,
-                                       int *, int *at, int *above, Type_0065de70 **own);
+extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFont *font,
+                                       int *, int *at, int *above, GameFont **own);
 
 enum {
     TEXT_TOP = 1,
@@ -58,45 +58,45 @@ void LSClass_0075a3cc::LS_0067e1b0(int size, int grow, int release)
     array_set_size_step(this, size, grow, release);
 }
 
-LSClass_0075a2d4 *LSClass_0075a2d4::LS_0067e690(unsigned flags)
+LSClass_0075a2d4 *LSClass_0075a2d4::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        destruct_elements(field_4, field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        destruct_elements(elements, count);
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-LSClass_0075a3cc *LSClass_0075a3cc::LS_0067e770(unsigned flags)
+LSClass_0075a3cc *LSClass_0075a3cc::deleting_destructor(unsigned flags)
 {
     this->~LSClass_0075a3cc();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-LSClass_0075a3dc *LSClass_0075a3dc::LS_0067e8f0(unsigned flags)
+LSClass_0075a3dc *LSClass_0075a3dc::deleting_destructor(unsigned flags)
 {
     this->~LSClass_0075a3dc();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-LSClass_0075a408 *LSClass_0075a408::LS_0067e930(unsigned flags)
+LSClass_0075a408 *LSClass_0075a408::deleting_destructor(unsigned flags)
 {
     this->~LSClass_0075a408();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-LSClass_0075a3b8 *LSClass_0075a3b8::LS_0067e180(int block)
+LSClass_0075a3b8 *LSClass_0075a3b8::construct(int block)
 {
     set_vftable(this, &vftable);
     field_4 = 0;
@@ -108,21 +108,21 @@ LSClass_0075a3b8 *LSClass_0075a3b8::LS_0067e180(int block)
     return this;
 }
 
-LSClass_0075a3b8 *LSClass_0075a3b8::LS_0067e6f0(unsigned flags)
+LSClass_0075a3b8 *LSClass_0075a3b8::deleting_destructor(unsigned flags)
 {
     this->~LSClass_0075a3b8();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // --- a paragraph ----------------------------------------------------------------------------
 
-LSClass_0075a3c8 *LSClass_0075a3c8::LS_0067c700(unsigned flags)
+LSClass_0075a3c8 *LSClass_0075a3c8::deleting_destructor(unsigned flags)
 {
     this->~LSClass_0075a3c8();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -131,40 +131,40 @@ int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
     field_10 = field_4 + width;
     if (!wrapped)
         return field_10;
-    if (field_58.field_4[field_50].field_8) {
+    if (lines.elements[field_50].count) {
         field_50++;
-        array_set_size(&field_58, field_50 + 1);
+        array_set_size(&lines, field_50 + 1);
     }
     if (field_28->LS_004082b0())
-        array_set_size(&field_2c->field_5c, field_2c->field_5c.field_8 + 1);
+        array_set_size(&field_2c->glyphs, field_2c->glyphs.count + 1);
 
     // More words than one: the last goes to the new line
     if (field_54 != ' ' && field_50 > 0) {
-        LSClass_0075a2d4 *line = &field_58.field_4[field_50];
-        if (line[-1].field_8 > 1) {
-            LineCharacters *word = &line[-1].field_4[line[-1].field_8 - 1];
+        LSClass_0075a2d4 *line = &lines.elements[field_50];
+        if (line[-1].count > 1) {
+            LineCharacters *word = &line[-1].elements[line[-1].count - 1];
             array_set_size(line, 1);
             {
-                LineCharacters &first = line->field_4[0];
-                int before = first.field_8;
-                first.FUN_00496090(word->field_8 + before, -1, 1);
-                int *from = word->field_4;
-                int *to = &first.field_4[before];
-                for (int count = word->field_8; count; count--)
+                LineCharacters &first = line->elements[0];
+                int before = first.count;
+                first.FUN_00496090(word->count + before, -1, 1);
+                int *from = word->elements;
+                int *to = &first.elements[before];
+                for (int count = word->count; count; count--)
                     *to++ = *from++;
             }
-            remove_numbers(line[-1], line[-1].field_8 - 1);
-            field_10 = line->field_4[0].field_8 ? field_4 : field_4 + width;
-            for (int i = 0; i < line->field_4[0].field_8; i++) {
-                RECT &moved = place(line->field_4[0].field_4[i]);
+            remove_numbers(line[-1], line[-1].count - 1);
+            field_10 = line->elements[0].count ? field_4 : field_4 + width;
+            for (int i = 0; i < line->elements[0].count; i++) {
+                RECT &moved = place(line->elements[0].elements[i]);
                 OffsetRect(&moved, field_10 - moved.left, 0);
-                RECT &now = place(line->field_4[0].field_4[i]);
+                RECT &now = place(line->elements[0].elements[i]);
                 field_10 += now.right - now.left;
-                LSClass_0075a2d4 &shown = field_2c->field_5c;
-                if (shown.field_8 > 1 && shown.field_4[shown.field_8 - 2].field_8) {
-                    LineCharacters &above = shown.field_4[shown.field_8 - 2];
-                    remove_number(above, above.field_8 - 1);
-                    add_number(shown.field_4[shown.field_8 - 1], line->field_4[0].field_4[i]);
+                LSClass_0075a2d4 &shown = field_2c->glyphs;
+                if (shown.count > 1 && shown.elements[shown.count - 2].count) {
+                    LineCharacters &above = shown.elements[shown.count - 2];
+                    remove_number(above, above.count - 1);
+                    add_number(shown.elements[shown.count - 1], line->elements[0].elements[i]);
                 }
             }
             return field_10;
@@ -172,16 +172,16 @@ int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
     }
     // One: its last character does
     if (field_54 != ' ' && field_50 > 0) {
-        LSClass_0075a2d4 *line = &field_58.field_4[field_50];
-        if (line[-1].field_8 == 1) {
+        LSClass_0075a2d4 *line = &lines.elements[field_50];
+        if (line[-1].count == 1) {
             field_10 = field_4;
             line->LS_0067df40(1, -1, 1);
-            LineCharacters &above = line[-1].field_4[line[-1].field_8 - 1];
-            add_number(line->field_4[line->field_8 - 1], above.field_4[above.field_8 - 1]);
-            LineCharacters &cut = line[-1].field_4[line[-1].field_8 - 1];
-            remove_number(cut, cut.field_8 - 1);
-            LineCharacters &word = line->field_4[0];
-            RECT &moved = place(word.field_4[word.field_8 - 1]);
+            LineCharacters &above = line[-1].elements[line[-1].count - 1];
+            add_number(line->elements[line->count - 1], above.elements[above.count - 1]);
+            LineCharacters &cut = line[-1].elements[line[-1].count - 1];
+            remove_number(cut, cut.count - 1);
+            LineCharacters &word = line->elements[0];
+            RECT &moved = place(word.elements[word.count - 1]);
             OffsetRect(&moved, field_10 - moved.left, 0);
         }
     }
@@ -190,47 +190,47 @@ int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
 
 void LSClass_0075a3c8::LS_0067d110()
 {
-    if (!field_58.field_8)
+    if (!lines.count)
         return;
-    int *bottoms = (int *)FUN_006f32e0(field_58.field_8 * sizeof(int));
-    int *tops = (int *)FUN_006f32e0(field_58.field_8 * sizeof(int));
-    memset(bottoms, 0, field_58.field_8 * sizeof(int));
-    memset(tops, 0, field_58.field_8 * sizeof(int));
+    int *bottoms = (int *)allocate_cleared(lines.count * sizeof(int));
+    int *tops = (int *)allocate_cleared(lines.count * sizeof(int));
+    memset(bottoms, 0, lines.count * sizeof(int));
+    memset(tops, 0, lines.count * sizeof(int));
     int i;
-    for (i = 0; i < field_58.field_8; i++) {
+    for (i = 0; i < lines.count; i++) {
         bottoms[i] = 0x80000000;
         tops[i] = 0x7fffffff;
-        for (int j = 0; j < field_58.field_4[i].field_8; j++) {
-            for (int k = 0; k < field_58.field_4[i].field_4[j].field_8; k++) {
-                if (place(field_58.field_4[i].field_4[j].field_4[k]).bottom > bottoms[i])
-                    bottoms[i] = place(field_58.field_4[i].field_4[j].field_4[k]).bottom;
-                if (place(field_58.field_4[i].field_4[j].field_4[k]).top < tops[i])
-                    tops[i] = place(field_58.field_4[i].field_4[j].field_4[k]).top;
+        for (int j = 0; j < lines.elements[i].count; j++) {
+            for (int k = 0; k < lines.elements[i].elements[j].count; k++) {
+                if (place(lines.elements[i].elements[j].elements[k]).bottom > bottoms[i])
+                    bottoms[i] = place(lines.elements[i].elements[j].elements[k]).bottom;
+                if (place(lines.elements[i].elements[j].elements[k]).top < tops[i])
+                    tops[i] = place(lines.elements[i].elements[j].elements[k]).top;
             }
         }
     }
-    if (field_58.field_8 < 2) {
+    if (lines.count < 2) {
         field_14 += field_1c;
         if (bottoms)
-            FUN_0071e2bc(bottoms);
+            deallocate(bottoms);
         if (tops)
-            FUN_0071e2bc(tops);
+            deallocate(tops);
         return;
     }
     int down = 0;
-    for (i = 1; i < field_58.field_8; i++) {
+    for (i = 1; i < lines.count; i++) {
         down += bottoms[i - 1] - tops[i] + field_1c;
-        for (int j = 0; j < field_58.field_4[i].field_8; j++) {
-            for (int k = 0; k < field_58.field_4[i].field_4[j].field_8; k++) {
-                Class_0073c8ac *character = field_30->field_4[field_58.field_4[i].field_4[j].field_4[k]];
-                OffsetRect(&character->field_8, 0, down);
+        for (int j = 0; j < lines.elements[i].count; j++) {
+            for (int k = 0; k < lines.elements[i].elements[j].count; k++) {
+                ScreenPicture *character = field_30->elements[lines.elements[i].elements[j].elements[k]];
+                OffsetRect(&character->screen_rect, 0, down);
                 character->field_54 += down;
                 character->field_58 += down;
             }
         }
     }
-    FUN_0071e2bc(bottoms);
-    FUN_0071e2bc(tops);
+    deallocate(bottoms);
+    deallocate(tops);
     field_14 += down;
 }
 
@@ -239,70 +239,70 @@ void LSClass_0075a3c8::LS_0067d3a0()
     int i;
     switch (field_24) {
     case 'r':
-        for (i = 0; i < field_58.field_8; i++) {
-            while (i < field_58.field_8 && !field_58.field_4[i].field_8)
-                remove_numbers(field_58, i);
-            if (i == field_58.field_8)
+        for (i = 0; i < lines.count; i++) {
+            while (i < lines.count && !lines.elements[i].count)
+                remove_numbers(lines, i);
+            if (i == lines.count)
                 return;
-            LSClass_0075a2d4 &line = field_58.field_4[i];
-            LineCharacters &last = line.field_4[line.field_8 - 1];
-            move(i, field_8 - place(last.field_4[last.field_8 - 1]).right);
+            LSClass_0075a2d4 &line = lines.elements[i];
+            LineCharacters &last = line.elements[line.count - 1];
+            move(i, field_8 - place(last.elements[last.count - 1]).right);
         }
         break;
     case 'c':
-        for (i = 0; i < field_58.field_8; i++) {
-            while (i < field_58.field_8 && !field_58.field_4[i].field_8)
-                remove_numbers(field_58, i);
-            if (i == field_58.field_8)
+        for (i = 0; i < lines.count; i++) {
+            while (i < lines.count && !lines.elements[i].count)
+                remove_numbers(lines, i);
+            if (i == lines.count)
                 return;
-            LSClass_0075a2d4 &line = field_58.field_4[i];
-            LineCharacters &last = line.field_4[line.field_8 - 1];
-            move(i, (field_8 - place(line.field_4[0].field_4[0]).left
-                     - place(last.field_4[last.field_8 - 1]).right + field_4) / 2);
+            LSClass_0075a2d4 &line = lines.elements[i];
+            LineCharacters &last = line.elements[line.count - 1];
+            move(i, (field_8 - place(line.elements[0].elements[0]).left
+                     - place(last.elements[last.count - 1]).right + field_4) / 2);
         }
         break;
     case 'l':
-        for (i = 0; i < field_58.field_8; i++) {
-            while (i < field_58.field_8 && !field_58.field_4[i].field_8)
-                remove_numbers(field_58, i);
-            if (i == field_58.field_8)
+        for (i = 0; i < lines.count; i++) {
+            while (i < lines.count && !lines.elements[i].count)
+                remove_numbers(lines, i);
+            if (i == lines.count)
                 return;
-            move(i, start(i) - place(field_58.field_4[i].field_4[0].field_4[0]).left);
+            move(i, start(i) - place(lines.elements[i].elements[0].elements[0]).left);
         }
         break;
     case 'a': {
         int removed = 0;
-        for (i = 0; i < field_58.field_8; i++) {
-            while (i < field_58.field_8 && !field_58.field_4[i].field_8) {
+        for (i = 0; i < lines.count; i++) {
+            while (i < lines.count && !lines.elements[i].count) {
                 removed++;
-                remove_numbers(field_58, i);
+                remove_numbers(lines, i);
             }
-            if (i == field_58.field_8)
+            if (i == lines.count)
                 return;
             if (field_34.at(i + removed)) {
-                move(i, start(i) - place(field_58.field_4[i].field_4[0].field_4[0]).left);
+                move(i, start(i) - place(lines.elements[i].elements[0].elements[0]).left);
                 continue;
             }
             // The room its words leave, between them; the last line's and one
             // that's full stay as they are
             int room = field_8 - start(i);
-            LSClass_0075a2d4 &line = field_58.field_4[i];
+            LSClass_0075a2d4 &line = lines.elements[i];
             int j;
-            for (j = 0; j < line.field_8; j++) {
-                LineCharacters &word = line.field_4[j];
-                room += place(word.field_4[0]).left - place(word.field_4[word.field_8 - 1]).right;
+            for (j = 0; j < line.count; j++) {
+                LineCharacters &word = line.elements[j];
+                room += place(word.elements[0]).left - place(word.elements[word.count - 1]).right;
             }
-            float between = line.field_8 - 1 > 0 ? (float)room / (line.field_8 - 1) : 0.0f;
+            float between = line.count - 1 > 0 ? (float)room / (line.count - 1) : 0.0f;
             float at = (float)start(i);
-            for (j = 0; j < field_58.field_4[i].field_8; j++) {
+            for (j = 0; j < lines.elements[i].count; j++) {
                 if (j) {
-                    LineCharacters &before = field_58.field_4[i].field_4[j - 1];
-                    at += place(before.field_4[before.field_8 - 1]).right
-                          - place(before.field_4[0]).left;
+                    LineCharacters &before = lines.elements[i].elements[j - 1];
+                    at += place(before.elements[before.count - 1]).right
+                          - place(before.elements[0]).left;
                     at += between;
                 }
-                move_word(i, j, (int)(at - place(field_58.field_4[i].field_4[j].field_4[0]).left));
-                if (between < 1.0f || i == field_58.field_8 - 1)
+                move_word(i, j, (int)(at - place(lines.elements[i].elements[j].elements[0]).left));
+                if (between < 1.0f || i == lines.count - 1)
                     break;
             }
         }
@@ -313,32 +313,32 @@ void LSClass_0075a3c8::LS_0067d3a0()
 
 // --- a line ---------------------------------------------------------------------------------
 
-__forceinline void add_character(Class_0073c8bc *image, Class_0073c8ac *character)
+__forceinline void add_character(WindowLook *image, ScreenPicture *character)
 {
-    int last = image->field_70.field_8;
-    image->field_70.FUN_00668e80(last + 1, -1, 1);
-    image->field_70.field_4[last] = character;
+    int last = image->characters.count;
+    image->characters.FUN_00668e80(last + 1, -1, 1);
+    image->characters.elements[last] = character;
 }
 
 // The image's last character, where a tab's text or a line that scrolls has it
-static __forceinline void note_tab(Class_0073c8bc *image, LSClass_0075a3dc *tabs,
+static __forceinline void note_tab(WindowLook *image, LSClass_0075a3dc *tabs,
                                    LSClass_0075a408 &texts, int tab)
 {
-    if (tab >= 0 && tabs->field_4[tab].field_4 != 'l')
-        add_number(texts.field_4[tab], image->field_70.field_8 - 1);
+    if (tab >= 0 && tabs->elements[tab].field_4 != 'l')
+        add_number(texts.elements[tab], image->characters.count - 1);
 }
 
-static __forceinline void note_line(Class_0073c8d0 *window, Class_0073c8bc *image)
+static __forceinline void note_line(Window *window, WindowLook *image)
 {
     if (window->LS_004082b0())
-        add_number(image->field_5c.field_4[image->field_5c.field_8 - 1],
-                   image->field_70.field_8 - 1);
+        add_number(image->glyphs.elements[image->glyphs.count - 1],
+                   image->characters.count - 1);
 }
 
 // Look 99, whose states are the fonts and the colours of the marks, or 0
-__forceinline Class_0073c898 *mark_look()
+__forceinline Look *mark_look()
 {
-    return DAT_00a3d2e8.field_8 > 99 ? DAT_00a3d2ec[99] : 0;
+    return DAT_00a3d2e8.count > 99 ? g_looks[99] : 0;
 }
 
 __forceinline int is_side(WCHAR character)
@@ -347,11 +347,11 @@ __forceinline int is_side(WCHAR character)
 }
 
 // A picture's part of its texture
-__forceinline void show_picture(Class_0073c8ac *made, Class_0073ae70 *texture, const RECT &part)
+__forceinline void show_picture(ScreenPicture *made, Texture *texture, const RECT &part)
 {
     float shown[4];
-    shown[0] = (part.left + DAT_009dd0f0 * 32.0f) / (float)(unsigned)texture->field_1c.field_4->field_c;
-    shown[1] = (part.right + DAT_009dd0f8 * 32.0f) / (float)(unsigned)texture->field_1c.field_4->field_c;
+    shown[0] = (part.left + DAT_009dd0f0 * 32.0f) / (float)(unsigned)texture->texture_images.elements->field_c;
+    shown[1] = (part.right + DAT_009dd0f8 * 32.0f) / (float)(unsigned)texture->texture_images.elements->field_c;
     shown[2] = (part.top + DAT_009dd0f0 * 32.0f) / image(texture, 0, 0, 0)->field_10;
     shown[3] = (part.bottom + DAT_009dd0f8 * 32.0f) / image(texture, 0, 0, 0)->field_10;
     made->LS_0066eda0(shown, texture, 0, 0xffffffff, 0, 1, 0, 0, 0, 0);
@@ -361,41 +361,41 @@ __forceinline void show_picture(Class_0073c8ac *made, Class_0073ae70 *texture, c
 // own: the font, which the marks change, and first the text's; numbers, for an
 // edited text: in, the line's first character's place in the text, out, what
 // src/looks.h says of an image's field_2c; blinks and shown:
-// Class_0073c8ac::LS_0066eda0's; paragraph: with 0 the marks for one aren't
+// ScreenPicture::LS_0066eda0's; paragraph: with 0 the marks for one aren't
 // followed; moment, delay and sound: when the characters are first drawn
-int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsigned flags, int left,
-                                int *top, const RECT *place, Type_0065de70 **own,
-                                Type_0065de70 *first, DWORD, int *numbers, DWORD *color,
-                                WORD *blinks, DWORD *shown, int *unused, LSClass_0075a3dc *tabs,
-                                LSClass_0075a3c8 *paragraph, int *moment, DWORD *delay,
-                                Sound **sound)
+int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, int left,
+                         int *top, const RECT *place, GameFont **own,
+                         GameFont *first, DWORD, int *numbers, DWORD *color,
+                         WORD *blinks, DWORD *shown, int *unused, LSClass_0075a3dc *tabs,
+                         LSClass_0075a3c8 *paragraph, int *moment, DWORD *delay,
+                         Sound **sound)
 {
     static LocalText unused_text;
     int first_shown = 0x7fffffff;
     int last_shown = 0x80000000;
     int line_start = numbers ? *numbers : -1;
     int whole = 0;
-    int tab = tabs && tabs->field_8 ? 0 : -1;
+    int tab = tabs && tabs->count ? 0 : -1;
     static LSClass_0075a408 texts;
     int x = left;
     if (tab >= 0)
-        x += tabs->field_4[tab].field_0;
+        x += tabs->elements[tab].field_0;
     int outside = 0;                    // whether the tab's text has reached the next
     int count = 0;
     if (tabs) {
-        if (texts.field_8 < tabs->field_8)
-            array_set_size(&texts, tabs->field_8);
-        count = tabs->field_8;
+        if (texts.count < tabs->count)
+            array_set_size(&texts, tabs->count);
+        count = tabs->count;
     }
     LSClass_0075a3c8 none(this, image);
     LSClass_0075a3c8 *layout = paragraph ? paragraph : &none;
     int above = 255;
     int number = 0;
-    SIZE size = FUN_00665ed0(text, flags, *own, unused, &number, &above, 0);
+    SIZE size = measure_line(text, flags, *own, unused, &number, &above, 0);
     int below = size.cy - above;
     *top += above;
     if (LS_004082b0() && !layout->field_20)
-        array_set_size(&image->field_5c, image->field_5c.field_8 + 1);
+        array_set_size(&image->glyphs, image->glyphs.count + 1);
     WCHAR before = ' ';                 // the character before
     // What a mark's text was read into stays for the next: a tab's looks at it
     // whether it was read or not
@@ -404,7 +404,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
     WCHAR last = 0;
     int second = 0;
     if (tab < 0)
-        x += (*own)->field_5c[' '].field_2 >> 1;
+        x += (*own)->glyphs[' '].glyph_width >> 1;
 
     for (int i = 0; text[i]; i++) {
         int at = x;
@@ -423,11 +423,11 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
             switch (towlower(text[mark + 1])) {
             case '*':
                 if (i - mark == 2) {
-                    Type_0065de70 *now = *own;
+                    GameFont *now = *own;
                     const int *values = 0;
                     if (mark_look()) {
-                        Class_0073c898 *look = mark_look();
-                        for (int state = 0; state < (int)look->field_10.field_c; state++)
+                        Look *look = mark_look();
+                        for (int state = 0; state < (int)look->states.field_c; state++)
                             if (look->FUN_006378e0(state) == now) {
                                 if (look->FUN_00629170(state, 0))
                                     values = look->FUN_00629170(state, 0);
@@ -474,7 +474,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         break;
                     *sound = FUN_006762a0(name);
                     if (*sound)
-                        (*sound)->FUN_00676180();
+                        (*sound)->release_reference();
                 } else if (character != '>')
                     break;
                 character = 0;
@@ -509,15 +509,15 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     ;
                 else if (text[mark + 2] == '-') {
                     *own = first;
-                    const int *values = field_1c->called_values((WORD)image->field_8, 0);
+                    const int *values = look->called_values((WORD)image->field_8, 0);
                     *color = values ? *values : 0xffffffff;
                 } else if (swscanf(rest, L"%i%c", &number, &character) == 2 && character == '>') {
                     if (mark_look())
-                        *own = DAT_00a3d2ec[99]->FUN_006378e0(
-                            number % (int)DAT_00a3d2ec[99]->field_10.field_c);
+                        *own = g_looks[99]->FUN_006378e0(
+                            number % (int)g_looks[99]->states.field_c);
                     else
-                        *own = DAT_00a3d2ec[2]->FUN_006378e0(0);
-                    const int *values = mark_look() ? DAT_00a3d2ec[99]->called_values(number, 0) : 0;
+                        *own = g_looks[2]->FUN_006378e0(0);
+                    const int *values = mark_look() ? g_looks[99]->called_values(number, 0) : 0;
                     *color = values ? *values : 0xffffffff;
                 }
                 character = 0;
@@ -543,12 +543,12 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                             break;
                     }
                 }
-                Type_006fe590 file;
+                ByteText file;
                 {
-                    LSType_00715ff0 wide;
+                    WideText wide;
                     wide.make(name);
-                    Type_006fe590 made;
-                    file.copy(wide.LS_00717cd0(&made));
+                    ByteText made;
+                    file.copy(wide.to_bytes(&made));
                     made.destroy();
                     wide.destroy();
                 }
@@ -556,25 +556,25 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 while (file.own()[length] && file.own()[length] != '\'')
                     length++;
                 {
-                    Type_006fe590 cut;
-                    file.ref(file.FUN_006ff440(&cut, length));
+                    ByteText cut;
+                    file.ref(file.left(&cut, length));
                     cut.destroy();
                 }
-                Class_0073ae70 *texture = FUN_005ece90(file.chars());
+                Texture *texture = FUN_005ece90(file.chars());
                 if (!texture) {
                     character = 0;
                     file.destroy();
                     break;
                 }
                 {
-                    int last = image->field_84.field_8;
+                    int last = image->field_84.count;
                     image->field_84.FUN_0063b300(last + 1, -1, 1);
-                    Class_0073ae70 *&slot = image->field_84.field_4[last];
-                    Class_0073ae70 *old = slot;
+                    Texture *&slot = image->field_84.elements[last];
+                    Texture *old = slot;
                     slot = texture;
-                    texture->field_4++;
+                    texture->references++;
                     if (old)
-                        old->FUN_005ed2c0();
+                        old->release_reference();
                 }
                 if (read == 4) {
                     part.right = ::image(texture, 0, 0, 0)->field_10;
@@ -625,7 +625,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     }
                 }
                 if (where.right <= where.left) {
-                    texture->FUN_005ed2c0();
+                    texture->release_reference();
                     file.destroy();
                     break;
                 }
@@ -633,20 +633,20 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (width != wide)
                     part.right = (int)((double)wide / width * (part.right - part.left) + part.left);
                 x += wide;
-                Class_0073c8ac *made = new_rectangle(&where);
+                ScreenPicture *made = new_rectangle(&where);
                 show_picture(made, texture, part);
-                texture->FUN_005ed2c0();
+                texture->release_reference();
                 // What's below the window isn't drawn
-                int bottom = made->field_8.bottom;
-                made->field_58 = min(FUN_006676d0().bottom, bottom);
-                float hidden = (float)(bottom - made->field_58) / (made->field_8.bottom - made->field_8.top);
+                int bottom = made->screen_rect.bottom;
+                made->field_58 = min(inner_place().bottom, bottom);
+                float hidden = (float)(bottom - made->field_58) / (made->screen_rect.bottom - made->screen_rect.top);
                 if (hidden != 0.0f && hidden < 1.0f)
-                    made->field_2c = (made->field_18[3] - made->field_18[2]) * hidden;
+                    made->field_2c = (made->texture_part[3] - made->texture_part[2]) * hidden;
                 else
                     made->field_2c = 0;
                 add_character(image, made);
-                if (layout->field_20 && image->field_70.field_8)
-                    layout->put(image->field_70.field_8 - 1, 'A');
+                if (layout->field_20 && image->characters.count)
+                    layout->put(image->characters.count - 1, 'A');
                 note_tab(image, tabs, texts, tab);
                 note_line(this, image);
                 if (delay && *delay) {
@@ -656,20 +656,20 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         made->field_40 = *moment;
                         if (*sound) {
                             if (made->field_50)
-                                made->field_50->FUN_00676180();
+                                made->field_50->release_reference();
                             made->field_50 = *sound;
                         }
                     }
                 }
                 before = 'A';
-                if (layout->field_20 && image->field_70.field_8)
+                if (layout->field_20 && image->characters.count)
                     x = layout->advance(width);
                 if (kind == 'b') {
-                    made->field_48 = DAT_00759f2c;
+                    made->field_48 = g_frame_count;
                     if (LOWORD(second))
                         made->field_44 = LOWORD(second) | 0x50000000;
                 } else if (kind == 'l') {
-                    made->field_48 = DAT_00759f2c;
+                    made->field_48 = g_frame_count;
                     if (LOWORD(second))
                         made->field_44 = LOWORD(second) | 0x30000000;
                 }
@@ -721,17 +721,17 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         || kind != 'f' || next != 'r' || last != 'i' || end != '>')
                         break;
                     if (!LS_004082b0() && !layout->field_20)
-                        array_set_size(&image->field_5c, image->field_5c.field_8 + 1);
+                        array_set_size(&image->glyphs, image->glyphs.count + 1);
                     field_34 = 1;
-                    field_48 = 0;
+                    text_scroll = 0;
                     paragraph->field_20 = 1;
-                    apart = first->field_52060 * apart / 100;
+                    apart = first->line_height * apart / 100;
                     int stands = *top;
                     int right = place->right - third;
                     int starts = third + left;
-                    paragraph->field_58.LS_0067e1b0(0, -1, 1);
+                    paragraph->lines.LS_0067e1b0(0, -1, 1);
                     paragraph->field_50 = 0;
-                    paragraph->field_58.LS_0067e1b0(1, -1, 1);
+                    paragraph->lines.LS_0067e1b0(1, -1, 1);
                     paragraph->field_4 = starts;
                     paragraph->field_1c = apart;
                     paragraph->field_c = starts + second;
@@ -739,10 +739,10 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     paragraph->field_18 = below;
                     paragraph->field_14 = stands + below;
                     paragraph->field_8 = right;
-                    paragraph->field_30 = &image->field_70;
+                    paragraph->field_30 = &image->characters;
                     paragraph->field_20 = paragraph->field_30 != 0;
                     paragraph->field_24 = character;
-                    array_set_size(&image->field_5c, image->field_5c.field_8 + 1);
+                    array_set_size(&image->glyphs, image->glyphs.count + 1);
                     tab = -1;
                     character = 0;
                 }
@@ -757,16 +757,16 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
             case 't': {
                 if (!tabs || i - mark == 2 || layout->field_20)
                     break;
-                if (text[mark + 2] == '+' && tab < tabs->field_8 - 1) {
+                if (text[mark + 2] == '+' && tab < tabs->count - 1) {
                     tab++;
                     outside = 0;
-                    x = tabs->field_4[tab].field_0 + left;
+                    x = tabs->elements[tab].field_0 + left;
                     break;
                 }
                 if (text[mark + 2] == '-' && tab >= 0) {
                     tab--;
                     outside = 0;
-                    x = tabs->field_4[tab].field_0 + left;
+                    x = tabs->elements[tab].field_0 + left;
                     break;
                 }
                 // One gone to by its number, or put at a point, in pixels or
@@ -783,24 +783,24 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     read = 2;
                 if (read == 1) {
                     // Where there's no such tab the '>' is shown
-                    if (number <= 0 || number > tabs->field_8)
+                    if (number <= 0 || number > tabs->count)
                         break;
                     tab = number - 1;
                     outside = 0;
-                    x = tabs->field_4[tab].field_0 + left;
+                    x = tabs->elements[tab].field_0 + left;
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
-                        RECT inside = FUN_006676d0();
+                        RECT inside = inner_place();
                         second = (inside.right - inside.left) * (second % 100) / 100;
                         kind = next;
                     }
                     // The number stays as it was read, for a mark after it that isn't
                     int index = number - 1;
-                    if (index <= tabs->field_8 && second >= 0) {
-                        RECT inside = FUN_006676d0();
+                    if (index <= tabs->count && second >= 0) {
+                        RECT inside = inner_place();
                         if (second <= inside.right - inside.left) {
-                            if (index < tabs->field_8) {
-                                tabs->field_4[index].field_0 = second;
+                            if (index < tabs->count) {
+                                tabs->elements[index].field_0 = second;
                                 if (second == 1) {
                                     outside = 0;
                                     x = left + 1;
@@ -809,16 +809,16 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                                 TextTab added;
                                 added.field_0 = second;
                                 added.field_4 = is_side(kind) ? kind : 'l';
-                                index = tabs->field_8;
+                                index = tabs->count;
                                 tabs->FUN_0046ae60(index + 1, -1, 1);
-                                tabs->field_4[index] = added;
-                                if (texts.field_8 < tabs->field_8)
-                                    array_set_size(&texts, tabs->field_8);
-                                count = tabs->field_8;
-                                if (tabs->field_8 == 1) {
+                                tabs->elements[index] = added;
+                                if (texts.count < tabs->count)
+                                    array_set_size(&texts, tabs->count);
+                                count = tabs->count;
+                                if (tabs->count == 1) {
                                     tab = 0;
                                     outside = 0;
-                                    x = tabs->field_4[0].field_0 + left;
+                                    x = tabs->elements[0].field_0 + left;
                                 }
                             }
                         }
@@ -846,9 +846,9 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
         if (tab >= 0) {
             if (!character)
                 character = text[i];
-            if (x < tabs->field_4[tab].field_0 + left
-                || (tab + 1 < tabs->field_8
-                    && (*own)->field_5c[character].field_2 + x > tabs->field_4[tab + 1].field_0 + left))
+            if (x < tabs->elements[tab].field_0 + left
+                || (tab + 1 < tabs->count
+                    && (*own)->glyphs[character].glyph_width + x > tabs->elements[tab + 1].field_0 + left))
                 outside = 1;
         }
         if (outside && tab != -1)
@@ -859,13 +859,13 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 // The line under the next
                 if (!text[i + 1])
                     continue;
-                Class_0073c8ac *made = (*own)->FUN_0065e970('_', at, *top - (*own)->field_52070, place,
-                                                            *color, *blinks, *shown, 0, LS_004082b0());
+                ScreenPicture *made = (*own)->FUN_0065e970('_', at, *top - (*own)->field_52070, place,
+                                                           *color, *blinks, *shown, 0, LS_004082b0());
                 if (made) {
                     add_character(image, made);
                     note_tab(image, tabs, texts, tab);
-                    if (layout->field_20 && image->field_70.field_8)
-                        layout->put(image->field_70.field_8 - 1, '_');
+                    if (layout->field_20 && image->characters.count)
+                        layout->put(image->characters.count - 1, '_');
                     note_line(this, image);
                 }
                 continue;
@@ -874,26 +874,26 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
         }
         if ((character == '\t' || character == '\f') && !numbers) {
             if (character == '\t')
-                x = at + (*own)->field_5c[' '].field_2 * 8;
+                x = at + (*own)->glyphs[' '].glyph_width * 8;
             else
-                x = ((at - 1) / ((*own)->field_5c[' '].field_2 * 8) + 1) * (*own)->field_5c[' '].field_2
+                x = ((at - 1) / ((*own)->glyphs[' '].glyph_width * 8) + 1) * (*own)->glyphs[' '].glyph_width
                     * 8;
             continue;
         }
-        x = (*own)->field_5c[character].field_2 + at;
+        x = (*own)->glyphs[character].glyph_width + at;
         if (layout->field_20) {
             layout->field_18 = (*own)->field_52070 + below;
-            at = (*own)->field_5c[character].field_2 + layout->field_10 > layout->field_8
+            at = (*own)->glyphs[character].glyph_width + layout->field_10 > layout->field_8
                 ? layout->field_4 : layout->field_10;
             *top = layout->field_14;
         }
-        if (!layout->field_20 || !image->field_70.field_8 || character != ' ') {
-            Class_0073c8ac *made = (*own)->FUN_0065e970(character, at, *top - (*own)->field_52070, place,
-                                                        *color, *blinks, *shown, 0, LS_004082b0());
+        if (!layout->field_20 || !image->characters.count || character != ' ') {
+            ScreenPicture *made = (*own)->FUN_0065e970(character, at, *top - (*own)->field_52070, place,
+                                                       *color, *blinks, *shown, 0, LS_004082b0());
             if (made) {
                 if (i < first_shown) {
                     first_shown = i;
-                    whole = (*own)->field_5c[character].field_2 <= x - made->field_8.left;
+                    whole = (*own)->glyphs[character].glyph_width <= x - made->screen_rect.left;
                 }
                 if (i > last_shown)
                     last_shown = i;
@@ -907,73 +907,73 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         made->field_40 = *moment;
                         if (*sound) {
                             if (made->field_50)
-                                made->field_50->FUN_00676180();
+                                made->field_50->release_reference();
                             made->field_50 = *sound;
                         }
                     }
                 }
                 before = character;
                 note_tab(image, tabs, texts, tab);
-                if (layout->field_20 && image->field_70.field_8)
-                    layout->put(image->field_70.field_8 - 1, character);
+                if (layout->field_20 && image->characters.count)
+                    layout->put(image->characters.count - 1, character);
             }
-            if (layout->field_20 && image->field_70.field_8)
-                x = layout->advance((*own)->field_5c[character].field_2);
+            if (layout->field_20 && image->characters.count)
+                x = layout->advance((*own)->glyphs[character].glyph_width);
         } else {
             before = ' ';
             iswspace(' ');
             layout->field_54 = ' ';
-            x = layout->advance((*own)->field_5c[character].field_2);
+            x = layout->advance((*own)->glyphs[character].glyph_width);
         }
     }
 
     // The texts of the tabs that go by their right or their middle
     if (tabs) {
-        for (int i = 0; i < tabs->field_8; i++) {
-            if (tabs->field_4[i].field_4 == 'r' && texts.field_4[i].field_8) {
+        for (int i = 0; i < tabs->count; i++) {
+            if (tabs->elements[i].field_4 == 'r' && texts.elements[i].count) {
                 TextTab next;
-                if (i < tabs->field_8 - 1)
-                    next = tabs->field_4[i + 1];
+                if (i < tabs->count - 1)
+                    next = tabs->elements[i + 1];
                 else {
-                    RECT inside = FUN_006676d0();
+                    RECT inside = inner_place();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
-                LineCharacters &moved = texts.field_4[i];
+                LineCharacters &moved = texts.elements[i];
                 int by = next.field_0
-                    - image->field_70.field_4[moved.field_4[moved.field_8 - 1]]->field_8.right + left;
-                for (int j = 0; j < texts.field_4[i].field_8; j++)
-                    OffsetRect(&image->field_70.field_4[texts.field_4[i].field_4[j]]->field_8, by, 0);
+                    - image->characters.elements[moved.elements[moved.count - 1]]->screen_rect.right + left;
+                for (int j = 0; j < texts.elements[i].count; j++)
+                    OffsetRect(&image->characters.elements[texts.elements[i].elements[j]]->screen_rect, by, 0);
             }
-            if (tabs->field_4[i].field_4 == 'c' && texts.field_4[i].field_8) {
+            if (tabs->elements[i].field_4 == 'c' && texts.elements[i].count) {
                 TextTab next;
-                if (i < tabs->field_8 - 1)
-                    next = tabs->field_4[i + 1];
+                if (i < tabs->count - 1)
+                    next = tabs->elements[i + 1];
                 else {
-                    RECT inside = FUN_006676d0();
+                    RECT inside = inner_place();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
-                LineCharacters &moved = texts.field_4[i];
+                LineCharacters &moved = texts.elements[i];
                 int by = next.field_0
-                    - image->field_70.field_4[moved.field_4[moved.field_8 - 1]]->field_8.right + left;
-                for (int j = 0; j < texts.field_4[i].field_8; j++)
-                    OffsetRect(&image->field_70.field_4[texts.field_4[i].field_4[j]]->field_8, by / 2, 0);
+                    - image->characters.elements[moved.elements[moved.count - 1]]->screen_rect.right + left;
+                for (int j = 0; j < texts.elements[i].count; j++)
+                    OffsetRect(&image->characters.elements[texts.elements[i].elements[j]]->screen_rect, by / 2, 0);
             }
         }
     }
     if (numbers) {
         if (first_shown == 0x7fffffff)
-            *numbers = (line_start & 0x3ff | 0xffe00000) << 10 | image->field_70.field_8 & 0x3ff;
+            *numbers = (line_start & 0x3ff | 0xffe00000) << 10 | image->characters.count & 0x3ff;
         else
             *numbers = (last_shown + line_start) * 0x100000 & 0x3ff00000
                 | (first_shown + line_start) * 0x400 & 0xffc00 | (whole ? 0x40000000 : 0)
-                | image->field_70.field_8 & 0x3ff;
+                | image->characters.count & 0x3ff;
     }
     *top += below;
     for (int j = 0; j < count; j++)
-        if (texts.field_4[j].field_8 > 0)
-            texts.field_4[j].field_8 = 0;
+        if (texts.elements[j].count > 0)
+            texts.elements[j].count = 0;
     return 1;
 }
 
@@ -981,19 +981,19 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
 
 // Its text put into an image; of another of its images, if there's one: moved
 // from where that state has it, in this one's colour
-int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
+int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
 {
     const WCHAR *text = FUN_0049bd90_s11();
     unsigned flags = FUN_0049bd90_s12();
-    int state = FUN_0049bd90_s10();
+    int state = this->state();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
 #ifdef PORT
-    RECT place = FUN_006676d0();
+    RECT place = inner_place();
 #else
-    RECT &place = FUN_006676d0();
+    RECT &place = inner_place();
 #endif
-    Type_0065de70 *font = field_1c->called_font_first((WORD)state);
+    GameFont *font = look->called_font_first((WORD)state);
     static LocalLines lines;
     static LSClass_0075a3dc tabs;
     static LocalText line;
@@ -1002,14 +1002,14 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
     DWORD shown = 0;
     made->field_24.assign(text);
     made->field_20 = flags;
-    DWORD color = field_1c->called_values((WORD)state, 0)
-        ? *field_1c->called_values((WORD)state, 0) : 0xffffffff;
+    DWORD color = look->called_values((WORD)state, 0)
+        ? *look->called_values((WORD)state, 0) : 0xffffffff;
     int i;
     if (!of) {
-        if (lines.field_8 > 0)
-            lines.field_8 = 0;
-        if (tabs.field_8 > 0)
-            tabs.field_8 = 0;
+        if (lines.count > 0)
+            lines.count = 0;
+        if (tabs.count > 0)
+            tabs.count = 0;
         made->field_2c.FUN_00496090(0, -1, 1);
         SIZE size = FUN_00665b70(text, flags, font, place.right - place.left, &lines);
         // The text's top may be above the window's, whose edges still cut it
@@ -1019,27 +1019,27 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
         else if (flags & TEXT_TOP)
             top = place.top - (font->field_52065 < 0 ? font->field_52065 : 0);
         else if (flags & TEXT_BOTTOM)
-            top = place.bottom - font->field_52060 * lines.field_8
+            top = place.bottom - font->line_height * lines.count
                 - (font->field_52065 > 0 ? font->field_52065 : 0);
         else
             top = (place.bottom - size_of(font->field_52065) - place.top - size.cy) / 2 + place.top;
         int edited = flags & TEXT_EDITED;
         if (edited)
             made->field_28 = top;
-        Type_0065de70 *first = font;
+        GameFont *first = font;
         DWORD first_color = color;
         LSClass_0075a3c8 paragraph(this, made);
         DWORD delay = 0;
-        int moment = DAT_00759f2c;
+        int moment = g_frame_count;
         Sound *sound = 0;
         int unused;
-        for (i = 0; i < lines.field_8; i++) {
-            line.assign(&text[lines.field_4[i].field_4]);
-            if (line.field_0->field_8 < (unsigned)lines.field_4[i].field_8)
+        for (i = 0; i < lines.count; i++) {
+            line.assign(&text[lines.elements[i].field_4]);
+            if (line.buffer->length < (unsigned)lines.elements[i].field_8)
                 line.append(' ');
             {
-                LSType_00715ff0 cut;
-                line.ref(line.LS_00716ca0(&cut, lines.field_4[i].field_8));
+                WideText cut;
+                line.ref(line.left(&cut, lines.elements[i].field_8));
                 cut.destroy();
             }
             int left;
@@ -1048,54 +1048,54 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
             else if (flags & TEXT_LEFT)
                 left = place.left;
             else if (flags & TEXT_RIGHT)
-                left = place.right - lines.field_4[i].field_0;
+                left = place.right - lines.elements[i].field_0;
             else
-                left = (place.right - lines.field_4[i].field_0 - place.left) / 2 + place.left;
+                left = (place.right - lines.elements[i].field_0 - place.left) / 2 + place.left;
             int number;
             if (edited)
-                number = lines.field_4[i].field_4;
-            LS_00675800(made, line.chars(), flags, left, &top, &place, &font, first, first_color,
-                        edited ? &number : 0, &color, &blinks, &shown, &unused, &tabs, &paragraph,
-                        &moment, &delay, &sound);
+                number = lines.elements[i].field_4;
+            lay_out_text(made, line.chars(), flags, left, &top, &place, &font, first, first_color,
+                         edited ? &number : 0, &color, &blinks, &shown, &unused, &tabs, &paragraph,
+                         &moment, &delay, &sound);
             if (edited) {
-                int index = made->field_2c.field_8;
+                int index = made->field_2c.count;
                 made->field_2c.FUN_00496090(index + 1, -1, 1);
-                made->field_2c.field_4[index] = number;
+                made->field_2c.elements[index] = number;
             }
         }
         field_38 = 1;
-        field_48 = 0;
-        if (lines.field_8 > 0)
-            lines.field_8 = 0;
-        if (tabs.field_8 > 0)
-            tabs.field_8 = 0;
+        text_scroll = 0;
+        if (lines.count > 0)
+            lines.count = 0;
+        if (tabs.count > 0)
+            tabs.count = 0;
         return 1;
     }
 
-    for (i = 0; i < of->field_70.field_8; i++) {
-        Class_0073c8ac *copy = (Class_0073c8ac *)FUN_006f32e0(sizeof(Class_0073c8ac));
-        add_character(made, copy ? copy->LS_0066ece0(of->field_70.field_4[i], color) : 0);
-        const RECT &now = field_1c->freed_piece((WORD)state, 1);
-        const RECT &then = field_1c->piece((WORD)of->field_8, 1);
-        const RECT &now_side = field_1c->piece((WORD)state, 3);
-        const RECT &then_side = field_1c->piece((WORD)of->field_8, 3);
+    for (i = 0; i < of->characters.count; i++) {
+        ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
+        add_character(made, copy ? copy->LS_0066ece0(of->characters.elements[i], color) : 0);
+        const RECT &now = look->freed_piece((WORD)state, 1);
+        const RECT &then = look->piece((WORD)of->field_8, 1);
+        const RECT &now_side = look->piece((WORD)state, 3);
+        const RECT &then_side = look->piece((WORD)of->field_8, 3);
         int by = then.top - then.bottom - now.top + now.bottom;
-        Class_0073c8ac *moved = made->field_70.field_4[i];
-        OffsetRect(&moved->field_8,
+        ScreenPicture *moved = made->characters.elements[i];
+        OffsetRect(&moved->screen_rect,
                    now_side.right - then_side.right - now_side.left + then_side.left, by);
         moved->field_58 += by;
         moved->field_54 += by;
     }
     if (flags & TEXT_EDITED) {
-        const RECT &now = field_1c->freed_piece((WORD)state, 1);
-        const RECT &then = field_1c->piece((WORD)of->field_8, 1);
+        const RECT &now = look->freed_piece((WORD)state, 1);
+        const RECT &then = look->piece((WORD)of->field_8, 1);
         made->field_28 = then.top - then.bottom - now.top + now.bottom + of->field_28;
     }
-    for (i = 0; i < of->field_2c.field_8; i++) {
-        unsigned number = of->field_2c.field_4[i];
-        int index = made->field_2c.field_8;
+    for (i = 0; i < of->field_2c.count; i++) {
+        unsigned number = of->field_2c.elements[i];
+        int index = made->field_2c.count;
         made->field_2c.FUN_00496090(index + 1, -1, 1);
-        made->field_2c.field_4[index] = number;
+        made->field_2c.elements[index] = number;
     }
     return 1;
 }

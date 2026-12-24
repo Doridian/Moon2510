@@ -50,6 +50,6 @@ static __forceinline int network_player_flags(int player, DWORD *flags)
 extern "C" HANDLE DAT_00a3e9b4;         // a semaphore of one
 extern "C" int DAT_00a3e9dc;            // the players or what they've chosen changed
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the host was last heard of
-extern "C" int DAT_00a3ea14;            // this machine's player
+extern "C" int g_own_player;            // this machine's player
 
 #endif

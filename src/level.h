@@ -1,4 +1,4 @@
-// What a level (Class_0073a940, src/player.h) keeps in itself: its weather,
+// What a level (Level, src/player.h) keeps in itself: its weather,
 // its points by number and two arrays.
 #ifndef E2150_LEVEL_H
 #define E2150_LEVEL_H
@@ -10,8 +10,8 @@
 #include "collection.h"
 #include "game.h"
 
-class Class_0073a940;
-class Class_0073d078;
+class Level;
+class Stream;
 
 // A weather effect (0x5c bytes; constructor inline). Its kind says who made
 // it, as the levels' natives call them: 0 Rain, 1 Snow, 2 and 0 together
@@ -20,14 +20,14 @@ class Class_0073d078;
 // the game stores no vtable in those either. Nor does it set the fields a
 // kind has no use for before it copies all of them (0x56e270 to 0x56e910):
 // those hold what the stack had, as ours do.
-class __declspec(novtable) Class_0073a9f0 {
+class __declspec(novtable) WeatherEffect {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0056d4a0(Class_0073d078 *stream);   // read, and
-    virtual int FUN_0056d620(Class_0073d078 *stream);   // written: 1
-    virtual Class_0073a9f0 *FUN_006ef080(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0056d4a0(Stream *stream);           // read, and
+    virtual int FUN_0056d620(Stream *stream);           // written: 1
+    virtual WeatherEffect *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    Class_0073a9f0 *FUN_00570790(const Class_0073a9f0 &other);  // copied: itself
+    WeatherEffect *FUN_00570790(const WeatherEffect &other);    // copied: itself
 
     BYTE field_4;                       // the kind
     int field_8;                        // its number, one more for each made
@@ -56,10 +56,10 @@ public:
 // The effects (0x14 bytes; vtable 0x73aa14)
 class Class_0073aa14 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00570350(Class_0073d078 *stream);   // read, and
-    virtual int FUN_00570440(Class_0073d078 *stream);   // written: 1
-    virtual Class_0073aa14 *FUN_00570720(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_00570350(Stream *stream);           // read, and
+    virtual int FUN_00570440(Stream *stream);           // written: 1
+    virtual Class_0073aa14 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -68,43 +68,43 @@ public:
     // MFC's RemoveAt with a count of one, inline
     void remove_at(int index)
     {
-        int move = field_8 - (index + 1);
-        Class_0073a9f0 *gone = &field_4[index];
+        int move = count - (index + 1);
+        WeatherEffect *gone = &elements[index];
         for (int count = 1; count; count--, gone++)
-            gone->FUN_006ef080(0);
+            gone->deleting_destructor(0);
         if (move)
-            memcpy((void *)&field_4[index], &field_4[index + 1], move * sizeof *field_4);
-        field_8--;
+            memcpy((void *)&elements[index], &elements[index + 1], move * sizeof *elements);
+        this->count--;
     }
 
     // MFC's Add, inline
-    void add(const Class_0073a9f0 &effect)
+    void add(const WeatherEffect &effect)
     {
-        int index = field_8;
+        int index = count;
         FUN_005704c0(index + 1, -1, 1);
-        field_4[index] = effect;
+        elements[index] = effect;
     }
 
-    Class_0073a9f0 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    WeatherEffect *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A level's weather (0x70 bytes; constructor 0x56d820)
-class Class_0073a9fc : public Class_0073d138 {
+class Weather : public SavedObject {
 public:
-    int FUN_0056d9b0(Class_0073d078 *stream);   // slot 1: read, and
-    int FUN_0056db40(Class_0073d078 *stream);   // slot 2: written: 1
-    Class_0073a9fc *FUN_0056d8d0(unsigned flags);   // slot 3: the deleting destructor
+    int FUN_0056d9b0(Stream *stream);           // slot 1: read, and
+    int FUN_0056db40(Stream *stream);           // slot 2: written: 1
+    Weather *FUN_0056d8d0(unsigned flags);          // slot 3: the deleting destructor
 
     static const Vftable vftable;
 
-    Class_0073a9fc *FUN_0056d820();     // the constructor
-    void FUN_0056d950();                // the destructor
+    Weather *construct();               // the constructor
+    void destruct();                    // the destructor
 
     void FUN_0056dcf0();                // the cells' amounts made again
-    void FUN_0056dd30(Class_0073a940 *level);
+    void FUN_0056dd30(Level *level);
     int FUN_0056dd40(int a);            // its tick (0x561460 calls it): 1
     void FUN_0056e270(int x, int y, int radius, int grow, int stay, int fade,
                       int strength, int number);    // rain; -1 for a new number
@@ -125,23 +125,23 @@ public:
     int FUN_0056ed60();                 // rains,
     int FUN_0056ed70();                 // snows
     int FUN_0056ed80(int x, int y);     // whether a tile is in one of those
-    void FUN_0056ee40(Class_0073a9f0 *effect, int again);   // rain's or snow's step
-    void FUN_0056efe0(Class_0073a9f0 *effect);      // one ended
+    void FUN_0056ee40(WeatherEffect *effect, int again);    // rain's or snow's step
+    void FUN_0056efe0(WeatherEffect *effect);       // one ended
     int FUN_0056f0a0();                 // the overlaps found again: whether there are any
     void FUN_0056f1b0(int x, int y, int radius, int strength);  // added to the cells
     void FUN_0056f3d0(int x, int y, int radius, int strength);
     int FUN_0056f5c0();                 // the snow on the units in its cells: whether any
                                         // has some
-    void FUN_0056f8d0(Class_0073a9f0 *effect);      // a lightning of a storm's
-    void FUN_0056fab0(Class_0073a9f0 *effect);      // a meteor of a rain's
+    void FUN_0056f8d0(WeatherEffect *effect);       // a lightning of a storm's
+    void FUN_0056fab0(WeatherEffect *effect);       // a meteor of a rain's
     void FUN_00570120(int *x, int *y, int *height, const RECT *edges);  // the highest tile
                                         // around one, and its height
     void FUN_00570260();                // the wind turned a little
-    void FUN_0056fe20(Type_004127b0 *position, int entry);
-    void FUN_0056ff90(Type_004127b0 *from, Type_004127b0 *to, int entry);
+    void FUN_0056fe20(Position *position, int entry);
+    void FUN_0056ff90(Position *from, Position *to, int entry);
 
-    Class_0073a940 *field_8;
-    Class_0073aa14 field_c;             // the effects
+    Level *field_8;
+    Class_0073aa14 effects;             // the effects
     int field_20;                       // the next one's number
     int field_24;                       // how many of each kind: rain,
     int field_28;                       // snow,
@@ -177,16 +177,16 @@ struct Class_0073a9a8 { static const Vftable vftable; };    // of 0x73a958
 class Class_0073a978 {
 public:
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or on the free list
+        Entry *next;                    // the next in its bucket, or on the free list
         unsigned field_4;               // its bucket
         unsigned field_8;               // the number
         unsigned field_c;               // the point
     };
 
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0056c600(Class_0073d078 *stream);   // read, and
-    virtual int FUN_0056c770(Class_0073d078 *stream);   // written: 1
-    virtual Class_0073a978 *FUN_0056d1e0(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0056c600(Stream *stream);           // read, and
+    virtual int FUN_0056c770(Stream *stream);           // written: 1
+    virtual Class_0073a978 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -199,7 +199,7 @@ public:
         hash = (key >> 4) % field_8;
         if (!field_4)
             return 0;
-        for (Entry *entry = field_4[hash]; entry; entry = entry->field_0)
+        for (Entry *entry = field_4[hash]; entry; entry = entry->next)
             if (entry->field_8 == key)
                 return entry;
         return 0;
@@ -227,7 +227,7 @@ public:
             entry = new_entry();
             entry->field_4 = hash;
             entry->field_8 = key;
-            entry->field_0 = field_4[hash];
+            entry->next = field_4[hash];
             field_4[hash] = entry;
         }
         return entry->field_c;
@@ -236,7 +236,7 @@ public:
     // MFC's InitHashTable, inline
     __forceinline void make_buckets(unsigned count)
     {
-        field_4 = (Entry **)FUN_006f32e0(count * sizeof(Entry *));
+        field_4 = (Entry **)allocate_cleared(count * sizeof(Entry *));
         memset(field_4, 0, count * sizeof(Entry *));
         field_8 = count;
     }
@@ -245,16 +245,16 @@ public:
     __forceinline Entry *new_entry()
     {
         if (!field_10) {
-            Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Entry));
+            BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
             Entry *entry = (Entry *)(block + 1);
             entry += field_18 - 1;
             for (int i = field_18 - 1; i >= 0; i--, entry--) {
-                entry->field_0 = field_10;
+                entry->next = field_10;
                 field_10 = entry;
             }
         }
         Entry *entry = field_10;
-        field_10 = entry->field_0;
+        field_10 = entry->next;
         field_c++;
         construct_elements(&entry->field_8, 1);
         construct_elements(&entry->field_c, 1);
@@ -270,7 +270,7 @@ public:
                 if ((entry = field_4[i]) != 0)
                     break;
         Entry *after;
-        if ((after = entry->field_0) == 0)
+        if ((after = entry->next) == 0)
             for (unsigned i = entry->field_4 + 1; i < field_8; i++)
                 if ((after = field_4[i]) != 0)
                     break;
@@ -283,7 +283,7 @@ public:
     unsigned field_8;                   // how many
     int field_c;                        // how many entries
     Entry *field_10;                    // the free ones
-    Type_006ffe20 *field_14;            // the blocks they come from
+    BlockLink *field_14;                // the blocks they come from
     int field_18;                       // how many a block has
 };
 
@@ -305,10 +305,10 @@ struct Type_00568470 {
 
 class Class_0073a968 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0056c800(Class_0073d078 *stream);   // read, and
-    virtual int FUN_0056c950(Class_0073d078 *stream);   // written: 1
-    virtual Class_0073a968 *FUN_0056d260(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0056c800(Stream *stream);           // read, and
+    virtual int FUN_0056c950(Stream *stream);           // written: 1
+    virtual Class_0073a968 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -317,25 +317,25 @@ public:
 
     void remove_at(int index)
     {
-        int move = field_8 - (index + 1);
-        destruct_elements(&field_4[index], 1);
+        int move = count - (index + 1);
+        destruct_elements(&elements[index], 1);
         if (move)
-            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
-        field_8--;
+            memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
+        count--;
     }
 
     // MFC's Add, inline
     void add(const Type_00568470 &element)
     {
-        int index = field_8;
+        int index = count;
         FUN_0056cce0(index + 1, -1, 1);
-        field_4[index] = element;
+        elements[index] = element;
     }
 
-    Type_00568470 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_00568470 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // One of the steps of a parameters' entry of kind 0x10004, from its
@@ -356,7 +356,7 @@ struct Type_004b7d30 {
 // What the level's array at +0x1a4 holds (0x2c bytes; constructor 0x4b7cd0):
 // steps at a place, each with its own time, from one of the parameters'
 // entries (0x4b7d30 sets it going)
-class Class_00732c88 : public Class_0073d150 {
+class Class_00732c88 : public CountedObject {
 public:
     static const Vftable vftable;
 
@@ -364,22 +364,22 @@ public:
     Class_00732c88 *construct();        // the same, inline in 0x4b8190
     Class_00732c88 *FUN_004b7d00(unsigned flags);   // slot 3, the deleting destructor
     // Set going in a level, the current one if it's 0: added to those it asks
-    void FUN_004b7d30(int entry, Class_0073a940 *level, const Type_004127b0 *position,
-                      const Type_006ff9e0 *facing, WORD bits);
-    int FUN_004b7de0(Class_0073d078 *stream);   // slot 1: read
-    int FUN_004b7ea0(Class_0073d078 *stream);   // slot 2: written
-    int FUN_004b7f40(Class_0073a940 *level);    // a tick: 0 when it's done
+    void FUN_004b7d30(int entry, Level *level, const Position *position,
+                      const Angles *facing, WORD bits);
+    int FUN_004b7de0(Stream *stream);           // slot 1: read
+    int FUN_004b7ea0(Stream *stream);           // slot 2: written
+    int FUN_004b7f40(Level *level);             // a tick: 0 when it's done
     // What a step makes, made
-    void FUN_004b8190(Class_0073a940 *level, int entry, int direction, int distance);
+    void FUN_004b8190(Level *level, int entry, int direction, int distance);
     // Where: from the middle, unless that's outside the level
-    void FUN_004b8470(Class_0073a940 *level, BYTE direction, int distance,
-                      Type_004127b0 *position);
+    void FUN_004b8470(Level *level, BYTE direction, int distance,
+                      Position *position);
 
     unsigned field_c;                   // the entry's id
     Type_004b7d30 *field_10;            // the entry's values
     WORD field_14;                      // the bits of the player whose it is
-    Type_004127b0 field_16;             // where
-    Type_006ff9e0 field_1c;             // its facing
+    Position field_16;                  // where
+    Angles field_1c;                    // its facing
     int field_20;                       // the ticks so far
     int field_24;                       // when the next step is
     int field_28;                       // which step
@@ -389,78 +389,78 @@ public:
 // by 0x4b7f40 whether it's still needed
 class Class_0073a958 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(Class_0073d078 *stream);
-    virtual int FUN_00474150(Class_0073d078 *stream);
-    virtual Class_0073a958 *FUN_0056d2a0(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004159c0(Stream *stream);
+    virtual int FUN_00474150(Stream *stream);
+    virtual Class_0073a958 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_0073d150 **field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    CountedObject **elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
-// A cell of the grid (DAT_009cc8b8): its objects, 0 for none
+// A cell of the grid (g_cells): its objects, 0 for none
 struct Type_0056d370 {
-    int FUN_0056d370(Class_0073d078 *stream);   // read: 1
+    int FUN_0056d370(Stream *stream);           // read: 1
 
-    Class_00733c70 *field_0;
+    CellArray *field_0;
 };
 
 // Numbers of two bytes (0x14 bytes; vtable 0x73a9b8)
 class Class_0073a9b8 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0056ca70(Class_0073d078 *stream);   // read, and
-    virtual int FUN_0056cb30(Class_0073d078 *stream);   // written: 1
-    virtual Class_0073a9b8 *FUN_00525510(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0056ca70(Stream *stream);           // read, and
+    virtual int FUN_0056cb30(Stream *stream);           // written: 1
+    virtual Class_0073a9b8 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     void FUN_00525b90(int size, int grow, int release);     // MFC's SetSize
 
-    WORD *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    WORD *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // Pointers to pixels (0x14 bytes; vtable 0x73a920): the map view's surfaces',
 // 0x78a058
 class Class_0073a920 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(Class_0073d078 *stream);
-    virtual int FUN_00404120_s2(Class_0073d078 *stream);
-    virtual Class_0073a920 *FUN_0056d330(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_00404120(Stream *stream);
+    virtual int FUN_00404120_s2(Stream *stream);
+    virtual Class_0073a920 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     typedef DWORD *Element;
-    DWORD **field_4;                    // each surface's pixels, in the map view's
-    int field_8;
-    int field_c;
-    int field_10;
+    DWORD **elements;                   // each surface's pixels, in the map view's
+    int count;
+    int room;
+    int grow_by;
 };
 
 // Those by a number of two bytes (0x1c bytes; vtable 0x73a910), the shape of
 // MFC's CMap: the terrain's tiles by the kinds of their corners, as its file
 // has them (LoadTerrainDat, 0x562030), at 0x78a070
-class Class_0073a910 {
+class TileTable {
 public:
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or on the free list
-        unsigned field_4;               // its bucket
-        WORD field_8;                   // the number
+        Entry *next;                    // the next in its bucket, or on the free list
+        unsigned bucket;                // its bucket
+        WORD key;                       // the number
         Class_0073a9b8 *field_c;        // the numbers
     };
 
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(Class_0073d078 *stream);
-    virtual int FUN_00404120_s2(Class_0073d078 *stream);
-    virtual Class_0073a910 *FUN_0056d150(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_00404120(Stream *stream);
+    virtual int FUN_00404120_s2(Stream *stream);
+    virtual TileTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -469,8 +469,8 @@ public:
     {
         Entry *entry = 0;
         if (field_4)
-            for (entry = field_4[(key >> 4) % field_8]; entry; entry = entry->field_0)
-                if (entry->field_8 == key)
+            for (entry = field_4[(key >> 4) % field_8]; entry; entry = entry->next)
+                if (entry->key == key)
                     break;
         if (!entry)
             return 0;
@@ -484,17 +484,17 @@ public:
     unsigned field_8;                   // how many
     int field_c;                        // how many entries
     Entry *field_10;                    // the free ones
-    Type_006ffe20 *field_14;            // the blocks they come from
+    BlockLink *field_14;                // the blocks they come from
     int field_18;                       // how many a block has
 };
 
 // By tile: the ground's height, and the water's with the bits above it
-extern "C" WORD DAT_0099c8b8[256][256];
-extern "C" WORD DAT_008180a0[256][256];
+extern "C" WORD g_ground_height[256][256];
+extern "C" WORD g_water_height[256][256];
 
 // An object put in a grid cell's array and taken out of it: the cell given,
 // or by its position
-extern "C" int __stdcall FUN_00561850(Class_00730aec *object, int x, int y);
-extern "C" int __stdcall FUN_00561ad0(Class_00730aec *object, int x, int y);
+extern "C" int __stdcall FUN_00561850(MapObject *object, int x, int y);
+extern "C" int __stdcall FUN_00561ad0(MapObject *object, int x, int y);
 
 #endif

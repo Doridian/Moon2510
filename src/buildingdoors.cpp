@@ -1,4 +1,4 @@
-// The tiles about a building (Class_0072c744, src/building.h): where what
+// The tiles about a building (Building, src/building.h): where what
 // comes out of it can stand, those its door's way goes over, and the other
 // buildings that go with it.
 #include <windows.h>
@@ -10,17 +10,17 @@
 #include "terrain.h"
 #include "vehicle.h"
 
-static __forceinline void put(Type_004127b0 *point, int x, int y, int layer)
+static __forceinline void put(Position *point, int x, int y, int layer)
 {
-    point->field_0 = x;
-    point->field_2 = y;
-    point->field_4 = layer;
+    point->x = x;
+    point->y = y;
+    point->z = layer;
 }
 
 // Whether nothing stands on a tile, on ground for a vehicle or a boat
 static __forceinline int is_free(int x, int y, int layer, int boat)
 {
-    DWORD cell = DAT_008dc8a0[y][x];
+    DWORD cell = g_tiles[y][x];
     if (cell >> (layer * 3 + 12) & 7)
         return 0;
     if (boat)
@@ -32,14 +32,14 @@ static __forceinline int is_free(int x, int y, int layer, int boat)
 // rings of up to 4 about that but not the tile itself; the one so far where
 // there's none
 void __stdcall FUN_00433cb0(int x, int y, int layer, int direction, int length, int boat,
-                            const RECT *edges, const Type_004127b0 *position)
+                            const RECT *edges, const Position *position)
 {
-    Type_004127b0 *point = (Type_004127b0 *)position;
+    Position *point = (Position *)position;
     int along;
     int up;
     float far_off = (float)length;
-    nearest(DAT_00a69d00[direction] * far_off, &along);
-    nearest(DAT_00a69900[direction] * far_off, &up);
+    nearest(g_sines[direction] * far_off, &along);
+    nearest(g_cosines[direction] * far_off, &up);
     int to_x = along + x;
     int to_y = y - up;
     if (is_free(to_x, to_y, layer, boat)) {
@@ -94,17 +94,17 @@ static __forceinline int can_stand(int x, int y, int layer, const RECT *edges)
 {
     if (x < edges->left || x >= edges->right || y < edges->top || y >= edges->bottom)
         return 0;
-    DWORD cell = DAT_008dc8a0[y][x];
+    DWORD cell = g_tiles[y][x];
     return ((WORD)DAT_0073a890 & 1 << ground(cell, layer))
         && (cell >> (layer * 3 + 12) & 7) != 4;
 }
 
 // The same in the tunnels: one or two tiles off in the direction, or a tile
 // beside it, or the tile itself
-void Class_0072c744::FUN_004341e0(int x, int y, int layer, int direction, const RECT *edges,
-                                  const Type_004127b0 *position)
+void Building::find_exit(int x, int y, int layer, int direction, const RECT *edges,
+                         const Position *position)
 {
-    Type_004127b0 *point = (Type_004127b0 *)position;
+    Position *point = (Position *)position;
     int step_x;
     int step_y;
     switch (direction >> 6) {
@@ -175,28 +175,28 @@ static __forceinline int quarter(int x, int y)
 
 // The tiles of its footprint from its mesh's slot 0x2e on, the way slot 0x2f
 // is from it, marked as what comes out of it goes over them
-void Class_0072c744::FUN_00430770()
+void Building::FUN_00430770()
 {
-    Type_004127b0 from(0, 0, 0);
-    Type_004127b0 to(0, 0, 0);
-    int x = field_24.tile_x();
-    int y = field_24.tile_y();
-    int layer = field_24.layer();
-    unsigned cells = field_14->field_1ac[field_2a >> 6];
+    Position from(0, 0, 0);
+    Position to(0, 0, 0);
+    int x = position.tile_x();
+    int y = position.tile_y();
+    int layer = position.layer();
+    unsigned cells = mesh->turned_footprints[heading >> 6];
     int up = cells >> 28 & 3;
     int left = cells >> 30;
-    field_14->FUN_005f0100(0x2e, field_2a, &from);
-    field_14->FUN_005f0100(0x2f, field_2a, &to);
-    if (from.field_0 == 0x8000 || to.field_0 == 0x8000)
+    mesh->point_of_slot(0x2e, heading, &from);
+    mesh->point_of_slot(0x2f, heading, &to);
+    if (from.x == 0x8000 || to.x == 0x8000)
         return;
-    from.field_0 += 0x80;
-    from.field_2 += 0x80;
-    to.field_0 += 0x80;
-    to.field_2 += 0x80;
-    int way = quarter((short)to.field_0 - (short)from.field_0,
-                      (short)to.field_2 - (short)from.field_2);
-    int along = ((short)from.field_0 >> 8) + left;
-    int down = ((short)from.field_2 >> 8) + up;
+    from.x += 0x80;
+    from.y += 0x80;
+    to.x += 0x80;
+    to.y += 0x80;
+    int way = quarter((short)to.x - (short)from.x,
+                      (short)to.y - (short)from.y);
+    int along = ((short)from.x >> 8) + left;
+    int down = ((short)from.y >> 8) + up;
     switch (way) {
     case 0:
         for (; down >= 0; down--) {
@@ -231,19 +231,19 @@ void Class_0072c744::FUN_00430770()
 
 // The other end's buildings: of the kind 0x10, those switched on that go with
 // it; of the kind 0x19, the one it goes with
-void Class_0072c744::FUN_00430d10(Class_0072bcd4 *out)
+void Building::FUN_00430d10(ObjectArray *out)
 {
     out->FUN_0056cee0(0, -1, 1);
-    if (field_fc == 0x10) {
-        Class_0072bcd4 **list = FUN_00477690()->FUN_004cb610();
+    if (building_kind == 0x10) {
+        ObjectArray **list = player_part()->buildings_slot();
         int i = -1;
         while (List<ByDestructor>::next_live(*list, i)) {
-            Class_0072c744 *building = (Class_0072c744 *)(*list)->field_4[i];
-            if (building != this && building->field_fc == 0x10 && building->field_114
+            Building *building = (Building *)(*list)->elements[i];
+            if (building != this && building->building_kind == 0x10 && building->is_on
                 && building->field_294 == this)
                 add(out, building);
         }
-    } else if (field_fc == 0x19 && field_294) {
+    } else if (building_kind == 0x19 && field_294) {
         add_inline(out, field_294);
     }
 }

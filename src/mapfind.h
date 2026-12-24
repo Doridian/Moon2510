@@ -5,12 +5,12 @@
 
 #include "unit.h"
 
-extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **out);
-extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 **out);
-extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 **out);
-extern "C" Class_007372b8 *__stdcall FUN_005492d0(int x, int y, int layer);
-extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_0073d150 **out);
-extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 **out);
-extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 **out);
+extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall FUN_00549010(int x, int y, int layer, CountedObject **out);
+extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer);
+extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **out);
 
 #endif

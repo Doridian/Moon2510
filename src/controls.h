@@ -9,7 +9,7 @@
 #include "widgets.h"
 
 // The null windows' slots are cleared with
-static Class_0073c8d0 *const DAT_0073b1b8 = 0;
+static Window *const DAT_0073b1b8 = 0;
 
 __forceinline int magnitude(int value)
 {
@@ -49,7 +49,7 @@ __forceinline void take(T *&slot, U *window)
 template <class T>
 __forceinline void clear_slot(T *&slot)
 {
-    Class_0073c8d0 *none = 0;
+    Window *none = 0;
     let_go_window(slot);
     slot = (T *)none;
 }
@@ -80,9 +80,9 @@ __forceinline unsigned bits(unsigned flags)
 template <class T>
 __forceinline T *new_part()
 {
-    T *part = (T *)FUN_006f32e0(sizeof(T));
+    T *part = (T *)allocate_cleared(sizeof(T));
     if (part) {
-        part->FUN_0065efc0();
+        part->construct();
         part->field_58 = 0;
         set_vftable(part, &T::vftable);
         return part;
@@ -91,7 +91,7 @@ __forceinline T *new_part()
 }
 
 // A control's tip closed, if it's open, and let go of
-__forceinline void drop_tip(Class_0073badc *control)
+__forceinline void drop_tip(Control *control)
 {
     if (control->field_5c) {
         if (control->field_5c->FUN_00546c50_s3())
@@ -100,31 +100,31 @@ __forceinline void drop_tip(Class_0073badc *control)
     }
 }
 
-// Class_0073badc's constructor, and the destructors', inline
-__forceinline void construct_control(Class_0073badc *control)
+// Control's constructor, and the destructors', inline
+__forceinline void construct_control(Control *control)
 {
-    control->FUN_0065efc0();
+    control->Window::construct();
     control->field_58 = 0;
     control->field_5c = 0;
-    control->field_64 = 0;
+    control->control_flags = 0;
 }
 
-__forceinline void destroy_control(Class_0073badc *control)
+__forceinline void destroy_control(Control *control)
 {
-    set_vftable(control, &Class_0073badc::vftable);
+    set_vftable(control, &Control::vftable);
     drop_tip(control);
     let_go_window(control->field_5c);
-    control->FUN_0065f090();
+    control->Window::destruct();
 }
 
 template <class A>
 __forceinline void construct_window_array(A *array)
 {
     set_vftable(array, &A::vftable);
-    array->field_4 = 0;
-    array->field_10 = 0;
-    array->field_c = 0;
-    array->field_8 = 0;
+    array->elements = 0;
+    array->grow_by = 0;
+    array->room = 0;
+    array->count = 0;
 }
 
 // The destructor of an array of windows, inline
@@ -132,46 +132,46 @@ template <class A>
 __forceinline void destroy_windows(A *array)
 {
     set_vftable(array, &A::vftable);
-    if (array->field_4) {
-        typename A::Element **element = array->field_4;
-        for (int count = array->field_8; count; count--, element++)
+    if (array->elements) {
+        typename A::Element **element = array->elements;
+        for (int count = array->count; count; count--, element++)
             if (*element)
-                ((Class_0073d168 *)*element)->FUN_00462c20();
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+                ((Counted *)*element)->release_reference();
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
 // The sound a state has played
-__forceinline void Class_0073c898::play(WORD state)
+__forceinline void Look::play(WORD state)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    field_10.find(state, found);
-    int sound = found.field_0->field_8.field_4 ? found.field_0->field_8.field_4[1] : -1;
+    HeldReference found;
+    found.held = 0;
+    states.find(state, found);
+    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
     if (sound < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return;
     }
     Sound *made = DAT_00a3d31c[sound];
-    if (found.field_0)
-        found.field_0->FUN_00462c20();
+    if (found.held)
+        found.held->release_reference();
     if (made)
         FUN_006756a0(made);
 }
 
 // The same, the state let go another way once its sound is found
-__forceinline void Class_0073c898::play_called(WORD state)
+__forceinline void Look::play_called(WORD state)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    field_10.find(state, found);
-    int sound = found.field_0->field_8.field_4 ? found.field_0->field_8.field_4[1] : -1;
+    HeldReference found;
+    found.held = 0;
+    states.find(state, found);
+    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
     if (sound < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return;
     }
     Sound *made = DAT_00a3d31c[sound];
@@ -180,15 +180,15 @@ __forceinline void Class_0073c898::play_called(WORD state)
         FUN_006756a0(made);
 }
 
-__forceinline void Class_0073c898::play_let_go(WORD state)
+__forceinline void Look::play_let_go(WORD state)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    field_10.find(state, found);
-    int sound = found.field_0->field_8.field_4 ? found.field_0->field_8.field_4[1] : -1;
+    HeldReference found;
+    found.held = 0;
+    states.find(state, found);
+    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
     if (sound < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return;
     }
     Sound *made = DAT_00a3d31c[sound];
@@ -206,16 +206,16 @@ static __forceinline int distance(int x, int y)
 }
 
 // A page shown and the one before it hidden, inline
-__forceinline int Class_0073b520::show(int index)
+__forceinline int TabControl::show(int index)
 {
-    int before = field_90;
-    field_90 = index;
+    int before = page_index;
+    page_index = index;
     if (before != -1) {
-        field_7c.field_4[before]->FUN_0065f2c0();
-        field_68.field_4[before]->FUN_00629520(0);
+        labels.elements[before]->update();
+        pages.elements[before]->set_shown(0);
     }
-    field_7c.field_4[field_90]->FUN_0065f2c0();
-    field_68.field_4[field_90]->FUN_00629520(1);
+    labels.elements[page_index]->update();
+    pages.elements[page_index]->set_shown(1);
     return before;
 }
 

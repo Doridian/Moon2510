@@ -1,4 +1,4 @@
-// A building (Class_0072c744, src/building.h) put at a tile: the ground
+// A building (Building, src/building.h) put at a tile: the ground
 // made level there, at once or, for one that's put up, as it goes on; a
 // harbour's no higher than its water lets it be; and a tunnel dug under.
 #include <windows.h>
@@ -14,27 +14,27 @@ extern "C" WORD DAT_0097c8b8[256][256];     // the tunnels' ground, 0x200 more w
 extern "C" BYTE DAT_007b00a0[256][256];     // by tile the tunnels' look; 'A' where none
 
 extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall FUN_0054a320(unsigned __int64 bits, int x, int y, RECT *edges);
+extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height, float *volume);
 
 // The ground's height, and the tunnels' floor
 static __forceinline int height_at(int x, int y, int layer)
 {
-    return layer == 0 ? DAT_0099c8b8[y][x] : 0x800;
+    return layer == 0 ? g_ground_height[y][x] : 0x800;
 }
 
 static __forceinline int is_wet(int x, int y, int layer)
 {
-    DWORD tile = DAT_008dc8a0[y][x];
+    DWORD tile = g_tiles[y][x];
     BYTE ground = layer == 0 ? (BYTE)tile & 15 : tile >> ((BYTE)layer + 18) & 1 ? 0 : 15;
     return (DAT_0073a894 & 1 << ground) != 0;
 }
 
 // Whether it's a building of a kind
-static __forceinline int is_a(Class_00730aec *object, int kind)
+static __forceinline int is_a(MapObject *object, int kind)
 {
-    return object && (object->FUN_00404110() & 0x10101) == 0x10101
-        && ((Class_0072c744 *)object)->values()->field_7c == kind;
+    return object && (object->class_bits() & 0x10101) == 0x10101
+        && ((Building *)object)->values()->kind == kind;
 }
 
 // Its terrain painted as a building's
@@ -54,11 +54,11 @@ static __forceinline void dig_under(const RECT &tiles, int look)
     int turn = 1;
     for (int y = tiles.top - 1; y <= tiles.bottom; y++)
         for (int x = tiles.left - 1; x <= tiles.right; x++) {
-            DWORD tile = DAT_008dc8a0[y][x];
+            DWORD tile = g_tiles[y][x];
             if (tile & 0x80000 || DAT_007b00a0[y][x] == 'A')
                 continue;
             DAT_0097c8b8[y][x] -= 0x200;
-            DAT_008dc8a0[y][x] = tile | 0x80000;
+            g_tiles[y][x] = tile | 0x80000;
             tell_map(1, x, y, 1);
             tell_map(1, x, y, 1);
             if ((y == tiles.top - 1 || y == tiles.bottom) && (x == tiles.left - 1 || x == tiles.right))
@@ -80,74 +80,74 @@ static __forceinline int water_before(unsigned cells, int left, int top, int col
     case 0:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - row * 4 - i) && is_wet(left + i, top + row - away, layer))
-                return DAT_008180a0[top + row - away][left + i] & 0x1fff;
+                return g_water_height[top + row - away][left + i] & 0x1fff;
         break;
     case 1:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - i * 4 - column) && is_wet(left + column + away, top + i, layer))
-                return DAT_008180a0[top + i][left + column + away] & 0x1fff;
+                return g_water_height[top + i][left + column + away] & 0x1fff;
         break;
     case 2:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - row * 4 - i) && is_wet(left + i, top + row + away, layer))
-                return DAT_008180a0[top + row + away][left + i] & 0x1fff;
+                return g_water_height[top + row + away][left + i] & 0x1fff;
         break;
     case 3:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - i * 4 - column) && is_wet(left + column - away, top + i, layer))
-                return DAT_008180a0[top + i][left + column - away] & 0x1fff;
+                return g_water_height[top + i][left + column - away] & 0x1fff;
         break;
     }
     return -1;
 }
 
-int Class_0072c744::FUN_00418310(int x, int y, int layer, int direction, int flags)
+int Building::FUN_00418310(int x, int y, int layer, int direction, int flags)
 {
     RECT tiles = { 0, 0, 0, 0 };
     FUN_005466c0(x, y, layer, direction, flags);
-    field_104.field_0 = field_24.field_0;
-    field_104.field_2 = field_24.field_2;
-    field_104.field_4 = field_14->field_17c[0] + field_24.field_4;
-    FUN_00477690()->FUN_004c82b0();
-    if (field_fc == 0x1a) {
-        FUN_00477690()->FUN_004cc200(this);
-        if (field_294 && !(field_294->field_4 & 4)) {
-            field_294->FUN_0054b6f0(FUN_00477df0());
+    field_104.x = position.x;
+    field_104.y = position.y;
+    field_104.z = mesh->footprint_heights[0] + position.z;
+    player_part()->get_level();
+    if (building_kind == 0x1a) {
+        player_part()->FUN_004cc200(this);
+        if (field_294 && !(field_294->flags & 4)) {
+            field_294->set_seen_by(FUN_00477df0());
             field_294->FUN_0049bd80(x, y, layer == 0, direction, 1);
         }
-        FUN_0041d6a0(1);
+        switch_power(1);
         if (layer == 1)
             field_248 = 0;
-        Class_0072c744 *print = field_238 ? (Class_0072c744 *)field_238 : this;
+        Building *print = field_238 ? (Building *)field_238 : this;
         unsigned cells = print->FUN_00546c20(direction);
         int left = cells >> 30;
         int up = cells >> 28 & 3;
         cells &= 0xffff;
         unsigned __int64 rows;
         FUN_0054a2d0(cells, &rows);
-        FUN_0054a320(rows, x - left - 1, y - up - 1, &tiles);
+        edges_of_bits(rows, x - left - 1, y - up - 1, &tiles);
         field_24c = tiles;
         if (is_a(field_238, 0x1d)) {
             // The tile its transport comes down on with it
-            Type_004127b0 point(0, 0, 0);
-            Type_004127b0 offset(0, 0, 0);
-            ((Class_0072c744 *)field_238)->field_14->FUN_005f0100(0x30, direction, &offset);
-            point.FUN_00413220(&field_24);
+            Position point(0, 0, 0);
+            Position offset(0, 0, 0);
+            ((Building *)field_238)->mesh->point_of_slot(0x30, direction, &offset);
+            point.assign(&position);
             point.FUN_00418d30(&offset);
-            if (point.field_2 >> 8 < y)
+            if (point.y >> 8 < y)
                 field_24c.top--;
-            else if (point.field_2 >> 8 > y)
+            else if (point.y >> 8 > y)
                 field_24c.bottom++;
-            else if (point.field_0 >> 8 < x)
+            else if (point.x >> 8 < x)
                 field_24c.left--;
-            else if (point.field_0 >> 8 > x)
+            else if (point.x >> 8 > x)
                 field_24c.right++;
         }
         if (is_a(field_238, 7)) {
             int column;
             int row;
             unsigned side;
-            ((Class_0072c744 *)field_238)->FUN_0042a9e0(direction >> 6, &column, &row, &side);
+            ((Building *)field_238)->FUN_0042a9e0(direction >> 6, &column, &row, &side);
             if (side == 0)
                 field_24c.top++;
             else if (side == 3)
@@ -156,15 +156,15 @@ int Class_0072c744::FUN_00418310(int x, int y, int layer, int direction, int fla
         field_260 = layer * 0x2000 + height_at(x, y, layer);
         if (field_248) {
             float volume;
-            FUN_006ae180(field_24c, &FUN_00477690()->FUN_004c82b0()->field_8, &field_260, &volume);
+            FUN_006ae180(field_24c, &player_part()->get_level()->edges, &field_260, &volume);
         }
-        field_24.field_4 = field_260;
+        position.z = field_260;
         if (field_248) {
             if (is_a(field_238, 7)) {
                 int column;
                 int row;
                 unsigned side;
-                ((Class_0072c744 *)field_238)->FUN_0042a9e0(direction >> 6, &column, &row, &side);
+                ((Building *)field_238)->FUN_0042a9e0(direction >> 6, &column, &row, &side);
                 int water = water_before(cells, x - left, y - up, column, row, side, 1, layer);
                 if (water != -1 && water && water + 0x20 < field_260)
                     field_260 = water + 0x20;
@@ -179,14 +179,14 @@ int Class_0072c744::FUN_00418310(int x, int y, int layer, int direction, int fla
                         greatest = by;
                 }
             paint(tiles);
-            field_264 = abs(greatest) / field_1a0;
+            field_264 = abs(greatest) / state_ticks;
             if (field_264 == 0)
                 field_264 = 1;
         }
         if (layer == 1
-            && ((field_238 && ((Class_0072c744 *)field_238)->values()->field_7c != 0x19)
+            && ((field_238 && ((Building *)field_238)->values()->kind != 0x19)
                 || !field_29c)) {
-            int look = ((Class_0072c744 *)field_238)->values()->field_b0;
+            int look = ((Building *)field_238)->values()->field_b0;
             if (look == -1)
                 look = 0;
             dig_under(tiles, look);
@@ -202,29 +202,29 @@ int Class_0072c744::FUN_00418310(int x, int y, int layer, int direction, int fla
 // enough
 static __forceinline void sink(int x, int y, int water)
 {
-    if (water - 0x20 >= DAT_0099c8b8[y][x] && (DAT_008180a0[y][x] & 0x1fff) > DAT_0099c8b8[y][x])
+    if (water - 0x20 >= g_ground_height[y][x] && (g_water_height[y][x] & 0x1fff) > g_ground_height[y][x])
         return;
-    DAT_0099c8b8[y][x] = water - 0x20;
+    g_ground_height[y][x] = water - 0x20;
     tell_map(2, x, y, 0);
-    DAT_008180a0[y][x] = DAT_008180a0[y][x] & 0xe000 | water;
+    g_water_height[y][x] = g_water_height[y][x] & 0xe000 | water;
     tell_map(2, x, y, 0);
-    if (!(DAT_008dc8a0[y][x] & 0x7000) && (DAT_008dc8a0[y][x] & 15) != 5)
+    if (!(g_tiles[y][x] & 0x7000) && (g_tiles[y][x] & 15) != 5)
         DAT_0095c8b8[0][y][x] = water - 0x20;
 }
 
 // Finished there at once: a, with what stands on it
-void Class_0072c744::FUN_00418d50(int x, int y, int layer, int direction, int a)
+void Building::FUN_00418d50(int x, int y, int layer, int direction, int a)
 {
     RECT tiles = { 0, 0, 0, 0 };
-    Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
+    Level *level = player_part()->get_level();
     int water = -1;
     int height;
     if (layer != 0) {
-        if (values()->field_7c != 0x19 || !field_29c) {
+        if (values()->kind != 0x19 || !field_29c) {
             unsigned cells = FUN_00546c20(direction);
             unsigned __int64 rows;
             FUN_0054a2d0(cells & 0xffff, &rows);
-            FUN_0054a320(rows, x - (cells >> 30) - 1, y - (cells >> 28 & 3) - 1, &tiles);
+            edges_of_bits(rows, x - (cells >> 30) - 1, y - (cells >> 28 & 3) - 1, &tiles);
             int look = values()->field_b0;
             if (look == -1)
                 look = 0;
@@ -238,39 +238,39 @@ void Class_0072c744::FUN_00418d50(int x, int y, int layer, int direction, int a)
         cells &= 0xffff;
         unsigned __int64 rows;
         FUN_0054a2d0(cells, &rows);
-        FUN_0054a320(rows, x - left - 1, y - up - 1, &tiles);
+        edges_of_bits(rows, x - left - 1, y - up - 1, &tiles);
         RECT level_tiles = tiles;
-        if (values()->field_7c == 0x1d) {
-            Type_004127b0 point(0, 0, 0);
+        if (values()->kind == 0x1d) {
+            Position point(0, 0, 0);
             int out;
-            FUN_00434580(&field_24, field_2a, &point, &out);
-            if (point.field_2 >> 8 < y)
+            FUN_00434580(&position, heading, &point, &out);
+            if (point.y >> 8 < y)
                 level_tiles.top--;
-            else if (point.field_2 >> 8 > y)
+            else if (point.y >> 8 > y)
                 level_tiles.bottom++;
-            else if (point.field_0 >> 8 < x)
+            else if (point.x >> 8 < x)
                 level_tiles.left--;
-            else if (point.field_0 >> 8 > x)
+            else if (point.x >> 8 > x)
                 level_tiles.right++;
         }
         unsigned side = 0;
         int row = 0;
         int column = 0;
-        if (values()->field_7c == 7) {
+        if (values()->kind == 7) {
             FUN_0042a9e0(direction >> 6, &column, &row, &side);
             if (side == 0)
                 level_tiles.top++;
             else if (side == 3)
                 level_tiles.left++;
         }
-        if (field_260 && abs(field_260 - DAT_0099c8b8[y][x]) <= 0x100)
+        if (field_260 && abs(field_260 - g_ground_height[y][x]) <= 0x100)
             height = field_260;
         else {
             float volume;
-            height = DAT_0099c8b8[y][x];
-            FUN_006ae180(level_tiles, &FUN_00477690()->FUN_004c82b0()->field_8, &height, &volume);
+            height = g_ground_height[y][x];
+            FUN_006ae180(level_tiles, &player_part()->get_level()->edges, &height, &volume);
         }
-        if (values()->field_7c == 7) {
+        if (values()->kind == 7) {
             water = water_before(cells, x - left, y - up, column, row, side, 1, 0);
             if (water == -1)
                 water = water_before(cells, x - left, y - up, column, row, side, 2, 0);
@@ -279,30 +279,30 @@ void Class_0072c744::FUN_00418d50(int x, int y, int layer, int direction, int a)
         }
         for (int at_y = level_tiles.top; at_y <= level_tiles.bottom; at_y++)
             for (int at_x = level_tiles.left; at_x <= level_tiles.right; at_x++) {
-                if (values()->field_7c == 7 && is_wet(at_x, at_y, 0))
+                if (values()->kind == 7 && is_wet(at_x, at_y, 0))
                     continue;
-                DAT_0099c8b8[at_y][at_x] = height;
+                g_ground_height[at_y][at_x] = height;
                 tell_map(2, at_x, at_y, 0);
-                if (!(DAT_008dc8a0[at_y][at_x] & 0x7000) && (DAT_008dc8a0[at_y][at_x] & 15) != 5)
+                if (!(g_tiles[at_y][at_x] & 0x7000) && (g_tiles[at_y][at_x] & 15) != 5)
                     DAT_0095c8b8[0][at_y][at_x] = height;
             }
         paint(tiles);
         int look = values()->field_b0;
-        if (look != -1 && (values()->field_7c != 0x19 || field_29c)) {
+        if (look != -1 && (values()->kind != 0x19 || field_29c)) {
             dig_under(tiles, look);
             RECT around;
             around.left = tiles.left - 3;
             around.top = tiles.top - 3;
             around.bottom = tiles.bottom + 2;
             around.right = tiles.right + 2;
-            level->FUN_00561180(&around, 1);
+            level->ground_changed(&around, 1);
         }
     }
-    field_24.field_4 = height;
-    if (values()->field_7c == 7 && layer == 0 && water > 0 && abs(height - water) < 0x200) {
+    position.z = height;
+    if (values()->kind == 7 && layer == 0 && water > 0 && abs(height - water) < 0x200) {
         // The way ships leave it, dug from one point to the other
-        Type_004127b0 from(0, 0, 0);
-        Type_004127b0 to(0, 0, 0);
+        Position from(0, 0, 0);
+        Position to(0, 0, 0);
         int facing;
         int other;
         FUN_00410c40(&from, &facing);
@@ -316,15 +316,15 @@ void Class_0072c744::FUN_00418d50(int x, int y, int layer, int direction, int a)
             way = 2;
         else
             way = 3;
-        int at_x = from.field_0 >> 8;
-        int at_y = from.field_2 >> 8;
+        int at_x = from.x >> 8;
+        int at_y = from.y >> 8;
         int steps = 0;
         do {
             sink(at_x, at_y, water);
             sink(at_x + 1, at_y, water);
             sink(at_x, at_y + 1, water);
             sink(at_x + 1, at_y + 1, water);
-            if (at_x == to.field_0 >> 8 && at_y == to.field_2 >> 8)
+            if (at_x == to.x >> 8 && at_y == to.y >> 8)
                 break;
             switch (way) {
             case 0:
@@ -344,13 +344,13 @@ void Class_0072c744::FUN_00418d50(int x, int y, int layer, int direction, int a)
             }
         } while (steps++ < 4);
     }
-    if (a && field_fc != 0x23)
+    if (a && building_kind != 0x23)
         FUN_0041b520();
-    int kind = values()->field_7c;
-    if (kind != 0x1b && (kind != 0x19 || (field_24.field_4 & 0xe000) != 0x2000)) {
+    int kind = values()->kind;
+    if (kind != 0x1b && (kind != 0x19 || (position.z & 0xe000) != 0x2000)) {
         if (kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15)
-            FUN_00477690()->field_134.field_3c++;
+            player_part()->statistics.field_3c++;
         else
-            FUN_00477690()->field_134.field_40[1]++;
+            player_part()->statistics.field_40[1]++;
     }
 }

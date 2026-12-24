@@ -5,169 +5,169 @@
 #include "mesh.h"
 #include "string.h"
 
-Class_0073acf0 *Class_0073acf0::FUN_005c28c0()
+TreeMesh *TreeMesh::construct()
 {
-    FUN_005ee8b0();
-    field_40c = 0;
-    field_410.init();
-    field_414 = 0;
-    set_vftable(&field_418, &Class_0073ad18::vftable);
-    array_construct(&field_418);
+    Mesh::construct();
+    mesh = 0;
+    mesh_name.init();
+    texture = 0;
+    set_vftable(&children, &TreeMeshArray::vftable);
+    array_construct(&children);
     set_vftable(this, &vftable);
-    field_c = 1;
+    mesh_kind = 1;
     return this;
 }
 
-Class_0073acf0 *Class_0073acf0::FUN_005c2920(unsigned flags)
+TreeMesh *TreeMesh::FUN_005c2920(unsigned flags)
 {
     set_vftable(this, &vftable);
-    array_destruct(&field_418);
-    if (field_414)
-        field_414->FUN_005ed2c0();
-    field_410.destroy();
-    if (field_40c)
-        field_40c->FUN_005efa20();
-    FUN_005ee9f0();
+    array_destruct(&children);
+    if (texture)
+        texture->release_reference();
+    mesh_name.destroy();
+    if (mesh)
+        mesh->release_reference();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073ad18 *Class_0073ad18::FUN_005ca0e0(unsigned flags)
+TreeMeshArray *TreeMeshArray::deleting_destructor(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 #define READ(field)                                                                         \
-    if (!stream->FUN_006f4590(&(field), sizeof(field))->good())                             \
+    if (!stream->read(&(field), sizeof(field))->good())                                     \
         return 0
 
-static __forceinline Class_0073acf0 *new_tree()
+static __forceinline TreeMesh *new_tree()
 {
-    Class_0073acf0 *made = (Class_0073acf0 *)FUN_006f32e0(sizeof(Class_0073acf0));
-    return made ? made->FUN_005c28c0() : 0;
+    TreeMesh *made = (TreeMesh *)allocate_cleared(sizeof(TreeMesh));
+    return made ? made->construct() : 0;
 }
 
-int Class_0073acf0::FUN_005c9470(Class_0073d078 *stream)
+int TreeMesh::FUN_005c9470(Stream *stream)
 {
-    if (!Class_0073ae94::ReadMeshHeader(stream))
+    if (!Mesh::ReadMeshHeader(stream))
         return 0;
-    READ(field_370);
-    READ(field_374);
-    READ(field_378);
-    READ(field_37c);
-    READ(field_380);
-    READ(field_384);
-    READ(field_388);
-    READ(field_38c);
-    READ(field_390);
-    READ(field_394);
-    READ(field_3a4);
-    READ(field_3b4);
-    READ(field_3b8);
+    READ(effect);
+    READ(light_type);
+    READ(first_frame);
+    READ(frame_count);
+    READ(columns);
+    READ(rows);
+    READ(ticks_per_frame);
+    READ(column_width);
+    READ(row_height);
+    READ(size);
+    READ(size2);
+    READ(size_extra);
+    READ(half_width);
     READ(field_3bc);
-    READ(field_3c0);
-    READ(field_3c4);
-    READ(field_3d0);
-    READ(field_3dc);
-    READ(field_3e0);
-    READ(field_3e4);
-    READ(field_3e8);
-    READ(field_3ec);
-    READ(field_3f0);
-    READ(field_3f4);
-    READ(field_400);
+    READ(additive);
+    READ(light);
+    READ(colour);
+    READ(colour_scale);
+    READ(alpha_by_ticks);
+    READ(alpha2);
+    READ(alpha);
+    READ(scale2);
+    READ(scale);
+    READ(position);
+    READ(position2);
 
     // Two names, each its length first
     unsigned length;
     READ(length);
     if (length) {
-        char *name = (char *)FUN_006f32e0(length + 1);
-        if (!stream->FUN_006f4590(name, length)->good())
+        char *name = (char *)allocate_cleared(length + 1);
+        if (!stream->read(name, length)->good())
             return 0;
         name[length] = 0;
-        field_410.assign(name);
-        FUN_0071e2bc(name);
+        mesh_name.assign(name);
+        deallocate(name);
     }
     READ(length);
     if (length) {
-        char *name = (char *)FUN_006f32e0(length + 1);
-        if (!stream->FUN_006f4590(name, length)->good())
+        char *name = (char *)allocate_cleared(length + 1);
+        if (!stream->read(name, length)->good())
             return 0;
         name[length] = 0;
-        set_texture(field_414, FUN_005ece90(name));
-        FUN_0071e2bc(name);
+        set_texture(texture, FUN_005ece90(name));
+        deallocate(name);
     }
 
     unsigned count;
     READ(count);
     for (unsigned i = 0; i < count; i++) {
-        Class_0073acf0 *child = new_tree();
-        int index = field_418.field_8;
-        array_set_size(&field_418, index + 1);
-        field_418.field_4[index] = child;
-        if (!field_418.field_4[i]->ReadMeshHeader(stream))
+        TreeMesh *child = new_tree();
+        int index = children.count;
+        array_set_size(&children, index + 1);
+        children.elements[index] = child;
+        if (!children.elements[i]->ReadMeshHeader(stream))
             return 0;
     }
     return 1;
 }
 
 #define WRITE(field)                                                                        \
-    if (!stream->FUN_006f4990(&(field), sizeof(field))->good())                             \
+    if (!stream->write(&(field), sizeof(field))->good())                                    \
         return 0
 
-int Class_0073acf0::FUN_005c9bf0(Class_0073d078 *stream)
+int TreeMesh::FUN_005c9bf0(Stream *stream)
 {
-    if (!Class_0073ae94::FUN_005efdc0(stream))
+    if (!Mesh::FUN_005efdc0(stream))
         return 0;
-    WRITE(field_370);
-    WRITE(field_374);
-    WRITE(field_378);
-    WRITE(field_37c);
-    WRITE(field_380);
-    WRITE(field_384);
-    WRITE(field_388);
-    WRITE(field_38c);
-    WRITE(field_390);
-    WRITE(field_394);
-    WRITE(field_3a4);
-    WRITE(field_3b4);
-    WRITE(field_3b8);
+    WRITE(effect);
+    WRITE(light_type);
+    WRITE(first_frame);
+    WRITE(frame_count);
+    WRITE(columns);
+    WRITE(rows);
+    WRITE(ticks_per_frame);
+    WRITE(column_width);
+    WRITE(row_height);
+    WRITE(size);
+    WRITE(size2);
+    WRITE(size_extra);
+    WRITE(half_width);
     WRITE(field_3bc);
-    WRITE(field_3c0);
-    WRITE(field_3c4);
-    WRITE(field_3d0);
-    WRITE(field_3dc);
-    WRITE(field_3e0);
-    WRITE(field_3e4);
-    WRITE(field_3e8);
-    WRITE(field_3ec);
-    WRITE(field_3f0);
-    WRITE(field_3f4);
-    WRITE(field_400);
+    WRITE(additive);
+    WRITE(light);
+    WRITE(colour);
+    WRITE(colour_scale);
+    WRITE(alpha_by_ticks);
+    WRITE(alpha2);
+    WRITE(alpha);
+    WRITE(scale2);
+    WRITE(scale);
+    WRITE(position);
+    WRITE(position2);
 
-    unsigned length = strlen(field_410.chars());
+    unsigned length = strlen(mesh_name.chars());
     WRITE(length);
-    if (!stream->FUN_006f4990(field_410.chars(), length)->good())
+    if (!stream->write(mesh_name.chars(), length)->good())
         return 0;
-    if (field_414) {
-        const char *name = field_414->field_5c.chars();
+    if (texture) {
+        const char *name = texture->field_5c.chars();
         unsigned size = strlen(name);
         WRITE(size);
-        if (!stream->FUN_006f4990(name, size)->good())
+        if (!stream->write(name, size)->good())
             return 0;
     } else {
         int none = 0;
         WRITE(none);
     }
 
-    unsigned count = field_418.field_8;
+    unsigned count = children.count;
     WRITE(count);
     for (unsigned i = 0; i < count; i++)
-        if (!field_418.field_4[i]->FUN_005efdc0(stream))
+        if (!children.elements[i]->FUN_005efdc0(stream))
             return 0;
     return 1;
 }

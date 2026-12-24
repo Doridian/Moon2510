@@ -6,55 +6,55 @@
 // What the trace reads is where its name says, checked as this is compiled
 #define PLACED(object, field, at) \
     typedef char placed_##object##_##field[(int)&((object *)0)->field == at ? 1 : -1]
-PLACED(Class_00730aec, field_24, 0x24);
-PLACED(Class_00730aec, field_2a, 0x2a);
-PLACED(Class_00730aec, field_30, 0x30);
-PLACED(Class_0072b6fc, field_64, 0x64);
-PLACED(Class_0072b6fc, field_c7, 0xc7);
-PLACED(Class_0072b6fc, field_cc, 0xcc);
-PLACED(Class_0072b6fc, field_d4, 0xd4);
-PLACED(Class_0072b6fc, field_d8, 0xd8);
-PLACED(Class_0072b6fc, field_dc, 0xdc);
-PLACED(Class_0072b6fc, field_f0, 0xf0);
-PLACED(Class_0072c744, field_fc, 0xfc);
-PLACED(Class_0072c744, field_21c, 0x21c);
-PLACED(Class_00730a1c, field_8, 0x8);
-PLACED(Class_00730a1c, field_3c, 0x3c);
-PLACED(Class_00730a1c, field_58, 0x58);
-PLACED(Class_00730a1c, field_70, 0x70);
-PLACED(Class_00730a1c, field_72, 0x72);
-PLACED(Class_00730a1c, field_74, 0x74);
-PLACED(Class_00730a1c, field_12c, 0x12c);
-PLACED(Class_00730a1c, field_140, 0x140);
-PLACED(Class_00733b90, field_22, 0x22);
-PLACED(Class_00733b90, field_48, 0x48);
-PLACED(Class_00733b90, field_134, 0x134);
-PLACED(Class_00733b90, field_10c, 0x10c);
-PLACED(Class_0073a940, field_8, 0x8);
+PLACED(MapObject, position, 0x24);
+PLACED(MapObject, heading, 0x2a);
+PLACED(MapObject, parent, 0x30);
+PLACED(CActive, field_64, 0x64);
+PLACED(CActive, field_c7, 0xc7);
+PLACED(CActive, field_cc, 0xcc);
+PLACED(CActive, command, 0xd4);
+PLACED(CActive, command_flags, 0xd8);
+PLACED(CActive, commands, 0xdc);
+PLACED(CActive, command_index, 0xf0);
+PLACED(Building, building_kind, 0xfc);
+PLACED(Building, money, 0x21c);
+PLACED(Player, parts, 0x8);
+PLACED(Player, field_3c, 0x3c);
+PLACED(Player, research, 0x58);
+PLACED(Player, field_70, 0x70);
+PLACED(Player, field_72, 0x72);
+PLACED(Player, field_74, 0x74);
+PLACED(Player, research_queue, 0x12c);
+PLACED(Player, research_index, 0x140);
+PLACED(PlayerPart, field_22, 0x22);
+PLACED(PlayerPart, money, 0x48);
+PLACED(PlayerPart, statistics, 0x134);
+PLACED(PlayerPart, pending_orders, 0x10c);
+PLACED(Level, edges, 0x8);
 #endif
 
-extern "C" Class_0073a940 *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
+extern "C" Level *g_current_level;           // the current level; after the world tick, 0x4c82b0's
 
 // A level's cells, from the tiles it covers (+8 to +0x14), or false
-static bool level_bounds(const Class_0073a940 *level, int &x0, int &y0, int &x1, int &y1)
+static bool level_bounds(const Level *level, int &x0, int &y0, int &x1, int &y1)
 {
     if (!level)
         return false;
-    x0 = level->field_8.left >> 2;
-    x1 = level->field_8.right >> 2;
-    y0 = level->field_8.top >> 2;
-    y1 = level->field_8.bottom >> 2;
+    x0 = level->edges.left >> 2;
+    x1 = level->edges.right >> 2;
+    y0 = level->edges.top >> 2;
+    y1 = level->edges.bottom >> 2;
     return x0 >= 0 && y0 >= 0 && x1 <= GRID_WIDTH && y1 <= GRID_WIDTH;
 }
 
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
 {
-    return level_bounds(DAT_00767abc, x0, y0, x1, y1);
+    return level_bounds(g_current_level, x0, y0, x1, y1);
 }
 
-Class_00733c70 *grid_cell(int cell)
+CellArray *grid_cell(int cell)
 {
-    return DAT_009cc8b8[cell];
+    return g_cells[cell];
 }
 
 int grid_cells(WORD *cells)
@@ -65,7 +65,7 @@ int grid_cells(WORD *cells)
         seen[i] = 0;
     for (int level = 0; level < 4; level++) {
         int x0, y0, x1, y1;
-        if (!level_bounds(DAT_00767aac[level], x0, y0, x1, y1))
+        if (!level_bounds(g_levels[level], x0, y0, x1, y1))
             continue;
         for (int y = y0; y < y1; y++)
             for (int x = x0; x < x1; x++) {
@@ -84,13 +84,13 @@ bool grid_find(const GridObject *object, WORD &cell, WORD &rank)
     static WORD cells[GRID_WIDTH * GRID_WIDTH];
     int n = grid_cells(cells);
     for (int c = 0; c < n; c++) {
-        const Class_00733c70 *list = grid_cell(cells[c]);
+        const CellArray *list = grid_cell(cells[c]);
         if (!list)
             continue;
         WORD live = 0;
-        for (int i = 0; i < list->field_8; i++) {
-            const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
-            if (!o || !(o->field_4 & 1))
+        for (int i = 0; i < list->count; i++) {
+            const GridObject *o = static_cast<const GridObject *>(list->elements[i]);
+            if (!o || !(o->flags & 1))
                 continue;
             if (o == object) {
                 cell = cells[c];
@@ -107,13 +107,13 @@ GridObject *grid_at(WORD cell, WORD rank)
 {
     if (cell >= GRID_WIDTH * GRID_WIDTH)
         return NULL;
-    const Class_00733c70 *list = grid_cell(cell);
+    const CellArray *list = grid_cell(cell);
     if (!list)
         return NULL;
     WORD live = 0;
-    for (int i = 0; i < list->field_8; i++) {
-        GridObject *o = static_cast<GridObject *>(list->field_4[i]);
-        if (!o || !(o->field_4 & 1))
+    for (int i = 0; i < list->count; i++) {
+        GridObject *o = static_cast<GridObject *>(list->elements[i]);
+        if (!o || !(o->flags & 1))
             continue;
         if (live++ == rank)
             return o;
@@ -134,27 +134,27 @@ static void put_dword(BYTE *b, DWORD v)
     b[3] = (BYTE)(v >> 24);
 }
 
-Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target)
+UnitCommand *new_command(WORD type, const BYTE *params, GridObject *target)
 {
-    Class_0072dd94 *c = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
+    UnitCommand *c = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
     if (!c)
         return NULL;
-    c = c->FUN_00455b50(type);
-    for (int i = 0; i < (int)sizeof c->field_10; i++)
-        c->field_10[i] = params[i];
+    c = c->construct(type);
+    for (int i = 0; i < (int)sizeof c->parameters; i++)
+        c->parameters[i] = params[i];
     c->field_16[0] = params[6];
     c->field_16[1] = params[7];
     c->field_18 = dword_at(params + 8);
     c->field_1c = (int)dword_at(params + 12);
     c->field_20 = (int)dword_at(params + 16);
-    hold(c->field_24, (Class_0073d150 *)target);
+    hold(c->target_object, (CountedObject *)target);
     return c;
 }
 
-void command_params(const Class_0072dd94 *c, BYTE *params)
+void command_params(const UnitCommand *c, BYTE *params)
 {
-    for (int i = 0; i < (int)sizeof c->field_10; i++)
-        params[i] = c->field_10[i];
+    for (int i = 0; i < (int)sizeof c->parameters; i++)
+        params[i] = c->parameters[i];
     params[6] = c->field_16[0];
     params[7] = c->field_16[1];
     put_dword(params + 8, c->field_18);
@@ -162,18 +162,18 @@ void command_params(const Class_0072dd94 *c, BYTE *params)
     put_dword(params + 16, (DWORD)c->field_20);
 }
 
-void give_command(GridObject *object, Class_0072dd94 *command)
+void give_command(GridObject *object, UnitCommand *command)
 {
-    static_cast<Class_0072b6fc *>(static_cast<Class_0073d150 *>(object))->FUN_005463a0_s346(command);
+    static_cast<CActive *>(static_cast<CountedObject *>(object))->give_command(command);
 }
 
-Class_00733b90 *player_part(WORD number)
+PlayerPart *player_part(WORD number)
 {
-    const Class_0073a940 *level = DAT_00767abc;
-    if (number >= 16 || !DAT_00767a6c[number] || !level)
+    const Level *level = g_current_level;
+    if (number >= 16 || !g_players[number] || !level)
         return NULL;
     for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i] == level)
-            return DAT_00767a6c[number]->field_8[i];
+        if (g_levels[i] == level)
+            return g_players[number]->parts[i];
     return NULL;
 }

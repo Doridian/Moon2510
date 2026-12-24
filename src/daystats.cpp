@@ -4,15 +4,15 @@
 #include "arrays.h"
 #include "daystats.h"
 
-static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
+static __forceinline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->field_11c.release();
-        elements->field_11c.field_0 = 0;
+        elements->field_11c.buffer = 0;
     }
 }
 
-Class_00730980 *Class_00730980::FUN_00524aa0(unsigned flags)
+Class_00730980 *Class_00730980::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &vftable, field_4, flags);
+    return delete_array(this, &vftable, elements, flags);
 }

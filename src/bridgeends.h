@@ -50,11 +50,11 @@ static __forceinline void find_ends(int x, int y, int across, int onward, Corner
 
 // The same for a pair of tiles beside each other: three corners, the first
 // two by either and the third by the one further on
-static __forceinline void find_corners(const Type_004127b0 &a, const Type_004127b0 &b, int dx,
+static __forceinline void find_corners(const Position &a, const Position &b, int dx,
                                        int dy, Corner *end, Corner *under)
 {
-    int ax = a.field_0, ay = a.field_2;
-    int bx = b.field_0, by = b.field_2;
+    int ax = a.x, ay = a.y;
+    int bx = b.x, by = b.y;
     if (absolute(by - ay) == 0) {
         int past = dy > 0 ? 0 : 1;
         SET(end[0], ax, ay + past);
@@ -85,10 +85,10 @@ static __forceinline void find_corners(const Type_004127b0 &a, const Type_004127
 }
 
 // Which of the three are by one of the tiles asked for
-static __forceinline void find_used(const Type_004127b0 &a, const Type_004127b0 &b, int first,
+static __forceinline void find_used(const Position &a, const Position &b, int first,
                                     int second, int *used)
 {
-    int after = b.field_2 == a.field_2 ? b.field_0 > a.field_0 : b.field_2 > a.field_2;
+    int after = b.y == a.y ? b.x > a.x : b.y > a.y;
     used[0] = first;
     if (after) {
         used[1] = first;

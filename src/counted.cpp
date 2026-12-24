@@ -9,7 +9,23 @@
 
 // --- values -----------------------------------------------------------------
 
-int Type_004127b0::FUN_006ff8e0(Class_0073d078 *stream)
+int Position::read(Stream *stream)
+{
+    read_value(stream, x);
+    read_value(stream, y);
+    read_value(stream, z);
+    return 1;
+}
+
+int Position::write(Stream *stream)
+{
+    write_value(stream, x);
+    write_value(stream, y);
+    write_value(stream, z);
+    return 1;
+}
+
+int Type_006ff990::FUN_006ff990(Stream *stream)
 {
     read_value(stream, field_0);
     read_value(stream, field_2);
@@ -17,46 +33,30 @@ int Type_004127b0::FUN_006ff8e0(Class_0073d078 *stream)
     return 1;
 }
 
-int Type_004127b0::FUN_006ff930(Class_0073d078 *stream)
+int Angles::read(Stream *stream)
 {
-    write_value(stream, field_0);
-    write_value(stream, field_2);
-    write_value(stream, field_4);
-    return 1;
-}
-
-int Type_006ff990::FUN_006ff990(Class_0073d078 *stream)
-{
-    read_value(stream, field_0);
-    read_value(stream, field_2);
-    read_value(stream, field_4);
-    return 1;
-}
-
-int Type_006ff9e0::FUN_006ff9e0(Class_0073d078 *stream)
-{
-    read_value(stream, field_0);
+    read_value(stream, heading);
     read_value(stream, field_1);
     read_value(stream, field_2);
     return 1;
 }
 
-int Type_006ff9e0::FUN_006ffa30(Class_0073d078 *stream)
+int Angles::write(Stream *stream)
 {
-    write_value(stream, field_0);
+    write_value(stream, heading);
     write_value(stream, field_1);
     write_value(stream, field_2);
     return 1;
 }
 
-void Type_006ff9e0::LS_005593f0(const Type_006ff9e0 *from)
+void Angles::LS_005593f0(const Angles *from)
 {
-    field_0 = from->field_0;
+    heading = from->heading;
     field_1 = from->field_1;
     field_2 = from->field_2;
 }
 
-int Type_006ffa90::FUN_006ffa90(Class_0073d078 *stream)
+int SavedRect::read(Stream *stream)
 {
     read_value(stream, left);
     read_value(stream, top);
@@ -65,7 +65,7 @@ int Type_006ffa90::FUN_006ffa90(Class_0073d078 *stream)
     return 1;
 }
 
-int Type_006ffa90::FUN_006ffaf0(Class_0073d078 *stream)
+int SavedRect::write(Stream *stream)
 {
     write_value(stream, left);
     write_value(stream, top);
@@ -76,116 +76,116 @@ int Type_006ffa90::FUN_006ffaf0(Class_0073d078 *stream)
 
 // --- the bases --------------------------------------------------------------
 
-Class_0073d138 *Class_0073d138::FUN_006ffb60()
+SavedObject *SavedObject::construct()
 {
     field_4 = 0;
     set_vftable(this, &vftable);
     return this;
 }
 
-int Class_0073d138::FUN_006ffb90(Class_0073d078 *stream)
+int SavedObject::FUN_006ffb90(Stream *stream)
 {
     read_value(stream, field_4);
     return 1;
 }
 
-int Class_0073d138::FUN_006ffbb0(Class_0073d078 *stream)
+int SavedObject::FUN_006ffbb0(Stream *stream)
 {
     write_value(stream, field_4);
     return 1;
 }
 
-Class_0073d150 *Class_0073d150::FUN_006ffbe0()
+CountedObject *CountedObject::construct()
 {
-    field_4 = 0;
-    field_8 = 1;
+    flags = 0;
+    references = 1;
     set_vftable(this, &vftable);
     return this;
 }
 
-void Class_0073d150::FUN_0054f920()
+void CountedObject::destruct()
 {
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-int Class_0073d150::FUN_006ffc00(Class_0073d078 *stream)
+int CountedObject::read(Stream *stream)
 {
-    read_value(stream, field_4);
-    read_value(stream, field_8);
+    read_value(stream, flags);
+    read_value(stream, references);
     return 1;
 }
 
-int Class_0073d150::FUN_006ffc40(Class_0073d078 *stream)
+int CountedObject::write(Stream *stream)
 {
-    write_value(stream, field_4);
-    write_value(stream, field_8);
+    write_value(stream, flags);
+    write_value(stream, references);
     return 1;
 }
 
-Class_0073d150 *Class_0073d150::FUN_006ef080(unsigned flags)
+CountedObject *CountedObject::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-void Class_0073d150::FUN_006ffb70()
+void CountedObject::FUN_006ffb70()
 {
-    field_4 |= 1;
+    flags |= 1;
 }
 
-void Class_0073d150::FUN_006ffb80()
+void CountedObject::FUN_006ffb80()
 {
-    if (field_4 & 1)
-        field_4 &= ~1;
+    if (flags & 1)
+        flags &= ~1;
 }
 
-Class_0073d168 *Class_0073d168::FUN_006ffc90()
+Counted *Counted::construct()
 {
     set_vftable(this, &vftable);
-    field_4 = 1;
+    references = 1;
     return this;
 }
 
-Class_0073d168 *Class_0073d168::FUN_006ffca0(unsigned flags)
+Counted *Counted::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0073d168::FUN_00462c20()
+int Counted::release_reference()
 {
-    if (--field_4 == 0) {
+    if (--references == 0) {
         if (this)
-            FUN_006ffca0(1);
+            deleting_destructor(1);
         return 0;
     }
-    return field_4;
+    return references;
 }
 
-void Class_0073d168::FUN_006ffcd0()
+void Counted::destruct()
 {
     set_vftable(this, &vftable);
 }
 
-Class_0073d16c *Class_0073d16c::FUN_006ffce0()
+Class_0073d16c *Class_0073d16c::construct()
 {
     set_vftable(this, &vftable);
-    field_4 = 1;
+    references = 1;
     return this;
 }
 
 // --- the classes a stream can make ------------------------------------------
 
 // The object's kind written, if it's one of the list's: 1 if it was
-extern "C" int __stdcall FUN_006ffe70(Class_0073d078 *stream, Class_0073d150 *object)
+extern "C" int __stdcall write_by_kind(Stream *stream, CountedObject *object)
 {
     for (Type_0075a030 *type = DAT_0075a030; type; type = type->field_0) {
         unsigned kind = type->field_4;
-        if (kind == object->FUN_00404110()) {
+        if (kind == object->class_bits()) {
             write_value(stream, type->field_4);
             if (stream->good())
                 return 1;
@@ -196,7 +196,7 @@ extern "C" int __stdcall FUN_006ffe70(Class_0073d078 *stream, Class_0073d150 *ob
 }
 
 // An object made of the kind read, or 0
-extern "C" Class_0073d150 *__stdcall FUN_006ffee0(Class_0073d078 *stream)
+extern "C" CountedObject *__stdcall read_by_kind(Stream *stream)
 {
     unsigned kind;
     read_value(stream, kind);
@@ -209,7 +209,7 @@ extern "C" Class_0073d150 *__stdcall FUN_006ffee0(Class_0073d078 *stream)
 }
 
 // An object made of the kind, or 0
-extern "C" Class_0073d150 *__stdcall FUN_006fff30(unsigned kind)
+extern "C" CountedObject *__stdcall make_by_kind(unsigned kind)
 {
     for (Type_0075a030 *type = DAT_0075a030; type; type = type->field_0)
         if (type->field_4 == kind)

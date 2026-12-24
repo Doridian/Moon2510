@@ -41,7 +41,7 @@ int call_native(EcoMachine *machine, uint32_t index, const int32_t *arguments, u
 }
 
 // Each place that stops a script, said once
-void complain(const Class_0073ceec *script, const EcoMachine &machine)
+void complain(const LoadedScript *script, const EcoMachine &machine)
 {
     struct Said {
         DWORD id;
@@ -79,11 +79,11 @@ void moon_natives_exchanged(int one, int other)
 void script_text_linked(Class_00751cc0 *code, unsigned place)
 {
     unsigned offset;
-    if (code->field_8 < 4 || place > (unsigned)code->field_8 - 4)
+    if (code->count < 4 || place > (unsigned)code->count - 4)
         return;
-    memcpy(&offset, code->field_4 + place, 4);
+    memcpy(&offset, code->elements + place, 4);
     offset += TEXTS_AT;
-    memcpy(code->field_4 + place, &offset, 4);
+    memcpy(code->elements + place, &offset, 4);
 }
 
 // Every text a native takes is the script's own: none gives one
@@ -110,21 +110,21 @@ void *cell_variable(const ScriptCells &cells, int cell)
     return (char *)cells.variables + offset;
 }
 
-int run_script(Type_006ce670 *copy, Type_006ce670_f function, const int *arguments, int count)
+int run_script(RunningScript *copy, Type_006ce670_f function, const int *arguments, int count)
 {
-    const Class_0073ceec *script = copy->field_8.FUN_004a5110();
+    const LoadedScript *script = copy->script.FUN_004a5110();
     ScriptCells cells;
-    cells.strings = (const char *)script->field_48.field_4;
-    cells.strings_size = (unsigned)script->field_48.field_8;
+    cells.strings = (const char *)script->field_48.elements;
+    cells.strings_size = (unsigned)script->field_48.count;
     cells.variables = &copy->field_c.field_0;
     cells.variables_size = script->field_c0 & ~3u;
     cells.variables_at = VARIABLES_AT;
 
     EcoMachine machine;
-    machine.code = script->field_8.field_4;
-    machine.code_size = (uint32_t)script->field_8.field_8;
-    machine.links = (const EcoLink *)script->field_5c.field_4;
-    machine.link_count = (uint32_t)script->field_5c.field_8;
+    machine.code = script->field_8.elements;
+    machine.code_size = (uint32_t)script->field_8.count;
+    machine.links = (const EcoLink *)script->field_5c.elements;
+    machine.link_count = (uint32_t)script->field_5c.count;
     machine.variables = cells.variables;
     machine.variables_size = cells.variables_size;
     machine.variables_at = cells.variables_at;

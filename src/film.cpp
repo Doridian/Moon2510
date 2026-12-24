@@ -10,7 +10,7 @@
 #include "terrain.h"
 
 // The pictures of 256 by 192 put in a texture: Glide's
-extern "C" int __stdcall FUN_005e4b90(Type_0061a5b0 *image, const void *pixels);
+extern "C" int __stdcall FUN_005e4b90(TextureImage *image, const void *pixels);
 
 template <class T>
 static __forceinline void release(T *&object)
@@ -20,9 +20,9 @@ static __forceinline void release(T *&object)
     object = 0;
 }
 
-void Type_006790b0::FUN_00678e90()
+void Type_006790b0::show_frame()
 {
-    field_14->FUN_005ed240(0, 0x1000);
+    field_14->use(0, 0x1000);
     IDirectDrawStreamSample *sample = (IDirectDrawStreamSample *)field_c;
     if (!sample)
         return;
@@ -34,10 +34,10 @@ void Type_006790b0::FUN_00678e90()
             release(field_4);
             release(field_0);
             if (field_14)
-                field_14->FUN_005ed2c0();
+                field_14->release_reference();
             field_14 = 0;
             if (field_18)
-                field_18->FUN_005ed2c0();
+                field_18->release_reference();
             field_18 = 0;
             return;
         }
@@ -52,11 +52,11 @@ void Type_006790b0::FUN_00678e90()
         IDirectDrawSurface *&surface = (IDirectDrawSurface *&)field_10;
         if (surface->Lock(0, &picture, DDLOCK_WAIT, 0) != 0)
             return;
-        field_14->FUN_005ed240(0, 0x1000);
-        FUN_005e4b90(field_14->field_1c.field_4, picture.lpSurface);
+        field_14->use(0, 0x1000);
+        FUN_005e4b90(field_14->texture_images.elements, picture.lpSurface);
         surface->Unlock(0);
     }
-    field_14->FUN_005ed240(0, 0x1000);
+    field_14->use(0, 0x1000);
     if (field_2c[0] == field_2c[2] && field_2c[1] == field_2c[3])
         DAT_009dd064(0.0f, DAT_009dcfc8, 80.0f, DAT_009dcfc4 - 80.0f, 0.0f, 0.998046875f, 0.0f, 1.0f,
                      0xffffffff, 0.001f);

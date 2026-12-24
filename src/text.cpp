@@ -1,4 +1,4 @@
-// Text laid out and drawn in the looks' fonts (Type_0065de70, src/widgets.h).
+// Text laid out and drawn in the looks' fonts (GameFont, src/widgets.h).
 // The flags of a text, as these take them: 0x10 its lines are broken at
 // spaces to fit, 0x20 a '&' is a character (without, it underlines the one
 // after it), 0x40 marks between '<' and '>' are followed, 0x80 a '\n' doesn't
@@ -52,10 +52,10 @@ static __forceinline void put_bits(DWORD *row, int across, const BYTE *bits, int
     }
 }
 
-int Type_0065de70::LS_006700c0(DWORD character)
+int GameFont::LS_006700c0(DWORD character)
 {
     int sizes[4] = {256, 128, 64, 32};
-    int line = field_52060 + size_of(field_52065);
+    int line = line_height + size_of(field_52065);
     int i;
     for (i = 0; i < 4; i++)
         if ((unsigned)(sizes[i] * sizes[i]) <= (unsigned)(field_5206c * 9) / 10 || sizes[i] < line)
@@ -65,38 +65,38 @@ int Type_0065de70::LS_006700c0(DWORD character)
     int size = sizes[i];
     field_54 = 0;
     field_50 = 0;
-    Class_0073ae70 *texture = FUN_005ecb00(size, size, 1, 0x80, 0);
-    int last = field_52074.field_8;
+    Texture *texture = FUN_005ecb00(size, size, 1, 0x80, 0);
+    int last = field_52074.count;
     field_52074.FUN_0063b300(last + 1, -1, 1);
-    Class_0073ae70 *&slot = field_52074.field_4[last];
-    Class_0073ae70 *old = slot;
+    Texture *&slot = field_52074.elements[last];
+    Texture *old = slot;
     slot = texture;
     if (texture)
-        texture->field_4++;
+        texture->references++;
     if (old)
-        old->FUN_005ed2c0();
-    Class_0073ae70 *made = field_52074.field_4[field_52074.field_8 - 1];
+        old->release_reference();
+    Texture *made = field_52074.elements[field_52074.count - 1];
     made->field_8++;
     memset(image(made, 0, 0, 0)->field_2c, 0, size * size * sizeof(DWORD));
-    made = field_52074.field_4[field_52074.field_8 - 1];
+    made = field_52074.elements[field_52074.count - 1];
     if (--made->field_8 == 0)
         image(made, 0, 0, 0)->FUN_0061aaf0();
-    field_52074.field_4[field_52074.field_8 - 1]->FUN_005ed2c0();   // the one it was made with
-    field_52068 = field_52074.field_8 - 1;
-    field_5c[(WORD)character].field_3 = (WORD)field_52068;
+    field_52074.elements[field_52074.count - 1]->release_reference();  // the one it was made with
+    field_52068 = field_52074.count - 1;
+    glyphs[(WORD)character].field_3 = (WORD)field_52068;
     return 1;
 }
 
-int Type_0065de70::LS_0066ff20(DWORD character)
+int GameFont::LS_0066ff20(DWORD character)
 {
-    if (field_52068 == field_52074.field_8) {
+    if (field_52068 == field_52074.count) {
         LS_006700c0(character);
-        field_52068 = field_52074.field_8 - 1;
+        field_52068 = field_52074.count - 1;
     }
-    int line = field_52060 + size_of(field_52065);
-    Class_0073ae70 **texture = &field_52074.field_4[field_52068];
-    Glyph &glyph = field_5c[(WORD)character];
-    if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(glyph.field_2 + field_50 + size_of(field_52064))) {
+    int line = line_height + size_of(field_52065);
+    Texture **texture = &field_52074.elements[field_52068];
+    Glyph &glyph = glyphs[(WORD)character];
+    if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(glyph.glyph_width + field_50 + size_of(field_52064))) {
         field_54 += line;
         field_50 = 0;
         if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(field_54 + line))
@@ -104,14 +104,14 @@ int Type_0065de70::LS_0066ff20(DWORD character)
     }
     glyph.field_0 = (BYTE)field_50;
     glyph.field_1 = (BYTE)field_54;
-    glyph.field_3 = (WORD)(field_52074.field_8 - 1);
-    field_5206c -= (glyph.field_2 + size_of(field_52064)) * line;
-    field_50 += glyph.field_2 + size_of(field_52064);
+    glyph.field_3 = (WORD)(field_52074.count - 1);
+    field_5206c -= (glyph.glyph_width + size_of(field_52064)) * line;
+    field_50 += glyph.glyph_width + size_of(field_52064);
     LS_00670290(character, character, 0, 0);
     return 1;
 }
 
-int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across)
+int GameFont::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across)
 {
     if (!field_40) {
         field_40 = CreateBitmap(field_58, field_8.tmHeight, 1, 1, 0);
@@ -121,10 +121,10 @@ int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int acros
     int height = field_8.tmHeight;
     WCHAR text[2];
     text[1] = 0;
-    BYTE *bits = (BYTE *)FUN_006f32e0((field_58 + 31) / 32 * height * 4);
+    BYTE *bits = (BYTE *)allocate_cleared((field_58 + 31) / 32 * height * 4);
     for (int character = (WORD)first; character <= (int)(WORD)last; character++) {
-        Glyph &glyph = field_5c[character];
-        if (!field_52074.field_4[glyph.field_3])
+        Glyph &glyph = glyphs[character];
+        if (!field_52074.elements[glyph.field_3])
             break;
         text[0] = (WCHAR)character;
         if (character == 0xf0)
@@ -137,7 +137,7 @@ int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int acros
         }
         if (character == 1) {
             // The line under a character
-            for (x = 0; x < field_5c[1].field_2; x++)
+            for (x = 0; x < glyphs[1].glyph_width; x++)
                 for (y = field_8.tmHeight - 1; y < field_8.tmHeight; y++)
                     SetPixelV(field_0, x, y, 0xffffff);
         } else if (character != '\n')
@@ -148,50 +148,50 @@ int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int acros
         x = field_52064 > 0 ? field_52064 : 0;
         y = field_52065 > 0 ? field_52065 : 0;
         if (!pixels) {
-            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
-            int wide = texture->field_1c.field_4->field_c;
+            Texture *texture = field_52074.elements[glyph.field_3];
+            int wide = texture->texture_images.elements->field_c;
             texture->field_8++;
             put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
                                                         + glyph.field_0 + x],
-                     wide, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+                     wide, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
             texture->FUN_00569a50(0);
         } else
             put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
-                     across, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+                     across, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
         x = field_52064 > 0 ? 0 : -field_52064;
         y = field_52065 > 0 ? 0 : -field_52065;
         if (!pixels) {
-            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
-            int wide = texture->field_1c.field_4->field_c;
+            Texture *texture = field_52074.elements[glyph.field_3];
+            int wide = texture->texture_images.elements->field_c;
             texture->field_8++;
             put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
                                                         + glyph.field_0 + x],
-                     wide, bits, glyph.field_2, field_8.tmHeight, field_58, field_48);
+                     wide, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_48);
             if (--texture->field_8 == 0)
                 image(texture, 0, 0, 0)->FUN_0061aaf0();
         } else      // in the shadow's colour too, in the original
             put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
-                     across, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+                     across, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
         field_50060[character / 64] |= (unsigned __int64)1 << character % 64;
     }
-    FUN_0071e2bc(bits);
+    deallocate(bits);
     return 1;
 }
 
-Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
-                                            DWORD color, WORD blinks, DWORD shown, int underline,
-                                            int whole)
+ScreenPicture *GameFont::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
+                                      DWORD color, WORD blinks, DWORD shown, int underline,
+                                      int whole)
 {
     DWORD drawn = underline ? 1 : character;
     int index = (WORD)drawn;
     if (!(field_50060[(unsigned)index / 64] & (unsigned __int64)1 << index % 64))
         LS_0066ff20(drawn);
     // its part of the texture, and where that goes: the shadow's with it
-    int left = field_5c[index].field_0;
-    int top = field_5c[index].field_1;
+    int left = glyphs[index].field_0;
+    int top = glyphs[index].field_1;
     int more = underline ? -GetTextCharacterExtra(field_0) : size_of(field_52064);
-    int right = field_5c[(WORD)character].field_2 + more + left;
-    int bottom = field_52060 + size_of(field_52065) + top;
+    int right = glyphs[(WORD)character].glyph_width + more + left;
+    int bottom = line_height + size_of(field_52065) + top;
     RECT at;
     at.left = x + (field_52064 > 0 ? 0 : field_52064);
     at.top = y + (field_52065 > 0 ? 0 : field_52065);
@@ -217,11 +217,11 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const
         if (at.right - at.left <= 0 || at.bottom - at.top <= 0)
             return 0;
     }
-    Class_0073c8ac *made = new_rectangle(&at);
+    ScreenPicture *made = new_rectangle(&at);
     if ((WORD)character != ' ' || underline) {
-        Class_0073ae70 *texture = field_52074.field_4[field_5c[index].field_3];
+        Texture *texture = field_52074.elements[glyphs[index].field_3];
         float part[4];
-        float wide = (float)(unsigned)texture->field_1c.field_4->field_c;
+        float wide = (float)(unsigned)texture->texture_images.elements->field_c;
         part[0] = (DAT_009dd0f0 * 32.0f + left) / wide;
         part[1] = (DAT_009dd0f8 * 32.0f + right) / wide;
         part[2] = (DAT_009dd0f0 * 32.0f + top) / image(texture, 0, 0, 0)->field_10;
@@ -252,19 +252,19 @@ __forceinline int is_paragraph(const WCHAR *mark)
 // low 12 bits and ends in the next 10. above, if it isn't 0: how much of the
 // line is above where its characters stand. own: the font it starts in, and
 // out, the one it ends in.
-extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0065de70 *font,
-                                       int *, int *at, int *above, Type_0065de70 **own)
+extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFont *font,
+                                       int *, int *at, int *above, GameFont **own)
 {
     LocalText style;
     int start = 0;
     int end = -1;
     int broken = 0;                     // whether there was a '\n',
     int paragraph = 0;                  // and a paragraph's mark
-    Type_0065de70 *first = font;
+    GameFont *first = font;
     if (own)
         font = *own;
-    int height = font->field_52060;
-    int width = font->field_5c[' '].field_2 >> 1;
+    int height = font->line_height;
+    int width = font->glyphs[' '].glyph_width >> 1;
     if (above)
         *above = *above < font->field_52070 ? *above : font->field_52070;
     for (int i = 0; text[i]; i++) {
@@ -298,16 +298,16 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
                         font = first;
                     else if (swscanf(&text[i + 2], L"%i%c", &number, &character) == 2
                              && character == '>') {
-                        if (DAT_00a3d2e8.field_8 > 99 && DAT_00a3d2ec[99])
-                            font = DAT_00a3d2ec[99]->FUN_006378e0(
-                                number % (int)DAT_00a3d2ec[99]->field_10.field_c);
+                        if (DAT_00a3d2e8.count > 99 && g_looks[99])
+                            font = g_looks[99]->FUN_006378e0(
+                                number % (int)g_looks[99]->states.field_c);
                         else
-                            font = DAT_00a3d2ec[2]->FUN_006378e0(0);
+                            font = g_looks[2]->FUN_006378e0(0);
                     }
                 }
                 if (above)
                     *above = larger(font->field_52070, *above);
-                height = larger(font->field_52060, height);
+                height = larger(font->line_height, height);
                 character = 0;
                 break;
             case 'i': {
@@ -334,12 +334,12 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
                             break;
                     }
                 }
-                Type_006fe590 file;
+                ByteText file;
                 {
-                    LSType_00715ff0 wide;
+                    WideText wide;
                     wide.make(name);
-                    Type_006fe590 made;
-                    file.copy(wide.LS_00717cd0(&made));
+                    ByteText made;
+                    file.copy(wide.to_bytes(&made));
                     made.destroy();
                     wide.destroy();
                 }
@@ -347,11 +347,11 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
                 while (file.own()[length] && file.own()[length] != '\'')
                     length++;
                 {
-                    Type_006fe590 cut;
-                    file.ref(file.FUN_006ff440(&cut, length));
+                    ByteText cut;
+                    file.ref(file.left(&cut, length));
                     cut.destroy();
                 }
-                Class_0073ae70 *texture = FUN_005ece90(file.chars());
+                Texture *texture = FUN_005ece90(file.chars());
                 if (texture) {
                     if (read != 9) {
                         int whole = image(texture, 0, 0, 0)->field_10;
@@ -373,7 +373,7 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
                             *above = larger(*above, (int)(tall * 0.6666667f + 0.5f));
                         height = larger(height, size);
                     }
-                    texture->FUN_005ed2c0();
+                    texture->release_reference();
                 }
                 file.destroy();
                 // the original goes on with how it stands as a character:
@@ -385,7 +385,7 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
                     paragraph = 1;
                 break;
             case 's': {
-                LSType_00715ff0 name;
+                WideText name;
                 name.make(&text[i + 1], close - i - 2);
                 style.ref(&name);
                 name.destroy();
@@ -399,18 +399,18 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
             // as wide as the line under it at least
             if (text[i + 1]) {
                 character = text[i + 1];
-                width += larger(font->field_5c[character].field_2, font->field_5c['_'].field_2);
+                width += larger(font->glyphs[character].glyph_width, font->glyphs['_'].glyph_width);
                 i++;
             }
             goto placed;
         } else
             character = text[i];
         if ((character != '\t' && character != '\f') || flags & TEXT_EDITED)
-            width += font->field_5c[character].field_2;
+            width += font->glyphs[character].glyph_width;
         else if (character == '\t') // eight spaces
-            width += font->field_5c[' '].field_2 * 8;
+            width += font->glyphs[' '].glyph_width * 8;
         else                    // to the next eight's end
-            width = ((width - 1) / (font->field_5c[' '].field_2 * 8) + 1) * font->field_5c[' '].field_2
+            width = ((width - 1) / (font->glyphs[' '].glyph_width * 8) + 1) * font->glyphs[' '].glyph_width
                     * 8;
     placed:
         if (at && end == -1) {
@@ -424,11 +424,11 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
         if (at) {
             if (end == -1)
                 end = width;
-            *at = (font->field_5c[' '].field_2 + end) << 12 | start;
+            *at = (font->glyphs[' '].glyph_width + end) << 12 | start;
         }
-        width += font->field_5c[' '].field_2;
+        width += font->glyphs[' '].glyph_width;
     } else
-        width += font->field_5c[' '].field_2 >> 1;
+        width += font->glyphs[' '].glyph_width >> 1;
     if (own)
         *own = font;
     SIZE size;
@@ -439,9 +439,9 @@ extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0
 
 __forceinline void add_line(Class_0073c974 *lines, const SIZE &size, int start, int length)
 {
-    int last = lines->field_8;
+    int last = lines->count;
     lines->FUN_004741c0(last + 1, -1, 1);
-    Class_0073c974::Line &line = lines->field_4[last];
+    Class_0073c974::Line &line = lines->elements[last];
     line.field_0 = size.cx;
     line.field_4 = start;
     line.field_8 = length;
@@ -452,7 +452,7 @@ __forceinline void add_line(Class_0073c974 *lines, const SIZE &size, int start, 
 // wider than this are broken at the last space that lets them fit, or the
 // first there is. A paragraph with a picture is one line, up to its "<p/>".
 // A mark that starts as one's and isn't ends the text.
-extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, GameFont *font,
                                        int width, Class_0073c974 *lines)
 {
     LocalText line;
@@ -461,7 +461,7 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0
     int widest = 0;
     int height = 0;
     int unused = 0;
-    Type_0065de70 *own = font;
+    GameFont *own = font;
     int start = 0;
     for (int i = 0; i < (int)(wcslen(text) + 1); i++) {
         if (text[i] == '<' && text[i + 1] == 'p') {
@@ -477,11 +477,11 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0
                 line.assign(&text[start]);
                 int count = last - start;
                 {
-                    LSType_00715ff0 cut;
-                    line.ref(line.LS_00716ca0(&cut, count));
+                    WideText cut;
+                    line.ref(line.left(&cut, count));
                     cut.destroy();
                 }
-                size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, 0, &own);
+                size = measure_line(line.chars(), flags, font, &unused, 0, 0, &own);
                 height += size.cy;
                 add_line(lines, size, start, count + 1);
                 start = last + 1;
@@ -495,21 +495,21 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0
             line.assign(&text[start]);
             int count = i - start;
             {
-                LSType_00715ff0 cut;
-                line.ref(line.LS_00716ca0(&cut, count));
+                WideText cut;
+                line.ref(line.left(&cut, count));
                 cut.destroy();
             }
-            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, 0, &own);
+            size = measure_line(line.chars(), flags, font, &unused, 0, 0, &own);
             if (size.cx > width && flags & TEXT_WRAPPED) {
                 int last = -1;
                 i = -1;
                 do {
-                    int space = line.LS_00716da0(' ', last);
+                    int space = line.find(' ', last);
                     if (space > 0) {
-                        LSType_00715ff0 cut;
-                        part.ref(line.LS_00716ca0(&cut, space));
+                        WideText cut;
+                        part.ref(line.left(&cut, space));
                         cut.destroy();
-                        size = FUN_00665ed0(part.chars(), flags, font, &unused, 0, 0, &own);
+                        size = measure_line(part.chars(), flags, font, &unused, 0, 0, &own);
                     }
                     if (size.cx > width && space >= 0) {
                         if (last < 0)
@@ -523,12 +523,12 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0
             } else
                 i = count;
             {
-                LSType_00715ff0 cut;
-                line.ref(line.LS_00716ca0(&cut, i));
+                WideText cut;
+                line.ref(line.left(&cut, i));
                 cut.destroy();
             }
             int above = 0;
-            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, &above, &own);
+            size = measure_line(line.chars(), flags, font, &unused, 0, &above, &own);
             height += size.cy;
             add_line(lines, size, start, i + 1);
             start += i + 1;
@@ -546,33 +546,33 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0
 // A text's size. at, for an edited one: in, the character asked for; out,
 // where it starts and ends in its line, and the line in the high 10 bits.
 // Its lines and the line it's in are kept from one call to the next.
-extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall measure_text(const WCHAR *text, unsigned flags, GameFont *font,
                                        int width, int *at)
 {
     static LocalLines lines;
     int unused = 0;
     static LocalText line;
-    if (lines.field_8 > 0)
-        lines.field_8 = 0;
+    if (lines.count > 0)
+        lines.count = 0;
     if (width <= 0 && flags & TEXT_WRAPPED)
         flags &= ~TEXT_WRAPPED;
     SIZE size = FUN_00665b70(text, flags, font, width, &lines);
     if (at && flags & TEXT_EDITED) {
-        for (int i = lines.field_8 - 1; i >= 0; i--) {
-            if (*at >= lines.field_4[i].field_4
-                && *at < lines.field_4[i].field_8 + lines.field_4[i].field_4) {
-                line.assign(&text[lines.field_4[i].field_4]);
-                LSType_00715ff0 cut;
-                line.ref(line.LS_00716ca0(&cut, lines.field_4[i].field_8 - 1));
+        for (int i = lines.count - 1; i >= 0; i--) {
+            if (*at >= lines.elements[i].field_4
+                && *at < lines.elements[i].field_8 + lines.elements[i].field_4) {
+                line.assign(&text[lines.elements[i].field_4]);
+                WideText cut;
+                line.ref(line.left(&cut, lines.elements[i].field_8 - 1));
                 cut.release();
-                *at -= lines.field_4[i].field_4;
-                FUN_00665ed0(line.chars(), flags, font, &unused, at, 0, 0);
+                *at -= lines.elements[i].field_4;
+                measure_line(line.chars(), flags, font, &unused, at, 0, 0);
                 *at = *at & 0x3fffff | i << 22;
                 break;
             }
         }
     }
-    if (lines.field_8 > 0)
-        lines.field_8 = 0;
+    if (lines.count > 0)
+        lines.count = 0;
     return size;
 }

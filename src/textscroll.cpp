@@ -5,70 +5,70 @@
 
 // The top of the first line with any characters, as its image has them: the
 // least of theirs; none: no line has any
-static __forceinline int first_top(const Class_0073c8bc *image, int &top)
+static __forceinline int first_top(const WindowLook *image, int &top)
 {
     int line = 0;
-    for (; line < image->field_5c.field_8; line++)
-        if (image->field_5c.field_4[line].field_8)
+    for (; line < image->glyphs.count; line++)
+        if (image->glyphs.elements[line].count)
             break;
-    if (line == image->field_5c.field_8)
+    if (line == image->glyphs.count)
         return 0;
-    const LineCharacters &characters = image->field_5c.field_4[line];
-    for (int i = 0; i < characters.field_8; i++)
-        if (top > image->field_70.field_4[characters.field_4[i]]->field_8.top)
-            top = image->field_70.field_4[characters.field_4[i]]->field_8.top;
+    const LineCharacters &characters = image->glyphs.elements[line];
+    for (int i = 0; i < characters.count; i++)
+        if (top > image->characters.elements[characters.elements[i]]->screen_rect.top)
+            top = image->characters.elements[characters.elements[i]]->screen_rect.top;
     return 1;
 }
 
 // And the bottom of the last with any: the most of theirs
-static __forceinline int last_bottom(const Class_0073c8bc *image, int &bottom)
+static __forceinline int last_bottom(const WindowLook *image, int &bottom)
 {
-    int line = image->field_5c.field_8 - 1;
+    int line = image->glyphs.count - 1;
     for (; line >= 0; line--)
-        if (image->field_5c.field_4[line].field_8)
+        if (image->glyphs.elements[line].count)
             break;
     if (line == -1)
         return 0;
-    const LineCharacters &characters = image->field_5c.field_4[line];
-    for (int i = 0; i < characters.field_8; i++)
-        if (bottom < image->field_70.field_4[characters.field_4[i]]->field_8.bottom)
-            bottom = image->field_70.field_4[characters.field_4[i]]->field_8.bottom;
+    const LineCharacters &characters = image->glyphs.elements[line];
+    for (int i = 0; i < characters.count; i++)
+        if (bottom < image->characters.elements[characters.elements[i]]->screen_rect.bottom)
+            bottom = image->characters.elements[characters.elements[i]]->screen_rect.bottom;
     return 1;
 }
 
 // Drawn from its image, unless it's hidden or has none, and its children
-void Class_0073c8d0::FUN_00667640(int how)
+void Window::FUN_00667640(int how)
 {
-    if (field_30 >> 7 & 1 || !field_8.field_8)
+    if (window_flags >> 7 & 1 || !images.count)
         return;
     LS_0063bc80(how);
-    Class_0073c8d0 *child;
+    Window *child;
     for (int i = 0; (child = FUN_005463a0(i)) != 0; i++)
         child->FUN_00667640(how & ~2);
 }
 
-void Class_0073c8d0::LS_0067a900()
+void Window::LS_0067a900()
 {
     int bottom = 0x80000000;
-    if (last_bottom(field_8.field_4[0], bottom))
-        field_48 = FUN_006676d0().top - bottom;
+    if (last_bottom(images.elements[0], bottom))
+        text_scroll = inner_place().top - bottom;
 }
 
-void Class_0073c8d0::LS_0067a980()
+void Window::LS_0067a980()
 {
     int top = 0x7fffffff;
-    if (first_top(field_8.field_4[0], top))
-        field_48 = FUN_006676d0().bottom - top;
+    if (first_top(images.elements[0], top))
+        text_scroll = inner_place().bottom - top;
 }
 
-void Class_0073c8d0::LS_0067db50(DWORD now, int from)
+void Window::LS_0067db50(DWORD now, int from)
 {
     if (field_3c == 1) {
         switch (from) {
         case 0: {
             int top = 0x7fffffff;
-            if (first_top(field_8.field_4[0], top))
-                field_48 = FUN_006676d0().top - top;
+            if (first_top(images.elements[0], top))
+                text_scroll = inner_place().top - top;
             break;
         }
         case 1:
@@ -76,8 +76,8 @@ void Class_0073c8d0::LS_0067db50(DWORD now, int from)
             break;
         case 2: {
             int bottom = 0x80000000;
-            if (last_bottom(field_8.field_4[0], bottom))
-                field_48 = FUN_006676d0().bottom - bottom;
+            if (last_bottom(images.elements[0], bottom))
+                text_scroll = inner_place().bottom - bottom;
             break;
         }
         case 3:
@@ -87,7 +87,7 @@ void Class_0073c8d0::LS_0067db50(DWORD now, int from)
         field_3c = 2;
         field_50 = now;
     }
-    int before = field_48;
-    field_54(now - field_50, &field_48);
-    field_38 = field_38 || before != field_48;
+    int before = text_scroll;
+    field_54(now - field_50, &text_scroll);
+    field_38 = field_38 || before != text_scroll;
 }

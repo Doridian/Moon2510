@@ -14,7 +14,7 @@ void LSClass_00770c10::FUN_006d1b10(int size, int grow, int release)
 // it, counts up from the end of the first type's list to its start, and on
 // from the end of the next one's. The numbers are what the scripts have
 // (docs/SCRIPTS.md), so the order can't change.
-typedef Class_0073cf38 *Type;
+typedef ScriptType *Type;
 
 enum {
     WITH_OWNER = 0,                     // called with what the script belongs to first
@@ -24,11 +24,11 @@ enum {
 template <class T>
 static __forceinline T *allocate(T *)
 {
-    return (T *)FUN_006f32e0(sizeof(T));
+    return (T *)allocate_cleared(sizeof(T));
 }
 
 #define NEW_TYPE(constructor) \
-    ((type = allocate((Class_0073cf38 *)0)) != 0 ? type->constructor : 0)
+    ((type = allocate((ScriptType *)0)) != 0 ? type->constructor : 0)
 #define NEW(slot, constructor) ((slot = allocate(slot)) != 0 ? slot->constructor : 0)
 
 // A native: its function, how it's called, no name, what it gives, its
@@ -45,13 +45,13 @@ static __forceinline T *allocate(T *)
 static void number_backwards(Type type)
 {
     Class_0073cf64 *list = type->field_18;
-    int count = list ? list->field_8.field_8 : 0;
+    int count = list ? list->field_8.count : 0;
     for (int i = 0, j = count - 1; i < j; i++, j--) {
-        Class_0073cecc *first = list->field_8.field_4[i], *last = list->field_8.field_4[j];
+        Class_0073cecc *first = list->field_8.elements[i], *last = list->field_8.elements[j];
         int one = first->field_24, other = last->field_24;
-        const void *function = DAT_00a66ce0.field_4[one];
-        DAT_00a66ce0.field_4[one] = DAT_00a66ce0.field_4[other];
-        DAT_00a66ce0.field_4[other] = function;
+        const void *function = DAT_00a66ce0.elements[one];
+        DAT_00a66ce0.elements[one] = DAT_00a66ce0.elements[other];
+        DAT_00a66ce0.elements[other] = function;
         moon_natives_exchanged(one, other);
         first->field_24 = other;
         last->field_24 = one;
@@ -64,11 +64,11 @@ static void number_backwards(Type type)
 
 // A type made kept for good, the one there let go of; a local
 // made, and let go of
-static __forceinline void keep(HeldObject<Class_0073cf38> &slot, Type type)
+static __forceinline void keep(HeldObject<ScriptType> &slot, Type type)
 {
     if (slot)
-        slot->FUN_00462c20();
-    slot.field_0 = type;
+        slot->release_reference();
+    slot.object = type;
 }
 
 static __forceinline void make(Type &slot, Type type)
@@ -78,28 +78,28 @@ static __forceinline void make(Type &slot, Type type)
 
 static __forceinline void let_go(Type &type)
 {
-    ((HeldObject<Class_0073cf38> &)type).FUN_006cde90();
+    ((HeldObject<ScriptType> &)type).destruct();
 }
 
 // One more in the scripts' types
 static __forceinline void add(Type type)
 {
-    int index = DAT_00a66cf8.field_8;
-    if (index >= DAT_00a66cf8.field_8)
+    int index = DAT_00a66cf8.count;
+    if (index >= DAT_00a66cf8.count)
         DAT_00a66cf8.FUN_0063b4f0(index + 1, -1, 1);
-    Type &slot = DAT_00a66cf8.field_4[index].field_0;
+    Type &slot = DAT_00a66cf8.elements[index].object;
     Type old = slot;
     slot = type;
     if (type)
         type->LS_007051e0();
     if (old)
-        old->FUN_00462c20();
+        old->release_reference();
 }
 
 // The types a value of any script has
-#define integer DAT_00a66d18.field_0
-#define string DAT_00a66d0c.field_0
-#define integers DAT_00a66d10.field_0
+#define integer DAT_00a66d18.object
+#define string DAT_00a66d0c.object
+#define integers DAT_00a66d10.object
 
 extern "C" void ScriptNatives_RegisterAll()
 {

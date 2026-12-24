@@ -19,19 +19,19 @@
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
 {
-    DAT_00757134 = DAT_00757134 * 214013 + 2531011;
-    return (DAT_00757134 >> 16) & 0x7fff;
+    g_random_state = g_random_state * 214013 + 2531011;
+    return (g_random_state >> 16) & 0x7fff;
 }
 
 // --- its groups --------------------------------------------------------------------
 
-static Class_00733594 *const DAT_0073ab38 = 0;        // 0: what a slot let go of is set to
+static UnitList *const DAT_0073ab38 = 0;              // 0: what a slot let go of is set to
 
 // A slot let go of by its deleting destructor (0x404820)
 struct DeletingSlot {
     __forceinline DeletingSlot() : field_0(0) {}
 
-    Class_0073d150 *field_0;
+    CountedObject *field_0;
 };
 inline void destruct_elements(DeletingSlot *elements, int count)
 {
@@ -44,70 +44,70 @@ struct DeletingArray {
     typedef DeletingSlot Element;
 
     const Vftable *vtable;
-    Element *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Element *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
-static __forceinline Class_00733594 *make_group()
+static __forceinline UnitList *make_group()
 {
-    Class_00733594 *group = (Class_00733594 *)FUN_006f32e0(sizeof(Class_00733594));
-    return group ? group->FUN_004c12d0() : 0;
+    UnitList *group = (UnitList *)allocate_cleared(sizeof(UnitList));
+    return group ? group->construct() : 0;
 }
 
-static __forceinline void clear_slot(Class_00733594 *&slot)
+static __forceinline void clear_slot(UnitList *&slot)
 {
-    Class_00733594 *none = DAT_0073ab38;
+    UnitList *none = DAT_0073ab38;
     if (slot)
         slot->give_up();
     slot = none;
 }
 
-void Class_0073ab3c::FUN_00579230(Class_00733c60 *groups, int count)
+void PartAi::FUN_00579230(UnitListArray *groups, int count)
 {
-    if (field_44->field_8->field_4c != 2)
+    if (part->player->field_4c != 2)
         return;
     int id, number;
     int i;
-    for (i = count; i < groups->field_8; i++) {
-        field_44->FUN_004cd620(groups->field_4[i]);
-        clear_slot(groups->field_4[i]);
+    for (i = count; i < groups->count; i++) {
+        part->FUN_004cd620(groups->elements[i]);
+        clear_slot(groups->elements[i]);
     }
-    int old_count = groups->field_8;
+    int old_count = groups->count;
     array_set_size((DeletingArray *)groups, count);
-    for (i = old_count; i < groups->field_8; i++) {
-        Class_00733594 *group = make_group();
-        field_44->FUN_004cc940(&id, &number);
+    for (i = old_count; i < groups->count; i++) {
+        UnitList *group = make_group();
+        part->FUN_004cc940(&id, &number);
         group->FUN_004c1520(id, number);
         group->FUN_004c1820(1);
-        group->FUN_004776b0(field_44);
-        field_44->FUN_004cd3a0(group);
-        hold(groups->field_4[i], group);
+        group->set_player_part(part);
+        part->FUN_004cd3a0(group);
+        hold(groups->elements[i], group);
         release(group);
     }
 }
 
 // --- an object made from its names --------------------------------------------------------
 
-extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
-                                                  Class_00733b90 *part);
+extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *record,
+                                                     PlayerPart *part);
 
 // A production record, let go of at the end
 struct Record {
-    __forceinline Record() { field_0.FUN_004b9140(); }
+    __forceinline Record() { field_0.construct(); }
     __forceinline ~Record() { field_0.FUN_004b9460(); }
 
-    Class_00732cc0 field_0;
+    ProductionRecord field_0;
 };
 
 // What the index holds for a name, let go of at the end
-struct IndexEntry : public Type_006f67d0 {
-    __forceinline IndexEntry() { FUN_006f67d0(); }
+struct IndexEntry : public IndexRecord {
+    __forceinline IndexEntry() { construct(); }
     __forceinline ~IndexEntry()
     {
-        ((Type_006cde90 *)&field_14)->FUN_006cde90();
-        field_c.release();
+        ((HeldReference *)&archive_id)->FUN_006cde90();
+        entry_name.release();
     }
 };
 
@@ -115,43 +115,43 @@ struct IndexEntry : public Type_006f67d0 {
 static __forceinline const GUID &id_of(const char *name)
 {
     IndexEntry entry;
-    if (!DAT_00759f58.FUN_006f7530(name, &entry))
+    if (!g_index.find_file(name, &entry))
         return DAT_00730960;
-    const GUID &id = entry.field_14 ? entry.field_14->field_8 : DAT_00730960;
+    const GUID &id = entry.archive_id ? entry.archive_id->field_8 : DAT_00730960;
     return id;
 }
 
 // An entry's values, by its id
 static __forceinline DWORD *values_of(int id)
 {
-    return (DWORD *)DAT_00767ac0.field_4.field_4[id >> 16].entry((WORD)id)->field_18;
+    return (DWORD *)g_parameters.groups.elements[id >> 16].entry((WORD)id)->values;
 }
 
 // A unit made for a player's part: its script's and its entry's names, those
 // of what goes on its first two places and on those, and its shield
-extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *part, const char *script,
-                                                  const char *name, const char *first,
-                                                  const char *second, const char *on_first,
-                                                  const char *on_second, int shield)
+extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *script,
+                                                 const char *name, const char *first,
+                                                 const char *second, const char *on_first,
+                                                 const char *on_second, int shield)
 {
     if (!name)
         return 0;
-    int id = DAT_00767ac0.FUN_004ba660(name);
+    int id = g_parameters.find_entry(name);
     if (id == -1)
         return 0;
     Record made;
-    Class_00732cc0 &record = made.field_0;
+    ProductionRecord &record = made.field_0;
     if (script) {
-        Type_006fe590 file;
-        record.field_1c = id_of(FUN_00462c40(&file, 0x1801, DAT_00759e7c, script)
-                                    ->field_0->field_c);
+        ByteText file;
+        record.script_id = id_of(resource_name(&file, 0x1801, g_empty_text, script)
+                                    ->buffer->text);
         file.release();
     }
-    record.field_8 = id;
+    record.product = id;
     DWORD *values = values_of(id);
     if ((values[0] & 0xc00101) != 0xc00101)
         return 0;
-    record.field_18 = values[0x64 / 4] == -1 || shield < 0 ? -1
+    record.shield = values[0x64 / 4] == -1 || shield < 0 ? -1
         : (int)values[0x68 / 4] < shield ? values[0x68 / 4]
                                          : shield;
     if (!values[0x6c / 4]) {
@@ -162,23 +162,23 @@ extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *part, const ch
     } else {
         if (!first)
             return 0;
-        int part_id = DAT_00767ac0.FUN_004ba660(first);
+        int part_id = g_parameters.find_entry(first);
         if (part_id == -1)
             return 0;
         DWORD *part_values = values_of(part_id);
-        if (!FUN_0052c2c0(values[0x6c / 4], part_values[0x3c / 4]))
+        if (!masks_match(values[0x6c / 4], part_values[0x3c / 4]))
             return 0;
-        record.field_2c[0].field_0 = part_id;
+        record.places[0].equipment = part_id;
         if (!part_values[0x40 / 4]) {
             if (on_first)
                 return 0;
         } else {
             if (!on_first)
                 return 0;
-            int on_id = DAT_00767ac0.FUN_004ba660(on_first);
+            int on_id = g_parameters.find_entry(on_first);
             if (on_id == -1)
                 return 0;
-            record.field_2c[0].field_4 = on_id;
+            record.places[0].record_id = on_id;
         }
     }
     if (!values[0x70 / 4]) {
@@ -189,26 +189,26 @@ extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *part, const ch
     } else {
         if (!second)
             return 0;
-        int part_id = DAT_00767ac0.FUN_004ba660(second);
+        int part_id = g_parameters.find_entry(second);
         if (part_id == -1)
             return 0;
         DWORD *part_values = values_of(part_id);
-        if (!FUN_0052c2c0(values[0x70 / 4], part_values[0x3c / 4]))
+        if (!masks_match(values[0x70 / 4], part_values[0x3c / 4]))
             return 0;
-        record.field_2c[1].field_0 = part_id;
+        record.places[1].equipment = part_id;
         if (!part_values[0x40 / 4]) {
             if (on_second)
                 return 0;
         } else {
             if (!on_second)
                 return 0;
-            int on_id = DAT_00767ac0.FUN_004ba660(on_second);
+            int on_id = g_parameters.find_entry(on_second);
             if (on_id == -1)
                 return 0;
-            record.field_2c[1].field_4 = on_id;
+            record.places[1].record_id = on_id;
         }
     }
-    return FUN_00474d90(&record, part);
+    return make_from_record(&record, part);
 }
 
 // --- and put on the map ----------------------------------------------------------------
@@ -220,14 +220,14 @@ extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *part, const ch
         DAT_009d6978.put((y) << 16 | (x));            \
     }
 
-int Class_0073ab3c::FUN_00583620(Class_0073d150 *object, int a, int x, int y, int *at_x,
-                                 int *at_y)
+int PartAi::FUN_00583620(CountedObject *object, int a, int x, int y, int *at_x,
+                         int *at_y)
 {
-    Class_0073a940 *level = field_44->FUN_004c82b0();
-    int left = level->field_8.left + level->field_34;
-    int right = level->field_8.right - level->field_34;
-    int top = level->field_8.top + level->field_34;
-    int bottom = level->field_8.bottom - level->field_34;
+    Level *level = part->get_level();
+    int left = level->edges.left + level->border;
+    int right = level->edges.right - level->border;
+    int top = level->edges.top + level->border;
+    int bottom = level->edges.bottom - level->border;
     FUN_005786b0();
     memset(&DAT_009d8988, 0, sizeof DAT_009d8988);
     DAT_009d6978.clear();
@@ -236,8 +236,8 @@ int Class_0073ab3c::FUN_00583620(Class_0073d150 *object, int a, int x, int y, in
         int tile = DAT_009d6978.take();
         int tile_x = tile & 0xffff;
         int tile_y = tile >> 16;
-        ((Class_00730aec *)object)->FUN_0049bd80(tile_x, tile_y, a, 0, 1);
-        if (object->field_4 & 4) {
+        ((MapObject *)object)->FUN_0049bd80(tile_x, tile_y, a, 0, 1);
+        if (object->flags & 4) {
             *at_x = tile_x;
             *at_y = tile_y;
             return 1;
@@ -277,70 +277,70 @@ int Class_0073ab3c::FUN_00583620(Class_0073d150 *object, int a, int x, int y, in
 template <class A>
 static __forceinline void remove_at(A *array, int index)
 {
-    int move = array->field_8 - (index + 1);
-    Type_00404820 *gone = (Type_00404820 *)&array->field_4[index];
+    int move = array->count - (index + 1);
+    Type_00404820 *gone = (Type_00404820 *)&array->elements[index];
     for (int count = 1; count--; gone = (Type_00404820 *)((typename A::Element *)gone + 1))
         gone->FUN_00404820(0);
     if (move)
-        memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);
-    array->field_8--;
+        memcpy(&array->elements[index], &array->elements[index + 1], move * sizeof *array->elements);
+    array->count--;
 }
 
 // A counted slot set, as hold is, all of it inline
-static __forceinline void set_held(Class_0073d150 *&slot, Class_0073d150 *object)
+static __forceinline void set_held(CountedObject *&slot, CountedObject *object)
 {
-    Class_0073d150 *old = slot;
+    CountedObject *old = slot;
     slot = object;
     if (object)
-        ++object->field_8;
-    if (old && --old->field_8 == 0) {
-        if (old->field_4 & 1)
+        ++object->references;
+    if (old && --old->references == 0) {
+        if (old->flags & 1)
             old->FUN_006ffb80();
-        old->FUN_006ef080(1);
+        old->deleting_destructor(1);
     }
 }
 
 // A command kept for a building or a player to be given (0x588000)
-static __forceinline void add_command(Class_0073ab3c *ai, Class_0073d150 *building,
-                                      Class_0072dd94 *command)
+static __forceinline void add_command(PartAi *ai, CountedObject *building,
+                                      UnitCommand *command)
 {
-    int index = ai->field_1f8.field_8;
+    int index = ai->field_1f8.count;
     ai->field_1f8.resize(index + 1);
-    set_held(ai->field_1f8.field_4[index].field_0, building);
-    set_held(ai->field_1f8.field_4[index].field_4, (Class_0073d150 *)command);
+    set_held(ai->field_1f8.elements[index].field_0, building);
+    set_held(ai->field_1f8.elements[index].field_4, (CountedObject *)command);
 }
 
 // The point, and the entry of what's to be built there
-static __forceinline void fill(Class_0072dd94 *command, unsigned x, unsigned y, int c, int d,
+static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int c, int d,
                                int entry)
 {
-    command->field_10[0] = (BYTE)x;
-    command->field_10[1] = (BYTE)y;
-    command->field_10[2] = (BYTE)c;
-    command->field_10[3] = (BYTE)d;
+    command->parameters[0] = (BYTE)x;
+    command->parameters[1] = (BYTE)y;
+    command->parameters[2] = (BYTE)c;
+    command->parameters[3] = (BYTE)d;
     command->field_1c = entry;
 }
 
-void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
-                                  Class_0073d150 *building)
+void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
+                          CountedObject *building)
 {
-    if (field_44->field_8->field_4c != 2)
+    if (part->player->field_4c != 2)
         return;
     int gives_up = next_random() % 17 > 12;
-    Class_0072dd94 *kept;
+    UnitCommand *kept;
     if (building) {
         if (gives_up) {
-            for (int i = 0; i < field_1c.field_8; i++)
-                if (field_1c.field_4[i].field_4.field_0 == x
-                    && field_1c.field_4[i].field_4.field_2 == y) {
-                    if (field_44->field_8->field_2c == 3)
+            for (int i = 0; i < field_1c.count; i++)
+                if (field_1c.elements[i].field_4.field_0 == x
+                    && field_1c.elements[i].field_4.field_2 == y) {
+                    if (part->player->race == 3)
                         field_e8--;
                     remove_at(&field_1c, i);
                     return;
                 }
             return;
         }
-        Class_0072dd94 *command = make_command(0x121);
+        UnitCommand *command = make_command(0x121);
         fill(command, x, y, c, d, entry);
         kept = command;
         add_command(this, building, command);
@@ -349,19 +349,19 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
             FUN_005856a0(x, y);
             return;
         }
-        if (field_44->field_8->field_2c == 3) {
-            Class_0072dd94 *command = make_command(0x160);
+        if (part->player->race == 3) {
+            UnitCommand *command = make_command(0x160);
             fill(command, x, y, c, d, entry);
             kept = command;
             add_command(this, 0, command);
         } else {
-            Class_0072dd94 *command = make_command(0x20);
+            UnitCommand *command = make_command(0x20);
             fill(command, x, y, c, d, entry);
             kept = command;
-            for (int i = 0; i < field_8.field_8; i++)
-                if (field_8.field_4[i].field_4.field_0 == x
-                    && field_8.field_4[i].field_4.field_2 == y) {
-                    Class_0073d150 *builder = field_8.field_4[i].field_0;
+            for (int i = 0; i < field_8.count; i++)
+                if (field_8.elements[i].field_4.field_0 == x
+                    && field_8.elements[i].field_4.field_2 == y) {
+                    CountedObject *builder = field_8.elements[i].field_0;
                     if (builder)
                         add_command(this, builder, command);
                     break;

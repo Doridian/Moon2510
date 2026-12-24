@@ -16,7 +16,7 @@ struct UnitRef {
 };
 
 const WORD NO_CELL = 0xFFFF;
-// Not a unit but a player: rank is its number (DAT_00767a6c). Its order is
+// Not a unit but a player: rank is its number (g_players). Its order is
 // carried out by its part in the current level, as the diplomacy natives'
 // are (FUN_004c96e0): research (0x116) and the other player commands.
 const WORD PLAYER_CELL = 0xFFFE;

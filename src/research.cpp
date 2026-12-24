@@ -1,5 +1,5 @@
-// A player's research queue (Class_00730a1c +0x114, its entries
-// Type_0046e880; src/research.h): the items queued, held, begun and done.
+// A player's research queue (Player +0x114, its entries
+// ResearchQueueEntry; src/research.h): the items queued, held, begun and done.
 // The player's commands 0x116 to 0x118 (0x4c96e0) and AddResearch reach it.
 #include <windows.h>
 #include <string.h>
@@ -18,47 +18,47 @@ extern "C" int DAT_0076bf74;
 // An entry out of the queue: the next one ready begun if it was the one
 // being researched, the ones after it renumbered (inline in 0x46e170 and
 // 0x46ea90)
-static __forceinline void remove_entry(Class_00730a1c *player, int i)
+static __forceinline void remove_entry(Player *player, int i)
 {
-    player->field_12c.remove_at(i);
-    int current = player->field_140;
+    player->research_queue.remove_at(i);
+    int current = player->research_index;
     if (i == current) {
-        player->field_140 = -1;
-        if (player->field_148 > 0) {
-            player->field_140 = player->first_ready();
-            if (player->field_140 != -1)
+        player->research_index = -1;
+        if (player->lab_count > 0) {
+            player->research_index = player->first_ready();
+            if (player->research_index != -1)
                 player->FUN_0046f0f0();
         }
     } else if (current > i)
-        player->field_140 = current - 1;
+        player->research_index = current - 1;
     player->renumber();
 }
 
 // An item's entry in the queue, or -1 (inline where 0x46f0a0 isn't called)
-static __forceinline int find_entry(Class_00730a1c *player, int item)
+static __forceinline int find_entry(Player *player, int item)
 {
-    for (int i = 0; i < player->field_12c.field_8; i++)
-        if (player->field_12c.field_4[i].field_0 == item)
+    for (int i = 0; i < player->research_queue.count; i++)
+        if (player->research_queue.elements[i].field_0 == item)
             return i;
     return -1;
 }
 
 // The item researched: out of the queue, into the player's research, and
 // each of its parts and its +0x58 told (AddResearch's)
-void Class_00730a1c::FUN_0046e170(int item)
+void Player::FUN_0046e170(int item)
 {
     int i = find_entry(this, item);
     if (i != -1)
         remove_entry(this, i);
-    field_58->FUN_00529640(item);
+    research->FUN_00529640(item);
     for (int level = 0; level < 4; level++)
-        if (field_8[level])
-            field_8[level]->FUN_004cd800(item, 1);
+        if (parts[level])
+            parts[level]->FUN_004cd800(item, 1);
     field_5c->FUN_00576eb0(item);
 }
 
 // The player's command 0x152
-void Class_00730a1c::FUN_0046e880(int item)
+void Player::FUN_0046e880(int item)
 {
     int refused = 0;
     LS_004700b0(item, &refused);
@@ -68,32 +68,32 @@ void Class_00730a1c::FUN_0046e880(int item)
 // and isn't queued, unless it or one of those is held back (the part's
 // field_54). If nothing is being researched and there are labs, the first
 // entry ready is begun.
-int Class_00730a1c::LS_004700b0(int item, int *refused)
+int Player::LS_004700b0(int item, int *refused)
 {
     int queued = 0;
     if (FUN_0046f0a0(item) != -1)
         return 0;
     int needs_refused = 0;
-    Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[item];
+    ResearchItem *it = &g_parameters.items.elements[item];
     for (int i = 0; i < it->field_30; i++) {
         int need = it->field_34[i];
-        if (need != item && field_58->field_c.index_of(need) == -1)
+        if (need != item && research->field_c.index_of(need) == -1)
             queued |= LS_004700b0(it->field_34[i], &needs_refused);
     }
-    if (field_58->field_54.index_of(item) != -1 || needs_refused) {
+    if (research->field_54.index_of(item) != -1 || needs_refused) {
         *refused = 1;
         return queued;
     }
-    Type_0046e880 entry;
+    ResearchQueueEntry entry;
     entry.field_0 = item;
     for (int level = 0; level < 4; level++)
         entry.field_c[level] = 0;
     entry.field_1c = it->FUN_00531eb0();
     entry.field_20 = entry.field_24 = rate(it->FUN_00531f20());
-    field_12c.add(entry);
-    if (field_140 == -1 && field_148 > 0) {
-        field_140 = first_ready();
-        if (field_140 != -1)
+    research_queue.add(entry);
+    if (research_index == -1 && lab_count > 0) {
+        research_index = first_ready();
+        if (research_index != -1)
             FUN_0046f0f0();
     }
     renumber();
@@ -102,14 +102,14 @@ int Class_00730a1c::LS_004700b0(int item, int *refused)
 
 // The item out of the queue (the player's command 0x117): what each part
 // paid for it given back, then the items queued that need it taken out too
-void Class_00730a1c::FUN_0046ea90(int item)
+void Player::FUN_0046ea90(int item)
 {
     int i = find_entry(this, item);
     if (i == -1)
         return;
     for (int level = 0; level < 4; level++)
-        if (field_12c.field_4[i].field_c[level] > 0 && field_8[level])
-            field_8[level]->FUN_004c90d0(field_12c.field_4[i].field_c[level], 8);
+        if (research_queue.elements[i].field_c[level] > 0 && parts[level])
+            parts[level]->FUN_004c90d0(research_queue.elements[i].field_c[level], 8);
     remove_entry(this, i);
     FUN_0046ee30(item);
 }
@@ -117,32 +117,32 @@ void Class_00730a1c::FUN_0046ea90(int item)
 // The item held, or let go on (the player's command 0x118). A held entry
 // isn't numbered; one let go on ahead of the one being researched is
 // begun in its place.
-void Class_00730a1c::FUN_0046ec50(int item)
+void Player::FUN_0046ec50(int item)
 {
     int i = find_entry(this, item);
     if (i == -1)
         return;
-    BYTE *state = &field_12c.field_4[i].field_4;
+    BYTE *state = &research_queue.elements[i].field_4;
     if (*state == 0)
         *state = 1;
     else if (*state == 1) {
         *state = 0;
-        if (field_140 == -1 && field_148 > 0) {
-            field_140 = first_ready();
-            if (field_140 != -1)
+        if (research_index == -1 && lab_count > 0) {
+            research_index = first_ready();
+            if (research_index != -1)
                 FUN_0046f0f0();
-        } else if (field_140 > i && field_148 > 0) {
-            field_12c.field_4[field_140].field_4 = 0;
-            field_140 = first_ready();
-            if (field_140 != -1)
+        } else if (research_index > i && lab_count > 0) {
+            research_queue.elements[research_index].field_4 = 0;
+            research_index = first_ready();
+            if (research_index != -1)
                 FUN_0046f0f0();
         }
     } else if (*state == 2) {
         *state = 1;
-        field_140 = -1;
-        if (field_148 > 0) {
-            field_140 = first_ready();
-            if (field_140 != -1)
+        research_index = -1;
+        if (lab_count > 0) {
+            research_index = first_ready();
+            if (research_index != -1)
                 FUN_0046f0f0();
         }
     }
@@ -151,12 +151,12 @@ void Class_00730a1c::FUN_0046ec50(int item)
 
 // Every queued item of the player's race (or of none) that needs the item,
 // out of the queue (0x46ea90, which comes back here for what needs those)
-void Class_00730a1c::FUN_0046ee30(int item)
+void Player::FUN_0046ee30(int item)
 {
-    int count = DAT_00767ac0.field_18.field_8;
+    int count = g_parameters.items.count;
     for (int other = 0; other < count; other++) {
-        Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[other];
-        if ((it->field_8 == field_2c || it->field_8 == 0) && other != item) {
+        ResearchItem *it = &g_parameters.items.elements[other];
+        if ((it->field_8 == race || it->field_8 == 0) && other != item) {
             for (int k = 0; k < it->field_30; k++)
                 if (it->field_34[k] == item && find_entry(this, other) != -1)
                     FUN_0046ea90(other);
@@ -168,22 +168,22 @@ void Class_00730a1c::FUN_0046ee30(int item)
 // the new rate over the old, the payment per step of the entry being
 // researched worked out again; with no labs it stops, with some and none
 // being researched the first ready begins
-void Class_00730a1c::FUN_0046ef20()
+void Player::FUN_0046ef20()
 {
     float old = field_15c;
-    if (field_148 <= 3)
-        field_15c = DAT_007455a4[field_148];
+    if (lab_count <= 3)
+        field_15c = DAT_007455a4[lab_count];
     else
         field_15c = DAT_007455a4[3];
-    int count = field_12c.field_8;
+    int count = research_queue.count;
     // (Lost Souls multiplies by the reciprocal first: cut to whole numbers, the order could show)
     for (int i = 0; i < count; i++) {
-        field_12c.field_4[i].field_20 = (int)(field_12c.field_4[i].field_20 * (1.0f / old) * field_15c);
-        field_12c.field_4[i].field_24 = (int)(field_12c.field_4[i].field_24 * (1.0f / old) * field_15c);
+        research_queue.elements[i].field_20 = (int)(research_queue.elements[i].field_20 * (1.0f / old) * field_15c);
+        research_queue.elements[i].field_24 = (int)(research_queue.elements[i].field_24 * (1.0f / old) * field_15c);
     }
-    if (field_140 != -1) {
+    if (research_index != -1) {
         field_160 = 0;
-        Type_0046e880 *entry = &field_12c.field_4[field_140];
+        ResearchQueueEntry *entry = &research_queue.elements[research_index];
         int left = entry->field_1c - entry->field_8;
         if (entry->field_20 > 20) {
             field_168 = left / (entry->field_20 / 20);
@@ -192,24 +192,24 @@ void Class_00730a1c::FUN_0046ef20()
         } else
             field_168 = left;
     }
-    if (field_148 == 0) {
-        if (field_140 != -1) {
-            field_12c.field_4[field_140].field_4 = 0;
-            field_140 = -1;
+    if (lab_count == 0) {
+        if (research_index != -1) {
+            research_queue.elements[research_index].field_4 = 0;
+            research_index = -1;
         }
-    } else if (field_140 == -1) {
-        field_140 = first_ready();
-        if (field_140 != -1)
+    } else if (research_index == -1) {
+        research_index = first_ready();
+        if (research_index != -1)
             FUN_0046f0f0();
     }
 }
 
-int Class_00730a1c::FUN_0046f0a0(int item)
+int Player::FUN_0046f0a0(int item)
 {
     return find_entry(this, item);
 }
 
-int Class_00730a1c::FUN_0046f0d0(int time)
+int Player::FUN_0046f0d0(int time)
 {
     return rate(time);
 }
@@ -218,15 +218,15 @@ int Class_00730a1c::FUN_0046f0d0(int time)
 // what it needs: what's left to pay spread over the twentieths of its
 // time, rounded up. If it can't begin and isn't held, it waits
 // and nothing is chosen.
-void Class_00730a1c::FUN_0046f0f0()
+void Player::FUN_0046f0f0()
 {
-    if (field_140 == -1 || field_140 >= field_12c.field_8)
+    if (research_index == -1 || research_index >= research_queue.count)
         return;
-    if (field_148 > 0 && ready(field_140)) {
-        field_12c.field_4[field_140].field_4 = 2;
+    if (lab_count > 0 && ready(research_index)) {
+        research_queue.elements[research_index].field_4 = 2;
         field_160 = 0;
-        int left = field_12c.field_4[field_140].field_1c - field_12c.field_4[field_140].field_8;
-        int time = field_12c.field_4[field_140].field_20;
+        int left = research_queue.elements[research_index].field_1c - research_queue.elements[research_index].field_8;
+        int time = research_queue.elements[research_index].field_20;
         if (time > 20) {
             field_168 = left / (time / 20);
             if (left % (time / 20))
@@ -235,41 +235,41 @@ void Class_00730a1c::FUN_0046f0f0()
             field_168 = left;
         return;
     }
-    if (field_12c.field_4[field_140].field_4 != 1) {
-        field_12c.field_4[field_140].field_4 = 0;
-        field_140 = -1;
+    if (research_queue.elements[research_index].field_4 != 1) {
+        research_queue.elements[research_index].field_4 = 0;
+        research_index = -1;
     }
 }
 
-Class_0072cd70 *Class_00730a1c::FUN_0046eef0()
+SortedNumberArray *Player::FUN_0046eef0()
 {
-    return &field_58->field_24;
+    return &research->field_24;
 }
 
-Class_00730a48 *Class_00730a1c::FUN_0046ef00()
+ResearchQueue *Player::FUN_0046ef00()
 {
-    return &field_12c;
+    return &research_queue;
 }
 
-int Class_00730a1c::FUN_0046ef10()
+int Player::FUN_0046ef10()
 {
-    return field_12c.field_8;
+    return research_queue.count;
 }
 
 // The entry being researched done: out of the queue, into the player's
 // research, each of its parts and its +0x58 told, and the next one ready
 // begun (inline twice in 0x46f200)
-static __forceinline void finish(Class_00730a1c *player)
+static __forceinline void finish(Player *player)
 {
-    int item = player->field_12c.field_4[player->field_140].field_0;
-    player->field_12c.remove_at(player->field_140);
-    player->field_58->FUN_00529640(item);
+    int item = player->research_queue.elements[player->research_index].field_0;
+    player->research_queue.remove_at(player->research_index);
+    player->research->FUN_00529640(item);
     for (int level = 0; level < 4; level++)
-        if (player->field_8[level])
-            player->field_8[level]->FUN_004cd800(item, 0);
+        if (player->parts[level])
+            player->parts[level]->FUN_004cd800(item, 0);
     player->field_5c->FUN_00576eb0(item);
-    player->field_140 = player->first_ready();
-    if (player->field_140 != -1)
+    player->research_index = player->first_ready();
+    if (player->research_index != -1)
         player->FUN_0046f0f0();
     player->renumber();
 }
@@ -279,15 +279,15 @@ static __forceinline void finish(Class_00730a1c *player)
 // more than what's left; all that's left in the entry's last 20 ticks). The
 // time goes down by one, but no further than what's paid and two payments
 // more would buy; when it's out and the entry is paid for the entry is done.
-void Class_00730a1c::FUN_0046f200()
+void Player::FUN_0046f200()
 {
-    if (field_140 == -1 || field_148 <= 0 || field_294)
+    if (research_index == -1 || lab_count <= 0 || field_294)
         return;
     if (!DAT_0076bf70 && !(DAT_0076bf74 && field_4c == 1)) {
         if (field_160-- <= 0) {
             field_16c = !field_16c;
             field_160 = 20;
-            Type_0046e880 *entry = &field_12c.field_4[field_140];
+            ResearchQueueEntry *entry = &research_queue.elements[research_index];
             if (entry->field_8 < entry->field_1c) {
                 int amount = field_168;
                 if (entry->field_8 + amount > entry->field_1c)
@@ -296,7 +296,7 @@ void Class_00730a1c::FUN_0046f200()
                     field_164 = 1;
                 } else {
                     field_164 = 0;
-                    entry = &field_12c.field_4[field_140];
+                    entry = &research_queue.elements[research_index];
                     if (entry->field_20 < field_160 - 1) {
                         int left = entry->field_1c - entry->field_8;
                         if (left > 0)
@@ -307,12 +307,12 @@ void Class_00730a1c::FUN_0046f200()
                 field_164 = 0;
             }
         }
-        Type_0046e880 *entry = &field_12c.field_4[field_140];
+        ResearchQueueEntry *entry = &research_queue.elements[research_index];
         int time = entry->field_24;
         if (time - (entry->field_8 + field_168 * 2) * time / entry->field_1c > entry->field_20)
             return;
         entry->field_20--;
-        Type_0046e880 *done = &field_12c.field_4[field_140];
+        ResearchQueueEntry *done = &research_queue.elements[research_index];
         if (done->field_20 <= 0) {
             if (done->field_8 >= done->field_1c)
                 finish(this);
@@ -325,33 +325,33 @@ void Class_00730a1c::FUN_0046f200()
 
 // One part's share of a round of a payment, by its labs: all its money if
 // that's less, with a message the first time (inline in 0x46f5c0)
-static __forceinline void pay_share(Class_00730a1c *player, int level, int round,
-                                    int &amount, Type_0046e880 *entry,
+static __forceinline void pay_share(Player *player, int level, int round,
+                                    int &amount, ResearchQueueEntry *entry,
                                     int &short_of, int &paid_in_full)
 {
-    if (player->field_14c[level] > 0 && player->field_8[level]) {
-        int share = player->field_14c[level] * round / player->field_148;
+    if (player->field_14c[level] > 0 && player->parts[level]) {
+        int share = player->field_14c[level] * round / player->lab_count;
         if (share == 0)
             share = 1;
-        int money = player->field_8[level]->field_48;
+        int money = player->parts[level]->money;
         if (money >= share) {
             paid_in_full = 1;
-            player->field_8[level]->FUN_004c9110(share, 8);
+            player->parts[level]->pay(share, 8);
             amount -= share;
             entry->field_8 += share;
             entry->field_c[level] += share;
         } else {
-            player->field_8[level]->FUN_004c9110(money, 8);
+            player->parts[level]->pay(money, 8);
             amount -= money;
             entry->field_8 += money;
             entry->field_c[level] += money;
             if (!short_of) {
                 short_of = 1;
-                if (player->field_8[level]) {
-                    if (player->field_8[level]->field_24 == 1)
-                        player->field_8[level]->FUN_004cb420(5, 0);
+                if (player->parts[level]) {
+                    if (player->parts[level]->is_base == 1)
+                        player->parts[level]->say(5, 0);
                     else
-                        player->field_8[level]->FUN_004cb420(4, 0);
+                        player->parts[level]->say(4, 0);
                 }
             }
         }
@@ -361,7 +361,7 @@ static __forceinline void pay_share(Class_00730a1c *player, int level, int round
 // The amount paid for the entry by the player's parts, in shares by their
 // labs, in rounds while some part pays its share in full (10 at most);
 // whether it was all paid
-int Class_00730a1c::FUN_0046f5c0(int amount, Type_0046e880 *entry)
+int Player::FUN_0046f5c0(int amount, ResearchQueueEntry *entry)
 {
     int short_of = 0;
     int rounds = 10;

@@ -167,27 +167,27 @@ is known of a class only one game has.
 either game. In the other 17 one game's code doesn't show the base, or shows
 one further off, and the slots agree with the other game's. So Lost Souls
 settles 15 of the first game's, among them: Class_0073c5d0 is on 0073b1bc,
-Class_0073bd58 on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
+MeshButton on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
 00733da8, 007348b4 and 00734e68 on 0073c5d0.
 
 ### The sizes
 
 105 pairs have a size in both games, and 39 didn't change. The file's sizes are of the last vtable
 stored in what `new` returned; `classes.tsv` takes the first constructor
-called, which can be a base's (Class_0073b7fc is 0x64 bytes, not 0x78), or
+called, which can be a base's (ScrollBar is 0x64 bytes, not 0x78), or
 of an object that only holds the class.
 
 | what changed | bytes | the classes on it |
 | --- | --- | --- |
-| Class_00730aec, a map object: 0x44 to 0x3c | -8 | 13 more by the same: the map object's fields move, their own don't |
-| Class_0072b6fc, CActive, and the vehicles and buildings on it | 0 | they took the 8 bytes back: 0xf4 in both |
-| Class_0073c8d0, the root of the windows and controls: 0x38 to 0x5c in Class_0073bb84, the smallest on it | +36 | 17 by that alone |
-| Class_0073b1bc, a window with children: 0x68 to 0x90 | +40 | 18 by that alone |
-| Class_00730f90: 0x81c to 0x870 | +84 | Class_0073cd9c by the same |
-| Class_00730a1c, a player: 0x22c to 0x2f0 | +196 | |
-| Class_00733b90, a player's part in one level: 0x288 to 0x2cc | +68 | |
+| MapObject, a map object: 0x44 to 0x3c | -8 | 13 more by the same: the map object's fields move, their own don't |
+| CActive, CActive, and the vehicles and buildings on it | 0 | they took the 8 bytes back: 0xf4 in both |
+| Window, the root of the windows and controls: 0x38 to 0x5c in Class_0073bb84, the smallest on it | +36 | 17 by that alone |
+| Dialog, a window with children: 0x68 to 0x90 | +40 | 18 by that alone |
+| GameInterface: 0x81c to 0x870 | +84 | MapEditor by the same |
+| Player, a player: 0x22c to 0x2f0 | +196 | |
+| PlayerPart, a player's part in one level: 0x288 to 0x2cc | +68 | |
 
-The others are Class_0072c744, 0073a940 (+4), 0073aa64, 0073d0b4 (+8),
+The others are Building, 0073a940 (+4), 0073aa64, 0073d0b4 (+8),
 0072d8d4 (-4), 0073b3c8 (+32), 0073b100, 0073b97c, 0073c490 (+44), 00733ce4 (+48),
 0073b8b0, 0073c3d4 (+56) and 007341ec (+120, three times 40).
 
@@ -198,12 +198,12 @@ changes; every other slot is the first game's, moved up by those before it:
 
 | class | slots | new ones, by Lost Souls' numbers |
 | --- | --- | --- |
-| Class_00730aec, 0074c3a0: the map objects | 290 to 321 | 37, 41, 70, 80, 101, 102, 124, 126, 138, 155-157, 244, 245, 304-320 |
-| Class_007372b8, 00753810 | 327 to 358 | 338; its 293 is slot 41 now, the map object's |
+| MapObject, 0074c3a0: the map objects | 290 to 321 | 37, 41, 70, 80, 101, 102, 124, 126, 138, 155-157, 244, 245, 304-320 |
+| PlacedObject, 00753810 | 327 to 358 | 338; its 293 is slot 41 now, the map object's |
 | CActive, 0072b6fc, 00746770 | 363 to 398 | 382, 383, 387, 396 |
-| Class_00732688, 0074e1e0 | 371 to 406 | 404; its 368, which did nothing, is gone |
-| Class_0073c8d0, 0075a2f8: the windows and controls | 33 to 44 | 16-19, 21, 26, 27, 30-33 |
-| Class_0073b1bc, 007587d8: the windows with children | 38 to 50 | those and 49 |
+| Vehicle, 0074e1e0 | 371 to 406 | 404; its 368, which did nothing, is gone |
+| Window, 0075a2f8: the windows and controls | 33 to 44 | 16-19, 21, 26, 27, 30-33 |
+| Dialog, 007587d8: the windows with children | 38 to 50 | those and 49 |
 
 A class's own slots keep their order after its base's. Where the functions
 beside a new slot have no pairs, its number may be one or two off: 368 and
@@ -216,7 +216,7 @@ beside a new slot have no pairs, its number may be one or two off: 368 and
   #309 call, one each: it's the new kind of object the natives above belong
   to. Class_007549f8 (kind 0x2002, 0x6c bytes, on 0074abc8) has one more
   word than its base, which it saves.
-- **UTF-16 strings.** The first game's array of strings (Class_0073d17c, on
+- **UTF-16 strings.** The first game's array of strings (ByteTextArray, on
   0072b690) has a counterpart for the narrow ones (0075ac34, on 00746700)
   and another for UTF-16 ones (0075ac44, on 0074fc38), with 0074facc and
   0074faa4 for a second such array and 00751158 for the lists cut from a
@@ -479,8 +479,8 @@ game has, by the first game's addresses.
 - **Names.** `FUN_`, `DAT_`, `Class_` and `Type_` carry the first game's
   addresses, which the pairs translate; `LS_`, `LSDAT_`, `LSClass_` and
   `LSType_` carry Lost Souls' own, for what only it has. `field_` names are
-  Lost Souls' offsets. Texts are UTF-16 there: `LSType_00715ff0` is their
-  string, and `Type_006fe590` the one of bytes, which files, keys and scripts
+  Lost Souls' offsets. Texts are UTF-16 there: `WideText` is their
+  string, and `ByteText` the one of bytes, which files, keys and scripts
   still use. A function bound to the other kind's twin is the likeliest way
   to break a game: two such pairs stopped three of the first five below.
 - **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL

@@ -22,52 +22,52 @@ static __forceinline WORD grounds_of(int i)
 extern "C" void __stdcall FUN_005636f0(int column, int row, int other_column, int other_row, int layer);
 extern "C" void __stdcall FUN_00563a60(int column, int row, int layer);
 
-Class_0073a9c8 *Class_0073a9c8::FUN_00562b30(unsigned flags)
+MapRegion *MapRegion::FUN_00562b30(unsigned flags)
 {
     set_vftable(this, &vftable);
-    for (int i = field_28.field_8 - 1; i >= 0; i--) {
-        Class_0073a9c8 *other = field_28.field_4[i].field_0;
+    for (int i = field_28.count - 1; i >= 0; i--) {
+        MapRegion *other = field_28.elements[i].region;
         int at = other->find(this);
         if (at >= 0)
             other->unlink(at);
         unlink(i);
     }
     set_vftable(&field_3c, &Class_00733d80::vftable);
-    if (field_3c.field_4) {
-        FUN_0071e2bc(field_3c.field_4);
-        field_3c.field_4 = 0;
+    if (field_3c.elements) {
+        deallocate(field_3c.elements);
+        field_3c.elements = 0;
     }
     set_vftable(&field_3c, &DAT_0072b394);
-    set_vftable(&field_28, &Class_00732c54::vftable);
-    if (field_28.field_4) {
-        Type_0063b4f0 *element = field_28.field_4;
-        for (int count = field_28.field_8; count; count--, element++)
-            if (element->field_0)
-                element->field_0->less();
-        FUN_0071e2bc(field_28.field_4);
-        field_28.field_4 = 0;
+    set_vftable(&field_28, &RegionArray::vftable);
+    if (field_28.elements) {
+        Type_0063b4f0 *element = field_28.elements;
+        for (int count = field_28.count; count; count--, element++)
+            if (element->region)
+                element->region->less();
+        deallocate(field_28.elements);
+        field_28.elements = 0;
     }
     set_vftable(&field_28, &DAT_0072b394);
-    FUN_006ffcd0();
+    destruct();
     if (flags & 1)
         FUN_00461aa0(this);
     return this;
 }
 
-void Class_0073a9c8::FUN_00562d50(int index, int closed)
+void MapRegion::FUN_00562d50(int index, int closed)
 {
-    if (index < field_3c.field_8) {
+    if (index < field_3c.count) {
         if (closed)
-            field_3c.field_4[index] |= LINK_CLOSED;
+            field_3c.elements[index] |= LINK_CLOSED;
         else
-            field_3c.field_4[index] &= ~LINK_CLOSED;
+            field_3c.elements[index] &= ~LINK_CLOSED;
     }
 }
 
-int Class_0073a9c8::FUN_00562d90(const Class_0073a9c8 *region)
+int MapRegion::FUN_00562d90(const MapRegion *region)
 {
-    for (int i = field_28.field_8 - 1; i >= 0; i--)
-        if (field_28.field_4[i].field_0 == region)
+    for (int i = field_28.count - 1; i >= 0; i--)
+        if (field_28.elements[i].region == region)
             return i;
     return 0;                           // the first's too
 }
@@ -98,7 +98,7 @@ extern "C" void __stdcall FUN_005634d0(unsigned x, unsigned y, int layer, int ki
         BYTE &there = DAT_0089c8a0[layer][kind][next_y][next_x];
         if (there)
             continue;
-        if (!(1 << ground(DAT_008dc8a0[next_y][next_x], layer) & grounds))
+        if (!(1 << ground(g_tiles[next_y][next_x], layer) & grounds))
             continue;
         if (!is_open(x, y, layer, way))
             continue;
@@ -124,13 +124,13 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
 {
     int number = 0;
     RECT edges = {0, 0, 0, 0};
-    Class_00732c54 *regions = &DAT_0089a0a0[layer * 16 + row][column];
+    RegionArray *regions = &DAT_0089a0a0[layer * 16 + row][column];
     int i;
-    for (i = regions->field_8 - 1; i >= 0; i--) {
-        regions->field_4[i].field_0->field_10 &= 0x7f;
-        Class_0073a9c8 *region = regions->field_4[i].field_0;
-        for (int j = region->field_28.field_8 - 1; j >= 0; j--) {
-            Class_0073a9c8 *other = region->field_28.field_4[j].field_0;
+    for (i = regions->count - 1; i >= 0; i--) {
+        regions->elements[i].region->field_10 &= 0x7f;
+        MapRegion *region = regions->elements[i].region;
+        for (int j = region->field_28.count - 1; j >= 0; j--) {
+            MapRegion *other = region->field_28.elements[j].region;
             int at = other->find(region);
             if (at >= 0)
                 other->unlink(at);
@@ -151,7 +151,7 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
             for (int x = column * 16; x < (column + 1) * 16; x++) {
                 if (DAT_0089c8a0[layer][kind][y][x])
                     continue;
-                DWORD cell = DAT_008dc8a0[y][x];
+                DWORD cell = g_tiles[y][x];
                 if (!(1 << ground(cell, layer) & grounds))
                     continue;
                 if ((BYTE)(cell >> (layer * 3 + 12) & 7) == 4) {
@@ -170,18 +170,18 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
                 edges.right = x + 1;
                 edges.bottom = y + 1;
                 FUN_005634d0(x, y, layer, kind, grounds, (BYTE)number, &middle_x, &middle_y, &edges);
-                Class_0073a9c8 *region = new Class_0073a9c8(middle_x, middle_y,
+                MapRegion *region = new MapRegion(middle_x, middle_y,
                     (BYTE)((i & 3 | 0xc0) << 1 | layer & 1), edges);
-                int size = regions->field_8;
+                int size = regions->count;
                 regions->FUN_0063b4f0(size + 1, -1, 1);
-                regions->field_4[size].set(region);
+                regions->elements[size].set(region);
                 region->less();
             }
     }
     return 1;
 }
 
-int Class_0073a940::FUN_00562dc0(const RECT *tiles, int layer)
+int Level::FUN_00562dc0(const RECT *tiles, int layer)
 {
     int column, row;
     for (column = tiles->left / 16; column <= (tiles->right - 1) / 16; column++)
@@ -189,18 +189,18 @@ int Class_0073a940::FUN_00562dc0(const RECT *tiles, int layer)
             if (!FUN_00562fb0(column, row, layer))
                 return 0;
     // Beside those before them too
-    for (row = tiles->top / 16 - ((tiles->top & ~15) > field_8.top);
+    for (row = tiles->top / 16 - ((tiles->top & ~15) > edges.top);
          row <= (tiles->bottom - 1) / 16; row++)
-        for (column = tiles->left / 16 - ((tiles->left & ~15) > field_8.left);
+        for (column = tiles->left / 16 - ((tiles->left & ~15) > edges.left);
              column <= (tiles->right - 1) / 16; column++) {
-            if (column + 1 <= (field_8.right - 1) / 16)
+            if (column + 1 <= (edges.right - 1) / 16)
                 FUN_005636f0(column, row, column + 1, row, layer);
-            if (row + 1 <= (field_8.bottom - 1) / 16) {
-                if (column - 1 >= field_8.left / 16)
+            if (row + 1 <= (edges.bottom - 1) / 16) {
+                if (column - 1 >= edges.left / 16)
                     FUN_005636f0(column, row, column - 1, row + 1, layer);
                 FUN_005636f0(column, row, column, row + 1, layer);
             }
-            if (row + 1 <= (field_8.bottom - 1) / 16 && column + 1 <= (field_8.right - 1) / 16)
+            if (row + 1 <= (edges.bottom - 1) / 16 && column + 1 <= (edges.right - 1) / 16)
                 FUN_005636f0(column, row, column + 1, row + 1, layer);
             FUN_00563a60(column, row, layer);
         }

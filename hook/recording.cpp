@@ -5,7 +5,7 @@
 // the world between two ticks. In a single-player game it gets there through
 // few places, and each is read just before a tick runs:
 //
-// - the queue of each player's part (Class_00733b90 +0x10c, src/part.h): the
+// - the queue of each player's part (PlayerPart +0x10c, src/part.h): the
 //   orders to units and the player's own (0x4c9fb0), and the designs (0x4c99a0,
 //   0x4c9d00). The part's tick empties it (0x4c86b0), so what's in it before a
 //   tick is what was put in since the last;
@@ -37,17 +37,17 @@
 #include "../src/window.h"
 
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);         // a saved game loaded
-extern "C" BYTE __stdcall FUN_00466bc0(const char *file, Type_006fe590 *missing);    // whether it can
+extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *missing);         // whether it can
 extern "C" int __stdcall FUN_00463580(const char *name);                // a campaign started
 class Type_0046a2b0;
 extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings);   // a game started
-extern "C" void __stdcall FUN_005d7010(int a);                          // a frame drawn
-extern "C" int __stdcall FUN_005526f0(const char *name, int a);         // a player's settings written,
-extern "C" int __stdcall FUN_00552f10(const char *name, int a);         // and read
-extern "C" void __stdcall FUN_00652db0(int paused);
-extern "C" int DAT_00757134;            // the random generators' states
+extern "C" void __stdcall draw_screen(int a);                           // a frame drawn
+extern "C" int __stdcall create_profile(const char *name, int a);       // a player's settings written,
+extern "C" int __stdcall load_profile(const char *name, int a);         // and read
+extern "C" void __stdcall pause_game(int paused);
+extern "C" int g_random_state;          // the random generators' states
 extern "C" int DAT_00757138;
-extern "C" int DAT_0075713c;
+extern "C" int g_land_random_state;
 extern "C" int DAT_007497ec;            // the campaign's numbers (src/script.cpp)
 extern "C" int DAT_009d0914;
 extern "C" int DAT_009d08d8;
@@ -80,7 +80,7 @@ static bool g_loaded;
 static void write(BYTE kind, BYTE player, BYTE level, const void *data, DWORD size,
                   const void *more = NULL, DWORD moreSize = 0)
 {
-    RecordedEvent e = { DAT_00767a50, kind, player, level, 0, size + moreSize };
+    RecordedEvent e = { g_world_tick, kind, player, level, 0, size + moreSize };
     DWORD n;
     WriteFile(g_out, &e, sizeof e, &n, NULL);
     WriteFile(g_out, data, size, &n, NULL);
@@ -144,13 +144,13 @@ extern "C" int __stdcall probe_game(const Type_0046a2b0 *settings)
 {
     end_recording();
     int started = FUN_00464530(settings);
-    g_reload = started && DAT_00745420 == 1 && g_out != INVALID_HANDLE_VALUE;
+    g_reload = started && g_game_state == 1 && g_out != INVALID_HANDLE_VALUE;
     return started;
 }
 
 // --- recording -----------------------------------------------------------------
 
-static UnitRef place_of(const Class_0073d150 *object)
+static UnitRef place_of(const CountedObject *object)
 {
     UnitRef r;
     if (!object || !grid_find(static_cast<const GridObject *>(object), r.cell, r.rank)) {
@@ -162,57 +162,57 @@ static UnitRef place_of(const Class_0073d150 *object)
 
 const int UNITS = 1024;
 
-static void write_order(BYTE player, BYTE level, const Type_004c99a0 &order)
+static void write_order(BYTE player, BYTE level, const PendingOrder &order)
 {
     static UnitRef refs[UNITS];
     OrderedUnits o;
-    const Class_0072dd94 *command = order.field_4;
-    o.type = command->field_c;
+    const UnitCommand *command = order.field_4;
+    o.type = command->type;
     o.units = 0;
     command_params(command, o.params);
-    UnitRef target = place_of(command->field_24);
+    UnitRef target = place_of(command->target_object);
     o.target[0] = target.cell;
     o.target[1] = target.rank;
-    if (command->field_24 && target.cell == NO_CELL)
-        note("recording: tick %lu: order %#lx's target has no place\r\n", DAT_00767a50, o.type);
-    for (int i = 0; i < order.field_8.field_8 && o.units < UNITS; i++) {
-        const Class_0073d150 *unit = order.field_8.field_4[i];
-        if (!unit || !(unit->field_4 & 1))
+    if (command->target_object && target.cell == NO_CELL)
+        note("recording: tick %lu: order %#lx's target has no place\r\n", g_world_tick, o.type);
+    for (int i = 0; i < order.field_8.count && o.units < UNITS; i++) {
+        const CountedObject *unit = order.field_8.elements[i];
+        if (!unit || !(unit->flags & 1))
             continue;                   // gone since
         refs[o.units] = place_of(unit);
         if (refs[o.units].cell == NO_CELL)
-            note("recording: tick %lu: a unit given order %#lx has no place\r\n", DAT_00767a50,
+            note("recording: tick %lu: a unit given order %#lx has no place\r\n", g_world_tick,
                  o.type);
         o.units++;
     }
     write(EVENT_ORDER, player, level, &o, sizeof o, refs, o.units * sizeof *refs);
 }
 
-static void write_design(BYTE player, BYTE level, const Type_004c99a0 &order)
+static void write_design(BYTE player, BYTE level, const PendingOrder &order)
 {
-    const Class_00732cc0 &r = order.field_1c;
+    const ProductionRecord &r = order.field_1c;
     Design d;
     d.what = order.field_0;
-    d.fields[0] = r.field_4;
-    d.fields[1] = r.field_8;
+    d.fields[0] = r.record_id;
+    d.fields[1] = r.product;
     d.fields[2] = (int)r.field_c;
     d.fields[3] = r.field_10;
     d.fields[4] = r.field_14;
-    d.fields[5] = r.field_18;
-    *(GUID *)d.id = r.field_1c;
+    d.fields[5] = r.shield;
+    *(GUID *)d.id = r.script_id;
     for (int i = 0; i < 4; i++) {
-        d.places[2 * i] = r.field_2c[i].field_0;
-        d.places[2 * i + 1] = r.field_2c[i].field_4;
+        d.places[2 * i] = r.places[i].equipment;
+        d.places[2 * i + 1] = r.places[i].record_id;
     }
-    write(EVENT_DESIGN, player, level, &d, sizeof d, r.field_4c.field_0->field_c,
-          r.field_4c.field_0->field_8 * sizeof(WCHAR));
+    write(EVENT_DESIGN, player, level, &d, sizeof d, r.record_name.buffer->text,
+          r.record_name.buffer->length * sizeof(WCHAR));
 }
 
 static void record()
 {
     int i;
     if (g_starting) {
-        StartedGame s = { g_number, g_traced, { DAT_00757134, DAT_00757138, DAT_0075713c } };
+        StartedGame s = { g_number, g_traced, { g_random_state, DAT_00757138, g_land_random_state } };
         write(EVENT_START, 0, 0, &s, sizeof s);
         for (i = 0; i < GLOBAL_COUNT; i++)
             g_globals[i] = *GLOBALS[i];
@@ -224,10 +224,10 @@ static void record()
             write(EVENT_GLOBAL, 0, 0, changed, sizeof changed);
         }
     for (BYTE n = 0; n < 16; n++)
-        for (BYTE level = 0; DAT_00767a6c[n] && level < 4; level++) {
-            const Class_00733b90 *part = DAT_00767a6c[n]->field_8[level];
-            for (i = 0; part && i < part->field_10c.field_8; i++) {
-                const Type_004c99a0 &order = part->field_10c.field_4[i];
+        for (BYTE level = 0; g_players[n] && level < 4; level++) {
+            const PlayerPart *part = g_players[n]->parts[level];
+            for (i = 0; part && i < part->pending_orders.count; i++) {
+                const PendingOrder &order = part->pending_orders.elements[i];
                 if (order.field_0)
                     write_design(n, level, order);
                 else if (order.field_4)
@@ -237,11 +237,11 @@ static void record()
 }
 
 // 0x6562e3: the console's window giving it a line
-extern "C" int __fastcall probe_console(Class_0073d024 *console, int, const char *line)
+extern "C" int __fastcall probe_console(Console *console, int, const char *line)
 {
     if (g_on && g_out != INVALID_HANDLE_VALUE)
         write(EVENT_CONSOLE, 0, 0, line, lstrlenA(line) + 1);
-    return console->FUN_006f1f00(line);
+    return console->run_line(line);
 }
 
 // Lost Souls: a movie opened. Its films are AVIs, and Wine's quartz reads
@@ -265,10 +265,10 @@ extern "C" int __fastcall probe_film(Type_00677620 *player, int, const char *fil
 
 // --- playing -------------------------------------------------------------------
 
-static Class_00733b90 *part_of(const RecordedEvent &e)
+static PlayerPart *part_of(const RecordedEvent &e)
 {
-    Class_00733b90 *part = e.player < 16 && e.level < 4 && DAT_00767a6c[e.player]
-                           ? DAT_00767a6c[e.player]->field_8[e.level] : NULL;
+    PlayerPart *part = e.player < 16 && e.level < 4 && g_players[e.player]
+                           ? g_players[e.player]->parts[e.level] : NULL;
     if (!part)
         note("recording: tick %lu: player %lu has no part there\r\n", e.tick, e.player);
     return part;
@@ -276,18 +276,18 @@ static Class_00733b90 *part_of(const RecordedEvent &e)
 
 static void give_order(const RecordedEvent &e, const OrderedUnits &o)
 {
-    Class_00733b90 *part = part_of(e);
+    PlayerPart *part = part_of(e);
     if (!part)
         return;
     GridObject *target = o.target[0] == NO_CELL ? NULL : grid_at(o.target[0], o.target[1]);
-    Class_0072dd94 *command = new_command(o.type, o.params, target);
+    UnitCommand *command = new_command(o.type, o.params, target);
     if (!command)
         return;
     // queued for nobody, then its units put in as the array holds them
-    Type_00455890 none = { NULL };
+    ListSlot none = { NULL };
     part->FUN_004c9fb0(command, &none);
     release(command);
-    Class_0072b384 &units = part->field_10c.field_4[part->field_10c.field_8 - 1].field_8;
+    OrderArray &units = part->pending_orders.elements[part->pending_orders.count - 1].field_8;
     const UnitRef *refs = (const UnitRef *)(&o + 1);
     for (WORD i = 0; i < o.units; i++) {
         GridObject *unit = refs[i].cell == NO_CELL ? NULL : grid_at(refs[i].cell, refs[i].rank);
@@ -295,37 +295,37 @@ static void give_order(const RecordedEvent &e, const OrderedUnits &o)
             note("recording: tick %lu: no unit for order %#lx\r\n", e.tick, o.type);
             continue;
         }
-        int at = units.field_8;
+        int at = units.count;
         units.FUN_0056cee0(at + 1, -1, 1);
-        InterlockedIncrement((LONG *)&unit->field_8);
-        units.field_4[at] = unit;
+        InterlockedIncrement((LONG *)&unit->references);
+        units.elements[at] = unit;
     }
 }
 
 static void give_design(const RecordedEvent &e, const Design &d)
 {
-    Class_00733b90 *part = part_of(e);
+    PlayerPart *part = part_of(e);
     if (!part)
         return;
-    Class_00732cc0 record;
-    record.FUN_004b9140();
-    record.field_4 = d.fields[0];
-    record.field_8 = d.fields[1];
+    ProductionRecord record;
+    record.construct();
+    record.record_id = d.fields[0];
+    record.product = d.fields[1];
     record.field_c = d.fields[2];
     record.field_10 = d.fields[3];
     record.field_14 = d.fields[4];
-    record.field_18 = d.fields[5];
-    record.field_1c = *(const GUID *)d.id;
+    record.shield = d.fields[5];
+    record.script_id = *(const GUID *)d.id;
     for (int i = 0; i < 4; i++) {
-        record.field_2c[i].field_0 = d.places[2 * i];
-        record.field_2c[i].field_4 = d.places[2 * i + 1];
+        record.places[i].equipment = d.places[2 * i];
+        record.places[i].record_id = d.places[2 * i + 1];
     }
     int length = (e.size - sizeof d) / sizeof(WCHAR);
-    record.field_4c.FUN_006fe660(length);       // no CRT here: not assign's memcpy
+    record.record_name.FUN_006fe660(length);    // no CRT here: not assign's memcpy
     for (int k = 0; k < length; k++)
-        record.field_4c.field_0->field_c[k] = ((const WCHAR *)(&d + 1))[k];
-    record.field_4c.field_0->field_8 = length;
-    record.field_4c.field_0->field_c[length] = 0;
+        record.record_name.buffer->text[k] = ((const WCHAR *)(&d + 1))[k];
+    record.record_name.buffer->length = length;
+    record.record_name.buffer->text[length] = 0;
     if (d.what == 1)
         part->FUN_004c99a0(&record);
     else
@@ -339,19 +339,19 @@ static void play()
         const RecordedEvent &e = *(const RecordedEvent *)(g_in + g_inAt);
         const void *data = &e + 1;
         DWORD end = g_inAt + sizeof e + e.size;
-        if (e.tick > DAT_00767a50 || end > g_inSize)
+        if (e.tick > g_world_tick || end > g_inSize)
             break;
         g_inAt = end;
-        if (e.tick < DAT_00767a50) {
-            note("recording: an event of tick %lu came at %lu\r\n", e.tick, DAT_00767a50);
+        if (e.tick < g_world_tick) {
+            note("recording: an event of tick %lu came at %lu\r\n", e.tick, g_world_tick);
             continue;
         }
         switch (e.kind) {
         case EVENT_START: {
             const StartedGame &s = *(const StartedGame *)data;
-            DAT_00757134 = s.random[0];
+            g_random_state = s.random[0];
             DAT_00757138 = s.random[1];
-            DAT_0075713c = s.random[2];
+            g_land_random_state = s.random[2];
             break;
         }
         case EVENT_ORDER:
@@ -364,7 +364,7 @@ static void play()
             *GLOBALS[((const int *)data)[0] & 3] = ((const int *)data)[1];
             break;
         case EVENT_CONSOLE:
-            DAT_00759fe0.FUN_006f1f00((const char *)data);
+            g_console.run_line((const char *)data);
             break;
         }
     }
@@ -380,14 +380,14 @@ extern "C" void __stdcall probe_draw(int a)
             return;
         drawn = now;
     }
-    FUN_005d7010(a);
+    draw_screen(a);
 }
 
 // --- both ----------------------------------------------------------------------
 
 void recording_before_tick()
 {
-    if (g_on && DAT_00745420 > 1)
+    if (g_on && g_game_state > 1)
         end_recording();                // back in the menus
     if (!g_on)
         return;
@@ -408,39 +408,39 @@ void recording_frame()
 {
     if (g_reload) {
         g_reload = false;
-        Type_006fe590 name;
+        ByteText name;
         name.init();
         FUN_00467760(&name, 999999);
-        load(name.field_0->field_c, 0);
+        load(name.buffer->text, 0);
         name.release();
     }
     if (!g_in)
         return;
-    if (!g_loaded && DAT_00a3d2b0.field_8 > 0 && ++g_frames > MENU_FRAMES) {
+    if (!g_loaded && DAT_00a3d2b0.count > 0 && ++g_frames > MENU_FRAMES) {
         g_loaded = true;
         g_on = true;                    // its first tick may come before the load returns
         // a player's settings, made and read as the editor's start does
         // (0x4648e0): the interface can't be made without
-        FUN_005526f0(PLAYER, -1);
-        FUN_00552f10(PLAYER, -1);
+        create_profile(PLAYER, -1);
+        load_profile(PLAYER, -1);
         // the index has the files that were there as it was made, but not this
         // directory's: the game puts in what it writes itself (0x6f5bf0)
-        DAT_00759f58.FUN_006f8570(DAT_00759f58.field_60.field_0->field_c, PLAYED);
+        g_index.FUN_006f8570(g_index.field_60.buffer->text, PLAYED);
         g_on = FUN_00464da0(PLAYED, 0) != 0;
         if (g_on) {
             say("recording: loaded\r\n");
         } else {
-            Type_006fe590 missing;
+            ByteText missing;
             missing.init();
             note("recording: can't load the saved game (%lu); missing: ",
                  FUN_00466bc0(PLAYED, &missing));
-            say(missing.field_0->field_c);
+            say(missing.buffer->text);
             say("\r\n");
             missing.release();
         }
     }
     if (g_on && WaitForSingleObject(DAT_00759f24.field_0, 0) != WAIT_OBJECT_0)
-        FUN_00652db0(0);
+        pause_game(0);
 }
 
 static HANDLE open(const char *name, DWORD access, DWORD how)

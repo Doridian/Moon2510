@@ -10,12 +10,12 @@
 #include "setsize.h"
 #include "index.h"
 
-extern "C" Class_0068fbf0 DAT_00a3e9e8;     // the machines
-extern "C" DWORD DAT_00a3ea14;              // this one
+extern "C" Class_0068fbf0 g_session_players;  // the machines
+extern "C" DWORD g_own_player;              // this one
 extern "C" int DAT_00a3e780;                // a part's most bytes
 extern "C" DWORD DAT_00a3e7a8;              // how long one may take, in milliseconds
 extern "C" unsigned __int64 DAT_00a3e7a0;   // and how long none may go, for the transfer to end
-extern "C" HINSTANCE DAT_00a6a104;          // the texts' module
+extern "C" HINSTANCE g_instance;            // the texts' module
 extern "C" const char DAT_00753ae4[];       // the temporary files' names begin so
 
 enum { PART_FILE = -3 };
@@ -30,10 +30,10 @@ struct FilePart {
 
 __forceinline Class_0073cd94 *Class_0073cd94::construct()
 {
-    FUN_006ffc90();
-    field_8.field_0 = 0;
+    Counted::construct();
+    field_8.buffer = 0;
     field_8.init();
-    field_c.field_0 = 0;
+    field_c.buffer = 0;
     field_c.init();
     field_20 = 0;
     set_vftable(this, &vftable);
@@ -44,13 +44,13 @@ Class_0073cd94 *Class_0073cd94::FUN_00697220(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_20)
-        field_20->FUN_006f71f0(1);
+        field_20->deleting_destructor(1);
     field_20 = 0;
     field_c.destroy();
     field_8.destroy();
-    FUN_006ffcd0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -64,36 +64,36 @@ void TransferArray::FUN_0063b4f0(int size, int grow, int release)
 }
 
 class Class_0073cd00 { public: static const Vftable vftable; };
-TransferArray *TransferArray::FUN_006a0570(unsigned flags)
+TransferArray *TransferArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_0073cd00::vftable);
-    if (field_4) {
-        Class_0073cd94 **file = field_4;
+    if (elements) {
+        Class_0073cd94 **file = elements;
         for (int count = field_8; count; count--, file++)
             if (*file)
                 (*file)->less();
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 static __forceinline Class_0073cd94 *new_transfer()
 {
-    Class_0073cd94 *file = (Class_0073cd94 *)FUN_006f32e0(sizeof(Class_0073cd94));
+    Class_0073cd94 *file = (Class_0073cd94 *)allocate_cleared(sizeof(Class_0073cd94));
     return file ? file->construct() : 0;
 }
 
 // MFC's Add
 static __forceinline void add_transfer(Class_0073cd94 *file)
 {
-    int index = DAT_00a3e788.field_8;
-    if (index >= DAT_00a3e788.field_8)
-        DAT_00a3e788.FUN_0063b4f0(index + 1, -1, 1);
-    Class_0073cd94 **slot = &DAT_00a3e788.field_4[index];
+    int index = g_transfers.field_8;
+    if (index >= g_transfers.field_8)
+        g_transfers.FUN_0063b4f0(index + 1, -1, 1);
+    Class_0073cd94 **slot = &g_transfers.elements[index];
     Class_0073cd94 *old = *slot;
     *slot = file;
     file->more();
@@ -101,19 +101,19 @@ static __forceinline void add_transfer(Class_0073cd94 *file)
         old->less();
 }
 
-extern "C" int __stdcall FUN_006970f0(Class_0073d08c *file, int player);
+extern "C" int __stdcall FUN_006970f0(FileStream *file, int player);
 
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
 {
-    Type_006fe590 name;
-    Type_006fe590 path;
+    ByteText name;
+    ByteText path;
     int made = 0;                   // which of the two there are
-    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(sizeof(Class_0073d08c));
+    FileStream *file = (FileStream *)allocate_cleared(sizeof(FileStream));
     if (file) {
-        DAT_00759f58.FUN_006f7a70(&name, id);
+        g_index.name_of_id(&name, id);
         made = 3;
-        file = file->FUN_006f4bf0(FUN_006f5fb0(&path, name.field_0->field_c)->field_0->field_c,
+        file = file->FUN_006f4bf0(find_file_path(&path, name.buffer->text)->buffer->text,
                                   MODE_READ, 0, -1);
     }
     if (made & 2)
@@ -126,17 +126,17 @@ extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
 }
 
 // The same with the file open; player 0 is the host, less all
-extern "C" int __stdcall FUN_006970f0(Class_0073d08c *file, int player)
+extern "C" int __stdcall FUN_006970f0(FileStream *file, int player)
 {
     Class_0073cd94 *transfer = new_transfer();
     transfer->field_20 = file;
-    transfer->field_28 = player < 0 ? 0 : player == 0 ? 1 : DAT_00a3e9e8.field_4[player].field_0;
+    transfer->field_28 = player < 0 ? 0 : player == 0 ? 1 : g_session_players.elements[player].field_0;
     transfer->field_1c = 0;
     transfer->field_24 = -1;
     transfer->field_18 = 1;
-    for (int i = DAT_00a3e788.field_8 - 1; i >= 0; i--) {
-        if (DAT_00a3e788.field_4[i]->field_1c != -1) {
-            transfer->field_18 = DAT_00a3e788.field_4[i]->field_18 + 1;
+    for (int i = g_transfers.field_8 - 1; i >= 0; i--) {
+        if (g_transfers.elements[i]->field_1c != -1) {
+            transfer->field_18 = g_transfers.elements[i]->field_18 + 1;
             break;
         }
     }
@@ -150,16 +150,16 @@ extern "C" int __stdcall FUN_006970f0(Class_0073d08c *file, int player)
 extern "C" int __stdcall FUN_006972a0(int number)
 {
     int i;
-    for (i = 0; i < DAT_00a3e788.field_8; i++)
-        if (DAT_00a3e788.field_4[i]->field_18 == number && DAT_00a3e788.field_4[i]->field_1c == 0)
+    for (i = 0; i < g_transfers.field_8; i++)
+        if (g_transfers.elements[i]->field_18 == number && g_transfers.elements[i]->field_1c == 0)
             break;
-    DAT_00a3e788.field_4[i]->field_24 = 0;
+    g_transfers.elements[i]->field_24 = 0;
     while (Class_0073cd94 *file = FUN_006973a0()) {
         if (FUN_006976e0(file) <= 0) {
-            FUN_00640f10(file->field_18, DAT_00a3ea14, 0);
-            for (i = 0; i < DAT_00a3e788.field_8; i++) {
-                if (DAT_00a3e788.field_4[i] == file) {
-                    if (i < DAT_00a3e788.field_8)
+            FUN_00640f10(file->field_18, g_own_player, 0);
+            for (i = 0; i < g_transfers.field_8; i++) {
+                if (g_transfers.elements[i] == file) {
+                    if (i < g_transfers.field_8)
                         remove_file(i);
                     break;
                 }
@@ -175,8 +175,8 @@ static __forceinline WORD machine_bit(DWORD id)
     if (id == 0)
         return 0xffff;
     BYTE index = 0xff;
-    for (int i = 0; i < DAT_00a3e9e8.field_8; i++) {
-        if (DAT_00a3e9e8.field_4[i].field_0 == id) {
+    for (int i = 0; i < g_session_players.count; i++) {
+        if (g_session_players.elements[i].field_0 == id) {
             index = (BYTE)i;
             break;
         }
@@ -188,17 +188,17 @@ extern "C" Class_0073cd94 *__stdcall FUN_006973a0()
 {
     WORD busy = 0;
     int i;
-    for (i = 0; i < DAT_00a3e788.field_8; i++) {
-        Class_0073cd94 *file = DAT_00a3e788.field_4[i];
+    for (i = 0; i < g_transfers.field_8; i++) {
+        Class_0073cd94 *file = g_transfers.elements[i];
         if (file->field_1c != 0 && file->field_1c != -1)
             busy |= machine_bit(file->field_28);
     }
-    for (i = DAT_00a3e9e8.field_8; i < 16; i++)
+    for (i = g_session_players.count; i < 16; i++)
         busy |= 1 << i;
     if (busy == 0xffff)
         return 0;
-    for (i = 0; i < DAT_00a3e788.field_8; i++) {
-        Class_0073cd94 *file = DAT_00a3e788.field_4[i];
+    for (i = 0; i < g_transfers.field_8; i++) {
+        Class_0073cd94 *file = g_transfers.elements[i];
         if (file->field_1c == 0 && file->field_24 == 0 && !(machine_bit(file->field_28) & busy))
             return file;
     }
@@ -214,10 +214,10 @@ extern "C" int __stdcall FUN_006974e0(int number, int machine, const char *name)
     GetTempFileNameA(directory, DAT_00753ae4, 0, path);
     Class_0073cd94 *transfer = new_transfer();
     if (!name)
-        name = DAT_00759e7c;
+        name = g_empty_text;
     transfer->field_8.assign(name);
     transfer->field_c.assign(path);
-    Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(sizeof(Class_0073d08c));
+    FileStream *file = (FileStream *)allocate_cleared(sizeof(FileStream));
     transfer->field_20 = file ? file->FUN_006f4bf0(path, MODE_WRITE, 0, -1) : 0;
     transfer->field_28 = machine;
     transfer->field_1c = -1;
@@ -241,26 +241,26 @@ extern "C" int __stdcall FUN_006976e0(Class_0073cd94 *file)
            && file->field_20->FUN_006f4190(&c)->good())
         memory.FUN_006f4910(c);
     if (file->field_20
-        && (file->field_20->good() || file->field_20->field_8 & STATUS_END)) {
+        && (file->field_20->good() || file->field_20->status & STATUS_END)) {
         memory.FUN_006f53a0();
-        FilePart *part = (FilePart *)FUN_006f32e0(size + sizeof(FilePart));
+        FilePart *part = (FilePart *)allocate_cleared(size + sizeof(FilePart));
         part->field_0 = size + sizeof(FilePart);
         part->field_4 = PART_FILE;
         part->field_8 = file->field_18;
         part->field_c = file->field_24;
         part->field_10 = file->field_20->good() ? ++file->field_24 : (file->field_24 = -1);
         memcpy(part + 1, bytes, size);
-        if (DAT_00a3ea00->SendEx(DAT_00a3ea14, file->field_28, 0x201, (const BYTE *)part,
+        if (DAT_00a3ea00->SendEx(g_own_player, file->field_28, 0x201, (const BYTE *)part,
                                  size + sizeof(FilePart), 0, DAT_00a3e7a8, 0, &file->field_1c)
             == (LONG)0x8000000a) {              // on its way
             if (part->field_10 == -1)
                 file->field_20->FUN_006f3da0();
-            FUN_0071e2bc(part);
+            deallocate(part);
             file->field_10 = time_now();
             memory.FUN_006f52f0();
             return 1;
         }
-        FUN_0071e2bc(part);
+        deallocate(part);
     }
     memory.FUN_006f52f0();
     return -1;
@@ -277,42 +277,42 @@ extern "C" int __stdcall FUN_006978a0(Class_0073cd94 *file, const BYTE *part, in
     char c;
     while (memory.good() && file->field_20->good() && memory.FUN_006f4190(&c)->good())
         file->field_20->FUN_006f4910(c);
-    if (!file->field_20->good() || !(memory.field_8 & STATUS_END)) {
+    if (!file->field_20->good() || !(memory.status & STATUS_END)) {
         memory.FUN_006f52f0();
         return 0;
     }
     file->field_24 = ((const int *)part)[1];
     if (file->field_24 == -1) {
         file->field_20->FUN_006f3da0();
-        if (file->field_8.field_0->field_8 == 0) {
+        if (file->field_8.buffer->length == 0) {
             // A new name of its own
             char text[255];
             char other[255];
-            unsigned length = LoadStringA(DAT_00a6a104, 0x1e00, text, 255);
-            Type_006fe590 directory;
+            unsigned length = LoadStringA(g_instance, 0x1e00, text, 255);
+            ByteText directory;
             directory.make(text, length);
-            length = LoadStringA(DAT_00a6a104, 0x1e01, other, 255);
-            Type_006fe590 pattern;
+            length = LoadStringA(g_instance, 0x1e01, other, 255);
+            ByteText pattern;
             pattern.make(other, length);
-            Type_006fe590 path;
-            FUN_0051b160(&path, directory.field_0->field_c, pattern.field_0->field_c);
+            ByteText path;
+            FUN_0051b160(&path, directory.buffer->text, pattern.buffer->text);
             pattern.destroy();
             directory.destroy();
-            Type_006fe590 name;
-            DAT_00759f58.FUN_006fd3c0(&name, path.field_0->field_c);
+            ByteText name;
+            g_index.next_numbered_name(&name, path.buffer->text);
             file->field_8.ref(&name);
             name.destroy();
             path.destroy();
         }
-        Type_006fe590 root;
-        Type_006fe590 full;
-        root.copy(&DAT_00759f58.field_60);
-        FUN_006f5120(FUN_006ff5c0(&full, &root, &file->field_8)->field_0->field_c);
+        ByteText root;
+        ByteText full;
+        root.copy(&g_index.field_60);
+        FUN_006f5120(join_strings(&full, &root, &file->field_8)->buffer->text);
         full.destroy();
         root.destroy();
-        root.copy(&DAT_00759f58.field_60);
-        bool failed = !CopyFileA(file->field_c.field_0->field_c,
-                                 FUN_006ff5c0(&full, &root, &file->field_8)->field_0->field_c, 0);
+        root.copy(&g_index.field_60);
+        bool failed = !CopyFileA(file->field_c.buffer->text,
+                                 join_strings(&full, &root, &file->field_8)->buffer->text, 0);
         full.destroy();
         root.destroy();
         if (failed) {
@@ -320,9 +320,9 @@ extern "C" int __stdcall FUN_006978a0(Class_0073cd94 *file, const BYTE *part, in
             memory.FUN_006f52f0();
             return 0;
         }
-        DeleteFileA(file->field_c.field_0->field_c);
-        root.copy(&DAT_00759f58.field_60);
-        DAT_00759f58.FUN_006f8570(root.field_0->field_c, file->field_8.field_0->field_c);
+        DeleteFileA(file->field_c.buffer->text);
+        root.copy(&g_index.field_60);
+        g_index.FUN_006f8570(root.buffer->text, file->field_8.buffer->text);
         root.release();
     }
     memory.FUN_006f52f0();
@@ -335,11 +335,11 @@ extern "C" int __stdcall FUN_00697ce0(int number, int machine);
 extern "C" int __stdcall FUN_00697c20()
 {
     int any = 0;
-    for (int i = DAT_00a3e788.field_8 - 1; i >= 0; i--) {
-        if (DAT_00a3e788.field_4[i]->field_1c != 0 && DAT_00a3e788.field_4[i]->field_1c != -1
-            && time_now() - DAT_00a3e788.field_4[i]->field_10 > DAT_00a3e7a0) {
-            FUN_00640f10(DAT_00a3e788.field_4[i]->field_18, DAT_00a3ea14, 0);
-            any |= FUN_00697ce0(DAT_00a3e788.field_4[i]->field_18, DAT_00a3ea14);
+    for (int i = g_transfers.field_8 - 1; i >= 0; i--) {
+        if (g_transfers.elements[i]->field_1c != 0 && g_transfers.elements[i]->field_1c != -1
+            && time_now() - g_transfers.elements[i]->field_10 > DAT_00a3e7a0) {
+            FUN_00640f10(g_transfers.elements[i]->field_18, g_own_player, 0);
+            any |= FUN_00697ce0(g_transfers.elements[i]->field_18, g_own_player);
         }
     }
     return any;
@@ -349,17 +349,17 @@ extern "C" int __stdcall FUN_00697c20()
 extern "C" int __stdcall FUN_00697ce0(int number, int machine)
 {
     int i;
-    for (i = DAT_00a3e788.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3e788.field_4[i]->field_18 == number
-            && (machine == (int)DAT_00a3ea14 ? DAT_00a3e788.field_4[i]->field_1c != -1
-                                             : DAT_00a3e788.field_4[i]->field_1c == -1))
+    for (i = g_transfers.field_8 - 1; i >= 0; i--)
+        if (g_transfers.elements[i]->field_18 == number
+            && (machine == (int)g_own_player ? g_transfers.elements[i]->field_1c != -1
+                                             : g_transfers.elements[i]->field_1c == -1))
             break;
     if (i < 0)
         return 0;
-    int sent = DAT_00a3e788.field_4[i]->field_1c;
+    int sent = g_transfers.elements[i]->field_1c;
     if (sent != 0 && sent != -1)
         DAT_00a3ea00->CancelMessage(sent, 0);
-    if (i < DAT_00a3e788.field_8)
+    if (i < g_transfers.field_8)
         remove_file(i);
     return 1;
 }

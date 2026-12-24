@@ -13,14 +13,14 @@ extern "C" const char DAT_00754870[];   // "translateEditorWrongObjects"
 extern "C" const char DAT_007547cc[];   // "translateEditorStartingPointRequired"
 extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];    // the players a cell is hidden from
 extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
-extern "C" int __stdcall FUN_00569bb0(Class_00730a1c *player);
+extern "C" int __stdcall FUN_00569bb0(Player *player);
 
 // --- players ----------------------------------------------------------------
 
 // A cell of a layer hidden no longer from a player and those whose view it has
-static __forceinline void show_cell(Class_00730a1c *player, int x, int y, int layer)
+static __forceinline void show_cell(Player *player, int x, int y, int layer)
 {
-    Class_00730a1c *owner = player->FUN_0046ded0(0)->field_8;
+    Player *owner = player->part_in(0)->player;
     WORD &cell = DAT_00767f70[layer][y][x];
     WORD bits = cell;
     if ((WORD)((owner->field_42 | owner->field_3e) & bits)) {
@@ -31,11 +31,11 @@ static __forceinline void show_cell(Class_00730a1c *player, int x, int y, int la
 }
 
 // A player made for the editor, which sees the whole level
-static __forceinline Class_00730a1c *make_player(int number, int race)
+static __forceinline Player *make_player(int number, int race)
 {
-    Class_00730a1c *player = FUN_00469510(number, number, race, 0, 0, 0, 0);
-    for (int y = DAT_00767abc->field_8.top >> 2; y < DAT_00767abc->field_8.bottom >> 2; y++)
-        for (int x = DAT_00767abc->field_8.left >> 2; x < DAT_00767abc->field_8.right >> 2; x++) {
+    Player *player = FUN_00469510(number, number, race, 0, 0, 0, 0);
+    for (int y = g_current_level->edges.top >> 2; y < g_current_level->edges.bottom >> 2; y++)
+        for (int x = g_current_level->edges.left >> 2; x < g_current_level->edges.right >> 2; x++) {
             show_cell(player, x, y, 0);
             show_cell(player, x, y, 1);
         }
@@ -47,96 +47,96 @@ static __forceinline void make_friends()
 {
     int all = 0;
     for (int i = 0; i < 16; i++)
-        if (DAT_00767a6c[i])
+        if (g_players[i])
             all |= 1 << i;
-    for (Class_00730a1c **player = DAT_00767a6c; player < DAT_00767a6c + 16; player++)
+    for (Player **player = g_players; player < g_players + 16; player++)
         if (*player)
-            (*player)->FUN_0046fc70(~(*player)->field_30 & all);
+            (*player)->FUN_0046fc70(~(*player)->player_bit & all);
 }
 
 // A starting point's object put at a tile, and the level told
-__forceinline void Class_0073cd9c::put_start(Class_0073a940 *level, Class_00730a1c *player, int number,
-                                             int x, int y)
+__forceinline void MapEditor::put_start(Level *level, Player *player, int number,
+                                        int x, int y)
 {
-    Class_00730aec *object = FUN_00475550(field_1100, player->FUN_0046ded0(0), 1);
-    let_go(field_10c0[number]);
-    field_10c0[number] = object;
+    MapObject *object = make_map_object(field_1100, player->part_in(0), 1);
+    let_go(point_objects[number]);
+    point_objects[number] = object;
     object->FUN_0049bd80(x, y, 0, 0, 1);
     if (x >= 0 && y >= 0) {
-        x -= level->field_8.left;
-        y -= level->field_8.top;
+        x -= level->edges.left;
+        y -= level->edges.top;
     }
-    level->field_48.FUN_00568b00(number, x, y);
+    level->header.FUN_00568b00(number, x, y);
 }
 
 // --- shown ------------------------------------------------------------------
 
-__forceinline void Class_0073cd9c::count_resources()
+__forceinline void MapEditor::count_resources()
 {
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    field_8f4 = 0;
-    for (int y = DAT_00767abc->field_8.top; y < DAT_00767abc->field_8.bottom; y++)
-        for (int x = DAT_00767abc->field_8.left; x < DAT_00767abc->field_8.right; x++)
-            field_8f4 += DAT_009bc8b8[y][x];
+    resources = 0;
+    for (int y = g_current_level->edges.top; y < g_current_level->edges.bottom; y++)
+        for (int x = g_current_level->edges.left; x < g_current_level->edges.right; x++)
+            resources += g_resources[y][x];
     text.release();
 }
 
-void Class_0073cd9c::FUN_006b5610(Class_0073a940 *level)
+void MapEditor::level_shown(Level *level)
 {
     int i;
     for (i = 0; i < 16; i++) {
-        const Type_00568a30::Start &start = level->field_48.field_24[i];
+        const MissionHeader::Start &start = level->header.starting_points[i];
         if (start.field_4 & 1) {
-            int x = level->field_8.left + start.field_0;
-            int y = level->field_8.top + start.field_1;
+            int x = level->edges.left + start.field_0;
+            int y = level->edges.top + start.field_1;
             int race = (!(start.field_4 & 1) ? -1 : start.field_0) < 0 ? -1 : start.field_4 >> 2 & 3;
             put_start(level, make_player(i, race > 0 ? race : 1), i, x, y);
         }
     }
     count_resources();
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    LS_00408f00(&text, L"%u", (unsigned)(field_8f4 * DAT_007411a0) / DAT_0074119c);
-    field_14d4[3]->FUN_0062afc0(0x52d, &text);
-    FUN_006ab5f0(0);
-    FUN_006bf630(0);
-    if (!FUN_0047e0a0()) {
+    format_wide(&text, L"%u", (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
+    pages[3]->FUN_0062afc0(0x52d, &text);
+    bound_heights(0);
+    check_starting_points(0);
+    if (!get_part()) {
         for (i = 0; i < 16; i++)
-            if (DAT_00767a6c[i] && level->field_48.field_24[i].field_4 & 1) {
-                FUN_0047d650(DAT_00767a6c[i]->FUN_0046ded0(0));
+            if (g_players[i] && level->header.starting_points[i].field_4 & 1) {
+                FUN_0047d650(g_players[i]->part_in(0));
                 DAT_00a469e8 = i;
                 break;
             }
     }
-    if (!FUN_0047e0a0()) {
-        Class_00730a1c *player = FUN_00469510(0, 0, 1, 0, 0, 0, 0);
-        FUN_0047d650(player->FUN_0046ded0(0));
+    if (!get_part()) {
+        Player *player = FUN_00469510(0, 0, 1, 0, 0, 0, 0);
+        FUN_0047d650(player->part_in(0));
         put_start(level, player, 0,
-                  level->field_8.left + (level->field_8.right - level->field_8.left) / 2,
-                  level->field_8.top + (level->field_8.bottom - level->field_8.top) / 2);
+                  level->edges.left + (level->edges.right - level->edges.left) / 2,
+                  level->edges.top + (level->edges.bottom - level->edges.top) / 2);
         DAT_00a469e8 = 0;
     }
     make_friends();
-    RECT &edges = DAT_00767abc->field_8;
+    RECT &edges = g_current_level->edges;
     int left = edges.left >> 2, top = edges.top >> 2;
     int right = edges.right >> 2, bottom = edges.bottom >> 2;
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
-            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             int index = -1;
             while (List<Inline>::next_live(cell, index)) {
-                Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
-                if (!object->field_30)
-                    ((Class_007372b8 *)object)->FUN_00547ac0_s303(1);
+                MapObject *object = (MapObject *)cell->elements[index];
+                if (!object->parent)
+                    ((PlacedObject *)object)->FUN_00547ac0_s303(1);
             }
         }
-    FUN_00569bb0(FUN_0047e0a0()->field_8);
-    unsigned mode = DAT_00a66a1c & 0x3ffc0;
-    FUN_006a7110(0);
-    FUN_006a7110(mode);
-    if (DAT_00a66a1c & 0x1400)
-        FUN_006c0620(field_14d4[2], 0x52b);
+    FUN_00569bb0(get_part()->player);
+    unsigned mode = g_editor_bits & 0x3ffc0;
+    set_mode(0);
+    set_mode(mode);
+    if (g_editor_bits & 0x1400)
+        combo_chosen(pages[2], 0x52b);
     field_1128.left = field_1128.right = field_1128.top = field_1128.bottom = 0;
     text.release();
 }
@@ -144,18 +144,18 @@ void Class_0073cd9c::FUN_006b5610(Class_0073a940 *level)
 // --- checked before it's saved ----------------------------------------------
 
 // The part shown changed: what's at the mouse was the one's before
-__forceinline void Class_0073cd9c::drop_held()
+__forceinline void MapEditor::drop_held()
 {
-    if (field_8ec) {
-        clear(field_8ec, DAT_0073cd98);
-        FUN_006afac0();
+    if (chosen) {
+        clear(chosen, DAT_0073cd98);
+        make_chosen();
     }
 }
 
 // Whether a tile isn't a cliff and has a way out
 static __forceinline int can_start(int x, int y)
 {
-    if ((int)(DAT_008dc8a0[y][x] & 0xf) >= 8)
+    if ((int)(g_tiles[y][x] & 0xf) >= 8)
         return 0;
     for (int way = 0; way <= 7; way++)
         if (is_open(x, y, 0, way))
@@ -165,17 +165,17 @@ static __forceinline int can_start(int x, int y)
 
 // A starting point under water or on a slope put on the nearest tile it can
 // be on, around it ring by ring. With none in the level it's taken away, and 0
-int Class_0073cd9c::FUN_006c5360(int player)
+int MapEditor::FUN_006c5360(int player)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    Level *level = g_current_level;
+    const MissionHeader::Start &start = level->header.starting_points[player];
     int x = player, y = player;             // the original's own, if it isn't set
     if (start.field_4 & 1) {
-        x = level->field_8.left + start.field_0;
-        y = level->field_8.top + start.field_1;
+        x = level->edges.left + start.field_0;
+        y = level->edges.top + start.field_1;
     }
-    if (DAT_0099c8b8[y][x] > (DAT_008180a0[y][x] & 0x1fff)) {
-        int slope = DAT_008dc8a0[y][x] & 0xf;
+    if (g_ground_height[y][x] > (g_water_height[y][x] & 0x1fff)) {
+        int slope = g_tiles[y][x] & 0xf;
         if (slope != 0xb && slope != 0xc)
             return 1;
     }
@@ -186,111 +186,111 @@ int Class_0073cd9c::FUN_006c5360(int player)
         y--;
         inside = 0;
         int i = 0;
-        if (y >= DAT_00767abc->field_8.top) {
+        if (y >= g_current_level->edges.top) {
             inside = 1;
             for (; i < side; i++, x++)
-                if (x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right && can_start(x, y))
+                if (x >= g_current_level->edges.left && x < g_current_level->edges.right && can_start(x, y))
                     goto found;
         } else {
             x += side;
             i += side;
         }
-        if (x < DAT_00767abc->field_8.right) {
+        if (x < g_current_level->edges.right) {
             inside = 1;
             for (; i < 2 * side; i++, y++)
-                if (y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom && can_start(x, y))
+                if (y >= g_current_level->edges.top && y < g_current_level->edges.bottom && can_start(x, y))
                     goto found;
         } else {
             y += side;
             i += side;
         }
-        if (y < DAT_00767abc->field_8.bottom) {
+        if (y < g_current_level->edges.bottom) {
             inside = 1;
             for (; i < 3 * side; i++, x--)
-                if (x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right && can_start(x, y))
+                if (x >= g_current_level->edges.left && x < g_current_level->edges.right && can_start(x, y))
                     goto found;
         } else {
             x -= side;
             i += side;
         }
-        if (x >= DAT_00767abc->field_8.left) {
+        if (x >= g_current_level->edges.left) {
             inside = 1;
             for (; i < 4 * side; i++, y--)
-                if (y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom && can_start(x, y))
+                if (y >= g_current_level->edges.top && y < g_current_level->edges.bottom && can_start(x, y))
                     goto found;
         } else {
             y -= side;
         }
         side += 2;
     } while (inside);
-    ((Class_00730aec *)field_10c0[player])->FUN_00476a20(0);
-    level->field_48.FUN_00568b00(player, -1, -1);
+    ((MapObject *)point_objects[player])->FUN_00476a20(0);
+    level->header.FUN_00568b00(player, -1, -1);
     return 0;
 found:
-    int kept = field_8e0;
-    unsigned mode = DAT_00a66a1c;
-    field_8e0 = player;
-    DAT_00a66a1c |= 1;
-    FUN_006c33d0(Type_004127b0(x, y, 0));
-    field_8e0 = kept;
-    DAT_00a66a1c = mode;
+    int kept = this->player;
+    unsigned mode = g_editor_bits;
+    this->player = player;
+    g_editor_bits |= 1;
+    FUN_006c33d0(Position(x, y, 0));
+    this->player = kept;
+    g_editor_bits = mode;
     return 1;
 }
 
 // Players without a unit taken away, another one's part shown if it was
 // theirs. Then with a, 0 and a message if one left has no starting point
-int Class_0073cd9c::FUN_006bf630(int a)
+int MapEditor::check_starting_points(int a)
 {
-    Class_0073a940 *level = DAT_00767abc;
+    Level *level = g_current_level;
     int changed = 0;
     int units[16] = {0};
     int i;
-    for (int y = level->field_8.top >> 2; y < level->field_8.bottom >> 2; y++)
-        for (int x = level->field_8.left >> 2; x < level->field_8.right >> 2; x++) {
-            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+    for (int y = level->edges.top >> 2; y < level->edges.bottom >> 2; y++)
+        for (int x = level->edges.left >> 2; x < level->edges.right >> 2; x++) {
+            CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             int index = -1;
             while (List<ByDeleting>::next_live(cell, index)) {
-                Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
+                MapObject *object = (MapObject *)cell->elements[index];
                 if (is_kind(object, 0x101))
                     units[object->FUN_0049bd90_s81()]++;
             }
         }
     int players = 0;
     for (i = 0; i < 16; i++)
-        if (DAT_00767a6c[i])
+        if (g_players[i])
             players++;
     if (players > 1) {
         for (i = 0; i < 16; i++) {
-            if (!DAT_00767a6c[i] || units[i])
+            if (!g_players[i] || units[i])
                 continue;
-            Class_00733b90 *part = DAT_00767a6c[i]->FUN_0046ded0(0);
-            if (FUN_0047e0a0() != part) {
-                FUN_00468ee0(DAT_00767a6c[i]);
+            PlayerPart *part = g_players[i]->part_in(0);
+            if (get_part() != part) {
+                FUN_00468ee0(g_players[i]);
                 continue;
             }
             FUN_0047d650(0);
-            FUN_00468ee0(DAT_00767a6c[i]);
+            FUN_00468ee0(g_players[i]);
             int other;
             for (other = 0; other < 16; other++)
-                if (DAT_00767a6c[other]) {
-                    FUN_0047d650(DAT_00767a6c[other]->FUN_0046ded0(0));
+                if (g_players[other]) {
+                    FUN_0047d650(g_players[other]->part_in(0));
                     DAT_00a469e8 = other;
                     changed = 1;
                     drop_held();
                     break;
                 }
             if (other == 16) {
-                FUN_0047d650(make_player(0, 1)->FUN_0046ded0(0));
+                FUN_0047d650(make_player(0, 1)->part_in(0));
                 DAT_00a469e8 = 0;
                 drop_held();
             }
         }
         make_friends();
         if (changed)
-            FUN_00569bb0(FUN_0047e0a0()->field_8);
+            FUN_00569bb0(get_part()->player);
     }
     if (a) {
-        LSType_00715ff0 format, text;
+        WideText format, text;
 #ifdef PORT
         WCHAR missing[48];              // the original's 32 are too few for 14 players and more
 #else
@@ -301,8 +301,8 @@ int Class_0073cd9c::FUN_006bf630(int a)
         text.init();
         missing[0] = 0;
         for (i = 0; i < 16; i++)
-            if (DAT_00767a6c[i]
-                && !(level->field_48.field_24[i].field_4 & 1 && FUN_006c5360(i))) {
+            if (g_players[i]
+                && !(level->header.starting_points[i].field_4 & 1 && FUN_006c5360(i))) {
 #ifdef PORT                              // whose swprintf has 32-bit characters
                 char number[8];
                 sprintf(number, "%d,", i);
@@ -316,8 +316,8 @@ int Class_0073cd9c::FUN_006bf630(int a)
         if (wcslen(missing)) {
             end[-1] = 0;
             look_up_text(&format, DAT_007547cc);
-            LS_00408f00(&text, format.field_0->field_c, missing);
-            FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
+            format_wide(&text, format.buffer->text, missing);
+            show_message_box(text.buffer->text, 0, 0, 0, 0, 0, 0);
             text.release();
             format.release();
             return 0;
@@ -330,31 +330,31 @@ int Class_0073cd9c::FUN_006bf630(int a)
 
 // Objects where they can't be: a building under water that isn't of kind 7, a
 // thing not made for water or for land. Taken away with a, else 0 and a question
-int Class_0073cd9c::FUN_006c4cb0(int a)
+int MapEditor::check_objects(int a)
 {
     int found = 0;
-    RECT all = DAT_00767abc->field_8;
-    if (DAT_00a66a1c & 0x400000)
+    RECT all = g_current_level->edges;
+    if (g_editor_bits & 0x400000)
         return 0;
-    FUN_006af330(&all);
-    RECT &edges = DAT_00767abc->field_8;
+    settle_objects(&all);
+    RECT &edges = g_current_level->edges;
     int left = edges.left >> 2, top = edges.top >> 2;
     int right = edges.right >> 2, bottom = edges.bottom >> 2;
     for (int cell_y = top; cell_y < bottom; cell_y++)
         for (int cell_x = left; cell_x < right; cell_x++) {
-            Class_00733c70 *&cell = DAT_009cc8b8[cell_y * GRID_WIDTH + cell_x];
+            CellArray *&cell = g_cells[cell_y * GRID_WIDTH + cell_x];
             int index = -1;
             while (List<ByDestructor>::next_live(cell, index)) {
-                Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
-                Type_004127b0 at = object->field_24;
-                int x = at.field_0 >> 8, y = at.field_2 >> 8;
-                if (DAT_0099c8b8[y][x] <= (DAT_008180a0[y][x] & 0x1fff)) {
-                    if (is_kind(object, 0x10101) && object->field_10[31] != 7) {
+                MapObject *object = (MapObject *)cell->elements[index];
+                Position at = object->position;
+                int x = at.x >> 8, y = at.y >> 8;
+                if (g_ground_height[y][x] <= (g_water_height[y][x] & 0x1fff)) {
+                    if (is_kind(object, 0x10101) && object->entry_values[31] != 7) {
                         if (a)
-                            FUN_006bfee0((Class_0072c744 *)object);
+                            remove_building((Building *)object);
                         found = 1;
                     } else if (is_kind(object, 0xc00101)) {
-                        unsigned way = object->field_10[38] >> 3 & 7;
+                        unsigned way = object->entry_values[38] >> 3 & 7;
                         if (way != 1 && way != 2) {
                             found = 1;
                             if (a)
@@ -362,9 +362,9 @@ int Class_0073cd9c::FUN_006c4cb0(int a)
                         }
                     }
                 } else if (is_kind(object, 0xc00101)) {
-                    unsigned way = object->field_10[38] >> 3 & 7;
+                    unsigned way = object->entry_values[38] >> 3 & 7;
                     if (way != 3 && way != 4 && way != 5) {
-                        int slope = DAT_008dc8a0[y][x] & 0xf;
+                        int slope = g_tiles[y][x] & 0xf;
                         if (slope == 0xb || slope == 0xc) {
                             found = 1;
                             if (a)
@@ -375,12 +375,12 @@ int Class_0073cd9c::FUN_006c4cb0(int a)
             }
         }
     if (!a && found) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
         look_up_text(&text, DAT_00754870);
         field_1500 = -1;
-        FUN_006279d0(text.field_0->field_c, 1, 0, &field_1500, 0, 0, 0);
-        DAT_00a66a1c |= 0x400000;
+        show_message_box(text.buffer->text, 1, 0, &field_1500, 0, 0, 0);
+        g_editor_bits |= 0x400000;
         text.release();
         return 0;
     }

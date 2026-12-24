@@ -132,7 +132,7 @@ int lstrlenW(LPCWSTR text)
 }
 
 // Only CP_ACP is asked for, the code page above. length -1: up to the end,
-// which counts, but no further than there's room: a text box's key (Class_0073b97c::FUN_00635ff0)
+// which counts, but no further than there's room: a text box's key (EditControl::FUN_00635ff0)
 // gives one character without an end; size 0: only how many there'd be; 0 if
 // they don't fit
 int MultiByteToWideChar(UINT, DWORD, LPCSTR from, int length, LPWSTR to, int size)

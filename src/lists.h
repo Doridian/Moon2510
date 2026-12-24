@@ -16,57 +16,57 @@
 // inline, by the element's destructor (0x497010), and by its deleting
 // destructor (0x404820, its flags 0)
 struct Inline {
-    static __forceinline void let_go(Class_0073d150 **element)
+    static __forceinline void let_go(CountedObject **element)
     {
         ::let_go(*element);
     }
 };
 
 struct ByDestructor {
-    static __forceinline void let_go(Class_0073d150 **element)
+    static __forceinline void let_go(CountedObject **element)
     {
         FUN_00497010(element);
     }
 };
 
 struct ByDeleting {
-    static __forceinline void let_go(Class_0073d150 **element)
+    static __forceinline void let_go(CountedObject **element)
     {
         ((Type_00404820 *)element)->FUN_00404820(0);
     }
 };
 
 // An array and its elements given back
-static __forceinline void delete_array(Class_0072bcd4 *array)
+static __forceinline void delete_array(ObjectArray *array)
 {
-    array->FUN_00416340(1);
+    array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(Class_00733c50 *array)
+static __forceinline void delete_array(VehicleArray *array)
 {
-    array->FUN_004d2710(1);
+    array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(Class_00733c60 *array)
+static __forceinline void delete_array(UnitListArray *array)
 {
-    array->FUN_004d2160(1);
+    array->deleting_destructor(1);
 }
 
 static __forceinline void delete_array(Class_00730aa8 *array)
 {
-    array->FUN_00474bd0(1);
+    array->deleting_destructor(1);
 }
 
 // A list's array made as its first element is added, inline
 template <class A>
 static __forceinline A *new_array(A *)
 {
-    A *array = (A *)FUN_006f32e0(sizeof(A));
+    A *array = (A *)allocate_cleared(sizeof(A));
     if (array) {
-        array->field_4 = 0;
-        array->field_10 = 0;
-        array->field_c = 0;
-        array->field_8 = 0;
+        array->elements = 0;
+        array->grow_by = 0;
+        array->room = 0;
+        array->count = 0;
         set_vftable(array, &A::vftable);
         return array;
     }
@@ -75,16 +75,16 @@ static __forceinline A *new_array(A *)
 
 // MFC's Add
 template <class A>
-static __forceinline void add(A *array, Class_0073d150 *object)
+static __forceinline void add(A *array, CountedObject *object)
 {
-    int index = array->field_8;
+    int index = array->count;
     array->FUN_0056cee0(index + 1, -1, 1);
-    hold(((Class_0073d150 **)array->field_4)[index], object);
+    hold(((CountedObject **)array->elements)[index], object);
 }
 
 // An element as it's constructed: empty
 struct EmptySlot {
-    Class_0073d150 *field_0;
+    CountedObject *field_0;
 
     EmptySlot() : field_0(0) {}
 };
@@ -92,23 +92,23 @@ struct EmptySlot {
 // MFC's InsertAt with a count of one: the last of the elements is let go of
 // before the rest move up
 template <class A>
-static __forceinline void insert_at(A *array, int index, Class_0073d150 *object)
+static __forceinline void insert_at(A *array, int index, CountedObject *object)
 {
-    int old_size = array->field_8;
+    int old_size = array->count;
     if (index >= old_size)
         array->FUN_0056cee0(index + 1, -1, 1);
     else {
         array->FUN_0056cee0(old_size + 1, -1, 1);
-        Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[old_size];
+        CountedObject **gone = (CountedObject **)&array->elements[old_size];
         int count;
         for (count = 1; count; count--, gone++)
             FUN_00497010(gone);
-        FUN_0071eb10(&array->field_4[index + 1], &array->field_4[index],
-                     (old_size - index) * sizeof *array->field_4);
-        construct_elements((EmptySlot *)&array->field_4[index], 1);
+        FUN_0071eb10(&array->elements[index + 1], &array->elements[index],
+                     (old_size - index) * sizeof *array->elements);
+        construct_elements((EmptySlot *)&array->elements[index], 1);
     }
     for (int n = 1; n; n--, index++)
-        hold(((Class_0073d150 **)array->field_4)[index], object);
+        hold(((CountedObject **)array->elements)[index], object);
 }
 
 // A list emptied and its array given back
@@ -129,13 +129,13 @@ template <class Release, class A>
 struct Shrinking : A {
     __forceinline void remove_at(int index)
     {
-        int move = this->field_8 - (index + 1);
-        Class_0073d150 **gone = (Class_0073d150 **)&this->field_4[index];
+        int move = this->count - (index + 1);
+        CountedObject **gone = (CountedObject **)&this->elements[index];
         for (int count = 1; count; count--, gone++)
             Release::let_go(gone);
         if (move)
-            memcpy(&this->field_4[index], &this->field_4[index + 1], move * sizeof *this->field_4);
-        this->field_8--;
+            memcpy(&this->elements[index], &this->elements[index + 1], move * sizeof *this->elements);
+        this->count--;
     }
 };
 
@@ -154,11 +154,11 @@ struct List {
     {
         if (!list)
             return 0;
-        if (index >= list->field_8)
+        if (index >= list->count)
             return 0;
         ++index;
-        while (index < list->field_8) {
-            if (list->field_4[index]->field_4 & 1)
+        while (index < list->count) {
+            if (list->elements[index]->flags & 1)
                 return 1;
             ((Shrinking<Release, A> *)list)->remove_at(index);
         }
@@ -172,11 +172,11 @@ struct List {
     {
         if (!list)
             return 0;
-        if (index >= list->field_8)
+        if (index >= list->count)
             return 0;
         ++index;
-        while (index < list->field_8) {
-            if (list->field_4[index]->field_4 & 1)
+        while (index < list->count) {
+            if (list->elements[index]->flags & 1)
                 return 1;
             remove_at(list, index);
         }
@@ -188,7 +188,7 @@ struct List {
     static __forceinline void remove(A *&list, const int &index)
     {
         ((Shrinking<Release, A> *)list)->remove_at(index);
-        if (list->field_8 == 0 && list) {
+        if (list->count == 0 && list) {
             delete_array(list);
             list = 0;
         }
@@ -196,7 +196,7 @@ struct List {
 };
 
 template <class Release>
-static __forceinline void destruct_held(Class_0073d150 **elements, int count, Release *)
+static __forceinline void destruct_held(CountedObject **elements, int count, Release *)
 {
     for (; count; count--, elements++)
         Release::let_go(elements);
@@ -207,65 +207,65 @@ template <class A, class Release>
 static __forceinline void set_size(A *array, int size, Release *form)
 {
     if (size == 0) {
-        if (array->field_4) {
-            Type_00404820 *gone = (Type_00404820 *)array->field_4;
-            for (int count = array->field_8; count; count--, gone++)
+        if (array->elements) {
+            Type_00404820 *gone = (Type_00404820 *)array->elements;
+            for (int count = array->count; count; count--, gone++)
                 gone->FUN_00404820(0);
-            FUN_0071e2bc(array->field_4);
-            array->field_4 = 0;
+            deallocate(array->elements);
+            array->elements = 0;
         }
-        array->field_8 = array->field_c = 0;
-    } else if (!array->field_4) {
-        array->field_4 = (Class_0073d150 **)FUN_006f32e0(size * sizeof *array->field_4);
-        construct_elements((EmptySlot *)array->field_4, size);
-        array->field_8 = array->field_c = size;
-    } else if (size <= array->field_c) {
-        if (size > array->field_8)
-            construct_elements((EmptySlot *)&array->field_4[array->field_8], size - array->field_8);
-        else if (array->field_8 > size) {
-            destruct_held(&array->field_4[size], array->field_8 - size, form);
+        array->count = array->room = 0;
+    } else if (!array->elements) {
+        array->elements = (CountedObject **)allocate_cleared(size * sizeof *array->elements);
+        construct_elements((EmptySlot *)array->elements, size);
+        array->count = array->room = size;
+    } else if (size <= array->room) {
+        if (size > array->count)
+            construct_elements((EmptySlot *)&array->elements[array->count], size - array->count);
+        else if (array->count > size) {
+            destruct_held(&array->elements[size], array->count - size, form);
         }
-        array->field_8 = size;
+        array->count = size;
     } else {
-        int grow = array->field_10;
+        int grow = array->grow_by;
         if (grow == 0) {
-            grow = array->field_8 / 8;
+            grow = array->count / 8;
             grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
         }
-        int room = size < array->field_c + grow ? array->field_c + grow : size;
-        Class_0073d150 **data = (Class_0073d150 **)FUN_006f32e0(room * sizeof *data);
-        memcpy(data, array->field_4, array->field_8 * sizeof *data);
-        construct_elements((EmptySlot *)&data[array->field_8], size - array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = data;
-        array->field_8 = size;
-        array->field_c = room;
+        int room = size < array->room + grow ? array->room + grow : size;
+        CountedObject **data = (CountedObject **)allocate_cleared(room * sizeof *data);
+        memcpy(data, array->elements, array->count * sizeof *data);
+        construct_elements((EmptySlot *)&data[array->count], size - array->count);
+        deallocate(array->elements);
+        array->elements = data;
+        array->count = size;
+        array->room = room;
     }
 }
 
 template <class A, class Release>
-static __forceinline void add_inline(A *array, Class_0073d150 *object, Release *form)
+static __forceinline void add_inline(A *array, CountedObject *object, Release *form)
 {
-    int index = array->field_8;
+    int index = array->count;
     set_size(array, index + 1, form);
-    hold(array->field_4[index], object);
+    hold(array->elements[index], object);
 }
 
 template <class A>
-static __forceinline void add_inline(A *array, Class_0073d150 *object)
+static __forceinline void add_inline(A *array, CountedObject *object)
 {
     add_inline(array, object, (ByDestructor *)0);
 }
 
 // One of an array's objects let go of, the rest moved down
-static __forceinline void remove_object(Class_0072b384 &objects, int index)
+static __forceinline void remove_object(OrderArray &objects, int index)
 {
-    int move = objects.field_8 - (index + 1);
-    let_go(objects.field_4[index]);
+    int move = objects.count - (index + 1);
+    let_go(objects.elements[index]);
     if (move)
-        memcpy(&objects.field_4[index], &objects.field_4[index + 1],
-               move * sizeof *objects.field_4);
-    objects.field_8--;
+        memcpy(&objects.elements[index], &objects.elements[index + 1],
+               move * sizeof *objects.elements);
+    objects.count--;
 }
 
 #endif

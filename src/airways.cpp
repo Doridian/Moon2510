@@ -6,7 +6,7 @@
 #include "player.h"
 #include "vehicle.h"
 
-extern "C" Class_0073a940 *DAT_00767abc;        // the current level
+extern "C" Level *g_current_level;              // the current level
 extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
 extern "C" const signed char DAT_0073a880[8];   // and in y
 
@@ -14,7 +14,7 @@ extern "C" const signed char DAT_0073a880[8];   // and in y
 // src/regionways.cpp's, and the tiles to go on from, the nearest first
 union Type_0078c0a0 {
     WORD distances[256][256];
-    class Class_0073a9c8 *regions[256 * 256 * sizeof(WORD) / sizeof(class Class_0073a9c8 *)];
+    class MapRegion *regions[256 * 256 * sizeof(WORD) / sizeof(class MapRegion *)];
 };
 extern "C" Type_0078c0a0 DAT_0078c0a0;
 
@@ -61,7 +61,7 @@ static __forceinline int place_of(WORD distance, int count)
 
 // How far it is from a tile to another, or 0 if there's no way; it's left in
 // the distances, for 0x567d00
-extern "C" WORD __stdcall FUN_00567990(int to_x, int to_y, int x, int y)
+extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y)
 {
     memset(DAT_0078c0a0.distances, 0xff, sizeof DAT_0078c0a0.distances);
     DAT_007ac0a0[0].field_0 = (BYTE)x;
@@ -84,8 +84,8 @@ extern "C" WORD __stdcall FUN_00567990(int to_x, int to_y, int x, int y)
         for (int way = 0; way < 8; way++) {
             int next_x = DAT_0073a878[way] + at_x;
             int next_y = DAT_0073a880[way] + at_y;
-            if (next_x < DAT_00767abc->field_8.left || next_x >= DAT_00767abc->field_8.right
-                || next_y < DAT_00767abc->field_8.top || next_y >= DAT_00767abc->field_8.bottom) {
+            if (next_x < g_current_level->edges.left || next_x >= g_current_level->edges.right
+                || next_y < g_current_level->edges.top || next_y >= g_current_level->edges.bottom) {
                 // Outside of the array too, where the level's edge is its own
                 DAT_0078c0a0.distances[0][next_y * 256 + next_x] = OUTSIDE;
                 continue;
@@ -132,7 +132,7 @@ extern "C" WORD __stdcall FUN_00567990(int to_x, int to_y, int x, int y)
 }
 
 // The steps from a tile down the distances, up to 19 (src/regionways.cpp)
-extern "C" unsigned __int64 __stdcall FUN_00567d00(int x, int y, int layer)
+extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer)
 {
     unsigned __int64 route = 0;
     int height = air_height(x, y);

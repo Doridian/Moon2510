@@ -13,14 +13,14 @@
 extern "C" int DAT_009dcd60;            // the cameras move
 extern "C" __int64 DAT_009dcda8;        // when they did last, or 0
 extern "C" int DAT_00a66d74;            // the clock's rate in kHz, 0 until it's measured
-extern "C" __int64 FUN_006f3060();      // the clock
+extern "C" __int64 game_clock();        // the clock
 extern "C" int FUN_006f3070();          // its rate measured
 
 #define KEEP (-1.0f)                    // leaves a value as it is
 
 __forceinline __int64 now()
 {
-    return FUN_006f3060();
+    return game_clock();
 }
 
 // A time in seconds
@@ -34,38 +34,38 @@ __forceinline float seconds(__int64 time)
 // --- saved -------------------------------------------------------------------------------
 
 template <class T>
-__forceinline void write(Class_0073d078 *stream, T value)
+__forceinline void write(Stream *stream, T value)
 {
-    stream->FUN_006f4990(&value, 4);
+    stream->write(&value, 4);
 }
 
 // The records written: each with its level and how many of that level's came
 // before it, to find it by
-extern "C" int __stdcall FUN_005f9a30(Class_0073d078 *stream)
+extern "C" int __stdcall FUN_005f9a30(Stream *stream)
 {
     int counts[4] = { 0, 0, 0, 0 };
-    write(stream, DAT_009dc7e0.field_8);
-    int count = DAT_009dc7e0.field_8;
+    write(stream, g_camera_records.count);
+    int count = g_camera_records.count;
     for (int i = 0; i < count; i++) {
-        write(stream, DAT_009dc7e0.field_4[i].field_88);
-        int level = DAT_009dc7e0.field_4[i].field_88;
+        write(stream, g_camera_records.elements[i].field_88);
+        int level = g_camera_records.elements[i].field_88;
         write(stream, level < 0 ? -1 : counts[level]++);
-        write(stream, DAT_009dc7e0.field_4[i].field_84);
-        write(stream, DAT_009dc7e0.field_4[i].field_14[0]);
-        write(stream, DAT_009dc7e0.field_4[i].field_14[1]);
-        write(stream, DAT_009dc7e0.field_4[i].field_3c);
-        write(stream, DAT_009dc7e0.field_4[i].field_1c);
-        write(stream, DAT_009dc7e0.field_4[i].field_54);
-        stream->FUN_006ef0b0(DAT_009dc7e0.field_4[i].field_c0);
+        write(stream, g_camera_records.elements[i].field_84);
+        write(stream, g_camera_records.elements[i].look_at[0]);
+        write(stream, g_camera_records.elements[i].look_at[1]);
+        write(stream, g_camera_records.elements[i].field_3c);
+        write(stream, g_camera_records.elements[i].field_1c);
+        write(stream, g_camera_records.elements[i].field_54);
+        stream->write_object(g_camera_records.elements[i].field_c0);
     }
     return 1;
 }
 
-extern "C" int __stdcall FUN_005f9bc0(Class_0073d078 *stream)
+extern "C" int __stdcall FUN_005f9bc0(Stream *stream)
 {
-    Class_0073d150 *followed = 0;
+    CountedObject *followed = 0;
     int count;
-    stream->FUN_006f4590(&count, 4);
+    stream->read(&count, 4);
     for (int i = 0; i < count; i++) {
         int level;
         int nth;
@@ -75,29 +75,29 @@ extern "C" int __stdcall FUN_005f9bc0(Class_0073d078 *stream)
         float distance;
         float angle;
         float slope;
-        stream->FUN_006f4590(&level, 4);
-        stream->FUN_006f4590(&nth, 4);
-        stream->FUN_006f4590(&layer, 4);
-        stream->FUN_006f4590(&x, 4);
-        stream->FUN_006f4590(&y, 4);
-        stream->FUN_006f4590(&angle, 4);
-        stream->FUN_006f4590(&distance, 4);
-        stream->FUN_006f4590(&slope, 4);
+        stream->read(&level, 4);
+        stream->read(&nth, 4);
+        stream->read(&layer, 4);
+        stream->read(&x, 4);
+        stream->read(&y, 4);
+        stream->read(&angle, 4);
+        stream->read(&distance, 4);
+        stream->read(&slope, 4);
         if (followed)
             followed->give_up();
         followed = 0;
-        stream->FUN_006ef240(&followed);
-        for (int camera = 0; camera < DAT_009dc7e0.field_8; camera++) {
-            if (DAT_009dc7e0.field_4[camera].field_88 == level && nth-- == 0) {
-                DAT_009dc7e0.field_4[camera].field_84 = layer;
-                DAT_009dc7e0.field_4[camera].field_c8 = 1;
-                Class_0073d150 *before = DAT_009dc7e0.field_4[camera].field_c0;
-                DAT_009dc7e0.field_4[camera].field_c0 = followed;
+        stream->read_object(&followed);
+        for (int camera = 0; camera < g_camera_records.count; camera++) {
+            if (g_camera_records.elements[camera].field_88 == level && nth-- == 0) {
+                g_camera_records.elements[camera].field_84 = layer;
+                g_camera_records.elements[camera].field_c8 = 1;
+                CountedObject *before = g_camera_records.elements[camera].field_c0;
+                g_camera_records.elements[camera].field_c0 = followed;
                 if (followed)
-                    ++followed->field_8;
+                    ++followed->references;
                 if (before)
                     before->give_up();
-                DAT_009dc7e0.field_4[camera].FUN_005fa7b0(x, y, distance, angle, slope);
+                g_camera_records.elements[camera].FUN_005fa7b0(x, y, distance, angle, slope);
                 break;
             }
         }
@@ -113,7 +113,7 @@ extern "C" void FUN_005f9de0()
 {
     if (!DAT_009dcd60)
         return;
-    Class_0073a940 *current = DAT_00767abc;
+    Level *current = g_current_level;
     __int64 time = now();
     if (!DAT_009dcda8)
         DAT_009dcda8 = time;
@@ -122,22 +122,22 @@ extern "C" void FUN_005f9de0()
     if (steps > 20.0f)
         steps = 20.0f;
     DAT_009dcda8 = time;
-    for (int i = 0; i < DAT_009dc7e0.field_8; i++) {
-        Type_005fb9b0 *camera = &DAT_009dc7e0.field_4[i];
+    for (int i = 0; i < g_camera_records.count; i++) {
+        Type_005fb9b0 *camera = &g_camera_records.elements[i];
         if ((!camera->field_b4 || camera->field_b8 <= 0)
             && (camera->field_20[0] != 0.0f || camera->field_20[1] != 0.0f)) {
             float ahead = steps * camera->field_20[0];
-            camera->FUN_005fa7b0(ahead * camera->field_5c[0] + camera->field_14[0],
-                                 ahead * camera->field_5c[1] + camera->field_14[1], KEEP, KEEP,
+            camera->FUN_005fa7b0(ahead * camera->field_5c[0] + camera->look_at[0],
+                                 ahead * camera->field_5c[1] + camera->look_at[1], KEEP, KEEP,
                                  KEEP);
             float aside = steps * camera->field_20[1];
-            camera->FUN_005fa7b0(aside * camera->field_64[0] + camera->field_14[0],
-                                 aside * camera->field_64[1] + camera->field_14[1], KEEP, KEEP,
+            camera->FUN_005fa7b0(aside * camera->field_64[0] + camera->look_at[0],
+                                 aside * camera->field_64[1] + camera->look_at[1], KEEP, KEEP,
                                  KEEP);
         }
-        DAT_009dc7e0.field_4[i].FUN_005fa7b0(KEEP, KEEP, KEEP, KEEP, KEEP);
+        g_camera_records.elements[i].FUN_005fa7b0(KEEP, KEEP, KEEP, KEEP, KEEP);
     }
-    DAT_00767abc = current;
+    g_current_level = current;
 }
 
 // --- the frames counted ------------------------------------------------------------------
@@ -152,7 +152,7 @@ extern "C" int DAT_009dd08c;
 extern "C" const char DAT_00751470[];   // the formats of what's shown
 extern "C" const char DAT_00751464[];
 extern "C" const char DAT_00751458[];
-extern "C" void FUN_00619810(int column, int row, const char *format, ...);
+extern "C" void print_console_at(int column, int row, const char *format, ...);
 
 extern "C" void FUN_005feb80()
 {
@@ -181,11 +181,11 @@ extern "C" void FUN_005feb80()
             DAT_00751240 = most <= more ? most : more;
         }
         sprintf(text, DAT_00751470, DAT_00751240);
-        FUN_00619810(3, 5, text);
+        print_console_at(3, 5, text);
         sprintf(text, DAT_00751464, DAT_009dd0b0, DAT_009dd0ac);
-        FUN_00619810(3, 6, text);
+        print_console_at(3, 6, text);
         sprintf(text, DAT_00751458, (__int64)(DWORD)DAT_009dcfc0 * 0xab0 / 0x400 / 0x400);
-        FUN_00619810(3, 7, text);
+        print_console_at(3, 7, text);
     }
     __int64 longest = 0;
     for (int i = 0; i < FRAMES; i++) {

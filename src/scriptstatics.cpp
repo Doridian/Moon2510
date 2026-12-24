@@ -18,7 +18,7 @@ extern "C" void FUN_006ce810()
     DAT_00a66cb0 |= 1;
     set_vftable(&DAT_00a66cb8, &Class_0073cedc::vftable);
     DAT_00a66cb8.remove_all();
-    set_vftable(&DAT_00a66cb8, &Class_0072b394::vftable);
+    set_vftable(&DAT_00a66cb8, &ArrayRoot::vftable);
 }
 extern "C" void FUN_006ce7d0()
 {
@@ -37,17 +37,17 @@ extern "C" void FUN_006ce7d0()
 static __forceinline void destroy(NativeTable *table)
 {
     set_vftable(table, &LSClass_0075a9e4::vftable);
-    if (table->field_4) {
-        FUN_0071e2bc(table->field_4);
-        table->field_4 = 0;
+    if (table->elements) {
+        deallocate(table->elements);
+        table->elements = 0;
     }
-    set_vftable(table, &Class_0072b394::vftable);
+    set_vftable(table, &ArrayRoot::vftable);
 }
-NativeTable *NativeTable::FUN_006d17c0(unsigned flags)
+NativeTable *NativeTable::deleting_destructor(unsigned flags)
 {
     destroy(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 extern "C" void FUN_006d1360()
@@ -60,34 +60,34 @@ extern "C" void FUN_006d1360()
 extern "C" void FUN_006d1330()
 {
     set_vftable(&DAT_00a66ce0, &LSClass_0075a9e4::vftable);
-    DAT_00a66ce0.field_4 = 0;
-    DAT_00a66ce0.field_10 = 0;
-    DAT_00a66ce0.field_c = 0;
-    DAT_00a66ce0.field_8 = 0;
+    DAT_00a66ce0.elements = 0;
+    DAT_00a66ce0.grow_by = 0;
+    DAT_00a66ce0.room = 0;
+    DAT_00a66ce0.count = 0;
     atexit(FUN_006d1360);
 }
 
 // --- the types --------------------------------------------------------------
 
-typedef HeldObjects<Class_0073cf38, LSClass_00770c30> Types;
+typedef HeldObjects<ScriptType, LSClass_00770c30> Types;
 
 template <class Array>
 static __forceinline void destroy_held_array(Array *array, const Vftable *table)
 {
     set_vftable(array, table);
-    if (array->field_4) {
-        destruct_elements(array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+    if (array->elements) {
+        destruct_elements(array->elements, array->count);
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_0075aa00 *LSClass_0075aa00::FUN_006d18c0(unsigned flags)
+LSClass_0075aa00 *LSClass_0075aa00::deleting_destructor(unsigned flags)
 {
-    destroy_held_array((HeldObjects<Class_0073cf38, LSClass_0075aa00> *)this, &vftable);
+    destroy_held_array((HeldObjects<ScriptType, LSClass_0075aa00> *)this, &vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -97,13 +97,13 @@ LSClass_0075aa00 *LSClass_0075aa00::FUN_006d18c0(unsigned flags)
     {                                                                           \
         ((as *)this)->destroy();                                                \
         if (flags & 1)                                                          \
-            FUN_0071e2bc(this);                                                 \
+            deallocate(this);                                                   \
     }
 
-typedef HeldObjects<Class_0073cf38, LSClass_00770c30> HeldTypes;
+typedef HeldObjects<ScriptType, LSClass_00770c30> HeldTypes;
 ARRAY_DELETED(LSClass_00770c10, LSClass_00770c10, FUN_0061b400)
 ARRAY_DELETED(LSClass_00770c20, LSClass_00770c20, FUN_0061b440)
-ARRAY_DELETED(LSClass_00770c30, HeldTypes, FUN_0061b480)
+ARRAY_DELETED(LSClass_00770c30, HeldTypes, deleting_destructor)
 
 // A type that's kept, 0 at first
 #define TYPE_KEPT(type, bit, made, destroyed)                                   \
@@ -112,12 +112,12 @@ ARRAY_DELETED(LSClass_00770c30, HeldTypes, FUN_0061b480)
         if (DAT_00a66d14 & bit)                                                 \
             return;                                                             \
         DAT_00a66d14 |= bit;                                                    \
-        if (type.field_0)                                                       \
-            type.field_0->less();                                               \
+        if (type.object)                                                        \
+            type.object->less();                                                \
     }                                                                           \
     extern "C" void made()                                                      \
     {                                                                           \
-        type.field_0 = 0;                                                       \
+        type.object = 0;                                                        \
         atexit(destroyed);                                                      \
     }
 
@@ -135,9 +135,9 @@ extern "C" void FUN_006d1a90()
 extern "C" void FUN_006d1a60()
 {
     set_vftable(&DAT_00a66cf8, &LSClass_00770c30::vftable);
-    DAT_00a66cf8.field_4 = 0;
-    DAT_00a66cf8.field_10 = 0;
-    DAT_00a66cf8.field_c = 0;
-    DAT_00a66cf8.field_8 = 0;
+    DAT_00a66cf8.elements = 0;
+    DAT_00a66cf8.grow_by = 0;
+    DAT_00a66cf8.room = 0;
+    DAT_00a66cf8.count = 0;
     atexit(FUN_006d1a90);
 }

@@ -31,8 +31,8 @@ extern "C" Type_0075eb70 DAT_0075eb70[210];
 // The options as their window has them, and as a player's file does (0xa84
 // bytes; src/options.cpp fills them and puts them into force): the keys at
 // their end
-struct Type_00759ea8 {
-    DWORD field_0;                      // bits, the graphics: 0 and 1 the terrain's mode 1 or
+struct Options {
+    DWORD graphics_bits;                // bits, the graphics: 0 and 1 the terrain's mode 1 or
                                         // 2; 2 to 4, 6 to 8, 12 its settings 9, 7, 8, 10, 0, 1,
                                         // 13; 5 and 10 shadows and spots; 13 the sides'
                                         // textures not lit
@@ -42,14 +42,14 @@ struct Type_00759ea8 {
     float field_10;                     // the light in the tunnels
     int field_14;                       // the least distance drawn
     float field_18;                     // the camera's greatest distance
-    DWORD field_1c;                     // bits, the interface: 0 to 5, 7 and 8; 6: the panels are
+    DWORD interface_bits;               // bits, the interface: 0 to 5, 7 and 8; 6: the panels are
                                         // placed anew; 16: another scheme; 17: the warning about
                                         // the distance has been given
     int field_20;
     int field_24;                       // where the panel is: 0 to 3
     int field_28;                       // how many messages there can be
     int field_2c;                       // and the ticks one stays
-    DWORD field_30;                     // bits: what's shown in the game
+    DWORD shown_in_game;                // bits: what's shown in the game
     float field_34;                     // how fast the mouse at an edge moves a view
     float field_38;                     // and the keys do
     int field_3c;                       // the game's rate
@@ -67,13 +67,13 @@ struct Type_00759ea8 {
     DWORD field_68;                     // bits 0 and 1 of the talks
     char field_6c[0x3c];                // the interface's scheme
     int field_a8;                       // minutes between the saves of its own
-    Type_0075eb70 field_ac[210];        // the keys, by the commands' places
+    Type_0075eb70 keys[210];            // the keys, by the commands' places
 };
 
 extern "C" unsigned LSDAT_009f1b1c;     // what the scripts keep the player from (0x574c50):
                                         // bits 0 to 2 the commands 153, 152 and 154
 
-extern "C" BYTE DAT_00a3d420[256];        // the keyboard's state (DirectInput's: 0x80 down)
+extern "C" BYTE g_keyboard[256];          // the keyboard's state (DirectInput's: 0x80 down)
 extern "C" int FUN_00459290();          // the first of the six keys of DAT_00743028 that's
                                         // down, or 0
 

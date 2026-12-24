@@ -1,5 +1,5 @@
 // The designs of the dialog that makes and changes units (src/dialog.h's
-// Class_00734658): one put together from parts, shown with its cost, its time
+// ConstructionDialog): one put together from parts, shown with its cost, its time
 // and what its equipment adds up to, and added to the player's records or put
 // in the place of one. Its rows of parts and models are in
 // src/construction.cpp.
@@ -14,23 +14,23 @@
 #include "widgets.h"
 #include "designstart.h"
 
-static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
-extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
+static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
+extern "C" float g_screen_scale;        // the screen's width in 640ths
 
 // What it changes, kept while it's open
-extern "C" Class_00730aec *DAT_00780e0c;
+extern "C" MapObject *DAT_00780e0c;
 
-extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const Class_00732cc0 *record,
-                                                       Class_0073ae94 **meshes, int page);
+extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *record,
+                                                       Mesh **meshes, int page);
 // The scripts of a kind of unit: their ids and their names
-extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_007309d0 *ids,
+extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray *ids,
                                        LSClass_0074facc *names);
 
 // A mesh held: let go of
 struct Type_005247f0 {
     void FUN_005247f0();
 
-    Class_0073ae94 *field_0;
+    Mesh *field_0;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
@@ -53,23 +53,23 @@ extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
 void Type_005247f0::FUN_005247f0()
 {
     if (field_0)
-        field_0->FUN_005efa20();
+        field_0->release_reference();
 }
 
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70;
 
-static __forceinline const Type_00550230 *values_of(int id)
+static __forceinline const ParameterValue *values_of(int id)
 {
-    return DAT_00767ac0.values(id);
+    return g_parameters.values(id);
 }
 
 // Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Class_0073ae94 **end)
+static __forceinline void drop_meshes(Mesh **end)
 {
     for (int i = 9; i; i--)
         if (*--end)
-            (*end)->FUN_005efa20();
+            (*end)->release_reference();
 }
 
 // --- the texts let go of at exit ---------------------------------------------------
@@ -133,36 +133,36 @@ STATIC_TEXT(DAT_00780c44, FUN_0050ae90)
 
 // --- a design ----------------------------------------------------------------------
 
-Type_004b9770 *Type_004b9770::FUN_00503460(const Type_004b9770 *other)
+VehicleDesign *VehicleDesign::FUN_00503460(const VehicleDesign *other)
 {
     *this = *other;
     return this;
 }
 
-void Class_00734658::FUN_00507b20(const Type_004b9770 *design)
+void ConstructionDialog::FUN_00507b20(const VehicleDesign *design)
 {
-    Class_0073ae94 *meshes[9];
+    Mesh *meshes[9];
     memset(meshes, 0, sizeof meshes);
-    Class_00732cc0 record;
+    ProductionRecord record;
     const Type_004e4970 *look = FUN_004e47c0(record.FUN_004b9210(design), meshes, 0);
     record.FUN_004b9460();
     if (DAT_0078143c) {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
+        PlayerPart *part = g_interface->get_part();
+        field_2b4->FUN_0062ec80(meshes, part->player->colour, DAT_0074655c, DAT_00746554, DAT_00746558,
                                 DAT_00781440, DAT_00746560);
     } else if (look) {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, look->field_0[2], look->field_0[0],
+        PlayerPart *part = g_interface->get_part();
+        field_2b4->FUN_0062ec80(meshes, part->player->colour, look->field_0[2], look->field_0[0],
                                 look->field_0[1], look->field_0[3], look->field_0[4]);
     } else {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        PlayerPart *part = g_interface->get_part();
+        field_2b4->FUN_0062ec80(meshes, part->player->colour, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
     drop_meshes(&meshes[9]);
 }
 
 // 256 over one of its values, which by the three bits its kind of weapon has
-int Class_00734658::FUN_00509be0(const Type_00550230 *values)
+int ConstructionDialog::FUN_00509be0(const ParameterValue *values)
 {
     switch (values[0x98 / 4].word >> 3 & 7) {
     case 0:
@@ -186,18 +186,18 @@ int Class_00734658::FUN_00509be0(const Type_00550230 *values)
     return 0;
 }
 
-void Class_00734658::FUN_00509770(Class_00732cc0 *record, int *cost, int *time, int *a, int *b,
-                                  int *c, int *d)
+void ConstructionDialog::FUN_00509770(ProductionRecord *record, int *cost, int *time, int *a, int *b,
+                                      int *c, int *d)
 {
-    Class_00735134::FUN_0052b1d0(record);
+    PlayerResearch::FUN_0052b1d0(record);
     *cost = record->field_14;
     *time = record->field_10;
-    if (record->field_8 != -1) {
-        const Type_00550230 *values = values_of(record->field_8);
+    if (record->product != -1) {
+        const ParameterValue *values = values_of(record->product);
         *a = values[0x38 / 4].word;
         if (values[0x64 / 4].word != -1) {
-            if (record->field_18 != -1)
-                *b = values_of((values[0x64 / 4].word & 0xffff0000) + record->field_18)[1].word;
+            if (record->shield != -1)
+                *b = values_of((values[0x64 / 4].word & 0xffff0000) + record->shield)[1].word;
             else
                 *b = 0;
         } else
@@ -215,51 +215,51 @@ void Class_00734658::FUN_00509770(Class_00732cc0 *record, int *cost, int *time, 
     }
 }
 
-int Class_00734658::FUN_0050a340(int kind)
+int ConstructionDialog::FUN_0050a340(int kind)
 {
     if (kind == -2) {
-        if (field_1b0.field_0 != -1)
-            return place_of(field_220, field_1b0.field_0);
+        if (shown_design.field_0 != -1)
+            return place_of(field_220, shown_design.field_0);
     } else if (kind == -1) {
-        if (field_1b0.field_4 != -1) {
-            int shield = (values_of(field_1b0.field_0)[0x64 / 4].word & 0xffff0000)
-                + field_1b0.field_4;
+        if (shown_design.shield != -1) {
+            int shield = (values_of(shown_design.field_0)[0x64 / 4].word & 0xffff0000)
+                + shown_design.shield;
             return place_of(field_220, shield);
         }
     } else if (kind >= 0 && kind <= 3) {
-        if (field_1b0.field_18[kind].field_8 != -1)
-            return place_of(field_220, field_1b0.field_18[kind].field_8);
+        if (shown_design.places[kind].field_8 != -1)
+            return place_of(field_220, shown_design.places[kind].field_8);
     } else {
-        if (field_1b0.field_18[kind - 4].field_10 != -1)
-            return place_of(field_220, field_1b0.field_18[kind - 4].field_10);
+        if (shown_design.places[kind - 4].field_10 != -1)
+            return place_of(field_220, shown_design.places[kind - 4].field_10);
     }
     return -1;
 }
 
 // The design shown: its picture, what it costs, how long it takes, and what
 // its equipment adds up to
-void Class_00734658::FUN_00502d30(int picture)
+void ConstructionDialog::FUN_00502d30(int picture)
 {
     if (picture) {
-        if (field_1b0.field_0 != -1)
-            FUN_00507b20(&field_1b0);
+        if (shown_design.field_0 != -1)
+            FUN_00507b20(&shown_design);
         else {
-            Class_0073ae94 *meshes[9];
+            Mesh *meshes[9];
             memset(meshes, 0, sizeof meshes);
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
+            PlayerPart *part = g_interface->get_part();
+            field_2b4->FUN_0062ec80(meshes, part->player->colour, DAT_0074655c, DAT_00746554, DAT_00746558,
                                     DAT_00781440, DAT_00746560);
             drop_meshes(&meshes[9]);
         }
     }
-    Class_00732cc0 record;
-    record.FUN_004b9210(&field_1b0);
+    ProductionRecord record;
+    record.FUN_004b9210(&shown_design);
     int cost, time;
     int a, b, c, d;
     FUN_00509770(&record, &cost, &time, &a, &b, &c, &d);
     int e, f, g, h, k;
-    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
+    PlayerPart *part = g_interface->get_part();
+    part->player->research->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
         FUN_00508300(1, e, f, g, h, k);
@@ -277,98 +277,98 @@ void Class_00734658::FUN_00502d30(int picture)
 
 STATIC_TEXT(DAT_00780d28, FUN_00503fe0)
 
-void Class_00734658::FUN_00503e30()
+void ConstructionDialog::FUN_00503e30()
 {
     start_design();
 }
 
 // --- a part chosen, and taken out ---------------------------------------------------
 
-void Class_00734658::FUN_00501800(int part)
+void ConstructionDialog::FUN_00501800(int part)
 {
     field_198 = part;
-    Class_0072b6a0 *kinds = &field_19c;
-    int kind = kinds->field_4[field_18c];
-    int id = field_220.field_4[part];
+    NumberArray *kinds = &field_19c;
+    int kind = kinds->elements[chosen_part_kind];
+    int id = field_220.elements[part];
     int places = 0;
     int dropped = 0;
     if (kind == -2) {
         places = 1;
-        Class_00732cc0 record;
-        record.FUN_004b9140();
-        record.field_8 = id;
-        Type_004b9770 design;
-        field_1b0 = *design.FUN_004b97c0(&record);
-        design.field_68.release();
+        ProductionRecord record;
+        record.construct();
+        record.product = id;
+        VehicleDesign design;
+        shown_design = *design.FUN_004b97c0(&record);
+        design.design_name.release();
         record.FUN_004b9460();
     } else if (kind == -1)
-        field_1b0.field_4 = id & 0xffff;
+        shown_design.shield = id & 0xffff;
     else if (kind >= 0 && kind <= 3) {
-        field_1b0.field_18[kind].field_8 = id;
-        field_1b0.field_18[kind].field_0 |= 4;
-        const Type_00550230 *values = values_of(id);
-        field_1b0.field_18[kind].field_c = values[0x40 / 4].word;
+        shown_design.places[kind].field_8 = id;
+        shown_design.places[kind].field_0 |= 4;
+        const ParameterValue *values = values_of(id);
+        shown_design.places[kind].field_c = values[0x40 / 4].word;
         if (!values[0x40 / 4].word) {
-            if (field_1b0.field_18[kind].field_0 & 2) {
-                field_1b0.field_18[kind].field_0 &= ~0xa;
-                field_1b0.field_18[kind].field_10 = -1;
+            if (shown_design.places[kind].field_0 & 2) {
+                shown_design.places[kind].field_0 &= ~0xa;
+                shown_design.places[kind].field_10 = -1;
                 places = 1;
             }
-        } else if (!(field_1b0.field_18[kind].field_0 & 2)) {
-            field_1b0.field_18[kind].field_0 |= 2;
+        } else if (!(shown_design.places[kind].field_0 & 2)) {
+            shown_design.places[kind].field_0 |= 2;
             places = 1;
-        } else if (field_1b0.field_18[kind].field_0 & 8
-                   && !FUN_0052c2c0(values[0x40 / 4].word,
-                                    values_of(field_1b0.field_18[kind].field_10)[0x3c / 4].word)) {
+        } else if (shown_design.places[kind].field_0 & 8
+                   && !masks_match(values[0x40 / 4].word,
+                                   values_of(shown_design.places[kind].field_10)[0x3c / 4].word)) {
             dropped = 1;
-            field_1b0.field_18[kind].field_0 &= ~8;
-            field_1b0.field_18[kind].field_10 = -1;
+            shown_design.places[kind].field_0 &= ~8;
+            shown_design.places[kind].field_10 = -1;
         }
     } else {
         int place = kind - 4;
-        field_1b0.field_18[place].field_10 = id;
-        field_1b0.field_18[place].field_0 |= 8;
+        shown_design.places[place].field_10 = id;
+        shown_design.places[place].field_0 |= 8;
     }
     FUN_00501c40(kind, places, dropped);
 }
 
-void Class_00734658::FUN_00501a60()
+void ConstructionDialog::FUN_00501a60()
 {
     if (field_198 == -1)
         return;
-    int kind = field_19c.field_4[field_18c];
+    int kind = field_19c.elements[chosen_part_kind];
     int places = 0;
     if (kind == -2) {
         places = 1;
-        Class_00732cc0 record;
-        record.FUN_004b9140();
-        Type_004b9770 design;
-        field_1b0 = *design.FUN_004b97c0(&record);
-        design.field_68.release();
+        ProductionRecord record;
+        record.construct();
+        VehicleDesign design;
+        shown_design = *design.FUN_004b97c0(&record);
+        design.design_name.release();
         record.FUN_004b9460();
     } else if (kind == -1)
-        field_1b0.field_4 = -1;
+        shown_design.shield = -1;
     else if (kind >= 0 && kind <= 3) {
-        if (field_1b0.field_18[kind].field_4 & 0x80000000)
+        if (shown_design.places[kind].field_4 & 0x80000000)
             return;
-        field_1b0.field_18[kind].field_8 = -1;
-        field_1b0.field_18[kind].field_0 &= ~4;
-        field_1b0.field_18[kind].field_c = 0;
-        if (field_1b0.field_18[kind].field_0 & 2) {
+        shown_design.places[kind].field_8 = -1;
+        shown_design.places[kind].field_0 &= ~4;
+        shown_design.places[kind].field_c = 0;
+        if (shown_design.places[kind].field_0 & 2) {
             places = 1;
-            field_1b0.field_18[kind].field_0 &= ~0xa;
-            field_1b0.field_18[kind].field_10 = -1;
+            shown_design.places[kind].field_0 &= ~0xa;
+            shown_design.places[kind].field_10 = -1;
         }
     } else {
         int place = kind - 4;
-        field_1b0.field_18[place].field_10 = -1;
-        field_1b0.field_18[place].field_0 &= ~8;
+        shown_design.places[place].field_10 = -1;
+        shown_design.places[place].field_0 &= ~8;
     }
     FUN_00501c40(kind, places, 0);
     if (field_198 != -1) {
         int button = FUN_00506630(field_198);
         if (button != -1)
-            field_2f8.field_4[button]->FUN_0062d470(0);
+            field_2f8.elements[button]->set_checked(0);
         field_198 = -1;
     }
 }
@@ -376,12 +376,12 @@ void Class_00734658::FUN_00501a60()
 // --- the records ---------------------------------------------------------------------
 
 // The page of a record's bits shown
-void Class_00734658::FUN_005044a0(Class_00732cc0 *record)
+void ConstructionDialog::FUN_005044a0(ProductionRecord *record)
 {
     int index = 0;
-    unsigned kind = Class_00735134::FUN_0052b570(record);
-    Class_007346f0 *page;
-    for (; (page = (Class_007346f0 *)field_2b0->page(index)) != 0; index++) {
+    unsigned kind = PlayerResearch::FUN_0052b570(record);
+    ProductionItemPage *page;
+    for (; (page = (ProductionItemPage *)kind_tabs->page(index)) != 0; index++) {
         if (page->field_25c & 0x10 && kind & 0x10 && (kind & 0xf) != 2
             || page->field_25c & 0x20 && kind & 0x20 && (kind & 0xf) != 2
             || page->field_25c & 2 && (kind & 0xf) == 2) {
@@ -407,26 +407,26 @@ struct IdWords {
 
 // Whether the design is still the record's: if not, it can be added or
 // change it
-void Class_00734658::FUN_004fee80()
+void ConstructionDialog::FUN_004fee80()
 {
-    if (field_90 != 0 || field_94 != 3 || field_24c && field_248 || field_1b0.field_0 == -1)
+    if (field_90 != 0 || field_94 != 3 || field_24c && field_248 || shown_design.field_0 == -1)
         return;
     for (int i = 0; i < 4; i++)
-        if (field_1b0.field_18[i].field_0 & 1 && !(field_1b0.field_18[i].field_0 & 4))
+        if (shown_design.places[i].field_0 & 1 && !(shown_design.places[i].field_0 & 4))
             return;
-    Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6029);
+    Control *name = (Control *)control(0x6029);
     if (name)
-        name->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->selection();
+        name->get_text(&shown_design.design_name);
+    int script = ((ComboBox *)control(0x602a))->list->selection();
     if (script != -1)
-        field_1b0.field_8 = field_16c.field_4[script];
+        shown_design.field_8 = field_16c.elements[script];
     else
-        field_1b0.field_8 = DAT_0073ded8;
-    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    Class_00732cc0 *record = part->field_8->field_58->FUN_0052d3a0(field_168);
+        shown_design.field_8 = g_no_guid;
+    PlayerPart *part = g_interface->get_part();
+    ProductionRecord *record = part->player->research->FUN_0052d3a0(field_168);
     if (!record)
         return;
-    if (!makes(record, field_1b0)) {
+    if (!makes(record, shown_design)) {
         field_248 = 1;
         FUN_00509090();
         field_24c = 1;
@@ -436,111 +436,111 @@ void Class_00734658::FUN_004fee80()
 
 // The design made a record: added, or the one that's the same but for its
 // name changed
-void Class_00734658::FUN_00504010()
+void ConstructionDialog::FUN_00504010()
 {
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
+    Control *control = (Control *)this->control(0x6029);
     if (control)
-        control->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->FUN_00409090();
+        control->get_text(&shown_design.design_name);
+    int script = ((ComboBox *)this->control(0x602a))->list->FUN_00409090();
     if (script != -1)
-        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
+        *(IdWords *)&shown_design.field_8 = *(const IdWords *)&field_16c.elements[script];
     else
-        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&DAT_0073ded8;
+        *(IdWords *)&shown_design.field_8 = *(const IdWords *)&g_no_guid;
     if (field_94 == 3 && field_168 != -1) {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
+        PlayerPart *part = g_interface->get_part();
+        ProductionRecord *old = part->player->research->FUN_0052d3a0(field_168);
         if (old) {
-            LSType_00715ff0 name;
-            int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
+            WideText name;
+            int same = FUN_0052b650(&name, old)->is(shown_design.design_name.chars());
             name.release();
             if (same)
-                Class_00735134::FUN_0052bf90(&field_1b0);
+                PlayerResearch::FUN_0052bf90(&shown_design);
         }
     }
-    Class_00732cc0 record;
-    Class_00732cc0 *known = DAT_00767a68->FUN_0047e0a0()->field_8->FUN_0046dee0()->FUN_0052d280(
-        &field_1b0);
-    record.FUN_004b9210(&field_1b0);
+    ProductionRecord record;
+    ProductionRecord *known = g_interface->get_part()->player->get_research()->FUN_0052d280(
+        &shown_design);
+    record.FUN_004b9210(&shown_design);
     if (known) {
-        record.field_4 = known->field_4;
-        LSType_00715ff0 name;
-        int same = FUN_0052b650(&name, &record)->is(record.field_4c.chars());
+        record.record_id = known->record_id;
+        WideText name;
+        int same = FUN_0052b650(&name, &record)->is(record.record_name.chars());
         name.release();
         if (!same) {
-            DAT_00767a68->FUN_00491ef0(&record);
+            g_interface->FUN_00491ef0(&record);
             field_9c = 1;
-            field_a0 = known->field_4;
-            Type_004b9770 empty;
-            field_a4 = *empty.FUN_004b9770();
-            empty.field_68.release();
-            control = (Class_0073badc *)FUN_0062a140(0x6029);
+            field_a0 = known->record_id;
+            VehicleDesign empty;
+            field_a4 = *empty.construct();
+            empty.design_name.release();
+            control = (Control *)this->control(0x6029);
             if (control)
-                control->FUN_0062b8c0(&record.field_4c);
+                control->set_text(&record.record_name);
         }
     } else
-        DAT_00767a68->FUN_00491e60(&record);
+        g_interface->FUN_00491e60(&record);
     FUN_005044a0(&record);
     record.FUN_004b9460();
     start_design();
 }
 
 // The record chosen changed to the design, which is new from then on
-void Class_00734658::FUN_00504590()
+void ConstructionDialog::FUN_00504590()
 {
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
+    Control *control = (Control *)this->control(0x6029);
     if (control)
-        control->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->FUN_00409090();
+        control->get_text(&shown_design.design_name);
+    int script = ((ComboBox *)this->control(0x602a))->list->FUN_00409090();
     if (script != -1)
-        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
+        *(IdWords *)&shown_design.field_8 = *(const IdWords *)&field_16c.elements[script];
     else
-        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&DAT_0073ded8;
+        *(IdWords *)&shown_design.field_8 = *(const IdWords *)&g_no_guid;
     if (field_168 != -1) {
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
+        PlayerPart *part = g_interface->get_part();
+        ProductionRecord *old = part->player->research->FUN_0052d3a0(field_168);
         if (old) {
-            LSType_00715ff0 name;
-            int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
+            WideText name;
+            int same = FUN_0052b650(&name, old)->is(shown_design.design_name.chars());
             name.release();
             if (same)
-                Class_00735134::FUN_0052bf90(&field_1b0);
+                PlayerResearch::FUN_0052bf90(&shown_design);
         }
     }
-    Class_00732cc0 record;
-    record.FUN_004b9210(&field_1b0);
-    record.field_4 = field_168;
-    DAT_00767a68->FUN_00491ef0(&record);
+    ProductionRecord record;
+    record.FUN_004b9210(&shown_design);
+    record.record_id = field_168;
+    g_interface->FUN_00491ef0(&record);
     field_9c = 1;
     field_a0 = field_168;
-    Type_004b9770 empty;
-    field_a4 = *empty.FUN_004b9770();
-    empty.field_68.release();
+    VehicleDesign empty;
+    field_a4 = *empty.construct();
+    empty.design_name.release();
     record.FUN_004b9460();
 }
 
-void Class_00734658::FUN_004fe260()
+void ConstructionDialog::FUN_004fe260()
 {
-    if (field_190 == -1)
+    if (chosen_model == -1)
         return;
-    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    Class_00732cc0 *record = part->field_8->field_58->FUN_0052d3a0(field_168);
+    PlayerPart *part = g_interface->get_part();
+    ProductionRecord *record = part->player->research->FUN_0052d3a0(field_168);
     if (!record)
         return;
-    DAT_00767a68->FUN_0048e350(record);
-    Class_007346f0 *page;
-    for (int i = 0; (page = (Class_007346f0 *)field_2b0->page(i)) != 0; i++)
+    g_interface->FUN_0048e350(record);
+    ProductionItemPage *page;
+    for (int i = 0; (page = (ProductionItemPage *)kind_tabs->page(i)) != 0; i++)
         page->FUN_0050aed0();
-    page = (Class_007346f0 *)field_2b0->page(field_194);
-    page->press_item(field_190, 1);
+    page = (ProductionItemPage *)kind_tabs->page(field_194);
+    page->press_item(chosen_model, 1);
     show_chosen_page();
-    page = (Class_007346f0 *)field_2b0->page(field_194);
-    int item = field_190;
+    page = (ProductionItemPage *)kind_tabs->page(field_194);
+    int item = chosen_model;
     if (!page->shown(item)) {
-        if (item < page->field_238) {
+        if (item < page->first_item) {
             page->start_from(item);
             page->FUN_004e6720();
         } else {
-            page->start_from(item - page->field_228 + 1);
+            page->start_from(item - page->items_shown + 1);
             page->FUN_004e6720();
         }
     }
@@ -548,31 +548,31 @@ void Class_00734658::FUN_004fe260()
 }
 
 // A record found in the pages, its page shown and it chosen
-void Class_00734658::FUN_00503ba0(int id)
+void ConstructionDialog::FUN_00503ba0(int id)
 {
-    Class_007346f0 *page;
-    for (int i = 0; (page = (Class_007346f0 *)field_2b0->page(i)) != 0; i++) {
-        int item = place_of(*(const Class_0072b6a0 *)&page->field_260, id);
+    ProductionItemPage *page;
+    for (int i = 0; (page = (ProductionItemPage *)kind_tabs->page(i)) != 0; i++) {
+        int item = place_of(*(const NumberArray *)&page->field_260, id);
         if (item == -1)
             continue;
-        if (field_190 != -1) {
+        if (chosen_model != -1) {
             if (field_90 == 0 && field_194 != -1
-                && field_190 < ((Class_007346f0 *)field_2b0->page(field_194))->field_260.field_8) {
-                ((Class_007346f0 *)field_2b0->page(field_194))->press_item(field_190, 0);
+                && chosen_model < ((ProductionItemPage *)kind_tabs->page(field_194))->field_260.count) {
+                ((ProductionItemPage *)kind_tabs->page(field_194))->press_item(chosen_model, 0);
             }
-            field_190 = -1;
+            chosen_model = -1;
             field_194 = -1;
         }
-        field_190 = item;
+        chosen_model = item;
         field_194 = i;
         show_chosen_page();
-        page->press_item(field_190, 1);
-        if (!page->shown(field_190)) {
-            if (field_190 < page->field_238) {
-                page->start_from(field_190);
+        page->press_item(chosen_model, 1);
+        if (!page->shown(chosen_model)) {
+            if (chosen_model < page->first_item) {
+                page->start_from(chosen_model);
                 page->FUN_004e6720();
             } else
-                page->FUN_004e8560(field_190 - page->field_228 + 1);
+                page->FUN_004e8560(chosen_model - page->items_shown + 1);
         }
         page->FUN_004e6720();
         FUN_00503800(id);
@@ -582,21 +582,21 @@ void Class_00734658::FUN_00503ba0(int id)
 
 // --- emptied -------------------------------------------------------------------------
 
-void Class_00734658::FUN_005066c0()
+void ConstructionDialog::FUN_005066c0()
 {
     field_2e4.close_all();
-    if (field_19c.field_8 > 0)
-        field_19c.field_8 = 0;
-    field_18c = -1;
+    if (field_19c.count > 0)
+        field_19c.count = 0;
+    chosen_part_kind = -1;
     FUN_00507950();
     field_198 = -1;
     field_264 = 0;
-    if (field_190 != -1) {
+    if (chosen_model != -1) {
         if (field_90 == 0)
-            ((Class_007346f0 *)field_2b0->page(field_194))->press_item(field_190, 0);
-        else if (model_shown(field_190))
-            field_348.field_4[field_190 - field_260]->FUN_0062d470(0);
-        field_190 = -1;
+            ((ProductionItemPage *)kind_tabs->page(field_194))->press_item(chosen_model, 0);
+        else if (model_shown(chosen_model))
+            field_348.elements[chosen_model - first_model]->set_checked(0);
+        chosen_model = -1;
         field_194 = -1;
     }
     field_168 = -1;
@@ -609,99 +609,99 @@ void Class_00734658::FUN_005066c0()
     FUN_00508d70(field_90 ? -1 : 1, -1);
     field_248 = 0;
     field_24c = 0;
-    field_2b8->FUN_0062b3e0(0);
-    field_2bc->FUN_0062b3e0(0);
+    field_2b8->set_shown(0);
+    field_2bc->set_shown(0);
     {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
         show_state(0, text);
         drop_text(text);
     }
     {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
+        Control *control = (Control *)this->control(0x6029);
         if (control)
-            control->FUN_0062b8c0(&text);
+            control->set_text(&text);
         drop_text(text);
     }
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
+    ComboBox *list = (ComboBox *)control(0x602a);
     if (list) {
-        list->field_6c->FUN_006350c0();
-        list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
+        list->list->clear();
+        list->field_68->FUN_0062b8a0(g_empty_wide_text);
     }
-    if (field_16c.field_8 > 0)
-        field_16c.field_8 = 0;
+    if (field_16c.count > 0)
+        field_16c.count = 0;
     {
-        Class_0073ae94 *meshes[9];
-        FUN_00401000(meshes, sizeof *meshes, 9, &Type_00537590::FUN_005fff60);
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
+        Mesh *meshes[9];
+        FUN_00401000(meshes, sizeof *meshes, 9, &Type_00537590::construct);
+        PlayerPart *part = g_interface->get_part();
+        field_2b4->FUN_0062ec80(meshes, part->player->colour, DAT_0074655c, DAT_00746554, DAT_00746558,
                                 DAT_00781440, DAT_00746560);
         FUN_00404870(meshes, sizeof *meshes, 9, &Type_005247f0::FUN_005247f0);
     }
     clear(DAT_00780e0c, DAT_00733cb0);
-    if (DAT_00780df8.field_8 > 0) {
-        Class_0073d150 **element = DAT_00780df8.field_4;
-        for (int n = DAT_00780df8.field_8; n; n--, element++)
+    if (g_dialog_objects.count > 0) {
+        CountedObject **element = g_dialog_objects.elements;
+        for (int n = g_dialog_objects.count; n; n--, element++)
             FUN_00497010(element);
-        DAT_00780df8.field_8 = 0;
+        g_dialog_objects.count = 0;
     }
     {
-        Class_00732cc0 record;
-        field_114 = *record.FUN_004b9140();
+        ProductionRecord record;
+        field_114 = *record.construct();
         record.FUN_004b9460();
     }
     field_94 = 0;
     {
-        Type_004b9770 empty;
-        field_1b0.FUN_00503460(empty.FUN_004b9770());
-        empty.field_68.release();
+        VehicleDesign empty;
+        shown_design.FUN_00503460(empty.construct());
+        empty.design_name.release();
     }
     field_9c = 0;
     field_a0 = -1;
     {
-        Type_004b9770 empty;
-        field_a4.FUN_00503460(empty.FUN_004b9770());
-        empty.field_68.release();
+        VehicleDesign empty;
+        field_a4.FUN_00503460(empty.construct());
+        empty.design_name.release();
     }
 }
 
 // --- the picture's place, and an array ------------------------------------------------
 
 // A picture's square in the middle of a room, and what's left and right of it
-void Class_00734658::FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right)
+void ConstructionDialog::FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right)
 {
-    int size = room->bottom - 2 * -(int)(DAT_00a3d2e0 * -8.0f) - room->top;
+    int size = room->bottom - 2 * -(int)(g_screen_scale * -8.0f) - room->top;
     middle->left = room->left + (room->right - room->left) / 2 - size / 2;
     middle->right = middle->left + size;
-    middle->top = room->top - (int)(DAT_00a3d2e0 * -8.0f);
-    middle->bottom = room->bottom - (int)(DAT_00a3d2e0 * 8.0f);
-    left->left = room->left - (int)(DAT_00a3d2e0 * -8.0f);
-    left->right = middle->left - (int)(DAT_00a3d2e0 * 15.0f);
+    middle->top = room->top - (int)(g_screen_scale * -8.0f);
+    middle->bottom = room->bottom - (int)(g_screen_scale * 8.0f);
+    left->left = room->left - (int)(g_screen_scale * -8.0f);
+    left->right = middle->left - (int)(g_screen_scale * 15.0f);
     left->top = middle->top;
     left->bottom = middle->bottom;
-    right->left = middle->right - (int)(DAT_00a3d2e0 * -15.0f);
-    right->right = room->right - (int)(DAT_00a3d2e0 * 8.0f);
+    right->left = middle->right - (int)(g_screen_scale * -15.0f);
+    right->right = room->right - (int)(g_screen_scale * 8.0f);
     right->top = middle->top;
     right->bottom = middle->bottom;
 }
 
-extern "C" Class_0072bca8 DAT_00780d10;     // let go of when the game ends
+extern "C" CommandArray DAT_00780d10;       // let go of when the game ends
 
 extern "C" void FUN_00504f80()
 {
     set_vftable(&DAT_00780d10, &Class_0072bcb8::vftable);
-    if (DAT_00780d10.field_4) {
-        Reference *gone = (Reference *)DAT_00780d10.field_4;
-        int count = DAT_00780d10.field_8;
+    if (DAT_00780d10.elements) {
+        Reference *gone = (Reference *)DAT_00780d10.elements;
+        int count = DAT_00780d10.count;
         if (count)
             for (; count; count--, gone++)
                 gone->destroy();
-        FUN_0071e2bc(DAT_00780d10.field_4);
-        DAT_00780d10.field_4 = 0;
+        deallocate(DAT_00780d10.elements);
+        DAT_00780d10.elements = 0;
     }
-    set_vftable(&DAT_00780d10, &Class_0072b394::vftable);
+    set_vftable(&DAT_00780d10, &ArrayRoot::vftable);
 }
 
 // --- the scripts ---------------------------------------------------------------------
@@ -715,50 +715,50 @@ extern "C" void FUN_005065e0()
 
 static __forceinline void empty_names()
 {
-    if (DAT_00780ce0.field_8 > 0) {
-        FUN_006ffd10(DAT_00780ce0.field_4, DAT_00780ce0.field_8);
-        DAT_00780ce0.field_8 = 0;
+    if (DAT_00780ce0.count > 0) {
+        destruct_strings(DAT_00780ce0.elements, DAT_00780ce0.count);
+        DAT_00780ce0.count = 0;
     }
 }
 
-void Class_00734658::FUN_00506420(GUID script)
+void ConstructionDialog::FUN_00506420(GUID script)
 {
     if (!(DAT_00780cf4 & 1)) {
         DAT_00780cf4 |= 1;
-        DAT_00780ce0.field_4 = 0;
-        DAT_00780ce0.field_8 = DAT_00780ce0.field_c = DAT_00780ce0.field_10 = 0;
+        DAT_00780ce0.elements = 0;
+        DAT_00780ce0.count = DAT_00780ce0.room = DAT_00780ce0.grow_by = 0;
         set_vftable(&DAT_00780ce0, &LSClass_0074facc::vftable);
         atexit(FUN_005065e0);
     }
     empty_names();
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
+    ComboBox *list = (ComboBox *)control(0x602a);
     if (list) {
-        list->field_6c->FUN_006350c0();
-        list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
+        list->list->clear();
+        list->field_68->FUN_0062b8a0(g_empty_wide_text);
     }
-    Class_007309d0 *scripts = &field_16c;
-    if (scripts->field_8 > 0)
-        scripts->field_8 = 0;
-    FUN_00475ff0(field_180, field_184, field_188, scripts, &DAT_00780ce0);
-    DAT_00767a68->FUN_00494000(scripts, &DAT_00780ce0);
-    Class_0073b744 *shown = (Class_0073b744 *)FUN_0062a140(0x602a);
-    int count = DAT_00780ce0.field_8;
+    IdArray *scripts = &field_16c;
+    if (scripts->count > 0)
+        scripts->count = 0;
+    sort_scripts(field_180, field_184, field_188, scripts, &DAT_00780ce0);
+    g_interface->FUN_00494000(scripts, &DAT_00780ce0);
+    ComboBox *shown = (ComboBox *)control(0x602a);
+    int count = DAT_00780ce0.count;
     for (int n = 0; n < count; n++) {
-        Class_0073c3d4 *lines = shown->field_6c;
-        lines->FUN_006326d0(lines->field_78.field_8, DAT_00780ce0.field_4[n].chars(), 0);
+        Class_0073c3d4 *lines = shown->list;
+        lines->FUN_006326d0(lines->texts.count, DAT_00780ce0.elements[n].chars(), 0);
     }
     if (count > 0) {
-        if (script == DAT_0073ded8)
-            shown->FUN_006391b0(0);
+        if (script == g_no_guid)
+            shown->select_line(0);
         else {
             int i;
             for (i = 0; i < count; i++)
-                if (field_16c.field_4[i] == script)
+                if (field_16c.elements[i] == script)
                     break;
             if (i < count)
-                shown->FUN_006391b0(i);
+                shown->select_line(i);
             else
-                shown->FUN_006391b0(-1);
+                shown->select_line(-1);
         }
     }
     empty_names();
@@ -769,29 +769,29 @@ STATIC_TEXT(DAT_00780c54, FUN_00509300)
 STATIC_TEXT(DAT_00780c50, FUN_005092d0)
 STATIC_TEXT(DAT_00780c4c, FUN_005092a0)
 
-void Class_00734658::FUN_00509090()
+void ConstructionDialog::FUN_00509090()
 {
-    field_2b8->FUN_0062b3e0(0);
-    field_2bc->FUN_0062b3e0(0);
+    field_2b8->set_shown(0);
+    field_2bc->set_shown(0);
     if (field_248 && field_24c) {
-        field_2b8->FUN_0062b3e0(5);
+        field_2b8->set_shown(5);
         START_STATIC(DAT_00780c58, DAT_00780c5c, 1, FUN_00509330)
         look_up(DAT_00780c58, "translateConstructorAddToList");
-        field_2b8->FUN_0062b8c0(&DAT_00780c58);
-        field_2bc->FUN_0062b3e0(5);
+        field_2b8->set_text(&DAT_00780c58);
+        field_2bc->set_shown(5);
         START_STATIC(DAT_00780c54, DAT_00780c5c, 2, FUN_00509300)
         look_up(DAT_00780c54, "translateConstructorUpdate");
-        field_2bc->FUN_0062b8c0(&DAT_00780c54);
+        field_2bc->set_text(&DAT_00780c54);
     } else if (field_248) {
-        field_2bc->FUN_0062b3e0(5);
+        field_2bc->set_shown(5);
         START_STATIC(DAT_00780c50, DAT_00780c5c, 4, FUN_005092d0)
         look_up(DAT_00780c50, "translateConstructorAddToList");
-        field_2bc->FUN_0062b8c0(&DAT_00780c50);
+        field_2bc->set_text(&DAT_00780c50);
     } else if (field_24c) {
-        field_2bc->FUN_0062b3e0(5);
+        field_2bc->set_shown(5);
         START_STATIC(DAT_00780c4c, DAT_00780c5c, 8, FUN_005092a0)
         look_up(DAT_00780c4c, "translateConstructorUpdate");
-        field_2bc->FUN_0062b8c0(&DAT_00780c4c);
+        field_2bc->set_text(&DAT_00780c4c);
     }
 }
 
@@ -802,43 +802,43 @@ STATIC_TEXT(DAT_00780c68, FUN_00509030)
 STATIC_TEXT(DAT_00780c64, FUN_00509000)
 STATIC_TEXT(DAT_00780c60, FUN_00508fd0)
 
-void Class_00734658::FUN_00508d70(int shown, int time)
+void ConstructionDialog::FUN_00508d70(int shown, int time)
 {
     if (!shown) {
-        field_2cc->FUN_0062b3e0(0);
+        field_2cc->set_shown(0);
         return;
     }
-    field_2cc->FUN_0062b3e0(5);
+    field_2cc->set_shown(5);
     START_STATIC(DAT_00780c6c, DAT_00780c70, 1, FUN_00509060)
-    DAT_00780c6c.assign(LSDAT_0077ae2c);
+    DAT_00780c6c.assign(g_empty_wide_text);
     if (time != -1) {
-        int seconds = time / DAT_00740f20;
+        int seconds = time / g_ticks_a_second;
         if (seconds < 60) {
             START_STATIC(DAT_00780c68, DAT_00780c70, 2, FUN_00509030)
             look_up(DAT_00780c68, "translateConstructorTimeSec");
-            LS_00408f00(&DAT_00780c6c, DAT_00780c68.field_0->field_c, seconds);
+            format_wide(&DAT_00780c6c, DAT_00780c68.buffer->text, seconds);
         } else if (seconds % 60) {
             START_STATIC(DAT_00780c64, DAT_00780c70, 4, FUN_00509000)
             look_up(DAT_00780c64, "translateConstructorTimeMinSec");
-            LS_00408f00(&DAT_00780c6c, DAT_00780c64.field_0->field_c, seconds / 60,
+            format_wide(&DAT_00780c6c, DAT_00780c64.buffer->text, seconds / 60,
                          seconds % 60);
         } else {
             START_STATIC(DAT_00780c60, DAT_00780c70, 8, FUN_00508fd0)
             look_up(DAT_00780c60, "translateConstructorTimeMin");
-            LS_00408f00(&DAT_00780c6c, DAT_00780c60.field_0->field_c, seconds / 60);
+            format_wide(&DAT_00780c6c, DAT_00780c60.buffer->text, seconds / 60);
         }
     }
-    field_2cc->FUN_0062b8c0(&DAT_00780c6c);
+    field_2cc->set_text(&DAT_00780c6c);
 }
 
 // --- its pages ---------------------------------------------------------------------
 
-Class_007346f0 *Class_007346f0::FUN_0050a750(unsigned flags)
+ProductionItemPage *ProductionItemPage::FUN_0050a750(unsigned flags)
 {
     set_vftable(this, &vftable);
     field_260.destroy();
-    FUN_004e52a0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

@@ -22,9 +22,9 @@ struct Type_004b8880 {
     ADDRESS_FIELD(const char) field_38[5];  // kind 3: once asked for
 };
 
-extern "C" int DAT_00745420;            // the game's state: 3 and up, no game is shown
-extern "C" unsigned DAT_00767a50;       // the tick
-extern "C" int DAT_00740f20;            // ticks a second
+extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
+extern "C" unsigned g_world_tick;       // the tick
+extern "C" int g_ticks_a_second;        // ticks a second
 
 extern "C" int DAT_00746398;            // whether there's music (the console's
                                         // Sound.PlayMusic)
@@ -41,13 +41,13 @@ extern "C" void __stdcall FUN_004b8d40(int race);
 // The music group's entry of a race; of the menus
 static __forceinline const Type_004b8880 *tracks_of(const int &race)
 {
-    int id = (DAT_00767ac0.FUN_004ba710(0xf) & 0xffff0000) + race - 1;
-    return (const Type_004b8880 *)DAT_00767ac0.values(id);
+    int id = (g_parameters.FUN_004ba710(0xf) & 0xffff0000) + race - 1;
+    return (const Type_004b8880 *)g_parameters.values(id);
 }
 static __forceinline const Type_004b8880 *menu_tracks()
 {
-    int id = DAT_00767ac0.FUN_004ba710(0xf);
-    return (const Type_004b8880 *)DAT_00767ac0.values(id);
+    int id = g_parameters.FUN_004ba710(0xf);
+    return (const Type_004b8880 *)g_parameters.values(id);
 }
 
 // --- the console's variable -------------------------------------------------
@@ -55,8 +55,8 @@ static __forceinline const Type_004b8880 *menu_tracks()
 extern "C" void __stdcall FUN_004b8930(int on)
 {
     DAT_00746398 = on;
-    if (DAT_00745420 < 3 && DAT_00767a68) {
-        Class_00732ca4 *music = &DAT_00767a68->field_2dc;
+    if (g_game_state < 3 && g_interface) {
+        Class_00732ca4 *music = &g_interface->field_2dc;
         if (!on) {
             FUN_00675680();
             music->field_40 = 0;
@@ -66,7 +66,7 @@ extern "C" void __stdcall FUN_004b8930(int on)
         }
         return;
     }
-    if (DAT_00745420 != 3) {
+    if (g_game_state != 3) {
         if (!on) {
             DAT_00a3e160 = 0;
             FUN_00675680();
@@ -78,14 +78,14 @@ extern "C" void __stdcall FUN_004b8930(int on)
 extern "C" int DAT_0076cce0;            // whether it was taken
 extern "C" void FUN_004b8560()
 {
-    DAT_0076cce0 = Command().FUN_006f07c0("Sound.PlayMusic", FUN_004b8930)->FUN_006f1480();
+    DAT_0076cce0 = Command().FUN_006f07c0("Sound.PlayMusic", FUN_004b8930)->add();
 }
 
 // --- a level's --------------------------------------------------------------
 
-Class_00732ca4 *Class_00732ca4::FUN_004b85d0()
+Class_00732ca4 *Class_00732ca4::construct()
 {
-    FUN_006ffb60();
+    SavedObject::construct();
     set_vftable(this, &vftable);
     field_8 = 0;
     field_30 = 0;
@@ -96,22 +96,22 @@ Class_00732ca4 *Class_00732ca4::FUN_004b85f0(unsigned flags)
 {
     set_vftable(this, &vftable);
     FUN_00675680();
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-void Class_00732ca4::FUN_004b8620()
+void Class_00732ca4::destruct()
 {
     set_vftable(this, &vftable);
     FUN_00675680();
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-int Class_00732ca4::FUN_004b8640(Class_0073d078 *stream)
+int Class_00732ca4::FUN_004b8640(Stream *stream)
 {
-    int result = Class_0073d138::FUN_006ffb90(stream);
+    int result = SavedObject::FUN_006ffb90(stream);
     if (!result)
         return result;
     read_value(stream, field_8);
@@ -129,9 +129,9 @@ int Class_00732ca4::FUN_004b8640(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_00732ca4::FUN_004b8720(Class_0073d078 *stream)
+int Class_00732ca4::FUN_004b8720(Stream *stream)
 {
-    int result = Class_0073d138::FUN_006ffbb0(stream);
+    int result = SavedObject::FUN_006ffbb0(stream);
     if (!result)
         return result;
     write_value(stream, field_8);
@@ -184,7 +184,7 @@ void Class_00732ca4::FUN_004b8880()
 void Class_00732ca4::FUN_004b89b0()
 {
     field_24 = 1;
-    field_28 = DAT_00767a50;
+    field_28 = g_world_tick;
 }
 
 // Kind 3 as it's asked for, and again within 19 seconds of it; else by the
@@ -200,12 +200,12 @@ void Class_00732ca4::FUN_004b89c0()
                 FUN_004b8a80(3);
             field_24 = 0;
             if (field_40 == 0) {
-                int seconds = (DAT_00767a50 - field_28) / DAT_00740f20;
+                int seconds = (g_world_tick - field_28) / g_ticks_a_second;
                 if (field_28 != -1 && seconds > 0 && seconds < 20) {
                     FUN_004b8a80(3);
                     return;
                 }
-                int time = DAT_00767a50 >> 6 & 0xff;
+                int time = g_world_tick >> 6 & 0xff;
                 if (time >= 0x40 && time <= 0xca)
                     FUN_004b8a80(1);
                 else
@@ -221,15 +221,15 @@ void Class_00732ca4::FUN_004b89c0()
 // file's name is let go of.
 #define PLAY(name, then)                                                        \
     {                                                                           \
-        Type_006fe590 file, made, empty;                                        \
+        ByteText file, made, empty;                                             \
         empty.init();                                                           \
-        Type_006fe590 *named = FUN_00462c40(&made, 0x1901, DAT_00759e7c,        \
-                                            (const char *)(name));              \
+        ByteText *named = resource_name(&made, 0x1901, g_empty_text,            \
+                                        (const char *)(name));                  \
         empty.release();                                                        \
         file.copy(named);                                                       \
         made.release();                                                         \
-        made.field_0 = 0;                                                       \
-        FUN_00674740(file.field_0->field_c);                                    \
+        made.buffer = 0;                                                        \
+        FUN_00674740(file.buffer->text);                                        \
         then;                                                                   \
         file.release();                                                         \
     }
@@ -237,7 +237,7 @@ void Class_00732ca4::FUN_004b89c0()
 // The next of the kind; the last of kind 3 once more first
 void Class_00732ca4::FUN_004b8a80(int kind)
 {
-    Type_006fe590 name;
+    ByteText name;
     name.init();
     int next;
     switch (kind) {
@@ -277,8 +277,8 @@ void Class_00732ca4::FUN_004b8a80(int kind)
         name.release();
         return;
     }
-    if (name.field_0->field_8 > 0) {
-        PLAY(name.field_0->field_c, field_40 = kind)
+    if (name.buffer->length > 0) {
+        PLAY(name.buffer->text, field_40 = kind)
     }
     name.release();
 }

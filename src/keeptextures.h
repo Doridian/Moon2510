@@ -9,35 +9,35 @@
 extern "C" struct Type_009dc3b8 {
     void FUN_0063b300(int size, int step, int free);    // MFC's SetSize
 
-    typedef Class_0073ae70 *Element;
+    typedef Texture *Element;
 
     BYTE unknown_00[4];                 // its vtable
-    Class_0073ae70 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Texture **elements;                 // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 } DAT_009dc3b8;
 
 // A slot given a texture it holds a reference to, the old one let go of
-__forceinline void hold_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
+__forceinline void hold_texture(Texture *&slot, Texture *texture)
 {
-    Class_0073ae70 *old = slot;
+    Texture *old = slot;
     slot = texture;
     if (texture)
-        ++texture->field_4;
+        ++texture->references;
     if (old)
-        old->FUN_005ed2c0();
+        old->release_reference();
 }
 
-__forceinline void keep_texture(Class_0073ae70 *texture)
+__forceinline void keep_texture(Texture *texture)
 {
-    for (int i = 0; i < DAT_009dc3b8.field_8; i++)
-        if (DAT_009dc3b8.field_4[i] == texture)
+    for (int i = 0; i < DAT_009dc3b8.count; i++)
+        if (DAT_009dc3b8.elements[i] == texture)
             return;
-    int last = DAT_009dc3b8.field_8;
-    if (last >= DAT_009dc3b8.field_8)
+    int last = DAT_009dc3b8.count;
+    if (last >= DAT_009dc3b8.count)
         DAT_009dc3b8.FUN_0063b300(last + 1, -1, 1);
-    hold_texture(DAT_009dc3b8.field_4[last], texture);
+    hold_texture(DAT_009dc3b8.elements[last], texture);
 }
 
 #endif

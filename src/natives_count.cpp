@@ -11,14 +11,14 @@ extern "C" const char DAT_00749bcc[];   // GetNumberOfBuildings
 extern "C" const char DAT_00749be4[];   // GetNumberOfUnits
 
 // With three integers: nothing counted, 0
-extern "C" int __stdcall GetNumberOfBuildings_456(Class_00733b90 *player, int a, int b, int c)
+extern "C" int __stdcall GetNumberOfBuildings_456(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
         ReportScriptError_III(DAT_00749bcc, 0, a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall GetNumberOfUnits_459(Class_00733b90 *player, int a, int b, int c)
+extern "C" int __stdcall GetNumberOfUnits_459(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
         ReportScriptError_III(DAT_00749be4, 0, a, b, c);
@@ -26,12 +26,12 @@ extern "C" int __stdcall GetNumberOfUnits_459(Class_00733b90 *player, int a, int
 }
 
 // How many buildings the player has
-extern "C" int __stdcall GetNumberOfBuildings_458(Class_00733b90 *player)
+extern "C" int __stdcall GetNumberOfBuildings_458(PlayerPart *player)
 {
     if (player) {
-        Class_0072bcd4 *buildings = *player->FUN_004cb610();
+        ObjectArray *buildings = *player->buildings_slot();
         if (buildings)
-            return buildings->field_8;
+            return buildings->count;
     } else {
         ReportScriptError_V(DAT_00749bcc, 0);
     }
@@ -41,21 +41,21 @@ extern "C" int __stdcall GetNumberOfBuildings_458(Class_00733b90 *player)
 // How many of the player's buildings, and the buildings they carry, are of
 // the kind. The walk lets go of the buildings no longer live (field_4's bit
 // 0 clear) as it meets them.
-extern "C" int __stdcall GetNumberOfBuildings_457(Class_00733b90 *player, int kind)
+extern "C" int __stdcall GetNumberOfBuildings_457(PlayerPart *player, int kind)
 {
     if (player) {
-        Class_0072bcd4 **list = player->FUN_004cb610();
+        ObjectArray **list = player->buildings_slot();
         int count = 0;
         int i = -1;
         while (List<ByDestructor>::next_live(*list, i)) {
-            Class_0072c744 *building = static_cast<Class_0072c744 *>((*list)->field_4[i]);
-            if (building->field_fc == kind)
+            Building *building = static_cast<Building *>((*list)->elements[i]);
+            if (building->building_kind == kind)
                 count++;
-            int carried = building->field_158.field_8;
+            int carried = building->carried.count;
             if (carried > 0) {
-                Class_0073d150 **each = building->field_158.field_4;
+                CountedObject **each = building->carried.elements;
                 do {
-                    if (static_cast<Class_0072c744 *>(*each)->field_fc == kind)
+                    if (static_cast<Building *>(*each)->building_kind == kind)
                         count++;
                     each++;
                 } while (--carried);
@@ -70,25 +70,25 @@ extern "C" int __stdcall GetNumberOfBuildings_457(Class_00733b90 *player, int ki
 // How many units the player has: the objects of the grid's cells the player
 // has a stake in, within the player's level, that are units (kind bits
 // 0xc00101) and the player's. The walk lets go of objects no longer live.
-extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
+extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
 {
     if (player) {
-        Class_0073a940 *level = player->FUN_004c82b0();
-        unsigned right = (level->field_8.right + 3) >> 2;
-        unsigned top = level->field_8.top >> 2;
-        unsigned bottom = (level->field_8.bottom + 3) >> 2;
+        Level *level = player->get_level();
+        unsigned right = (level->edges.right + 3) >> 2;
+        unsigned top = level->edges.top >> 2;
+        unsigned bottom = (level->edges.bottom + 3) >> 2;
         int count = 0;
-        for (unsigned x = level->field_8.left >> 2; x < right; x++) {
+        for (unsigned x = level->edges.left >> 2; x < right; x++) {
             for (unsigned y = top; y < bottom; y++) {
-                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])
+                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])
                     continue;
-                Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+                CellArray **cell = &g_cells[y * GRID_WIDTH + x];
                 int i = -1;
                 while (List<Inline>::next_live(*cell, i)) {
-                    Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
-                    if ((object->FUN_00404110() & 0xc00101) == 0xc00101
-                        && object->FUN_00477690() == player
-                        && (object->FUN_00404110() & 0xc00101) == 0xc00101)
+                    MapObject *object = static_cast<MapObject *>((*cell)->elements[i]);
+                    if ((object->class_bits() & 0xc00101) == 0xc00101
+                        && object->player_part() == player
+                        && (object->class_bits() & 0xc00101) == 0xc00101)
                         count++;
                 }
             }
@@ -104,25 +104,25 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
 // in the same walk as GetNumberOfUnits_461's
 #define GIVE_ALL_NATIVE(name, string, kind)                                             \
     extern "C" const char string[];                                                     \
-    extern "C" void __stdcall name(Class_00733b90 *player, Class_00733b90 *other)       \
+    extern "C" void __stdcall name(PlayerPart *player, PlayerPart *other)               \
     {                                                                                   \
         if (player && other) {                                                          \
-            Class_0073a940 *level = player->FUN_004c82b0();                             \
-            unsigned right = (level->field_8.right + 3) >> 2;                           \
-            unsigned top = level->field_8.top >> 2;                                     \
-            unsigned bottom = (level->field_8.bottom + 3) >> 2;                         \
-            for (unsigned x = level->field_8.left >> 2; x < right; x++) {               \
+            Level *level = player->get_level();                                         \
+            unsigned right = (level->edges.right + 3) >> 2;                             \
+            unsigned top = level->edges.top >> 2;                                       \
+            unsigned bottom = (level->edges.bottom + 3) >> 2;                           \
+            for (unsigned x = level->edges.left >> 2; x < right; x++) {                 \
                 for (unsigned y = top; y < bottom; y++) {                               \
-                    if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])            \
+                    if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])       \
                         continue;                                                       \
-                    Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];          \
+                    CellArray **cell = &g_cells[y * GRID_WIDTH + x];                    \
                     int i = -1;                                                         \
                     while (List<Inline>::next_live(*cell, i)) {                        \
-                        Class_0073d150 **slot = &(*cell)->field_4[i];                   \
-                        Class_00730aec *object = static_cast<Class_00730aec *>(*slot);  \
-                        if ((object->FUN_00404110() & kind) == kind                     \
-                            && object->FUN_00477690() == player)                        \
-                            static_cast<Class_0072b6fc *>(object)->ChangePlayer(other, 1); \
+                        CountedObject **slot = &(*cell)->elements[i];                   \
+                        MapObject *object = static_cast<MapObject *>(*slot);            \
+                        if ((object->class_bits() & kind) == kind                       \
+                            && object->player_part() == player)                         \
+                            static_cast<CActive *>(object)->ChangePlayer(other, 1);        \
                     }                                                                   \
                 }                                                                       \
             }                                                                           \
@@ -138,41 +138,41 @@ GIVE_ALL_NATIVE(GiveAllBuildingsTo_464, DAT_00749bb0, 0x10101)
 // the walk of GetNumberOfUnits_461, each unit's class tested against the
 // mask's bits 8 to 18, then its parameter entry's field 38 (bits 3 to 5)
 // against bits 0 to 3
-extern "C" int __stdcall GetNumberOfUnits_460(Class_00733b90 *player, int mask)
+extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
 {
     if (player) {
-        Class_0073a940 *level = player->FUN_004c82b0();
-        unsigned right = (level->field_8.right + 3) >> 2;
-        unsigned top = level->field_8.top >> 2;
-        unsigned bottom = (level->field_8.bottom + 3) >> 2;
+        Level *level = player->get_level();
+        unsigned right = (level->edges.right + 3) >> 2;
+        unsigned top = level->edges.top >> 2;
+        unsigned bottom = (level->edges.bottom + 3) >> 2;
         int count = 0;
-        for (unsigned x = level->field_8.left >> 2; x < right; x++) {
+        for (unsigned x = level->edges.left >> 2; x < right; x++) {
             for (unsigned y = top; y < bottom; y++) {
-                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])
+                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])
                     continue;
-                Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+                CellArray **cell = &g_cells[y * GRID_WIDTH + x];
                 int i = -1;
                 while (List<Inline>::next_live(*cell, i)) {
-                    Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
-                    if ((object->FUN_00404110() & 0xc00101) != 0xc00101
-                        || object->FUN_00477690() != player)
+                    MapObject *object = static_cast<MapObject *>((*cell)->elements[i]);
+                    if ((object->class_bits() & 0xc00101) != 0xc00101
+                        || object->player_part() != player)
                         continue;
                     int asked;
-                    if ((object->FUN_00404110() & 0x8c00101) == 0x8c00101)
+                    if ((object->class_bits() & 0x8c00101) == 0x8c00101)
                         asked = mask & 0x100;
-                    else if ((object->FUN_00404110() & 0x2c00101) == 0x2c00101)
+                    else if ((object->class_bits() & 0x2c00101) == 0x2c00101)
                         asked = mask & 0x200;
-                    else if ((object->FUN_00404110() & 0x4c00101) == 0x4c00101)
+                    else if ((object->class_bits() & 0x4c00101) == 0x4c00101)
                         asked = mask & 0x400;
-                    else if ((object->FUN_00404110() & 0x1c00101) == 0x1c00101)
+                    else if ((object->class_bits() & 0x1c00101) == 0x1c00101)
                         asked = mask & 0x800;
-                    else if ((object->FUN_00404110() & 0x10c00101) == 0x10c00101)
+                    else if ((object->class_bits() & 0x10c00101) == 0x10c00101)
                         asked = mask & 0x20000;
-                    else if ((object->FUN_00404110() & 0x20c00101) == 0x20c00101)
+                    else if ((object->class_bits() & 0x20c00101) == 0x20c00101)
                         asked = mask & 0x40000;
-                    else if ((object->FUN_00404110() & 0x40c00101) == 0x40c00101)
+                    else if ((object->class_bits() & 0x40c00101) == 0x40c00101)
                         asked = mask & 0x40000;
-                    else if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                    else if ((object->class_bits() & 0xc00101) == 0xc00101) {
                         if (object->FUN_0049bd90_s133())
                             asked = mask & 0x8000;
                         else if (object->FUN_0049bd90_s134())
@@ -187,7 +187,7 @@ extern "C" int __stdcall GetNumberOfUnits_460(Class_00733b90 *player, int mask)
                         continue;
                     if (!asked)
                         continue;
-                    switch ((object->field_10[38] >> 3) & 7) {
+                    switch ((object->entry_values[38] >> 3) & 7) {
                     case 0:
                         if (mask & 1)
                             count++;

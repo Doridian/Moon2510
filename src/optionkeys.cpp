@@ -18,20 +18,20 @@
 #include "port.h"
 
 extern "C" int __stdcall FUN_00459260(int code);
-extern "C" const char *__stdcall FUN_004592c0(int code);
+extern "C" const char *__stdcall key_name(int code);
 extern "C" BYTE DAT_00a3d2a5;           // the key pressed or released
 
-extern "C" void __stdcall FUN_00408730(Class_0073b1bc *window, Type_00759ea8 *options);
-extern "C" void __stdcall FUN_004090d0(Class_0073b8b0 *names, Class_0073b8b0 *keys, int line);
-extern "C" void __stdcall FUN_00409190(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int place, int line);
-extern "C" void __stdcall FUN_00409260(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int key, int shift);
-extern "C" void __stdcall FUN_00409330(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int key, int shift, int place);
+extern "C" void __stdcall FUN_00408730(Dialog *window, Options *options);
+extern "C" void __stdcall FUN_004090d0(ListControl *names, ListControl *keys, int line);
+extern "C" void __stdcall FUN_00409190(ListControl *names, ListControl *keys,
+                                       Options *options, int place, int line);
+extern "C" void __stdcall FUN_00409260(ListControl *names, ListControl *keys,
+                                       Options *options, int key, int shift);
+extern "C" void __stdcall FUN_00409330(ListControl *names, ListControl *keys,
+                                       Options *options, int key, int shift, int place);
 
 // The commands shown, by the lines: their places
-extern "C" Class_0072b6a0 DAT_00759e88;
+extern "C" NumberArray DAT_00759e88;
 extern "C" int DAT_00759ed4;            // a line's key is waited for
 extern "C" int DAT_00759ed8;            // the keys have been changed
 extern "C" int DAT_00740cc4;            // the place of the command it's for, or -1
@@ -49,60 +49,60 @@ extern "C" void FUN_004086e0()
     if (!(DAT_00759e85 & 1)) {
         DAT_00759e85 |= 1;
         set_vftable(&DAT_00759e88, &Class_0072b6b0::vftable);
-        if (DAT_00759e88.field_4) {
-            FUN_0071e2bc(DAT_00759e88.field_4);
-            DAT_00759e88.field_4 = 0;
+        if (DAT_00759e88.elements) {
+            deallocate(DAT_00759e88.elements);
+            DAT_00759e88.elements = 0;
         }
-        set_vftable(&DAT_00759e88, &Class_0072b394::vftable);
+        set_vftable(&DAT_00759e88, &ArrayRoot::vftable);
     }
 }
 
 extern "C" void FUN_004086b0()
 {
-    DAT_00759e88.field_4 = 0;
-    DAT_00759e88.field_10 = 0;
-    DAT_00759e88.field_c = 0;
-    DAT_00759e88.field_8 = 0;
-    set_vftable(&DAT_00759e88, &Class_0072b6a0::vftable);
+    DAT_00759e88.elements = 0;
+    DAT_00759e88.grow_by = 0;
+    DAT_00759e88.room = 0;
+    DAT_00759e88.count = 0;
+    set_vftable(&DAT_00759e88, &NumberArray::vftable);
     atexit(FUN_004086e0);
 }
 
 // A string formatted (the string's Format: printf's)
-extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...)
+extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...)
 {
     TAKE_ARGUMENTS(format)
-    out->LS_00716140(format, ARGUMENTS_AFTER(format));
+    out->format_list(format, ARGUMENTS_AFTER(format));
 }
 
 // A command's keys as a text: the key held with it before it, and the
 // word that names them where it's asked for
-extern "C" void __stdcall FUN_00408990(int place, int key, int shift, LSType_00715ff0 *out, int named)
+extern "C" void __stdcall FUN_00408990(int place, int key, int shift, WideText *out, int named)
 {
     Text name;
     Text held;
     START_STATIC(DAT_00759e80, DAT_00759e84, 1, FUN_00408c70)
-    if (!DAT_00759e80.field_0->field_8)
+    if (!DAT_00759e80.buffer->length)
         look_up_text(&DAT_00759e80, DAT_00740e38);
     if (!key) {
         empty_text(*out);
     } else {
         const char *text;
-        if (shift && !(DAT_007422a8[place].field_4 & 8) && (text = FUN_004592c0(shift)) != 0)
+        if (shift && !(DAT_007422a8[place].field_4 & 8) && (text = key_name(shift)) != 0)
             look_up_text(&held, text);
         else
             empty_text(held);
-        text = FUN_004592c0(key);
+        text = key_name(key);
         if (text)
             look_up_text(&name, text);
         else
             empty_text(name);
-        if (held.field_0->field_8) {
+        if (held.buffer->length) {
             if (named)
-                LS_00408f00(out, L"%s %s + %s", DAT_00759e80.chars(), held.chars(), name.chars());
+                format_wide(out, L"%s %s + %s", DAT_00759e80.chars(), held.chars(), name.chars());
             else
-                LS_00408f00(out, L"%s + %s", held.chars(), name.chars());
+                format_wide(out, L"%s + %s", held.chars(), name.chars());
         } else if (named) {
-            LS_00408f00(out, L"%s %s", DAT_00759e80.chars(), name.chars());
+            format_wide(out, L"%s %s", DAT_00759e80.chars(), name.chars());
         } else {
             out->ref(&name);
         }
@@ -115,7 +115,7 @@ static __forceinline int many_levels()
     if (count_levels() > 1)
         return 1;
     for (int i = 1; i < 4; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             return 1;
     return DAT_009d0944 != 0;
 }
@@ -127,28 +127,28 @@ static __forceinline unsigned shown_bit(int alone, int many)
 }
 
 // The two lists filled
-extern "C" void __stdcall FUN_00408730(Class_0073b1bc *window, Type_00759ea8 *options)
+extern "C" void __stdcall FUN_00408730(Dialog *window, Options *options)
 {
     Text name;
     Text keys;
-    Class_0073b8b0 *names = (Class_0073b8b0 *)window->FUN_0062a140(0x537);
-    Class_0073b8b0 *given = (Class_0073b8b0 *)window->FUN_0062a140(0x51b);
-    if (DAT_00759e88.field_8 > 0)
-        DAT_00759e88.field_8 = 0;
-    names->FUN_006350c0();
-    given->FUN_006350c0();
-    int alone = DAT_00745420 == 3;
+    ListControl *names = (ListControl *)window->control(0x537);
+    ListControl *given = (ListControl *)window->control(0x51b);
+    if (DAT_00759e88.count > 0)
+        DAT_00759e88.count = 0;
+    names->clear();
+    given->clear();
+    int alone = g_game_state == 3;
     int many = many_levels();
     for (int i = 0; i < 210; i++) {
         if (!(DAT_007422a8[i].field_4 & shown_bit(alone, many)))
             continue;
-        int line = DAT_00759e88.field_8;
-        if (line >= DAT_00759e88.field_8)
+        int line = DAT_00759e88.count;
+        if (line >= DAT_00759e88.count)
             DAT_00759e88.FUN_006c5cd0(line + 1, -1, 1);
-        DAT_00759e88.field_4[line] = i;
+        DAT_00759e88.elements[line] = i;
         look_up_text(&name, DAT_007422a8[i].field_8);
         names->add_last(name.chars());
-        FUN_00408990(i, options->field_ac[i].field_4, options->field_ac[i].field_8, &keys, 0);
+        FUN_00408990(i, options->keys[i].field_4, options->keys[i].field_8, &keys, 0);
         given->add_last(keys.chars());
     }
     DAT_00740cc4 = -1;
@@ -157,48 +157,48 @@ extern "C" void __stdcall FUN_00408730(Class_0073b1bc *window, Type_00759ea8 *op
 }
 
 // The keys as they are at first
-extern "C" void __stdcall FUN_004088b0(Class_0073b1bc *window, Type_00759ea8 *options)
+extern "C" void __stdcall FUN_004088b0(Dialog *window, Options *options)
 {
-    Class_0073b8b0 *names = (Class_0073b8b0 *)window->FUN_0062a140(0x537);
-    Class_0073b8b0 *given = (Class_0073b8b0 *)window->FUN_0062a140(0x51b);
+    ListControl *names = (ListControl *)window->control(0x537);
+    ListControl *given = (ListControl *)window->control(0x51b);
     for (int i = 0; i < 210; i++) {
-        options->field_ac[i].field_0 = 1;
-        options->field_ac[i].field_4 = DAT_007422a8[i].field_c;
-        options->field_ac[i].field_8 = DAT_007422a8[i].field_10;
+        options->keys[i].field_0 = 1;
+        options->keys[i].field_4 = DAT_007422a8[i].field_c;
+        options->keys[i].field_8 = DAT_007422a8[i].field_10;
     }
     DAT_00759ed8 = 1;
-    int first = given->field_e0;
+    int first = given->first_line;
     int line = given->selection();
     FUN_00408730(window, options);
     if (first != -1) {
-        names->FUN_00635320(first);
-        given->FUN_00635320(first);
+        names->scroll_to(first);
+        given->scroll_to(first);
     }
     if (line != -1) {
-        names->FUN_00634dc0(line);
-        given->FUN_00634dc0(line);
+        names->select_line(line);
+        given->select_line(line);
     }
 }
 
 // A line of the keys written again
-static __forceinline void put_line(Class_0073b8b0 *names, Class_0073b8b0 *keys, int line,
+static __forceinline void put_line(ListControl *names, ListControl *keys, int line,
                                    const WCHAR *text)
 {
     keys->FUN_006331e0(line);
     keys->insert(line, text, 0);
 }
-static __forceinline void show_line(Class_0073b8b0 *names, Class_0073b8b0 *keys)
+static __forceinline void show_line(ListControl *names, ListControl *keys)
 {
-    if (names->field_e0 != -1)
-        keys->FUN_00635320(names->field_e0);
+    if (names->first_line != -1)
+        keys->scroll_to(names->first_line);
 }
 
 // A key pressed on the page: another line that has it, or the line that waits
 // for one
-extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *options, int key)
+extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, int key)
 {
-    Class_0073b8b0 *names = (Class_0073b8b0 *)window->FUN_0062a140(0x537);
-    Class_0073b8b0 *keys = (Class_0073b8b0 *)window->FUN_0062a140(0x51b);
+    ListControl *names = (ListControl *)window->control(0x537);
+    ListControl *keys = (ListControl *)window->control(0x51b);
     int shift = FUN_00459290();
     if (!DAT_00759ed4) {
         if (key != 0xd) {
@@ -218,8 +218,8 @@ extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *op
         return;
     }
     if (key == 8) {
-        options->field_ac[DAT_00740cc4].field_4 = 0;
-        options->field_ac[DAT_00740cc4].field_8 = 0;
+        options->keys[DAT_00740cc4].field_4 = 0;
+        options->keys[DAT_00740cc4].field_8 = 0;
         if (DAT_00759ed4) {
             FUN_00409190(names, keys, options, DAT_00740cc4, DAT_00740cc8);
             DAT_00759ed4 = 0;
@@ -234,17 +234,17 @@ extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *op
         return;
     if (DAT_007422a8[DAT_00740cc4].field_4 & 4) {
         FUN_00409330(names, keys, options, pressed, shift, DAT_00740cc4);
-        options->field_ac[DAT_00740cc4].field_4 = pressed;
+        options->keys[DAT_00740cc4].field_4 = pressed;
         if (DAT_007422a8[DAT_00740cc4].field_4 & 8)
-            options->field_ac[DAT_00740cc4].field_8 = 0;
+            options->keys[DAT_00740cc4].field_8 = 0;
         else
-            options->field_ac[DAT_00740cc4].field_8 = shift;
+            options->keys[DAT_00740cc4].field_8 = shift;
         DAT_00759ed8 = 1;
     } else {
         int other;
         for (other = 0; other < 210; other++)
-            if (DAT_007422a8[other].field_4 & 4 && options->field_ac[other].field_4 == pressed
-                && (DAT_007422a8[other].field_4 & 8 || shift == options->field_ac[other].field_8))
+            if (DAT_007422a8[other].field_4 & 4 && options->keys[other].field_4 == pressed
+                && (DAT_007422a8[other].field_4 & 8 || shift == options->keys[other].field_8))
                 break;
         if (other == 210)
             other = -1;
@@ -252,11 +252,11 @@ extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *op
         if (other == -1
             || (DAT_007422a8[DAT_00740cc4].field_4 & (many ? 0x10 : 0x20)
                 && !(DAT_007422a8[other].field_4 & (many ? 0x10 : 0x20)))) {
-            options->field_ac[DAT_00740cc4].field_4 = pressed;
+            options->keys[DAT_00740cc4].field_4 = pressed;
             if (DAT_007422a8[DAT_00740cc4].field_4 & 8)
-                options->field_ac[DAT_00740cc4].field_8 = 0;
+                options->keys[DAT_00740cc4].field_8 = 0;
             else
-                options->field_ac[DAT_00740cc4].field_8 = shift;
+                options->keys[DAT_00740cc4].field_8 = shift;
             DAT_00759ed8 = 1;
         }
     }
@@ -265,11 +265,11 @@ extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *op
         int place = DAT_00740cc4;
         {
             Text text;
-            FUN_00408990(place, options->field_ac[place].field_4, options->field_ac[place].field_8,
+            FUN_00408990(place, options->keys[place].field_4, options->keys[place].field_8,
                          &text, 0);
             put_line(names, keys, line, text.chars());
             if (names->selection() == line)
-                keys->FUN_00634dc0(line);
+                keys->select_line(line);
             show_line(names, keys);
         }
         DAT_00759ed4 = 0;
@@ -279,76 +279,76 @@ extern "C" void __stdcall FUN_00408ca0(Class_0073b1bc *window, Type_00759ea8 *op
 }
 
 // A line's key waited for
-extern "C" void __stdcall FUN_004090d0(Class_0073b8b0 *names, Class_0073b8b0 *keys, int line)
+extern "C" void __stdcall FUN_004090d0(ListControl *names, ListControl *keys, int line)
 {
-    if (line >= DAT_00759e88.field_8)
+    if (line >= DAT_00759e88.count)
         return;
     DAT_00740cc8 = line;
-    DAT_00740cc4 = DAT_00759e88.field_4[line];
+    DAT_00740cc4 = DAT_00759e88.elements[line];
     DAT_00759ed4 = 1;
     keys->FUN_006331e0(line);
     Text text;
     look_up_text(&text, DAT_00740e54);
     keys->insert(line, text.chars(), 0);
-    keys->FUN_00634dc0(line);
+    keys->select_line(line);
     show_line(names, keys);
 }
 
 // A line's keys written again as they are
-extern "C" void __stdcall FUN_00409190(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int place, int line)
+extern "C" void __stdcall FUN_00409190(ListControl *names, ListControl *keys,
+                                       Options *options, int place, int line)
 {
     Text text;
-    FUN_00408990(place, options->field_ac[place].field_4, options->field_ac[place].field_8, &text, 0);
+    FUN_00408990(place, options->keys[place].field_4, options->keys[place].field_8, &text, 0);
     put_line(names, keys, line, text.chars());
     if (names->selection() == line)
-        keys->FUN_00634dc0(line);
+        keys->select_line(line);
     show_line(names, keys);
 }
 
 // The next line whose command has these keys selected, from the selected on
 // and around
-extern "C" void __stdcall FUN_00409260(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int key, int shift)
+extern "C" void __stdcall FUN_00409260(ListControl *names, ListControl *keys,
+                                       Options *options, int key, int shift)
 {
     int selected = names->selection();
     int first = 1;
     for (int line = selected + 1; first || line < selected; line++) {
-        if (line >= DAT_00759e88.field_8) {
+        if (line >= DAT_00759e88.count) {
             line = -1;
             first = 0;
             continue;
         }
-        int place = DAT_00759e88.field_4[line];
-        if (options->field_ac[place].field_4 == key
-            && (DAT_007422a8[place].field_4 & 8 || options->field_ac[place].field_8 == shift)) {
-            names->FUN_00634dc0(line);
-            names->FUN_00633b60(line);
-            keys->FUN_00634dc0(line);
-            keys->FUN_00633b60(line);
+        int place = DAT_00759e88.elements[line];
+        if (options->keys[place].field_4 == key
+            && (DAT_007422a8[place].field_4 & 8 || options->keys[place].field_8 == shift)) {
+            names->select_line(line);
+            names->scroll_to_line(line);
+            keys->select_line(line);
+            keys->scroll_to_line(line);
         }
     }
 }
 
 // Keys taken from the other commands that have them
-extern "C" void __stdcall FUN_00409330(Class_0073b8b0 *names, Class_0073b8b0 *keys,
-                                       Type_00759ea8 *options, int key, int shift, int place)
+extern "C" void __stdcall FUN_00409330(ListControl *names, ListControl *keys,
+                                       Options *options, int key, int shift, int place)
 {
-    for (int line = 0; line < DAT_00759e88.field_8; line++) {
-        int other = DAT_00759e88.field_4[line];
-        if (other == place || options->field_ac[other].field_4 != key)
+    for (int line = 0; line < DAT_00759e88.count; line++) {
+        int other = DAT_00759e88.elements[line];
+        if (other == place || options->keys[other].field_4 != key)
             continue;
-        if (!(DAT_007422a8[other].field_4 & 8) && options->field_ac[other].field_8 != shift)
+        if (!(DAT_007422a8[other].field_4 & 8) && options->keys[other].field_8 != shift)
             continue;
-        options->field_ac[other].field_4 = 0;
-        options->field_ac[DAT_00759e88.field_4[line]].field_8 = 0;
-        other = DAT_00759e88.field_4[line];
+        options->keys[other].field_4 = 0;
+        options->keys[DAT_00759e88.elements[line]].field_8 = 0;
+        other = DAT_00759e88.elements[line];
         Text text;
-        FUN_00408990(other, options->field_ac[other].field_4, options->field_ac[other].field_8,
+        FUN_00408990(other, options->keys[other].field_4, options->keys[other].field_8,
                      &text, 0);
         put_line(names, keys, line, text.chars());
         if (names->selection() == line)
-            keys->FUN_00634dc0(line);
+            keys->select_line(line);
         show_line(names, keys);
     }
 }
