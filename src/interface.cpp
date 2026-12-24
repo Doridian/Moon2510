@@ -402,11 +402,11 @@ void GameInterface::FUN_00489aa0(CActive *unit, int a)
 {
     if (selection_page)
         selection_page->FUN_004da730(unit, a);
-    if (field_34c && (unit->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+    if (field_34c && IS_A(unit, OBJECT_BUILDING)
         && ((BYTE)a == 1 || (BYTE)a == 2))
         field_34c->FUN_004eefd0();
     if (OPEN() && DIALOG(10) && ((ConstructionDialog *)dialog)->FUN_004f83c0()
-        && (unit->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+        && IS_A(unit, OBJECT_BUILDING))
         ((ConstructionDialog *)dialog)->FUN_004f9c80(unit, a);
 }
 
@@ -843,8 +843,8 @@ int GameInterface::FUN_0047f640()
         MapObject *object = (MapObject *)selected[level_index].array->elements[i];
         if (object->player_part()
             && bit_of(object->player_part()) == bit_of(part)
-            && ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
-                || (object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST))
+            && (IS_A(object, OBJECT_VEHICLE)
+                || IS_A(object, OBJECT_UNIT_LIST)))
             return 1;
     }
     return 0;

@@ -1354,7 +1354,7 @@ void UnitList::FUN_004c3840(int x, int y, int layer)
         if (occupant(field_144, field_148, field_14c) == 4) {
             CountedObject *object = 0;
             FUN_005488c0(field_144, field_148, field_14c, &object);
-            if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+            if (IS_A(object, OBJECT_BUILDING)) {
                 Building *building = ((Building *)object)->FUN_00430d00();
                 if (building)
                     ++building->references;
@@ -1529,7 +1529,7 @@ int UnitList::LS_004c50f0()
 int UnitList::LS_004c56a0()
 {
     for (int i = 0; i < units.count; i++)
-        if ((units.elements[i].listed_unit->class_bits() & OBJECT_REPAIR_VEHICLE) == OBJECT_REPAIR_VEHICLE)
+        if (IS_A(units.elements[i].listed_unit, OBJECT_REPAIR_VEHICLE))
             return 1;
     return 0;
 }

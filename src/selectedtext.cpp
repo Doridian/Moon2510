@@ -35,12 +35,12 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
         empty_text(*name);
         return;
     }
-    if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST) {
+    if (IS_A(object, OBJECT_UNIT_LIST)) {
         ((UnitList *)object)->FUN_004c15a0(name);
         return;
     }
     int id;
-    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+    if (IS_A(object, OBJECT_BUILDING)) {
         Building *building = (Building *)object;
         if (building->building_kind == BUILDING_COPULA && building->field_238
             && building->field_238->entry_id != -1) {
@@ -273,7 +273,7 @@ void SelectionPage::FUN_004d7990(CountedObject *object)
             wrap_text(&DAT_007813d0, field_c0, g_looks[52], -1, 0);
             field_98->set_text(&DAT_007813d0);
         }
-        if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+        if (IS_A(object, OBJECT_BUILDING)
             && ((Building *)object)->number != -1 && field_1dc && DAT_00746590) {
             if (g_interface->get_part()->is_base == 1) {
                 FORMAT(DAT_007813cc, DAT_007813d4, 2, FUN_004d7e90, "translateInterfaceOurBasePrefix")

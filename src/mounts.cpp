@@ -28,7 +28,7 @@ void Class_0072f50c::FUN_0045dd10()
         field_5c = 1;
     else
         field_5c = 0;
-    if ((mounted_on->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING
+    if (!IS_A(mounted_on, OBJECT_BUILDING)
         && abs((signed char)field_56) - field_58 <= 0)
         field_57 = 0;
     else
@@ -114,7 +114,7 @@ MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
         FUN_00477650(&facing.heading);
         MapObject *left = make_map_object(entry_values[0x34 / 4], FUN_0045e630(), 1);
         ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
-        if ((left->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY) {
+        if (IS_A(left, OBJECT_SCENERY)) {
             left->FUN_0049bd80(position.x >> 8, position.y >> 8, position.z >> 13,
                                heading, 1);
         } else if ((left->class_bits() & 0x40401) == 0x40401) {
@@ -135,7 +135,7 @@ MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
 
 BYTE Class_0072f50c::FUN_0045e6b0()
 {
-    if ((parent->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE)
+    if (IS_A(parent, OBJECT_ACTIVE))
         return heading;
     return parent->heading + heading;
 }

@@ -11,7 +11,7 @@
 
 static inline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 static inline void give(CountedObject *unit, UnitCommand *command)

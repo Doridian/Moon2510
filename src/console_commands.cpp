@@ -783,7 +783,7 @@ extern "C" int __stdcall FUN_00403c30()
     int i = -1;
     ListSlot *selected = g_interface->selected_here();
     while (List<ByDestructor>::next_live(selected->array, i)) {
-        if ((selected->array->elements[i]->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST) {
+        if (IS_A(selected->array->elements[i], OBJECT_UNIT_LIST)) {
             while (((UnitList *)selected->array->elements[i])->FUN_004c2f70())
                 ((UnitList *)selected->array->elements[i])->FUN_004c2f70()
                     ->FUN_004778d0(0, 0);
@@ -894,7 +894,7 @@ extern "C" int __stdcall FUN_00402590()
             CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             int i = -1;
             while (List<ByDeleting>::next_live(cell, i)) {
-                if ((cell->elements[i]->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
+                if (!IS_A(cell->elements[i], OBJECT_BUILDING))
                     continue;
                 Building *building = (Building *)cell->elements[i];
                 int kind = building->values()->kind;
@@ -1084,7 +1084,7 @@ extern "C" int __stdcall FUN_00403da0()
             int i = -1;
             while (List<ByDeleting>::next_live(cell, i)) {
                 CActive *unit = ((MapObject *)cell->elements[i])->vehicle();
-                if ((unit->class_bits() & OBJECT_ACTIVE) != OBJECT_ACTIVE)
+                if (!IS_A(unit, OBJECT_ACTIVE))
                     continue;
                 if (!unit->FUN_0054b6c0(g_interface->get_part()->player->player_bit))
                     continue;

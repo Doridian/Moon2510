@@ -48,7 +48,7 @@ static __forceinline int length_of(int x, int y, int z)
 struct Mines {                              // those of kind 0x201 with the entry's bit 5
     static __forceinline int wanted(CActive *object, unsigned)
     {
-        return (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+        return IS_A(object, OBJECT_SCENERY)
             && (object->entry_values[0x54 / 4] & 0x20);
     }
 };
@@ -122,7 +122,7 @@ static __forceinline int ground_of(CActive *object)
 
 static __forceinline int is_vehicle(CActive *object)
 {
-    return (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE;
+    return IS_A(object, OBJECT_VEHICLE);
 }
 
 // Whether it's of the kinds only aimed at when they're asked for: by slots 45
@@ -152,9 +152,9 @@ static __forceinline int left_alone(CActive *object, unsigned kinds)
 static __forceinline int is_aimed_at(CActive *object, unsigned kinds, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
-        || ((kinds & 0x10) && (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+        || ((kinds & 0x10) && IS_A(object, OBJECT_SCENERY)
             && (object->entry_values[0x54 / 4] & 6))
-        || ((kinds & 0x20) && (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+        || ((kinds & 0x20) && IS_A(object, OBJECT_SCENERY)
             && (object->entry_values[0x54 / 4] & 0x80)
             && (object->class_bits() & 0x20201) != 0x20201);
 }
@@ -162,7 +162,7 @@ static __forceinline int is_aimed_at(CActive *object, unsigned kinds, WORD playe
 // A building of two kinds, passed over if asked
 static __forceinline int passed_over(CActive *object, unsigned kinds)
 {
-    return (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING && (kinds & 0x40)
+    return IS_A(object, OBJECT_BUILDING) && (kinds & 0x40)
         && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
             || ((Building *)object)->building_kind == BUILDING_TELEPORT);
 }
@@ -211,7 +211,7 @@ CActive *CActive::LS_00414330(BYTE kinds, int radius)
                 if (best.object) {
                     if (is_vehicle(object)) {
                         if (left_alone(object, kinds)
-                            || ((best.object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING
+                            || (!IS_A(best.object, OBJECT_BUILDING)
                                 && length >= least))
                             continue;
                     } else if (is_vehicle(best.object) || length >= least
@@ -277,7 +277,7 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
                             object->position.z);
                 if (at.layer() != layer || left_alone(object, kinds))
                     continue;
-                if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+                if (IS_A(object, OBJECT_BUILDING)) {
                     if (!(kinds & 8))
                         continue;
                     if ((kinds & 0x40)
@@ -325,7 +325,7 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
                     break;
                 }
                 case 8:
-                    if ((object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
+                    if (IS_A(object, OBJECT_ACTIVE)) {
                         int over = object->electronics - object->entry_values[0x48 / 4];
                         if (over > hottest) {
                             hottest = over;
@@ -401,7 +401,7 @@ void CActive::FUN_004136b0(int kinds, int players, int layers,
                             object->position.z);
                 if (at.layer() != layer || left_alone(object, kinds))
                     continue;
-                if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+                if (IS_A(object, OBJECT_BUILDING)
                     && (!(kinds & 8)
                         || ((kinds & 0x40)
                             && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
@@ -517,7 +517,7 @@ __forceinline void CActive::meet(CActive *object, const Position *at)
     PlayerPart *its = object->player_part();
     PlayerPart *own = player_part();
     if (its && (own->player->field_48 & its->player->player_bit)
-        && (object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
+        && !IS_A(object, OBJECT_BUILDING))
         FUN_00410720(4, at);
 }
 
@@ -576,7 +576,7 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
                 if (!night) {
                     if (!object->FUN_0054b6c0(players) && object->player_part())
                         meet(object, &at);
-                } else if ((object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
+                } else if (IS_A(object, OBJECT_ACTIVE)) {
                     if (object->field_c6 == 2 && far_apart(position, at) > unlit)
                         continue;
                     if (!object->FUN_0054b6c0(players))
@@ -775,11 +775,11 @@ int CActive::LS_00415740()
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (weapon) {
-            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+            if (IS_A(weapon, OBJECT_WEAPON)
                 && ((Weapon *)weapon)->FUN_00455670() == 10)
                 return 1;
             MapObject *second = weapon->child(0);
-            if (second && (second->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+            if (second && IS_A(second, OBJECT_WEAPON)
                 && ((Weapon *)second)->FUN_00455670() == 10)
                 return 1;
         }

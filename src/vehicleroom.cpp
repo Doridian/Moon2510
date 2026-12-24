@@ -31,7 +31,7 @@ int Vehicle::FUN_004b38f0(int x, int y, int layer, int way, int steps,
     }
     if (!other)
         return -20;
-    if ((other->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE) {
+    if (!IS_A(other, OBJECT_VEHICLE)) {
         other->give_up();
         return -20;
     }
@@ -378,7 +378,7 @@ int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
         CellArray **cell = &g_cells[(*y >> 2) * GRID_WIDTH + (*x >> 2)];
         while (List<ByDestructor>::next_live(*cell, i)) {
             hold_found(other, (Vehicle *)((MapObject *)(*cell)->elements[i])->vehicle());
-            if ((other->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
+            if (IS_A(other, OBJECT_VEHICLE)
                 && other->position.x == (*x << 8 | 0x80)
                 && other->position.y == (*y << 8 | 0x80)
                 && !(other->position.z & 0xe000) && flies() && other->route)

@@ -659,7 +659,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
     while (List<Inline>::next_live(cell, index)) {
         MapObject *object = (MapObject *)cell->elements[index];
         if ((object->class_bits() & 0x1020201) == 0x1020201
-            || (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY) {
+            || IS_A(object, OBJECT_SCENERY)) {
             Position position = object->position;
             if (position.tile_x() == x && position.tile_y() == y) {
                 object->FUN_00476a20(0);

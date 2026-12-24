@@ -93,7 +93,7 @@ static __forceinline void remove_all(PositionArray *array)
 static __forceinline bool is_for(MapObject *object, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
-        || ((object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+        || (IS_A(object, OBJECT_SCENERY)
             && ((PlacedObject *)object)->FUN_00546c50_s302() && (players & 0x8000));
 }
 
@@ -229,9 +229,9 @@ extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
             while (List<Inline>::next_live(g_cells[place], i)) {               \
                 PlacedObject *object = (PlacedObject *)((MapObject *)                   \
                     g_cells[place]->elements[i])->vehicle();                   \
-                if (((kinds & 1 && (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY)    \
-                     || (kinds & 2 && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)      \
-                     || (kinds & 4 && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE))   \
+                if (((kinds & 1 && IS_A(object, OBJECT_SCENERY))    \
+                     || (kinds & 2 && IS_A(object, OBJECT_BUILDING))      \
+                     || (kinds & 4 && IS_A(object, OBJECT_VEHICLE)))   \
                     && object->position.z >> 13 == layer                       \
                     && !object->FUN_005463a0_s306(players))                    \
                     object->FUN_00547ac0_s309(players);                        \

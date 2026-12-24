@@ -402,7 +402,7 @@ extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int a)
 // Whether it's a weapon of another kind than 2 and 9
 static __forceinline bool is_weapon(MapObject *part)
 {
-    return (part->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+    return IS_A(part, OBJECT_WEAPON)
         && part->entry_values[26] != 2 && part->entry_values[26] != 9;
 }
 

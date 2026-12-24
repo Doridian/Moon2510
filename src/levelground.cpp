@@ -197,7 +197,7 @@ void Level::FUN_0055e7b0()
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE)
+                if (!object->parent && !IS_A(object, OBJECT_VEHICLE))
                     object->FUN_00546bc0();
             }
             FUN_0046a0d0(6);
@@ -208,7 +208,7 @@ void Level::FUN_0055e7b0()
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE)
+                if (!object->parent && IS_A(object, OBJECT_VEHICLE))
                     object->FUN_00546bc0();
             }
             FUN_0046a0d0(6);

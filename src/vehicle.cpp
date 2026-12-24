@@ -41,7 +41,7 @@ extern "C" int DAT_0076cc74;
 // A weapon among the mounts
 static inline int is_weapon(MapObject *object)
 {
-    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON;
+    return IS_A(object, OBJECT_WEAPON);
 }
 
 static inline int is_mount_802(MapObject *object)
@@ -51,7 +51,7 @@ static inline int is_mount_802(MapObject *object)
 
 static inline int is_building(CountedObject *object)
 {
-    return (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING;
+    return IS_A(object, OBJECT_BUILDING);
 }
 
 // How high an object's mesh is, in its first cell
@@ -899,7 +899,7 @@ void Vehicle::FUN_004b5ca0(CActive *object)
         FUN_00535ef0(3, position.x >> 8, position.y >> 8, position.z >> 13);
         return;
     }
-    if ((object->class_bits() & OBJECT_TRANSPORT) == OBJECT_TRANSPORT) {
+    if (IS_A(object, OBJECT_TRANSPORT)) {
         if (flies()) {
             Position position(Position::unset);
             position.copy(object->position);
@@ -1607,7 +1607,7 @@ int Vehicle::LS_004b7150()
 // Whether something it carries is a weapon with bit 0x100 of its +0x72
 static __forceinline int is_marked(MapObject *object)
 {
-    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+    return IS_A(object, OBJECT_WEAPON)
            && static_cast<Weapon *>(object)->weapon_flags & 0x100;
 }
 

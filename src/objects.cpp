@@ -87,7 +87,7 @@ int Class_0072f50c::FUN_0045dc30(int entry)
 void Class_0072f50c::FUN_0045dcc0(int a)
 {
     for (MapObject *object = parent; object; object = object->parent)
-        if ((object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
+        if (IS_A(object, OBJECT_ACTIVE)) {
             mounted_on = object;
             break;
         }

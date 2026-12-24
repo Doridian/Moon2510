@@ -632,7 +632,7 @@ int ScriptedUnit::FUN_005369e0(int x, int y, int z)
     Type_00537590 object;
     object.construct();
     FUN_00549010(x, y, z, &object.object);
-    if (object.FUN_005375f0(0) && (object.get()->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+    if (object.FUN_005375f0(0) && IS_A(object.get(), OBJECT_SCENERY)
         && static_cast<PlacedObject *>(object.get())->FUN_00536ae0()
         && static_cast<PlacedObject *>(object.get())
                ->FUN_0054b6c0(player_part()->FUN_00536ad0())) {

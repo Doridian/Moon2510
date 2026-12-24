@@ -569,7 +569,7 @@ void Class_00731b44::FUN_0049a4e0()
 int Class_00731b44::FUN_0049a530(Building *building)
 {
     if (building != this->building) {
-        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+        if (IS_A(building, OBJECT_BUILDING)
             && building->entry_values[0xf4 / 4] & 0x20
             && (building->building_kind == BUILDING_REFINERY
             || building->building_kind == BUILDING_MINE_LC

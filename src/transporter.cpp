@@ -821,7 +821,7 @@ int Transporter::LS_00552a20()
 int Transporter::LS_00552a70(int x, int y, int layer)
 {
     if (!transport_mount->carried() ||
-        (transport_mount->carried()->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE ||
+        !IS_A(transport_mount->carried(), OBJECT_VEHICLE) ||
         occupant(x, y, layer))
         return 0;
     DWORD flags = transport_mount->carried()->entry_values[38];
@@ -870,7 +870,7 @@ int Transporter::LS_00552d20(int x, int y, int layer, int distance)
     if (LS_00479fd0_s311(x, y, layer))
         return found(x, y, layer);
     if (!transport_mount->carried() ||
-        (transport_mount->carried()->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE)
+        !IS_A(transport_mount->carried(), OBJECT_VEHICLE))
         return 0;
     DWORD kind = transport_mount->carried()->entry_values[38] >> 3 & 7;
     int on_ground = kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1;
@@ -945,7 +945,7 @@ void Transporter::LS_005534d0()
 
 void Transporter::LS_00553510(CountedObject *object)
 {
-    if (object && (object->class_bits() & OBJECT_TRANSPORT) == OBJECT_TRANSPORT && flies() &&
+    if (object && IS_A(object, OBJECT_TRANSPORT) && flies() &&
         transport_mount->carried())
         return;
     LS_004b6820(object);

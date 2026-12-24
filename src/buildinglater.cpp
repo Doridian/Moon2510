@@ -293,7 +293,7 @@ void Building::LS_004353b0()
 
 static __forceinline int looks_itself(MapObject *object)
 {
-    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+    return IS_A(object, OBJECT_WEAPON)
         && ((Weapon *)object)->FUN_00455670() == 10;
 }
 

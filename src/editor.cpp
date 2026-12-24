@@ -41,7 +41,7 @@ extern "C" int __stdcall LS_006d7470(int number)
     if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
     MapObject *object = (MapObject *)((MapEditor *)g_interface)->held_object;
-    if (!object || (object->class_bits() & OBJECT_ACTIVE) != OBJECT_ACTIVE)
+    if (!object || !IS_A(object, OBJECT_ACTIVE))
         return 0;
     object = (MapObject *)((MapEditor *)g_interface)->held_object;
     object->set_player_part(g_players[number]->part_in(0));
@@ -625,7 +625,7 @@ void MapEditor::refresh_buildings(PlayerPart *part)
 void MapEditor::level_left(Level *level, int a)
 {
     if (object_line >= 0 && race > 0 && chosen
-        && (chosen->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+        && IS_A(chosen, OBJECT_BUILDING))
         order_marks.FUN_0053b500();
     FUN_0047fe90(0, 1);
     clear(held_object, DAT_0073cd98);

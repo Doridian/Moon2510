@@ -228,7 +228,7 @@ void SelectionPage::FUN_004d71d0()
         field_1dc = 1;
     else
         field_1dc = 0;
-    if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
+    if (IS_A(object, OBJECT_UNIT_LIST))
         field_1d9 = 1;
     else
         field_1d9 = 0;
@@ -298,10 +298,10 @@ void SelectionPage::FUN_004d5490(int force)
         FUN_004d6350(mine);
         FUN_004d7370();
     } else if (object != g_selected_object || shown_kind == 2 || force) {
-        if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+        if (IS_A(object, OBJECT_BUILDING)) {
             FUN_004d6730(mine);
             FUN_004d7570();
-        } else if ((object->class_bits() & OBJECT_TRANSPORT) == OBJECT_TRANSPORT) {
+        } else if (IS_A(object, OBJECT_TRANSPORT)) {
             FUN_004d6b80(mine);
             FUN_004d7780();
         } else {
@@ -406,7 +406,7 @@ void SelectionPage::FUN_004d8d50(MapObject *object, int *state, int *hp, int *sh
         *ammo = unit->GetAmmo();
     else
         *ammo = -1;
-    if ((unit->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER)
+    if (IS_A(unit, OBJECT_MINELAYER))
         *mines = ((MineLayer *)unit)->field_198;
     else
         *mines = -1;
@@ -719,7 +719,7 @@ void SelectionPage::FUN_004d5f00(int own, MapObject *object)
     field_94->set_shown(5);
     if (DAT_00746570) {
         field_98->set_shown(5);
-        if (object && (object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
+        if (object && IS_A(object, OBJECT_UNIT_LIST))
             hide_bars(this);
         else
             show_bars(this);
@@ -973,7 +973,7 @@ void SelectionPage::FUN_004d80f0(MapObject *object, UnitCommand *order,
     case 3:
         if (!order->target_object)
             return;
-        if ((order->target_object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
+        if (IS_A(order->target_object, OBJECT_ACTIVE)) {
             if ((order->target_object->class_bits() & 0x400101) == 0x400101)
                 DAT_007813b4.ref(&((ScriptedUnit *)order->target_object)->field_118);
             else

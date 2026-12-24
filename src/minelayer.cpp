@@ -379,7 +379,7 @@ void MineLayer::FUN_00532ca0()
             while (List<Inline>::next_live(*cell, i)) {
                 MapObject *found =
                     static_cast<MapObject *>((*cell)->elements[i])->vehicle();
-                if ((found->class_bits() & OBJECT_MINE) == OBJECT_MINE
+                if (IS_A(found, OBJECT_MINE)
                     && ((Mine *)found)->FUN_00498130()->player->player_bit & (WORD)~players
                     && found->position.layer() == z)
                     ((Mine *)found)->FUN_00547ac0_s309(players);

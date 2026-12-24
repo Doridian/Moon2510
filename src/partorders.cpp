@@ -421,7 +421,7 @@ void PlayerPart::FUN_004ca340(OrderArray *objects)
     if (objects->count == 0)
         return;
     CActive *first = (CActive *)objects->elements[0];
-    if ((first->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+    if (IS_A(first, OBJECT_BUILDING))
         return;
     if (first->player_part()
         && first->player_part()->player->player_bit != player->player_bit)
@@ -448,7 +448,7 @@ void PlayerPart::FUN_004ca340(OrderArray *objects)
                 if (object)
                     ++object->references;
                 release(before);
-                if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST) {
+                if (IS_A(object, OBJECT_UNIT_LIST)) {
                     if (!commanded) {
                         commanded = 1;
                         kinds |= 1 << object->FUN_00410c30();

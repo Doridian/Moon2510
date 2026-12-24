@@ -376,14 +376,14 @@ int PlayerPart::FUN_004c96e0(UnitCommand *command)
         return 1;
     case 0x157:
         if (command->target_object && (command->target_object->flags & 2)
-            && (command->target_object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+            && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00410d60(
                 command->parameters[0], command->parameters[1], command->field_1c,
                 command->field_20);
         return 1;
     case 0x158:
         if (command->target_object && (command->target_object->flags & 2)
-            && (command->target_object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+            && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00411b30(command->field_18);
         return 1;
     case COMMAND_BUILD_FROM_ORBIT:
@@ -615,7 +615,7 @@ int PlayerPart::FUN_004d02c0()
     int count = 0;
     int i = -1;
     while (List<Inline>::next_live(vehicles, i))
-        if ((vehicles->elements[i]->class_bits() & OBJECT_CARRIER) == OBJECT_CARRIER
+        if (IS_A(vehicles->elements[i], OBJECT_CARRIER)
             && static_cast<CActive *>(vehicles->elements[i])->electronics != 0x400)
             count++;
     return count;
@@ -862,7 +862,7 @@ extern "C" int __stdcall FUN_004cba20(CActive *unit)
 static __forceinline int military_cost(CActive *unit)
 {
     if ((unit->FUN_00546c40_s294() & 1)
-        || (unit->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER)
+        || IS_A(unit, OBJECT_MINELAYER))
         return FUN_004cba20(unit);
     return 0;
 }
@@ -1440,7 +1440,7 @@ void PlayerPart::FUN_004ca660(int player, OrderArray *objects)
         for (int i = 0; i < count; i++) {
             CActive *unit = static_cast<CActive *>(objects->elements[i]);
             if (unit->player_part() == this && (unit->flags & 2) && (unit->flags & 4)
-                && (unit->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
+                && IS_A(unit, OBJECT_VEHICLE)) {
                 if (part->player->LS_0054c0a0()) {
                     int amount = military_cost(unit);
                     if (amount > part->player->FUN_004734c0())
@@ -1514,10 +1514,10 @@ void PlayerPart::FUN_004ca820(GUID script, OrderArray *objects)
         CountedObject *object = objects->elements[i];
         UnitList *unit = static_cast<UnitList *>(object);
         if (unit->player_part() == this && (unit->flags & 2)
-            && ((unit->flags & 4) || (unit->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)) {
+            && ((unit->flags & 4) || IS_A(unit, OBJECT_UNIT_LIST))) {
             if ((unit->class_bits() & 0x400101) == 0x400101)
                 unit->FUN_00535fa0(script);
-            else if ((unit->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
+            else if (IS_A(unit, OBJECT_UNIT_LIST))
                 unit->FUN_004c1880(script);
         }
     }

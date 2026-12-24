@@ -173,7 +173,7 @@ extern "C" WORD FUN_00567820()
             while (List<Inline>::next_live(g_cells[row * GRID_WIDTH + column], index)) {
                 MapObject *unit =
                     (MapObject *)g_cells[row * GRID_WIDTH + column]->elements[index];
-                if (!unit->parent && (unit->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE)
+                if (!unit->parent && IS_A(unit, OBJECT_VEHICLE))
                     ((Vehicle *)unit)->field_156 = 0;
             }
         }

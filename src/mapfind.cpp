@@ -181,7 +181,7 @@ extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer)
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
+            if (!IS_A(object, OBJECT_BUILDING))
                 continue;
             int kind = ((Building *)object)->building_kind;
             if (kind != 0x10 && kind != 0x19)
@@ -213,7 +213,7 @@ extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject 
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+            if (IS_A(object, OBJECT_SCENERY)
                 && (object->entry_values[0x54 / 4] & 0x100) && is_at(object, x, y)) {
                 hold(*out, (CountedObject *)object);
                 let_go(object);
@@ -236,7 +236,7 @@ extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
+            if (IS_A(object, OBJECT_VEHICLE)
                 && is_at(object, x, y, layer)) {
                 hold(*out, (CountedObject *)object);
                 let_go(object);
@@ -261,7 +261,7 @@ extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
+            if (IS_A(object, OBJECT_VEHICLE)
                 && is_at(object, x, y, layer)) {
                 int kind = object->entry_values[0x98 / 4] >> 3 & 7;
                 if ((kind != 3 && kind != 4 && kind != 5) || (object->flags & 0xc0000)) {
@@ -289,7 +289,7 @@ extern "C" void __stdcall object_at_height(int x, int y, int index, CountedObjec
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE && is_at(object, x, y)
+            if (IS_A(object, OBJECT_VEHICLE) && is_at(object, x, y)
                 && object->FUN_004b5210(index)) {
                 hold(*out, (CountedObject *)object);
                 let_go(object);

@@ -187,17 +187,17 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
                 while (List<ByDestructor>::next_live(*cell, i)) {
                     PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                     if (object->parent) {
-                        if ((object->parent->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE
+                        if (IS_A(object->parent, OBJECT_ACTIVE)
                             && (!object->parent->player_part() || version & MIS_SCENERY)) {
                             take_out(cell, i);
                             i--;
                         }
-                    } else if ((object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE
+                    } else if (IS_A(object, OBJECT_ACTIVE)
                                && (!object->player_part() || version & MIS_SCENERY)) {
                         object->FUN_004a7da0_s14();
                         take_out(cell, i);
                         i--;
-                    } else if ((object->class_bits() & OBJECT_MINE) == OBJECT_MINE
+                    } else if (IS_A(object, OBJECT_MINE)
                                && (!((Player *)object)->FUN_006320b0()
                                    || version & MIS_SCENERY)) {
                         object->FUN_004a7da0_s14();
@@ -236,7 +236,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
         Building *building = (Building *)DAT_00789de8.elements[i];
         FUN_00549010(DAT_00789dd0.elements[i].x, DAT_00789dd0.elements[i].y,
                      DAT_00789dd0.elements[i].z, (CountedObject **)&other);
-        if (!other || (other->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
+        if (!other || !IS_A(other, OBJECT_BUILDING))
             continue;
         PlayerPart *part = building->player_part();
         if (other->player_part() != part)
@@ -296,8 +296,8 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
             i = -1;
             while (List<ByDestructor>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE
-                    && (object->class_bits() & OBJECT_STARTING_POINT) != OBJECT_STARTING_POINT)
+                if (!object->parent && IS_A(object, OBJECT_ACTIVE)
+                    && !IS_A(object, OBJECT_STARTING_POINT))
                     header.starting_points[object->player_part()->player_number].field_4 |= 2;
             }
         }

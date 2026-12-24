@@ -18,7 +18,7 @@ extern "C" Position DAT_0075f368;
 // Whether a thing on the ground is one that can be taken: its values' bit 5
 static __forceinline int is_load(CountedObject *const &object)
 {
-    return (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
+    return IS_A(object, OBJECT_SCENERY)
         && ((MapObject *)object)->entry_values[0x54 / 4] & 0x20;
 }
 
@@ -586,7 +586,7 @@ int CarrierVehicle::FUN_0045b280(Building *building)
 {
     int direction;
     if (field_1a4 != building) {
-        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+        if (IS_A(building, OBJECT_BUILDING)
             && (building->building_kind == BUILDING_MINE
             || building->building_kind == BUILDING_MINE_LC
             || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && has_dock(building)
@@ -611,7 +611,7 @@ int CarrierVehicle::FUN_0045b450(Building *building)
 {
     int direction;
     if (field_1b0 != building) {
-        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+        if (IS_A(building, OBJECT_BUILDING)
             && (building->building_kind == BUILDING_REFINERY
             || building->building_kind == BUILDING_MINE_LC
             || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE

@@ -570,7 +570,7 @@ int Building::FUN_0041e870(int x, int y, int layer, int height)
             if ((BYTE)(g_tiles[at_y][at_x] >> ((BYTE)layer * 3 + 12) & 7) != 4)
                 continue;
             FUN_00549010(at_x, at_y, layer, (CountedObject **)&found.object);
-            if (found.object && (found.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+            if (found.object && IS_A(found.object, OBJECT_BUILDING)) {
                 int at = found.object->building_kind == BUILDING_WALL ? found.object->field_260
                                                          : found.object->position.z;
                 if (size_of(at - height) > 0x30)

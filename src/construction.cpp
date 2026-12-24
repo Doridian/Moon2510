@@ -145,8 +145,8 @@ int ConstructionDialog::FUN_004f94c0(int x, int y, unsigned keys, int parts)
 
 void ConstructionDialog::FUN_004f9c80(MapObject *object, int what)
 {
-    if (object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING && field_90 == 1) {
-        if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+    if (object && IS_A(object, OBJECT_BUILDING) && field_90 == 1) {
+        if (IS_A(object, OBJECT_BUILDING)) {
             FUN_00500970(object);
             if (field_94 == 1) {
                 if (DAT_00780e0c == object) {

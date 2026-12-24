@@ -27,7 +27,7 @@ void Weather::FUN_0056fe20(Position *position, int entry)
     BYTE facing[3] = { 0, 0, 0 };
     FUN_00548d30(position->tile_x(), position->tile_y(), 0, &object);
     int part = 0;
-    if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE
+    if (object && IS_A(object, OBJECT_ACTIVE)
         && ((PlacedObject *)object)->GetShield() > 0) {
         position->z += 0x80;
         part = 1;

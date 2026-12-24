@@ -332,7 +332,7 @@ static __forceinline int is_enemy(PlayerPart *part, PlayerPart *other)
 
 static __forceinline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 // Its rockets put on it, as many as it shows
@@ -556,7 +556,7 @@ void Weapon::FUN_0044cab0(int number)
         weapon_flags |= 4;
     else
         weapon_flags &= ~4;
-    if ((mounted_on->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+    if (IS_A(mounted_on, OBJECT_BUILDING)) {
         FUN_00452990(1);
         weapon_flags |= 8;
     } else {

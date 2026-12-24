@@ -424,7 +424,7 @@ void Player::FUN_004734f0(int amount)
 void Player::LS_00475090(int number, CountedObject *object, int a)
 {
     if (number >= 0 && number < 20) {
-        if (object && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
+        if (object && IS_A(object, OBJECT_VEHICLE)
             && (object->flags & 2 || a)) {
             hold(script_units[number], object);
             field_23c[number] = a;
@@ -1367,7 +1367,7 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
 void Player::FUN_004709e0(CActive *a)
 {
     MapObject *object = a;
-    if ((object->class_bits() & OBJECT_BUILDING_TRANSPORT) == OBJECT_BUILDING_TRANSPORT) {
+    if (IS_A(object, OBJECT_BUILDING_TRANSPORT)) {
         // with a vehicle that was ordered: its room free once it would be up
         if (is_below(a) && a->entry_values[0x7c / 4]) {
             OrderedVehicle order;
@@ -1425,7 +1425,7 @@ void Player::FUN_004709e0(CActive *a)
         }
         return;
     }
-    if ((object->class_bits() & OBJECT_TRANSPORT) == OBJECT_TRANSPORT && object == transport) {
+    if (IS_A(object, OBJECT_TRANSPORT) && object == transport) {
         // the transport between the base and the mission: another made
         clear(transport, DAT_00730a14);
         for (int i = 0; i < 4; i++)

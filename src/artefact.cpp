@@ -167,7 +167,7 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
 
 int Class_0072bcf8::FUN_00416710(CActive *unit)
 {
-    if (!unit || (unit->class_bits() & OBJECT_ACTIVE) != OBJECT_ACTIVE)
+    if (!unit || !IS_A(unit, OBJECT_ACTIVE))
         return 1;
     return take(unit);
 }

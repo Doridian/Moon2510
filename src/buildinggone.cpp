@@ -138,11 +138,11 @@ void Building::LS_00421490(Level *level)
     int place;
     Level *of;
     if (FUN_005463a0_s33(0)
-        && (FUN_005463a0_s33(0)->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
+        && IS_A(FUN_005463a0_s33(0), OBJECT_VEHICLE)) {
         of = FUN_005463a0_s33(0)->player_part()->get_level();
         place = 0;
     } else if (FUN_005463a0_s33(1)
-               && (FUN_005463a0_s33(1)->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
+               && IS_A(FUN_005463a0_s33(1), OBJECT_VEHICLE)) {
         of = FUN_005463a0_s33(1)->player_part()->get_level();
         place = 1;
     } else
@@ -230,7 +230,7 @@ void Building::FUN_00421a60()
     }
     if (building_kind == BUILDING_COPULA) {
         if (field_238) {
-            if ((field_238->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+            if (IS_A(field_238, OBJECT_BUILDING)
                 && !(field_238->flags & 4) && (building_kind != BUILDING_COPULA || field_25c != -1))
                 player_part()->FUN_004cc8e0(field_23c.x, field_23c.y, position.layer(),
                                             field_244, field_238->entry_id,
@@ -343,7 +343,7 @@ int Building::FUN_00424f10(int a)
         int i = -1;
         while (List<Inline>::next_live(cell, i)) {
             hold(found.object, ((MapObject *)cell->elements[i])->vehicle());
-            if ((found.object->class_bits() & OBJECT_SCENERY) != OBJECT_SCENERY)
+            if (!IS_A(found.object, OBJECT_SCENERY))
                 continue;
             Position place = found.object->position;
             if (x != place.tile_x() || y != place.tile_y() || layer != place.layer()
@@ -361,9 +361,9 @@ int Building::FUN_00424f10(int a)
         else
             FUN_0054a1c0(&position, 0, (WORD)GetHP() + 10, 3);
         PlayerPart *part = player_part();
-        if ((class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE)
+        if (IS_A(this, OBJECT_VEHICLE))
             part->statistics.field_ac[player_part()->player_number]++;
-        else if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+        else if (IS_A(this, OBJECT_BUILDING)) {
             int kind = values()->kind;
             if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
                 || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14

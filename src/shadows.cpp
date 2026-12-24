@@ -352,7 +352,7 @@ extern "C" void draw_shadows()
         }
 
         // What it carries
-        if ((object->class_bits() & OBJECT_TRANSPORTER) != OBJECT_TRANSPORTER)
+        if (!IS_A(object, OBJECT_TRANSPORTER))
             continue;
         MapObject *carrier = object->child(0);
         if (!carrier)

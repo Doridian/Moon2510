@@ -458,7 +458,7 @@ int BuilderVehicle::FUN_0043e0b0()
         if (!field_1a0)
             return 0;
         if (field_1a0->flags & 2) {
-            if ((field_1a0->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
+            if (IS_A(field_1a0, OBJECT_BUILDING)) {
                 Building *building = (Building *)field_1a0;
                 if (building->building_kind == BUILDING_COPULA && building->state == 0x13
                     && !(building->building_flags & 7))

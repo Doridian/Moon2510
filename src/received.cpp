@@ -404,7 +404,7 @@ void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
 // Whether an object is a unit
 static __forceinline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 // A list emptied, its array kept

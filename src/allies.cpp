@@ -148,7 +148,7 @@ void Class_00734abc::FUN_00516f10()
     int found = 0;
     while (List<ByDeleting>::next_live(*selected, i)) {
         RepairVehicle *unit = (RepairVehicle *)(*selected)->elements[i];
-        if (!unit || (unit->class_bits() & OBJECT_REPAIR_VEHICLE) != OBJECT_REPAIR_VEHICLE
+        if (!unit || !IS_A(unit, OBJECT_REPAIR_VEHICLE)
             || !unit->FUN_0049bd90_s232())
             continue;
         if (!found) {
@@ -1120,7 +1120,7 @@ void Class_00734fbc::FUN_005236f0()
                 GUID script;
                 if ((object->class_bits() & 0x400101) == 0x400101)
                     ((ScriptedUnit *)object)->FUN_00536110(&script);
-                else if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
+                else if (IS_A(object, OBJECT_UNIT_LIST))
                     ((UnitList *)object)->FUN_004c19a0(&script);
                 else
                     continue;

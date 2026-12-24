@@ -112,7 +112,7 @@ int GroundMark::FUN_0045ed20(int a)
                 ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
                 if ((left->class_bits() & 0x40401) == 0x40401)
                     ((Class_00730438 *)left)->FUN_00462650(&position, (Angles *)&heading);
-                else if ((left->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY)
+                else if (IS_A(left, OBJECT_SCENERY))
                     left->FUN_0049bd80(high_byte(position.x), high_byte(position.y),
                                        position.z >> 13, heading, 1);
                 else

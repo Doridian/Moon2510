@@ -35,7 +35,7 @@ static __forceinline int is_wet(int x, int y, int layer)
 // Whether it's a building of a kind
 static __forceinline int is_a(MapObject *object, int kind)
 {
-    return object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+    return object && IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->values()->kind == kind;
 }
 

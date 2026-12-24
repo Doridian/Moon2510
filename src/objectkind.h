@@ -27,4 +27,9 @@ enum ObjectKind {
     OBJECT_TRANSPORT = 0x4040101            // Transport, a player's, between levels
 };
 
+// Whether an object, or what an entry of the parameters makes, is of a kind.
+// A macro: as an inlined function it changes what VC6 makes of its callers
+#define IS_A(object, kind) (((object)->class_bits() & (kind)) == (kind))
+#define MAKES_A(values, kind) (((values)->word & (kind)) == (kind))
+
 #endif

@@ -13,7 +13,7 @@ extern "C" const WORD DAT_00746388[];
 
 static __forceinline int is_vehicle(Vehicle *object)
 {
-    return object && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE;
+    return object && IS_A(object, OBJECT_VEHICLE);
 }
 
 #define KIND() (entry_values[38] >> 3 & 1)

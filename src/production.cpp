@@ -1059,14 +1059,14 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
     if (record->product == -1)
         return;
     const ParameterValue *entry = g_parameters.values(record->product);
-    if ((entry->word & OBJECT_MINELAYER) == OBJECT_MINELAYER)
+    if (MAKES_A(entry, OBJECT_MINELAYER))
         *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->places[i].equipment == -1)
             continue;
         const ParameterValue *part = g_parameters.values(record->places[i].equipment);
-        if ((part->word & OBJECT_WEAPON) == OBJECT_WEAPON) {
+        if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*a == -1)
@@ -1085,7 +1085,7 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
         if (record->places[i].record_id == -1)
             continue;
         part = g_parameters.values(record->places[i].record_id);
-        if ((part->word & OBJECT_WEAPON) == OBJECT_WEAPON) {
+        if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*a == -1)

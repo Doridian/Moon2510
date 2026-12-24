@@ -866,7 +866,7 @@ extern "C" void __stdcall GiveAllBuildingsTo_463(PlayerPart *player, PlayerPart 
 // A unit to the other player (slot 360, ChangePlayer's)
 extern "C" void __stdcall GiveTo(PlayerPart *player, PlayerPart *other, CActive *unit)
 {
-    if (player && other && unit && (unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
+    if (player && other && unit && IS_A(unit, OBJECT_ACTIVE)) {
         unit->ChangePlayer(other, 1);
         return;
     }
@@ -1198,7 +1198,7 @@ extern "C" int __stdcall GetDefaultUnitsRecyclePercent(PlayerPart *player)
 extern "C" void __stdcall AddUnitToSpecialTab(PlayerPart *player, CountedObject *unit, int added,
                                               int place)
 {
-    if (player && unit && (unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE
+    if (player && unit && IS_A(unit, OBJECT_ACTIVE)
         && static_cast<MapObject *>(unit)->player_part()->player->player_bit
             == player->player->player_bit) {
         player->player->LS_00475560(unit, added, place);

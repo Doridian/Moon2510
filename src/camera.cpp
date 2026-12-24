@@ -178,7 +178,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
         int followed = 0;
         if (field_c0) {
             if ((field_c0->flags & 4
-                || (field_c0->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
+                || IS_A(field_c0, OBJECT_UNIT_LIST))
                 && field_c0->flags & 2) {
                 if (((PlacedObject *)field_c0)
                         ->FUN_0054b6c0(g_interface->get_part()->player->player_bit)) {

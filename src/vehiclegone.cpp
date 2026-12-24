@@ -43,7 +43,7 @@ void Vehicle::FUN_004a6000(int a)
                 step(to_x, to_y, way);
             }
             FUN_00549010(to_x, to_y, layer, &object);
-            if (object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
+            if (object && IS_A(object, OBJECT_BUILDING))
                 ((CActive *)object)->FUN_00547ac0_s334(this);
         }
         x = tile_x();

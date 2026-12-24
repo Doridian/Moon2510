@@ -53,7 +53,7 @@ __forceinline void ObjectWithOrders::let_go()
 // Whether an object is a weapon that isn't full
 static __forceinline int lacks(MapObject *object)
 {
-    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+    return IS_A(object, OBJECT_WEAPON)
         && (((Weapon *)object)->weapon_flags & 1)
         && object->entry_values[0x88 / 4] != ((Weapon *)object)->ammunition;
 }
@@ -115,7 +115,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     if (what->field_c.count > 0)
         what->field_c.count = 0;
     CActive *object = what->supplied_unit;
-    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+    if (IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->building_kind == BUILDING_SILO) {
         Building *silo = (Building *)object;
         if (silo->state != 0xd || !silo->is_on)
@@ -133,7 +133,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     }
     int left_out = 0;
     int needs = 0;
-    if ((object->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER) {
+    if (IS_A(object, OBJECT_MINELAYER)) {
         MineLayer *flyer = (MineLayer *)object;
         int count = flyer->entry_values[0xd0 / 4] - flyer->field_198;
         if (count) {
@@ -234,7 +234,7 @@ int Building::FUN_00433270()
             continue;
         }
         if (object->position.layer() != 1) {
-            if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+            if (IS_A(object, OBJECT_BUILDING)
                 && ((Building *)object)->building_kind == BUILDING_SILO) {
                 Building *silo = (Building *)object;
                 if (silo->state == 0xd && silo->is_on) {
@@ -246,7 +246,7 @@ int Building::FUN_00433270()
                     }
                 }
             } else {
-                if ((object->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER) {
+                if (IS_A(object, OBJECT_MINELAYER)) {
                     MineLayer *flyer = (MineLayer *)object;
                     int lack = flyer->entry_values[0xd0 / 4] - flyer->field_198;
                     if (lack) {
