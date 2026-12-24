@@ -85,6 +85,7 @@ class Hint:
     """Values a cell is to have (config/equivcheck.tsv)."""
     path: re.Pattern[str]
     values: list[str]       # numbers in hex; |BITS: with those set; @PATH: what's in another cell
+    always: bool = False    # in every run, not four of five, whatever the search tries: it never has another
 
 
 @dataclass
@@ -94,6 +95,8 @@ class Hints:
     # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
     outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, a virtual one by its path: {argument: how many bytes there are where it points}
+    sizes: dict[int | str, dict[int, int]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
     times: int = 0      # so many times the blocks, reads and cells a run may have at most
     # callees (addresses, or a virtual one's path) that return where they were told to write to ("hidden")
@@ -252,6 +255,7 @@ class Input:
     change: bool = False    # the calls change memory
     clobber: bool = False   # the calls write where their arguments point into the frame
     junk: int = 1
+    numbers: bool = False   # what the function takes for a float is a number (no NaN; -1 only as an integer)
 
     def but(self, **changes: object) -> Input:
         d: dict[str, object] = {**self.__dict__, "set": dict(self.set), **changes}
@@ -280,6 +284,8 @@ class World:
         v = self.values.get(key)
         if v is None:
             v = self.inp.set.get(key)
+            if v is not None and self.layout.hints and (h := self.layout.hint(path)) and h.always:
+                v = None                    # not steered away from it either
             if v in self.layout.moved:
                 v = self.layout.moved[v]
             elif v is not None and STACK[0] <= v < STACK[1]:
@@ -292,16 +298,22 @@ class World:
                 v = self.not_code(v)
             if self.numbers and v & 0x7FFFFFFF > 0x7F800000:
                 v = FLOATS[mix(self.inp.seed, 13, *key) % len(FLOATS)]      # -1 too: it can't be told from a NaN
+            elif self.inp.numbers and self.no_number(v, path):
+                v = FLOATS[mix(self.inp.seed, 13, *key) % len(FLOATS)]
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
         return v
 
+    def no_number(self, v: int, path: Kind) -> bool:
+        """Whether v would be a NaN as a float; a -1, only if it's one that the function loads."""
+        return v & 0x7FFFFFFF > 0x7F800000 and (v != M32 or self.layout.kinds.get(path) == FLOAT)
+
     def advised(self, key: Key, path: Kind, v: int) -> int:
         """v, or what a hint says instead, but for one seed in five
         (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 and not h.always \
                 and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
@@ -464,6 +476,7 @@ class Callee:
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
     sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
+    quiet: bool = False                 # it stores nothing outside its frame: no memory changes across it
 
 
 class Side:
@@ -582,7 +595,7 @@ class Side:
         call = 0
         if self.inp.change:
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self.callee(self.trace.calls[i - 1].target).quiet:
                     call = i
                     break
         if at >= 0 and not call:
@@ -737,7 +750,7 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and (self.image.real(a) is None):
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self.callee(t.calls[i - 1].target).quiet:
                     call = i
                     break
         if own and not call:

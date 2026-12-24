@@ -80,6 +80,17 @@ FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "Fi
 CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
 
+# the C library's that change nothing of the game's (their own locks and locale besides)
+PURE = {"tolower", "toupper", "towlower", "towupper", "_stricmp", "_strnicmp", "_wcsicmp", "_wcsnicmp", "strcmp", "strncmp",
+        "wcscmp", "strlen", "wcslen", "strchr", "strrchr", "strstr", "wcschr", "wcsstr", "memcmp", "atoi", "atol", "atof",
+        "__ftol", "abs"}
+# instructions that only read the memory they name: as their second operand, or wherever it is
+LOADS = {"mov", "movzx", "movsx", "lea", "add", "sub", "and", "or", "xor", "imul", "adc", "sbb", "cmp", "test"}
+ONLY_READ = {"cmp", "test", "push", "mul", "imul", "div", "idiv", "fld", "fild", "fadd", "fsub", "fsubr", "fmul", "fdiv",
+             "fdivr", "fiadd", "fisub", "fisubr", "fimul", "fidiv", "fidivr", "fcom", "fcomp", "ficom", "ficomp",
+             "jmp"}
+
+
 class CantRun(Exception):
     pass
 
@@ -377,6 +388,33 @@ class Original:
                     if side.flow.read_after(i.end, reg) and self.leaves(t, reg):
                         setattr(side.sites[i.end], name, True)
 
+    @functools.cache
+    def quiet(self, target: int, deep: int = 0) -> bool:
+        """Whether target stores nothing but in its own frame, nor what it
+        calls: a getter, a search. Told from its instructions, so that the
+        checker doesn't have memory change where it can't."""
+        if not self.text[0] <= target < self.text[1] or deep > 4:
+            return False
+        if self.exe.name(target) in PURE:
+            return True
+        f = self.flow(target)
+        if f.bad:
+            return False
+        body = [f.ins[a] for a in sorted(f.ins)]
+        framed = [i.text for i in body[:2]] == ["push ebp", "mov ebp, esp"] \
+            and not any(x86.X86_REG_EBP in i.writes for i in body[2:] if i.name not in ("pop", "leave"))
+        for i in body:
+            t = i.target()
+            if i.name == "call" or i.name.startswith("j") and i.addr not in f.tables and t not in f.ins:
+                if t is None or not self.quiet(t, deep + 1):
+                    return False
+            elif any(o.type == x86.X86_OP_MEM and (k == 0 or i.name not in LOADS) for k, o in enumerate(i.ops)):
+                own = framed and i.name == "mov" and i.ops[0].type == x86.X86_OP_MEM \
+                    and i.ops[0].mem.base == x86.X86_REG_EBP and not i.ops[0].mem.index
+                if not own and i.name not in ONLY_READ:
+                    return False
+        return True
+
     def reads_this(self, target: int, deep: int = 0) -> bool:
         """Whether target reads ecx as it's called, itself or in a function it
         calls with it still there (0x428600 hands its this to 0x428630)."""
@@ -407,7 +445,7 @@ class Original:
                 masks = {k: masks.get(k, 0) for k in range(takes // 4)}
             c = Callee(self.exe.name(target), takes, masks,
                        True if self.reads_this(target) else (None if tail or f.bad else False),
-                       f.reads_first(x86.X86_REG_EDX), not takes and f.varargs())
+                       f.reads_first(x86.X86_REG_EDX), not takes and f.varargs(), quiet=self.quiet(target))
         else:
             raise CantRun(f"a call to {target:08x}, which isn't code")
         self._callees[target] = c
@@ -541,6 +579,13 @@ class Original:
                     base = layout.object_at(v)[0] + SLOT_BASE
                     shared |= base in at or v != base
                     at[base] = path[1] if path[0] == ARGS else -1, v
+            # the search may have given some other cell the same pointer
+            shared |= any(path[0] not in (ARGS, REGS) and HEAP[0] <= (v := w.values.get(k2, 0)) < HEAP[1]
+                          and layout.object_at(v)[0] + SLOT_BASE in at for k2, path in t.paths.items())
+            # an argument's slot, once handed to a call as an output, holds something else
+            given_out = {v for c in t.calls for v in (c.ecx, *c.args[:c.takes // 4 or 8])}
+            shared |= any(key[0] == CELL and key[1] in given_out and HEAP[0] <= w.values.get(key, 0) < HEAP[1]
+                          for key, path in t.paths.items() if path[0] == ARGS)
             if shared:
                 continue        # whose is it, and where in it?
 
@@ -619,7 +664,7 @@ class Original:
         got[None] = Through()       # the arguments no run read
         for arg in unfollowed:
             got.setdefault(arg, Through()).known = False
-        # a copy of a made-up length runs on: into the argument's object from another, past its start, or far.
+        # a copy of a made-up length (its own, or memcpy's) runs on: into the argument's object from another, past its start, or far.
         # That isn't what it writes
         to: dict[tuple[int, int], set[int]] = {}
         astray: set[int] = set()
@@ -627,7 +672,7 @@ class Original:
             stored = [w3 for w3 in what if w3 is not None]
             for w3 in stored:
                 to.setdefault(w3[:2], set()).add(i)
-            if i in flow.ins and flow.ins[i].name.startswith("rep") \
+            if (i not in flow.ins or flow.ins[i].name.startswith("rep")) \
                     and (None in what or len(stored) > 0x100 or any(off < 0 for _, off, _ in stored)):
                 astray.add(i)
         for (arg2, off), by in to.items():
@@ -743,7 +788,9 @@ def vtables() -> list[tuple[int, int]]:
 
 
 # Windows' own, whose sizes never change
-SIZES = {"tagRECT": 16, "tagPOINT": 8, "tagSIZE": 8, "_GUID": 16, "_FILETIME": 8, "_SYSTEMTIME": 16}
+SIZES = {"tagRECT": 16, "tagPOINT": 8, "tagSIZE": 8, "_GUID": 16, "_FILETIME": 8, "_SYSTEMTIME": 16,
+         # a text is a pointer and no more, a position three words
+         **{n: size for name, size in (("ByteText", 4), ("WideText", 4), ("Position", 6)) for n in (name, names.old(name))}}
 
 
 @functools.cache
@@ -778,7 +825,7 @@ def mangled_args(s: str, at: int) -> list[tuple[Width, int]]:
         size = 0
         if t in ("U", "V") and (tag := re.match(r"[UV](\w+)@@", s[at:])):
             width = plain_structs().get(tag.group(1))
-        elif tag := re.match(r"[PQA][AB]U(\w+)@@", s[at:]):
+        elif tag := re.match(r"[PQA][AB][UV](\w+)@@", s[at:]):
             size = SIZES.get(tag.group(1), 0)
         if end - at > 1:
             types.append((width, size))
@@ -871,6 +918,26 @@ def source_results() -> dict[str, str]:
                 t = m.group(1).strip()
                 t = t.removeprefix("unsigned ").removeprefix("signed ")
                 out[m.group(2)] = C_TYPES.get(t, "H")
+    return out
+
+
+@functools.cache
+def source_sizes() -> dict[str, dict[int, int]]:
+    """pointed_sizes() of src/'s extern "C" functions, by name."""
+    sizes = {**SIZES, "RECT": 16, "POINT": 8, "SIZE": 8, "GUID": 16, "FILETIME": 8, "SYSTEMTIME": 16}
+    out: dict[str, dict[int, int]] = {}
+    for p in sorted(SRC.glob("*.*")):
+        if p.suffix not in (".cpp", ".h"):
+            continue
+        for m in re.finditer(r"^extern \"C\" [^;{}()]*?\b(\w+)\(([^(){};]*)\)", names.source(p), re.M):
+            of: dict[int, int] = {}
+            for k, (a, w) in enumerate(zip(m.group(2).split(","), source_args().get(m.group(1), []))):
+                one = re.fullmatch(r"(?:const )?(\w+) ?[*&]\s*(?:const )?\w*", a.strip())
+                if one and one.group(1) in sizes:
+                    of[k] = sizes[one.group(1)]
+                if w != 4 and w not in (1, 2):
+                    break               # where the next one lies isn't this simple
+            out.setdefault(m.group(1), of)
     return out
 
 
@@ -1273,7 +1340,11 @@ class CalleeRun(Runner):
             for key, path in t.paths.items():
                 if path[0] == ARGS:
                     cells[path[1]] = key, path
-                    if HEAP[0] <= w.values.get(key, 0) < HEAP[1]:
+                    v = w.values.get(key, 0)
+                    # (its own object, not another cell's, which the search may have tried there)
+                    if HEAP[0] <= v < HEAP[1] and not any(
+                            v2 == v and k2 != key and t.paths.get(k2, path)[0] not in (ARGS, REGS)
+                            for k2, v2 in w.values.items()):
                         was.add(path[1])
         left = cells.keys() - was
         self.runs = 0           # what the search took doesn't count for these
@@ -1504,12 +1575,16 @@ class Case(Runner):
                         masks = {k: c.masks[k] & masks.get(k, M32) for k in c.masks}
                     else:
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
-                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
+                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0],
+                                            sizes=pointed_sizes(sym) or source_sizes().get(name, {}))
                 else:
                     c = dataclasses.replace(c, result={"X": "X", "_K": "_K"}.get(source_results().get(name, ""), ""))
             how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
             if how:
                 c = dataclasses.replace(c, result=how)
+            if (told := load_hints().get(self.addr, Hints()).sizes) and \
+                    (at := told.get(target) or target >= CODES and told.get(self.target(target))):
+                c = dataclasses.replace(c, sizes={**c.sizes, **at})
             self.callees[target] = c
         return c
 
@@ -1670,6 +1745,9 @@ class Case(Runner):
                         break
                     if self.orig.bounded(c.target, j) and j + 1 < len(c.args) and 0 < c.args[j + 1] - 4 * m < 4:
                         am &= (1 << 8 * (c.args[j + 1] - 4 * m)) - 1
+                    if 0 < info.sizes.get(j, 0) - 4 * m < 4 \
+                            and self.orig.through(c.target, j).bytes.get(4 * m, 0) >> info.sizes[j] - 4 * m == 0:
+                        am &= (1 << 8 * (info.sizes[j] - 4 * m)) - 1
                     others = [x.calls[k].points.get(j, c.points[j])[m][0] for x in junk]
                     if am & bm and differs(a, b, others, am & bm):
                         # does the callee read it? Past the first dword it may be another variable
@@ -1860,13 +1938,16 @@ def load_hints() -> dict[int, Hints]:
     """config/equivcheck.tsv: the values some cells are to have, where the
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
-    its values, comma-separated, and a note. Or, for the path, what a call
+    its values, comma-separated (= before the first: in every run, for a
+    cell that never has another), and a note. Or, for the path, what a call
     leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address], an
     import by its name;
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
-    run may do at most (a loop over a picture); or returns, with callees
+    run may do at most (a loop over a picture); or size
+    CALLEE arg1, with how many bytes there are where that argument points;
+    or returns, with callees
     (addresses, or a virtual one's path) that give back the place they were
     told to write to. What a virtual call returns is its pointer's path,
     [[ecx+0]+98](); an import's, its name: lstrlenW(). A dword
@@ -1891,6 +1972,11 @@ def load_hints() -> dict[int, Hints]:
             if path == "longer":
                 of.times = int(values[0], 16)
                 continue
+            m = re.fullmatch(r"size (\S+) arg(\d+)", path)
+            if m:
+                to: int | str = m.group(1) if m.group(1).startswith("[") else int(m.group(1), 16)
+                of.sizes.setdefault(to, {})[int(m.group(2))] = int(values[0], 16)
+                continue
             m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
                 callee: int | str = m.group(1) if m.group(1)[0].isupper() else int(m.group(1), 16)
@@ -1900,12 +1986,14 @@ def load_hints() -> dict[int, Hints]:
                 if m.group(2):
                     of.unread.setdefault(callee, set()).add((arg, at))
                 continue
+            always = values[0].startswith("=")
+            values = [v.removeprefix("=") for v in values]
             for v in values:
                 if not v.startswith("@"):
                     int(v.removeprefix("|"), 16)
         except (IndexError, ValueError):
             raise SystemExit(f"{HINTS.name}:{n}: want address, path, values[, note]")
-        of.cells.append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values))
+        of.cells.append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values, always))
     return out
 
 
@@ -2008,7 +2096,13 @@ class Search:
             self.junk += 1
             return False
         shown = True
-        if d and (inp.change or inp.clobber and not self.always):
+        nan = False
+        if d and not d.soft and isinstance(self.case, Case):
+            # a comparison with what's no number: the two compilers' differ there (docs/HOOK.md)
+            w = self.case.world(inp)
+            nan = any(w.no_number(w.value(k, p), p) for t in (o, u) if t is not None for k, p in t.paths.items()) \
+                and self.case.check(inp.but(numbers=True))[0] == "ok"
+        if d and not nan and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
             plain = self.case.check(inp.but(change=False, clobber=self.always))
             if plain[0] == "differs":
@@ -2034,7 +2128,7 @@ class Search:
         if new:
             self.corpus.append(inp)
         if d:
-            key = (self.kind_of_run(inp) if shown else "", d.what, d.where)
+            key = ("only for a value that is no number" if nan else self.kind_of_run(inp) if shown else "", d.what, d.where)
             old = self.found.get(key)
             size = len(o.reads) + len(o.calls)
             if old is None or size < self.sizes.get(key, M32):

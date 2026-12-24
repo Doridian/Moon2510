@@ -246,9 +246,10 @@ void ConstructionDialog::FUN_005058d0(int model)
         building = (Building *)g_models_shown.elements[i];
         int unpowered = building->is_on == 0;
         int unmanned = building->is_to_be_on == 0;
+        unsigned kept = building->flags & 8;
         int base = g_interface->get_part()->is_base == 1;
         FUN_004ff840(i - first_model, &DAT_00780d04, number, base, unmanned, unpowered,
-                     building->flags & 8, building->FUN_00411370(),
+                     kept, building->FUN_00411370(),
                      field_40c.elements[i] * 100 / building->max_hp(), shield, meshes,
                      look);
     }
