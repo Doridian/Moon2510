@@ -13,6 +13,8 @@
 #include "interface.h"
 #include "unit.h"
 #include "pages.h"
+#include "commandnumbers.h"
+#include "turnflags.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
 // one that decides (0x4865d0, 0x486640 and 0x486110 act only while it's clear)
@@ -146,9 +148,9 @@ void NumberBlock::FUN_004916e0(int number)
 
 void GameInterface::give_command(UnitCommand *command, OrderArray *objects)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c9fb0(command, &selected[level_index]);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -357,7 +359,7 @@ void GameInterface::FUN_0048b160()
 // The research queue's commands: an item queued, taken out and held (0x4c96e0)
 void GameInterface::FUN_0048d330(int item)
 {
-    UnitCommand *command = make_command(0x152);
+    UnitCommand *command = make_command(COMMAND_RESEARCH_ITEM);
     command->field_18 = item;
     give_command(command, 0);
     release(command);
@@ -381,7 +383,7 @@ void GameInterface::FUN_0048d3f0(int item)
 
 void GameInterface::FUN_0048d450(int a, BYTE b)
 {
-    UnitCommand *command = make_command(0x12e);
+    UnitCommand *command = make_command(COMMAND_PRODUCE);
     command->field_18 = a;
     command->parameters[0] = b;
     give_command(command, 0);
@@ -522,7 +524,7 @@ void GameInterface::FUN_00486640(int a)
 
 void GameInterface::FUN_004866b0(BYTE a)
 {
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         UnitCommand *command = make_command(0xae);
         command->parameters[0] = a;
         give_command(command, 0);
@@ -542,7 +544,7 @@ STATIC_TEXT(DAT_0076c134, FUN_004865a0)
 // The game faster, up to 50 ticks a second
 void GameInterface::FUN_004862a0()
 {
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second < 50) {
             GIVE(0xa9);
         }
@@ -560,7 +562,7 @@ void GameInterface::FUN_004862a0()
 // Slower, down to 5
 void GameInterface::FUN_004863b0()
 {
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second > 5) {
             GIVE(0xaa);
         }
@@ -578,7 +580,7 @@ void GameInterface::FUN_004863b0()
 // And at 20
 void GameInterface::FUN_004864c0()
 {
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second != 20) {
             GIVE(0xab);
         }
@@ -601,11 +603,12 @@ void GameInterface::FUN_00486110()
     int bits = g_turn_flags;
     if (bits & 4) {
         if (is_paused()) {
-            if (field_3b0 || (g_game_state == 2 && g_turn_flags & 4 && ~g_turn_flags & 1))
+            if (field_3b0 || (g_game_state == 2 && g_turn_flags & TURNS_NETWORK
+                && ~g_turn_flags & TURNS_FOLLOWS))
                 FUN_00699880(0);
         } else if (!field_3b0) {
             if (field_3ac < 5) {
-                UnitCommand *command = make_command(0xa8);
+                UnitCommand *command = make_command(COMMAND_PAUSE);
                 command->parameters[0] = 1;
                 give_command(command, 0);
                 field_3b0 = 1;

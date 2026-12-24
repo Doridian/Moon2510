@@ -18,7 +18,7 @@ class Building;
 class MapObject;
 class Texture;                      // a texture, src/mesh.h
 class Control;
-struct ImageColour;                 // src/widgets.h
+struct ShownPart;                 // src/widgets.h
 struct ImageParts;
 class ProductionPanel;              // src/pages.h
 
@@ -538,7 +538,7 @@ public:
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
     // Its images made of a texture's (ImageControl)
-    int set_tiled_image(Texture *texture, const ImageColour *colour, const ImageParts *parts,
+    int set_tiled_image(Texture *texture, const ShownPart *part, const ImageParts *parts,
                         int a, int b);
 
     __forceinline RECT rect() const { return screen_place; }
@@ -1002,7 +1002,7 @@ public:
 // (0x80 bytes; constructor 0x63a730)
 class ControlTip : public Window {
 public:
-    virtual int FUN_0063aa60();         // closed
+    virtual int FUN_0063aa60();         // closed: hidden, and taken out of the windows shown
 
     ControlTip *construct();            // the constructor
     // Made: the text, where it shows, which edge of its text is straight

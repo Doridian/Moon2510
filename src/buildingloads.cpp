@@ -10,6 +10,8 @@
 #include "player.h"
 #include "research.h"
 #include "weapon.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -51,7 +53,7 @@ __forceinline void ObjectWithOrders::let_go()
 // Whether an object is a weapon that isn't full
 static __forceinline int lacks(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return IS_A(object, OBJECT_WEAPON)
         && (((Weapon *)object)->weapon_flags & 1)
         && object->entry_values[0x88 / 4] != ((Weapon *)object)->ammunition;
 }
@@ -113,8 +115,8 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     if (what->field_c.count > 0)
         what->field_c.count = 0;
     CActive *object = what->supplied_unit;
-    if ((object->class_bits() & 0x10101) == 0x10101
-        && ((Building *)object)->building_kind == 0x14) {
+    if (IS_A(object, OBJECT_BUILDING)
+        && ((Building *)object)->building_kind == BUILDING_SILO) {
         Building *silo = (Building *)object;
         if (silo->state != 0xd || !silo->is_on)
             return 1;
@@ -131,7 +133,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     }
     int left_out = 0;
     int needs = 0;
-    if ((object->class_bits() & 0x8c00101) == 0x8c00101) {
+    if (IS_A(object, OBJECT_MINELAYER)) {
         MineLayer *flyer = (MineLayer *)object;
         int count = flyer->entry_values[0xd0 / 4] - flyer->field_198;
         if (count) {
@@ -232,8 +234,8 @@ int Building::FUN_00433270()
             continue;
         }
         if (object->position.layer() != 1) {
-            if ((object->class_bits() & 0x10101) == 0x10101
-                && ((Building *)object)->building_kind == 0x14) {
+            if (IS_A(object, OBJECT_BUILDING)
+                && ((Building *)object)->building_kind == BUILDING_SILO) {
                 Building *silo = (Building *)object;
                 if (silo->state == 0xd && silo->is_on) {
                     int id = ammunition(silo->field_224);
@@ -244,7 +246,7 @@ int Building::FUN_00433270()
                     }
                 }
             } else {
-                if ((object->class_bits() & 0x8c00101) == 0x8c00101) {
+                if (IS_A(object, OBJECT_MINELAYER)) {
                     MineLayer *flyer = (MineLayer *)object;
                     int lack = flyer->entry_values[0xd0 / 4] - flyer->field_198;
                     if (lack) {

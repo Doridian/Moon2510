@@ -333,7 +333,8 @@ public:
     BYTE field_15a;
     WORD field_15c;
     WORD field_15e;
-    WORD can_start;                     // 1: it can start at once (0x4b2800)
+    WORD can_start;                     // the ticks left of its step (+0x15e in all), so 1 is the
+                                        // last (0x4b2800); while it falls, how fast
     WORD field_162;                     // the position it was put at: x, y, and the height
     WORD field_164;                     // in its layer
     WORD field_166;

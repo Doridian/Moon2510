@@ -7,6 +7,8 @@
 #include "names.h"
 #include "progress.h"
 #include "port.h"
+#include "race.h"
+#include "gamestate.h"
 
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 extern "C" int DAT_00746398;            // the console's setting for 0x4b8930
@@ -220,10 +222,10 @@ extern "C" Class_00734db4 *__stdcall FUN_0051a040(int paused)
     RECT all = { 0, 0, g_screen_width, g_screen_height };
     int picture;
     switch (race) {
-    case 1:
+    case RACE_UCS:
         picture = lost ? 0x29 : 0x2f;
         break;
-    case 3:
+    case RACE_LC:
         picture = lost ? 0x69 : 0x6f;
         break;
     default:
@@ -288,7 +290,7 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, i
                 page->FUN_0051ef20(2, a, b);
             }
         }
-        if (g_game_state >= 4) {
+        if (g_game_state >= GAME_NONE) {
             FUN_0064f300(-2);
             DAT_00781454 = 0;
             FUN_0050a480(1);

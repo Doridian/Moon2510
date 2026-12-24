@@ -14,6 +14,7 @@
 #include "levels.h"
 #include "lists.h"
 #include "mapfind.h"
+#include "objectkind.h"
 
 extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug
 extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer
@@ -186,17 +187,17 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
                 while (List<ByDestructor>::next_live(*cell, i)) {
                     PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                     if (object->parent) {
-                        if ((object->parent->class_bits() & 0x101) == 0x101
+                        if (IS_A(object->parent, OBJECT_ACTIVE)
                             && (!object->parent->player_part() || version & MIS_SCENERY)) {
                             take_out(cell, i);
                             i--;
                         }
-                    } else if ((object->class_bits() & 0x101) == 0x101
+                    } else if (IS_A(object, OBJECT_ACTIVE)
                                && (!object->player_part() || version & MIS_SCENERY)) {
                         object->FUN_004a7da0_s14();
                         take_out(cell, i);
                         i--;
-                    } else if ((object->class_bits() & 0x801) == 0x801
+                    } else if (IS_A(object, OBJECT_MINE)
                                && (!((Player *)object)->FUN_006320b0()
                                    || version & MIS_SCENERY)) {
                         object->FUN_004a7da0_s14();
@@ -235,7 +236,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
         Building *building = (Building *)DAT_00789de8.elements[i];
         FUN_00549010(DAT_00789dd0.elements[i].x, DAT_00789dd0.elements[i].y,
                      DAT_00789dd0.elements[i].z, (CountedObject **)&other);
-        if (!other || (other->class_bits() & 0x10101) != 0x10101)
+        if (!other || !IS_A(other, OBJECT_BUILDING))
             continue;
         PlayerPart *part = building->player_part();
         if (other->player_part() != part)
@@ -295,8 +296,8 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
             i = -1;
             while (List<ByDestructor>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
-                if (!object->parent && (object->class_bits() & 0x101) == 0x101
-                    && (object->class_bits() & 0x80101) != 0x80101)
+                if (!object->parent && IS_A(object, OBJECT_ACTIVE)
+                    && !IS_A(object, OBJECT_STARTING_POINT))
                     header.starting_points[object->player_part()->player_number].field_4 |= 2;
             }
         }
@@ -356,7 +357,9 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
         stream->write(&field_2c, sizeof field_2c);
         for (y = top; y < height + top; y++)
             for (x = left; x < width + left; x++)
-                stream->write(&g_water_height[y][x], sizeof(WORD));
+                // The row's first tile each time, as the original has it, and as
+                // it's read back
+                stream->write(&g_water_height[y][left], sizeof(WORD));
         if (!stream->good()) {
             name.release();
             name.buffer = 0;

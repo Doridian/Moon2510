@@ -486,7 +486,8 @@ extern "C" int __stdcall FUN_006bb010(RECT tiles)
 
 // Which cells have room around them for the largest: none but the like of
 // them in a square of so many. The original keeps the square's cells as bits
-// from one cell to the next; here they're looked at again for each.
+// from one cell to the next, going back and forth; here they're looked at
+// again for each, in the same order.
 extern "C" void __stdcall mark_roomy_cells(RECT tiles, int size)
 {
     Level *level = g_current_level;
@@ -500,7 +501,8 @@ extern "C" void __stdcall mark_roomy_cells(RECT tiles, int size)
     if (top >= bottom || left >= right)
         return;
     for (int y = top; y <= bottom; y++)
-        for (int x = left; x <= right; x++) {
+        for (int n = left; n <= right; n++) {
+            int x = (y - top) & 1 ? left + right - n : n;
             int what = cell_is(g_tiles[y][x]);
             if (what > ROUGH_WIDE && what != DEEP && what != DEEP_WIDE)
                 continue;

@@ -6,7 +6,7 @@
 #include "globals.h"
 #include "treepicture.h"
 
-extern "C" LightColour g_light_everywhere;  // the light there is everywhere
+extern "C" LightColour g_light_everywhere;  // the sun's light
 extern "C" Colour g_ground_light;       // the ground's
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 

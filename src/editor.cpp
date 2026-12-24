@@ -11,6 +11,8 @@
 #include "building.h"
 #include "lists.h"
 #include "mission.h"
+#include "gamestate.h"
+#include "objectkind.h"
 
 extern "C" int __stdcall FUN_004692a0(Level *level, int a);             // a level drawn again
 extern "C" int __stdcall FUN_006a7d10(const char *text);
@@ -36,10 +38,10 @@ extern "C" int g_game_state;            // the game's state: 3 the editor
 // The object put with the mouse given to a player, by number
 extern "C" int __stdcall LS_006d7470(int number)
 {
-    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != 3)
+    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
     MapObject *object = (MapObject *)((MapEditor *)g_interface)->held_object;
-    if (!object || (object->class_bits() & 0x101) != 0x101)
+    if (!object || !IS_A(object, OBJECT_ACTIVE))
         return 0;
     object = (MapObject *)((MapEditor *)g_interface)->held_object;
     object->set_player_part(g_players[number]->part_in(0));
@@ -629,7 +631,7 @@ void MapEditor::refresh_buildings(PlayerPart *part)
 void MapEditor::level_left(Level *level, int a)
 {
     if (object_line >= 0 && race > 0 && chosen
-        && (chosen->class_bits() & 0x10101) == 0x10101)
+        && IS_A(chosen, OBJECT_BUILDING))
         order_marks.FUN_0053b500();
     FUN_0047fe90(0, 1);
     clear(held_object, DAT_0073cd98);

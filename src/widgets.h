@@ -175,11 +175,22 @@ public:
     int FUN_0062fe90(int x, int y, int keys);       // slot 16
 
     // The thumb put there, inline
+#ifdef PORT
+    // A range of one value gives 0 / 0: the original keeps the lower half of a
+    // conversion to 64 bits, which is 0
+#define PIXEL_AT(at) ((int)(__int64)(field_70 * (at) + field_74))
+#else
+#define PIXEL_AT(at) ((int)(field_70 * (at) + field_74))
+#endif
     __forceinline void put(KeptFloat at)
     {
         if (field_6c != at) {
-            field_6c = at;
-            int now = (int)(field_70 * at + field_74);
+            field_6c = (float)at;
+#ifdef PORT
+            int now = PIXEL_AT(at);
+#else
+            int now = PIXEL_AT(field_6c);
+#endif
             RECT thumb = this->thumb->rect();
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);
@@ -194,8 +205,8 @@ public:
         Type_005d6b60 thumb;
         thumb.FUN_005d6b60();
         if (field_6c != at) {
-            field_6c = at;
-            int now = (int)(field_70 * at + field_74);
+            field_6c = (float)at;
+            int now = PIXEL_AT(at);
             *(RECT *)&thumb = this->thumb->screen_place;
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);
@@ -203,6 +214,7 @@ public:
                 this->thumb->move_by(now - thumb.left, 0);
         }
     }
+#undef PIXEL_AT
 
     static const Vftable vftable;
 
@@ -766,9 +778,9 @@ struct Type_0063ac90 {
     Texture *field_0;
 };
 
-// An image's colour, 1 the whole, and which of its texture's images it's
-// drawn with
-struct ImageColour {
+// The part of its texture an image shows, 0 to 1 (left, right, top, bottom; an
+// argument's bytes), and which of the texture's images it's drawn with
+struct ShownPart {
     float field_0;                      // the argument's bits 24 to 31,
     float field_4;                      // 8 to 15,
     float field_8;                      // 16 to 23
@@ -794,14 +806,14 @@ public:
                      Window *window, int id);           // made of a file
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
                      Window *window, int id);           // or of a texture
-    // Another texture, or 0; and its colour and which of its images, or 0
-    void FUN_0062c1b0(Texture *texture, const ImageColour *colour,
+    // Another texture, or 0; and the part of it shown and which of its images, or 0
+    void FUN_0062c1b0(Texture *texture, const ShownPart *part,
                       const ImageParts *parts);
     ImageControl *FUN_0062be60(unsigned flags);     // slot 0: the deleting destructor
 
     static const Vftable vftable;
 
-    ImageColour field_68;
+    ShownPart field_68;
     ImageParts field_78;                // 1s for a texture of one image
     Texture *field_84;                  // the texture drawn, or 0
 };

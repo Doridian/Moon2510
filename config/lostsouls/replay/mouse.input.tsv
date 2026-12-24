@@ -1,0 +1,60 @@
+# The game `mouse` (tools/replay.py): what the other games never do with it. The middle button, once,
+# twice and held, the right one twice, buttons let go of elsewhere than they were pressed, and the wheel:
+# over the map, the panel's pages, the small map and the dialogs' lists. Then a picture taken by the key.
+#
+# frame	what	args
+0	move	500,300
+6	console	cheater
+34	console	@ours.con
+70	move	500,310
+# The map
+80	click	500,300	middle
+90	double	520,300	middle
+104	drag	500,300	600,360	middle
+116	double	500,300	right
+130	wheel	1
+134	wheel	-2
+140	move	500,310
+# The small map, the panel's tabs and buttons
+150	click	40,680	middle
+160	double	40,680	middle
+174	click	232,592	middle
+184	click	340,592
+194	click	400,630	middle
+204	wheel	-1
+210	double	400,630	right
+224	drag	400,630	600,300	middle
+236	drag	400,630	600,300
+248	drag	400,630	600,300	right
+260	move	500,300
+# The dialog of saved games: its list, its line, its buttons
+270	key	alt+f2
+300	click	450,150	middle
+310	wheel	-1
+316	wheel	1
+322	double	450,150	middle
+336	drag	450,150	900,600	middle
+348	drag	344,455	900,600
+360	double	344,455	right
+374	key	escape
+# Research: its tree, its tabs
+400	key	f2
+430	click	595,150	middle
+440	wheel	-2
+446	wheel	2
+452	drag	595,300	700,400	middle
+464	drag	595,300	700,400
+476	double	128,56	middle
+490	key	escape
+# The design of vehicles: its lists
+510	key	f1
+540	click	200,456	middle
+550	wheel	-1
+556	click	380,410	middle
+566	wheel	-1
+572	double	720,128	middle
+586	key	escape
+# A picture taken
+606	key	print-screen
+620	move	500,310
+640	move	500,300

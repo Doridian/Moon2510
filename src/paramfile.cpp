@@ -10,6 +10,7 @@
 #include "setsize.h"
 #include "names.h"
 #include "window.h"
+#include "objectkind.h"
 
 // The arrays while they're given back: only the vtables their destructors
 // store
@@ -264,7 +265,7 @@ ParameterGroup *ParameterGroup::FUN_0047b0f0(const ParameterGroup *other)
 int ParameterGroup::FUN_0047b1b0(int id)
 {
     const ParameterValue *values = entries[id & 0xffff].values;
-    if ((values[0].word & 0xc00101) == 0xc00101) {
+    if ((values[0].word & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         switch (values[38].word >> 3 & 7) {
         case 0:
         case 1:
@@ -1016,7 +1017,7 @@ ParameterEntry *ParameterEntry::deleting_destructor(unsigned flags)
 int ParameterGroup::FUN_0047b230(unsigned id)
 {
     const ParameterValue *values = entries[id & 0xffff].values;
-    if ((values[0].word & 0xc00101) == 0xc00101)
+    if ((values[0].word & OBJECT_VEHICLE) == OBJECT_VEHICLE)
         return values[38].word >> 3 & 7;
     return 0;
 }

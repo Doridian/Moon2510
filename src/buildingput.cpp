@@ -9,6 +9,8 @@
 #include "player.h"
 #include "vehicle.h"
 #include "mesh.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 extern "C" WORD DAT_0097c8b8[256][256];     // the tunnels' ground, 0x200 more where there's none
 extern "C" BYTE DAT_007b00a0[256][256];     // by tile the tunnels' look; 'A' where none
@@ -33,7 +35,7 @@ static __forceinline int is_wet(int x, int y, int layer)
 // Whether it's a building of a kind
 static __forceinline int is_a(MapObject *object, int kind)
 {
-    return object && (object->class_bits() & 0x10101) == 0x10101
+    return object && IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->values()->kind == kind;
 }
 
@@ -109,7 +111,7 @@ int Building::FUN_00418310(int x, int y, int layer, int direction, int flags)
     field_104.y = position.y;
     field_104.z = mesh->footprint_heights[0] + position.z;
     player_part()->get_level();
-    if (building_kind == 0x1a) {
+    if (building_kind == BUILDING_COPULA) {
         player_part()->FUN_004cc200(this);
         if (field_294 && !(field_294->flags & 4)) {
             field_294->set_seen_by(FUN_00477df0());
@@ -344,7 +346,7 @@ void Building::FUN_00418d50(int x, int y, int layer, int direction, int a)
             }
         } while (steps++ < 4);
     }
-    if (a && building_kind != 0x23)
+    if (a && building_kind != BUILDING_UNDER_COPULA)
         FUN_0041b520();
     int kind = values()->kind;
     if (kind != 0x1b && (kind != 0x19 || (position.z & 0xe000) != 0x2000)) {

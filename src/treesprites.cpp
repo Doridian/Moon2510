@@ -8,7 +8,7 @@
 #include "treepicture.h"
 
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
-extern "C" LightColour g_light_everywhere;  // the light there is everywhere
+extern "C" LightColour g_light_everywhere;  // the sun's light
 
 Colour *Colour::FUN_005b5c30(const float *from)
 {

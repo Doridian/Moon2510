@@ -4,6 +4,7 @@
 #include "vehicle.h"
 #include "building.h"
 #include "player.h"
+#include "objectkind.h"
 
 extern "C" const BYTE g_opposite_ways[8];  // the ways back, by way
 
@@ -42,7 +43,7 @@ void Vehicle::FUN_004a6000(int a)
                 step(to_x, to_y, way);
             }
             FUN_00549010(to_x, to_y, layer, &object);
-            if (object && (object->class_bits() & 0x10101) == 0x10101)
+            if (object && IS_A(object, OBJECT_BUILDING))
                 ((CActive *)object)->FUN_00547ac0_s334(this);
         }
         x = tile_x();

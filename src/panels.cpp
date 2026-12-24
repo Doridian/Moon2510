@@ -11,6 +11,7 @@
 #include "index.h"
 #include "mission.h"
 #include "names.h"
+#include "gamestate.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00740f18;            // ticks a second
@@ -760,6 +761,25 @@ static __forceinline Type_005fb9b0 &view_camera(View *view)
         return 0;                                                                                  \
     }
 
+// The main menu left for what was chosen; out of the game after a question
+static __forceinline void close_menu(Dialog *window, int id)
+{
+    if (id == 0x10a || id == 0x10b) {
+        if (DAT_00a3d1e4 == -1 && id != 0x10b) {
+            WideText question;
+            question.init();
+            look_up_text(&question, "translateExitQuestion");
+            show_message_box(question.buffer->text, 4, 0, &DAT_00a3d1e4, g_looks[58],
+                             0, 0);
+            question.release();
+        } else {
+            window->close(id);
+        }
+    } else if ((unsigned)id <= 0x1ff) {
+        window->close(id);
+    }
+}
+
 // The procedure of the main menu's pages and of the game's bar. Messages: 0 a
 // control's chosen, by its id; 1 it's made; 2 it's closed, param the choice;
 // 0x111 a menu's entry; 0x113 the time, or a question answered
@@ -865,20 +885,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
                     return 1;
                 }
             }
-            if (id == 0x10a || id == 0x10b) {
-                if (DAT_00a3d1e4 == -1 && id != 0x10b) {
-                    WideText question;
-                    question.init();
-                    look_up_text(&question, "translateExitQuestion");
-                    show_message_box(question.buffer->text, 4, 0, &DAT_00a3d1e4, g_looks[58],
-                                     0, 0);
-                    question.release();
-                } else {
-                    window->close(id);
-                }
-            } else if ((unsigned)id <= 0x1ff) {
-                window->close(id);
-            }
+            close_menu(window, id);
         } else if (message == 2) {
             if (g_panels_shown.bits & 0x400000)
                 PostQuitMessage(0);
@@ -991,7 +998,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
     switch (message) {
     case 0x111:
         if (id == 0x200a) {
-            look_up_text(&text, g_game_state != 3 ? "translateMenuEndMissionQuestion"
+            look_up_text(&text, g_game_state != GAME_EDITOR ? "translateMenuEndMissionQuestion"
                                                   : "translateMenuEndEditorQuestion");
             show_message_box(text.buffer->text, 4, 0, &DAT_00a3d1e8, 0, 0, 0);
         } else if (id == 0x2009) {

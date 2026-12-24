@@ -1,0 +1,11 @@
+# The game `natives` (natives.script): a transporter asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Transporter.ecomp
+wait 10
+n = 1
+n = unit.#317(30, 100, 0)
+n = unit.#318(30, 100, 0)
+n = unit.#320()
+n = unit.#321()
+unit.#323(30, 100, 0)
+stir

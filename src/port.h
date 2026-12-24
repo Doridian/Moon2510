@@ -48,6 +48,12 @@ extern "C" void __stdcall moon_give_up_file(void *file);
 #define SHOWN_ADDRESS(pointer) ((unsigned)pointer)
 #endif
 
+#ifdef PORT
+// Whether pictures are the original's own by OpenGL, to be compared with them,
+// not as its Direct3D has them (src/opengl.cpp): MOON_ORIGINAL_PIXELS is set
+extern "C" int original_pixels();
+#endif
+
 // A value VC6's code keeps in memory as a float where the port's compiler would
 // go on with all the bits the x87 has for it. Which ones is in the original's
 // code, not in the source: only where a difference was found.

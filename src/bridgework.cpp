@@ -11,6 +11,8 @@
 #include "effects.h"
 #include "player.h"
 #include "site.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -456,9 +458,9 @@ int BuilderVehicle::FUN_0043e0b0()
         if (!field_1a0)
             return 0;
         if (field_1a0->flags & 2) {
-            if ((field_1a0->class_bits() & 0x10101) == 0x10101) {
+            if (IS_A(field_1a0, OBJECT_BUILDING)) {
                 Building *building = (Building *)field_1a0;
-                if (building->building_kind == 0x1a && building->state == 0x13
+                if (building->building_kind == BUILDING_COPULA && building->state == 0x13
                     && !(building->building_flags & 7))
                     return 1;
             } else if (((PlacedObject *)field_1a0)->FUN_0049bd90_s323()) {
@@ -690,7 +692,16 @@ static __forceinline void add_corner(GroundPointArray *corners, const Corner &at
     corners->elements[index] = corner;
 }
 
-// One at a bridge's end, and the one under it, if that's too high
+// One at a bridge's end, and the one under it, if that's too high: under a
+// level found once for all of them, or under the end's own
+static __forceinline void add_end(GroundPointArray *corners, const Corner &end,
+                                  const Corner &under, int height, int under_height)
+{
+    add_corner(corners, end, 1, height);
+    if (GROUND[under.y][under.x] > under_height)
+        add_corner(corners, under, 2, under_height);
+}
+
 static __forceinline void add_end(GroundPointArray *corners, const Corner &end,
                                   const Corner &under, int height)
 {
@@ -904,6 +915,7 @@ int BuilderVehicle::FUN_00449280(int x, int y, int z, int to_x, int to_y, int to
         field_22d = (BYTE)way_of(-dx, -dy);
     else
         field_22d = 0xff;
+    int under_level = field_228 - 0x20;         // once; the level itself is read for each corner
     Position before(0, 0, 0);
     Corner end[2], under[2];
     Position *first = points.elements;
@@ -927,8 +939,8 @@ int BuilderVehicle::FUN_00449280(int x, int y, int z, int to_x, int to_y, int to
         field_214.bottom = most(end[0].y, end[1].y) + 4;
         if (field_1dc.count > 0)
             field_1dc.count = 0;
-        add_end(&field_1dc, end[0], under[0], field_228);
-        add_end(&field_1dc, end[1], under[1], field_228);
+        add_end(&field_1dc, end[0], under[0], field_228, under_level);
+        add_end(&field_1dc, end[1], under[1], field_228, under_level);
         field_20c = field_1dc.count;
     }
     for (i = 1; i < points.count; i++)
@@ -937,8 +949,8 @@ int BuilderVehicle::FUN_00449280(int x, int y, int z, int to_x, int to_y, int to
     if (i < points.count) {
         find_ends(points.elements[i].x, points.elements[i].y, across, !onward,
                   end, under);
-        add_end(&field_1dc, end[0], under[0], field_228);
-        add_end(&field_1dc, end[1], under[1], field_228);
+        add_end(&field_1dc, end[0], under[0], field_228, under_level);
+        add_end(&field_1dc, end[1], under[1], field_228, under_level);
     }
     Position found(0, 0, 0);
     first = points.elements;

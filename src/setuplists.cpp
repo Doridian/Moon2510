@@ -7,6 +7,7 @@
 #include "collection.h"
 #include "landfile.h"
 #include "names.h"
+#include "turnflags.h"
 
 extern "C" int g_turn_flags;            // bits: 20 the player's name is of bytes
 extern "C" ByteText DAT_00789da8;       // that name, of bytes
@@ -85,7 +86,7 @@ static __forceinline void add_line(WideTextArray &lines, const WCHAR *text)
 static __forceinline void add_player(WideTextArray &lines)
 {
     WideText name;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         ByteText bytes;
         bytes.copy(&DAT_00789da8);
         WideText wide;

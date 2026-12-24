@@ -442,6 +442,9 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
         field_60.append("\\");
     if (data)
         deallocate(data);
+#ifdef PORT
+    data = 0;                           // the original frees it again below where there's no search list
+#endif
     // the search list: "directory/pattern" items, ";" between them
     DWORD length = 0;
     if (RegQueryValueExA(user, search_value, 0, &type, 0, &length))

@@ -10,6 +10,7 @@
 #include "params.h"
 #include "entryname.h"
 #include "player.h"
+#include "objectkind.h"
 
 // An entry's values, by its id
 static __forceinline const ParameterValue *values(int id)
@@ -53,7 +54,7 @@ ProductionRecord *ProductionRecord::construct()
     shield = -1;
     for (int i = 0; i < 4; i++) {
         places[i].equipment = -1;
-        places[i].record_id = -1;
+        places[i].entry_in_equipment = -1;
     }
     script_id = g_no_guid;
     return this;
@@ -72,7 +73,7 @@ ProductionRecord *ProductionRecord::FUN_004b9210(const VehicleDesign *design)
     script_id = design->field_8;
     for (int i = 0; i < 4; i++) {
         places[i].equipment = design->places[i].field_8;
-        places[i].record_id = design->places[i].field_10;
+        places[i].entry_in_equipment = design->places[i].field_10;
     }
     share(record_name, design->design_name);
     return this;
@@ -102,17 +103,17 @@ ProductionRecord *ProductionRecord::FUN_004b92c0(CActive *unit)
             if ((part->class_bits() & 0x1002) == 0x1002) {
                 Class_0073832c *mount = (Class_0073832c *)part;
                 places[i].equipment = mount->FUN_00550f10();
-                places[i].record_id = mount->FUN_00550f50();
+                places[i].entry_in_equipment = mount->FUN_00550f50();
             } else {
                 places[i].equipment = part->entry_id;
                 if (part->child(0))
-                    places[i].record_id = ((MapObject *)part->child(0))->entry_id;
+                    places[i].entry_in_equipment = ((MapObject *)part->child(0))->entry_id;
                 else
-                    places[i].record_id = -1;
+                    places[i].entry_in_equipment = -1;
             }
         } else {
             places[i].equipment = -1;
-            places[i].record_id = -1;
+            places[i].entry_in_equipment = -1;
         }
     }
     return this;
@@ -142,7 +143,7 @@ int ProductionRecord::FUN_004b9490(Stream *stream)
     read(stream, script_id);
     for (int i = 0; i < 4; i++) {
         read_entry_id(stream, &places[i].equipment);
-        read_entry_id(stream, &places[i].record_id);
+        read_entry_id(stream, &places[i].entry_in_equipment);
     }
     read_wide_string(stream, &record_name);
     return 1;
@@ -159,7 +160,7 @@ int ProductionRecord::FUN_004b9550(Stream *stream)
     stream->write(&script_id, sizeof script_id);
     for (int i = 0; i < 4; i++) {
         write_entry_id(stream, places[i].equipment);
-        write_entry_id(stream, places[i].record_id);
+        write_entry_id(stream, places[i].entry_in_equipment);
     }
     write_text(stream, record_name.buffer->text);
     return 1;
@@ -174,7 +175,7 @@ int ProductionRecord::FUN_004b9680(const ProductionRecord *other)
     for (int i = 0; i < 4; i++) {
         if (places[i].equipment != other->places[i].equipment)
             return 0;
-        if (places[i].record_id != other->places[i].record_id)
+        if (places[i].entry_in_equipment != other->places[i].entry_in_equipment)
             return 0;
     }
     return !memcmp(&script_id, &other->script_id, sizeof script_id);
@@ -189,7 +190,7 @@ int ProductionRecord::FUN_004b9700(const VehicleDesign *design)
     for (int i = 0; i < 4; i++) {
         if (places[i].equipment != design->places[i].field_8)
             return 0;
-        if (places[i].record_id != design->places[i].field_10)
+        if (places[i].entry_in_equipment != design->places[i].field_10)
             return 0;
     }
     return !memcmp(&script_id, &design->field_8, sizeof script_id);
@@ -225,7 +226,7 @@ VehicleDesign *VehicleDesign::FUN_004b97c0(const ProductionRecord *record)
         const ParameterValue *base = values(field_0);
         for (int i = 0; i < 4; i++) {
             places[i].field_8 = record->places[i].equipment;
-            places[i].field_10 = record->places[i].record_id;
+            places[i].field_10 = record->places[i].entry_in_equipment;
             places[i].field_0 = 0;
             places[i].field_4 = base[27 + i].word;
             if (places[i].field_4)
@@ -975,8 +976,8 @@ void PlayerResearch::bring_designs_up_to_level(ProductionRecordArray *records, u
                     record->places[i].equipment = id;
                     changed = 1;
                 }
-                if ((record->places[i].record_id & 0xffff0000) == group) {
-                    record->places[i].record_id = id;
+                if ((record->places[i].entry_in_equipment & 0xffff0000) == group) {
+                    record->places[i].entry_in_equipment = id;
                     changed = 1;
                 }
             }
@@ -1029,8 +1030,8 @@ void __stdcall PlayerResearch::FUN_0052b1d0(ProductionRecord *record)
             record->field_10 += part[5].word;
             record->field_14 += part[4].word;
         }
-        if (is_entry(record->places[i].record_id)) {
-            const ParameterValue *part = g_parameters.values(record->places[i].record_id);
+        if (is_entry(record->places[i].entry_in_equipment)) {
+            const ParameterValue *part = g_parameters.values(record->places[i].entry_in_equipment);
             record->field_10 += part[5].word;
             record->field_14 += part[4].word;
         }
@@ -1059,14 +1060,14 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
     if (record->product == -1)
         return;
     const ParameterValue *entry = g_parameters.values(record->product);
-    if ((entry->word & 0x8c00101) == 0x8c00101)
+    if (MAKES_A(entry, OBJECT_MINELAYER))
         *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->places[i].equipment == -1)
             continue;
         const ParameterValue *part = g_parameters.values(record->places[i].equipment);
-        if ((part->word & 0x102) == 0x102) {
+        if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*a == -1)
@@ -1082,10 +1083,10 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
             else
                 *d += add_d;
         }
-        if (record->places[i].record_id == -1)
+        if (record->places[i].entry_in_equipment == -1)
             continue;
-        part = g_parameters.values(record->places[i].record_id);
-        if ((part->word & 0x102) == 0x102) {
+        part = g_parameters.values(record->places[i].entry_in_equipment);
+        if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*a == -1)
@@ -1125,7 +1126,7 @@ unsigned __stdcall PlayerResearch::FUN_0052b570(const ProductionRecord *record)
         bits = 1;
         break;
     }
-    if ((group->entries[record->product & 0xffff].values->word & 0x8c00101) == 0x8c00101)
+    if ((group->entries[record->product & 0xffff].values->word & OBJECT_MINELAYER) == OBJECT_MINELAYER)
         bits |= 0x10;
     else
         bits |= 0x20;
@@ -1136,9 +1137,9 @@ unsigned __stdcall PlayerResearch::FUN_0052b570(const ProductionRecord *record)
             bits = bits & 0xf | 0x10;
         else if (!(bits & 0x10))
             bits |= 0x20;
-        if (record->places[i].record_id == -1)
+        if (record->places[i].entry_in_equipment == -1)
             continue;
-        if (g_parameters.groups.elements[record->places[i].record_id >> 16].field_8 == 2)
+        if (g_parameters.groups.elements[record->places[i].entry_in_equipment >> 16].field_8 == 2)
             bits = bits & 0xf | 0x10;
         else if (!(bits & 0x10))
             bits |= 0x20;
@@ -1332,11 +1333,11 @@ int __stdcall PlayerResearch::FUN_005277b0(PlayerResearch *player, const Product
         to->places[i].equipment = part;
         if (part == -1)
             return 0;
-        if (from->places[i].record_id != -1) {
+        if (from->places[i].entry_in_equipment != -1) {
             if (g_parameters.values(part)[16].word == 0)
                 return 0;
-            part = player->FUN_0052c0d0(from->places[i].record_id);
-            to->places[i].record_id = part;
+            part = player->FUN_0052c0d0(from->places[i].entry_in_equipment);
+            to->places[i].entry_in_equipment = part;
             if (part == -1)
                 return 0;
         }
@@ -1352,7 +1353,7 @@ extern "C" int __stdcall FUN_005279e0(int id, int type, const ProductionRecord *
         return record->product == id;
     if (type == 2 || type == 6) {
         for (int i = 0; i < 4; i++)
-            if (record->places[i].equipment == id || record->places[i].record_id == id)
+            if (record->places[i].equipment == id || record->places[i].entry_in_equipment == id)
                 return 1;
         return 0;
     }
@@ -1367,7 +1368,7 @@ extern "C" int __stdcall FUN_00527460(const ProductionRecord *a, const Productio
         return 0;
     for (int i = 0; i < 4; i++)
         if (((a->places[i].equipment ^ b->places[i].equipment) & 0xffff0000) ||
-            ((b->places[i].record_id ^ a->places[i].record_id) & 0xffff0000))
+            ((b->places[i].entry_in_equipment ^ a->places[i].entry_in_equipment) & 0xffff0000))
             return 0;
     if (a->shield != b->shield)
         return 0;

@@ -11,6 +11,7 @@
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
+#include "objectkind.h"
 #include "port.h"
 
 #define TWO_PI 6.28318f
@@ -177,7 +178,8 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     if (field_88 >= 0) {
         int followed = 0;
         if (field_c0) {
-            if ((field_c0->flags & 4 || (field_c0->class_bits() & 0x20101) == 0x20101)
+            if ((field_c0->flags & 4
+                || IS_A(field_c0, OBJECT_UNIT_LIST))
                 && field_c0->flags & 2) {
                 if (((PlacedObject *)field_c0)
                         ->FUN_0054b6c0(g_interface->get_part()->player->player_bit)) {

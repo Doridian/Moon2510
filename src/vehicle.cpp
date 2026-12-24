@@ -13,6 +13,8 @@
 #include "weapon.h"
 #include "resize.h"
 #include "serial.h"
+#include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const DAT_00732684 = 0;
@@ -39,7 +41,7 @@ extern "C" int DAT_0076cc74;
 // A weapon among the mounts
 static inline int is_weapon(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102;
+    return IS_A(object, OBJECT_WEAPON);
 }
 
 static inline int is_mount_802(MapObject *object)
@@ -49,7 +51,7 @@ static inline int is_mount_802(MapObject *object)
 
 static inline int is_building(CountedObject *object)
 {
-    return (object->class_bits() & 0x10101) == 0x10101;
+    return IS_A(object, OBJECT_BUILDING);
 }
 
 // How high an object's mesh is, in its first cell
@@ -347,7 +349,8 @@ void Vehicle::FUN_004a8a40()
             CountedObject *object = 0;
             FUN_00549010(tile_x(), tile_y(), layer(), &object);
             if (object) {
-                if (is_building(object) && ((Building *)object)->building_kind == 8) {
+                if (is_building(object)
+                    && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     Position position(0, 0, 0);
                     int angle;
                     ((Building *)object)->FUN_004310b0(&position, &angle);
@@ -896,7 +899,7 @@ void Vehicle::FUN_004b5ca0(CActive *object)
         FUN_00535ef0(3, position.x >> 8, position.y >> 8, position.z >> 13);
         return;
     }
-    if ((object->class_bits() & 0x4040101) == 0x4040101) {
+    if (IS_A(object, OBJECT_TRANSPORT)) {
         if (flies()) {
             Position position(Position::unset);
             position.copy(object->position);
@@ -1376,7 +1379,8 @@ int Vehicle::FUN_004b7810()
 {
     CountedObject *object = 0;
     FUN_00549010(tile_x(), tile_y(), layer(), &object);
-    if (object && is_building(object) && ((Building *)object)->building_kind == 8) {
+    if (object && is_building(object)
+        && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
         // Its words as they are, not in tiles
         Position position(0, 0, 0);
         ((Building *)object)->FUN_004346e0(&position);
@@ -1410,7 +1414,7 @@ int Vehicle::FUN_004b79a0()
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }
@@ -1427,7 +1431,7 @@ int Vehicle::FUN_004b7ab0(int x, int y, int z)
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }
@@ -1603,7 +1607,7 @@ int Vehicle::LS_004b7150()
 // Whether something it carries is a weapon with bit 0x100 of its +0x72
 static __forceinline int is_marked(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return IS_A(object, OBJECT_WEAPON)
            && static_cast<Weapon *>(object)->weapon_flags & 0x100;
 }
 

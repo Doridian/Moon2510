@@ -682,6 +682,37 @@ asks for none. Without it 0.4% of the pixels differ, most in two rows where
 the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
 says so.
 
+**What's played isn't quite that picture.** The original lays its interface
+out for Direct3D, whose pixels' middles are at whole numbers. OpenGL's are half
+a pixel further, and at its start the original measures, by drawing a picture and
+reading it back, what to add to the edges (0x609ed0): nothing by Direct3D, half a pixel less
+by OpenGL. Each picture then begins a column too far left, with what's beside
+its part of the texture: lines through the menus' panels and the minimap, coloured
+edges on the options' buttons. The port draws where Direct3D does and
+measures nothing (`PIXEL_MIDDLE` in `src/opengl.cpp`), so that every driver gives the
+same. The menus and the panel are then the original Direct3D's to a few levels
+of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
+to compare with it; `--frames` sets it.
+
+**The fog is Direct3D's too.** The game works out each cell's fog whatever
+draws, but the original's OpenGL doesn't draw it and says so, and the game then
+makes the fog of war black, without any haze. The port draws it by
+OpenGL 1.4's `glFogCoordf` and says that it can, so a new player gets the
+game's own default, "Environmental". Options that a player saved stay what they
+are: whoever has "Black" from before finds the other on the options' page
+Graphics. It's only in the picture: nothing that's played reads it.
+`MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
+
+**Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
+texture's smaller levels and never looks at them, so what's drawn smaller than
+its texture is noisy. The port blends the two nearest levels (`set_filter` in
+`src/opengl.cpp`).
+
+**Explosions fade.** The game gives shock waves, smoke, craters and tracks an
+alpha that goes down to nothing. The original's OpenGL leaves it out and draws
+them in full until they're gone. The port draws it, as Direct3D does
+(`SEND_FADED` in `src/opengl.cpp`).
+
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
 bits on the x87 even when it's cast to `float`.

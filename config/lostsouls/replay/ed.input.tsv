@@ -1,0 +1,109 @@
+# The game `ed` (tools/replay.py): the Eurasian Dynasty's campaign, its base, then its first mission,
+# chosen on the globe. There the console makes a power plant, a space port, a landing zone, a transport
+# centre and a mine (ed.ours.con); the space port is given money and gives some back; the transport is
+# called to the landing zone, loaded with units and money, sent to the base, unloaded there and sent back.
+#
+# frame	what	args
+0	move	500,300
+61	key	escape
+70	move	500,310
+91	key	enter
+100	move	500,300
+201	move	500,310
+262	click	556,682
+272	move	500,300
+303	console	cheater
+330	move	500,310
+351	click	262,588
+361	move	500,300
+382	click	430,180
+392	move	500,300
+423	console	MoneyForNothing 90000
+478	move	500,310
+499	click	966,195
+509	move	500,300
+540	move	500,310
+601	click	820,180
+611	move	500,300
+642	click	474,400
+652	move	500,310
+693	move	500,300
+724	click	540,718
+734	move	500,300
+775	move	500,310
+816	click	640,564
+826	move	500,300
+857	click	510,715
+867	move	500,310
+888	move	500,300
+989	move	500,310
+1050	click	556,682
+1060	move	500,300
+1081	click	262,588
+1091	move	500,310
+1112	click	484,588
+1122	move	500,300
+1143	move	500,300
+1294	move	500,310
+1315	click	484,588
+1325	move	500,300
+1346	click	262,588
+1356	move	500,310
+1377	click	490,682
+1387	move	500,300
+1420	console	@ours.con
+1480	camera	134,146,16,0,0
+1484	move	500,300
+1490	click	580,340
+1506	click	224,588
+1522	click	390,706
+1538	click	390,706
+1554	click	530,622
+1570	camera	134,138,16,0,0
+1574	move	500,300
+1580	click	540,270
+1596	click	390,678
+1612	click	390,706
+1622	move	500,310
+2032	move	500,300
+2462	drag	515,295	615,390
+2476	move	560,250
+2487	click	545,180
+2558	move	540,140
+2584	move	540,150
+2594	move	540,140
+2596	move	540,150
+2607	click	700,500	right
+2617	move	640,500
+2628	click	545,130
+2638	move	540,140
+2651	click	545,430
+2661	move	560,440
+2674	drag	670,430	780,520
+2688	move	560,460
+2701	click	545,450
+2711	move	560,460
+2812	click	700,540	right
+2822	move	640,500
+2832	click	545,430
+2842	move	560,440
+2855	click	390,678
+2865	move	500,300
+2876	click	390,622
+2886	move	500,310
+2907	click	140,755
+2917	move	500,300
+2938	down	up
+2946	move	500,310
+2961	up	up
+2969	move	500,300
+2980	move	500,310
+3360	move	500,300
+3756	click	575,120
+3766	move	500,310
+3779	click	390,650
+3789	move	500,300
+3810	click	390,678
+3820	move	500,310
+3860	click	390,622
+3870	move	500,300

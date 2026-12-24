@@ -15,7 +15,8 @@ extern "C" Level *g_current_level;          // the current level
 
 extern "C" LightColour g_ambient_light;  // the light everywhere,
 extern "C" LightColour g_light_everywhere;  // the sun's light,
-extern "C" LightColour DAT_009dcfe8;    // and the light everywhere as it was
+extern "C" LightColour DAT_009dcfe8;    // and the light everywhere as the hour has it, kept while an object
+                                        // changes it
 
 extern "C" DWORD DAT_009db8b4;          // the interface's tick, as frames
 extern "C" int DAT_009db3fc;            // the view there was, and what 0x5fcc00 gave:
