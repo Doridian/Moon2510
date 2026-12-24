@@ -18,69 +18,69 @@ extern "C" const WCHAR DAT_007536a8[];   // %u
 extern "C" const char DAT_00740c9c[];    // %s %d
 extern "C" const char DAT_00754470[];    // .bmp
 extern "C" const char DAT_00754468[];    // %s.bmp
-extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);
-extern "C" void __stdcall FUN_006b99b0(int shown);
+extern "C" int __stdcall FUN_004692a0(Level *level, int a);
+extern "C" void __stdcall show_tunnels(int shown);
 
 static __forceinline void set_mode(unsigned mode)
 {
-    DAT_00a66a1c = DAT_00a66a1c & ~MODE_ALL | mode;
+    g_editor_bits = g_editor_bits & ~MODE_ALL | mode;
 }
 
 // --- the size ---------------------------------------------------------------
 
-void Class_0073cd9c::FUN_006a6e30(int change)
+void MapEditor::change_brush_size(int change)
 {
     switch (change) {
     case 0:
-        if (DAT_00753b80 >= 4)
+        if (g_brush_size >= 4)
             return;
-        DAT_00753b80++;
+        g_brush_size++;
         break;
     case 1:
-        if (DAT_00753b80 == 0)
+        if (g_brush_size == 0)
             return;
-        DAT_00753b80--;
+        g_brush_size--;
         break;
     }
-    if (DAT_00a66a1c & MODE_HEIGHTS) {
-        switch (DAT_00753b80) {
+    if (g_editor_bits & MODE_HEIGHTS) {
+        switch (g_brush_size) {
         case 0: field_898 = 2; break;
         case 1: field_898 = 4; break;
         case 2: field_898 = 8; break;
         case 3: field_898 = 12; break;
         case 4: field_898 = 24; break;
         }
-        field_87c = field_898;
-        if (change >= 0 && field_14d4[1]) {
-            ((Class_0073b690 *)field_14d4[1]->FUN_0062a140(0x449))->FUN_006307c0(DAT_00753b80);
-            field_8a0 = DAT_00753b80;
+        brush_tiles = field_898;
+        if (change >= 0 && pages[1]) {
+            ((Class_0073b690 *)pages[1]->control(0x449))->set_value(g_brush_size);
+            heights_brush = g_brush_size;
         }
-        FUN_006a8180();
+        shape_brush();
         return;
     }
-    if (DAT_00a66a1c & MODE_TUNNELS) {
-        switch (DAT_00753b80) {
-        case 0: field_87c = 1; break;
-        case 1: field_87c = 2; break;
-        case 2: field_87c = 3; break;
+    if (g_editor_bits & MODE_TUNNELS) {
+        switch (g_brush_size) {
+        case 0: brush_tiles = 1; break;
+        case 1: brush_tiles = 2; break;
+        case 2: brush_tiles = 3; break;
         case 3:
-            field_87c = 3;
-            DAT_00753b80 = 2;
+            brush_tiles = 3;
+            g_brush_size = 2;
             break;
         }
         for (int i = 0; i < 3; i++)
-            ((Class_0073b264 *)field_14d4[4]->FUN_0062a140(0x4cd + i))
-                ->FUN_0062d470(i == DAT_00753b80 ? 1 : 0);
-        FUN_006a8180();
+            ((Button *)pages[4]->control(0x4cd + i))
+                ->set_checked(i == g_brush_size ? 1 : 0);
+        shape_brush();
         return;
     }
-    if (DAT_00a66a1c & (MODE_KINDS | MODE_RESOURCES | 0x18000)) {
-        switch (DAT_00753b80) {
+    if (g_editor_bits & (MODE_KINDS | MODE_RESOURCES | 0x18000)) {
+        switch (g_brush_size) {
         case 0:
-            if (DAT_00a66a1c & MODE_KINDS)
+            if (g_editor_bits & MODE_KINDS)
                 DAT_00a66a28 = 1;       // a tile's corner alone
             else
-                DAT_00753b80++;
+                g_brush_size++;
             field_8ac = 1;
             break;
         case 1: field_8ac = 1; DAT_00a66a28 = 0; break;
@@ -88,21 +88,21 @@ void Class_0073cd9c::FUN_006a6e30(int change)
         case 3: field_8ac = 5; DAT_00a66a28 = 0; break;
         case 4: field_8ac = 7; DAT_00a66a28 = 0; break;
         }
-        field_87c = field_8ac;
+        brush_tiles = field_8ac;
         if (change >= 0) {
-            if (DAT_00a66a1c & MODE_KINDS && field_14d4[0]) {
-                ((Class_0073b690 *)field_14d4[0]->FUN_0062a140(0x420))->FUN_006307c0(DAT_00753b80);
-                field_8b0 = DAT_00753b80;
-                FUN_006a8180();
+            if (g_editor_bits & MODE_KINDS && pages[0]) {
+                ((Class_0073b690 *)pages[0]->control(0x420))->set_value(g_brush_size);
+                kinds_brush = g_brush_size;
+                shape_brush();
                 return;
             }
-            if (field_14d4[3]) {
-                ((Class_0073b690 *)field_14d4[3]->FUN_0062a140(0x48e))->FUN_006307c0(DAT_00753b80);
-                field_8b4 = DAT_00753b80;
+            if (pages[3]) {
+                ((Class_0073b690 *)pages[3]->control(0x48e))->set_value(g_brush_size);
+                laid_brush = g_brush_size;
             }
         }
     }
-    FUN_006a8180();
+    shape_brush();
 }
 
 // --- the mode ---------------------------------------------------------------
@@ -119,127 +119,127 @@ static __forceinline int building_mark(int kind)
     return 0;
 }
 
-void Class_0073cd9c::FUN_006a7110(int mode)
+void MapEditor::set_mode(int mode)
 {
-    switch (DAT_00a66a1c & MODE_ALL) {  // the mode before let go of
+    switch (g_editor_bits & MODE_ALL) {  // the mode before let go of
     case MODE_TUNNELS:
-        FUN_006b99b0(0);
-        if (field_874)
-            field_3c.FUN_0053b500();
-        field_874 = 0;
+        show_tunnels(0);
+        if (is_marking)
+            order_marks.FUN_0053b500();
+        is_marking = 0;
         break;
     case MODE_OBJECTS:
-        if (!(DAT_00a66a1c & 13) && field_8b8 > 0 && field_8c4 >= 0 && field_8ec
-            && is_kind(field_8ec, 0x10101))
-            field_3c.FUN_0053b500();
+        if (!(g_editor_bits & 13) && race > 0 && object_line >= 0 && chosen
+            && is_kind(chosen, 0x10101))
+            order_marks.FUN_0053b500();
         break;
     case MODE_LAID:
-        if (field_874)
-            field_3c.FUN_0053b500();
-        field_874 = 0;
+        if (is_marking)
+            order_marks.FUN_0053b500();
+        is_marking = 0;
         break;
     }
-    field_8d8 = 1;
+    can_put = 1;
     switch (mode) {
     case 0:
-        set_mode(0);
-        field_87c = 1;
+        ::set_mode(0);
+        brush_tiles = 1;
         break;
     case MODE_RESOURCES: {
-        set_mode(MODE_RESOURCES);
-        FUN_006a6e30(2);
-        LSType_00715ff0 none;
+        ::set_mode(MODE_RESOURCES);
+        change_brush_size(2);
+        WideText none;
         none.init();
-        field_8f4 = 0;
-        for (int y = DAT_00767abc->field_8.top; y < DAT_00767abc->field_8.bottom; y++)
-            for (int x = DAT_00767abc->field_8.left; x < DAT_00767abc->field_8.right; x++)
-                field_8f4 += DAT_009bc8b8[y][x];
+        resources = 0;
+        for (int y = g_current_level->edges.top; y < g_current_level->edges.bottom; y++)
+            for (int x = g_current_level->edges.left; x < g_current_level->edges.right; x++)
+                resources += g_resources[y][x];
         none.release();
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        LS_00408f00(&text, DAT_007536a8, (unsigned)(field_8f4 * DAT_007411a0) / DAT_0074119c);
-        field_14d4[3]->FUN_0062afc0(0x52d, &text);
-        FUN_006be6f0();
+        format_wide(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
+        pages[3]->FUN_0062afc0(0x52d, &text);
+        show_resources();
         DAT_00a30474[0] = 0x37;
         text.release();
         break;
     }
     case MODE_TUNNELS:
-        set_mode(MODE_TUNNELS);
-        FUN_006b99b0(((Class_0073b264 *)field_14d4[4]->FUN_0062a140(0x4d7))->FUN_0062d460());
-        DAT_00753b80 = field_f88;
-        FUN_006a6e30(2);
+        ::set_mode(MODE_TUNNELS);
+        show_tunnels(((Button *)pages[4]->control(0x4d7))->is_checked());
+        g_brush_size = tunnel_size;
+        change_brush_size(2);
         DAT_00a30474[0] = 12;
         DAT_00a30474[1] = 13;
         DAT_00a30474[2] = 12;
         break;
     case MODE_KINDS:
-        set_mode(MODE_KINDS);
-        field_878 = field_8a8;
-        DAT_00753b80 = field_8b0;
-        FUN_006a6e30(-1);
-        FUN_006a7890(field_8a8);
+        ::set_mode(MODE_KINDS);
+        ground_kind = kind_button;
+        g_brush_size = kinds_brush;
+        change_brush_size(-1);
+        choose_ground_kind(kind_button);
         break;
     case MODE_HEIGHTS:
-        set_mode(MODE_HEIGHTS);
-        field_878 = field_894;
-        DAT_00753b80 = field_8a0;
-        FUN_006a6e30(-1);
-        FUN_006a8180();
-        FUN_006a7970(field_894);
+        ::set_mode(MODE_HEIGHTS);
+        ground_kind = height_shape;
+        g_brush_size = heights_brush;
+        change_brush_size(-1);
+        shape_brush();
+        choose_height_shape(height_shape);
         break;
     case MODE_OBJECTS: {
-        set_mode(MODE_OBJECTS);
-        int mark = building_mark(field_8b8);
-        if (DAT_00a66a1c & 5)
+        ::set_mode(MODE_OBJECTS);
+        int mark = building_mark(race);
+        if (g_editor_bits & 5)
             mark = 0x3b;
         DAT_00a30474[0] = mark;
         DAT_00a30474[1] = 0x3c;
-        field_8d8 = 0;
+        can_put = 0;
         field_870 = 1;
         break;
     }
     case MODE_LAID:
-        set_mode(MODE_LAID);
-        field_87c = 0;
-        if (field_8b4 == 1)
-            field_3c.FUN_005393b0(1);
+        ::set_mode(MODE_LAID);
+        brush_tiles = 0;
+        if (laid_brush == 1)
+            order_marks.FUN_005393b0(1);
         else
-            field_3c.FUN_00539310(1);
-        field_8d8 = 0;
-        field_874 = 1;
+            order_marks.FUN_00539310(1);
+        can_put = 0;
+        is_marking = 1;
         break;
     case 0x1000:
-        set_mode(0x1000);
-        DAT_00a30474[0] = building_mark(field_8b8);
+        ::set_mode(0x1000);
+        DAT_00a30474[0] = building_mark(race);
         DAT_00a30474[1] = 0x3c;
-        field_8d8 = 0;
+        can_put = 0;
         field_870 = 1;
         break;
     case 0x2000:
-        set_mode(0x2000);
-        field_8d8 = 0;
+        ::set_mode(0x2000);
+        can_put = 0;
         field_870 = 1;
-        field_87c = 1;
-        field_8bc = 0x3a000008;
+        brush_tiles = 1;
+        footprint = 0x3a000008;
         DAT_00a30474[0] = 0x3b;
         DAT_00a30474[1] = 0x3c;
         break;
     case 0x4000:
-        set_mode(0x4000);
-        field_87c = 1;
+        ::set_mode(0x4000);
+        brush_tiles = 1;
         DAT_00a30474[0] = 0x36;
         break;
     case 0x8000:
         DAT_00a30474[0] = 0x32;
-        set_mode(0x8000);
-        FUN_006a6e30(2);
-        field_e00 = 0;
+        ::set_mode(0x8000);
+        change_brush_size(2);
+        group_a_pressed = 0;
         break;
     case 0x10000:
-        set_mode(0x10000);
-        FUN_006a6e30(2);
-        field_b7c = 0;
+        ::set_mode(0x10000);
+        change_brush_size(2);
+        group_b_pressed = 0;
         DAT_00a30474[0] = 0x35;
         break;
     }
@@ -247,19 +247,19 @@ void Class_0073cd9c::FUN_006a7110(int mode)
 
 // The button of one of the ways to change the heights pressed or not
 #define PRESS(id, pressed)                                                      \
-    ((Class_0073b264 *)field_14d4[1]->FUN_0062a140(id))->FUN_0062d470(pressed)
+    ((Button *)pages[1]->control(id))->set_checked(pressed)
 
-void Class_0073cd9c::FUN_006a7970(int shape)
+void MapEditor::choose_height_shape(int shape)
 {
-    if (!(DAT_00a66a1c & MODE_HEIGHTS)) {
-        ((Class_0073b520 *)child(DAT_00a3d25c, 0x210d))->FUN_00639e80(1);
-        if (DAT_00a469c4)
-            DAT_00a469c4->FUN_00629520(0);
-        FUN_006a7110(MODE_HEIGHTS);
-        DAT_00753b80 = field_8a0;
-        FUN_006a6e30(-1);
+    if (!(g_editor_bits & MODE_HEIGHTS)) {
+        ((TabControl *)child(g_selection_panel, 0x210d))->FUN_00639e80(1);
+        if (g_editor_preview)
+            g_editor_preview->set_shown(0);
+        set_mode(MODE_HEIGHTS);
+        g_brush_size = heights_brush;
+        change_brush_size(-1);
     }
-    switch (field_894) {
+    switch (height_shape) {
     case 0: PRESS(0x430, 0); break;
     case 1: PRESS(0x431, 0); break;
     case 2: PRESS(0x432, 0); break;
@@ -271,8 +271,8 @@ void Class_0073cd9c::FUN_006a7970(int shape)
     case 8: PRESS(0x438, 0); break;
     }
     int mark = 0;
-    field_878 = shape;
-    field_894 = shape;
+    ground_kind = shape;
+    height_shape = shape;
     switch (shape) {
     case 0: PRESS(0x430, 1); mark = 0x25; break;
     case 1: PRESS(0x431, 1); mark = 0x26; break;
@@ -285,7 +285,7 @@ void Class_0073cd9c::FUN_006a7970(int shape)
     case 8: PRESS(0x438, 1); mark = 0x2d; break;
     case 10: mark = 0x2f; break;
     }
-    FUN_006a8180();
+    shape_brush();
     DAT_00a30474[0] = mark;
 }
 
@@ -296,31 +296,31 @@ void Class_0073cd9c::FUN_006a7970(int shape)
 #define ROUND(value)                                                            \
     {                                                                           \
         int x, y;                                                               \
-        for (y = 0; y < field_87c; y++) {                                       \
-            for (x = 0; x < field_87c; x++) {                                   \
-                int half = field_87c / 2;                                       \
+        for (y = 0; y < brush_tiles; y++) {                                     \
+            for (x = 0; x < brush_tiles; x++) {                                 \
+                int half = brush_tiles / 2;                                     \
                 double distance = sqrt((centre - y) * (centre - y)              \
                                        + (centre - x) * (centre - x));          \
                 if (distance < half)                                            \
-                    field_1148[y][x] = (BYTE)(int)(value);                      \
+                    brush_shape[y][x] = (BYTE)(int)(value);                     \
                 else                                                            \
-                    field_1148[y][x] = 0;                                       \
+                    brush_shape[y][x] = 0;                                      \
             }                                                                   \
-            field_1148[y][x] = 0;                                               \
+            brush_shape[y][x] = 0;                                              \
         }                                                                       \
-        for (x = 0; x <= field_87c; x++)                                        \
-            field_1148[y][x] = 0;                                               \
+        for (x = 0; x <= brush_tiles; x++)                                      \
+            brush_shape[y][x] = 0;                                              \
     }
 
-void Class_0073cd9c::FUN_006a8180()
+void MapEditor::shape_brush()
 {
-    int force = field_89c;
-    if (DAT_00a66a1c & MODE_KINDS)
+    int force = noise_force;
+    if (g_editor_bits & MODE_KINDS)
         return;
-    float centre = (field_87c - 1) * 0.5f;
-    switch (field_878) {
+    float centre = (brush_tiles - 1) * 0.5f;
+    switch (ground_kind) {
     case 0: {                           // a hill,
-        float step = 3.1415925f / (field_87c + 1);
+        float step = 3.1415925f / (brush_tiles + 1);
         ROUND(cos(distance * step) * force)
         break;
     }
@@ -329,7 +329,7 @@ void Class_0073cd9c::FUN_006a8180()
         break;
     case 2:
     case 7: {                           // a hill of random heights
-        float step = 3.1415925f / (field_87c + 1);
+        float step = 3.1415925f / (brush_tiles + 1);
         ROUND((land_random() - 0x3fff) * 6.1038882e-05f * (cos(distance * step) * force) + 100.0f)
         break;
     }
@@ -346,11 +346,11 @@ void Class_0073cd9c::FUN_006a8180()
         ROUND(1)
         break;
     case 9: {                           // three tiles each way
-        memset(field_1148, 0, sizeof field_1148);
-        int middle = field_87c / 2;
+        memset(brush_shape, 0, sizeof brush_shape);
+        int middle = brush_tiles / 2;
         for (int y = middle - 1; y <= middle + 1; y++)
             for (int x = middle - 1; x <= middle + 1; x++)
-                field_1148[y][x] = 1;
+                brush_shape[y][x] = 1;
         break;
     }
     }
@@ -363,7 +363,7 @@ void Class_0073cd9c::FUN_006a8180()
 // the picture doesn't cover is as high as its edge
 extern "C" int __stdcall FUN_006a7d10(const char *text)
 {
-    RECT edges = DAT_00767abc->field_8;
+    RECT edges = g_current_level->edges;
     int most = -1000, least = 1000;
     char name[64];
     int scale;
@@ -379,7 +379,7 @@ extern "C" int __stdcall FUN_006a7d10(const char *text)
     if (file == INVALID_HANDLE_VALUE)
         return 0;
     DWORD size = GetFileSize(file, 0);
-    BYTE *picture = (BYTE *)FUN_006f32e0(size);
+    BYTE *picture = (BYTE *)allocate_cleared(size);
     if (!picture)
         return 0;
     DWORD read;
@@ -391,13 +391,13 @@ extern "C" int __stdcall FUN_006a7d10(const char *text)
     const BITMAPFILEHEADER *header = (const BITMAPFILEHEADER *)picture;
     const BITMAPINFOHEADER *info = (const BITMAPINFOHEADER *)(picture + sizeof(BITMAPFILEHEADER));
     if (header->bfType != 0x4d42 || info->biBitCount != 8 || info->biCompression != 0) {
-        FUN_0071e2bc(picture);
+        deallocate(picture);
         return 0;
     }
     int x, y, i;
     for (y = edges.top; y < edges.bottom; y++)
         for (x = edges.left; x < edges.right; x++) {
-            DAT_0099c8b8[y][x] = 0x800;
+            g_ground_height[y][x] = 0x800;
             tell_map(2, x, y, 0);
             DAT_0095c8b8[0][y][x] = 0x800;
         }
@@ -428,15 +428,15 @@ extern "C" int __stdcall FUN_006a7d10(const char *text)
     bottom += edges.top;
     for (y = bottom - 1; y >= edges.top; y--) {
         for (x = edges.left + 1; x < right; x++)
-            set_ground(x, y, (*pixel++ - least) * scale + DAT_0099c8b8[y][x]);
+            set_ground(x, y, (*pixel++ - least) * scale + g_ground_height[y][x]);
         pixel += rest + 1;
         for (i = 0; i <= beside; i++)
-            set_ground(x + i, y, DAT_0099c8b8[y][x - 1]);
+            set_ground(x + i, y, g_ground_height[y][x - 1]);
     }
     for (i = 0; i <= below; i++)
         for (x = edges.left + 1; x < edges.right; x++)
-            set_ground(x, bottom + i, DAT_0099c8b8[bottom - 1][x]);
-    FUN_0071e2bc(picture);
-    FUN_004692a0(DAT_00767abc, 0);
+            set_ground(x, bottom + i, g_ground_height[bottom - 1][x]);
+    deallocate(picture);
+    FUN_004692a0(g_current_level, 0);
     return 1;
 }

@@ -1,4 +1,4 @@
-// The interface (Class_00730f90, src/game.h) made, destroyed, saved and
+// The interface (GameInterface, src/game.h) made, destroyed, saved and
 // loaded, with what's a game's own menu; and what's of a level it forgets
 // when that one goes.
 #include <windows.h>
@@ -21,27 +21,27 @@
 
 #pragma inline_depth(255)
 
-extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
-extern "C" int DAT_00759f2c;            // the tick
-extern "C" const GUID DAT_0073ded8;     // no id
+extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
+extern "C" int g_frame_count;           // the tick
+extern "C" const GUID g_no_guid;        // no id
 extern "C" int *DAT_0076cbbc;           // the objects a command is for (src/orders.cpp),
 extern "C" int DAT_0076cbc0;            // and how many there's room for
 extern "C" const Class_0072eaac::Values DAT_0072e914;
 extern "C" const Class_0072eaac::Values DAT_0072e9e0;
-extern "C" int __stdcall FUN_00495e00(const Type_0047ae00 *a, const Type_0047ae00 *b);
+extern "C" int __stdcall FUN_00495e00(const MenuCommand *a, const MenuCommand *b);
 extern "C" void FUN_00519300();         // the money given: the first amount again
 
 // What the panel's pages show (src/pagestatics.cpp)
-extern "C" Class_0073d150 *DAT_00781414;
-extern "C" Class_0072bcd4 DAT_00781060;
+extern "C" CountedObject *g_selected_object;
+extern "C" ObjectArray DAT_00781060;
 const int VEHICLE_LISTS = 14;
-extern "C" Class_00733c50 DAT_00780f10[VEHICLE_LISTS];
+extern "C" VehicleArray g_vehicles_by_sort[VEHICLE_LISTS];
 extern "C" PageArray<Type_00780ee4, Class_00734390> DAT_00780ee0;
-extern "C" Class_0072c744 *DAT_00780ed4;
-extern "C" Class_0073d150 *DAT_00780ecc;
-extern "C" Class_0072bcd4 DAT_00780e18;
-extern "C" Class_00730aec *DAT_00780e0c;
-extern "C" Class_0072bcd4 DAT_00780df8;
+extern "C" Building *g_production_building;
+extern "C" CountedObject *DAT_00780ecc;
+extern "C" ObjectArray g_models_shown;
+extern "C" MapObject *DAT_00780e0c;
+extern "C" ObjectArray g_dialog_objects;
 
 const int LEVELS = 4;
 const int PLAYERS = 16;
@@ -77,47 +77,47 @@ static __forceinline void let_go_shown(T *&slot)
 template <class A>
 static __forceinline void empty_deleting(A &list)
 {
-    if (list.field_8 > 0) {
-        Type_00404820 *gone = (Type_00404820 *)list.field_4;
-        for (int count = list.field_8; count; count--, gone++)
+    if (list.count > 0) {
+        Type_00404820 *gone = (Type_00404820 *)list.elements;
+        for (int count = list.count; count; count--, gone++)
             gone->FUN_00404820(0);
-        list.field_8 = 0;
+        list.count = 0;
     }
 }
 
 template <class A>
 static __forceinline void empty(A &list)
 {
-    if (list.field_8 > 0) {
-        Class_0073d150 **gone = list.field_4;
-        for (int count = list.field_8; count; count--, gone++)
+    if (list.count > 0) {
+        CountedObject **gone = list.elements;
+        for (int count = list.count; count; count--, gone++)
             let_go(*gone);
-        list.field_8 = 0;
+        list.count = 0;
     }
 }
 
 template <class A>
 static __forceinline void empty_calling(A &list)
 {
-    if (list.field_8 > 0) {
-        Class_0073d150 **gone = list.field_4;
-        for (int count = list.field_8; count; count--, gone++)
+    if (list.count > 0) {
+        CountedObject **gone = list.elements;
+        for (int count = list.count; count; count--, gone++)
             FUN_00497010(gone);
-        list.field_8 = 0;
+        list.count = 0;
     }
 }
 
-static __forceinline void construct(Type_00491420 *numbers)
+static __forceinline void construct(NumberBlock *numbers)
 {
     numbers->field_0 = 0;
     numbers->field_4 = 0;
-    numbers->field_8 = 0;
+    numbers->numbers = 0;
 }
 
-static __forceinline void destroy(Type_00491420 *numbers)
+static __forceinline void destroy(NumberBlock *numbers)
 {
-    if (numbers->field_8)
-        FUN_0071e2bc(numbers->field_8);
+    if (numbers->numbers)
+        deallocate(numbers->numbers);
 }
 
 // The players' files as none has come
@@ -125,21 +125,21 @@ static __forceinline void forget_files(Type_00493d70 *files)
 {
     files->field_0 = 0;
     files->field_4 = 0;
-    if (files->field_8.field_8 > 0)
-        files->field_8.field_8 = 0;
-    files->field_1c = DAT_0073ded8;
-    files->field_2c = DAT_0073ded8;
+    if (files->field_8.count > 0)
+        files->field_8.count = 0;
+    files->field_1c = g_no_guid;
+    files->field_2c = g_no_guid;
 }
 
 // The tip closed and let go of
-static __forceinline void close_tip(Class_00730f90 *game)
+static __forceinline void close_tip(GameInterface *game)
 {
     game->field_394 = 0;
     let_go_slot(game->field_320);
     if (game->field_388 && game->field_388->FUN_00546c50_s3())
         game->field_388->FUN_0063aa60();
     if (game->field_388)
-        game->field_388->FUN_00462c20();
+        game->field_388->release_reference();
     game->field_388 = 0;
 }
 
@@ -147,7 +147,7 @@ static __forceinline int levels_open()
 {
     int open = 0;
     for (int i = 0; i < LEVELS; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             open++;
     return open;
 }
@@ -156,57 +156,57 @@ static __forceinline int levels_open()
 static __forceinline int other_levels()
 {
     for (int i = 1; i < LEVELS; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             return 1;
     return 0;
 }
 
-static __forceinline Class_0073ca8c *make_menu(int id)
+static __forceinline MenuWindow *make_menu(int id)
 {
-    Class_0073ca8c *menu = (Class_0073ca8c *)FUN_006f32e0(sizeof(Class_0073ca8c));
-    return menu ? menu->FUN_0066a300(LoadMenuA(0, MAKEINTRESOURCE(id))) : 0;
+    MenuWindow *menu = (MenuWindow *)allocate_cleared(sizeof(MenuWindow));
+    return menu ? menu->construct(LoadMenuA(0, MAKEINTRESOURCE(id))) : 0;
 }
 
-static __forceinline Class_0073ca8c *game_menu()
+static __forceinline MenuWindow *game_menu()
 {
     if (levels_open() >= 2 || other_levels())
         return make_menu(MENU_LEVELS);
-    if (DAT_00a3ea10 & 4)
+    if (g_turn_flags & 4)
         return make_menu(MENU_MACHINES);
     if (DAT_009d0944)
         return make_menu(MENU_CAMPAIGN);
     return make_menu(MENU_ALONE);
 }
 
-Class_00730f90 *Class_00730f90::FUN_0047b4b0()
+GameInterface *GameInterface::construct()
 {
     int i;
-    FUN_006ffb60();
+    SavedObject::construct();
     for (i = 0; i < LEVELS; i++)
-        field_c[i].field_0 = 0;
-    construct_array(&field_24);
-    field_3c.FUN_005381f0();
+        selected[i].array = 0;
+    construct_array(&groups);
+    order_marks.construct();
     construct_array(&field_e8);
-    field_fc.FUN_0045c1e0();
-    field_22c.field_0 = 0;
-    field_22c.field_2 = 0;
-    field_22c.field_4 = 0;
-    field_232.field_0 = 0;
-    field_232.field_2 = 0;
-    field_232.field_4 = 0;
-    field_240.FUN_00495e50(FUN_00495e00);
-    set_vftable(&field_240, &Class_00731024::vftable);
+    field_fc.construct();
+    field_22c.x = 0;
+    field_22c.y = 0;
+    field_22c.z = 0;
+    field_232.x = 0;
+    field_232.y = 0;
+    field_232.z = 0;
+    field_240.construct(FUN_00495e00);
+    set_vftable(&field_240, &SelectionCommandArray::vftable);
     construct_array(&field_258);
-    field_298.field_0 = 0;
-    field_298.field_2 = 0;
-    field_298.field_4 = 0;
-    field_2a4.FUN_005269f0();
+    field_298.x = 0;
+    field_298.y = 0;
+    field_298.z = 0;
+    field_2a4.construct();
     for (i = 0; i < LEVELS; i++)
         field_2cc[i].init();
-    field_2dc.FUN_004b85d0();
+    field_2dc.construct();
     field_320 = 0;
-    field_33c = 0;
-    field_344 = 0;
+    dialog = 0;
+    selection_page = 0;
     field_348 = 0;
     field_34c = 0;
     field_350 = 0;
@@ -214,30 +214,30 @@ Class_00730f90 *Class_00730f90::FUN_0047b4b0()
     field_380.init();
     field_388 = 0;
     construct_array(&field_398);
-    construct(&field_3b4);
-    construct(&field_3c0);
-    construct(&field_3cc);
+    ::construct(&field_3b4);
+    ::construct(&field_3c0);
+    ::construct(&field_3cc);
     for (i = 0; i < PLAYERS; i++)
-        construct(&field_3e8[i]);
-    field_4a8.field_0 = 0;
+        ::construct(&field_3e8[i]);
+    field_4a8.array = 0;
     for (i = 0; i < PLAYERS; i++) {
         field_4ac[i].field_0 = 0;
         field_4ac[i].field_4 = 0;
         construct_array(&field_4ac[i].field_8);
-        field_4ac[i].field_1c = DAT_0073ded8;
-        field_4ac[i].field_2c = DAT_0073ded8;
+        field_4ac[i].field_1c = g_no_guid;
+        field_4ac[i].field_2c = g_no_guid;
     }
-    set_vftable(this, &Class_00730f90::vftable);
+    set_vftable(this, &GameInterface::vftable);
 
     field_38 = -1;
     field_338 = -1;
     field_220 = -1;
-    field_8 = 0;
+    part = 0;
     field_20 = 1;
-    field_204 = 0;
+    mouse_state = 0;
     field_205 = 0;
-    field_214 = 2;
-    let_go_shown(field_344);
+    click_command = 2;
+    let_go_shown(selection_page);
     let_go_shown(field_348);
     let_go_shown(field_34c);
     let_go_shown(field_350);
@@ -246,9 +246,9 @@ Class_00730f90 *Class_00730f90::FUN_0047b4b0()
     field_28c = 0;
     field_290 = 0;
     field_294 = -1;
-    field_298.field_4 = 0xffff;
+    field_298.z = 0xffff;
     field_2a0 = -1;
-    let_go_shown(field_33c);
+    let_go_shown(dialog);
     field_374 = NOT_SHOWN;
     field_37c = NOT_SHOWN;
     field_378 = NOT_SHOWN;
@@ -265,7 +265,7 @@ Class_00730f90 *Class_00730f90::FUN_0047b4b0()
     field_218 = 0;
     field_21c = 0;
     field_23c = 0;
-    field_1fc = DAT_00759f2c - 10000;
+    field_1fc = g_frame_count - 10000;
     field_200 = 0;
     field_394 = 0;
     let_go_slot(field_320);
@@ -295,109 +295,109 @@ Class_00730f90 *Class_00730f90::FUN_0047b4b0()
     return this;
 }
 
-void Class_00730f90::FUN_0047bbd0()
+void GameInterface::destruct()
 {
     int i;
-    set_vftable(this, &Class_00730f90::vftable);
+    set_vftable(this, &GameInterface::vftable);
     if (field_340) {
         field_340->FUN_00669b20();
         field_340 = 0;
     }
     if (field_394 > 0)
         close_tip(this);
-    let_go_slot(DAT_00781414);
+    let_go_slot(g_selected_object);
     empty_deleting(DAT_00781060);
     for (i = 0; i < VEHICLE_LISTS; i++)
-        empty_deleting(DAT_00780f10[i]);
-    if (DAT_00780ee0.field_8 > 0) {
-        Type_00780ee4 *gone = DAT_00780ee0.field_4;
-        for (int count = DAT_00780ee0.field_8; count; count--, gone++)
-            gone->FUN_004972e0(0);
-        DAT_00780ee0.field_8 = 0;
+        empty_deleting(g_vehicles_by_sort[i]);
+    if (DAT_00780ee0.count > 0) {
+        Type_00780ee4 *gone = DAT_00780ee0.elements;
+        for (int count = DAT_00780ee0.count; count; count--, gone++)
+            gone->deleting_destructor(0);
+        DAT_00780ee0.count = 0;
     }
-    let_go_slot(DAT_00780ed4);
+    let_go_slot(g_production_building);
     let_go_slot(DAT_00780ecc);
-    empty_deleting(DAT_00780e18);
+    empty_deleting(g_models_shown);
     let_go_slot(DAT_00780e0c);
-    empty_deleting(DAT_00780df8);
+    empty_deleting(g_dialog_objects);
     let_go_slot(field_320);
     FUN_00519300();
     field_398.FUN_004970f0(0, -1, 1);
     if (field_3d8)
-        FUN_0071e2bc(field_3d8);
+        deallocate(field_3d8);
     if (field_3e0)
-        FUN_0071e2bc(field_3e0);
+        deallocate(field_3e0);
     if (DAT_0076cbbc)
-        FUN_0071e2bc(DAT_0076cbbc);
+        deallocate(DAT_0076cbbc);
     DAT_0076cbbc = 0;
     DAT_0076cbc0 = 0;
 
     for (i = PLAYERS - 1; i >= 0; i--)
-        field_4ac[i].field_8.FUN_00496260();
-    if (field_4a8.field_0)
-        FUN_0056d130(&field_4a8.field_0);
+        field_4ac[i].field_8.destruct();
+    if (field_4a8.array)
+        FUN_0056d130(&field_4a8.array);
     for (i = PLAYERS - 1; i >= 0; i--)
-        field_3e8[i].FUN_00491410();
+        field_3e8[i].destruct();
     destroy(&field_3cc);
     destroy(&field_3c0);
     destroy(&field_3b4);
     set_vftable(&field_398, &Class_00731014::vftable);
-    if (field_398.field_4) {
-        Type_00497460 *gone = field_398.field_4;
-        for (int count = field_398.field_8; count; count--, gone++)
-            gone->FUN_00497460(0);
-        FUN_0071e2bc(field_398.field_4);
-        field_398.field_4 = 0;
+    if (field_398.elements) {
+        Type_00497460 *gone = field_398.elements;
+        for (int count = field_398.count; count; count--, gone++)
+            gone->deleting_destructor(0);
+        deallocate(field_398.elements);
+        field_398.elements = 0;
     }
-    set_vftable(&field_398, &Class_0072b394::vftable);
+    set_vftable(&field_398, &ArrayRoot::vftable);
     if (field_388)
-        field_388->FUN_00462c20();
+        field_388->release_reference();
     field_380.release();
-    field_380.field_0 = 0;
+    field_380.buffer = 0;
     if (field_354)
-        field_354->FUN_00462c20();
+        field_354->release_reference();
     if (field_350)
-        field_350->FUN_00462c20();
+        field_350->release_reference();
     if (field_34c)
-        field_34c->FUN_00462c20();
+        field_34c->release_reference();
     if (field_348)
-        field_348->FUN_00462c20();
-    if (field_344)
-        field_344->FUN_00462c20();
-    if (field_33c)
-        field_33c->FUN_00462c20();
+        field_348->release_reference();
+    if (selection_page)
+        selection_page->release_reference();
+    if (dialog)
+        dialog->release_reference();
     if (field_320)
         field_320->give_up();
-    field_2dc.FUN_004b8620();
+    field_2dc.destruct();
     for (i = LEVELS - 1; i >= 0; i--) {
         field_2cc[i].release();
-        field_2cc[i].field_0 = 0;
+        field_2cc[i].buffer = 0;
     }
-    field_2a4.FUN_00526aa0();
-    field_258.LS_004983b0();
-    field_240.FUN_00495fe0();
-    field_fc.FUN_0054f920();
-    field_e8.FUN_00496b70();
-    field_3c.FUN_00538460();
-    field_24.FUN_004967b0();
+    field_2a4.destruct();
+    field_258.destruct();
+    field_240.destruct();
+    field_fc.destruct();
+    field_e8.destruct();
+    order_marks.destruct();
+    groups.destruct();
     for (i = LEVELS - 1; i >= 0; i--)
-        if (field_c[i].field_0)
-            FUN_0056d130(&field_c[i].field_0);
-    set_vftable(this, &Class_0072b394::vftable);
+        if (selected[i].array)
+            FUN_0056d130(&selected[i].array);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-void Class_00730f90::FUN_0047c130()
+void GameInterface::FUN_0047c130()
 {
-    if (field_8)
+    if (part)
         FUN_0048a8d0();
     if (!field_340)
         field_340 = game_menu();
     if (levels_open() < 2)
         FUN_00490f90();
-    if (DAT_00a3ea10 & 4) {
+    if (g_turn_flags & 4) {
         for (int i = 0; i < PLAYERS; i++) {
             forget_files(&field_4ac[i]);
-            if (DAT_00767a6c[i] && DAT_00767a6c[i]->field_4c == 1)
+            if (g_players[i] && g_players[i]->field_4c == 1)
                 field_4ac[i].field_0 = 1;
         }
         field_86c = 0;
@@ -414,40 +414,40 @@ static __forceinline T *part_of(T *part)
 
 #define STREAM_PART(part, slot) \
     if (!part_of(&part)->slot(stream)) \
-        stream->field_8 = STATUS_MISUSE
+        stream->status = STATUS_MISUSE
 
-int Class_00730f90::FUN_0047c300(Class_0073d078 *stream)
+int GameInterface::FUN_0047c300(Stream *stream)
 {
     int i;
-    if (!Class_0073d138::FUN_006ffb90(stream))
+    if (!SavedObject::FUN_006ffb90(stream))
         return 0;
-    stream->FUN_006ef240((Class_0073d150 **)&field_8);
+    stream->read_object((CountedObject **)&part);
     for (i = 0; i < LEVELS; i++)
-        STREAM_PART(field_c[i], FUN_00497040);
-    read_value(stream, field_1c);
+        STREAM_PART(selected[i], FUN_00497040);
+    read_value(stream, level_index);
     read_value(stream, field_20);
-    STREAM_PART(field_24, FUN_004957c0);
+    STREAM_PART(groups, FUN_004957c0);
     read_value(stream, field_38);
-    FUN_00538790(stream, &field_3c);
-    STREAM_PART((Class_0073d138 &)field_fc, FUN_006ffb90);
+    FUN_00538790(stream, &order_marks);
+    STREAM_PART((SavedObject &)field_fc, FUN_006ffb90);
     read_value(stream, field_1fc);
     read_value(stream, field_200);
-    read_value(stream, field_204);
+    read_value(stream, mouse_state);
     read_value(stream, field_205);
     read_value(stream, field_208);
     read_value(stream, field_20c);
     read_value(stream, field_210);
-    read_value(stream, field_214);
+    read_value(stream, click_command);
     read_value(stream, field_218);
     read_value(stream, field_21c);
-    FUN_00476ea0(stream, &field_220);
+    read_entry_id(stream, &field_220);
     read_value(stream, field_224);
     read_value(stream, field_228);
-    STREAM_PART(field_22c, FUN_006ff8e0);
-    STREAM_PART(field_232, FUN_006ff8e0);
+    STREAM_PART(field_22c, read);
+    STREAM_PART(field_232, read);
     read_value(stream, field_238);
     read_value(stream, field_23c);
-    STREAM_PART(field_240, FUN_004951f0);
+    STREAM_PART(field_240, read);
     STREAM_PART(field_258, LS_004973b0);
     for (i = 0; i < 4; i++)
         read_value(stream, field_26c[i]);
@@ -458,22 +458,22 @@ int Class_00730f90::FUN_0047c300(Class_0073d078 *stream)
     read_value(stream, field_28c);
     read_value(stream, field_290);
     read_value(stream, field_294);
-    STREAM_PART(field_298, FUN_006ff8e0);
+    STREAM_PART(field_298, read);
     read_value(stream, field_2a0);
     STREAM_PART(field_2a4, FUN_00526b00);
     for (i = 0; i < LEVELS; i++)
-        LS_00716a40(stream, &field_2cc[i]);
-    STREAM_PART((Class_0073d138 &)field_2dc, FUN_006ffb90);
-    read_object(stream, DAT_00781414);
+        read_wide_string(stream, &field_2cc[i]);
+    STREAM_PART((SavedObject &)field_2dc, FUN_006ffb90);
+    read_object(stream, g_selected_object);
     STREAM_PART(DAT_00781060, FUN_004159c0);
     for (i = 0; i < VEHICLE_LISTS; i++)
-        STREAM_PART(DAT_00780f10[i], FUN_004159c0);
+        STREAM_PART(g_vehicles_by_sort[i], FUN_004159c0);
     STREAM_PART(*(Class_00734390 *)&DAT_00780ee0, FUN_00524800);
-    read_object(stream, DAT_00780ed4);
+    read_object(stream, g_production_building);
     read_object(stream, DAT_00780ecc);
-    STREAM_PART(DAT_00780e18, FUN_004159c0);
+    STREAM_PART(g_models_shown, FUN_004159c0);
     read_object(stream, DAT_00780e0c);
-    STREAM_PART(DAT_00780df8, FUN_004159c0);
+    STREAM_PART(g_dialog_objects, FUN_004159c0);
     read_object(stream, field_320);
     STREAM_PART(field_e8, FUN_00495a60);
     read_value(stream, field_324);
@@ -484,35 +484,35 @@ int Class_00730f90::FUN_0047c300(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_00730f90::FUN_0047c790(Class_0073d078 *stream)
+int GameInterface::FUN_0047c790(Stream *stream)
 {
     int i;
-    if (!Class_0073d138::FUN_006ffbb0(stream))
+    if (!SavedObject::FUN_006ffbb0(stream))
         return 0;
-    stream->FUN_006ef0b0((Class_0073d150 *)field_8);
+    stream->write_object((CountedObject *)part);
     for (i = 0; i < LEVELS; i++)
-        STREAM_PART(field_c[i], FUN_004970b0);
-    write_value(stream, field_1c);
+        STREAM_PART(selected[i], FUN_004970b0);
+    write_value(stream, level_index);
     write_value(stream, field_20);
-    STREAM_PART(field_24, FUN_004959b0);
+    STREAM_PART(groups, FUN_004959b0);
     write_value(stream, field_38);
-    FUN_00538560(stream, &field_3c);
-    STREAM_PART((Class_0073d138 &)field_fc, FUN_006ffbb0);
+    FUN_00538560(stream, &order_marks);
+    STREAM_PART((SavedObject &)field_fc, FUN_006ffbb0);
     write_value(stream, field_1fc);
     write_value(stream, field_200);
-    write_value(stream, field_204);
+    write_value(stream, mouse_state);
     write_value(stream, field_205);
     write_value(stream, field_208);
     write_value(stream, field_20c);
     write_value(stream, field_210);
-    write_value(stream, field_214);
+    write_value(stream, click_command);
     write_value(stream, field_218);
     write_value(stream, field_21c);
-    FUN_00476f40(stream, field_220);
+    write_entry_id(stream, field_220);
     write_value(stream, field_224);
     write_value(stream, field_228);
-    STREAM_PART(field_22c, FUN_006ff930);
-    STREAM_PART(field_232, FUN_006ff930);
+    STREAM_PART(field_22c, write);
+    STREAM_PART(field_232, write);
     write_value(stream, field_238);
     write_value(stream, field_23c);
     STREAM_PART(field_240, FUN_004954a0);
@@ -526,23 +526,23 @@ int Class_00730f90::FUN_0047c790(Class_0073d078 *stream)
     write_value(stream, field_28c);
     write_value(stream, field_290);
     write_value(stream, field_294);
-    STREAM_PART(field_298, FUN_006ff930);
+    STREAM_PART(field_298, write);
     write_value(stream, field_2a0);
     STREAM_PART(field_2a4, FUN_00526e50);
     for (i = 0; i < LEVELS; i++)
-        write_text(stream, field_2cc[i].field_0->field_c);
-    STREAM_PART((Class_0073d138 &)field_2dc, FUN_006ffbb0);
-    stream->FUN_006ef0b0(DAT_00781414);
+        write_text(stream, field_2cc[i].buffer->text);
+    STREAM_PART((SavedObject &)field_2dc, FUN_006ffbb0);
+    stream->write_object(g_selected_object);
     STREAM_PART(DAT_00781060, FUN_00474150);
     for (i = 0; i < VEHICLE_LISTS; i++)
-        STREAM_PART(DAT_00780f10[i], FUN_00474150);
+        STREAM_PART(g_vehicles_by_sort[i], FUN_00474150);
     STREAM_PART(*(Class_00734390 *)&DAT_00780ee0, FUN_005249e0);
-    stream->FUN_006ef0b0(DAT_00780ed4);
-    stream->FUN_006ef0b0(DAT_00780ecc);
-    STREAM_PART(DAT_00780e18, FUN_00474150);
-    stream->FUN_006ef0b0(DAT_00780e0c);
-    STREAM_PART(DAT_00780df8, FUN_00474150);
-    stream->FUN_006ef0b0(field_320);
+    stream->write_object(g_production_building);
+    stream->write_object(DAT_00780ecc);
+    STREAM_PART(g_models_shown, FUN_00474150);
+    stream->write_object(DAT_00780e0c);
+    STREAM_PART(g_dialog_objects, FUN_00474150);
+    stream->write_object(field_320);
     STREAM_PART(field_e8, FUN_00495c30);
     write_value(stream, field_324);
     write_value(stream, field_328);
@@ -556,62 +556,62 @@ int Class_00730f90::FUN_0047c790(Class_0073d078 *stream)
 void Type_00780ee4::LS_00498710()
 {
     set_vftable(&field_8, &Class_0072b6b0::vftable);
-    if (field_8.field_4) {
-        FUN_0071e2bc(field_8.field_4);
-        field_8.field_4 = 0;
+    if (field_8.elements) {
+        deallocate(field_8.elements);
+        field_8.elements = 0;
     }
-    set_vftable(&field_8, &Class_0072b394::vftable);
+    set_vftable(&field_8, &ArrayRoot::vftable);
     if (field_0)
         field_0->give_up();
 }
 
-Class_00730f90 *Class_00730f90::FUN_0047ba20(unsigned flags)
+GameInterface *GameInterface::FUN_0047ba20(unsigned flags)
 {
-    FUN_0047bbd0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // --- a game begins, and a level goes ----------------------------------------------
 
-void Class_00730f90::FUN_0047cfa0()
+void GameInterface::FUN_0047cfa0()
 {
-    field_3c.FUN_005389c0();
+    order_marks.FUN_005389c0();
     field_340 = game_menu();
     if (levels_open() < 2)
         FUN_00490f90();
-    field_1fc = DAT_00759f2c - 10000;
-    let_go_slot(DAT_00781414);
+    field_1fc = g_frame_count - 10000;
+    let_go_slot(g_selected_object);
     empty(DAT_00781060);
     for (int i = 0; i < VEHICLE_LISTS; i++)
-        empty(DAT_00780f10[i]);
-    if (DAT_00780ee0.field_8 > 0) {
-        Type_00780ee4 *gone = DAT_00780ee0.field_4;
-        for (int count = DAT_00780ee0.field_8; count; count--, gone++) {
+        empty(g_vehicles_by_sort[i]);
+    if (DAT_00780ee0.count > 0) {
+        Type_00780ee4 *gone = DAT_00780ee0.elements;
+        for (int count = DAT_00780ee0.count; count; count--, gone++) {
             gone->field_8.FUN_00438a50();
             FUN_00497010(&gone->field_0);
         }
-        DAT_00780ee0.field_8 = 0;
+        DAT_00780ee0.count = 0;
     }
-    let_go_slot(DAT_00780ed4);
+    let_go_slot(g_production_building);
     let_go_slot(DAT_00780ecc);
-    empty(DAT_00780e18);
+    empty(g_models_shown);
     let_go_slot(DAT_00780e0c);
-    empty(DAT_00780df8);
+    empty(g_dialog_objects);
     let_go_slot(field_320);
 }
 
-static __forceinline int is_in(Class_0073d150 *object, Class_0073a940 *level)
+static __forceinline int is_in(CountedObject *object, Level *level)
 {
-    return ((Class_00730aec *)object)->FUN_00477690()->FUN_004c82b0() == level;
+    return ((MapObject *)object)->player_part()->get_level() == level;
 }
 
-void Class_00730f90::FUN_0047d9a0(Class_0073a940 *level, int all)
+void GameInterface::FUN_0047d9a0(Level *level, int all)
 {
     int i;
     if (!level) {
-        if (field_8) {
+        if (part) {
             FUN_00480330(0);
             FUN_00489f80(1, 0, 0);
             FUN_004834d0(-1, 1);
@@ -619,11 +619,11 @@ void Class_00730f90::FUN_0047d9a0(Class_0073a940 *level, int all)
     } else {
         int index;
         for (index = 0; index < LEVELS; index++)
-            if (DAT_00767aac[index] == level)
+            if (g_levels[index] == level)
                 goto found;
         index = -1;
 found:
-        if (field_8 && field_8->FUN_004c82b0() == level) {
+        if (part && part->get_level() == level) {
             FUN_00480330(0);
             FUN_00489f80(1, 1, 0);
             FUN_004834d0(index, 1);
@@ -634,63 +634,63 @@ found:
     if (field_394 > 0)
         close_tip(this);
     if (!all) {
-        field_3c.LS_005398b0(level);
-        for (i = 0; i < field_24.field_8; i++) {
-            Class_0072b384 *group = &field_24.field_4[i].field_4;
-            for (int j = 0; j < group->field_8; )
-                if (is_in(group->field_4[j], level))
+        order_marks.LS_005398b0(level);
+        for (i = 0; i < groups.count; i++) {
+            OrderArray *group = &groups.elements[i].objects;
+            for (int j = 0; j < group->count; )
+                if (is_in(group->elements[j], level))
                     List<ByDestructor>::remove_at(group, j);
                 else
                     j++;
         }
-        for (i = 0; i < field_e8.field_8; )
-            if (is_in(field_e8.field_4[i].field_0, level))
+        for (i = 0; i < field_e8.count; )
+            if (is_in(field_e8.elements[i].field_0, level))
                 field_e8.remove_at_out(i);
             else
                 i++;
-        if (DAT_00781414 && is_in(DAT_00781414, level)) {
-            let_go_slot(DAT_00781414);
-            if (field_344)
-                field_344->field_1d8 = 0;
+        if (g_selected_object && is_in(g_selected_object, level)) {
+            let_go_slot(g_selected_object);
+            if (selection_page)
+                selection_page->shown_kind = 0;
         }
-        if (DAT_00781060.field_8 > 0 && is_in(DAT_00781060.field_4[0], level))
+        if (DAT_00781060.count > 0 && is_in(DAT_00781060.elements[0], level))
             empty_calling(DAT_00781060);
         for (i = 0; i < VEHICLE_LISTS; i++)
-            if (DAT_00780f10[i].field_8 > 0 && is_in(DAT_00780f10[i].field_4[0], level))
-                empty_calling(DAT_00780f10[i]);
-        for (i = 0; i < DAT_00780ee0.field_8; ) {
-            Type_00780ee4 *shown = &DAT_00780ee0.field_4[i];
+            if (g_vehicles_by_sort[i].count > 0 && is_in(g_vehicles_by_sort[i].elements[0], level))
+                empty_calling(g_vehicles_by_sort[i]);
+        for (i = 0; i < DAT_00780ee0.count; ) {
+            Type_00780ee4 *shown = &DAT_00780ee0.elements[i];
             if (shown->field_0 && is_in(shown->field_0, level)) {
-                int move = DAT_00780ee0.field_8 - i - 1;
+                int move = DAT_00780ee0.count - i - 1;
                 shown->LS_00498710();
                 if (move)
-                    memcpy(&DAT_00780ee0.field_4[i], &DAT_00780ee0.field_4[i + 1],
+                    memcpy(&DAT_00780ee0.elements[i], &DAT_00780ee0.elements[i + 1],
                            move * sizeof *shown);
-                DAT_00780ee0.field_8--;
+                DAT_00780ee0.count--;
             } else
                 i++;
         }
         int gone = 0;
-        if (DAT_00780ed4 && is_in(DAT_00780ed4, level)) {
-            let_go_slot(DAT_00780ed4);
+        if (g_production_building && is_in(g_production_building, level)) {
+            let_go_slot(g_production_building);
             gone = 1;
         }
         if (DAT_00780ecc && is_in(DAT_00780ecc, level)) {
             let_go_slot(DAT_00780ecc);
             gone = 1;
         }
-        if (gone && DAT_00a3d258)
-            DAT_00a3d258->FUN_004f4190();
-        if (DAT_00780e18.field_8 > 0 && is_in(DAT_00780e18.field_4[0], level))
-            DAT_00780e18.FUN_0056cee0(0, -1, 1);
+        if (gone && g_production_panel)
+            g_production_panel->FUN_004f4190();
+        if (g_models_shown.count > 0 && is_in(g_models_shown.elements[0], level))
+            g_models_shown.FUN_0056cee0(0, -1, 1);
         if (DAT_00780e0c && is_in(DAT_00780e0c, level))
             let_go_slot(DAT_00780e0c);
-        if (DAT_00780df8.field_8 > 0 && is_in(DAT_00780df8.field_4[0], level))
-            DAT_00780df8.FUN_0056cee0(0, -1, 1);
-        for (i = 0; i < field_258.field_8; i++) {
-            LSType_00488a20 *found = &field_258.field_4[i];
-            if (found->field_0 && FUN_00469320(found->field_4.field_0, found->field_4.field_2) == level)
-                field_258.field_4[i].field_0 = 0;
+        if (g_dialog_objects.count > 0 && is_in(g_dialog_objects.elements[0], level))
+            g_dialog_objects.FUN_0056cee0(0, -1, 1);
+        for (i = 0; i < field_258.count; i++) {
+            LSType_00488a20 *found = &field_258.elements[i];
+            if (found->field_0 && FUN_00469320(found->field_4.x, found->field_4.y) == level)
+                field_258.elements[i].field_0 = 0;
         }
         field_26c[0] = -1;
         field_26c[1] = -1;
@@ -700,21 +700,21 @@ found:
     FUN_00519300();
 }
 
-Class_0072b6fc *Class_00730f90::FUN_0047edd0()
+CActive *GameInterface::FUN_0047edd0()
 {
     int index = -1;
-    Type_00455890 *selected = &field_c[field_1c];
-    if (selected->field_0) {
-        if (!selected->FUN_00455890(&index) && selected->field_0) {
-            selected->field_0->FUN_00416340(1);
-            selected->field_0 = 0;
+    ListSlot *selected = &this->selected[level_index];
+    if (selected->array) {
+        if (!selected->next(&index) && selected->array) {
+            selected->array->deleting_destructor(1);
+            selected->array = 0;
         }
-        if (selected->field_0) {
+        if (selected->array) {
             index = -1;
-            List<Inline>::next_live(field_c[field_1c].field_0, index);
-            Type_00455890 *list = &field_c[field_1c];
-            Class_0072b6fc *vehicle = (Class_0072b6fc *)list->field_0->field_4[index];
-            if (!List<Inline>::next_live(list->field_0, index))
+            List<Inline>::next_live(this->selected[level_index].array, index);
+            ListSlot *list = &this->selected[level_index];
+            CActive *vehicle = (CActive *)list->array->elements[index];
+            if (!List<Inline>::next_live(list->array, index))
                 return vehicle;
         }
     }
@@ -723,24 +723,24 @@ Class_0072b6fc *Class_00730f90::FUN_0047edd0()
 
 // The cursors' numbers, by what's selected and what the mouse is doing: the
 // highest each of the vehicles has
-void Class_00730f90::FUN_00481a20()
+void GameInterface::FUN_00481a20()
 {
     Class_0072eaac cursors;
-    cursors.FUN_0045c1e0();
-    switch (field_204) {
+    cursors.construct();
+    switch (mouse_state) {
     case 0: {
-        field_c[field_1c].FUN_00495e80();
-        if (field_c[field_1c].field_0) {
+        selected[level_index].FUN_00495e80();
+        if (selected[level_index].array) {
             int index = -1;
-            field_c[field_1c].FUN_00455890(&index);
-            Class_0072b6fc *vehicle = (Class_0072b6fc *)field_c[field_1c].field_0->field_4[index];
-            if (vehicle->FUN_00477690()
-                && vehicle->FUN_00477690()->field_8->field_30 == field_8->field_8->field_30) {
+            selected[level_index].next(&index);
+            CActive *vehicle = (CActive *)selected[level_index].array->elements[index];
+            if (vehicle->player_part()
+                && vehicle->player_part()->player->player_bit == part->player->player_bit) {
                 field_fc.field_4 = DAT_0072e914;
                 index = -1;
-                while (List<Inline>::next_live(field_c[field_1c].field_0, index)) {
+                while (List<Inline>::next_live(selected[level_index].array, index)) {
                     cursors.field_4 = DAT_0072e914;
-                    ((Class_0072b6fc *)field_c[field_1c].field_0->field_4[index])
+                    ((CActive *)selected[level_index].array->elements[index])
                         ->FUN_00547ac0_s350(&cursors);
                     field_fc.FUN_0045c270(&cursors);
                 }
@@ -761,5 +761,5 @@ void Class_00730f90::FUN_00481a20()
         field_fc.FUN_0045c2b0(field_20c ? field_208 : 1);
         break;
     }
-    cursors.FUN_0054f920();
+    cursors.destruct();
 }

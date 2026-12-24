@@ -6,7 +6,7 @@
 
 #include <windows.h>
 
-class Class_00730aec;
+class MapObject;
 
 // The camera put, as E2150_CAMERA puts it (0x5725c0): x, y, height, the two
 // angles, then 1 for the tunnels, and the level's index
@@ -19,7 +19,7 @@ const WORD WEATHER = 0xFFF6;
 // or FOG_OF_WAR, then its mode (0x618840).
 const WORD SETTING = 0xFFF5;
 const short FOG_OF_WAR = 100;
-// An explosion or another mark on the ground (Class_0072f9b0, kind 0x20401),
+// An explosion or another mark on the ground (GroundMark, kind 0x20401),
 // as a shot's or a vehicle's tracks are made: its entry in the parameters
 // (group, index: tools/par.py dump), the tile's x and y, its turn
 const WORD MARKED = 0xFFF4;
@@ -45,11 +45,11 @@ enum { STATE_HP, STATE_SHIELD_KIND, STATE_SHIELD, STATE_ELECTRONICS, STATE_TEMPE
 // A beam between two of the units, by its entry (group, index): the light a
 // builder has on its building (Class_0072c21c)
 const WORD JOINED = 0xFFEE;
-// A shot of nobody's (Class_00732114), by its entry: from a tile's x and y and
+// A shot of nobody's (Shot), by its entry: from a tile's x and y and
 // a height in 1/256ths of a tile, to a tile's x and y on the ground
 const WORD SHOT = 0xFFED;
 
 // Whether it was one of these; its units are the objects, count of them
-bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, int count);
+bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int count);
 
 #endif

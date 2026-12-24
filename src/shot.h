@@ -28,37 +28,37 @@ struct Type_0049bea0 {
 };
 
 // An object held, and how far it is
-struct Type_004a5120 {
-    Type_004a5120() : field_0(0), field_4(0) {}
-    Type_004a5120(const Type_004a5120 &other)
+struct ObjectDistance {
+    ObjectDistance() : field_0(0), field_4(0) {}
+    ObjectDistance(const ObjectDistance &other)
     {
         field_0 = other.field_0;
         if (field_0)
-            field_0->field_8++;
+            field_0->references++;
         field_4 = other.field_4;
     }
-    __forceinline Type_004a5120 &operator=(const Type_004a5120 &other)
+    __forceinline ObjectDistance &operator=(const ObjectDistance &other)
     {
         set(other.field_0);
         field_4 = other.field_4;
         return *this;
     }
     // Its object set, the one before let go of
-    __forceinline void set(Class_0073d150 *object)
+    __forceinline void set(CountedObject *object)
     {
-        Class_0073d150 *old = field_0;
+        CountedObject *old = field_0;
         field_0 = object;
         if (object)
-            object->field_8++;
+            object->references++;
         ::let_go(old);
     }
-    Type_004a5120 *FUN_004a58b0(const Type_004a5120 *other);   // the same, out of line
-    ~Type_004a5120()
+    ObjectDistance *assign(const ObjectDistance *other);       // the same, out of line
+    ~ObjectDistance()
     {
         ::let_go(field_0);
     }
 
-    Class_0073d150 *field_0;
+    CountedObject *field_0;
     int field_4;
 };
 
@@ -66,10 +66,10 @@ struct Type_004a5120 {
 // 0x732640, its base's 0x732664 as it's made and 0x732650 as it's destroyed)
 class __declspec(novtable) Class_00732640 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004a5120(Class_0073d078 *stream);   // read, and
-    virtual int FUN_00415930(Class_0073d078 *stream);   // written (0x72b6ec's)
-    virtual Class_00732640 *FUN_004a5290(unsigned flags);   // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004a5120(Stream *stream);           // read, and
+    virtual int FUN_00415930(Stream *stream);           // written (0x72b6ec's)
+    virtual Class_00732640 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -78,11 +78,11 @@ public:
     void FUN_004a53a0(int size, int grow, int release);     // MFC's SetSize
     void FUN_004a5610(int first, int last);     // sorted (quicksort); last -1: all
 
-    Type_004a5120 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-    int (__stdcall *field_14)(const Type_004a5120 *a, const Type_004a5120 *b);  // whether a
+    ObjectDistance *elements;           // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
+    int (__stdcall *field_14)(const ObjectDistance *a, const ObjectDistance *b);  // whether a
                                         // is before b
 };
 // The vtable its destructors store
@@ -90,34 +90,34 @@ class Class_00732650 {
 public:
     static const Vftable vftable;
 };
-extern "C" int __stdcall FUN_004a5300(const Type_004a5120 *a, const Type_004a5120 *b);
+extern "C" int __stdcall FUN_004a5300(const ObjectDistance *a, const ObjectDistance *b);
 
 // A shot (0x13c bytes): the kind 0x10401
-class Class_00732114 : public Class_0072eabc {
+class Shot : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    virtual int FUN_0049cd60(Class_0073d150 *object, int part);     // shot at an object
-    virtual int FUN_0049ca20(const Type_004127b0 *position);        // and at a point
+    virtual int FUN_0049cd60(CountedObject *object, int part);      // shot at an object
+    virtual int FUN_0049ca20(const Position *position);             // and at a point
 
-    Class_00732114 *FUN_0049ba30();     // the constructor
+    Shot *construct();                  // the constructor
     // What it's shot by: its unit, the weapon's number and the shot's
-    void FUN_0049bea0(int more, int distance, Class_00730aec *unit, BYTE weapon, BYTE number);
+    void FUN_0049bea0(int more, int distance, MapObject *unit, BYTE weapon, BYTE number);
     // Shot at a point of an object's part
-    int FUN_0049cfe0(Class_0073d150 *object, const Type_004127b0 *position, BYTE part, int a);
-    void FUN_0049d4a0(const Type_004127b0 *position, const BYTE *angles);   // moved
+    int FUN_0049cfe0(CountedObject *object, const Position *position, BYTE part, int a);
+    void FUN_0049d4a0(const Position *position, const BYTE *angles);        // moved
     void FUN_0049d4c0();                // where its target is looked up again
     int FUN_0049d6b0();                 // its kind: 1 heats what it hits, 3 and 12 take its
                                         // electronics (0x40d880)
     // Its own functions in the base's slots
-    Class_00732114 *FUN_0049bb80(unsigned flags);   // 3: the deleting destructor
+    Shot *FUN_0049bb80(unsigned flags);             // 3: the deleting destructor
     int FUN_0049bc90(unsigned entry);   // 6: made of an entry
     void FUN_0049c0d0();                // 14: let go of by a level
     void FUN_0049c060(int a);           // 16: taken away
     int FUN_0049e210(int a);            // 40, a tick: what its kind does
-    void FUN_0049e690(Type_004127b0 *out);  // 321: where it's shot at
+    void FUN_0049e690(Position *out);       // 321: where it's shot at
     // 60, hit by a shot: gone, and 1
-    int FUN_004a5040(Class_00732114 *shot, const Type_004127b0 *position, int part, int amount,
+    int FUN_004a5040(Shot *shot, const Position *position, int part, int amount,
                      int kinds, int *held, int now);
     // What the kinds do in a tick
     void FUN_0049e570();                // 1, 3 and 15
@@ -131,24 +131,24 @@ public:
     void FUN_004a1710();                // 12 and 13
     void FUN_004a1540();                // 16
     void FUN_004a0090();                // 17
-    void FUN_0049e220();                // 18
+    void spread_blast();                // 18
     void FUN_004a13e0();                // the others
     void FUN_0049bda0(int kind);        // the function chosen by the kind
     void FUN_0049cfc0();                // +0x130 set
     void FUN_0049cfd0();                // and cleared
     // Shot at a point of an object's part, from where it is
-    int FUN_0049d400(Class_0073d150 *object, const Type_004127b0 *position, BYTE part, int a);
-    int FUN_0049d6c0(Class_0073d150 *object, const Type_004127b0 *position);    // an object hit
-    int FUN_0049d8b0(const Type_004127b0 *position);    // the ground, and what lies there
-    int FUN_0049da90(const Type_004127b0 *position);    // all around: those found hit, tick
+    int FUN_0049d400(CountedObject *object, const Position *position, BYTE part, int a);
+    int FUN_0049d6c0(CountedObject *object, const Position *position);          // an object hit
+    int FUN_0049d8b0(const Position *position);         // the ground, and what lies there
+    int hit_in_reach(const Position *position);         // all around: those found hit, tick
                                         // by tick, by 0x49e220
-    int FUN_0049c210(Class_0073d078 *stream);   // 1: read
-    int FUN_0049c600(Class_0073d078 *stream);   // 2: written
+    int FUN_0049c210(Stream *stream);           // 1: read
+    int FUN_0049c600(Stream *stream);           // 2: written
     int FUN_0049d7b0(int amount);       // some of its harm done to its target: 1 if that's gone
     // What it leaves where it hits, on an object if it hits one and not its shield
-    void FUN_004a47d0(Class_0073d150 *object, Type_0042cb30 position, int shield);
+    void FUN_004a47d0(CountedObject *object, Type_0042cb30 position, int shield);
     // The mark on an object, or on the ground
-    void FUN_004a4c90(Class_0073d150 *object, Type_004127b0 *position, const BYTE *angles);
+    void put_hit_mark(CountedObject *object, Position *position, const BYTE *angles);
     void FUN_004a5060();                // the effect it goes with made
     // Set going to the point it's shot at, by its kind: how far it goes in a tick each way
     void FUN_004a1a00();                // 12 and 13
@@ -161,10 +161,10 @@ public:
     void FUN_004a1030();                // those that shoot rockets down told of it
     void FUN_0049e670();               // with bit 2 of +4, over by the next tick
 
-    Type_0049bea0 *values() { return (Type_0049bea0 *)field_10; }
+    Type_0049bea0 *values() { return (Type_0049bea0 *)entry_values; }
 
-    void (Class_00732114::*field_70)(); // what it does in a tick, by its kind
-    int field_74;                       // its kind,
+    void (Shot::*field_70)(); // what it does in a tick, by its kind
+    int shot_kind;                      // its kind,
     int field_78;                       // and of the kind 6 which
     int field_7c;                       // the ticks until it looks where its target is again
     BYTE field_80;                      // its number among the weapon's
@@ -174,10 +174,10 @@ public:
     int field_88;                       // how much it does each time
     Class_00732640 field_8c;            // objects, held
     int field_a4;                       // how far the kind 18 has come, in 1/256 of a tile
-    Type_004127b0 field_a8;             // where it's shot at,
-    Class_0073d150 *field_b0;           // the object there, held,
+    Position target_position;           // where it's shot at,
+    CountedObject *target;              // the object there, held,
     BYTE field_b4;                      // and which part of it
-    Class_00730aec *field_b8;           // who shot it
+    MapObject *field_b8;                // who shot it
     int field_bc;
     BYTE field_c0;                      // the weapon's number
     BYTE unknown_c1[3];
@@ -204,14 +204,14 @@ public:
     int field_10c;                      // 0x49e670 sets +0x8c to it
     int field_110;                      // how far it goes
     int field_114;
-    Type_004127b0 field_118;
+    Position field_118;
     BYTE unknown_11e[2];
     int field_120;
     WORD field_124;                     // how high the kinds 7 and 14 go first
     BYTE unknown_126[2];
     int field_128;
     int field_12c;
-    Class_007367d0 *field_130;          // an effect, held
+    PuffSource *field_130;              // an effect, held
     BYTE field_134;                     // saved
 };
 

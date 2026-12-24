@@ -10,21 +10,21 @@
 #include "../src/building.h"
 
 // An object on the map, in the grid: one of many classes, all on the map
-// object (Class_00730aec, src/unit.h), which the harness tells apart by
+// object (MapObject, src/unit.h), which the harness tells apart by
 // their vtables. The units and buildings (slot 0's bits 0x101) are all on
-// Class_0072b6fc.
-typedef Class_00730aec GridObject;
+// CActive.
+typedef MapObject GridObject;
 
 inline bool is_unit(const GridObject *object)
 {
-    return (const_cast<GridObject *>(object)->FUN_00404110() & 0x101) == 0x101;
+    return (const_cast<GridObject *>(object)->class_bits() & 0x101) == 0x101;
 }
 
 // The cells the current level covers, or false.
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1);
-Class_00733c70 *grid_cell(int cell);
+CellArray *grid_cell(int cell);
 
-// The cells every level covers (DAT_00767aac: they share the grid, each in
+// The cells every level covers (g_levels: they share the grid, each in
 // a region of its own), level by level, row by row, each cell once: their
 // number, at most GRID_WIDTH * GRID_WIDTH, and the cells in CELLS.
 int grid_cells(WORD *cells);
@@ -51,17 +51,17 @@ inline DWORD class_of(const void *object)
 // field_10 to field_20, little-endian. Its target (field_24) is carried
 // apart, by its place in the grid: a pointer means nothing in another run.
 const int PARAMS = 0x14;
-void command_params(const Class_0072dd94 *command, BYTE *params);
+void command_params(const UnitCommand *command, BYTE *params);
 
 // A new command of the type, with its parameters (PARAMS bytes) and its
 // target, held, or none.
-Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target);
+UnitCommand *new_command(WORD type, const BYTE *params, GridObject *target);
 
 // Gives the command to the object, as a script native does: the units'
 // slot 346 (src/unit.h).
-void give_command(GridObject *object, Class_0072dd94 *command);
+void give_command(GridObject *object, UnitCommand *command);
 
 // A player's part in the current level, by the player's number, or none.
-Class_00733b90 *player_part(WORD number);
+PlayerPart *player_part(WORD number);
 
 #endif

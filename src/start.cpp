@@ -22,10 +22,10 @@ public:
     __forceinline void init_table(unsigned size)
     {
         if (field_4) {
-            FUN_0071e2bc(field_4);
+            deallocate(field_4);
             field_4 = 0;
         }
-        field_4 = (Entry **)FUN_006f32e0(size * sizeof(Entry *));
+        field_4 = (Entry **)allocate_cleared(size * sizeof(Entry *));
         memset(field_4, 0, size * sizeof(Entry *));
         field_8 = size;
     }
@@ -91,13 +91,13 @@ extern "C" int __stdcall FUN_00570c60(const char *name);    // a campaign's scri
 // given up: the index holds another
 static __forceinline const char *title_of(const char *file)
 {
-    Type_006f67d0 entry;
-    entry.FUN_006f67d0();
-    if (!DAT_00759f58.FUN_006f7530(file, &entry)) {
+    IndexRecord entry;
+    entry.construct();
+    if (!g_index.find_file(file, &entry)) {
         let_go(entry);
         return 0;
     }
-    const char *title = entry.field_c.field_0->field_c;
+    const char *title = entry.entry_name.buffer->text;
     let_go(entry);
     return title;
 }
@@ -112,18 +112,18 @@ extern "C" int __stdcall FUN_00463580(const char *name)
     leave();
     destroy_all(CALLS_DESTROY);
     set_defaults();
-    Type_006fe590 file;
+    ByteText file;
     file.init();
-    LSType_00715ff0 title;
+    WideText title;
     title.init();
     file.assign(DAT_007454a0);
     file.append(name);
     file.append(LSDAT_00763d7c);
-    const char *key = title_of(file.field_0->field_c);
+    const char *key = title_of(file.buffer->text);
     if (key && look_up_text(&title, key))
-        show_progress(title.field_0->field_c, 1);
+        show_progress(title.buffer->text, 1);
     if (FUN_00570c60(name)) {
-        FUN_0040b260(20);
+        set_tick_rate(20);
         change(0, CALLS_EVENT);
     }
     save_last();
@@ -140,13 +140,13 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned b, int c, int d);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned b, int c, int d);
 
 // A random number, 0 to 0x7fff
 static __forceinline int random()
 {
-    DAT_00757134 = DAT_00757134 * 0x343fd + 0x269ec3;
-    return DAT_00757134 >> 16 & 0x7fff;
+    g_random_state = g_random_state * 0x343fd + 0x269ec3;
+    return g_random_state >> 16 & 0x7fff;
 }
 
 // The players' colours: their own numbers' among those there are, shuffled
@@ -166,19 +166,19 @@ static __forceinline void shuffle(const Type_0046a2b0 *settings, int *colours)
         }
         colours[i] = i;
     }
-    Class_0072b6a0 left;
+    NumberArray left;
     construct_array(&left);
     array_set_size(&left, players, -1, 1);
-    for (i = 0; i < left.field_8; i++)
-        left.field_4[i] = i;
+    for (i = 0; i < left.count; i++)
+        left.elements[i] = i;
     for (i = 0; i < 16; i++)
         if ((settings->field_0[i] & PLAYER_KIND) != PLAYER_NONE) {
-            int drawn = random() % left.field_8;
-            colours[i] = left.field_4[drawn];
+            int drawn = random() % left.count;
+            colours[i] = left.elements[drawn];
             left.remove_at(drawn);
         }
-    if (left.field_4)
-        FUN_0071e2bc(left.field_4);
+    if (left.elements)
+        deallocate(left.elements);
 }
 
 extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings)
@@ -202,7 +202,7 @@ extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings)
         int flags = settings->field_0[i];
         int kind = flags & PLAYER_KIND;
         if (kind != PLAYER_NONE) {
-            const WCHAR *name = settings->field_80[i].field_0->field_c;
+            const WCHAR *name = settings->field_80[i].buffer->text;
             int shown = flags & PLAYER_SHOWN;
             int race = (flags >> 8) & 3;
             make_player(i, colours[i], race, kind, shown, 0, name, true);
@@ -212,13 +212,13 @@ extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings)
                        ((settings->field_c4 >> 26) & 16) | (settings->field_c4 & 15), 0, -1))
         return 0;
     for (i = 0; i < 16; i++)
-        if (DAT_00767a6c[i])
-            DAT_00767a6c[i]->FUN_0046d000(settings->field_40[i]);
+        if (g_players[i])
+            g_players[i]->FUN_0046d000(settings->field_40[i]);
     for (i = 0; i < 16; i++)
         if ((settings->field_0[i] & PLAYER_KIND) != PLAYER_NONE
             && (settings->field_0[i] & PLAYER_SHOWN))
-            make_game(DAT_00767a6c[i], 0);
-    FUN_0040b260(20);
+            make_game(g_players[i], 0);
+    set_tick_rate(20);
     change(settings->field_c4 & 0x80000000 ? 2 : 1, CALLS_DESTROY | CALLS_EVENT);
     if (!(settings->field_c4 & 0x80000000))
         save_last();
@@ -227,24 +227,24 @@ extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings)
 
 // --- the editor -------------------------------------------------------------
 
-extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind); // a player by name, read,
-extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind); // and made (src/profiles.cpp)
+extern "C" int __stdcall load_profile(const WCHAR *name, int kind); // a player by name, read,
+extern "C" int __stdcall create_profile(const WCHAR *name, int kind); // and made (src/profiles.cpp)
 extern "C" const WCHAR DAT_007454c8[];  // "Editor"
 
 // The editor started, on a flat level of 96 by 96 tiles
 extern "C" int FUN_004648e0()
 {
     FUN_006a1760();
-    if (!FUN_00552f10(DAT_007454c8, -1))
-        FUN_005526f0(DAT_007454c8, -1);
-    FUN_00552f10(DAT_007454c8, -1);
-    Class_0073cd9c *game = (Class_0073cd9c *)FUN_006f32e0(sizeof(Class_0073cd9c));
-    game = game ? game->FUN_006a18d0() : 0;
+    if (!load_profile(DAT_007454c8, -1))
+        create_profile(DAT_007454c8, -1);
+    load_profile(DAT_007454c8, -1);
+    MapEditor *game = (MapEditor *)allocate_cleared(sizeof(MapEditor));
+    game = game ? game->construct() : 0;
     if (!flat_level(96, 96, CALLS_DESTROY | CALLS_EVENT))
         return 0;
-    if (!DAT_00767a68)
-        DAT_00767a68 = game;
-    game->FUN_006a1f80(96, 96, 0);
+    if (!g_interface)
+        g_interface = game;
+    game->make_windows(96, 96, 0);
     change(3, CALLS_DESTROY);
     return 1;
 }

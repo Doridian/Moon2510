@@ -6,7 +6,7 @@
 
 // --- memory, the exit -----------------------------------------------------------
 
-extern "C" void FUN_0071e2bc(void *block)
+extern "C" void deallocate(void *block)
 {
 #ifdef ADDRESS_HANDLES
     forget_address(block);

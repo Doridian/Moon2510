@@ -7,19 +7,19 @@
 __forceinline void destruct(LSClass_00759cf0 *array)
 {
     set_vftable(array, &LSClass_00759cf0::vftable);
-    if (array->field_4) {
-        FUN_006ffd10(array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+    if (array->elements) {
+        destruct_strings(array->elements, array->count);
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_00759cf0 *LSClass_00759cf0::LS_0064a950(unsigned flags)
+LSClass_00759cf0 *LSClass_00759cf0::deleting_destructor(unsigned flags)
 {
     destruct(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -27,56 +27,56 @@ LSClass_00759ce0 *LSClass_00759ce0::LS_0064a9a0(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073b96c *Class_0073b96c::FUN_0063b140(unsigned flags)
+Class_0073b96c *Class_0073b96c::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        Class_0073c320 **line = field_4;
-        for (int count = field_8; count; count--, line++) {
+    if (elements) {
+        Class_0073c320 **line = elements;
+        for (int count = this->count; count; count--, line++) {
             Class_0073c320 *gone = *line;
             if (gone)
                 gone->give_up();
         }
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073b8b0 *Class_0073b8b0::FUN_00632250(unsigned flags)
+ListControl *ListControl::FUN_00632250(unsigned flags)
 {
-    set_vftable(&field_cc, &Class_0073b96c::vftable);
-    if (field_cc.field_4) {
-        Type_006cde90 *line = (Type_006cde90 *)field_cc.field_4;
-        for (int count = field_cc.field_8; count; count--, line++)
+    set_vftable(&shown_lines, &Class_0073b96c::vftable);
+    if (shown_lines.elements) {
+        HeldReference *line = (HeldReference *)shown_lines.elements;
+        for (int count = shown_lines.count; count; count--, line++)
             line->FUN_006cde90();
-        FUN_0071e2bc(field_cc.field_4);
-        field_cc.field_4 = 0;
+        deallocate(shown_lines.elements);
+        shown_lines.elements = 0;
     }
-    set_vftable(&field_cc, &Class_0072b394::vftable);
+    set_vftable(&shown_lines, &ArrayRoot::vftable);
     array_destruct(&field_b4);
     array_destruct(&field_a0);
     array_destruct(&field_8c);
-    destruct(&field_78);
+    ::destruct(&texts);
     // The scrolled control's, inline
-    set_vftable(this, &Class_0073c134::vftable);
-    if (field_74)
-        field_74->FUN_00462c20();
+    set_vftable(this, &ScrollControl::vftable);
+    if (focus)
+        focus->release_reference();
     if (field_70)
-        field_70->FUN_00462c20();
-    if (field_6c)
-        field_6c->FUN_00462c20();
-    if (field_68)
-        field_68->FUN_00462c20();
-    LS_00637830();
+        field_70->release_reference();
+    if (bar_upright)
+        bar_upright->release_reference();
+    if (bar_across)
+        bar_across->release_reference();
+    Control::destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

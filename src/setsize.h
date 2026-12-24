@@ -16,40 +16,40 @@ __forceinline void array_set_size(A *array, int new_size, int grow_by, int relea
 {
     typedef typename A::Element T;
     if (grow_by != -1)
-        array->field_10 = grow_by;
+        array->grow_by = grow_by;
     if (new_size == 0 && release) {
-        if (array->field_4) {
-            destruct_elements(array->field_4, array->field_8);
-            FUN_0071e2bc(array->field_4);
-            array->field_4 = 0;
+        if (array->elements) {
+            destruct_elements(array->elements, array->count);
+            deallocate(array->elements);
+            array->elements = 0;
         }
-        array->field_8 = array->field_c = 0;
+        array->count = array->room = 0;
         return;
     }
-    if (!array->field_4) {
-        array->field_4 = (T *)FUN_006f32e0(new_size * sizeof(T));
-        construct_elements(array->field_4, new_size);
-        array->field_8 = array->field_c = new_size;
-    } else if (new_size <= array->field_c) {
-        if (new_size > array->field_8)
-            construct_elements(&array->field_4[array->field_8], new_size - array->field_8);
-        else if (array->field_8 > new_size)
-            destruct_elements(&array->field_4[new_size], array->field_8 - new_size);
-        array->field_8 = new_size;
+    if (!array->elements) {
+        array->elements = (T *)allocate_cleared(new_size * sizeof(T));
+        construct_elements(array->elements, new_size);
+        array->count = array->room = new_size;
+    } else if (new_size <= array->room) {
+        if (new_size > array->count)
+            construct_elements(&array->elements[array->count], new_size - array->count);
+        else if (array->count > new_size)
+            destruct_elements(&array->elements[new_size], array->count - new_size);
+        array->count = new_size;
     } else {
-        int grow = array->field_10;
+        int grow = array->grow_by;
         if (grow == 0) {
-            grow = array->field_8 / 8;
+            grow = array->count / 8;
             grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
         }
-        int new_room = new_size < array->field_c + grow ? array->field_c + grow : new_size;
-        T *data = (T *)FUN_006f32e0(new_room * sizeof(T));
-        memcpy((void *)data, array->field_4, array->field_8 * sizeof(T));
-        construct_elements(&data[array->field_8], new_size - array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = data;
-        array->field_8 = new_size;
-        array->field_c = new_room;
+        int new_room = new_size < array->room + grow ? array->room + grow : new_size;
+        T *data = (T *)allocate_cleared(new_room * sizeof(T));
+        memcpy((void *)data, array->elements, array->count * sizeof(T));
+        construct_elements(&data[array->count], new_size - array->count);
+        deallocate(array->elements);
+        array->elements = data;
+        array->count = new_size;
+        array->room = new_room;
     }
 }
 

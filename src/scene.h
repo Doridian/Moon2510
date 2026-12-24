@@ -18,7 +18,7 @@
 // 0x73ad48)
 class Class_0073ad48 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
@@ -28,41 +28,41 @@ public:
     void FUN_006c5cd0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's Add
-    __forceinline void add(Class_00730aec *object)
+    __forceinline void add(MapObject *object)
     {
-        int index = field_8;
-        if (index >= field_8)
+        int index = count;
+        if (index >= count)
             FUN_006c5cd0(index + 1, -1, 1);
-        field_4[index] = object;
+        elements[index] = object;
     }
 
-    typedef Class_00730aec *Element;
+    typedef MapObject *Element;
 
-    Class_00730aec **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    MapObject **elements;               // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
-extern "C" Class_0073ad48 DAT_009db430; // the meshes, the nearest first,
-extern "C" Class_0073ad48 DAT_009db418; // the trees,
-extern "C" Class_0073ad48 DAT_009db400; // and those of three kinds (0x5d36b0)
+extern "C" Class_0073ad48 g_seen_objects; // the meshes, the nearest first,
+extern "C" Class_0073ad48 g_seen_effects; // the trees,
+extern "C" Class_0073ad48 g_seen_first_effects; // and those of three kinds (0x5d36b0)
 
 // qsort's: which is further from the camera
-extern "C" int FUN_005d36d0(const void *a, const void *b);
+extern "C" int nearer_first(const void *a, const void *b);
 
 // --- the parts, in their order -----------------------------------------------------------
 
-extern "C" void FUN_005cff70();         // the light by the day's time
+extern "C" void set_day_light();        // the light by the day's time
 // The objects in sight gathered: all, or what the player sees; the surface's
 // (0) or a tunnel's
-extern "C" void __stdcall FUN_005d3020(int all, int layer);
+extern "C" void __stdcall gather_objects(int all, int layer);
 // The meshes drawn. object: what's under the mouse, held
-extern "C" void __stdcall FUN_005d41e0(Class_00730aec **object);
-extern "C" void FUN_005d5690();
-extern "C" void FUN_005d6050();
-extern "C" void FUN_005d38d0();
-extern "C" void __stdcall FUN_005d6220(Class_00730aec *object);
-extern "C" void FUN_005d7ed0();
+extern "C" void __stdcall draw_objects(MapObject **object);
+extern "C" void draw_shadows();
+extern "C" void draw_lamp_beams();
+extern "C" void draw_effects();
+extern "C" void __stdcall draw_bars(MapObject *object);
+extern "C" void draw_test_pictures();
 
 // --- the light ---------------------------------------------------------------------------
 
@@ -84,32 +84,32 @@ extern "C" float DAT_009db790[PARTS];
 
 // Now
 extern "C" float DAT_009db7f0[3];       // the fog's colour
-extern "C" Type_00617880 DAT_009dcff8;  // the light everywhere, as an object takes it,
-extern "C" Type_00617880 DAT_009dcfe8;  // and as it was before that
+extern "C" LightColour g_ambient_light;  // the light everywhere, as an object takes it,
+extern "C" LightColour DAT_009dcfe8;    // and as it was before that
 extern "C" int DAT_007501a8;            // how high the sun goes, 256 to a turn
 
 // The sun, for the shadows
-extern "C" int DAT_009db804;            // the direction it shines in, 256 a turn,
-extern "C" float DAT_009db800;          // and how far a shadow goes for a height of 1
+extern "C" int g_sun_direction;         // the direction it shines in, 256 a turn,
+extern "C" float g_shadow_length;       // and how far a shadow goes for a height of 1
 extern "C" int DAT_009db894;            // where it is, as the shadows' pictures are made by
 extern "C" int DAT_009db8ec;            // the shadows are of a picture for testing
 
-// An image of a texture, by its number (Class_0073ae70::image), held while
+// An image of a texture, by its number (Texture::image), held while
 // its pixels are used
 struct HeldImage {
-    __forceinline HeldImage(Class_0073ae70 *texture, unsigned number)
+    __forceinline HeldImage(Texture *texture, unsigned number)
         : held(texture), index(texture->image(number))
     {
         held->field_8++;
-        pixels = held->field_1c.field_4[index].field_2c;
+        pixels = held->texture_images.elements[index].field_2c;
     }
     __forceinline ~HeldImage()
     {
         if (--held->field_8 == 0)
-            held->field_1c.field_4[index].FUN_0061aaf0();
+            held->texture_images.elements[index].FUN_0061aaf0();
     }
 
-    Class_0073ae70 *held;
+    Texture *held;
     int index;
     DWORD *pixels;
 };
@@ -124,61 +124,61 @@ extern "C" int DAT_009db570;            // what's under it is looked for
 // The record of the current view's camera
 __forceinline Type_005fb9b0 &view_camera()
 {
-    return DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30];
+    return g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30];
 }
 
 // --- the node's matrix -------------------------------------------------------------------
 
 // The matrices a node's was made from: how many are kept
-extern "C" Type_00608380 DAT_009dc910[15];
-extern "C" int DAT_009dcd7c;
-extern "C" Type_00608380 DAT_009dccd0;  // the node's to the map
-extern "C" Type_00608380 DAT_009dc800;  // the map's to the camera
-extern "C" float DAT_009dcd88;          // pixels to a tile at a depth of 1
-extern "C" float DAT_009dcd1c;          // the middle of the screen
-extern "C" float DAT_009dcd20;
+extern "C" Matrix g_matrix_stack[15];
+extern "C" int g_matrix_stack_size;
+extern "C" Matrix g_node_to_map;        // the node's to the map
+extern "C" Matrix g_map_to_camera;      // the map's to the camera
+extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
+extern "C" float g_screen_middle_x;     // the middle of the screen
+extern "C" float g_screen_middle_y;
 
-extern "C" int DAT_009dcd80;            // the direction it faces, and 0x40
-extern "C" int DAT_009dcd98;            // its barrel's angle
+extern "C" int g_node_direction;        // the direction it faces, and 0x40
+extern "C" int g_barrel_tilt;           // its barrel's angle
 extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
 extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
-extern "C" int DAT_009dc880;            // the camera's direction,
-extern "C" int DAT_009dc88c;            // how far it looks down, 256 a turn both,
-extern "C" float DAT_009dc8bc;          // and how near depths can be to each other
+extern "C" int g_camera_direction;      // the camera's direction,
+extern "C" int g_camera_tilt;           // how far it looks down, 256 a turn both,
+extern "C" float g_depth_step;          // and how near depths can be to each other
 
 static __forceinline void push_matrix()
 {
-    DAT_009dc910[DAT_009dcd7c++] = DAT_009dccd0;
+    g_matrix_stack[g_matrix_stack_size++] = g_node_to_map;
 }
 
 static __forceinline void pop_matrix()
 {
-    DAT_009dccd0 = DAT_009dc910[--DAT_009dcd7c];
+    g_node_to_map = g_matrix_stack[--g_matrix_stack_size];
 }
 
 // A rotation from three angles' sines and cosines: how far it's tilted,
 // where it faces, and how far it's rolled. down and along are -(tilt_sine *
 // cosine) and tilt_sine * sine, rounded or not as the caller has them.
-static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, float tilt_cosine,
+static __forceinline void rotation(Matrix &matrix, double tilt_sine, float tilt_cosine,
                                    float sine, float cosine, float roll_sine, float roll_cosine,
                                    double down, double along)
 {
-    matrix.field_0[0][2] = (float)-tilt_sine;
-    matrix.field_0[0][1] = -(tilt_cosine * cosine);
-    matrix.field_0[0][0] = tilt_cosine * sine;
-    matrix.field_0[1][2] = -(roll_sine * tilt_cosine);
-    matrix.field_0[2][2] = roll_cosine * tilt_cosine;
-    matrix.field_0[2][1] = (float)(roll_cosine * down + (double)roll_sine * sine);
-    matrix.field_0[1][1] = (float)((double)roll_cosine * sine - roll_sine * down);
-    matrix.field_0[2][0] = (float)(roll_cosine * along + (double)roll_sine * cosine);
-    matrix.field_0[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along);
+    matrix.rows[0][2] = (float)-tilt_sine;
+    matrix.rows[0][1] = -(tilt_cosine * cosine);
+    matrix.rows[0][0] = tilt_cosine * sine;
+    matrix.rows[1][2] = -(roll_sine * tilt_cosine);
+    matrix.rows[2][2] = roll_cosine * tilt_cosine;
+    matrix.rows[2][1] = (float)(roll_cosine * down + (double)roll_sine * sine);
+    matrix.rows[1][1] = (float)((double)roll_cosine * sine - roll_sine * down);
+    matrix.rows[2][0] = (float)(roll_cosine * along + (double)roll_sine * cosine);
+    matrix.rows[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along);
 }
 
-static __forceinline void no_translation(Type_00608380 &matrix)
+static __forceinline void no_translation(Matrix &matrix)
 {
-    matrix.field_0[3][0] = 0.0f;
-    matrix.field_0[3][1] = 0.0f;
-    matrix.field_0[3][2] = 0.0f;
+    matrix.rows[3][0] = 0.0f;
+    matrix.rows[3][1] = 0.0f;
+    matrix.rows[3][2] = 0.0f;
 }
 
 #define PI 3.14159f
@@ -186,88 +186,88 @@ static __forceinline void no_translation(Type_00608380 &matrix)
 // The node turned to face the camera
 static __forceinline void face_camera()
 {
-    double direction = (DAT_009dc880 - DAT_009dcd80) * (PI / 128) - PI / 2;
-    double tilt = -(PI / 2 - DAT_009dc88c * (PI / 128));
+    double direction = (g_camera_direction - g_node_direction) * (PI / 128) - PI / 2;
+    double tilt = -(PI / 2 - g_camera_tilt * (PI / 128));
     double roll = 0.0;
     float cosine = rounded(cos(direction));
     float sine = rounded(sin(direction));
     double tilt_sine = sin(tilt);
-    Type_00608380 matrix;
+    Matrix matrix;
     rotation(matrix, tilt_sine, rounded(cos(tilt)), sine, cosine, (float)sin(roll),
              (float)cos(roll), rounded(-(tilt_sine * cosine)), tilt_sine * sine);
     no_translation(matrix);
-    DAT_009dccd0.FUN_005ee050(&matrix);
+    g_node_to_map.multiply(&matrix);
 }
 
 // The animations' frames an object is at
-static __forceinline DWORD frames_of(const Class_00730aec *object)
+static __forceinline DWORD frames_of(const MapObject *object)
 {
-    return ((((((DWORD)object->field_34[0] << 8) + object->field_34[1]) << 8) + object->field_34[2]) << 8)
-        + object->field_34[3];
+    return ((((((DWORD)object->animation_frames[0] << 8) + object->animation_frames[1]) << 8) + object->animation_frames[2]) << 8)
+        + object->animation_frames[3];
 }
 
 // The node made a part's: put at a place in the one kept last, and turned as
 // the part is
-static __forceinline void turn_to(const Class_00730aec *part)
+static __forceinline void turn_to(const MapObject *part)
 {
-    DAT_009dcd80 = (BYTE)(part->field_2a + 0x40);
-    DAT_009dcd98 = 0;
+    g_node_direction = (BYTE)(part->heading + 0x40);
+    g_barrel_tilt = 0;
     // From the tables, 256 a turn
-    float sine = DAT_00a69d00[DAT_009dcd80], cosine = DAT_00a69900[DAT_009dcd80];
-    rotation(DAT_009dccd0, DAT_00a69d00[0], DAT_00a69900[0], sine, cosine, DAT_00a69d00[0],
-             DAT_00a69900[0], -((double)DAT_00a69d00[0] * cosine), (double)DAT_00a69d00[0] * sine);
+    float sine = g_sines[g_node_direction], cosine = g_cosines[g_node_direction];
+    rotation(g_node_to_map, g_sines[0], g_cosines[0], sine, cosine, g_sines[0],
+             g_cosines[0], -((double)g_sines[0] * cosine), (double)g_sines[0] * sine);
 }
 
 static __forceinline void from_the_last()
 {
-    Type_00608380 matrix = DAT_009dc910[DAT_009dcd7c - 1];
-    matrix.FUN_005ee050(&DAT_009dccd0);
-    DAT_009dccd0 = matrix;
+    Matrix matrix = g_matrix_stack[g_matrix_stack_size - 1];
+    matrix.multiply(&g_node_to_map);
+    g_node_to_map = matrix;
 }
 
 static __forceinline void put_at(const float *place)
 {
-    DAT_009dccd0.field_0[3][0] = place[0];
-    DAT_009dccd0.field_0[3][1] = place[1];
-    DAT_009dccd0.field_0[3][2] = place[2];
-    DAT_009dccd0.field_0[3][3] = 1.0f;
+    g_node_to_map.rows[3][0] = place[0];
+    g_node_to_map.rows[3][1] = place[1];
+    g_node_to_map.rows[3][2] = place[2];
+    g_node_to_map.rows[3][3] = 1.0f;
 }
 
 // Where the node is on the map, in tiles
 static __forceinline void put_node(float x, float y, float z)
 {
-    DAT_009dccd0.field_0[3][0] = x;
-    DAT_009dccd0.field_0[3][1] = y;
-    DAT_009dccd0.field_0[3][2] = z;
-    DAT_009dccd0.field_0[3][3] = 1.0f;
+    g_node_to_map.rows[3][0] = x;
+    g_node_to_map.rows[3][1] = y;
+    g_node_to_map.rows[3][2] = z;
+    g_node_to_map.rows[3][3] = 1.0f;
 }
 
 // The node turned: where it faces, how far it's tilted and rolled
 static __forceinline void turn_node(int direction, int tilt, int roll)
 {
-    DAT_009dcd80 = direction;
-    DAT_009dcd98 = 0;
-    float cosine = DAT_00a69900[direction], sine = DAT_00a69d00[direction];
-    float tilt_sine = DAT_00a69d00[tilt], tilt_cosine = DAT_00a69900[tilt];
-    float roll_sine = DAT_00a69d00[roll], roll_cosine = DAT_00a69900[roll];
-    rotation(DAT_009dccd0, tilt_sine, tilt_cosine, sine, cosine, roll_sine, roll_cosine,
+    g_node_direction = direction;
+    g_barrel_tilt = 0;
+    float cosine = g_cosines[direction], sine = g_sines[direction];
+    float tilt_sine = g_sines[tilt], tilt_cosine = g_cosines[tilt];
+    float roll_sine = g_sines[roll], roll_cosine = g_cosines[roll];
+    rotation(g_node_to_map, tilt_sine, tilt_cosine, sine, cosine, roll_sine, roll_cosine,
              -((double)tilt_sine * cosine), (double)tilt_sine * sine);
 }
 
 // The node made an object's, its height given
-static __forceinline void place_object(const Class_00730aec *object, int height)
+static __forceinline void place_object(const MapObject *object, int height)
 {
     float z = height * (1 / 256.0f);
-    float y = object->field_24.field_2 * (1 / 256.0f);
-    float x = object->field_24.field_0 * (1 / 256.0f);
+    float y = object->position.y * (1 / 256.0f);
+    float x = object->position.x * (1 / 256.0f);
     put_node(x, y, z);
-    turn_node(object->field_2a, -object->field_2b & 0xff, object->field_2c);
+    turn_node(object->heading, -object->field_2b & 0xff, object->field_2c);
 }
 
 // Its height, without the layer it's in
-static __forceinline int height_of(const Class_00730aec *object)
+static __forceinline int height_of(const MapObject *object)
 {
-    return object->field_24.field_4 & 0x1fff;
+    return object->position.z & 0x1fff;
 }
 
 // A place on the map, on the screen: in pixels, and how deep. The three are
@@ -278,18 +278,18 @@ static __forceinline int height_of(const Class_00730aec *object)
 // The two that are added to z's, each with its row, in this order
 #define ON_SCREEN_IN(point, first, a, second, b, z, deep, UP, SCALE)            \
     {                                                                           \
-        double up = UP(added(DAT_009dc800.field_0[2][1] * (z),                  \
-                             DAT_009dc800.field_0[first][1] * (a),              \
-                             DAT_009dc800.field_0[second][1] * (b), DAT_009dc800.field_0[3][1]));\
-        point.field_0[2] = rounded(added(DAT_009dc800.field_0[2][2] * (deep),   \
-                                         DAT_009dc800.field_0[first][2] * (a),  \
-                                         DAT_009dc800.field_0[second][2] * (b), \
-                                         DAT_009dc800.field_0[3][2]));          \
-        double scale = SCALE((double)DAT_009dcd88 / point.field_0[2]);          \
-        point.field_0[0] = (float)((DAT_009dc800.field_0[first][0] * (a)        \
-                                    + DAT_009dc800.field_0[second][0] * (b)     \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
-        point.field_0[1] = (float)(scale * up + DAT_009dcd20);                  \
+        double up = UP(added(g_map_to_camera.rows[2][1] * (z),                  \
+                             g_map_to_camera.rows[first][1] * (a),              \
+                             g_map_to_camera.rows[second][1] * (b), g_map_to_camera.rows[3][1]));\
+        point.parts[2] = rounded(added(g_map_to_camera.rows[2][2] * (deep),     \
+                                       g_map_to_camera.rows[first][2] * (a),    \
+                                       g_map_to_camera.rows[second][2] * (b),   \
+                                       g_map_to_camera.rows[3][2]));            \
+        double scale = SCALE((double)g_tile_pixels / point.parts[2]);           \
+        point.parts[0] = (float)((g_map_to_camera.rows[first][0] * (a)          \
+                                  + g_map_to_camera.rows[second][0] * (b)       \
+                                  + g_map_to_camera.rows[3][0]) * scale + g_screen_middle_x); \
+        point.parts[1] = (float)(scale * up + g_screen_middle_y);               \
     }
 
 #endif

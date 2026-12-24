@@ -13,7 +13,7 @@ extern "C" void FUN_006193b0()
     set_texture(DAT_00a308c4, DAT_0073b0d8);
 }
 
-extern "C" void FUN_00619740(const char *format, ...)
+extern "C" void print_console(const char *format, ...)
 {
     char text[256];
     int rows = (int)DAT_009dcfc4 / 16 > SCREEN_ROWS ? SCREEN_ROWS : (int)DAT_009dcfc4 / 16;
@@ -37,7 +37,7 @@ extern "C" void FUN_00619740(const char *format, ...)
     }
 }
 
-extern "C" void FUN_00619810(int column, int row, const char *format, ...)
+extern "C" void print_console_at(int column, int row, const char *format, ...)
 {
     char text[256];
     va_list args;
@@ -122,7 +122,7 @@ extern "C" void FUN_006193f0()
 {
     if (!DAT_00a308c0)
         return;
-    DAT_00a308cc->FUN_005ed240(0, 0x1000);
+    DAT_00a308cc->use(0, 0x1000);
     DAT_009dd150(0, 0);
     int columns = (int)DAT_009dcfc8 / 8 > SCREEN_COLUMNS ? SCREEN_COLUMNS : (int)DAT_009dcfc8 / 8;
     int rows = (int)DAT_009dcfc4 / 16 > SCREEN_ROWS ? SCREEN_ROWS : (int)DAT_009dcfc4 / 16;
@@ -134,7 +134,7 @@ extern "C" void FUN_006193f0()
                 draw_character(column, row, c);
         }
     DAT_009dd150(1, 0);
-    DAT_00a308c4->FUN_005ed240(0, 0x1000);
+    DAT_00a308c4->use(0, 0x1000);
     DAT_009dd150(0, 0);
     for (row = 0; row < rows; row++)
         for (int column = 0; column < columns; column++) {

@@ -9,27 +9,27 @@
 #include "renderer.h"
 
 // The null window the slots are cleared with
-static Class_0073c8d0 *const DAT_0073c82c = 0;
+static Window *const DAT_0073c82c = 0;
 
-__forceinline void let_go_window(Class_0073c8d0 *&slot)
+__forceinline void let_go_window(Window *&slot)
 {
     if (slot)
         slot->give_up();
 }
 
-__forceinline void clear_slot(Class_0073c8d0 *&slot)
+__forceinline void clear_slot(Window *&slot)
 {
-    Class_0073c8d0 *none = DAT_0073c82c;
+    Window *none = DAT_0073c82c;
     let_go_window(slot);
     slot = none;
 }
 
 // The same with it let go of by a call
-__forceinline void clear_slot_called(Class_0073c8d0 *&slot)
+__forceinline void clear_slot_called(Window *&slot)
 {
-    Class_0073c8d0 *none = DAT_0073c82c;
+    Window *none = DAT_0073c82c;
     if (slot)
-        slot->FUN_00462c20();
+        slot->release_reference();
     slot = none;
 }
 
@@ -37,26 +37,26 @@ __forceinline void clear_slot_called(Class_0073c8d0 *&slot)
 // back from it
 struct KeptWindow {
     __forceinline KeptWindow() : field_0(0) {}
-    __forceinline KeptWindow(Class_0073c8d0 *window)
+    __forceinline KeptWindow(Window *window)
     {
         field_0 = window;
         if (field_0)
-            ++field_0->field_4;
+            ++field_0->references;
     }
-    __forceinline Class_0073c8d0 *set(Class_0073c8d0 *window)
+    __forceinline Window *set(Window *window)
     {
-        Class_0073c8d0 *old = field_0;
+        Window *old = field_0;
         field_0 = window;
         if (field_0)
-            ++field_0->field_4;
+            ++field_0->references;
         if (old)
             old->give_up();
         return window;
     }
     __forceinline ~KeptWindow() { let_go_window(field_0); }
-    __forceinline Class_0073c8d0 *operator->() { return field_0; }
+    __forceinline Window *operator->() { return field_0; }
 
-    Class_0073c8d0 *field_0;
+    Window *field_0;
 };
 
 // --- a window's place ---------------------------------------------------------------
@@ -74,22 +74,22 @@ __forceinline int height(const RECT &rect)
 // A state's piece, the state looked up inline and let go of by a call
 __forceinline const RECT &piece_of(Class_0073c89c *states, WORD state, int index)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
+    HeldReference found;
+    found.held = 0;
     states->find(state, found);
-    const RECT &piece = found.field_0->field_10[index];
-    if (found.field_0)
-        found.field_0->FUN_00462c20();
+    const RECT &piece = found.held->field_10[index];
+    if (found.held)
+        found.held->release_reference();
     return piece;
 }
 
-int Class_0073c8d0::FUN_0065f100(const RECT *rect, Class_0073c898 *look)
+int Window::FUN_0065f100(const RECT *rect, Look *look)
 {
     if (!look) {
-        field_1c = 0;
-        field_20 = *rect;
-        field_30 = 1;
-        field_8.FUN_0063b4f0(0, -1, 1);
+        this->look = 0;
+        screen_place = *rect;
+        window_flags = 1;
+        images.FUN_0063b4f0(0, -1, 1);
         return 1;
     }
     RECT inside = *rect;
@@ -99,60 +99,60 @@ int Class_0073c8d0::FUN_0065f100(const RECT *rect, Class_0073c898 *look)
     inside.bottom -= height(look->freed_piece(0, 2));
     if (width(inside) < 0 || height(inside) < 0)
         return 0;
-    if (look->field_8 > 0 && look->field_8 != width(*rect))
+    if (look->width > 0 && look->width != width(*rect))
         return 0;
-    if (look->field_c > 0 && look->field_c != height(*rect))
+    if (look->height > 0 && look->height != height(*rect))
         return 0;
-    field_1c = look;
-    field_20 = *rect;
-    field_30 = 0x41;
-    field_8.FUN_0063b4f0(0, -1, 1);
+    this->look = look;
+    screen_place = *rect;
+    window_flags = 0x41;
+    images.FUN_0063b4f0(0, -1, 1);
     return 1;
 }
 
-RECT Class_0073c8d0::FUN_006676d0()
+RECT Window::inner_place()
 {
     RECT inside;
-    inside.left = field_20.left + width(piece_of(&field_1c->field_10, 0, 3));
-    inside.right = field_20.right - width(piece_of(&field_1c->field_10, 0, 4));
-    inside.top = height(piece_of(&field_1c->field_10, 0, 1)) + field_20.top;
-    inside.bottom = field_20.bottom - height(piece_of(&field_1c->field_10, 0, 2));
+    inside.left = screen_place.left + width(piece_of(&look->states, 0, 3));
+    inside.right = screen_place.right - width(piece_of(&look->states, 0, 4));
+    inside.top = height(piece_of(&look->states, 0, 1)) + screen_place.top;
+    inside.bottom = screen_place.bottom - height(piece_of(&look->states, 0, 2));
     return inside;
 }
 
-void Class_0073c8d0::FUN_00667850(RECT *rect)
+void Window::place_inside_frame(RECT *rect)
 {
-    rect->left = field_20.left + width(piece_of(&field_1c->field_10, 0, 3));
-    rect->right = field_20.right - width(piece_of(&field_1c->field_10, 0, 4));
-    rect->top = field_20.top + height(piece_of(&field_1c->field_10, 0, 1));
-    rect->bottom = field_20.bottom - height(piece_of(&field_1c->field_10, 0, 2));
+    rect->left = screen_place.left + width(piece_of(&look->states, 0, 3));
+    rect->right = screen_place.right - width(piece_of(&look->states, 0, 4));
+    rect->top = screen_place.top + height(piece_of(&look->states, 0, 1));
+    rect->bottom = screen_place.bottom - height(piece_of(&look->states, 0, 2));
 }
 
-void Class_0073c8d0::FUN_006679c0(RECT *rect)
+void Window::FUN_006679c0(RECT *rect)
 {
-    FUN_00667850(rect);
+    place_inside_frame(rect);
     rect->right -= rect->left;
     rect->bottom -= rect->top;
     rect->left = rect->top = 0;
 }
 
-int Class_0073c8d0::FUN_00667a00(int x, int y)
+int Window::contains(int x, int y)
 {
-    if (holds(x, y) && field_8.field_8 && !(field_30 & 0x80))
+    if (holds(x, y) && images.count && !(window_flags & 0x80))
         return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned where)
+extern "C" int __stdcall FUN_00667a40(RECT *rect, Look *look, unsigned where)
 {
     RECT before = *rect;
     int across = width(before);
     int down = height(before);
     if (look) {
-        if (look->field_8 > 0)
-            across = look->field_8;
-        if (look->field_c > 0)
-            down = look->field_c;
+        if (look->width > 0)
+            across = look->width;
+        if (look->height > 0)
+            down = look->height;
     }
     if (!(where & 0xc))
         rect->left = (rect->right - across + rect->left) / 2;
@@ -170,49 +170,49 @@ extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned
         && rect->bottom == before.bottom;
 }
 
-__forceinline void move_rectangle(Class_0073c8ac *rectangle, int x, int y)
+__forceinline void move_rectangle(ScreenPicture *rectangle, int x, int y)
 {
-    OffsetRect(&rectangle->field_8, x, y);
+    OffsetRect(&rectangle->screen_rect, x, y);
     rectangle->field_54 += y;
     rectangle->field_58 += y;
 }
 
-int Class_0073c8d0::FUN_00667b20(int x, int y)
+int Window::move_by(int x, int y)
 {
     int i;
-    for (i = 0; i < field_8.field_8; i++) {
+    for (i = 0; i < images.count; i++) {
         int j;
-        for (j = 0; j < field_8.field_4[i]->field_c.field_8; j++)
-            move_rectangle(field_8.field_4[i]->field_c.field_4[j], x, y);
-        for (j = 0; j < field_8.field_4[i]->field_44.field_8; j++)
-            move_rectangle(field_8.field_4[i]->field_44.field_4[j], x, y);
-        for (j = 0; j < field_8.field_4[i]->field_70.field_8; j++)
-            move_rectangle(field_8.field_4[i]->field_70.field_4[j], x, y);
-        if (field_8.field_4[i]->field_58)
-            move_rectangle(field_8.field_4[i]->field_58, x, y);
-        field_8.field_4[i]->field_28 += y;
+        for (j = 0; j < images.elements[i]->field_c.count; j++)
+            move_rectangle(images.elements[i]->field_c.elements[j], x, y);
+        for (j = 0; j < images.elements[i]->field_44.count; j++)
+            move_rectangle(images.elements[i]->field_44.elements[j], x, y);
+        for (j = 0; j < images.elements[i]->characters.count; j++)
+            move_rectangle(images.elements[i]->characters.elements[j], x, y);
+        if (images.elements[i]->field_58)
+            move_rectangle(images.elements[i]->field_58, x, y);
+        images.elements[i]->field_28 += y;
     }
-    OffsetRect(&field_20, x, y);
+    OffsetRect(&screen_place, x, y);
     FUN_00630160_s25(x, y);
-    Class_0073c8d0 *child;
+    Window *child;
     for (i = 0; (child = FUN_005463a0(i)) != 0; i++)
-        child->FUN_00667b20(x, y);
+        child->move_by(x, y);
     return 1;
 }
 
-Class_0073c8d0 *Class_0073c8d0::FUN_00667ca0(int x, int y)
+Window *Window::FUN_00667ca0(int x, int y)
 {
-    return FUN_00667a00(x, y) ? this : 0;
+    return contains(x, y) ? this : 0;
 }
 
 // The font of a state, or 0
-__forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
+__forceinline GameFont *image_font(Look *look, WORD state)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    look->field_10.FUN_004961e0(state, &found.field_0);
-    int font = found.field_0->field_8.FUN_00494e60();
-    Type_0065de70 *made = 0;
+    HeldReference found;
+    found.held = 0;
+    look->states.FUN_004961e0(state, &found.held);
+    int font = found.held->values.FUN_00494e60();
+    GameFont *made = 0;
     if (font >= 0)
         made = DAT_00a3d304[font];
     found.FUN_006cde90();
@@ -220,22 +220,22 @@ __forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
 }
 
 // The character of its text at a point, or -1
-int Class_0073c8d0::FUN_006661e0(int x, int y)
+int Window::FUN_006661e0(int x, int y)
 {
-    if (!(field_30 & 0x80) && field_8.field_8 != 0 && field_8.field_4[0]->field_2c.field_8 != 0
+    if (!(window_flags & 0x80) && images.count != 0 && images.elements[0]->field_2c.count != 0
         && holds(x, y)) {
-        Type_0065de70 *font = image_font(field_1c, field_8.field_4[0]->field_8);
-        int line = (y - field_8.field_4[0]->field_28) / font->field_52060;
-        if (line < field_8.field_4[0]->field_2c.field_8) {
-            DWORD ends = field_8.field_4[0]->field_2c.field_4[line];
+        GameFont *font = image_font(look, images.elements[0]->field_8);
+        int line = (y - images.elements[0]->field_28) / font->line_height;
+        if (line < images.elements[0]->field_2c.count) {
+            DWORD ends = images.elements[0]->field_2c.elements[line];
             if (!(ends & 0x80000000)) {
-                int first = line ? field_8.field_4[0]->field_2c.field_4[line - 1] & 0x3ff : line;
-                if (x < field_8.field_4[0]->field_70.field_4[first]->field_8.left)
+                int first = line ? images.elements[0]->field_2c.elements[line - 1] & 0x3ff : line;
+                if (x < images.elements[0]->characters.elements[first]->screen_rect.left)
                     return ends >> 10 & 0x3ff;
                 int i;
                 for (i = first; i < (int)(ends & 0x3ff); i++)
-                    if (x >= field_8.field_4[0]->field_70.field_4[i]->field_8.left
-                        && x < field_8.field_4[0]->field_70.field_4[i]->field_8.right)
+                    if (x >= images.elements[0]->characters.elements[i]->screen_rect.left
+                        && x < images.elements[0]->characters.elements[i]->screen_rect.right)
                         return (ends >> 10 & 0x3ff) - first + i;
                 return (ends >> 10 & 0x3ff) - first + i - 1;
             }
@@ -247,15 +247,15 @@ int Class_0073c8d0::FUN_006661e0(int x, int y)
 // --- pieces repeated along an edge -----------------------------------------------------
 
 // state_image and state_texture (src/looks.h), the state let go of by calls
-__forceinline int piece_image(Class_0073c898 *look, WORD state, int index)
+__forceinline int piece_image(Look *look, WORD state, int index)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    look->field_10.find(state, found);
-    int image = found.field_0->field_a0[index];
+    HeldReference found;
+    found.held = 0;
+    look->states.find(state, found);
+    int image = found.held->field_a0[index];
     if (image < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return -1;
     }
     int number = image >> 8;
@@ -263,36 +263,36 @@ __forceinline int piece_image(Class_0073c898 *look, WORD state, int index)
     return number;
 }
 
-__forceinline Class_0073ae70 *piece_texture(Class_0073c898 *look, WORD state, int index)
+__forceinline Texture *piece_texture(Look *look, WORD state, int index)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    look->field_10.find(state, found);
-    int image = found.field_0->field_a0[index];
+    HeldReference found;
+    found.held = 0;
+    look->states.find(state, found);
+    int image = found.held->field_a0[index];
     if (image < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return 0;
     }
-    Class_0073ae70 *texture = DAT_00a3d330.field_4[image & 0xff];
-    if (found.field_0)
-        found.field_0->FUN_00462c20();
+    Texture *texture = DAT_00a3d330.elements[image & 0xff];
+    if (found.held)
+        found.held->release_reference();
     return texture;
 }
 
 // A state's piece put in an image's rectangles
-void Class_0073c8d0::FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD state, int index)
+void Window::FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD state, int index)
 {
-    int number = piece_image(field_1c, state, index);
-    Class_0073ae70 *texture = piece_texture(field_1c, state, index);
-    FUN_00666320(out, rect, state_piece(field_1c, state, index), texture, number, 0);
+    int number = piece_image(look, state, index);
+    Texture *texture = piece_texture(look, state, index);
+    FUN_00666320(out, rect, state_piece(look, state, index), texture, number, 0);
 }
 
 // A piece repeated down a place: its first part once, its middle as often as
 // it goes, and its last at the end
-void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                                  Class_0073ae70 *texture, int number, int first, int last,
-                                  BYTE flags)
+void Window::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
+                          Texture *texture, int number, int first, int last,
+                          BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -318,9 +318,9 @@ void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const R
 }
 
 // The same across
-void Class_0073c8d0::FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                                  Class_0073ae70 *texture, int number, int first, int last,
-                                  BYTE flags)
+void Window::FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
+                          Texture *texture, int number, int first, int last,
+                          BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -362,7 +362,7 @@ extern "C" int LSDAT_00a60188;
 // textures given back
 extern "C" int FUN_00667d00()
 {
-    int i = DAT_00a3d2b0.field_8 - 1;
+    int i = DAT_00a3d2b0.count - 1;
     while (i >= 0)
         FUN_00668980(DAT_00a3d2b0.at(i--));
     DAT_00a3d2b0.FUN_0063b4f0(0, -1, 1);
@@ -373,12 +373,12 @@ extern "C" int FUN_00667d00()
     DAT_00a3d300.FUN_006696f0(0, -1, 1);
     // what the fonts were drawn with
     if (LSDAT_00a60184) {
-        FUN_0071e2bc(LSDAT_00a60184);
+        deallocate(LSDAT_00a60184);
         LSDAT_00a60188 = 0;
     }
     LSDAT_00a60184 = 0;
     if (LSDAT_00a6017c) {
-        FUN_0071e2bc(LSDAT_00a6017c);
+        deallocate(LSDAT_00a6017c);
         LSDAT_00a60180 = 0;
     }
     LSDAT_00a6017c = 0;
@@ -443,43 +443,43 @@ extern "C" void FUN_00667f40()
     DAT_009dd150(1, 0);
 }
 
-extern "C" DWORD DAT_00759f2c;          // the ticks
+extern "C" DWORD g_frame_count;         // the ticks
 
 // Every frame, from the topmost
 extern "C" int __stdcall FUN_00668090(int a)
 {
     KeptWindow window;
-    for (int i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--) {
-        if (i >= DAT_00a3d2b0.field_8)
+    for (int i = DAT_00a3d2b0.count - 1; i >= 0; i--) {
+        if (i >= DAT_00a3d2b0.count)
             continue;
-        window.set(DAT_00a3d2b0.field_4[i]);
-        window->FUN_005463a0_s27(DAT_00759f2c);
+        window.set(DAT_00a3d2b0.elements[i]);
+        window->FUN_005463a0_s27(g_frame_count);
     }
     return 0;
 }
 
 // The topmost at a point, or 0
-extern "C" Class_0073c8d0 *__stdcall FUN_00668100(int x, int y)
+extern "C" Window *__stdcall FUN_00668100(int x, int y)
 {
-    for (int i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3d2b0.field_4[i]->FUN_00667a00(x, y))
-            return DAT_00a3d2b0.field_4[i];
+    for (int i = DAT_00a3d2b0.count - 1; i >= 0; i--)
+        if (DAT_00a3d2b0.elements[i]->contains(x, y))
+            return DAT_00a3d2b0.elements[i];
     return 0;
 }
 
 // The same, its child there if it has one
-extern "C" Class_0073c8d0 *__stdcall FUN_00668150(int x, int y)
+extern "C" Window *__stdcall FUN_00668150(int x, int y)
 {
-    for (int i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3d2b0.field_4[i]->FUN_00667a00(x, y)) {
-            Class_0073c8d0 *child = DAT_00a3d2b0.field_4[i]->FUN_00667ca0(x, y);
-            return child ? child : DAT_00a3d2b0.field_4[i];
+    for (int i = DAT_00a3d2b0.count - 1; i >= 0; i--)
+        if (DAT_00a3d2b0.elements[i]->contains(x, y)) {
+            Window *child = DAT_00a3d2b0.elements[i]->FUN_00667ca0(x, y);
+            return child ? child : DAT_00a3d2b0.elements[i];
         }
     return 0;
 }
 
 // The keys given to a window, or to none; mouse: whether it has that too
-extern "C" void __stdcall FUN_006681b0(Class_0073c8d0 *window, int mouse)
+extern "C" void __stdcall FUN_006681b0(Window *window, int mouse)
 {
     KeptWindow held;
     if (DAT_00a3d2c4 == window) {
@@ -488,23 +488,23 @@ extern "C" void __stdcall FUN_006681b0(Class_0073c8d0 *window, int mouse)
     }
     if (DAT_00a3d2c4) {
         held.set(DAT_00a3d2c4);
-        held->FUN_005463a0_s26(0);
+        held->set_focus(0);
     }
     assign_window(DAT_00a3d2c4, window);
     DAT_00a3d2a8 = mouse;
     if (window) {
         held.set(window);
-        window->FUN_005463a0_s26(1);
+        window->set_focus(1);
     }
 }
 
 // The one the mouse is told to: the one with the keys if it has it, or the
 // topmost at the point
-__forceinline Class_0073c8d0 *topmost(int x, int y)
+__forceinline Window *topmost(int x, int y)
 {
-    for (int i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3d2b0.field_4[i]->FUN_00667a00(x, y))
-            return DAT_00a3d2b0.field_4[i];
+    for (int i = DAT_00a3d2b0.count - 1; i >= 0; i--)
+        if (DAT_00a3d2b0.elements[i]->contains(x, y))
+            return DAT_00a3d2b0.elements[i];
     return 0;
 }
 
@@ -516,7 +516,7 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
     if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y))) {
         int cursor = window->FUN_00667c90(x, y, keys);
         if (cursor == 0x10f) {
-            if (DAT_00767a68)
+            if (g_interface)
                 return 0x25;
         } else if (cursor != -1)
             return cursor;
@@ -571,9 +571,9 @@ extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
         KeptWindow window(DAT_00a3d2c4);                                        \
         if (window.field_0)                                                     \
             return window->slot(key, b);                                \
-        for (int i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--) {                   \
-            if (DAT_00a3d2b0.field_4[i]->FUN_0049bd90_s10() >= 0) {             \
-                window.set(DAT_00a3d2b0.field_4[i]);                            \
+        for (int i = DAT_00a3d2b0.count - 1; i >= 0; i--) {                     \
+            if (DAT_00a3d2b0.elements[i]->state() >= 0) {                       \
+                window.set(DAT_00a3d2b0.elements[i]);                           \
                 if (window->slot(key, b))                               \
                     return 1;                                                   \
             }                                                                   \
@@ -585,37 +585,37 @@ KEY(FUN_006687c0, FUN_00630160)
 KEY(FUN_006688a0, FUN_00630160_s24)
 
 // The windows' array, a window's place in it, and one put there
-__forceinline int find_shown(Class_0073c8d0 *window)
+__forceinline int find_shown(Window *window)
 {
     int i;
-    for (i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3d2b0.field_4[i] == window)
+    for (i = DAT_00a3d2b0.count - 1; i >= 0; i--)
+        if (DAT_00a3d2b0.elements[i] == window)
             break;
     return i;
 }
 
 // One taken from them, and the keys given to the topmost left, if it's open,
 // over its own middle and wants them (its text's bit 16)
-extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window)
+extern "C" void __stdcall FUN_00668980(Window *window)
 {
     int i;
-    for (i = DAT_00a3d2b0.field_8 - 1; i >= 0; i--)
-        if (DAT_00a3d2b0.field_4[i] == window)
+    for (i = DAT_00a3d2b0.count - 1; i >= 0; i--)
+        if (DAT_00a3d2b0.elements[i] == window)
             break;
     if (i < 0)
         return;
-    if (!DAT_00a3d2b0.field_4[i]->FUN_00546c50())
-        clear_slot_called(DAT_00a3d2b0.field_4[i]);
+    if (!DAT_00a3d2b0.elements[i]->FUN_00546c50())
+        clear_slot_called(DAT_00a3d2b0.elements[i]);
     DAT_00a3d2b0.remove_at_deleting(i);
     if (window == DAT_00a3d2c4)
         clear_slot_called(DAT_00a3d2c4);
-    if (DAT_00a3d2b0.field_8 - 1 >= 0) {
-        if (DAT_00a3d2b0.field_4[DAT_00a3d2b0.field_8 - 1]->FUN_00546c50_s3()) {
-            Class_0073c8d0 *last = DAT_00a3d2b0.field_4[DAT_00a3d2b0.field_8 - 1];
-            if (last->FUN_00667a00((last->field_20.right + last->field_20.left) / 2,
-                                   (last->field_20.bottom + last->field_20.top) / 2)
-                && DAT_00a3d2b0.field_4[DAT_00a3d2b0.field_8 - 1]->FUN_0049bd90_s12() & 0x10000) {
-                assign_window(DAT_00a3d2c4, DAT_00a3d2b0.field_4[DAT_00a3d2b0.field_8 - 1]);
+    if (DAT_00a3d2b0.count - 1 >= 0) {
+        if (DAT_00a3d2b0.elements[DAT_00a3d2b0.count - 1]->FUN_00546c50_s3()) {
+            Window *last = DAT_00a3d2b0.elements[DAT_00a3d2b0.count - 1];
+            if (last->contains((last->screen_place.right + last->screen_place.left) / 2,
+                               (last->screen_place.bottom + last->screen_place.top) / 2)
+                && DAT_00a3d2b0.elements[DAT_00a3d2b0.count - 1]->FUN_0049bd90_s12() & 0x10000) {
+                assign_window(DAT_00a3d2c4, DAT_00a3d2b0.elements[DAT_00a3d2b0.count - 1]);
                 DAT_00a3d2a8 = 1;
             }
         }
@@ -623,7 +623,7 @@ extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window)
 }
 
 // One moved right above another, if there is one
-extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *other)
+extern "C" void __stdcall FUN_00668b20(Window *window, Window *other)
 {
     if (!window)
         return;
@@ -635,7 +635,7 @@ extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *o
 }
 
 // And right below it
-extern "C" void __stdcall FUN_00668cd0(Class_0073c8d0 *window, Class_0073c8d0 *other)
+extern "C" void __stdcall put_below(Window *window, Window *other)
 {
     if (!window)
         return;

@@ -8,20 +8,20 @@
 #include "progress.h"
 #include "port.h"
 
-extern "C" int DAT_00745420;            // the game's state: 4 in the menus
+extern "C" int g_game_state;            // the game's state: 4 in the menus
 extern "C" int DAT_00746398;            // the console's setting for 0x4b8930
 extern "C" int DAT_007465b4;
 extern "C" int DAT_00781454;            // 1 while the statistics are open
-extern "C" Type_006fe590 DAT_00789db0;  // the interface the game had before them
-extern "C" int DAT_00a3d238, DAT_00a3d23c;      // the screen's size
+extern "C" ByteText DAT_00789db0;       // the interface the game had before them
+extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
 // The level's part of them (0x767a3c): the parts', copied to the dialog
-extern "C" Type_004c93a0 *DAT_00767a3c;
+extern "C" PartStatistics *DAT_00767a3c;
 extern "C" int DAT_00767a40;
 extern "C" int DAT_00767b2c, DAT_00767b30;      // the player's race, and whether it lost
 extern "C" void FUN_0046a140();         // and let go of
 
-extern "C" unsigned __int64 FUN_006f3060();     // the clock, and its rate measured
+extern "C" unsigned __int64 game_clock();       // the clock, and its rate measured
 extern "C" int FUN_006f3070();
 
 extern "C" void __stdcall FUN_004b8930(int value);
@@ -29,14 +29,14 @@ extern "C" void __stdcall FUN_004b8f50(int race, int lost);
 extern "C" void __stdcall FUN_0050a480(int shown);
 extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *interface_name, int a);
 extern "C" int __stdcall FUN_0064f300(int menu);
-extern "C" void __stdcall FUN_00652db0(int paused);
+extern "C" void __stdcall pause_game(int paused);
 
 // A file's hash in the archives, 0 if there's none, and its name, by its
 // kind, a text and a number
 extern "C" __int64 __cdecl FUN_00466910(int kind, const char *text, int number);
 
-extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *directory,
-                                               const char *name, ...)
+extern "C" ByteText *__cdecl FUN_0051b160(ByteText *out, const char *directory,
+                                          const char *name, ...)
 {
     TAKE_ARGUMENTS(name)
     FUN_006f5e50(out, directory, name, ARGUMENTS_AFTER(name));
@@ -45,57 +45,57 @@ extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *d
 
 // --- the picture behind --------------------------------------------------------
 
-__forceinline Class_00734d1c *Class_00734d1c::construct()
+__forceinline BackgroundWindow *BackgroundWindow::construct()
 {
     FUN_00626d60();
-    set_vftable(this, &Class_00734d1c::vftable);
+    set_vftable(this, &BackgroundWindow::vftable);
     return this;
 }
 
-Class_00734d1c *Class_00734d1c::FUN_00519df0()
+BackgroundWindow *BackgroundWindow::FUN_00519df0()
 {
     return construct();
 }
 
-Class_00734d1c *Class_00734d1c::FUN_00519e10(unsigned flags)
+BackgroundWindow *BackgroundWindow::FUN_00519e10(unsigned flags)
 {
-    set_vftable(this, &Class_00734d1c::vftable);
-    FUN_00626e70();
+    set_vftable(this, &BackgroundWindow::vftable);
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_00734d1c::FUN_0051a010()
+int BackgroundWindow::FUN_0051a010()
 {
     return 19;
 }
 
-extern "C" int __stdcall FUN_0051a020(Class_0073b1bc *window, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_0051a020(Dialog *window, unsigned message, int a, int b)
 {
-    return FUN_00629760(window, message, a, b);
+    return default_dialog_procedure(window, message, a, b);
 }
 
-int Class_00734d1c::FUN_00519e40(const RECT *where, int picture, int other, int a)
+int BackgroundWindow::FUN_00519e40(const RECT *where, int picture, int other, int a)
 {
     FUN_00626f20(0x10400001, where, 0);
-    FUN_00629420(FUN_0051a020, 0, 1, a);
-    Class_0073b474 *shown = (Class_0073b474 *)FUN_006f32e0(sizeof(Class_0073b474));
+    set_procedure(FUN_0051a020, 0, 1, a);
+    ImageControl *shown = (ImageControl *)allocate_cleared(sizeof(ImageControl));
     if (shown)
-        shown = shown->FUN_0062be40();
+        shown = shown->construct();
     else
         shown = 0;
-    if (!FUN_00466910(0x1607, DAT_00759e7c, picture)) {
-        if (other != -1 && FUN_00466910(0x1607, DAT_00759e7c, other)) {
+    if (!FUN_00466910(0x1607, g_empty_text, picture)) {
+        if (other != -1 && FUN_00466910(0x1607, g_empty_text, other)) {
             picture = other;
         } else {
             picture &= ~0xe0;
-            if (!FUN_00466910(0x1607, DAT_00759e7c, picture))
+            if (!FUN_00466910(0x1607, g_empty_text, picture))
                 picture = 0;
         }
     }
-    Type_006fe590 file;
-    shown->LS_00638c90(FUN_00462c40(&file, 0x1607, DAT_00759e7c, picture), 0x90000032, 0xd8f3, where,
+    ByteText file;
+    shown->LS_00638c90(resource_name(&file, 0x1607, g_empty_text, picture), 0x90000032, 0xd8f3, where,
                        this, 0xffff);
     file.release();
     return 1;
@@ -104,33 +104,33 @@ int Class_00734d1c::FUN_00519e40(const RECT *where, int picture, int other, int 
 // --- the dialog ------------------------------------------------------------------
 
 // A part's destructor: its name let go of
-struct Type_0051a310 : public LSType_00715ff0 {
+struct Type_0051a310 : public WideText {
     void FUN_0051a310();
 };
 
 void Type_0051a310::FUN_0051a310()
 {
     release();
-    field_0 = 0;
+    buffer = 0;
 }
 
 Class_00734db4 *Class_00734db4::FUN_0051a270(unsigned flags)
 {
     set_vftable(this, &Class_00734db4::vftable);
     set_vftable(&field_98, &Class_00730980::vftable);
-    if (field_98.field_4) {
-        Type_004c93a0 *part = field_98.field_4;
-        for (int n = field_98.field_8; n; n--, part++)
+    if (field_98.elements) {
+        PartStatistics *part = field_98.elements;
+        for (int n = field_98.count; n; n--, part++)
             ((Type_0051a310 *)&part->field_11c)->FUN_0051a310();
-        FUN_0071e2bc(field_98.field_4);
-        field_98.field_4 = 0;
+        deallocate(field_98.elements);
+        field_98.elements = 0;
     }
-    set_vftable(&field_98, &Class_0072b394::vftable);
+    set_vftable(&field_98, &ArrayRoot::vftable);
     if (field_90)
         field_90->give_up();
-    FUN_00626e70();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -140,33 +140,33 @@ int Class_00734db4::FUN_0051a340()
 }
 
 // A page left, or come to
-static __forceinline void leave(Class_00734e68 *page)
+static __forceinline void leave(StatisticsPage *page)
 {
     page->FUN_005206d0();
     page->FUN_005204b0(0);
     page->restart(0);
 }
 
-static __forceinline void enter(Class_00734e68 *page)
+static __forceinline void enter(StatisticsPage *page)
 {
     page->FUN_005206d0();
     page->restart(1);
 }
 
 // A slot set to another window, held before the old one is let go of
-static __forceinline void set_held(Class_00734d1c *&slot, Class_00734d1c *window)
+static __forceinline void set_held(BackgroundWindow *&slot, BackgroundWindow *window)
 {
-    Class_00734d1c *old = slot;
+    BackgroundWindow *old = slot;
     slot = window;
     if (window)
-        window->field_4++;
+        window->references++;
     if (old)
         old->give_up();
 }
 
 // The picture behind, kept once the dialog is gone if another is to follow it
 // (LSDAT_00788cbc); set up at the start, let go of at the end
-extern "C" Class_00734d1c *LSDAT_007a1ba4;
+extern "C" BackgroundWindow *LSDAT_007a1ba4;
 extern "C" BYTE LSDAT_007a1ba1;
 
 extern "C" void LS_0051b350()
@@ -184,27 +184,27 @@ extern "C" void LS_0051b330()
     atexit(LS_0051b350);
 }
 
-extern "C" int __stdcall FUN_00524b20(const Type_004c93a0 *a, const Type_004c93a0 *b);
-extern "C" int __stdcall FUN_0051a350(Class_0073b1bc *window, unsigned message, int a, int b);
+extern "C" int __stdcall FUN_00524b20(const PartStatistics *a, const PartStatistics *b);
+extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, int b);
 
 // The constructor: the level's parts copied, and sorted
 __forceinline Class_00734db4 *Class_00734db4::construct()
 {
     FUN_00626d60();
     field_90 = 0;
-    field_98.FUN_00524b50(FUN_00524b20);
-    set_vftable(&field_98, &Class_00734e4c::vftable);
+    field_98.construct(FUN_00524b20);
+    set_vftable(&field_98, &SortedStatistics::vftable);
     set_vftable(this, &Class_00734db4::vftable);
     field_94 = 0;
     if (LSDAT_007a1ba4)
         LSDAT_007a1ba4->give_up();
     LSDAT_007a1ba4 = 0;
     field_98.FUN_0046abb0(DAT_00767a40, -1, 1);
-    Type_004c93a0 *to = field_98.field_4;
-    const Type_004c93a0 *from = DAT_00767a3c;
+    PartStatistics *to = field_98.elements;
+    const PartStatistics *from = DAT_00767a3c;
     for (int count = DAT_00767a40; count; count--, to++, from++)
         to->FUN_0046b270(from);
-    field_98.FUN_00525070(0, -1);
+    field_98.sort_range(0, -1);
     return this;
 }
 
@@ -212,12 +212,12 @@ __forceinline Class_00734db4 *Class_00734db4::construct()
 extern "C" Class_00734db4 *__stdcall FUN_0051a040(int paused)
 {
     if (paused) {
-        FUN_00652db0(1);
-        FUN_0064edb0(DAT_00a3d238, DAT_00a3d23c, "Interface", 1);
+        pause_game(1);
+        FUN_0064edb0(g_screen_width, g_screen_height, "Interface", 1);
     }
     int lost = DAT_00767b30;
     int race = DAT_00767b2c;
-    RECT all = { 0, 0, DAT_00a3d238, DAT_00a3d23c };
+    RECT all = { 0, 0, g_screen_width, g_screen_height };
     int picture;
     switch (race) {
     case 1:
@@ -230,17 +230,17 @@ extern "C" Class_00734db4 *__stdcall FUN_0051a040(int paused)
         picture = lost ? 0x49 : 0x4f;
         break;
     }
-    Class_00734d1c *behind = (Class_00734d1c *)FUN_006f32e0(sizeof(Class_00734d1c));
+    BackgroundWindow *behind = (BackgroundWindow *)allocate_cleared(sizeof(BackgroundWindow));
     behind = behind ? behind->construct() : 0;
     behind->FUN_00519e40(&all, picture, -1, paused);
-    Class_00734db4 *dialog = (Class_00734db4 *)FUN_006f32e0(sizeof(Class_00734db4));
+    Class_00734db4 *dialog = (Class_00734db4 *)allocate_cleared(sizeof(Class_00734db4));
     dialog = dialog ? dialog->construct() : 0;
     RECT where = all;
     set_held(dialog->field_90, behind);
     DAT_00781454 = 1;
     FUN_0050a480(0);
-    dialog->FUN_00626f20(0x10000001, &where, DAT_00a3d2ec[68]);
-    dialog->FUN_00629420(FUN_0051a350, 0, 1, 0);
+    dialog->FUN_00626f20(0x10000001, &where, g_looks[68]);
+    dialog->set_procedure(FUN_0051a350, 0, 1, 0);
     dialog->FUN_0051a5e0();
     FUN_004b8f50(race, lost);
     FUN_0046a140();
@@ -253,13 +253,13 @@ extern "C" Class_00734db4 *__stdcall FUN_0051a040(int paused)
 extern "C" void LS_0051ba10()
 {
     if (LSDAT_007a1ba4) {
-        LSDAT_007a1ba4->FUN_006278e0(-1);
+        LSDAT_007a1ba4->close(-1);
         if (LSDAT_007a1ba4)
             LSDAT_007a1ba4->give_up();
         LSDAT_007a1ba4 = 0;
         DAT_00781454 = 0;
         FUN_0050a480(1);
-        FUN_0064edb0(DAT_00a3d238, DAT_00a3d23c, DAT_00789db0.field_0->field_c, 0);
+        FUN_0064edb0(g_screen_width, g_screen_height, DAT_00789db0.buffer->text, 0);
     }
 }
 
@@ -269,11 +269,11 @@ static __forceinline void close_with_picture(Class_00734db4 *dialog)
     if (LS_0046b540())
         set_held(LSDAT_007a1ba4, dialog->field_90);
     else if (dialog->field_90)
-        dialog->field_90->FUN_006278e0(-1);
-    dialog->FUN_006278e0(-1);
+        dialog->field_90->close(-1);
+    dialog->close(-1);
 }
 
-extern "C" int __stdcall FUN_0051a350(Class_0073b1bc *window, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, int b)
 {
     Class_00734db4 *dialog = (Class_00734db4 *)window;
     switch (message) {
@@ -282,30 +282,30 @@ extern "C" int __stdcall FUN_0051a350(Class_0073b1bc *window, unsigned message, 
     case 2:
         if (dialog->field_94) {
             for (int i = 0;; i++) {
-                Class_00734e68 *page = (Class_00734e68 *)dialog->field_94->page(i);
+                StatisticsPage *page = (StatisticsPage *)dialog->field_94->page(i);
                 if (!page)
                     break;
                 page->FUN_0051ef20(2, a, b);
             }
         }
-        if (DAT_00745420 >= 4) {
+        if (g_game_state >= 4) {
             FUN_0064f300(-2);
             DAT_00781454 = 0;
             FUN_0050a480(1);
             return 1;
         }
         FUN_004b8930(DAT_00746398);
-        FUN_00652db0(0);
+        pause_game(0);
         if (!LS_0046b540()) {
             DAT_00781454 = 0;
             FUN_0050a480(1);
-            FUN_0064edb0(DAT_00a3d238, DAT_00a3d23c, DAT_00789db0.field_0->field_c, 0);
+            FUN_0064edb0(g_screen_width, g_screen_height, DAT_00789db0.buffer->text, 0);
         }
         return 1;
     case 0:
         if (a != 0x6041) {
-            if (!((Class_00734e68 *)dialog->field_94->current())->FUN_0051ef20(0, a, b))
-                return FUN_00629760(dialog, 0, a, b);
+            if (!((StatisticsPage *)dialog->field_94->current())->FUN_0051ef20(0, a, b))
+                return default_dialog_procedure(dialog, 0, a, b);
             return 1;
         }
         close_with_picture(dialog);
@@ -314,71 +314,71 @@ extern "C" int __stdcall FUN_0051a350(Class_0073b1bc *window, unsigned message, 
         if ((BYTE)b == 0x1b)
             close_with_picture(dialog);
         else
-            FUN_00629760(dialog, 0x101, a, b);
+            default_dialog_procedure(dialog, 0x101, a, b);
         return 1;
     case 0xfffffdd8:
-        if (dialog->field_94->field_90 != b) {
-            leave((Class_00734e68 *)dialog->field_94->current());
-            if (b < dialog->field_94->field_68.field_8 && dialog->field_94->field_68.field_4[b])
-                enter((Class_00734e68 *)dialog->field_94->page(b));
+        if (dialog->field_94->page_index != b) {
+            leave((StatisticsPage *)dialog->field_94->current());
+            if (b < dialog->field_94->pages.count && dialog->field_94->pages.elements[b])
+                enter((StatisticsPage *)dialog->field_94->page(b));
         }
         return 1;
     case 0x113:
-        ((Class_00734e68 *)dialog->field_94->current())->FUN_0051f080();
+        ((StatisticsPage *)dialog->field_94->current())->FUN_0051f080();
         return 1;
     default:
         // Nothing before the tabs are there
-        if (dialog->field_94 && dialog->field_94->field_90 >= 0
-            && dialog->field_94->field_68.field_4[dialog->field_94->field_90]
-            && !((Class_00734e68 *)dialog->field_94->current())->FUN_0051ef20(message, a, b))
-            return FUN_00629760(dialog, message, a, b);
+        if (dialog->field_94 && dialog->field_94->page_index >= 0
+            && dialog->field_94->pages.elements[dialog->field_94->page_index]
+            && !((StatisticsPage *)dialog->field_94->current())->FUN_0051ef20(message, a, b))
+            return default_dialog_procedure(dialog, message, a, b);
         return 1;
     }
 }
 
-static __forceinline Class_00734e68 *new_page(Class_00734e4c *parts)
+static __forceinline StatisticsPage *new_page(SortedStatistics *parts)
 {
-    Class_00734e68 *page = (Class_00734e68 *)FUN_006f32e0(sizeof(Class_00734e68));
-    return page ? page->FUN_0051b1e0(parts) : 0;
+    StatisticsPage *page = (StatisticsPage *)allocate_cleared(sizeof(StatisticsPage));
+    return page ? page->construct(parts) : 0;
 }
 
 void Class_00734db4::FUN_0051a5e0()
 {
     RECT inside = { 0, 0, 0, 0 };
-    inside = FUN_006676d0();
+    inside = inner_place();
     inside.left += (inside.right - inside.left) / 5;
-    Class_0073c898 *look = DAT_00a3d2ec[45];
+    Look *look = g_looks[45];
     RECT close;
     close.top = inside.top;
-    close.bottom = inside.top + look->field_c;
+    close.bottom = inside.top + look->height;
     close.right = inside.right;
-    close.left = inside.right - look->field_8;
-    Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof(Class_0073b264));
-    button = button ? button->FUN_0062c570() : 0;
-    button->FUN_0062c660(DAT_00759e7c, 0x90000000, &close, this, 0x6041, DAT_00a3d2ec[45]);
-    Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof(Class_0073b520));
-    field_94 = tabs ? tabs->FUN_00639410() : 0;
+    close.left = inside.right - look->width;
+    Button *button = (Button *)allocate_cleared(sizeof(Button));
+    button = button ? button->construct() : 0;
+    button->make_button(g_empty_text, 0x90000000, &close, this, 0x6041, g_looks[45]);
+    TabControl *tabs = (TabControl *)allocate_cleared(sizeof(TabControl));
+    field_94 = tabs ? tabs->construct() : 0;
     field_94->FUN_00639560(0x90000000, &inside, this, 0x6040, 0);
-    Class_00734e68 *first = new_page(&field_98);
+    StatisticsPage *first = new_page(&field_98);
     first->FUN_0051b3c0(field_94, 0, 0);
-    Class_00734e68 *second = new_page(&field_98);
+    StatisticsPage *second = new_page(&field_98);
     if (first)
         first->give_up();
     second->FUN_0051b3c0(field_94, 1, 1);
-    Class_00734e68 *third = new_page(&field_98);
+    StatisticsPage *third = new_page(&field_98);
     if (second)
         second->give_up();
     third->FUN_0051b3c0(field_94, 2, 2);
-    Class_00734e68 *fourth = new_page(&field_98);
+    StatisticsPage *fourth = new_page(&field_98);
     if (third)
         third->give_up();
     fourth->FUN_0051b3c0(field_94, 3, 3);
-    Class_00734e68 *fifth = new_page(&field_98);
+    StatisticsPage *fifth = new_page(&field_98);
     if (fourth)
         fourth->give_up();
     fifth->FUN_0051b3c0(field_94, 4, 4);
     field_94->FUN_00639e80(0);
-    enter((Class_00734e68 *)field_94->page(0));
+    enter((StatisticsPage *)field_94->page(0));
     FUN_0051a880();
     if (fifth)
         fifth->give_up();
@@ -386,16 +386,16 @@ void Class_00734db4::FUN_0051a5e0()
 
 // --- a page ------------------------------------------------------------------------
 
-Class_00734e68 *Class_00734e68::FUN_0051b1e0(Class_00734e4c *parts)
+StatisticsPage *StatisticsPage::construct(SortedStatistics *parts)
 {
     FUN_0063a450();
-    start_empty(field_9c, &Class_00734f00::vftable);
+    start_empty(graph_lines, &Class_00734f00::vftable);
     start_empty(field_b0, &Class_0072b6b0::vftable);
     start_empty(field_c4, &Class_0072b6b0::vftable);
-    start_empty(field_dc, &Class_00731084::vftable);
-    start_empty(field_f0, &Class_00731084::vftable);
+    start_empty(field_dc, &WordArray::vftable);
+    start_empty(field_f0, &WordArray::vftable);
     field_98 = parts;
-    set_vftable(this, &Class_00734e68::vftable);
+    set_vftable(this, &StatisticsPage::vftable);
     return this;
 }
 
@@ -405,7 +405,7 @@ __forceinline void Type_00734f00::destruct()
     destroy_array(field_30, &Class_0072b6b0::vftable);
     destroy_array(field_1c, &Class_0072b6b0::vftable);
     field_0.release();
-    field_0.field_0 = 0;
+    field_0.buffer = 0;
 }
 
 void Type_00734f00::FUN_0051ee80()
@@ -413,45 +413,45 @@ void Type_00734f00::FUN_0051ee80()
     destruct();
 }
 
-Class_00734e68 *Class_00734e68::FUN_0051b2a0(unsigned flags)
+StatisticsPage *StatisticsPage::FUN_0051b2a0(unsigned flags)
 {
-    set_vftable(this, &Class_00734e68::vftable);
-    destroy_array(field_f0, &Class_00731084::vftable);
-    destroy_array(field_dc, &Class_00731084::vftable);
+    set_vftable(this, &StatisticsPage::vftable);
+    destroy_array(field_f0, &WordArray::vftable);
+    destroy_array(field_dc, &WordArray::vftable);
     destroy_array(field_c4, &Class_0072b6b0::vftable);
     destroy_array(field_b0, &Class_0072b6b0::vftable);
-    set_vftable(&field_9c, &Class_00734f00::vftable);
-    if (field_9c.field_4) {
-        Type_00734f00 *line = field_9c.field_4;
-        for (int n = field_9c.field_8; n; n--, line++)
+    set_vftable(&graph_lines, &Class_00734f00::vftable);
+    if (graph_lines.elements) {
+        Type_00734f00 *line = graph_lines.elements;
+        for (int n = graph_lines.count; n; n--, line++)
             line->FUN_0051ee80();
-        FUN_0071e2bc(field_9c.field_4);
-        field_9c.field_4 = 0;
+        deallocate(graph_lines.elements);
+        graph_lines.elements = 0;
     }
-    set_vftable(&field_9c, &Class_0072b394::vftable);
-    FUN_00626e70();
+    set_vftable(&graph_lines, &ArrayRoot::vftable);
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_00734e68::FUN_0051ef10()
+int StatisticsPage::FUN_0051ef10()
 {
     return 21;
 }
 
 // The page after the one shown, the first after the last; -1 if there's none
-static __forceinline int next_page(Class_00734e68 *page)
+static __forceinline int next_page(StatisticsPage *page)
 {
-    int now = page->tabs()->field_90;
-    if (now < page->tabs()->field_7c.field_8 - 1)
-        return page->tabs()->field_90 + 1;
-    if (page->tabs()->field_7c.field_8 > 0)
+    int now = page->tabs()->page_index;
+    if (now < page->tabs()->labels.count - 1)
+        return page->tabs()->page_index + 1;
+    if (page->tabs()->labels.count > 0)
         return 0;
     return -1;
 }
 
-int Class_00734e68::FUN_0051ef20(unsigned message, int a, int b)
+int StatisticsPage::FUN_0051ef20(unsigned message, int a, int b)
 {
     switch (message) {
     case 0:
@@ -461,11 +461,11 @@ int Class_00734e68::FUN_0051ef20(unsigned message, int a, int b)
             // The next page, or the first after the last
             int next = next_page(this);
             if (next != -1) {
-            if (tabs()->field_90 != -1 && tabs()->field_90 != next) {
-                leave((Class_00734e68 *)tabs()->current());
-                Class_0073b520 *shown = tabs();
-                if (next < shown->field_68.field_8 && shown->field_68.field_4[next]) {
-                    enter((Class_00734e68 *)tabs()->page(next));
+            if (tabs()->page_index != -1 && tabs()->page_index != next) {
+                leave((StatisticsPage *)tabs()->current());
+                TabControl *shown = tabs();
+                if (next < shown->pages.count && shown->pages.elements[next]) {
+                    enter((StatisticsPage *)tabs()->page(next));
                     if (tabs())
                         tabs()->FUN_00408000();
                 }
@@ -479,11 +479,11 @@ int Class_00734e68::FUN_0051ef20(unsigned message, int a, int b)
     }
 }
 
-void Class_00734e68::FUN_0051f080()
+void StatisticsPage::FUN_0051f080()
 {
     if (!field_104)
         return;
-    __int64 now = FUN_006f3060();
+    __int64 now = game_clock();
     if (!field_108)
         field_108 = now;
     if (!DAT_00a66d74)
@@ -497,48 +497,48 @@ void Class_00734e68::FUN_0051f080()
         FUN_005204b0((int)(seconds * 50.0f));
 }
 
-int Class_00734e68::FUN_0051f140(int part, int what)
+int StatisticsPage::FUN_0051f140(int part, int what)
 {
     if (what >= 14 && what <= 22)
-        return field_98->field_4[part].field_ec[what - 14];
+        return field_98->elements[part].field_ec[what - 14];
     if (what >= 23 && what <= 38)
-        return field_98->field_4[part].field_6c[field_98->field_4[what - 23].field_12c];
+        return field_98->elements[part].field_6c[field_98->elements[what - 23].field_12c];
     if (what >= 40 && what <= 55)
-        return field_98->field_4[part].field_ac[field_98->field_4[what - 40].field_12c];
+        return field_98->elements[part].field_ac[field_98->elements[what - 40].field_12c];
     switch (what) {
     case 0:
-        return field_98->field_4[part].field_0[14] + field_98->field_4[part].field_0[1];
+        return field_98->elements[part].money_by_reason[14] + field_98->elements[part].money_by_reason[1];
     case 1:
-        return field_98->field_4[part].field_3c;
+        return field_98->elements[part].field_3c;
     case 2:
-        return field_98->field_4[part].field_54;
+        return field_98->elements[part].field_54;
     case 3:
-        return field_98->field_4[part].field_50;
+        return field_98->elements[part].field_50;
     case 4:
-        return field_98->field_4[part].field_110;
+        return field_98->elements[part].field_110;
     case 5:
-        return field_98->field_4[part].field_0[0];
+        return field_98->elements[part].money_by_reason[0];
     case 6:
-        return field_98->field_4[part].field_0[4];
+        return field_98->elements[part].money_by_reason[4];
     case 7:
-        return field_98->field_4[part].field_0[10] + field_98->field_4[part].field_0[9]
-            + field_98->field_4[part].field_0[7] + field_98->field_4[part].field_0[5];
+        return field_98->elements[part].money_by_reason[10] + field_98->elements[part].money_by_reason[9]
+            + field_98->elements[part].money_by_reason[7] + field_98->elements[part].money_by_reason[5];
     case 8:
-        return field_98->field_4[part].field_0[11] + field_98->field_4[part].field_0[6];
+        return field_98->elements[part].money_by_reason[11] + field_98->elements[part].money_by_reason[6];
     case 9:
-        return field_98->field_4[part].field_0[8];
+        return field_98->elements[part].money_by_reason[8];
     case 10:
-        return field_98->field_4[part].field_0[12];
+        return field_98->elements[part].money_by_reason[12];
     case 11:
-        return field_98->field_4[part].field_0[13];
+        return field_98->elements[part].money_by_reason[13];
     case 12:
-        return field_98->field_4[part].field_0[14];
+        return field_98->elements[part].money_by_reason[14];
     case 13:
-        return field_98->field_4[part].field_60;
+        return field_98->elements[part].field_60;
     case 39:
-        return field_98->field_4[part].field_114;
+        return field_98->elements[part].field_114;
     case 56:
-        return field_98->field_4[part].field_118;
+        return field_98->elements[part].field_118;
     default:
         return 0;
     }
@@ -547,65 +547,65 @@ int Class_00734e68::FUN_0051f140(int part, int what)
 STATIC_TEXT(DAT_00780974, FUN_005206a0)
 extern "C" BYTE DAT_00780978;
 
-void Class_00734e68::FUN_005204b0(int percent)
+void StatisticsPage::FUN_005204b0(int percent)
 {
     START_STATIC(DAT_00780974, DAT_00780978, 1, FUN_005206a0)
     int control = 0;                    // the line's and the player's texts and bars
     int shown = 0;                      // the line, of those shown
-    int lines = field_9c.field_8;
+    int lines = graph_lines.count;
     for (int i = 0; i < lines; i++) {
-        if (!field_9c.field_4[i].field_4)
+        if (!graph_lines.elements[i].field_4)
             continue;
-        int parts = field_98->field_8;
+        int parts = field_98->count;
         for (int j = 0; j < parts; j++, control++) {
-            if (!(field_9c.field_4[i].field_8 & 6))
+            if (!(graph_lines.elements[i].field_8 & 6))
                 continue;
-            int all = field_9c.field_4[i].field_1c.field_4[j];
-            if (field_9c.field_4[i].field_30.field_4[j] >= all)
+            int all = graph_lines.elements[i].field_1c.elements[j];
+            if (graph_lines.elements[i].field_30.elements[j] >= all)
                 continue;
             int most;
-            if (field_9c.field_4[i].field_8 & 0x10)
-                most = field_9c.field_4[field_9c.field_4[i].field_14].field_1c.field_4[j];
+            if (graph_lines.elements[i].field_8 & 0x10)
+                most = graph_lines.elements[graph_lines.elements[i].field_14].field_1c.elements[j];
             else
-                most = field_c4.field_4[shown];
-            int now = field_c4.field_4[shown] * percent / 100;
+                most = field_c4.elements[shown];
+            int now = field_c4.elements[shown] * percent / 100;
             if (now > all)
                 now = all;
-            field_9c.field_4[i].field_30.field_4[j] = now;
-            if (most > 0 && field_9c.field_4[i].field_1c.field_4[j] > 0)
-                field_9c.field_4[i].field_44.field_4[j] =
-                    now * 100 / field_9c.field_4[i].field_1c.field_4[j] * now / most;
+            graph_lines.elements[i].field_30.elements[j] = now;
+            if (most > 0 && graph_lines.elements[i].field_1c.elements[j] > 0)
+                graph_lines.elements[i].field_44.elements[j] =
+                    now * 100 / graph_lines.elements[i].field_1c.elements[j] * now / most;
             else
-                field_9c.field_4[i].field_44.field_4[j] = 0;
-            if (field_9c.field_4[i].field_8 & 1 && field_9c.field_4[i].field_8 & 2) {
-                Class_0073b5e8 *bar = (Class_0073b5e8 *)field_f0.field_4[control];
+                graph_lines.elements[i].field_44.elements[j] = 0;
+            if (graph_lines.elements[i].field_8 & 1 && graph_lines.elements[i].field_8 & 2) {
+                ProgressBar *bar = (ProgressBar *)field_f0.elements[control];
                 if (bar)
-                    bar->FUN_00630d40(field_9c.field_4[i].field_44.field_4[j]);
+                    bar->set_value(graph_lines.elements[i].field_44.elements[j]);
             }
-            if (field_9c.field_4[i].field_8 & 4) {
-                Class_0073badc *text = field_dc.field_4[control];
-                LS_00408f00(&DAT_00780974, L"%d", now);
+            if (graph_lines.elements[i].field_8 & 4) {
+                Control *text = field_dc.elements[control];
+                format_wide(&DAT_00780974, L"%d", now);
                 if (text)
-                    text->FUN_0062b8c0(&DAT_00780974);
+                    text->set_text(&DAT_00780974);
             }
         }
         shown++;
     }
 }
 
-void Class_00734e68::FUN_005206d0()
+void StatisticsPage::FUN_005206d0()
 {
     int control = 0;
-    int lines = field_9c.field_8;
+    int lines = graph_lines.count;
     for (int i = 0; i < lines; i++) {
-        if (!field_9c.field_4[i].field_4)
+        if (!graph_lines.elements[i].field_4)
             continue;
-        int parts = field_98->field_8;
+        int parts = field_98->count;
         for (int j = 0; j < parts; j++, control++) {
-            if (field_9c.field_4[i].field_8 & 4)
-                field_9c.field_4[i].field_30.field_4[j] = 0;
-            if (field_9c.field_4[i].field_8 & 2)
-                field_9c.field_4[i].field_44.field_4[j] = 0;
+            if (graph_lines.elements[i].field_8 & 4)
+                graph_lines.elements[i].field_30.elements[j] = 0;
+            if (graph_lines.elements[i].field_8 & 2)
+                graph_lines.elements[i].field_44.elements[j] = 0;
         }
     }
 }

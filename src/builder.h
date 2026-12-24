@@ -1,4 +1,4 @@
-// The vehicles that build (Class_0072d2e4): put down buildings, and change
+// The vehicles that build (BuilderVehicle): put down buildings, and change
 // the ground, along a list of points
 #ifndef E2150_BUILDER_H
 #define E2150_BUILDER_H
@@ -39,12 +39,12 @@ struct Type_0044c530 {
 };
 
 // That array (0x14 bytes; vtable 0x72d8b0)
-class Class_0072d8b0 {
+class GroundPointArray {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0044c290(Class_0073d078 *stream);   // read, and
-    virtual int FUN_0044c400(Class_0073d078 *stream);   // written: 1
-    virtual Class_0072d8b0 *FUN_0044c720(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_0044c290(Stream *stream);           // read, and
+    virtual int FUN_0044c400(Stream *stream);           // written: 1
+    virtual GroundPointArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     // The size; grow, unless -1, the step it grows by; release: its room
     // given back at 0
@@ -54,10 +54,10 @@ public:
 
     typedef Type_0044c530 Element;
 
-    Type_0044c530 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Type_0044c530 *elements;            // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 // A builder's parameters, what its code reads of them (+0x10's). The pairs
@@ -100,19 +100,19 @@ struct Type_0043bf80 {
 };
 
 // A vehicle that builds (0x238 bytes; constructor 0x43a0d0)
-class Class_0072d2e4 : public Class_00732688 {
+class BuilderVehicle : public Vehicle {
 public:
     static const Vftable vftable;
 
     // Its own functions in the base's slots
-    int FUN_0043a750(Class_0073d078 *stream);   // 1 and 2: read, written
-    int FUN_0043ab20(Class_0073d078 *stream);
+    int FUN_0043a750(Stream *stream);           // 1 and 2: read, written
+    int FUN_0043ab20(Stream *stream);
     int FUN_0043a340(int entry) ;       // 6: made from a parameter entry
     void FUN_0043a3b0();                // 14 and 15: let go of by a level
-    void FUN_0043a540(Class_0073a940 *level);
+    void FUN_0043a540(Level *level);
     void FUN_0043a730(int a);           // 16
     void FUN_0043ae70(int *cursors);    // 350
-    void FUN_0043ae80(Class_00733b90 *part, int b);     // 360, ChangePlayer
+    void FUN_0043ae80(PlayerPart *part, int b);         // 360, ChangePlayer
     void FUN_0043aed0();                // 355
     void FUN_0043af70();                // 356
     void FUN_0043b860();                // 365: the action asked for taken up
@@ -139,19 +139,19 @@ public:
     int FUN_0044bec0();                 // 288: whether there's a point left
     int FUN_0044bf60();                 // 289: on to the next
 
-    void LS_0044c040(Class_00731024 *commands);     // 395: the script's commands that it can be
+    void LS_0044c040(SelectionCommandArray *commands);  // 395: the script's commands that it can be
     int LS_0044c3d0(int command);       // given added; 396: whether one is (src/unitcommands.cpp)
 
     // Its other functions
-    Class_0072d2e4 *FUN_0043a0d0();     // the constructor
-    Class_0072d2e4 *FUN_0043a1b0(unsigned flags);   // slot 3, the deleting destructor
+    BuilderVehicle *construct();        // the constructor
+    BuilderVehicle *FUN_0043a1b0(unsigned flags);   // slot 3, the deleting destructor
     int FUN_0043afb0();                 // slot 368: a tick of its action
     int FUN_0044aa20();                 // slot 278: the tile to go to for its work, its x
-    int FUN_0043c4c0();                 // whether its work can begin
+    int start_action();                 // whether its work can begin
     BYTE FUN_0043cbb0();                // begun: 0 it can't be, 1 not yet, 2 it is
     int FUN_0043e0b0();                 // a tick of it: 0 once it's done
-    int FUN_0043fda0(int index, Type_004127b0 *out);    // where to stand for a point
-    int FUN_00449f80(Class_0072cd10 *list);     // the points left copied: 0 for none
+    int FUN_0043fda0(int index, Position *out);         // where to stand for a point
+    int FUN_00449f80(PositionArray *list);      // the points left copied: 0 for none
     void FUN_0043b8b0();                // the actions 0x19 and 0x1a taken up
     void FUN_0043bce0(int all);         // its work stopped, and with all forgotten
     void FUN_0043bf80();                // the frames as its work starts,
@@ -159,7 +159,7 @@ public:
     void FUN_0043c240();                // and as it ends
     int FUN_0043f570(int x, int y, int z);  // whether a tile is beside the point it's at
     void FUN_0043f8a0();                // the ground it was changing shown
-    void FUN_0043fa50(Class_0072cd10 *list, int x, int y, int z, int to_x, int to_y, int to_z);
+    void FUN_0043fa50(PositionArray *list, int x, int y, int z, int to_x, int to_y, int to_z);
                                         // the points from one to another listed
     int FUN_0043ff80();                 // whether there's a point left, from the one it's at on
     int FUN_00440040();                 // its points done, the tiles between them flattened
@@ -167,35 +167,35 @@ public:
     int FUN_00447450(int x, int y, int z, int to_x, int to_y, int to_z);    // 0x44af60's for
     int FUN_00449280(int x, int y, int z, int to_x, int to_y, int to_z);    // the works 5, 6
     int FUN_00449f50();                 // 0 if what it works on, held for a work of type 1, has bit 2 clear
-    int FUN_0044a2c0(Type_004127b0 *out);   // the point it's at in the list
+    int FUN_0044a2c0(Position *out);        // the point it's at in the list
     void FUN_0044a350();                // its two effects made
-    int FUN_004443b0(int index, Type_004127b0 *out);    // where to stand for a point in the
+    int nearest_tunnel_beside(int index, Position *out);  // where to stand for a point in the
                                         // tunnels
     int FUN_00445300(int x, int y, int layer);  // whether a tile isn't too steep as it's to be
-    int FUN_00445480(int x, int y, int layer, Type_004127b0 *out);  // where to stand for a tile
-    int FUN_00444750(int work, Type_004127b0 *out, int distance);   // where to stand for the
+    int FUN_00445480(int x, int y, int layer, Position *out);       // where to stand for a tile
+    int find_work_place(int work, Position *out, int distance);     // where to stand for the
                                         // first of its points
     void FUN_00445d20();                // the corners to change at it listed in its second array
     void FUN_00445750();                // a way made off the tile it's on, if it has none
     void FUN_00446fe0();                // its second array's heights set
 
-    Type_0043bf80 *values() { return (Type_0043bf80 *)field_10; }
+    Type_0043bf80 *values() { return (Type_0043bf80 *)entry_values; }
 
     // The point it's at, by index; -1 none
     __forceinline int current()
     {
-        if (field_198 == 2 || field_198 == 3 || field_198 == 4 || field_198 == 9)
+        if (work == 2 || work == 3 || work == 4 || work == 9)
             return 0;
-        if (field_198 == 5 || field_198 == 6 || field_198 == 7 || field_198 == 8) {
-            if (field_224 != -1)
-                return field_224;
+        if (work == 5 || work == 6 || work == 7 || work == 8) {
+            if (point_index != -1)
+                return point_index;
         }
         return -1;
     }
 
-    WORD field_198;                     // its work: 0 none, 1 a building, 2 to 9 the ground
-    Class_00730aec *field_19c;          // the building to put down, made, held;
-    Class_00730aec *field_1a0;          // and the one its entry's +0xac names, or the same
+    WORD work;                          // its work: 0 none, 1 a building, 2 to 9 the ground
+    MapObject *field_19c;               // the building to put down, made, held;
+    MapObject *field_1a0;               // and the one its entry's +0xac names, or the same
     BYTE field_1a4;                     // where: x, y and z in tiles, and the facing (its
     BYTE field_1a5;                     // high bits)
     BYTE field_1a6;
@@ -204,17 +204,17 @@ public:
     BYTE field_1a9;                     // x, y
     BYTE field_1aa;
     BYTE field_1ab;
-    int field_1ac;                      // frames left of the animation
+    int animation_frames_left;          // frames left of the animation
     signed char field_1b0;              // and the way it goes, 1 or -1
     int field_1b4;                      // -1: none
     BYTE field_1b8;                     // its values' +0xc8 has the kind 0x10101
-    Class_0072cd10 field_1bc;           // the points, in tiles; the third word whether one
+    PositionArray points;               // the points, in tiles; the third word whether one
                                         // is any good
-    Type_004127b0 field_1d0;            // the last point it did,
-    Type_004127b0 field_1d6;            // and the one before
-    Class_0072d8b0 field_1dc;
-    Class_00730aec *field_1f0;          // held
-    Class_00730aec *field_1f4;
+    Position field_1d0;                 // the last point it did,
+    Position field_1d6;                 // and the one before
+    GroundPointArray field_1dc;
+    MapObject *field_1f0;               // held
+    MapObject *field_1f4;
     int field_1f8;
     int field_1fc;
     int field_200;
@@ -222,12 +222,12 @@ public:
     int field_208;
     int field_20c;
     int field_210;
-    Type_006ffa90 field_214;            // the tiles the works 5 and 6 change
-    int field_224;                      // the point it's at, by index; -1 none
+    SavedRect field_214;                // the tiles the works 5 and 6 change
+    int point_index;                    // the point it's at, by index; -1 none
     int field_228;
     BYTE field_22c;
     BYTE field_22d;
-    Class_007367d0 *field_230[2];       // the effects at its slots 0x24 and 0x25, held
+    PuffSource *field_230[2];           // the effects at its slots 0x24 and 0x25, held
 };
 
 #endif

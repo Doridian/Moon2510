@@ -10,7 +10,7 @@
 #include "../src/stream.h"
 
 // A record put into or taken out of the kept designs of an index (0x48e350's)
-extern "C" void __stdcall FUN_005271d0(int index, const Class_00732cc0 *record);
+extern "C" void __stdcall FUN_005271d0(int index, const ProductionRecord *record);
 
 static int word(const BYTE *params, int i)
 {
@@ -24,17 +24,17 @@ static void answer(int value)
 }
 
 // The record without its addresses
-static void answer_record(const Class_00732cc0 &r)
+static void answer_record(const ProductionRecord &r)
 {
-    answer(r.field_4);
-    answer(r.field_8);
+    answer(r.record_id);
+    answer(r.product);
     answer((int)r.field_c);
     answer(r.field_10);
     answer(r.field_14);
-    answer(r.field_18);
-    orders_answer(&r.field_1c, sizeof r.field_1c);
-    orders_answer(r.field_2c, sizeof r.field_2c);
-    orders_answer(r.field_4c.field_0->field_c, r.field_4c.field_0->field_8 * sizeof(WCHAR));
+    answer(r.shield);
+    orders_answer(&r.script_id, sizeof r.script_id);
+    orders_answer(r.places, sizeof r.places);
+    orders_answer(r.record_name.buffer->text, r.record_name.buffer->length * sizeof(WCHAR));
 }
 
 // The word a design's field is changed to: -1 keeps it, -2 empties it
@@ -44,22 +44,22 @@ static void change(int &field, int to)
         field = to == -2 ? -1 : to;
 }
 
-static void design(Class_00730a1c *player, bool added, const BYTE *params, GridObject *target)
+static void design(Player *player, bool added, const BYTE *params, GridObject *target)
 {
-    Class_00732cc0 record;
+    ProductionRecord record;
     int id = word(params, 0);
     if (id == -1) {
-        Class_0072b6fc *unit = target && is_unit(target) ? static_cast<Class_0072b6fc *>(target)
+        CActive *unit = target && is_unit(target) ? static_cast<CActive *>(target)
                                                          : NULL;
         record.FUN_004b92c0(unit);
         // left as it was in memory for a unit; the empty record's is set
         static const GUID none = { 0 };
         if (unit)
-            record.field_1c = none;
+            record.script_id = none;
         answer_record(record);
     } else {
-        record.FUN_004b9140();
-        const Class_00732cc0 *from = player->field_58->FUN_0052d3a0(id);
+        record.construct();
+        const ProductionRecord *from = player->research->FUN_0052d3a0(id);
         if (!from) {
             answer(-1);
             record.FUN_004b9460();
@@ -67,14 +67,14 @@ static void design(Class_00730a1c *player, bool added, const BYTE *params, GridO
         }
         record.FUN_004d1fd0(from);
     }
-    change(record.field_8, word(params, 1));
-    change(record.field_18, word(params, 2));
-    change(record.field_2c[0].field_0, word(params, 3));
-    change(record.field_2c[0].field_4, word(params, 4));
+    change(record.product, word(params, 1));
+    change(record.shield, word(params, 2));
+    change(record.places[0].equipment, word(params, 3));
+    change(record.places[0].record_id, word(params, 4));
     if (added) {
-        record.field_4 = -1;
-        record.field_4c.release();      // its name made from its entries (0x52b650)
-        record.field_4c.init();
+        record.record_id = -1;
+        record.record_name.release();   // its name made from its entries (0x52b650)
+        record.record_name.init();
         player->FUN_0046f830(&record);
     } else
         player->FUN_0046f870(&record);
@@ -82,20 +82,20 @@ static void design(Class_00730a1c *player, bool added, const BYTE *params, GridO
     record.FUN_004b9460();
 }
 
-static void ask(Class_00730a1c *player, int id)
+static void ask(Player *player, int id)
 {
-    Class_00735134 *research = player->field_58;
-    const Class_00732cc0 *record = research->FUN_0052d3a0(id);
+    PlayerResearch *research = player->research;
+    const ProductionRecord *record = research->FUN_0052d3a0(id);
     int i, a = 0, b = 0, c = 0, d = 0;
     if (!record) {
         answer(-1);
         return;
     }
     // The player's own entry for each of the record's, and what they add up to
-    answer(research->FUN_0052c1a0(record->field_8));
+    answer(research->FUN_0052c1a0(record->product));
     for (i = 0; i < 4; i++)
-        if (record->field_2c[i].field_0 != -1)
-            answer(research->FUN_0052c0d0(record->field_2c[i].field_0));
+        if (record->places[i].equipment != -1)
+            answer(research->FUN_0052c0d0(record->places[i].equipment));
     int e = 0;
     research->FUN_0052b390(record, &a, &b, &c, &d, &e);
     answer(e);
@@ -105,36 +105,36 @@ static void ask(Class_00730a1c *player, int id)
     answer(d);
     // The record as each player could make it
     for (i = 0; i < 16; i++) {
-        if (!DAT_00767a6c[i] || !DAT_00767a6c[i]->field_58)
+        if (!g_players[i] || !g_players[i]->research)
             continue;
-        Class_00732cc0 made;
-        made.FUN_004b9140();
-        answer(Class_00735134::FUN_005277b0(DAT_00767a6c[i]->field_58, record, &made));
+        ProductionRecord made;
+        made.construct();
+        answer(PlayerResearch::FUN_005277b0(g_players[i]->research, record, &made));
         answer_record(made);
         made.FUN_004b9460();
     }
     // The equipment that fits each of its places
-    Class_0072b6a0 fits;
-    fits.FUN_00431550();
-    const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
+    NumberArray fits;
+    fits.construct();
+    const ParameterValue *entry = g_parameters.values(record->product);
     for (i = 0; i < 4; i++) {
         research->FUN_0052d460(entry[27 + i].word, &fits);
-        answer(fits.field_8);
-        orders_answer(fits.field_4, fits.field_8 * sizeof *fits.field_4);
+        answer(fits.count);
+        orders_answer(fits.elements, fits.count * sizeof *fits.elements);
     }
-    if (fits.field_4)
-        FUN_0071e2bc(fits.field_4);
+    if (fits.elements)
+        deallocate(fits.elements);
     // A design from it and back
-    Type_004b9770 design;
+    VehicleDesign design;
     design.FUN_004b97c0(record);
-    answer(const_cast<Class_00732cc0 *>(record)->FUN_004b9700(&design));
-    const Class_00732cc0 *like = research->FUN_0052d280(&design);
-    answer(like ? like->field_4 : -1);
-    Class_00732cc0 back;
+    answer(const_cast<ProductionRecord *>(record)->FUN_004b9700(&design));
+    const ProductionRecord *like = research->FUN_0052d280(&design);
+    answer(like ? like->record_id : -1);
+    ProductionRecord back;
     back.FUN_004b9210(&design);
     answer_record(back);
     back.FUN_004b9460();
-    design.field_68.release();
+    design.design_name.release();
     // Among the kept designs, put there, and taken out again
     answer(FUN_005273f0(0, record));
     FUN_005271d0(0, record);
@@ -150,7 +150,7 @@ public:
     ~Memory()
     {
         if (data)
-            FUN_0071e2bc(data);
+            deallocate(data);
     }
     void write()
     {
@@ -162,7 +162,7 @@ public:
     }
     void close()
     {
-        answer(stream.field_8);
+        answer(stream.status);
         stream.FUN_006f52f0();
     }
     void written()
@@ -178,22 +178,22 @@ public:
 };
 
 // Each list of the records written, read into an empty one, and that written
-static void stream_records(Class_00735134 *research)
+static void stream_records(PlayerResearch *research)
 {
     for (int i = 0; i < 4; i++) {
         Memory first, second;
-        Class_00735110 *own = &research->field_260[i];
+        ProductionRecordArray *own = &research->records[i];
         first.write();
         answer(own->FUN_00527e90(&first.stream));
         first.written();
-        Class_00735110 copy;
-        Class_00735110 *read = &copy;
+        ProductionRecordArray copy;
+        ProductionRecordArray *read = &copy;
         copy.construct();
         first.read();
         answer(read->FUN_00527d10(&first.stream));
         first.close();
-        for (int k = 0; k < copy.field_8; k++)
-            answer_record(copy.field_4[k]);
+        for (int k = 0; k < copy.count; k++)
+            answer_record(copy.elements[k]);
         second.write();
         answer(read->FUN_00527e90(&second.stream));
         second.written();
@@ -208,7 +208,7 @@ static void stream_records(Class_00735134 *research)
 static void stream_params()
 {
     Memory first, second;
-    Class_00732cd4 *own = &DAT_00767ac0;
+    Class_00732cd4 *own = &g_parameters;
     first.write();
     answer(own->FUN_004ba360(&first.stream));
     first.written();
@@ -216,13 +216,13 @@ static void stream_params()
     static DWORD room[sizeof(Class_00732cd4) / sizeof(DWORD)];
     Class_00732cd4 &copy = *(Class_00732cd4 *)room;
     Class_00732cd4 *read = &copy;
-    copy.FUN_004b9930();
+    copy.construct();
     for (int i = 0; i < 2; i++) {
         first.read();
         answer(read->FUN_004ba160(&first.stream));
         first.close();
-        answer(copy.field_4.field_8);
-        answer(copy.field_18.field_8);
+        answer(copy.groups.count);
+        answer(copy.items.count);
     }
     second.write();
     answer(read->FUN_004ba360(&second.stream));
@@ -235,8 +235,8 @@ bool record_order(WORD type, const BYTE *params, WORD number, GridObject *target
 {
     if (type < ENABLED || type > RECORD_ADDED)
         return false;
-    Class_00730a1c *player = number < 16 ? DAT_00767a6c[number] : NULL;
-    if (!player || !player->field_58)
+    Player *player = number < 16 ? g_players[number] : NULL;
+    if (!player || !player->research)
         return true;
     switch (type) {
     case RECORD_ADDED:
@@ -250,19 +250,19 @@ bool record_order(WORD type, const BYTE *params, WORD number, GridObject *target
         if (word(params, 0))
             stream_params();
         else
-            stream_records(player->field_58);
+            stream_records(player->research);
         break;
     case ENABLED: {
         int id = word(params, 1);
         if (word(params, 0) == 0)
-            player->FUN_00473380(DAT_00767ac0.field_18.field_4[id].field_1c, word(params, 2));
+            player->FUN_00473380(g_parameters.items.elements[id].field_1c, word(params, 2));
         else if (word(params, 0) == 2)
             player->FUN_0046e170(id);
         else
             for (int level = 0; level < 4; level++)
-                if (player->field_8[level])
-                    player->FUN_004733d0(level, DAT_00767ac0.field_4.field_4[id >> 16]
-                                                    .field_10[id & 0xffff].field_4,
+                if (player->parts[level])
+                    player->FUN_004733d0(level, g_parameters.groups.elements[id >> 16]
+                                                    .entries[id & 0xffff].field_4,
                                          word(params, 2));
         break;
     }

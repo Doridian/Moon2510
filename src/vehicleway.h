@@ -8,10 +8,10 @@
 #include "mean.h"
 #include "region.h"
 
-extern "C" const BYTE DAT_0073a888[8];          // the ways back, by way
+extern "C" const BYTE g_opposite_ways[8];       // the ways back, by way
 
-extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 **out);
-extern "C" void __stdcall FUN_00549c30(int x, int y, int height, Class_0073d150 **out);
+extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
 // What's returned besides a way (0 to 7) and the ticks to wait (below 0)
 const int IS_THERE = 0x80000000;
@@ -38,39 +38,39 @@ static __forceinline void go_on(__int64 &route)
 static __forceinline int faced(BYTE angle)
 {
     int i;
-    for (i = 0; DAT_0073a8b8[i].field_2 != angle; i++)
+    for (i = 0; g_tile_ways[i].angle != angle; i++)
         ;
     return i;
 }
 
-static __forceinline void empty(Class_00732c54 &regions)
+static __forceinline void empty(RegionArray &regions)
 {
-    if (regions.field_4) {
-        Type_006cde90 *gone = (Type_006cde90 *)regions.field_4;
-        for (int count = regions.field_8; count; count--, gone++)
-            gone->FUN_006cdeb0(0);
-        FUN_0071e2bc(regions.field_4);
-        regions.field_4 = 0;
+    if (regions.elements) {
+        HeldReference *gone = (HeldReference *)regions.elements;
+        for (int count = regions.count; count; count--, gone++)
+            gone->deleting_destructor(0);
+        deallocate(regions.elements);
+        regions.elements = 0;
     }
-    regions.field_8 = regions.field_c = 0;
+    regions.count = regions.room = 0;
 }
 
-static __forceinline void remove_from(Class_00732c54 &regions, int index, int count)
+static __forceinline void remove_from(RegionArray &regions, int index, int count)
 {
-    int move = regions.field_8 - count - index;
-    Type_0063b4f0 *gone = &regions.field_4[index];
+    int move = regions.count - count - index;
+    Type_0063b4f0 *gone = &regions.elements[index];
     for (int left = count; left; left--, gone++)
-        if (gone->field_0)
-            gone->field_0->less();
+        if (gone->region)
+            gone->region->less();
     if (move)
-        memcpy(&regions.field_4[index], &regions.field_4[index + count],
-               move * sizeof *regions.field_4);
-    regions.field_8 -= count;
+        memcpy(&regions.elements[index], &regions.elements[index + count],
+               move * sizeof *regions.elements);
+    regions.count -= count;
 }
 
-static __forceinline int is_building(Class_0073d150 *object)
+static __forceinline int is_building(CountedObject *object)
 {
-    return object && (object->FUN_00404110() & 0x10101) == 0x10101;
+    return object && (object->class_bits() & 0x10101) == 0x10101;
 }
 
 #endif

@@ -8,7 +8,7 @@
 #include <windows.h>
 #include "mission.h"
 
-// The bits of the game running (DAT_00a3ea10)
+// The bits of the game running (g_turn_flags)
 enum {
     TURNS_FOLLOWS = 1,              // another machine decides
     TURNS_NETWORK = 4,              // it's one of several machines
@@ -28,11 +28,11 @@ enum {
 
 // A machine in the game (0x28 bytes)
 struct Type_0068fbf0 {
-    void FUN_0064cec0();            // the constructor: a name, empty
-    void FUN_0064da80(unsigned flags);  // the deleting destructor
+    void construct();               // the constructor: a name, empty
+    void deleting_destructor(unsigned flags);  // the deleting destructor
 
     DWORD field_0;                  // DirectPlay's number for it
-    Type_006fe590 field_4;          // its name
+    ByteText field_4;               // its name
     int field_8;                    // whether it's to be asked for its data
     int field_c;
     unsigned __int64 field_10;      // when it came, or last told something
@@ -44,24 +44,24 @@ struct Type_0068fbf0 {
 struct Class_0068fbf0 {
     typedef Type_0068fbf0 Element;
 
-    Class_0068fbf0 *FUN_0069fec0(unsigned flags);       // the deleting destructor
+    Class_0068fbf0 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     const Vftable *field_0;         // the vtable
-    Type_0068fbf0 *field_4;         // the elements
-    int field_8;                    // how many
-    int field_c;                    // room for how many
-    int field_10;                   // the step it grows by
+    Type_0068fbf0 *elements;        // the elements
+    int count;                      // how many
+    int room;                       // room for how many
+    int grow_by;                    // the step it grows by
 };
 
 // The orders of a machine, or of all in a turn (0x14 bytes)
 struct Type_0064d910 {
     int field_0;                    // the turn, or -1 less it; of an order not yet in one, its
                                     // number, INT_MIN where another decides
-    int field_4;
-    BYTE field_8;                   // whose: Type_0068fbf0's, 0xff if it isn't there
+    int elements;
+    BYTE count;                     // whose: Type_0068fbf0's, 0xff if it isn't there
     WORD field_a;                   // a bit for each machine that has the turn, 0xffff for all
-    BYTE *field_c;                  // the orders
-    int field_10;                   // and their size
+    BYTE *room;                     // the orders
+    int grow_by;                    // and their size
 };
 
 // MFC's CArray of them
@@ -74,17 +74,17 @@ public:
     // SetAtGrow at the end, inline
     __forceinline void add(const Type_0064d910 &orders)
     {
-        int index = field_8;
-        if (index >= field_8)
+        int index = count;
+        if (index >= count)
             FUN_0064d910(index + 1, -1, 1);
-        field_4[index] = orders;
+        elements[index] = orders;
     }
 
     const Vftable *field_0;         // the vtable
-    Type_0064d910 *field_4;         // the elements
-    int field_8;                    // how many
-    int field_c;                    // room for how many
-    int field_10;                   // the step it grows by
+    Type_0064d910 *elements;        // the elements
+    int count;                      // how many
+    int room;                       // room for how many
+    int grow_by;                    // the step it grows by
 };
 
 #endif

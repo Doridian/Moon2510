@@ -4,7 +4,7 @@
 //
 // E2150_HOOKS_OFF, a list of names (or *), leaves those functions the
 // original's, to bisect a regression; a name after ! stays ours even so
-// (*,!FUN_006f3060: all but that one the original's). @FILE: the list is in
+// (*,!game_clock: all but that one the original's). @FILE: the list is in
 // that file. A list too long to read turns nothing off and says so.
 // E2150_HOOKS_ON says how many must stay ours: with another number the DLL
 // refuses to load. E2150_TRACE, a file name, turns the

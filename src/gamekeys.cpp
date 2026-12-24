@@ -1,4 +1,4 @@
-// What the keys of a game do (Class_00730f90, src/game.h): each command, by
+// What the keys of a game do (GameInterface, src/game.h): each command, by
 // its number (0x483e00); the dialogs opened; where the view goes; the groups;
 // and what's forgotten of a level.
 #include <windows.h>
@@ -27,18 +27,18 @@
 
 #pragma inline_depth(255)
 
-extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
-extern "C" int DAT_00745420;            // 3 and up: no game is shown
-extern "C" unsigned DAT_00752078;       // bits: the panels shown
+extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
+extern "C" int g_game_state;            // 3 and up: no game is shown
+extern "C" unsigned g_panels_shown;     // bits: the panels shown
 extern "C" int DAT_00745720;            // while the question to start again is shown: what's to
                                         // be done as it closes
 extern "C" int DAT_0078145c;            // the research shown last: 1 as the tree, 0 as lists
 
-extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
-extern "C" int __stdcall FUN_004876f0(Class_0072b6a0 *entries, int kind, int second);
+extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's type, or 0
+extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second);
 extern "C" int FUN_004679e0();          // the game saved quickly
 extern "C" int FUN_00465910();          // the game begun again
-extern "C" void __stdcall FUN_005fc100(int camera, Class_0073d150 *object);
+extern "C" void __stdcall FUN_005fc100(int camera, CountedObject *object);
 extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float *angle,
                                       float *slope, int view);
 extern "C" int __stdcall FUN_00404130(int view);    // whether a view shows the surface
@@ -68,7 +68,7 @@ static __forceinline void let_go_shown(T *&slot)
 }
 
 // The tip closed and let go of
-static __forceinline void close_tip(Class_00730f90 *game)
+static __forceinline void close_tip(GameInterface *game)
 {
     if (game->field_394 > 0) {
         game->field_394 = 0;
@@ -80,39 +80,39 @@ static __forceinline void close_tip(Class_00730f90 *game)
 }
 
 // Whether a dialog is open
-static __forceinline int dialog_open(Class_00730f90 *game)
+static __forceinline int dialog_open(GameInterface *game)
 {
-    return game->field_33c && game->field_33c->FUN_00546c50_s3();
+    return game->dialog && game->dialog->FUN_00546c50_s3();
 }
 
 // A dialog of a class made
 template <class T>
 static __forceinline T *make(T *(T::*constructor)())
 {
-    T *dialog = (T *)FUN_006f32e0(sizeof(T));
+    T *dialog = (T *)allocate_cleared(sizeof(T));
     return dialog ? (dialog->*constructor)() : 0;
 }
 
 // The dialog shown closed and let go of
-static __forceinline void close_dialog(Class_00730f90 *game)
+static __forceinline void close_dialog(GameInterface *game)
 {
-    game->field_33c->FUN_006278e0(-1);
-    let_go_shown(game->field_33c);
+    game->dialog->close(-1);
+    let_go_shown(game->dialog);
 }
 
 // Set to a new one, whose reference it takes over
-static __forceinline void take_dialog(Class_00730f90 *game, Class_0073b1bc *dialog)
+static __forceinline void take_dialog(GameInterface *game, Dialog *dialog)
 {
-    if (game->field_33c)
-        game->field_33c->give_up();
-    game->field_33c = dialog;
+    if (game->dialog)
+        game->dialog->give_up();
+    game->dialog = dialog;
 }
 
 static __forceinline int levels_open()
 {
     int open = 0;
     for (int i = 0; i < LEVELS; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             open++;
     return open;
 }
@@ -120,7 +120,7 @@ static __forceinline int levels_open()
 static __forceinline int other_levels()
 {
     for (int i = 1; i < LEVELS; i++)
-        if (DAT_00767aac[i])
+        if (g_levels[i])
             return 1;
     return 0;
 }
@@ -128,16 +128,16 @@ static __forceinline int other_levels()
 // Whether the current view shows the surface (0 without one)
 static __forceinline int view_surface()
 {
-    Class_0073c828 *view = current_view();
+    View *view = current_view();
     if (view)
-        return DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8].field_84 == 0;
+        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_84 == 0;
     return 0;
 }
 
 // Whether an object is of a kind
-static __forceinline int is_kind(Class_0073d150 *object, unsigned kind)
+static __forceinline int is_kind(CountedObject *object, unsigned kind)
 {
-    return (object->FUN_00404110() & kind) == kind;
+    return (object->class_bits() & kind) == kind;
 }
 
 // The view gone to a tile of its level, on the layer
@@ -148,72 +148,72 @@ static __forceinline void show_tile(int x, int y, int layer)
         if (current_view())
             FUN_006544c0(!surface, current_view(), 0);
     }
-    Class_0073c828 *view = current_view();
-    if (view && view->field_20[view->field_1c])
-        view->field_20[view->field_1c]->FUN_0065b060(x, y, 1);
+    View *view = current_view();
+    if (view && view->cameras[view->camera_index])
+        view->cameras[view->camera_index]->FUN_0065b060(x, y, 1);
 }
 
 // And to an object, or the one that holds the unit
-static __forceinline void show_object(Class_0073d150 *object)
+static __forceinline void show_object(CountedObject *object)
 {
     if (!object)
         return;
     if (is_kind(object, 0x20101))
-        object = ((Class_00733594 *)object)->FUN_004c2f70();
+        object = ((UnitList *)object)->FUN_004c2f70();
     if (!object)
         return;
-    const Type_004127b0 *place = &((Class_00730aec *)object)->field_24;
-    show_tile(place->field_0 >> 8, place->field_2 >> 8, place->field_4 >> 13);
+    const Position *place = &((MapObject *)object)->position;
+    show_tile(place->x >> 8, place->y >> 8, place->z >> 13);
 }
 
 // The one object selected, or 0
-static __forceinline Class_0073d150 *only_selected(Class_00730f90 *game)
+static __forceinline CountedObject *only_selected(GameInterface *game)
 {
-    game->field_c[game->field_1c].FUN_00495e80();
-    if (!game->field_c[game->field_1c].field_0)
+    game->selected[game->level_index].FUN_00495e80();
+    if (!game->selected[game->level_index].array)
         return 0;
     int index = -1;
-    game->field_c[game->field_1c].FUN_00455890(&index);
-    Class_0073d150 *object = game->field_c[game->field_1c].field_0->field_4[index];
-    if (game->field_c[game->field_1c].FUN_00455890(&index))
+    game->selected[game->level_index].next(&index);
+    CountedObject *object = game->selected[game->level_index].array->elements[index];
+    if (game->selected[game->level_index].next(&index))
         return 0;
     return object;
 }
 
 // Whether an object is of the player shown
-static __forceinline int is_own(Class_00730f90 *game, Class_0073d150 *object)
+static __forceinline int is_own(GameInterface *game, CountedObject *object)
 {
-    return game->field_8->field_8->field_30
-        == ((Class_00730aec *)object)->FUN_00477690()->field_8->field_30;
+    return game->part->player->player_bit
+        == ((MapObject *)object)->player_part()->player->player_bit;
 }
 
 // --- a level forgotten ----------------------------------------------------------------
 
-static __forceinline void empty_text(LSType_00715ff0 &to)
+static __forceinline void empty_text(WideText &to)
 {
-    LSType_00715ff0 empty;
+    WideText empty;
     empty.init();
     share(to, empty);
     empty.release();
 }
 
-static __forceinline void forget_selected(Type_00455890 *list)
+static __forceinline void forget_selected(ListSlot *list)
 {
-    if (list->field_0) {
-        list->field_0->FUN_0056cee0(0, -1, 1);
-        if (list->field_0)
-            list->field_0->FUN_00416340(1);
-        list->field_0 = 0;
+    if (list->array) {
+        list->array->FUN_0056cee0(0, -1, 1);
+        if (list->array)
+            list->array->deleting_destructor(1);
+        list->array = 0;
     }
 }
 
-void Class_00730f90::FUN_004834d0(int index, int pages)
+void GameInterface::FUN_004834d0(int index, int pages)
 {
     int i;
     if (pages) {
-        field_3c.FUN_00538a60();
-        if (field_344)
-            field_344->FUN_004e2a90();
+        order_marks.FUN_00538a60();
+        if (selection_page)
+            selection_page->FUN_004e2a90();
         if (field_348)
             field_348->LS_004ed8e0();
         if (field_34c)
@@ -222,42 +222,42 @@ void Class_00730f90::FUN_004834d0(int index, int pages)
             field_350->LS_004ed8e0();
         if (field_354)
             field_354->FUN_004f1d60();
-        if (DAT_00a3d258)
-            DAT_00a3d258->FUN_004f2e90();
+        if (g_production_panel)
+            g_production_panel->FUN_004f2e90();
     }
     if (index == -1) {
         for (i = 0; i < LEVELS; i++) {
-            forget_selected(&field_c[i]);
+            forget_selected(&selected[i]);
             empty_text(field_2cc[i]);
         }
         empty_text(field_380);
     } else {
-        forget_selected(&field_c[index]);
+        forget_selected(&selected[index]);
         empty_text(field_2cc[index]);
         empty_text(field_380);
     }
 
-    int left = field_24.field_8;
+    int left = groups.count;
     for (i = 0; i < left; )
-        if (index == -1 || field_24.field_4[i].field_0 == index) {
-            Class_0072b384 *group = &field_24.field_4[i].field_4;
-            if (group->field_8 > 0) {
-                Class_0073d150 **gone = group->field_4;
-                for (int count = group->field_8; count; count--, gone++)
+        if (index == -1 || groups.elements[i].field_0 == index) {
+            OrderArray *group = &groups.elements[i].objects;
+            if (group->count > 0) {
+                CountedObject **gone = group->elements;
+                for (int count = group->count; count; count--, gone++)
                     let_go(*gone);
-                group->field_8 = 0;
+                group->count = 0;
             }
             left--;
-            field_24.field_4[i].field_0 = -1;
+            groups.elements[i].field_0 = -1;
         } else
             i++;
 
     if (index == -1)
         field_e8.FUN_00496850(0, -1, 1);
     else {
-        left = field_e8.field_8;
+        left = field_e8.count;
         for (i = 0; i < left; )
-            if (((Class_00730aec *)field_e8.field_4[i].field_0)->FUN_00477690()->FUN_004c82c0()
+            if (((MapObject *)field_e8.elements[i].field_0)->player_part()->get_level_index()
                 == index) {
                 field_e8.remove_at(i);
                 left--;
@@ -270,117 +270,117 @@ void Class_00730f90::FUN_004834d0(int index, int pages)
 // --- the dialogs ------------------------------------------------------------------------
 
 // The construction dialog, for what's to be built
-void Class_00730f90::FUN_00484c40()
+void GameInterface::FUN_00484c40()
 {
-    if (DAT_00a3ea10 & 4 && !field_86c)
+    if (g_turn_flags & 4 && !field_86c)
         return;
     if (dialog_open(this)
-        && ((field_33c->FUN_00404110() == 10
-             && ((Class_00734658 *)field_33c)->FUN_004f83c0())
-            || field_33c->FUN_00404110() == 12 || field_33c->FUN_00404110() == 14))
+        && ((dialog->class_bits() == 10
+             && ((ConstructionDialog *)dialog)->FUN_004f83c0())
+            || dialog->class_bits() == 12 || dialog->class_bits() == 14))
         close_dialog(this);
     if (dialog_open(this))
         return;
     close_tip(this);
-    let_go_shown(field_33c);
-    Class_00734658 *dialog = make(&Class_00734658::FUN_004f79b0);
+    let_go_shown(dialog);
+    ConstructionDialog *dialog = make(&ConstructionDialog::construct);
     dialog->FUN_004f8210(0, 0);
     take_dialog(this, dialog);
 }
 
 // The research, as the tree or as lists, whichever was shown last; with one of
 // them open, the other
-void Class_00730f90::FUN_00484e20(int item)
+void GameInterface::FUN_00484e20(int item)
 {
-    if (dialog_open(this) && field_33c->FUN_00404110() == 10)
+    if (dialog_open(this) && dialog->class_bits() == 10)
         close_dialog(this);
     if (!dialog_open(this)) {
         close_tip(this);
-        let_go_shown(field_33c);
+        let_go_shown(dialog);
         if (DAT_0078145c == 0) {
-            Class_00734818 *lists = make(&Class_00734818::FUN_0050b520);
+            Class_00734818 *lists = make(&Class_00734818::construct);
             lists->FUN_0050b580(0, 0, item);
             take_dialog(this, lists);
         } else {
-            Class_00734a04 *tree = make(&Class_00734a04::FUN_00511500);
+            ResearchTree *tree = make(&ResearchTree::construct);
             tree->FUN_00511940(0, 0, item);
             take_dialog(this, tree);
         }
-    } else if (field_33c->FUN_00404110() == 12) {
-        if (((Class_00734818 *)field_33c)->FUN_0050c7c0())
+    } else if (dialog->class_bits() == 12) {
+        if (((Class_00734818 *)dialog)->FUN_0050c7c0())
             return;
         close_tip(this);
-        int page = ((Class_00734818 *)field_33c)->FUN_0050c7b0();
+        int page = ((Class_00734818 *)dialog)->FUN_0050c7b0();
         close_dialog(this);
-        Class_00734a04 *tree = make(&Class_00734a04::FUN_00511500);
+        ResearchTree *tree = make(&ResearchTree::construct);
         tree->FUN_00511940(1, page, 0);
         take_dialog(this, tree);
-    } else if (field_33c->FUN_00404110() == 14) {
-        if (((Class_00734a04 *)field_33c)->FUN_00513dd0())
+    } else if (dialog->class_bits() == 14) {
+        if (((ResearchTree *)dialog)->FUN_00513dd0())
             return;
         close_tip(this);
-        int page = ((Class_00734a04 *)field_33c)->FUN_00513db0();
+        int page = ((ResearchTree *)dialog)->FUN_00513db0();
         close_dialog(this);
-        Class_00734818 *lists = make(&Class_00734818::FUN_0050b520);
+        Class_00734818 *lists = make(&Class_00734818::construct);
         lists->FUN_0050b580(1, page, 0);
         take_dialog(this, lists);
     }
 }
 
 // The construction dialog, for what's built already: the building selected first
-void Class_00730f90::FUN_00485360()
+void GameInterface::FUN_00485360()
 {
     if (dialog_open(this)
-        && ((field_33c->FUN_00404110() == 10
-             && ((Class_00734658 *)field_33c)->FUN_004f83b0())
-            || field_33c->FUN_00404110() == 12 || field_33c->FUN_00404110() == 14))
+        && ((dialog->class_bits() == 10
+             && ((ConstructionDialog *)dialog)->FUN_004f83b0())
+            || dialog->class_bits() == 12 || dialog->class_bits() == 14))
         close_dialog(this);
     if (dialog_open(this))
         return;
-    Class_0072c744 *building = (Class_0072c744 *)only_selected(this);
+    Building *building = (Building *)only_selected(this);
     if (!(building && is_kind(building, 0x10101) && is_own(this, building)
-          && building->field_fc != 0x22 && building->FUN_00434710()))
+          && building->building_kind != 0x22 && building->FUN_00434710()))
         building = 0;
     close_tip(this);
-    let_go_shown(field_33c);
-    Class_00734658 *dialog = make(&Class_00734658::FUN_004f79b0);
+    let_go_shown(dialog);
+    ConstructionDialog *dialog = make(&ConstructionDialog::construct);
     dialog->FUN_004f8210(1, building);
     take_dialog(this, dialog);
 }
 
-void Class_00730f90::FUN_004855d0()
+void GameInterface::FUN_004855d0()
 {
     if (levels_open() >= 2 || other_levels())
         return;
     if (dialog_open(this))
         return;
     close_tip(this);
-    let_go_shown(field_33c);
-    Class_00734b54 *dialog = make(&Class_00734b54::FUN_00517220);
+    let_go_shown(dialog);
+    Class_00734b54 *dialog = make(&Class_00734b54::construct);
     dialog->FUN_00517370();
     take_dialog(this, dialog);
 }
 
-void Class_00730f90::FUN_00485740()
+void GameInterface::FUN_00485740()
 {
     if (dialog_open(this))
         return;
-    if (field_8->field_8->field_28c && field_8->FUN_004c9000() && FUN_0047f640()) {
+    if (part->player->field_28c && part->FUN_004c9000() && FUN_0047f640()) {
         close_tip(this);
-        let_go_shown(field_33c);
-        Class_00734c84 *dialog = make(&Class_00734c84::FUN_00519270);
+        let_go_shown(dialog);
+        Class_00734c84 *dialog = make(&Class_00734c84::construct);
         dialog->FUN_00519310(0);
         take_dialog(this, dialog);
     }
 }
 
-void Class_00730f90::FUN_004858a0()
+void GameInterface::FUN_004858a0()
 {
-    if (field_8->FUN_004c9000() && levels_open() < 2 && !dialog_open(this)
-        && field_8->field_8->field_290) {
+    if (part->FUN_004c9000() && levels_open() < 2 && !dialog_open(this)
+        && part->player->field_290) {
         close_tip(this);
-        let_go_shown(field_33c);
-        Class_00734c84 *dialog = make(&Class_00734c84::FUN_00519270);
+        let_go_shown(dialog);
+        Class_00734c84 *dialog = make(&Class_00734c84::construct);
         dialog->FUN_00519310(1);
         take_dialog(this, dialog);
     }
@@ -388,15 +388,15 @@ void Class_00730f90::FUN_004858a0()
 
 // --- where the view goes ----------------------------------------------------------------
 
-void Class_00730f90::FUN_00485a20()
+void GameInterface::FUN_00485a20()
 {
-    Class_0072c744 *building = (Class_0072c744 *)only_selected(this);
+    Building *building = (Building *)only_selected(this);
     if (building && is_kind(building, 0x10101) && is_own(this, building)
-        && (building->FUN_0042ea00() || building->field_fc == 8 || building->field_fc == 0x1d
-            || building->field_fc == 0x10 || building->field_fc == 0x19)) {
-        Type_004127b0 place(0, 0, 0);
+        && (building->FUN_0042ea00() || building->building_kind == 8 || building->building_kind == 0x1d
+            || building->building_kind == 0x10 || building->building_kind == 0x19)) {
+        Position place(0, 0, 0);
         building->FUN_004346e0(&place);
-        show_tile(place.field_0, place.field_2, place.field_4);
+        show_tile(place.x, place.y, place.z);
     }
 }
 
@@ -406,72 +406,72 @@ static __forceinline int before(int index)
     return index > 0 ? index - 1 : 2;
 }
 
-void Class_00730f90::FUN_00485c70()
+void GameInterface::FUN_00485c70()
 {
-    Class_00733b90 *part = field_8;
-    int last = before(part->field_8->field_198);
-    if (part->field_8->field_178[last].field_4 == 0xffff)
+    PlayerPart *part = this->part;
+    int last = before(part->player->field_198);
+    if (part->player->field_178[last].z == 0xffff)
         return;
-    Type_004127b0 place(part->field_8->field_178[last].field_0,
-                        part->field_8->field_178[last].field_2,
-                        part->field_8->field_178[last].field_4);
-    if (place.field_0 == field_298.field_0 && place.field_2 == field_298.field_2
-        && place.field_4 == field_298.field_4) {
+    Position place(part->player->field_178[last].x,
+                   part->player->field_178[last].y,
+                   part->player->field_178[last].z);
+    if (place.x == field_298.x && place.y == field_298.y
+        && place.z == field_298.z) {
         // the last one again: the one before the one shown
         if (field_2a0 < 0)
-            field_2a0 = before(part->field_8->field_198);
+            field_2a0 = before(part->player->field_198);
         else
             field_2a0 = before(field_2a0);
-        if (part->field_8->field_178[field_2a0].field_4 != 0xffff)
-            place.copy(part->field_8->field_178[field_2a0]);
+        if (part->player->field_178[field_2a0].z != 0xffff)
+            place.copy(part->player->field_178[field_2a0]);
         else
             for (int i = 0; i < 3; i++) {
                 field_2a0 = before(field_2a0);
-                if (part->field_8->field_178[field_2a0].field_4 != 0xffff) {
-                    place.copy(part->field_8->field_178[field_2a0]);
+                if (part->player->field_178[field_2a0].z != 0xffff) {
+                    place.copy(part->player->field_178[field_2a0]);
                     break;
                 }
             }
     } else {
-        field_2a0 = before(part->field_8->field_198);
+        field_2a0 = before(part->player->field_198);
         field_298.copy(place);
     }
-    if (place.field_4 == 0xffff)
+    if (place.z == 0xffff)
         return;
-    int x = place.field_0 >> 8;
-    int y = place.field_2 >> 8;
-    Class_0073a940 *level = FUN_00469320(x, y);
+    int x = place.x >> 8;
+    int y = place.y >> 8;
+    Level *level = FUN_00469320(x, y);
     if (!level)
         return;
-    if (level != field_8->FUN_004c82b0() && current_view())
-        FUN_00654380(level, current_view(), 0);
-    show_tile(x, y, place.field_4 >> 13);
+    if (level != this->part->get_level() && current_view())
+        bring_view_to(level, current_view(), 0);
+    show_tile(x, y, place.z >> 13);
 }
 
-void Class_00730f90::FUN_00485f70()
+void GameInterface::FUN_00485f70()
 {
-    Class_0073c828 *view = current_view();
-    if (DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8].field_c0) {
+    View *view = current_view();
+    if (g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_c0) {
         view = current_view();
-        FUN_005fc100(view->field_20[view->field_1c]->field_8, 0);
+        FUN_005fc100(view->cameras[view->camera_index]->record_index, 0);
         return;
     }
     int index = -1;
-    if (List<Inline>::next_live(field_c[field_1c].field_0, index)) {
-        Class_0073d150 *object = field_c[field_1c].field_0->field_4[0];
+    if (List<Inline>::next_live(selected[level_index].array, index)) {
+        CountedObject *object = selected[level_index].array->elements[0];
         if (!is_kind(object, 0x10101) && !is_kind(object, 0x4040101)) {
             view = current_view();
-            FUN_005fc100(view->field_20[view->field_1c]->field_8, object);
+            FUN_005fc100(view->cameras[view->camera_index]->record_index, object);
         }
     }
 }
 
-void Class_00730f90::FUN_0048b330(Class_0073d150 *object)
+void GameInterface::FUN_0048b330(CountedObject *object)
 {
     show_object(object);
 }
 
-void Class_00730f90::FUN_0048b4b0(int x, int y, int layer)
+void GameInterface::FUN_0048b4b0(int x, int y, int layer)
 {
     show_tile(x, y, layer);
 }
@@ -483,16 +483,16 @@ static __forceinline void construct_elements(LSType_00488a20 *elements, int coun
         ::new ((void *)elements) LSType_00488a20;
 }
 
-void Class_00730f90::LS_00488a20(int number)
+void GameInterface::LS_00488a20(int number)
 {
     float x, y, distance, angle, slope;
     LS_006072c0(&x, &y, &distance, &angle, &slope, -1);
     WORD left = (WORD)x;
     WORD top = (WORD)y;
-    Type_004127b0 place(left, top, !view_surface());
-    if (number >= field_258.field_8)
+    Position place(left, top, !view_surface());
+    if (number >= field_258.count)
         array_set_size(&field_258, number + 1);
-    LSType_00488a20 *to = &field_258.field_4[number];
+    LSType_00488a20 *to = &field_258.elements[number];
     to->field_0 = 1;
     to->field_4.copy(place);
     to->field_c = distance;
@@ -500,70 +500,70 @@ void Class_00730f90::LS_00488a20(int number)
     to->field_14 = slope;
 }
 
-void Class_00730f90::LS_00488d00(int number)
+void GameInterface::LS_00488d00(int number)
 {
-    if (number < 0 || number >= field_258.field_8)
+    if (number < 0 || number >= field_258.count)
         return;
-    LSType_00488a20 *kept = &field_258.field_4[number];
+    LSType_00488a20 *kept = &field_258.elements[number];
     if (!kept->field_0)
         return;
-    Class_0073a940 *level = FUN_00469320(kept->field_4.field_0, kept->field_4.field_2);
+    Level *level = FUN_00469320(kept->field_4.x, kept->field_4.y);
     if (!level)
         return;
-    if (level != field_8->FUN_004c82b0() && current_view())
-        FUN_00654380(level, current_view(), 0);
-    if (field_258.field_4[number].field_4.field_4 != !view_surface()) {
+    if (level != part->get_level() && current_view())
+        bring_view_to(level, current_view(), 0);
+    if (field_258.elements[number].field_4.z != !view_surface()) {
         int surface = view_surface();
         if (current_view())
             FUN_006544c0(!surface, current_view(), 0);
     }
-    kept = &field_258.field_4[number];
-    FUN_005fc1e0(kept->field_4.field_0, kept->field_4.field_2, kept->field_c, kept->field_10,
+    kept = &field_258.elements[number];
+    FUN_005fc1e0(kept->field_4.x, kept->field_4.y, kept->field_c, kept->field_10,
                  kept->field_14, -1);
 }
 
-void Class_00730f90::LS_00488e90()
+void GameInterface::LS_00488e90()
 {
-    Class_00733c50 **units = field_8->FUN_004cd390();
-    if (!List<Inline>::next_live(*units, field_26c[field_1c])) {
-        field_26c[field_1c] = -1;
-        if (!List<Inline>::next_live(*units, field_26c[field_1c]))
+    VehicleArray **units = part->FUN_004cd390();
+    if (!List<Inline>::next_live(*units, field_26c[level_index])) {
+        field_26c[level_index] = -1;
+        if (!List<Inline>::next_live(*units, field_26c[level_index]))
             return;
     }
-    Class_0073d150 *unit = (*units)->field_4[field_26c[field_1c]];
-    if (unit && unit->field_4 & 2
-        && ((Class_00730aec *)unit)->FUN_00477690()->FUN_004c82b0() == field_8->FUN_004c82b0())
+    CountedObject *unit = (*units)->elements[field_26c[level_index]];
+    if (unit && unit->flags & 2
+        && ((MapObject *)unit)->player_part()->get_level() == part->get_level())
         show_object(unit);
 }
 
-void Class_00730f90::LS_004891d0()
+void GameInterface::LS_004891d0()
 {
     int index = -1;
-    while (List<Inline>::next_live(field_c[field_1c].field_0, index)) {
-        Class_0073d150 *object = field_c[field_1c].field_0->field_4[index];
+    while (List<Inline>::next_live(selected[level_index].array, index)) {
+        CountedObject *object = selected[level_index].array->elements[index];
         if (is_kind(object, 0x40c00101)) {
-            LSClass_00754f10 *transporter = (LSClass_00754f10 *)object;
+            Transporter *transporter = (Transporter *)object;
             if (transporter->LS_005522c0()) {
-                Type_004127b0 place(0, 0, 0);
+                Position place(0, 0, 0);
                 transporter->LS_005522d0(&place);
-                show_tile(place.field_0, place.field_2, place.field_4);
+                show_tile(place.x, place.y, place.z);
                 return;
             }
         }
     }
 }
 
-void Class_00730f90::LS_00489400()
+void GameInterface::LS_00489400()
 {
     int index = -1;
-    while (List<Inline>::next_live(field_c[field_1c].field_0, index)) {
-        Class_0073d150 *object = field_c[field_1c].field_0->field_4[index];
+    while (List<Inline>::next_live(selected[level_index].array, index)) {
+        CountedObject *object = selected[level_index].array->elements[index];
         if (is_kind(object, 0x40c00101)) {
-            LSClass_00754f10 *transporter = (LSClass_00754f10 *)object;
+            Transporter *transporter = (Transporter *)object;
             if (transporter->LS_00552300()) {
-                Type_004127b0 place(0, 0, 0);
+                Position place(0, 0, 0);
                 transporter->LS_00552310(&place);
-                show_tile(place.field_0, place.field_2, place.field_4);
+                show_tile(place.x, place.y, place.z);
                 return;
             }
         }
@@ -577,7 +577,7 @@ static __forceinline void construct_elements(Type_004957c0 *elements, int count)
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements) {
-            elements->field_4.FUN_00486b20();
+            elements->objects.FUN_00486b20();
             elements->field_0 = -1;
         }
 }
@@ -585,131 +585,131 @@ static __forceinline void construct_elements(Type_004957c0 *elements, int count)
 static __forceinline void destruct_elements(Type_004957c0 *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_00497350(0);
+        elements->deleting_destructor(0);
 }
 
-void Class_00730f90::FUN_00486720(int group)
+void GameInterface::FUN_00486720(int group)
 {
     if (FUN_00490300(group))
         return;
-    field_c[field_1c].FUN_00495e80();
-    if (!field_c[field_1c].field_0)
+    selected[level_index].FUN_00495e80();
+    if (!selected[level_index].array)
         return;
     int index = -1;
-    field_c[field_1c].FUN_00455890(&index);
-    Class_00730aec *object = (Class_00730aec *)field_c[field_1c].field_0->field_4[index];
-    if (!object->FUN_00477690() || !is_own(this, object))
+    selected[level_index].next(&index);
+    MapObject *object = (MapObject *)selected[level_index].array->elements[index];
+    if (!object->player_part() || !is_own(this, object))
         return;
-    if (group >= field_24.field_8)
-        array_set_size(&field_24, group + 1);
-    field_24.field_4[group].field_0 = field_1c;
-    Class_0072b384 *selected = (Class_0072b384 *)field_c[field_1c].field_0;
+    if (group >= groups.count)
+        array_set_size(&groups, group + 1);
+    groups.elements[group].field_0 = level_index;
+    OrderArray *selected = (OrderArray *)this->selected[level_index].array;
     if (selected) {
-        Class_0072b384 *to = &field_24.field_4[group].field_4;
-        to->FUN_0056cee0(selected->field_8, -1, 1);
-        Class_0073d150 **slot = to->field_4;
-        Class_0073d150 **from = selected->field_4;
-        for (int count = selected->field_8; count; count--, slot++, from++) {
-            Class_0073d150 *old = *slot;
+        OrderArray *to = &groups.elements[group].objects;
+        to->FUN_0056cee0(selected->count, -1, 1);
+        CountedObject **slot = to->elements;
+        CountedObject **from = selected->elements;
+        for (int count = selected->count; count; count--, slot++, from++) {
+            CountedObject *old = *slot;
             *slot = *from;
             if (*slot)
-                (*slot)->field_8++;
+                (*slot)->references++;
             if (old)
                 old->give_up();
         }
     } else {
-        Class_0072b384 *to = &field_24.field_4[group].field_4;
-        if (to->field_8 > 0) {
-            Class_0073d150 **gone = to->field_4;
-            for (int count = to->field_8; count; count--, gone++)
+        OrderArray *to = &groups.elements[group].objects;
+        if (to->count > 0) {
+            CountedObject **gone = to->elements;
+            for (int count = to->count; count; count--, gone++)
                 let_go(*gone);
-            to->field_8 = 0;
+            to->count = 0;
         }
     }
     field_38 = group - 0x10000;
 }
 
-void Class_00730f90::FUN_00486b40(int group)
+void GameInterface::FUN_00486b40(int group)
 {
-    if (group >= field_24.field_8)
+    if (group >= groups.count)
         return;
-    if (field_24.field_4[group].field_0 == -1 || field_24.field_4[group].field_4.field_8 == 0)
+    if (groups.elements[group].field_0 == -1 || groups.elements[group].objects.count == 0)
         return;
     // a flying one alone may have gone to another level
-    if (is_kind(field_24.field_4[group].field_4.field_4[0], 0x4040101)) {
-        Class_00730aec *first = (Class_00730aec *)field_24.field_4[group].field_4.field_4[0];
-        if (!(first->field_4 & 4))
+    if (is_kind(groups.elements[group].objects.elements[0], 0x4040101)) {
+        MapObject *first = (MapObject *)groups.elements[group].objects.elements[0];
+        if (!(first->flags & 4))
             return;
-        if (first->FUN_00477690()->FUN_004c82c0() != field_24.field_4[group].field_0)
-            field_24.field_4[group].field_0
-                = ((Class_00730aec *)field_24.field_4[group].field_4.field_4[0])
-                      ->FUN_00477690()->FUN_004c82c0();
+        if (first->player_part()->get_level_index() != groups.elements[group].field_0)
+            groups.elements[group].field_0
+                = ((MapObject *)groups.elements[group].objects.elements[0])
+                      ->player_part()->get_level_index();
     }
     int elsewhere = 0;
-    if (field_24.field_4[group].field_0 != field_1c) {
-        Class_0073a940 *level = DAT_00767aac[field_24.field_4[group].field_0];
-        if (!level || !current_view() || !FUN_00654380(level, current_view(), 0))
+    if (groups.elements[group].field_0 != level_index) {
+        Level *level = g_levels[groups.elements[group].field_0];
+        if (!level || !current_view() || !bring_view_to(level, current_view(), 0))
             return;
         elsewhere = 1;
     }
     if ((field_38 & 0xffff) != group) {
-        int count = field_24.field_4[group].field_4.field_8;
+        int count = groups.elements[group].objects.count;
         FUN_00489e10(0);
         FUN_00480330(0);
         for (int i = 0; i < count; i++)
-            if (((Class_00730aec *)field_24.field_4[group].field_4.field_4[i])->FUN_00477690()
-                == field_8)
-                FUN_0047fed0((Class_0072b6fc *)field_24.field_4[group].field_4.field_4[i], 1,
-                             field_1c);
+            if (((MapObject *)groups.elements[group].objects.elements[i])->player_part()
+                == part)
+                FUN_0047fed0((CActive *)groups.elements[group].objects.elements[i], 1,
+                             level_index);
         FUN_00489f80(1, 0, 0);
         if (!elsewhere) {
             field_38 = group - 0x10000;
             return;
         }
     }
-    show_object(field_24.field_4[group].field_4.field_4[0]);
+    show_object(groups.elements[group].objects.elements[0]);
     field_38 = group - 0x10000;
 }
 
 // --- a building chosen to be put somewhere ----------------------------------------------------
 
-void Class_00730f90::FUN_00487550(int kind, int second)
+void GameInterface::FUN_00487550(int kind, int second)
 {
-    if (field_8->field_8->field_2c == 3) {
+    if (part->player->race == 3) {
         if (field_348) {
-            Class_0072b6a0 *entries = (Class_0072b6a0 *)&field_348->field_25c;
+            NumberArray *entries = (NumberArray *)&field_348->field_25c;
             int index = FUN_004876f0(entries, kind, second);
             if (index != -1)
-                FUN_0048c410(field_348->field_25c.field_4[index]);
+                FUN_0048c410(field_348->field_25c.elements[index]);
         }
         return;
     }
-    if (!DAT_00a3d258 || DAT_00a3d258->field_90 != 1 || !DAT_00a3d258->field_94)
+    if (!g_production_panel || g_production_panel->field_90 != 1 || !g_production_panel->page_tabs)
         return;
-    Class_0073b520 *tabs = DAT_00a3d258->field_94;
+    TabControl *tabs = g_production_panel->page_tabs;
     for (int i = 0;; i++) {
-        Class_0073b1bc *page = i < tabs->field_68.field_8 ? tabs->field_68.field_4[i] : 0;
+        Dialog *page = i < tabs->pages.count ? tabs->pages.elements[i] : 0;
         if (!page)
             return;
-        if (page->FUN_00404110() != 9)
+        if (page->class_bits() != 9)
             continue;
         Class_00734550 *buildings = (Class_00734550 *)page;
-        int index = FUN_004876f0((Class_0072b6a0 *)&buildings->field_260, kind, second);
+        int index = FUN_004876f0((NumberArray *)&buildings->field_260, kind, second);
         if (index != -1) {
-            int entry = buildings->field_260.field_4[index];
+            int entry = buildings->field_260.elements[index];
             field_218 = 0;
             field_21c = 0;
-            if (field_204 == 1) {
+            if (mouse_state == 1) {
                 field_224 = -1;
                 field_228 = -1;
-                field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
-            } else if (field_204 == 4)
-                field_3c.FUN_0053b500();
-            const Type_004589d0 *type = FUN_00458a60(0x20);
-            field_3c.FUN_00539510(entry, type ? type->field_5 : 3);
-            field_204 = 4;
+                order_marks.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+            } else if (mouse_state == 4)
+                order_marks.FUN_0053b500();
+            const CommandType *type = FUN_00458a60(0x20);
+            order_marks.FUN_00539510(entry, type ? type->field_5 : 3);
+            mouse_state = 4;
             field_210 = 7;
-            field_214 = 0x20;
+            click_command = 0x20;
             field_208 = 0x15;
             field_20c = 0;
             FUN_004891f0(0);
@@ -721,10 +721,10 @@ void Class_00730f90::FUN_00487550(int kind, int second)
 
 // --- the question to start again ------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_006299b0(Class_0073b1bc *window, unsigned message, int id, int param);
+extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
 
 // Its procedure: as it closes after yes, the game begins again
-extern "C" int __stdcall FUN_004877d0(Class_0073b1bc *window, unsigned message, int id, int param)
+extern "C" int __stdcall FUN_004877d0(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case 0:
@@ -736,7 +736,7 @@ extern "C" int __stdcall FUN_004877d0(Class_0073b1bc *window, unsigned message, 
     case 2:
         if (DAT_00745720 == 6) {
             DAT_00745720 = 7;
-            if (DAT_00767a68)
+            if (g_interface)
                 FUN_00465910();
         }
         break;
@@ -744,9 +744,9 @@ extern "C" int __stdcall FUN_004877d0(Class_0073b1bc *window, unsigned message, 
     return FUN_006299b0(window, message, id, param);
 }
 
-extern "C" LSType_00715ff0 DAT_0076c124;
-extern "C" LSType_00715ff0 DAT_0076c128;
-extern "C" LSType_00715ff0 DAT_0076c12c;
+extern "C" WideText DAT_0076c124;
+extern "C" WideText DAT_0076c128;
+extern "C" WideText DAT_0076c12c;
 extern "C" BYTE DAT_0076c130;
 extern "C" void FUN_00487a30();
 extern "C" void FUN_00487a60();
@@ -754,37 +754,37 @@ extern "C" void FUN_00487a90();
 
 extern "C" void FUN_00487870()
 {
-    if (DAT_00a3ea10 & 4)
+    if (g_turn_flags & 4)
         return;
-    LSType_00715ff0 text;
+    WideText text;
     text.init();
-    if (DAT_00745420 == 1 || (DAT_00745420 == 0 && levels_open() == 1)) {
+    if (g_game_state == 1 || (g_game_state == 0 && levels_open() == 1)) {
         START_STATIC(DAT_0076c12c, DAT_0076c130, 1, FUN_00487a90)
-        if (DAT_0076c12c.field_0->field_8 == 0)
+        if (DAT_0076c12c.buffer->length == 0)
             look_up_text(&DAT_0076c12c, "translateRestartGameSingleMessage");
         share(text, DAT_0076c12c);
-    } else if (!DAT_00767aac[0]) {
+    } else if (!g_levels[0]) {
         START_STATIC(DAT_0076c124, DAT_0076c130, 4, FUN_00487a30)
-        if (DAT_0076c124.field_0->field_8 == 0)
+        if (DAT_0076c124.buffer->length == 0)
             look_up_text(&DAT_0076c124, "translateRestartBaseMessage");
         share(text, DAT_0076c124);
     } else {
         START_STATIC(DAT_0076c128, DAT_0076c130, 2, FUN_00487a60)
-        if (DAT_0076c128.field_0->field_8 == 0)
+        if (DAT_0076c128.buffer->length == 0)
             look_up_text(&DAT_0076c128, "translateRestartMissionMessage");
         share(text, DAT_0076c128);
     }
-    FUN_006279d0(text.field_0->field_c, 0x1004, FUN_004877d0, 0, 0, 0, 0);
+    show_message_box(text.buffer->text, 0x1004, FUN_004877d0, 0, 0, 0, 0);
     text.release();
 }
 
 // --- a command, by its number ----------------------------------------------------------------------
 
-extern "C" LSType_00715ff0 DAT_0076c154;
+extern "C" WideText DAT_0076c154;
 extern "C" BYTE DAT_0076c158;
 extern "C" void FUN_00484c10();
 
-// DirectInput's keys, by DAT_00a3d420's place
+// DirectInput's keys, by g_keyboard's place
 const int KEY_CONTROL = 0x1d;
 const int KEY_CONTROL_RIGHT = 0x9d;
 const int KEY_ALT = 0x38;
@@ -792,7 +792,7 @@ const int KEY_ALT_RIGHT = 0xb8;
 
 static __forceinline int key_down(int key)
 {
-    return DAT_00a3d420[key] & 0x80;
+    return g_keyboard[key] & 0x80;
 }
 
 // How what's selected changes: 1 with control, 2 with alt, or 0
@@ -805,7 +805,7 @@ static __forceinline BYTE keys_down()
     return 0;
 }
 
-static __forceinline void select_all(Class_00730f90 *game, BYTE by)
+static __forceinline void select_all(GameInterface *game, BYTE by)
 {
     BYTE how = keys_down();
     game->FUN_00489e10(0);
@@ -814,52 +814,52 @@ static __forceinline void select_all(Class_00730f90 *game, BYTE by)
 }
 
 // The first level whose part is of a kind, or as many as there's room for
-static __forceinline int level_of_kind(Class_00730f90 *game, int kind)
+static __forceinline int level_of_kind(GameInterface *game, int kind)
 {
     int i;
     for (i = 0; i < LEVELS; i++)
-        if (game->field_8->field_8->FUN_0046ded0(i)
-            && game->field_8->field_8->FUN_0046ded0(i)->field_24 == kind)
+        if (game->part->player->part_in(i)
+            && game->part->player->part_in(i)->is_base == kind)
             break;
     return i;
 }
 
 static __forceinline void show_level(int level)
 {
-    if (level < LEVELS && DAT_00767aac[level] && FUN_005729d0() & 1 << level)
+    if (level < LEVELS && g_levels[level] && FUN_005729d0() & 1 << level)
         LS_00485b40(level, -1, 0);
 }
 
-void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
+void GameInterface::FUN_00483e00(int command, int pressed, int a)
 {
     switch (command) {
     case 0x86:
-        field_3c.FUN_0053b390();
+        order_marks.FUN_0053b390();
         return;
     case 0x87:
         if (!dialog_open(this) && FUN_0048d520()) {
             FUN_00483400();
-            if (field_33c)
-                field_33c->FUN_00462c20();
-            field_33c = 0;
-            Class_00734abc *dialog = make(&Class_00734abc::FUN_00516d10);
+            if (dialog)
+                dialog->release_reference();
+            dialog = 0;
+            Class_00734abc *dialog = make(&Class_00734abc::construct);
             dialog->FUN_00516d90();
-            if (field_33c)
-                field_33c->FUN_00462c20();
-            field_33c = dialog;
+            if (this->dialog)
+                this->dialog->release_reference();
+            this->dialog = dialog;
         }
         return;
     case 0x88:
-        if ((!(DAT_00a3ea10 & 4) || field_86c) && !dialog_open(this) && FUN_0047f640()) {
+        if ((!(g_turn_flags & 4) || field_86c) && !dialog_open(this) && FUN_0047f640()) {
             FUN_00483400();
-            if (field_33c)
-                field_33c->FUN_00462c20();
-            field_33c = 0;
-            Class_00734fbc *dialog = make(&Class_00734fbc::FUN_005234d0);
+            if (dialog)
+                dialog->release_reference();
+            dialog = 0;
+            Class_00734fbc *dialog = make(&Class_00734fbc::construct);
             dialog->FUN_00523550();
-            if (field_33c)
-                field_33c->FUN_00462c20();
-            field_33c = dialog;
+            if (this->dialog)
+                this->dialog->release_reference();
+            this->dialog = dialog;
         }
         return;
     case 0x89:
@@ -870,20 +870,20 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         return;
     case 0x95:
     case 0x96:
-        if (!(DAT_00a3ea10 & 4) && !dialog_open(this)) {
+        if (!(g_turn_flags & 4) && !dialog_open(this)) {
             FUN_00483400();
             Class_00734f14 *dialog = FUN_00520950(command == 0x96, -1, 0);
-            if (field_33c)
-                field_33c->FUN_00462c20();
-            field_33c = dialog;
+            if (this->dialog)
+                this->dialog->release_reference();
+            this->dialog = dialog;
         }
         return;
     case 0x97:
-        if (!(DAT_00a3ea10 & 4) && FUN_004679e0()) {
+        if (!(g_turn_flags & 4) && FUN_004679e0()) {
             START_STATIC(DAT_0076c154, DAT_0076c158, 1, FUN_00484c10)
-            if (DAT_0076c154.field_0->field_8 == 0)
+            if (DAT_0076c154.buffer->length == 0)
                 look_up_text(&DAT_0076c154, "translateConsoleQuickSaveMessage");
-            FUN_006595b0(DAT_0076c154.field_0->field_c);
+            show_message(DAT_0076c154.buffer->text);
         }
         return;
     case 0x98:
@@ -911,36 +911,36 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         FUN_00485a20();
         return;
     case 0x9f: {
-        Class_0072c744 *building = (Class_0072c744 *)FUN_0047edd0();
-        if (building && is_kind(building, 0x10101) && building->field_fc == 0x10
+        Building *building = (Building *)FUN_0047edd0();
+        if (building && is_kind(building, 0x10101) && building->building_kind == 0x10
             && building->FUN_00430d00()) {
-            Type_004127b0 place(0, 0, 0);
-            Class_0072c744 *other = building->FUN_00430d00();
+            Position place(0, 0, 0);
+            Building *other = building->FUN_00430d00();
             if (other) {
-                Type_004127b0 tile(0, 0, 0);
-                Type_004127b0 found(0, 0, 0);
-                tile.FUN_0042cb30(&other->field_24);
-                tile.field_4 >>= 13;
-                tile.field_0 = tile.field_0 >> 8;
-                tile.field_2 = tile.field_2 >> 8;
+                Position tile(0, 0, 0);
+                Position found(0, 0, 0);
+                tile.FUN_0042cb30(&other->position);
+                tile.z >>= 13;
+                tile.x = tile.x >> 8;
+                tile.y = tile.y >> 8;
                 found.FUN_0042cb30(&tile);
-                place.FUN_00413220(&found);
-                FUN_0048b4b0(place.field_0, place.field_2, place.field_4);
+                place.assign(&found);
+                FUN_0048b4b0(place.x, place.y, place.z);
             }
         }
         return;
     }
     case 0xa0:
-        field_3c.FUN_0053dc90();
+        order_marks.FUN_0053dc90();
         return;
     case 0xa1:
-        field_3c.FUN_0053e6f0();
+        order_marks.FUN_0053e6f0();
         return;
     case 0xa2:
-        field_3c.FUN_0053e7d0();
+        order_marks.FUN_0053e7d0();
         return;
     case 0xa3:
-        field_3c.FUN_0053e480();
+        order_marks.FUN_0053e480();
         return;
     case 0xa4:
         FUN_00485c70();
@@ -950,8 +950,8 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         return;
     case 0xa6: {
         int index = -1;
-        if (field_c[field_1c].FUN_00455890(&index))
-            FUN_0048b330(field_c[field_1c].field_0->field_4[index]);
+        if (selected[level_index].next(&index))
+            FUN_0048b330(selected[level_index].array->elements[index]);
         return;
     }
     case 0xa7:
@@ -973,13 +973,13 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         if (field_28c) {
             FUN_00489c30();
             field_28c = 0;
-            if (field_344)
-                field_344->FUN_004e2ae0(0);
+            if (selection_page)
+                selection_page->FUN_004e2ae0(0);
         } else if (FUN_0047f640()) {
             FUN_00489bd0();
             field_28c = 1;
-            if (field_344)
-                field_344->FUN_004e2ae0(1);
+            if (selection_page)
+                selection_page->FUN_004e2ae0(1);
         }
         return;
     case 0xb0:
@@ -987,31 +987,31 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
             if (field_28c) {
                 FUN_00489cf0();
                 field_28c = 0;
-                if (field_344)
-                    field_344->FUN_004e2b20(0);
+                if (selection_page)
+                    selection_page->FUN_004e2b20(0);
             }
         } else if (FUN_0047f640()) {
             FUN_00489c90();
             field_28c = 2;
-            if (field_344)
-                field_344->FUN_004e2b20(1);
+            if (selection_page)
+                selection_page->FUN_004e2b20(1);
         }
         return;
     case 0xb1:
         if (field_28c) {
             FUN_00489d50();
-            if (field_344) {
-                field_344->FUN_004e2b20(0);
-                field_344->FUN_004e2ae0(0);
+            if (selection_page) {
+                selection_page->FUN_004e2b20(0);
+                selection_page->FUN_004e2ae0(0);
             }
             field_28c = 0;
         }
         return;
     case 0xb2:
         FUN_00489db0();
-        if (field_344) {
-            field_344->FUN_004e2b20(0);
-            field_344->FUN_004e2ae0(0);
+        if (selection_page) {
+            selection_page->FUN_004e2b20(0);
+            selection_page->FUN_004e2ae0(0);
         }
         field_28c = 0;
         return;
@@ -1049,10 +1049,10 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         select_all(this, 4);
         return;
     case 0xd6:
-        FUN_00652810(~DAT_00752078 >> 6 & 1);
+        FUN_00652810(~g_panels_shown >> 6 & 1);
         return;
     case 0xd7:
-        FUN_00652910(~DAT_00752078 >> 4 & 1);
+        FUN_00652910(~g_panels_shown >> 4 & 1);
         return;
     case 0xd8:
         FUN_00484b70(!FUN_00404130(-1), -1, 0);
@@ -1073,8 +1073,8 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         int found = 0;
         int i;
         for (i = 0; i < LEVELS; i++)
-            if (field_8->field_8->FUN_0046ded0(i)
-                && field_8->field_8->FUN_0046ded0(i)->field_24 == 2) {
+            if (part->player->part_in(i)
+                && part->player->part_in(i)->is_base == 2) {
                 if (found == 1)
                     break;
                 found++;
@@ -1083,14 +1083,14 @@ void Class_00730f90::FUN_00483e00(int command, int pressed, int a)
         return;
     }
     case 0xde:
-        FUN_00652b50(~DAT_00752078 >> 7 & 1);
+        FUN_00652b50(~g_panels_shown >> 7 & 1);
         return;
     case 0xdf:
-        if (field_344 && DAT_00752078 & 0x10)
+        if (selection_page && g_panels_shown & 0x10)
             FUN_0048ba70(field_358[0]);
         return;
     case 0xe0:
-        if (field_348 && DAT_00752078 & 0x10)
+        if (field_348 && g_panels_shown & 0x10)
             FUN_0048ba70(field_358[1]);
         return;
     case 0xe1:

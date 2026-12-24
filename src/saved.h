@@ -15,40 +15,40 @@ extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int 
 
 // A saved game's path by its number (999999: the last one played); and the
 // title for one, from the level and the time in it
-extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number);
-extern "C" void __stdcall FUN_00467360(LSType_00715ff0 *out, int *time);
+extern "C" void __stdcall FUN_00467760(ByteText *out, int number);
+extern "C" void __stdcall FUN_00467360(WideText *out, int *time);
 
 // A string let go of and cleared
-static __forceinline void drop(Type_006fe590 &string)
+static __forceinline void drop(ByteText &string)
 {
     string.release();
-    string.field_0 = 0;
+    string.buffer = 0;
 }
 
-static __forceinline void drop(LSType_00715ff0 &string)
+static __forceinline void drop(WideText &string)
 {
     string.release();
-    string.field_0 = 0;
+    string.buffer = 0;
 }
 
 // What the index said of a file let go of: the reference out of line
-static __forceinline void let_go(Type_006f67d0 &entry)
+static __forceinline void let_go(IndexRecord &entry)
 {
-    ((Type_006cde90 *)&entry.field_14)->FUN_006cde90();
-    entry.field_c.release();
+    ((HeldReference *)&entry.archive_id)->FUN_006cde90();
+    entry.entry_name.release();
 }
 
 // The game saved as the last one played, titled by its level and time
 static __forceinline int save_last()
 {
     int time;
-    Type_006fe590 file;
+    ByteText file;
     file.init();
-    LSType_00715ff0 title;
+    WideText title;
     title.init();
     FUN_00467760(&file, 999999);
     FUN_00467360(&title, &time);
-    int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 0);
+    int saved = FUN_004655d0(file.buffer->text, title.buffer->text, 0);
     title.destroy();
     file.release();
     return saved;

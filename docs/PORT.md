@@ -154,7 +154,7 @@ machine code and does the same. One is left out, and the program says so:
 0x5e57e0, which registers Glide's console commands.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
-0x20000888, `Type_0061a5b0::FUN_0061ae50`, by Intel's library), but none of
+0x20000888, `TextureImage::FUN_0061ae50`, by Intel's library), but none of
 the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
 does: all are 0x8888. Nothing else in `src/` uses the library. So `FUN_005c2850`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
@@ -403,7 +403,7 @@ different game (docs/PLATFORM.md, "Numbers").
 
 The original's globals are separate names here, each with the size its largest
 declaration gives it; one that lies in another's range is a place in that one.
-A name declared small in `src/` and large in `port/` (`DAT_00a3d530`, the
+A name declared small in `src/` and large in `port/` (`g_mouse_position`, the
 mouse's place) was cut in two, and only worked while the two halves happened to
 lie next to each other. The linker's generator asks all files now. Globals of
 16 bytes or more are at a multiple of 16 on x86-64: the compilers count on it
@@ -411,7 +411,7 @@ lie next to each other. The linker's generator asks all files now. Globals of
 
 An array declared without its size (27 of them, in the linker's notes) ends
 where the next name begins, and is one with it only as long as nothing lies
-between. The arctangents (`DAT_00757140`) were cut like that by a name inside
+between. The arctangents (`g_arc_tangents`) were cut like that by a name inside
 them, and once that one was at a multiple of 16 their last 22 were read four
 bytes off: `battle2`'s shots turned otherwise. It has its 257 now. The other
 26 haven't been read.
@@ -585,7 +585,7 @@ The linker sends the world tick's call to the probe. `E2150_TRACE`,
 `E2150_ORDERS_IN` and `E2150_SPEED` are the hook DLL's. `tools/port_replay.py`
 drives the menus as `tools/replay.py` does, on a hidden display, with
 `MOON_GO_ON=1`: it names what the program went on without, which in the
-skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
+skirmish is one of the effects among the trees (`draw_smoke`), only drawn.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |

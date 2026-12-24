@@ -150,12 +150,12 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
 
 // A frame drawn. In a recording played, only one a second is
 extern "C" void probe_draw(int still);
-extern "C" void __real_FUN_005d7010(int still);
-extern "C" void __wrap_FUN_005d7010(int still)
+extern "C" void __real_draw_screen(int still);
+extern "C" void __wrap_draw_screen(int still)
 {
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
-        return __real_FUN_005d7010(still);
+        return __real_draw_screen(still);
     inside = true;
     probe_draw(still);
     inside = false;

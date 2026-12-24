@@ -12,17 +12,17 @@ void Class_0073aa4c::FUN_00573000(int size, int grow, int release)
     array_set_size(this, size, grow, release);
 }
 
-Class_0073aa4c *Class_0073aa4c::FUN_00573360(unsigned flags)
+Class_0073aa4c *Class_0073aa4c::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        destruct_elements(field_4, field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        destruct_elements(elements, count);
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -41,13 +41,13 @@ void TableEntry::FUN_00573450()
     end(field_0);
 }
 
-TableEntry *TableEntry::FUN_005734b0(unsigned flags)
+TableEntry *TableEntry::deleting_destructor(unsigned flags)
 {
     end(field_8);
     end(field_4);
     end(field_0);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -87,14 +87,14 @@ extern "C" void FUN_00465870();
 // The table emptied: MFC's RemoveAll
 static __forceinline void empty_table()
 {
-    if (DAT_009d0918.field_4) {
-        TableEntry *entry = DAT_009d0918.field_4;
-        for (int count = DAT_009d0918.field_8; count; count--, entry++)
+    if (DAT_009d0918.elements) {
+        TableEntry *entry = DAT_009d0918.elements;
+        for (int count = DAT_009d0918.count; count; count--, entry++)
             entry->FUN_00573450();
-        FUN_0071e2bc(DAT_009d0918.field_4);
-        DAT_009d0918.field_4 = 0;
+        deallocate(DAT_009d0918.elements);
+        DAT_009d0918.elements = 0;
     }
-    DAT_009d0918.field_8 = DAT_009d0918.field_c = 0;
+    DAT_009d0918.count = DAT_009d0918.room = 0;
 }
 
 Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
@@ -122,10 +122,10 @@ void Type_00570bc0::FUN_00570c50()
 extern "C" int FUN_00571090()
 {
     DAT_009d0918.FUN_00573000(0, -1, 1);
-    Type_006ce670 *script = DAT_009d0944;
+    RunningScript *script = DAT_009d0944;
     if (script) {
         script->FUN_006ce200();
-        FUN_0071e2bc(script);
+        deallocate(script);
         DAT_009d0944 = 0;
     }
     DAT_009d0908 = 0xf;

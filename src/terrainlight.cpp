@@ -31,9 +31,9 @@ static __forceinline void trim(char *line)
     }
 }
 
-static __forceinline void read_line(Class_0073d0b4 *file, char *line)
+static __forceinline void read_line(IndexedFile *file, char *line)
 {
-    file->FUN_006f4370(line, LINE_SIZE, 4, 0);
+    file->read_source_line(line, LINE_SIZE, 4, 0);
     trim(line);
 }
 
@@ -41,7 +41,7 @@ static __forceinline void read_line(Class_0073d0b4 *file, char *line)
 // looked at
 #define NAME_LENGTH 7
 
-extern "C" int __stdcall FUN_005cda70(Class_0073d0b4 *file, char *line, const char *all,
+extern "C" int __stdcall FUN_005cda70(IndexedFile *file, char *line, const char *all,
                                       const char *one, float table[PARTS][3])
 {
     int part = 0;
@@ -69,7 +69,7 @@ extern "C" int __stdcall FUN_005cda70(Class_0073d0b4 *file, char *line, const ch
     return part == PARTS;
 }
 
-extern "C" int __stdcall FUN_005cdd10(Class_0073d0b4 *file, char *line, const char *all,
+extern "C" int __stdcall FUN_005cdd10(IndexedFile *file, char *line, const char *all,
                                       const char *one, float *first, float *second, float *third)
 {
     int part = 0;
@@ -99,7 +99,7 @@ extern "C" int __stdcall FUN_005cdd10(Class_0073d0b4 *file, char *line, const ch
 
 // The original reads three numbers and asks for four, so that these tables
 // always stay as they are
-extern "C" int __stdcall FUN_005cdfc0(Class_0073d0b4 *file, char *line, const char *all,
+extern "C" int __stdcall FUN_005cdfc0(IndexedFile *file, char *line, const char *all,
                                       const char *one, float table[PARTS][4])
 {
     int part = 0;
@@ -229,17 +229,17 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
     DAT_009db7f0[1] = 0.0f;
     DAT_009db7f0[2] = 0.0f;
 
-    Type_006fe590 name;
+    ByteText name;
     name.make(tiles);
     {
-        Type_006fe590 part;
-        name.ref(name.FUN_006ff440(&part, name.field_0->field_8 - 3));
+        ByteText part;
+        name.ref(name.left(&part, name.buffer->length - 3));
         part.release();
     }
     name.append("lgh");
-    Class_0073d0b4 file;
+    IndexedFile file;
     file.FUN_006f54f0();
-    if (file.FUN_006f59d0(name.field_0->field_c, MODE_READ)) {
+    if (file.open(name.buffer->text, MODE_READ)) {
         char line[LINE_SIZE];
         read_line(&file, line);
         if (_stricmp(line, "terrain") == 0) {

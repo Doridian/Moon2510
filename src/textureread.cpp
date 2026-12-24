@@ -38,22 +38,22 @@ extern "C" int (__stdcall *DAT_009db264)(Type_0061ae50 *image, int what);   // r
                                         // the pixels
 
 // MFC's for the images' array
-inline void construct_elements(Type_0061a5b0 *elements, int count)
+inline void construct_elements(TextureImage *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_00619e20();
+            elements->construct();
 }
 
-inline void destruct_elements(Type_0061a5b0 *elements, int count)
+inline void destruct_elements(TextureImage *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_0061b350(0);
+        elements->deleting_destructor(0);
 }
 
 // Lost Souls' file is 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) File : public Class_0073d0b4 {
+class __declspec(novtable) File : public IndexedFile {
 public:
     BYTE unknown_38[8];
 };
@@ -75,7 +75,7 @@ extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, 
         file.FUN_006f5910();
         return 0;
     }
-    if (!file.FUN_006f4590(&start, sizeof start)->good()) {
+    if (!file.read(&start, sizeof start)->good()) {
         file.FUN_006f5910();
         return 0;
     }
@@ -88,32 +88,32 @@ extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, 
         return 0;
     }
     *sides = 1;
-    if (start.field_8 & 0x80000000 && !file.FUN_006f4590(sides, 4)->good()) {
+    if (start.field_8 & 0x80000000 && !file.read(sides, 4)->good()) {
         file.FUN_006f5910();
         return 0;
     }
     *c = 1;
-    if (start.field_8 & 0x40000000 && !file.FUN_006f4590(c, 4)->good()) {
+    if (start.field_8 & 0x40000000 && !file.read(c, 4)->good()) {
         file.FUN_006f5910();
         return 0;
     }
     *b = 1;
-    if (start.field_8 & 0x10000000 && !file.FUN_006f4590(b, 4)->good()) {
+    if (start.field_8 & 0x10000000 && !file.read(b, 4)->good()) {
         file.FUN_006f5910();
         return 0;
     }
     unsigned count = *sides * *b * *c;
     if (count <= 1) {
         images->FUN_0061b020(1, -1, 1);
-        int result = images->field_4->FUN_0061a2b0(start.field_8, &file);
+        int result = images->elements->FUN_0061a2b0(start.field_8, &file);
         file.FUN_006f5910();
         return result;
     }
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
         Type_00619e40 one;
-        if (!file.FUN_006f4590(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
-            || !images->field_4[i].FUN_0061a2b0(one.field_8, &file)) {
+        if (!file.read(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
+            || !images->elements[i].FUN_0061a2b0(one.field_8, &file)) {
             file.FUN_006f5910();
             return 0;
         }
@@ -123,38 +123,38 @@ extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, 
 }
 
 // Its pixels' memory, instead of what it had
-static __forceinline void *room(Type_0061a5b0 *image, unsigned size)
+static __forceinline void *room(TextureImage *image, unsigned size)
 {
-    DWORD *made = (DWORD *)FUN_006f32e0(size);
+    DWORD *made = (DWORD *)allocate_cleared(size);
     if (image->field_2c)
-        FUN_0071e2bc(image->field_2c);
+        deallocate(image->field_2c);
     image->field_2c = made;
     return made;
 }
 
-int Type_0061a5b0::FUN_0061a2b0(DWORD flags, Class_0073d078 *stream)
+int TextureImage::FUN_0061a2b0(DWORD flags, Stream *stream)
 {
     if (!(flags & 2))
         return 0;
     field_4 = flags;
     field_c = 1;
     field_10 = 1;
-    if (!stream->FUN_006f4590(&field_8, 4)->good())
+    if (!stream->read(&field_8, 4)->good())
         return 0;
-    if (flags & 0x1000000 && !stream->FUN_006f4590(&field_c, 4)->good())
+    if (flags & 0x1000000 && !stream->read(&field_c, 4)->good())
         return 0;
-    if (flags & 0x2000000 && !stream->FUN_006f4590(&field_10, 4)->good())
+    if (flags & 0x2000000 && !stream->read(&field_10, 4)->good())
         return 0;
     field_14 = 1;
-    if (flags & 4 && !stream->FUN_006f4590(&field_14, 4)->good())
+    if (flags & 4 && !stream->read(&field_14, 4)->good())
         return 0;
-    if (flags & 0x10000 && !stream->FUN_006f4590(&field_18[0], 4)->good())
+    if (flags & 0x10000 && !stream->read(&field_18[0], 4)->good())
         return 0;
-    if (flags & 0x20000 && !stream->FUN_006f4590(&field_18[1], 4)->good())
+    if (flags & 0x20000 && !stream->read(&field_18[1], 4)->good())
         return 0;
-    if (flags & 0x40000 && !stream->FUN_006f4590(&field_18[2], 4)->good())
+    if (flags & 0x40000 && !stream->read(&field_18[2], 4)->good())
         return 0;
-    if (flags & 0x80000 && !stream->FUN_006f4590(&field_18[3], 4)->good())
+    if (flags & 0x80000 && !stream->read(&field_18[3], 4)->good())
         return 0;
     unsigned level = field_10 * field_c;
     unsigned pixels = level;
@@ -167,22 +167,22 @@ int Type_0061a5b0::FUN_0061a2b0(DWORD flags, Class_0073d078 *stream)
     switch (field_8) {
     case 8:
         room(this, pixels);
-        result = stream->FUN_006f4590(field_2c, pixels)->good();
+        result = stream->read(field_2c, pixels)->good();
         break;
     case 0x8888:
         room(this, pixels * 4);
-        result = stream->FUN_006f4590(field_2c, pixels * 4)->good();
+        result = stream->read(field_2c, pixels * 4)->good();
         break;
     case 0x20000888: {
         int size;
         room(this, pixels * 4);
-        if (!stream->FUN_006f4590(&size, 4)->good())
+        if (!stream->read(&size, 4)->good())
             return 0;
-        BYTE *data = (BYTE *)FUN_006f32e0(size + 1);
-        if (!stream->FUN_006f4590(data, size)->good())
+        BYTE *data = (BYTE *)allocate_cleared(size + 1);
+        if (!stream->read(data, size)->good())
             return 0;
         result = FUN_0061ae50(data, size);
-        FUN_0071e2bc(data);
+        deallocate(data);
         break;
     }
     }
@@ -190,7 +190,7 @@ int Type_0061a5b0::FUN_0061a2b0(DWORD flags, Class_0073d078 *stream)
     return result;
 }
 
-int Type_0061a5b0::FUN_0061ae50(BYTE *data, int size)
+int TextureImage::FUN_0061ae50(BYTE *data, int size)
 {
     Type_0061ae50 image;
     if (!FUN_005c2850())
@@ -205,7 +205,7 @@ int Type_0061a5b0::FUN_0061ae50(BYTE *data, int size)
         DAT_009db268(&image);
         return 0;
     }
-    BYTE *pixels = (BYTE *)FUN_006f32e0(image.JPGWidth * image.JPGHeight * 3);
+    BYTE *pixels = (BYTE *)allocate_cleared(image.JPGWidth * image.JPGHeight * 3);
     if (!pixels) {
         DAT_009db268(&image);
         return 0;

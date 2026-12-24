@@ -22,7 +22,7 @@ static __forceinline void destruct_elements(Type_00404820 *elements, int count)
         elements->FUN_00404820(0);
 }
 
-static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
+static __forceinline void destruct_elements(Counted **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -35,38 +35,38 @@ template <class A, class T>
 static __forceinline void resize(A *array, T *&data, int size, int grow, int release)
 {
     if (grow != -1)
-        array->field_10 = grow;
+        array->grow_by = grow;
     if (size == 0 && release) {
         if (data) {
-            destruct_elements(data, array->field_8);
-            FUN_0071e2bc(data);
+            destruct_elements(data, array->count);
+            deallocate(data);
             data = 0;
         }
-        array->field_8 = array->field_c = 0;
+        array->count = array->room = 0;
     } else if (!data) {
-        data = (T *)FUN_006f32e0(size * sizeof(T));
+        data = (T *)allocate_cleared(size * sizeof(T));
         construct_elements(data, size);
-        array->field_8 = array->field_c = size;
-    } else if (size <= array->field_c) {
-        if (size > array->field_8)
-            construct_elements(&data[array->field_8], size - array->field_8);
-        else if (array->field_8 > size)
-            destruct_elements(&data[size], array->field_8 - size);
-        array->field_8 = size;
+        array->count = array->room = size;
+    } else if (size <= array->room) {
+        if (size > array->count)
+            construct_elements(&data[array->count], size - array->count);
+        else if (array->count > size)
+            destruct_elements(&data[size], array->count - size);
+        array->count = size;
     } else {
-        int step = array->field_10;
+        int step = array->grow_by;
         if (step == 0) {
-            step = array->field_8 / 8;
+            step = array->count / 8;
             step = step < 4 ? 4 : step > 1024 ? 1024 : step;
         }
-        int room = size < array->field_c + step ? array->field_c + step : size;
-        T *larger = (T *)FUN_006f32e0(room * sizeof(T));
-        memcpy((void *)larger, data, array->field_8 * sizeof(T));
-        construct_elements(&larger[array->field_8], size - array->field_8);
-        FUN_0071e2bc(data);
+        int room = size < array->room + step ? array->room + step : size;
+        T *larger = (T *)allocate_cleared(room * sizeof(T));
+        memcpy((void *)larger, data, array->count * sizeof(T));
+        construct_elements(&larger[array->count], size - array->count);
+        deallocate(data);
         data = larger;
-        array->field_8 = size;
-        array->field_c = room;
+        array->count = size;
+        array->room = room;
     }
 }
 
@@ -75,31 +75,31 @@ template <class A, class T>
 static __forceinline void remove_all(A *array, T *&data)
 {
     if (data) {
-        destruct_elements(data, array->field_8);
-        FUN_0071e2bc(data);
+        destruct_elements(data, array->count);
+        deallocate(data);
         data = 0;
     }
-    array->field_8 = array->field_c = 0;
+    array->count = array->room = 0;
 }
 
 // An array as it's read starts with how many elements it has and the step
 // it grows by, -1 to leave that; it's emptied first.
 template <class A, class T>
-static __forceinline void read_size(A *array, T *&data, Class_0073d078 *stream, int &count,
+static __forceinline void read_size(A *array, T *&data, Stream *stream, int &count,
                                     int &grow)
 {
     read_value(stream, count);
     read_value(stream, grow);
     if (grow != -1)
-        array->field_10 = grow;
+        array->grow_by = grow;
     remove_all(array, data);
 }
 
 template <class A>
-static __forceinline void write_size(A *array, Class_0073d078 *stream)
+static __forceinline void write_size(A *array, Stream *stream)
 {
-    write_value(stream, array->field_8);
-    write_value(stream, array->field_10);
+    write_value(stream, array->count);
+    write_value(stream, array->grow_by);
 }
 
 // The destructor: the vtable of the array's base stored first. T is what the
@@ -108,22 +108,22 @@ template <class A, class T>
 static __forceinline void destruct_array(A *array, const Vftable *base, T *)
 {
     set_vftable(array, base);
-    if (array->field_4) {
-        destruct_elements((T *)array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+    if (array->elements) {
+        destruct_elements((T *)array->elements, array->count);
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
 // MFC's CMap::RemoveAll, inline in the destructor: every entry's object let
 // go of, then the buckets and the blocks
 static __forceinline void let_go_of(Class_0073a978::Entry *) {}
 
-static __forceinline void let_go_of(Class_0073a910::Entry *entry)
+static __forceinline void let_go_of(TileTable::Entry *entry)
 {
     if (entry->field_c)
-        entry->field_c->FUN_00525510(1);
+        entry->field_c->deleting_destructor(1);
 }
 
 template <class M, class E>
@@ -132,17 +132,17 @@ static __forceinline void destruct_map(M *map, const Vftable *base, E *)
     set_vftable(map, base);
     if (map->field_4) {
         for (unsigned i = 0; i < map->field_8; i++)
-            for (E *entry = map->field_4[i]; entry; entry = entry->field_0)
+            for (E *entry = map->field_4[i]; entry; entry = entry->next)
                 let_go_of(entry);
     }
     if (map->field_4)
-        FUN_0071e2bc(map->field_4);
+        deallocate(map->field_4);
     map->field_4 = 0;
     map->field_c = 0;
     map->field_10 = 0;
-    map->field_14->FUN_006ffe50();
+    map->field_14->free_chain();
     map->field_14 = 0;
-    set_vftable(map, &Class_0072b394::vftable);
+    set_vftable(map, &ArrayRoot::vftable);
 }
 
 #endif

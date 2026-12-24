@@ -8,13 +8,13 @@
 #include "counted.h"
 #include "stream.h"
 
-extern "C" void __stdcall ScriptHelper_Hold(Class_0073d150 *object)
+extern "C" void __stdcall ScriptHelper_Hold(CountedObject *object)
 {
     if (object)
-        object->field_8++;
+        object->references++;
 }
 
-extern "C" void __stdcall ScriptHelper_Release(Class_0073d150 *object)
+extern "C" void __stdcall ScriptHelper_Release(CountedObject *object)
 {
     release(object);
 }
@@ -29,36 +29,36 @@ extern "C" void __stdcall FUN_00547ac0(int)
 // Their argument handed to 0x619740 as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
 // string with "%s" (00754e48), an integer with "%d" (Lost Souls' 0075eacc)
-extern "C" void __cdecl FUN_00619740(const char *format, ...);
+extern "C" void __cdecl print_console(const char *format, ...);
 extern "C" const char DAT_00754e48[];
 extern "C" const char LSDAT_0075eacc[];
 
 extern "C" void __stdcall PrintString(const char *text)
 {
-    FUN_00619740(DAT_00754e48, text);
+    print_console(DAT_00754e48, text);
 }
 
 extern "C" void __stdcall PrintNumber(int value)
 {
-    FUN_00619740(LSDAT_0075eacc, value);
+    print_console(LSDAT_0075eacc, value);
 }
 
 // A script's variable that holds an object: a word
-typedef ADDRESS_FIELD(Class_0073d150) ScriptObject;
+typedef ADDRESS_FIELD(CountedObject) ScriptObject;
 
 // The stream a script's state is saved to or loaded from: 0x6ce550 and
 // 0x6ce5e0 set it (0x6d1e20) before the script's variables go through it,
 // each type's through its first helper, given the variable
-extern "C" Class_0073d078 *DAT_00a66d1c;
+extern "C" Stream *DAT_00a66d1c;
 
 // An integer variable
 extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 {
-    if (DAT_00a66d1c->field_4 & 1) {
-        DAT_00a66d1c->FUN_006f4590(variable, 4);
+    if (DAT_00a66d1c->mode & 1) {
+        DAT_00a66d1c->read(variable, 4);
     } else {
         int value = *variable;
-        DAT_00a66d1c->FUN_006f4990(&value, 4);
+        DAT_00a66d1c->write(&value, 4);
     }
 }
 
@@ -66,20 +66,20 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 #ifdef ADDRESS_HANDLES
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->field_4 & 1) {
-        Class_0073d150 *object;
-        DAT_00a66d1c->FUN_006ef240(&object);
+    if (DAT_00a66d1c->mode & 1) {
+        CountedObject *object;
+        DAT_00a66d1c->read_object(&object);
         *variable = object;
     } else
-        DAT_00a66d1c->FUN_006ef0b0(*variable);
+        DAT_00a66d1c->write_object(*variable);
 }
 #else
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->field_4 & 1)
-        DAT_00a66d1c->FUN_006ef240(variable);
+    if (DAT_00a66d1c->mode & 1)
+        DAT_00a66d1c->read_object(variable);
     else
-        DAT_00a66d1c->FUN_006ef0b0(*variable);
+        DAT_00a66d1c->write_object(*variable);
 }
 #endif
 
@@ -88,7 +88,7 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 #ifdef ADDRESS_HANDLES
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->field_4 & 1) {
+    if (DAT_00a66d1c->mode & 1) {
         release(*variable);
         variable->word = 0;
     }
@@ -97,12 +97,12 @@ extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 #else
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->field_4 & 1) {
-        Class_0073d078 *stream = DAT_00a66d1c;
+    if (DAT_00a66d1c->mode & 1) {
+        Stream *stream = DAT_00a66d1c;
         let_go(*variable);
         *variable = 0;
-        stream->FUN_006ef240(variable);
+        stream->read_object(variable);
     } else
-        DAT_00a66d1c->FUN_006ef0b0(*variable);
+        DAT_00a66d1c->write_object(*variable);
 }
 #endif

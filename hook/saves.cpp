@@ -56,10 +56,10 @@ static void CALLBACK load_now(HWND window, UINT, UINT id, DWORD)
 {
     KillTimer(window, id);
     // One this game didn't save (tools/replay.py crossed): the index hasn't it
-    Type_006f67d0 entry;
+    IndexRecord entry;
     entry.init();
-    if (!DAT_00759f58.FUN_006f7530(SAVE, &entry)) {
-        DAT_00759f58.FUN_006f8570(DAT_00759fb8.field_0->field_c, SAVE);
+    if (!g_index.find_file(SAVE, &entry)) {
+        g_index.FUN_006f8570(DAT_00759fb8.buffer->text, SAVE);
         say("saves: another game's, put into the index\r\n");
     }
     entry.release();

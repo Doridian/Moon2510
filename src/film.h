@@ -9,7 +9,7 @@
 class Type_006790b0 {
 public:
     int FUN_00678880() const { return field_0 != 0; }   // whether one is shown
-    void FUN_00678e90();                // its next picture drawn
+    void show_frame();                  // its next picture drawn
     void FUN_006790b0();                // let go of
     int FUN_00678890(const char *file); // one shown
     int FUN_00678df0(float part);       // at a part of it, 0 to 1
@@ -20,8 +20,8 @@ public:
     IUnknown *field_8;
     IUnknown *field_c;
     IUnknown *field_10;
-    Class_0073ae70 *field_14;
-    Class_0073ae70 *field_18;
+    Texture *field_14;
+    Texture *field_18;
     BYTE unknown_1c[4];
     __int64 field_20;                   // how long it is
     int field_28;                       // whether it goes on

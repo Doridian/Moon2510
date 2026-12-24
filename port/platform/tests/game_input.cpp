@@ -4,10 +4,10 @@
 #include "test.h"
 #include "../game_input.cpp"
 
-BYTE DAT_00a3d420[256];
-Type_00a3d530 DAT_00a3d3c0[3], DAT_00a3d3f0[3], DAT_00a3d530;
+BYTE g_keyboard[256];
+Type_00a3d530 DAT_00a3d3c0[3], DAT_00a3d3f0[3], g_mouse_position;
 DWORD DAT_00a3d3e4[3], DAT_00a3d414[3];
-BYTE DAT_00a3d520;
+BYTE g_mouse_buttons;
 int LSDAT_00a6038c, LSDAT_00771768 = 1;
 extern "C" const float LSDAT_00771760 = 8, LSDAT_00771764 = 1;
 extern "C" const Type_007717d0 LSDAT_00771770[] = {{0x47, 0x67}, {0, 0}};
@@ -67,15 +67,15 @@ void test_game_input()
     pad_numbers = true;
     send(Event::Button, true, 1);       // from before: it's down, not told
     FUN_0066ea40(1);
-    CHECK(DAT_00a3d520 == MK_RBUTTON && DAT_00a3d420[DIK_NUMLOCK] == 1);
+    CHECK(g_mouse_buttons == MK_RBUTTON && g_keyboard[DIK_NUMLOCK] == 1);
     send(Event::Button, false, 1);
-    CHECK(messages() == List{0x205} && !DAT_00a3d520);
+    CHECK(messages() == List{0x205} && !g_mouse_buttons);
 
     // The place in eighths of a pixel, a click, and another at once
     send(Event::Motion, false, 0, 10, -3);
     send(Event::Button, true, 0);
     CHECK(messages() == List{0x201});
-    CHECK(DAT_00a3d530.field_0 == 80 && DAT_00a3d530.field_4 == -24 && DAT_00a3d520 == MK_LBUTTON);
+    CHECK(g_mouse_position.field_0 == 80 && g_mouse_position.field_4 == -24 && g_mouse_buttons == MK_LBUTTON);
     CHECK(all_told[0].event.field_0 == 10 && all_told[0].event.field_4 == -3);
     later(100);
     send(Event::Button, false, 0);
@@ -96,7 +96,7 @@ void test_game_input()
     CHECK(messages() == List{0x202});
     LSDAT_00a6038c = 1;
     send(Event::Button, true, 0);
-    CHECK(messages() == List{0x204} && DAT_00a3d520 == MK_RBUTTON);
+    CHECK(messages() == List{0x204} && g_mouse_buttons == MK_RBUTTON);
     send(Event::Button, false, 0);
     messages();
     LSDAT_00a6038c = 0;
@@ -108,15 +108,15 @@ void test_game_input()
     send(Event::Key, true, 0x1e, 0, 0, 'A');
     CHECK((messages() == List{0x100, 0x100}));
     CHECK(all_told[1].event.field_0 == 0x1e && all_told[1].event.field_4 == ('A' << 8 | 'A'));
-    CHECK(DAT_00a3d520 == (MK_SHIFT | 0x40) && DAT_00a3d420[0x1e] == 0x80);
+    CHECK(g_mouse_buttons == (MK_SHIFT | 0x40) && g_keyboard[0x1e] == 0x80);
     send(Event::Key, false, 0x2a);
     later(399);
-    CHECK(messages() == List{0x101} && DAT_00a3d520 == 0x40);
+    CHECK(messages() == List{0x101} && g_mouse_buttons == 0x40);
     later(301);
     CHECK((messages() == List{0x100, 0x100, 0x100}) && all_told[0].keys == 0xc0);
     send(Event::Key, false, 0x1e);
     later(1000);
-    CHECK(messages() == List{0x101} && !DAT_00a3d520 && !DAT_00a3d420[0x1e]);
+    CHECK(messages() == List{0x101} && !g_mouse_buttons && !g_keyboard[0x1e]);
 
     // What only Windows makes characters of; the pad's numbers by the lock
     const struct { int first, key, number; } keys[] = {
@@ -133,7 +133,7 @@ void test_game_input()
         send(Event::Key, false, one.first ? one.first : one.key);
         messages();
     }
-    CHECK(DAT_00a3d420[DIK_NUMLOCK] == 0);
+    CHECK(g_keyboard[DIK_NUMLOCK] == 0);
 
     send(Event::Text, false, 0, 0, 0, 0xe9);
     CHECK(messages() == List{0x100} && all_told[0].event.field_4 == 0xe900);
@@ -142,7 +142,7 @@ void test_game_input()
     send(Event::Key, true, 0x1e);
     CHECK(messages().empty());
     FUN_0066ea40(1);
-    CHECK(messages().empty() && DAT_00a3d420[0x1e] == 0x80);
+    CHECK(messages().empty() && g_keyboard[0x1e] == 0x80);
     send(Event::Key, false, 0x1e);
     messages();
 }

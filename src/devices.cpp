@@ -2,10 +2,10 @@
 #include <windows.h>
 #include "renderer.h"
 
-Class_0073acdc *Class_0073acdc::FUN_005c20c0()
+Class_0073acdc *Class_0073acdc::construct()
 {
-    FUN_006ffc90();
-    field_8.field_0 = 0;
+    Counted::construct();
+    field_8.buffer = 0;
     field_8.init();
     field_10 = 0;
     field_14 = 0;
@@ -23,10 +23,10 @@ Class_0073acdc *Class_0073acdc::FUN_005e4950(unsigned flags)
     if (field_10)
         field_10->less();
     field_8.release();
-    field_8.field_0 = 0;
-    FUN_006ffcd0();
+    field_8.buffer = 0;
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -35,8 +35,8 @@ Class_0073ac88 *Class_0073ac88::FUN_005e49d0(unsigned flags)
     set_vftable(this, &vftable);
     if (field_24)
         field_24->less();
-    FUN_006ffcd0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

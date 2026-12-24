@@ -24,8 +24,8 @@ extern "C" int __stdcall FUN_004819a0(int x, int y);
 
 static __forceinline BYTE corners(int x, int y)
 {
-    return (DAT_00a20474[x][y] | DAT_00a20474[x + 1][y] | DAT_00a20474[x][y + 1]
-            | DAT_00a20474[x + 1][y + 1]) & 6;
+    return (g_cell_marks[x][y] | g_cell_marks[x + 1][y] | g_cell_marks[x][y + 1]
+            | g_cell_marks[x + 1][y + 1]) & 6;
 }
 
 #endif

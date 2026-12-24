@@ -9,48 +9,48 @@
 #include "string.h"
 
 // The text of a key, looked up unless the string has it already
-static __forceinline void look_up(LSType_00715ff0 &string, const char *key)
+static __forceinline void look_up(WideText &string, const char *key)
 {
-    if (!string.field_0->field_8)
+    if (!string.buffer->length)
         look_up_text(&string, key);
 }
 
 // A string let go of, its count read again after it's written
-static __forceinline void drop_text(LSType_00715ff0 &text)
+static __forceinline void drop_text(WideText &text)
 {
-    LSType_00715ff0::Buffer *buffer = text.field_0;
+    WideText::Buffer *buffer = text.buffer;
     if (buffer) {
-        buffer->field_0--;
-        if (!*(volatile unsigned *)&buffer->field_0)
-            FUN_0071e2bc(buffer);
+        buffer->references--;
+        if (!*(volatile unsigned *)&buffer->references)
+            deallocate(buffer);
     }
 }
 
 // A string shared with another
-static __forceinline void share_text(LSType_00715ff0 &to, const LSType_00715ff0 &from)
+static __forceinline void share_text(WideText &to, const WideText &from)
 {
     drop_text(to);
-    to.field_0 = from.field_0;
-    to.field_0->field_0++;
+    to.buffer = from.buffer;
+    to.buffer->references++;
 }
 
-// A text added at the end (LSType_00715ff0's append), its length kept by
+// A text added at the end (WideText's append), its length kept by
 // its address
-static __forceinline void append_text(LSType_00715ff0 &to, const WCHAR *text)
+static __forceinline void append_text(WideText &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
-    if (!to.field_0)
-        to.LS_00716020(length);
-    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.LS_00716020(to.field_0->field_8 + length);
-    LSType_00715ff0::Buffer *buffer = to.field_0;
-    unsigned *used = &buffer->field_8;
-    memcpy(buffer->field_c + *used, text, length * sizeof(WCHAR));
-    buffer->field_c[*used + length] = 0;
+    if (!to.buffer)
+        to.reserve(length);
+    else if (to.buffer->references > 1 || to.buffer->room < to.buffer->length + length)
+        to.reserve(to.buffer->length + length);
+    WideText::Buffer *buffer = to.buffer;
+    unsigned *used = &buffer->length;
+    memcpy(buffer->text + *used, text, length * sizeof(WCHAR));
+    buffer->text[*used + length] = 0;
     *used += length;
 }
 
 // A length of the interface's, by its scale
-static __forceinline int scaled(float size) { return (int)(DAT_00a3d2e0 * size); }
+static __forceinline int scaled(float size) { return (int)(g_screen_scale * size); }
 
 #endif

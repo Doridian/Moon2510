@@ -16,28 +16,28 @@
 extern "C" BYTE DAT_00a3d218;
 extern "C" BYTE DAT_00a3d204;
 
-extern "C" Type_006fe590 LSDAT_00a5e3fc;    // the scheme's name
+extern "C" ByteText LSDAT_00a5e3fc;         // the scheme's name
 // The windows that no header has: the map's,
-extern "C" Class_0073d168 *DAT_00a3d250;
-extern "C" Class_0073d168 *DAT_00a3d214;    // the lines between the views
-extern "C" Class_0073d168 *DAT_00a3d210;
-extern "C" Class_0073d168 *DAT_00a3d20c;    // a window of its own
-extern "C" Class_0073d168 *DAT_00a3d208;    // the main menu's page
-extern "C" Class_0073d168 *DAT_00a3d228;    // the dialog on it
-extern "C" LSType_00715ff0 DAT_00a3d1e0;    // the last message
-extern "C" Type_004127b0 DAT_00a3d1d8;      // where the mouse's buttons were pressed: the left
-extern "C" Type_004127b0 DAT_00a3d1d2;      // the middle
-extern "C" Type_004127b0 DAT_00a3d1c8;      // and the right
+extern "C" Counted *DAT_00a3d250;
+extern "C" Counted *DAT_00a3d214;           // the lines between the views
+extern "C" Counted *DAT_00a3d210;
+extern "C" Counted *DAT_00a3d20c;           // a window of its own
+extern "C" Counted *DAT_00a3d208;           // the main menu's page
+extern "C" Counted *DAT_00a3d228;           // the dialog on it
+extern "C" WideText DAT_00a3d1e0;           // the last message
+extern "C" Position DAT_00a3d1d8;           // where the mouse's buttons were pressed: the left
+extern "C" Position DAT_00a3d1d2;           // the middle
+extern "C" Position DAT_00a3d1c8;           // and the right
 extern "C" HANDLE DAT_00a3d1c0;
 extern "C" RECT DAT_00a3d240;               // the current view's right top corner
-extern "C" Class_0073ae70 *DAT_00a3d1bc;    // the cursors' texture
+extern "C" Texture *DAT_00a3d1bc;           // the cursors' texture
 
 extern "C" void LS_0065de70()
 {
     if (!(DAT_00a3d218 & 1)) {
         DAT_00a3d218 |= 1;
         LSDAT_00a5e3fc.release();
-        LSDAT_00a5e3fc.field_0 = 0;
+        LSDAT_00a5e3fc.buffer = 0;
     }
 }
 
@@ -53,9 +53,9 @@ extern "C" void LS_0065de50()
     {                                                                           \
         if (!(ended_ones & bit)) {                                              \
             ended_ones |= bit;                                                  \
-            Class_0073d168 *held = window;                                      \
-            if (held && --held->field_4 == 0)                                   \
-                held->FUN_006ffca0(1);                                          \
+            Counted *held = window;                                             \
+            if (held && --held->references == 0)                                \
+                held->deleting_destructor(1);                                   \
         }                                                                       \
     }                                                                           \
     extern "C" void made()                                                      \
@@ -65,9 +65,9 @@ extern "C" void LS_0065de50()
     }
 
 WINDOW(DAT_00a3d250, DAT_00a3d218, 2, FUN_0064df40, FUN_0064df60)
-WINDOW(DAT_00a3d254, DAT_00a3d218, 4, FUN_0064dfa0, FUN_0064dfc0)
-WINDOW(DAT_00a3d25c, DAT_00a3d218, 8, FUN_0064e000, FUN_0064e020)
-WINDOW(DAT_00a3d258, DAT_00a3d218, 0x10, FUN_0064e060, FUN_0064e080)
+WINDOW(g_top_bar, DAT_00a3d218, 4, FUN_0064dfa0, FUN_0064dfc0)
+WINDOW(g_selection_panel, DAT_00a3d218, 8, FUN_0064e000, FUN_0064e020)
+WINDOW(g_production_panel, DAT_00a3d218, 0x10, FUN_0064e060, FUN_0064e080)
 WINDOW(DAT_00a3d214, DAT_00a3d218, 0x20, FUN_0064e0c0, FUN_0064e0e0)
 WINDOW(DAT_00a3d210, DAT_00a3d218, 0x40, FUN_0064e120, FUN_0064e140)
 WINDOW(DAT_00a3d224, DAT_00a3d218, 0x80, FUN_0064e180, FUN_0064e1a0)
@@ -80,16 +80,16 @@ WINDOW(DAT_00a3d228, DAT_00a3d204, 4, FUN_0064e2a0, FUN_0064e2c0)
     {                                                                           \
         if (!(DAT_00a3d204 & bit)) {                                            \
             DAT_00a3d204 |= bit;                                                \
-            destruct_array(&array, &type::vftable, (Class_0073d168 **)0);       \
+            destruct_array(&array, &type::vftable, (Counted **)0);              \
         }                                                                       \
     }                                                                           \
     extern "C" void made()                                                      \
     {                                                                           \
         set_vftable(&array, &type::vftable);                                    \
-        array.field_4 = 0;                                                      \
-        array.field_10 = 0;                                                     \
-        array.field_c = 0;                                                      \
-        array.field_8 = 0;                                                      \
+        array.elements = 0;                                                     \
+        array.grow_by = 0;                                                      \
+        array.room = 0;                                                         \
+        array.count = 0;                                                        \
         atexit(ended);                                                          \
     }
 
@@ -100,7 +100,7 @@ extern "C" void FUN_0064e3d0()
     if (!(DAT_00a3d204 & 0x10)) {
         DAT_00a3d204 |= 0x10;
         DAT_00a3d1e0.release();
-        DAT_00a3d1e0.field_0 = 0;
+        DAT_00a3d1e0.buffer = 0;
     }
 }
 
@@ -113,9 +113,9 @@ extern "C" void FUN_0064e3b0()
 #define POSITION(position, made)                                                \
     extern "C" void made()                                                      \
     {                                                                           \
-        position.field_0 = 0;                                                   \
-        position.field_2 = 0;                                                   \
-        position.field_4 = 0;                                                   \
+        position.x = 0;                                                         \
+        position.y = 0;                                                         \
+        position.z = 0;                                                         \
     }
 
 POSITION(DAT_00a3d1d8, FUN_0064e410)
@@ -153,7 +153,7 @@ extern "C" void FUN_0064e510()
     if (!(DAT_00a3d204 & 0x40)) {
         DAT_00a3d204 |= 0x40;
         if (DAT_00a3d1bc)
-            DAT_00a3d1bc->FUN_005ed2c0();
+            DAT_00a3d1bc->release_reference();
     }
 }
 

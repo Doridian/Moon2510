@@ -6,7 +6,7 @@
 #include "widgets.h"
 #include "string.h"
 
-extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
+extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" const WCHAR LSDAT_00764114[];    // %d
 extern "C" const WCHAR DAT_00754768[];      // 0
 extern "C" const char DAT_00754708[];       // translateEditorWrecks
@@ -29,27 +29,27 @@ const unsigned FIRST = 0x20000;             // the first of a group (WS_GROUP)
 const unsigned KEPT_DOWN = 0x1003, ONE_OF = 0x1009;     // the kinds of a button that stays pressed
 
 // A text given up at the end, once the result is written
-struct Local_text : LSType_00715ff0 {
+struct Local_text : WideText {
     Local_text() { init(); }
     ~Local_text() { release(); }
 };
 
-static __forceinline Class_0073b264 *new_button()
+static __forceinline Button *new_button()
 {
-    Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof(Class_0073b264));
-    return button ? button->FUN_0062c570() : 0;
+    Button *button = (Button *)allocate_cleared(sizeof(Button));
+    return button ? button->construct() : 0;
 }
 
-static __forceinline void make_label(const WCHAR *text, const RECT &place, Class_0073c8d0 *window)
+static __forceinline void make_label(const WCHAR *text, const RECT &place, Window *window)
 {
-    Class_0073b310 *label = (Class_0073b310 *)FUN_006f32e0(sizeof(Class_0073b310));
-    label = label ? label->FUN_0062bab0() : 0;
-    label->FUN_0062baf0(text, VISIBLE, &place, window, 0, DAT_00a3d2ec[LOOK_LABEL]);
+    TextControl *label = (TextControl *)allocate_cleared(sizeof(TextControl));
+    label = label ? label->construct() : 0;
+    label->make_text(text, VISIBLE, &place, window, 0, g_looks[LOOK_LABEL]);
 }
 
-static __forceinline SIZE measure(const LSType_00715ff0 &text)
+static __forceinline SIZE measure(const WideText &text)
 {
-    return FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[LOOK_BUTTON]->found_font(0), -1, 0);
+    return measure_text(text.buffer->text, 0, g_looks[LOOK_BUTTON]->found_font(0), -1, 0);
 }
 
 // How large a button is for its text: a look's size is the button's, or if
@@ -86,9 +86,9 @@ static __forceinline int across(int count, int &lines, int fewer)
 // table's too, or first_id and on. With a caption that comes first, as a
 // text. The space between them is gap, or what's left if it's below 0. The
 // room they take, or -1, -1 if there isn't enough
-SIZE Class_0073cd9c::FUN_006b8bf0(Class_0073c8d0 *window, RECT area, int count, unsigned flags, int own_ids,
-                                  int first_id, int named, int first, int by_rows, int fewer,
-                                  const WCHAR *caption, const WCHAR *format, int gap)
+SIZE MapEditor::FUN_006b8bf0(Window *window, RECT area, int count, unsigned flags, int own_ids,
+                             int first_id, int named, int first, int by_rows, int fewer,
+                             const WCHAR *caption, const WCHAR *format, int gap)
 {
     RECT place = {0, 0, 0, 0};
     SIZE largest = {0, 0};
@@ -99,16 +99,16 @@ SIZE Class_0073cd9c::FUN_006b8bf0(Class_0073c8d0 *window, RECT area, int count, 
         if (named)
             look_up_text(&text, LSDAT_00772d48[first + i].key);
         else
-            LS_00408f00(&text, format, i);
+            format_wide(&text, format, i);
         SIZE size = measure(text);
         if (size.cx > largest.cx)
             largest.cx = size.cx;
         if (size.cy > largest.cy)
             largest.cy = size.cy;
     }
-    Class_0073c898 *look = DAT_00a3d2ec[LOOK_BUTTON];
-    int width = button_size(look->field_8, largest.cx);
-    int height = button_size(look->field_c, largest.cy);
+    Look *look = g_looks[LOOK_BUTTON];
+    int width = button_size(look->width, largest.cx);
+    int height = button_size(look->height, largest.cy);
     int all = caption ? count + 1 : count;
     int high = area.bottom - area.top;
     int wide = area.right - area.left;
@@ -158,13 +158,13 @@ SIZE Class_0073cd9c::FUN_006b8bf0(Class_0073c8d0 *window, RECT area, int count, 
             if (!line && !at && caption)
                 make_label(caption, place, window);
             else {
-                Class_0073b264 *button = new_button();
+                Button *button = new_button();
                 int id = own_ids ? LSDAT_00772d48[first_id + i].id : first_id + i;
                 if (named)
                     look_up_text(&text, LSDAT_00772d48[first + i].key);
                 else
-                    LS_00408f00(&text, format, i + 1);
-                button->LS_00639810(text.field_0->field_c, flags, &place, window, id, 0);
+                    format_wide(&text, format, i + 1);
+                button->LS_00639810(text.buffer->text, flags, &place, window, id, 0);
                 i++;
             }
             flags &= ~FIRST;
@@ -174,12 +174,12 @@ done:
 }
 
 // A button with a number for its text, in the next place of its row
-static __forceinline Class_0073b264 *add_numbered(LSType_00715ff0 &text, int number, int id, unsigned kind,
-                                                 RECT &place, int step, Class_0073c8d0 *window)
+static __forceinline Button *add_numbered(WideText &text, int number, int id, unsigned kind,
+                                                 RECT &place, int step, Window *window)
 {
-    Class_0073b264 *button = new_button();
-    LS_00408f00(&text, LSDAT_00764114, number);
-    button->LS_00639810(text.field_0->field_c, VISIBLE | kind, &place, window, id, 0);
+    Button *button = new_button();
+    format_wide(&text, LSDAT_00764114, number);
+    button->LS_00639810(text.buffer->text, VISIBLE | kind, &place, window, id, 0);
     place.left += step;
     place.right += step;
     return button;
@@ -188,12 +188,12 @@ static __forceinline Class_0073b264 *add_numbered(LSType_00715ff0 &text, int num
 // The four rows of what's put at random or one by one: trees, stones, wrecks
 // and bridges. The stones that have no entries come last and are hidden.
 // The room they take
-SIZE Class_0073cd9c::FUN_006bb600(Class_0073c8d0 *window, RECT area)
+SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
 {
     Local_text text;
     RECT place = {0, 0, 0, 0};
-    Class_0073c898 *look = DAT_00a3d2ec[LOOK_BUTTON];
-    int look_width = look->field_8, look_height = look->field_c;
+    Look *look = g_looks[LOOK_BUTTON];
+    int look_width = look->width, look_height = look->height;
     text.assign(DAT_00754768);
     SIZE size = measure(text);
     int width = button_size(look_width, size.cx);
@@ -212,7 +212,7 @@ SIZE Class_0073cd9c::FUN_006bb600(Class_0073c8d0 *window, RECT area)
     place.right = left + label_width;
     place.top = area.top + gap;
     place.bottom = area.top + gap + label_height;
-    make_label(text.field_0->field_c, place, window);
+    make_label(text.buffer->text, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 5; i++)
@@ -223,23 +223,23 @@ SIZE Class_0073cd9c::FUN_006bb600(Class_0073c8d0 *window, RECT area)
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754720);
-    make_label(text.field_0->field_c, place, window);
+    make_label(text.buffer->text, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     int number = 0;
     for (i = 0; i < 5; i++)
-        if (field_b54[i])
+        if (group_b_counts[i])
             add_numbered(text, ++number, 0x4e9 + i, KEPT_DOWN, place, step, window);
     for (i = 0; i < 5; i++)
-        if (!field_b54[i])
-            add_numbered(text, ++number, 0x4e9 + i, KEPT_DOWN, place, step, window)->FUN_0062b3e0(0);
+        if (!group_b_counts[i])
+            add_numbered(text, ++number, 0x4e9 + i, KEPT_DOWN, place, step, window)->set_shown(0);
 
     place.left = left;
     place.right = left + label_width;
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754708);
-    make_label(text.field_0->field_c, place, window);
+    make_label(text.buffer->text, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 3; i++)
@@ -250,7 +250,7 @@ SIZE Class_0073cd9c::FUN_006bb600(Class_0073c8d0 *window, RECT area)
     place.top += gap + label_height;
     place.bottom += gap + label_height;
     look_up_text(&text, DAT_00754750);
-    make_label(text.field_0->field_c, place, window);
+    make_label(text.buffer->text, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
     for (i = 0; i < 4; i++)

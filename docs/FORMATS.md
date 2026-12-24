@@ -133,7 +133,7 @@ the manifest names it.
 ### The index
 
 The archives aren't mounted as such: every file the start-up search finds
-goes into one index of names (the object at `DAT_00759f58`, made by
+goes into one index of names (the object at `g_index`, made by
 0x6f6940), and an archive's members are added to it as names of their own.
 Steam's `DataPath` is `<install>/>`, and `>` matches any path, across
 directories (0x6f8320), so the search (0x6f7e70, 0x6f8120) hands 0x6f8570
@@ -403,8 +403,8 @@ A collection is a count, a word (kept by the collection unless it's -1;
 0 in both files), then that many records, each loaded by its class's
 slot 1.
 
-A group (`Class_00730f78`, 0x47af00) is two words, then a count of
-entries and the entries. An entry (`Class_00738318`, 0x550230) describes
+A group (`ParameterGroup`, 0x47af00) is two words, then a count of
+entries and the entries. An entry (`ParameterEntry`, 0x550230) describes
 itself:
 
 | field | | |
@@ -431,7 +431,7 @@ pointer to the entry's values at +0x10 (0x4768f0). So the code reads a
 unit's parameters as values by their index: `GetNumberOfUnits_460` reads
 the 38th, bits 3 to 5 of which sort the units into four kinds.
 
-An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
+An item (`ResearchItem`, 0x531910) has fixed fields: six words, two
 strings, a word, a string, a word, then a count and that many words (none
 to two in the install). `AddResearch` looks its name up among them
 (0x4ba6b0 compares the first string, case blind), so they're the research
@@ -440,7 +440,7 @@ needs: 0x46e880, which queues an item for research, queues each of them
 the player hasn't got first. The first word is the item's own index; the
 second is 1, 2 or 3 for most items, the race of the side whose names
 they carry, or 0: 0x46ee30 compares it with the player's race
-(`Class_00730a1c` +0x2c), taking 0 for any. The next four are its cost
+(`Player` +0x2c), taking 0 for any. The next four are its cost
 and its time, each a campaign's and then a skirmish's: 0x531eb0 and
 0x531f20 take the skirmish's where fewer than two levels are loaded,
 and divide the cost by 0x748e9c's value and multiply the time by 1200
@@ -459,9 +459,9 @@ the schema is loaded all the same.
 
 **Value 0 is the kind of object the entry makes.** Each kind is the
 constant that slot 0 of one class returns, and a class's kind has its
-base's bits: kind 0 is the map object (`Class_00730aec`, whose slot 0
-returns 0), kind 1 `Class_007372b8` on it, 0x101 `Class_0072b6fc` on that,
-0x10101 the building (`Class_0072c744`) on that. A registration (0x4bcda0)
+base's bits: kind 0 is the map object (`MapObject`, whose slot 0
+returns 0), kind 1 `PlacedObject` on it, 0x101 `CActive` on that,
+0x10101 the building (`Building`) on that. A registration (0x4bcda0)
 gives a kind's struct size: an entry of exactly that kind has that many
 words, and one of a kind built on it at least as many (0x4bd6b0). Another
 (0x4bd150) marks a string in a kind's struct as the name of another entry
@@ -472,15 +472,15 @@ second word) hold data, not objects, and these checks skip them.
 
 | kind | class | words | names of other entries at |
 | --- | --- | --- | --- |
-| 0 | `Class_00730aec` | 14 | 6, 8, 10, 12 |
-| 0x1 | `Class_007372b8` | 21 | |
+| 0 | `MapObject` | 14 | 6, 8, 10, 12 |
+| 0x1 | `PlacedObject` | 21 | |
 | 0x2 | `Class_0072f50c` | 19 | |
-| 0x101 | `Class_0072b6fc` | 31 | 22, 24 |
-| 0x102 | `Class_0072d8d4` | 37 | 24, 35 |
-| 0x201 | `Class_00733060` | 24 | 22 |
-| 0x10101 | `Class_0072c744` (the building) | 82 | 16 values from 34 to 79 |
-| 0x20101 | `Class_00733594` (the unit with a list) | none of its own | |
-| 0xc00101 | `Class_00732688` | 49 | 39, 41, 43, 45, 47 |
+| 0x101 | `CActive` | 31 | 22, 24 |
+| 0x102 | `Weapon` | 37 | 24, 35 |
+| 0x201 | `Scenery` | 24 | 22 |
+| 0x10101 | `Building` (the building) | 82 | 16 values from 34 to 79 |
+| 0x20101 | `UnitList` (the unit with a list) | none of its own | |
+| 0xc00101 | `Vehicle` | 49 | 39, 41, 43, 45, 47 |
 | 0x10004 | `Class_00732c88` (on the counted base, not a map object) | 57 | 17 to 52, every fifth |
 
 The check (0x4bd4e0, with 0x4bd6b0, 0x4bd790, 0x4bd890) and the lookups
@@ -500,7 +500,7 @@ What the base's words are, from the code that reads them:
   opens them.
 - Value 7, the id that value 6 names, is the entry 0x4768f0 gives
   0x675a30, whose result the object keeps at +0x18.
-- Value 14, in a kind 1 struct (`Class_007372b8`'s), is the object's most
+- Value 14, in a kind 1 struct (`PlacedObject`'s), is the object's most
   hit points. That class's slot 6 (0x546620) sets both +0x44 and +0x46 to
   it: +0x44 is what `GetHP` returns (slot 48, 0x54b690), and +0x46 is
   slot 49's (0x54b6a0), to which `RegenerateHP`'s 0x4152f0 raises +0x44.
@@ -542,7 +542,7 @@ And each group type holds the entries of a few kinds only, in both files:
 
 | type | kinds |
 | --- | --- |
-| 1 | 0xc00101 and the four built on it (`Class_00732688`'s) |
+| 1 | 0xc00101 and the four built on it (`Vehicle`'s) |
 | 2 | 0x102 |
 | 3 | 0x10401 |
 | 4 | 0x10101 (buildings) |
@@ -564,7 +564,7 @@ it doesn't tell apart there.
 
 A group's first word is 0 to 3. The entries of groups 1, 2 and 3 have
 names that start with the three sides' (ED, UCS, LC), the same numbers
-the players' races have (+0x2c of `Class_00730a1c`); those of group 0
+the players' races have (+0x2c of `Player`); those of group 0
 don't. What the second word means beyond 7 to 10 isn't established; the
 kinds show what each group holds (`tools/par.py schema`).
 
@@ -645,9 +645,9 @@ make msh-check                                             # all of them, byte f
 `LoadMesh` (0x5eebd0). That opens the name with string resource 0x1201
 (the `.msh`) and, failing that, 0x1202 (a text source, `.aod`), and falls
 back to `XXDEFAULT`. A `.msh` gets its class from the value of its index
-entry: 1 (the 196 trees) the tree, `Class_0073acf0` (0x430 bytes), none
-the geometry, `Class_0073af5c` (0x670). Both derive from
-`Class_0073ae94`, whose slot 4 is `ReadMeshHeader` (0x5efb40) and slot 5
+entry: 1 (the 196 trees) the tree, `TreeMesh` (0x430 bytes), none
+the geometry, `GeometryMesh` (0x670). Both derive from
+`Mesh`, whose slot 4 is `ReadMeshHeader` (0x5efb40) and slot 5
 its writer (0x5efdc0). The class's slot 4 reads the rest: 0x6080a0 the
 geometry, 0x5c9470 the tree.
 
@@ -740,7 +740,7 @@ meshes have one.
 ### Geometry (kind 0)
 
 After the header, 0x6080a0 reads a u32 (+0x5d4) and then the first node,
-which is embedded in the mesh at +0x5d8 (`Class_0073af84`, 0x94 bytes,
+which is embedded in the mesh at +0x5d8 (`MeshNode`, 0x94 bytes,
 read by 0x607910). A node:
 
 | node | field | | |
@@ -809,7 +809,7 @@ from below the ground: frame 0 is the building not yet built.
 
 ### Trees (kind 1)
 
-0x5c9470 (`Class_0073acf0`'s slot 4) reads 0x9c bytes of fields after the
+0x5c9470 (`TreeMesh`'s slot 4) reads 0x9c bytes of fields after the
 header, two strings, then a count and that many child meshes, each a
 whole mesh with its own header, read by its class's slot 4 (all 251 in the
 files are trees). The fields, with the keywords of their text reader
@@ -882,7 +882,7 @@ then that many bytes, with no terminator.
 
 0x468060 (a level: the `.mis`, then its `.lnd`) and 0x468bf0 (a `.lnd`
 alone) read the magic, the width and the height, and 0x55bf50 reads the
-rest into the level (Class_0073a940, src/player.h) and the grids below.
+rest into the level (Level, src/player.h) and the grids below.
 0x55c8c0 writes it all. 0x55d5b0 and 0x55e070 read it again, from the id
 the level keeps at +0x48.
 

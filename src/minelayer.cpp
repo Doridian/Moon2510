@@ -1,4 +1,4 @@
-// The vehicles that lay their ammunition on the ground (Class_00735bc4,
+// The vehicles that lay their ammunition on the ground (MineLayer,
 // src/vehicle.h): told to (action 13), or by a script over an area or along
 // a list of tiles. A flying one lands first (state 8) and takes off after it
 // (9); the mesh's third animation runs down to the ground (10), an object is
@@ -16,7 +16,7 @@
 #include "unitbase.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static Class_0073d150 *const DAT_00735bc0 = 0;
+static CountedObject *const DAT_00735bc0 = 0;
 
 // By tile: from bit 3, whether something is laid there, in each layer
 extern "C" BYTE DAT_008080a0[256][256];
@@ -26,286 +26,286 @@ extern "C" BYTE DAT_008080a0[256][256];
 extern "C" int DAT_0075a058[32][65][2];
 
 // Sines and cosines, by 256ths of a turn
-extern "C" const float DAT_00a69900[256];
-extern "C" const float DAT_00a69d00[256];
+extern "C" const float g_cosines[256];
+extern "C" const float g_sines[256];
 
 // What's laid at a tile, not held: one of the players' with the bits given
 // (src/ doesn't have it); the slot given takes it, held
 extern "C" int __stdcall FUN_004989d0(int x, int y, int layer, WORD players,
-                                      Class_0073d150 **found);
+                                      CountedObject **found);
 // The tiles of a line between two points, added to a list or in its place
 #ifdef PORT                             // as src/points.cpp has it: one with a copying of its own
-extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int a,
-                                       Class_0072cd10 *points);
+extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int a,
+                                     PositionArray *points);
 #else
-extern "C" void __stdcall FUN_00411ea0(Type_004127b0 from, Type_004127b0 to, int a,
-                                       Class_0072cd10 *points);
+extern "C" void __stdcall line_tiles(Position from, Position to, int a,
+                                     PositionArray *points);
 #endif
 
 // Random's step: 0 to 0x7fff
 static __forceinline int next_random()
 {
-    DAT_00757134 = DAT_00757134 * 0x343fd + 0x269ec3;
-    return (DAT_00757134 >> 16) & 0x7fff;
+    g_random_state = g_random_state * 0x343fd + 0x269ec3;
+    return (g_random_state >> 16) & 0x7fff;
 }
 
 // A player's friends and those of its other word, by bit
-static __forceinline WORD friends_of(Class_00733b90 *part)
+static __forceinline WORD friends_of(PlayerPart *part)
 {
-    return part->field_22 | part->field_20;
+    return part->field_22 | part->friends;
 }
 
 // The positions made one by one, cleared
-static __forceinline void construct_elements(Type_004127b0 *elements, int count)
+static __forceinline void construct_elements(Position *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
-        ::new ((void *)elements) Type_004127b0(0, 0, 0);
+        ::new ((void *)elements) Position(0, 0, 0);
 }
 
 // A frame of the mesh's third animation, unless it hasn't that many
-static __forceinline void show_frame(Class_00735bc4 *unit, int frame)
+static __forceinline void show_frame(MineLayer *unit, int frame)
 {
-    if (frame < unit->field_14->frames(2))
-        unit->field_34[2] = (BYTE)frame;
+    if (frame < unit->mesh->frames(2))
+        unit->animation_frames[2] = (BYTE)frame;
 }
 
 // --- made, let go of, saved ---------------------------------------------------
 
-Class_00735bc4 *Class_00735bc4::FUN_00531f70()
+MineLayer *MineLayer::construct()
 {
-    FUN_004a59b0();
-    field_1ac.copy(Type_004127b0(0, 0, 0));
-    field_1b2.copy(Type_004127b0(0, 0, 0));
-    field_1b8.copy(Type_004127b0(0, 0, 0));
-    field_1c0.field_4 = 0;
-    field_1c0.field_8 = field_1c0.field_c = field_1c0.field_10 = 0;
-    set_vftable(&field_1c0, &Class_0072cd10::vftable);
+    Vehicle::construct();
+    area_least.copy(Position(0, 0, 0));
+    area_most.copy(Position(0, 0, 0));
+    next_tile.copy(Position(0, 0, 0));
+    tile_list.elements = 0;
+    tile_list.count = tile_list.room = tile_list.grow_by = 0;
+    set_vftable(&tile_list, &PositionArray::vftable);
     set_vftable(this, &vftable);
     field_c2 |= 0x40;
     field_1a0 = 0;
-    field_19c = 0;
+    laying_order = 0;
     return this;
 }
 
-Class_00735bc4 *Class_00735bc4::FUN_00532000(unsigned flags)
+MineLayer *MineLayer::FUN_00532000(unsigned flags)
 {
     set_vftable(this, &vftable);
-    set_vftable(&field_1c0, &Class_0072cd20::vftable);
-    if (field_1c0.field_4) {
-        FUN_0071e2bc(field_1c0.field_4);
-        field_1c0.field_4 = 0;
+    set_vftable(&tile_list, &Class_0072cd20::vftable);
+    if (tile_list.elements) {
+        deallocate(tile_list.elements);
+        tile_list.elements = 0;
     }
-    set_vftable(&field_1c0, &Class_0072b394::vftable);
-    FUN_004a5b60();
+    set_vftable(&tile_list, &ArrayRoot::vftable);
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_00735bc4::FUN_00532060(int entry)
+int MineLayer::FUN_00532060(int entry)
 {
     if (!FUN_004a5ca0(entry))
         return 0;
-    field_198 = field_10[0xd0 / 4];
-    show_frame(this, field_10[0xd4 / 4]);
+    field_198 = entry_values[0xd0 / 4];
+    show_frame(this, entry_values[0xd4 / 4]);
     return 1;
 }
 
 #define STREAM_PART(part, slot) \
     if (!(&part)->slot(stream)) \
-        stream->field_8 = STATUS_MISUSE
+        stream->status = STATUS_MISUSE
 
-int Class_00735bc4::FUN_005320b0(Class_0073d078 *stream)
+int MineLayer::FUN_005320b0(Stream *stream)
 {
     if (!FUN_004a6ff0(stream))
         return 0;
     read_value(stream, field_198);
-    read_value(stream, field_19c);
+    read_value(stream, laying_order);
     read_value(stream, field_1a0);
     read_value(stream, field_1a4);
     read_value(stream, field_1a8);
-    STREAM_PART(field_1ac, FUN_006ff8e0);
-    STREAM_PART(field_1b2, FUN_006ff8e0);
-    STREAM_PART(field_1b8, FUN_006ff8e0);
+    STREAM_PART(area_least, read);
+    STREAM_PART(area_most, read);
+    STREAM_PART(next_tile, read);
     read_value(stream, field_1be);
-    STREAM_PART(field_1c0, FUN_00438790);
+    STREAM_PART(tile_list, FUN_00438790);
     return 1;
 }
 
-int Class_00735bc4::FUN_005321a0(Class_0073d078 *stream)
+int MineLayer::FUN_005321a0(Stream *stream)
 {
     if (!FUN_004a7400(stream))
         return 0;
     write_value(stream, field_198);
-    write_value(stream, field_19c);
+    write_value(stream, laying_order);
     write_value(stream, field_1a0);
     write_value(stream, field_1a4);
     write_value(stream, field_1a8);
-    STREAM_PART(field_1ac, FUN_006ff930);
-    STREAM_PART(field_1b2, FUN_006ff930);
-    STREAM_PART(field_1b8, FUN_006ff930);
+    STREAM_PART(area_least, write);
+    STREAM_PART(area_most, write);
+    STREAM_PART(next_tile, write);
     write_value(stream, field_1be);
-    STREAM_PART(field_1c0, FUN_00438870);
+    STREAM_PART(tile_list, FUN_00438870);
     return 1;
 }
 
 // --- its action ---------------------------------------------------------------
 
-void Class_00735bc4::FUN_005322b0(Class_00733b90 *part, int b)
+void MineLayer::FUN_005322b0(PlayerPart *part, int b)
 {
-    if (!FUN_00477690()->is_friend(part)) {
-        switch (field_f8) {
+    if (!player_part()->is_friend(part)) {
+        switch (action_state) {
         case 8:
         case 9:
-            FUN_00535bf0(9);
+            set_state(9);
             break;
         case 10:
         case 11:
             raise();
-            FUN_00535bf0(12);
+            set_state(12);
             break;
         }
-        array_remove_all(&field_1c0);
-        field_19c = 0;
+        array_remove_all(&tile_list);
+        laying_order = 0;
     }
     FUN_004a7e20(part, b);
 }
 
-int Class_00735bc4::FUN_005323b0()
+int MineLayer::FUN_005323b0()
 {
     if (FUN_004a7ef0())
         return 1;
-    switch (field_f8) {
+    switch (action_state) {
     case 8:
     case 9:
         if (!FUN_004a90d0()) {
-            if (field_f8 == 8) {
-                field_1a4 = field_10[0xd8 / 4] - field_34[2];
-                FUN_00477830(0x20);
-                FUN_00535bb0(10);
+            if (action_state == 8) {
+                field_1a4 = entry_values[0xd8 / 4] - animation_frames[2];
+                set_flags(0x20);
+                set_action_state(10);
             } else {
-                FUN_00536610(1);
-                if (field_1c & 0x20)
-                    FUN_00477880(0x20);
-                FUN_00535bb0(0);
+                set_done(1);
+                if (timed_flags & 0x20)
+                    clear_flags(0x20);
+                set_action_state(0);
             }
         }
         return 1;
     case 10:
         if (field_1a4 > 0) {
             --field_1a4;
-            show_frame(this, field_34[2] + 1);
+            show_frame(this, animation_frames[2] + 1);
         } else {
-            show_frame(this, field_10[0xdc / 4]);
-            FUN_00535bb0(11);
+            show_frame(this, entry_values[0xdc / 4]);
+            set_action_state(11);
         }
         return 1;
     case 11:
         if (field_198 > 0) {
             FUN_00534100();
             --field_198;
-            Class_00731624 *object = (Class_00731624 *)FUN_00461700(sizeof(Class_00731624));
-            object = object ? object->FUN_00497ec0() : 0;
-            object->FUN_004768f0(field_10[0xcc / 4]);
-            object->FUN_0054b6f0(friends_of(FUN_00477690()));
+            Mine *object = (Mine *)FUN_00461700(sizeof(Mine));
+            object = object ? object->construct() : 0;
+            object->make_from_entry(entry_values[0xcc / 4]);
+            object->set_seen_by(friends_of(player_part()));
             object->FUN_0049bd80(tile_x(), tile_y(), layer(), 0, 1);
-            object->FUN_00498110(FUN_00477690());
+            object->FUN_00498110(player_part());
             if (field_198 == 0) {
                 FUN_00535980(2, -1);
                 if (!flies())
-                    FUN_00477690()->FUN_004ce360(this, 0);
+                    player_part()->FUN_004ce360(this, 0);
             }
             raise();
-            FUN_00535bb0(12);
+            set_action_state(12);
             if (object)
                 object->give_up();
         } else {
-            FUN_00535bb0(12);
+            set_action_state(12);
         }
         return 1;
     case 12:
         if (field_1a4 > 0) {
             --field_1a4;
-            show_frame(this, field_1a8 + field_34[2]);
+            show_frame(this, field_1a8 + animation_frames[2]);
         } else {
-            show_frame(this, field_10[0xd4 / 4]);
-            FUN_00477880(0x20);
-            FUN_00536610(1);
-            FUN_00535bb0(0);
+            show_frame(this, entry_values[0xd4 / 4]);
+            clear_flags(0x20);
+            set_done(1);
+            set_action_state(0);
         }
         return 1;
     }
     return 0;
 }
 
-void Class_00735bc4::FUN_005326d0()
+void MineLayer::FUN_005326d0()
 {
-    if (field_100.field_0 != 13) {
-        if (field_f8 >= 8 && field_f8 <= 12) {
-            switch (field_f8) {
+    if (asked_action.action != 13) {
+        if (action_state >= 8 && action_state <= 12) {
+            switch (action_state) {
             case 8:
             case 9:
-                FUN_00535bf0(9);
+                set_state(9);
                 break;
             case 10:
             case 11:
                 raise();
-                FUN_00535bf0(12);
+                set_state(12);
                 break;
             }
         } else {
             FUN_004a8980();
         }
-    } else if (field_f8 == 0 || (field_f8 > 7 && field_f8 <= 12)) {
+    } else if (action_state == 0 || (action_state > 7 && action_state <= 12)) {
         FUN_005327a0();
     } else {
         FUN_004a8980();
     }
 }
 
-void Class_00735bc4::FUN_005327a0()
+void MineLayer::FUN_005327a0()
 {
-    Type_00535210 action;
-    start(action.field_10.field_0, field_100.field_10.field_0);
-    field_100.field_0 = 0;
-    clear(field_100.field_10.field_0, DAT_00735bc0);
+    UnitAction action;
+    start(action.action_object.object, asked_action.action_object.object);
+    asked_action.action = 0;
+    clear(asked_action.action_object.object, DAT_00735bc0);
     if (field_198 > 0 && !(DAT_008080a0[tile_y()][tile_x()] & 8 << layer())) {
         if (flies()) {
-            FUN_00536610(0);
-            FUN_004b2800(-1, -1, 1, 0xff, 0xff, -1);
-            FUN_00535bf0(8);
+            set_done(0);
+            set_destination(-1, -1, 1, 0xff, 0xff, -1);
+            set_state(8);
         } else {
-            field_1a4 = field_10[0xd8 / 4] - field_34[2];
-            FUN_00477830(0x20);
-            FUN_00536610(0);
-            FUN_00535bf0(10);
+            field_1a4 = entry_values[0xd8 / 4] - animation_frames[2];
+            set_flags(0x20);
+            set_done(0);
+            set_state(10);
         }
     }
-    release(action.field_10.field_0);
+    release(action.action_object.object);
 }
 
-void Class_00735bc4::FUN_005328f0()
+void MineLayer::FUN_005328f0()
 {
     FUN_004a8f40();
-    switch (field_f8) {
+    switch (action_state) {
     case 8:
     case 9:
-        FUN_00535bf0(9);
+        set_state(9);
         break;
     case 10:
     case 11:
         raise();
-        FUN_00535bf0(12);
+        set_state(12);
         break;
     }
-    array_remove_all(&field_1c0);
-    field_19c = 0;
+    array_remove_all(&tile_list);
+    laying_order = 0;
 }
 
-int Class_00735bc4::FUN_005329b0()
+int MineLayer::FUN_005329b0()
 {
-    if (!Class_00732688::LS_004b3d40())
+    if (!Vehicle::LS_004b3d40())
         return 0;
     if (field_1a0-- <= 0) {
         FUN_005329e0();
@@ -332,20 +332,20 @@ static __forceinline int rounded(float value)
     return result;
 }
 
-static __forceinline void hit_at(Class_00735bc4 *unit, int turn, float distance, int layer)
+static __forceinline void hit_at(MineLayer *unit, int turn, float distance, int layer)
 {
-    int across = rounded(DAT_00a69d00[(BYTE)(unit->field_2a + turn)] * distance);
-    int up = rounded(DAT_00a69900[(BYTE)(unit->field_2a + turn)] * distance);
-    int y = (unit->field_24.field_2 - up) >> 8;
-    int x = (unit->field_24.field_0 + across) >> 8;
-    Class_00730aec *object = 0;
-    if (FUN_004989d0(x, y, layer, ~unit->FUN_00477690()->field_20, (Class_0073d150 **)&object))
-        ((Class_007372b8 *)object)->FUN_0054a1c0(&object->field_24, 0, 0x7fff, 2);
+    int across = rounded(g_sines[(BYTE)(unit->heading + turn)] * distance);
+    int up = rounded(g_cosines[(BYTE)(unit->heading + turn)] * distance);
+    int y = (unit->position.y - up) >> 8;
+    int x = (unit->position.x + across) >> 8;
+    MapObject *object = 0;
+    if (FUN_004989d0(x, y, layer, ~unit->player_part()->friends, (CountedObject **)&object))
+        ((PlacedObject *)object)->FUN_0054a1c0(&object->position, 0, 0x7fff, 2);
     if (object)
         object->give_up();
 }
 
-void Class_00735bc4::FUN_005329e0()
+void MineLayer::FUN_005329e0()
 {
     int z = layer();
     hit_at(this, 0x20, 362.0f, z);
@@ -353,14 +353,14 @@ void Class_00735bc4::FUN_005329e0()
     hit_at(this, -0x20, 362.0f, z);
 }
 
-void Class_00735bc4::FUN_00532ca0()
+void MineLayer::FUN_00532ca0()
 {
-    WORD players = FUN_00477690()->field_20;
-    int range = field_10[0xc4 / 4];
+    WORD players = player_part()->friends;
+    int range = entry_values[0xc4 / 4];
     int z = layer();
-    int x0 = field_24.field_0 >> 10;
-    int y0 = field_24.field_2 >> 10;
-    RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
+    int x0 = position.x >> 10;
+    int y0 = position.y >> 10;
+    RECT edges = player_part()->get_level()->edges;
     int left = x0 - range < edges.left >> 2 ? edges.left >> 2 : x0 - range;
     int right = x0 + range < edges.right >> 2 ? x0 + range : (edges.right - 1) >> 2;
     int top = y0 - range < edges.top >> 2 ? edges.top >> 2 : y0 - range;
@@ -373,15 +373,15 @@ void Class_00735bc4::FUN_00532ca0()
         if (last > right)
             last = right;
         for (int x = first; x <= last; x++) {
-            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray **cell = &g_cells[y * GRID_WIDTH + x];
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
-                Class_00730aec *found =
-                    static_cast<Class_00730aec *>((*cell)->field_4[i])->FUN_004775a0();
-                if ((found->FUN_00404110() & 0x801) == 0x801
-                    && ((Class_00731624 *)found)->FUN_00498130()->field_8->field_30 & (WORD)~players
-                    && found->field_24.layer() == z)
-                    ((Class_00731624 *)found)->FUN_00547ac0_s309(players);
+                MapObject *found =
+                    static_cast<MapObject *>((*cell)->elements[i])->vehicle();
+                if ((found->class_bits() & 0x801) == 0x801
+                    && ((Mine *)found)->FUN_00498130()->player->player_bit & (WORD)~players
+                    && found->position.layer() == z)
+                    ((Mine *)found)->FUN_00547ac0_s309(players);
             }
         }
     }
@@ -389,65 +389,65 @@ void Class_00735bc4::FUN_00532ca0()
 
 // --- an area, or a list of tiles ----------------------------------------------
 
-int Class_00735bc4::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z,
-                                 int way)
+int MineLayer::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z,
+                            int way)
 {
-    field_1ac.field_0 = x;
-    field_1ac.field_2 = y;
-    field_1ac.field_4 = z;
-    field_1b2.field_0 = to_x;
-    field_1b2.field_2 = to_y;
-    field_1b2.field_4 = to_z;
+    area_least.x = x;
+    area_least.y = y;
+    area_least.z = z;
+    area_most.x = to_x;
+    area_most.y = to_y;
+    area_most.z = to_z;
     if (x > to_x) {
-        field_1b2.field_0 = x;
-        field_1ac.field_0 = to_x;
+        area_most.x = x;
+        area_least.x = to_x;
     }
     if (y > to_y) {
-        field_1b2.field_2 = y;
-        field_1ac.field_2 = to_y;
+        area_most.y = y;
+        area_least.y = to_y;
     }
     // It starts at the corner nearest to it, along the longer side
     int own_x = tile_x();
     int own_y = tile_y();
-    if (size_of(own_x - field_1ac.field_0) < size_of(own_x - field_1b2.field_0)) {
-        if (size_of(own_y - field_1ac.field_2) <= size_of(own_y - field_1b2.field_2)) {
-            field_1b8.field_0 = field_1ac.field_0;
-            field_1b8.field_2 = field_1ac.field_2;
-            if (size_of(field_1ac.field_0 - field_1b2.field_0)
-                >= size_of(field_1ac.field_2 - field_1b2.field_2))
+    if (size_of(own_x - area_least.x) < size_of(own_x - area_most.x)) {
+        if (size_of(own_y - area_least.y) <= size_of(own_y - area_most.y)) {
+            next_tile.x = area_least.x;
+            next_tile.y = area_least.y;
+            if (size_of(area_least.x - area_most.x)
+                >= size_of(area_least.y - area_most.y))
                 field_1be = 0;
             else
                 field_1be = 4;
         } else {
-            field_1b8.field_0 = field_1ac.field_0;
-            field_1b8.field_2 = field_1b2.field_2;
-            if (size_of(field_1ac.field_0 - field_1b2.field_0)
-                >= size_of(field_1ac.field_2 - field_1b2.field_2))
+            next_tile.x = area_least.x;
+            next_tile.y = area_most.y;
+            if (size_of(area_least.x - area_most.x)
+                >= size_of(area_least.y - area_most.y))
                 field_1be = 1;
             else
                 field_1be = 6;
         }
     } else {
-        if (size_of(own_y - field_1ac.field_2) <= size_of(own_y - field_1b2.field_2)) {
-            field_1b8.field_0 = field_1b2.field_0;
-            field_1b8.field_2 = field_1ac.field_2;
-            if (size_of(field_1ac.field_0 - field_1b2.field_0)
-                >= size_of(field_1ac.field_2 - field_1b2.field_2))
+        if (size_of(own_y - area_least.y) <= size_of(own_y - area_most.y)) {
+            next_tile.x = area_most.x;
+            next_tile.y = area_least.y;
+            if (size_of(area_least.x - area_most.x)
+                >= size_of(area_least.y - area_most.y))
                 field_1be = 2;
             else
                 field_1be = 5;
         } else {
-            field_1b8.field_0 = field_1b2.field_0;
-            field_1b8.field_2 = field_1b2.field_2;
-            if (size_of(field_1ac.field_0 - field_1b2.field_0)
-                >= size_of(field_1ac.field_2 - field_1b2.field_2))
+            next_tile.x = area_most.x;
+            next_tile.y = area_most.y;
+            if (size_of(area_least.x - area_most.x)
+                >= size_of(area_least.y - area_most.y))
                 field_1be = 3;
             else
                 field_1be = 7;
         }
     }
-    field_1b8.field_4 = z;
-    if (FUN_00533bf0(field_1b8.field_0, field_1b8.field_2, z))
+    next_tile.z = z;
+    if (FUN_00533bf0(next_tile.x, next_tile.y, z))
         return 1;
     switch (way) {
     case 1:
@@ -470,7 +470,7 @@ int Class_00735bc4::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, W
     return 0;
 }
 
-int Class_00735bc4::FUN_00533200()
+int MineLayer::FUN_00533200()
 {
     int done = 0;
     while (1) {
@@ -478,10 +478,10 @@ int Class_00735bc4::FUN_00533200()
             break;
         switch (field_1be) {
         case 0:
-            if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
+            if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
                 field_1be = 2;
             } else {
                 done = 1;
@@ -489,10 +489,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 1:
-            if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
+            if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
                 field_1be = 3;
             } else {
                 done = 1;
@@ -500,10 +500,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 2:
-            if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
+            if (next_tile.x > area_least.x) {
+                --next_tile.x;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
                 field_1be = 0;
             } else {
                 done = 1;
@@ -511,10 +511,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 3:
-            if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
+            if (next_tile.x > area_least.x) {
+                --next_tile.x;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
                 field_1be = 1;
             } else {
                 done = 1;
@@ -522,10 +522,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 4:
-            if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
+            if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
                 field_1be = 6;
             } else {
                 done = 1;
@@ -533,10 +533,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 5:
-            if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-            } else if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
+            if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+            } else if (next_tile.x > area_least.x) {
+                --next_tile.x;
                 field_1be = 7;
             } else {
                 done = 1;
@@ -544,10 +544,10 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 6:
-            if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
+            if (next_tile.y > area_least.y) {
+                --next_tile.y;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
                 field_1be = 4;
             } else {
                 done = 1;
@@ -555,28 +555,28 @@ int Class_00735bc4::FUN_00533200()
             }
             break;
         case 7:
-            if (field_1b8.field_2 <= field_1ac.field_2) {
-                if (field_1b8.field_0 <= field_1ac.field_0) {
+            if (next_tile.y <= area_least.y) {
+                if (next_tile.x <= area_least.x) {
                     done = 1;
                     continue;
                 }
-                --field_1b8.field_0;
+                --next_tile.x;
                 field_1be = 5;
             } else {
-                --field_1b8.field_2;
+                --next_tile.y;
             }
             break;
         default:
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4))
+        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z))
             return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_00533480()
+int MineLayer::FUN_00533480()
 {
     int done = 0;
     while (1) {
@@ -584,11 +584,11 @@ int Class_00735bc4::FUN_00533480()
             break;
         switch (field_1be) {
         case 0:
-            if (field_1b8.field_0 + 2 <= field_1b2.field_0) {
-                field_1b8.field_0 += 2;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-                field_1b8.field_0 = field_1b8.field_0 == field_1b2.field_0 ? (BYTE)(field_1b2.field_0 - 1) : field_1b2.field_0;
+            if (next_tile.x + 2 <= area_most.x) {
+                next_tile.x += 2;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+                next_tile.x = next_tile.x == area_most.x ? (BYTE)(area_most.x - 1) : area_most.x;
                 field_1be = 2;
             } else {
                 done = 1;
@@ -596,11 +596,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 1:
-            if (field_1b8.field_0 + 2 <= field_1b2.field_0) {
-                field_1b8.field_0 += 2;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
-                field_1b8.field_0 = field_1b8.field_0 == field_1b2.field_0 ? (BYTE)(field_1b2.field_0 - 1) : field_1b2.field_0;
+            if (next_tile.x + 2 <= area_most.x) {
+                next_tile.x += 2;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
+                next_tile.x = next_tile.x == area_most.x ? (BYTE)(area_most.x - 1) : area_most.x;
                 field_1be = 3;
             } else {
                 done = 1;
@@ -608,11 +608,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 2:
-            if (field_1b8.field_0 - 2 >= field_1ac.field_0) {
-                field_1b8.field_0 -= 2;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-                field_1b8.field_0 = field_1b8.field_0 == field_1ac.field_0 ? (BYTE)(field_1ac.field_0 + 1) : field_1ac.field_0;
+            if (next_tile.x - 2 >= area_least.x) {
+                next_tile.x -= 2;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+                next_tile.x = next_tile.x == area_least.x ? (BYTE)(area_least.x + 1) : area_least.x;
                 field_1be = 0;
             } else {
                 done = 1;
@@ -620,11 +620,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 3:
-            if (field_1b8.field_0 - 2 >= field_1ac.field_0) {
-                field_1b8.field_0 -= 2;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
-                field_1b8.field_0 = field_1b8.field_0 == field_1ac.field_0 ? (BYTE)(field_1ac.field_0 + 1) : field_1ac.field_0;
+            if (next_tile.x - 2 >= area_least.x) {
+                next_tile.x -= 2;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
+                next_tile.x = next_tile.x == area_least.x ? (BYTE)(area_least.x + 1) : area_least.x;
                 field_1be = 1;
             } else {
                 done = 1;
@@ -632,11 +632,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 4:
-            if (field_1b8.field_2 + 2 <= field_1b2.field_2) {
-                field_1b8.field_2 += 2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-                field_1b8.field_2 = field_1b8.field_2 == field_1b2.field_2 ? (BYTE)(field_1b2.field_2 - 1) : field_1b2.field_2;
+            if (next_tile.y + 2 <= area_most.y) {
+                next_tile.y += 2;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+                next_tile.y = next_tile.y == area_most.y ? (BYTE)(area_most.y - 1) : area_most.y;
                 field_1be = 6;
             } else {
                 done = 1;
@@ -644,11 +644,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 5:
-            if (field_1b8.field_2 + 2 <= field_1b2.field_2) {
-                field_1b8.field_2 += 2;
-            } else if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
-                field_1b8.field_2 = field_1b8.field_2 == field_1b2.field_2 ? (BYTE)(field_1b2.field_2 - 1) : field_1b2.field_2;
+            if (next_tile.y + 2 <= area_most.y) {
+                next_tile.y += 2;
+            } else if (next_tile.x > area_least.x) {
+                --next_tile.x;
+                next_tile.y = next_tile.y == area_most.y ? (BYTE)(area_most.y - 1) : area_most.y;
                 field_1be = 7;
             } else {
                 done = 1;
@@ -656,11 +656,11 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 6:
-            if (field_1b8.field_2 - 2 >= field_1ac.field_2) {
-                field_1b8.field_2 -= 2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-                field_1b8.field_2 = field_1b8.field_2 == field_1ac.field_2 ? (BYTE)(field_1ac.field_2 + 1) : field_1ac.field_2;
+            if (next_tile.y - 2 >= area_least.y) {
+                next_tile.y -= 2;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+                next_tile.y = next_tile.y == area_least.y ? (BYTE)(area_least.y + 1) : area_least.y;
                 field_1be = 4;
             } else {
                 done = 1;
@@ -668,29 +668,29 @@ int Class_00735bc4::FUN_00533480()
             }
             break;
         case 7:
-            if (field_1b8.field_2 - 2 < field_1ac.field_2) {
-                if (field_1b8.field_0 <= field_1ac.field_0) {
+            if (next_tile.y - 2 < area_least.y) {
+                if (next_tile.x <= area_least.x) {
                     done = 1;
                     continue;
                 }
-                --field_1b8.field_0;
-                field_1b8.field_2 = field_1b8.field_2 == field_1ac.field_2 ? (BYTE)(field_1ac.field_2 + 1) : field_1ac.field_2;
+                --next_tile.x;
+                next_tile.y = next_tile.y == area_least.y ? (BYTE)(area_least.y + 1) : area_least.y;
                 field_1be = 5;
             } else {
-                field_1b8.field_2 -= 2;
+                next_tile.y -= 2;
             }
             break;
         default:
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4))
+        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z))
             return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_00533880()
+int MineLayer::FUN_00533880()
 {
     int done = 0;
     int passed = 0;
@@ -699,10 +699,10 @@ int Class_00735bc4::FUN_00533880()
             break;
         switch (field_1be) {
         case 0:
-            if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
+            if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
                 field_1be = 2;
             } else {
                 done = 1;
@@ -710,10 +710,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 1:
-            if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
+            if (next_tile.x < area_most.x) {
+                ++next_tile.x;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
                 field_1be = 3;
             } else {
                 done = 1;
@@ -721,10 +721,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 2:
-            if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
-            } else if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
+            if (next_tile.x > area_least.x) {
+                --next_tile.x;
+            } else if (next_tile.y < area_most.y) {
+                ++next_tile.y;
                 field_1be = 0;
             } else {
                 done = 1;
@@ -732,10 +732,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 3:
-            if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
-            } else if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
+            if (next_tile.x > area_least.x) {
+                --next_tile.x;
+            } else if (next_tile.y > area_least.y) {
+                --next_tile.y;
                 field_1be = 1;
             } else {
                 done = 1;
@@ -743,10 +743,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 4:
-            if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
+            if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
                 field_1be = 6;
             } else {
                 done = 1;
@@ -754,10 +754,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 5:
-            if (field_1b8.field_2 < field_1b2.field_2) {
-                ++field_1b8.field_2;
-            } else if (field_1b8.field_0 > field_1ac.field_0) {
-                --field_1b8.field_0;
+            if (next_tile.y < area_most.y) {
+                ++next_tile.y;
+            } else if (next_tile.x > area_least.x) {
+                --next_tile.x;
                 field_1be = 7;
             } else {
                 done = 1;
@@ -765,10 +765,10 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 6:
-            if (field_1b8.field_2 > field_1ac.field_2) {
-                --field_1b8.field_2;
-            } else if (field_1b8.field_0 < field_1b2.field_0) {
-                ++field_1b8.field_0;
+            if (next_tile.y > area_least.y) {
+                --next_tile.y;
+            } else if (next_tile.x < area_most.x) {
+                ++next_tile.x;
                 field_1be = 4;
             } else {
                 done = 1;
@@ -776,49 +776,49 @@ int Class_00735bc4::FUN_00533880()
             }
             break;
         case 7:
-            if (field_1b8.field_2 <= field_1ac.field_2) {
-                if (field_1b8.field_0 <= field_1ac.field_0) {
+            if (next_tile.y <= area_least.y) {
+                if (next_tile.x <= area_least.x) {
                     done = 1;
                     continue;
                 }
-                --field_1b8.field_0;
+                --next_tile.x;
                 field_1be = 5;
             } else {
-                --field_1b8.field_2;
+                --next_tile.y;
             }
             break;
         default:
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(field_1b8.field_0, field_1b8.field_2, field_1b8.field_4)
+        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z)
             && (next_random() % 3 == 0 || ++passed > 3))
             return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_00533b50()
+int MineLayer::FUN_00533b50()
 {
     while (1) {
-        field_1c0.remove_at(0);
-        if (field_1c0.size() == 0)
+        tile_list.remove_at(0);
+        if (tile_list.size() == 0)
             break;
-        if (FUN_00533bf0(field_1c0.field_4[0].field_0, field_1c0.field_4[0].field_2,
-                         field_1c0.field_4[0].field_4))
+        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
+                         tile_list.elements[0].z))
             return 1;
     }
-    array_remove_all(&field_1c0);
+    array_remove_all(&tile_list);
     return 0;
 }
 
-int Class_00735bc4::FUN_00533bf0(int x, int y, int z)
+int MineLayer::FUN_00533bf0(int x, int y, int z)
 {
-    if ((!(field_10[38] >> 3 & 7) && (WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || ((field_10[38] >> 3 & 7) == 2 && DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || (((field_10[38] >> 3 & 7) == 1 || flies())
-            && ((WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z)
-                || DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z)))) {
+    if ((!(entry_values[38] >> 3 & 7) && (WORD)DAT_0073a890 & 1 << ground(g_tiles[y][x], z))
+        || ((entry_values[38] >> 3 & 7) == 2 && DAT_0073a894 & 1 << ground(g_tiles[y][x], z))
+        || (((entry_values[38] >> 3 & 7) == 1 || flies())
+            && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[y][x], z)
+                || DAT_0073a894 & 1 << ground(g_tiles[y][x], z)))) {
         if (!occupant(x, y, z))
             return 1;
         if (x == tile_x() && y == tile_y() && z == layer())
@@ -829,49 +829,49 @@ int Class_00735bc4::FUN_00533bf0(int x, int y, int z)
 
 // --- what the scripts ask -----------------------------------------------------
 
-WORD Class_00735bc4::FUN_00533da0()
+WORD MineLayer::FUN_00533da0()
 {
     return FUN_00410320() + field_198;
 }
 
-WORD Class_00735bc4::FUN_00533dc0()
+WORD MineLayer::FUN_00533dc0()
 {
-    DWORD *values = field_10;
+    DWORD *values = entry_values;
     return FUN_00410350() + values[0xd0 / 4];
 }
 
-void Class_00735bc4::FUN_00533de0(int id, int count)
+void MineLayer::FUN_00533de0(int id, int count)
 {
     field_198 += count;
 }
 
-int Class_00735bc4::FUN_00533e00(Class_0072cd10 *points)
+int MineLayer::FUN_00533e00(PositionArray *points)
 {
-    if (points->field_8 > 0)
-        points->field_8 = 0;
-    if (field_19c != 4 || field_1c0.field_8 <= 0)
+    if (points->count > 0)
+        points->count = 0;
+    if (laying_order != 4 || tile_list.count <= 0)
         return 0;
-    array_set_size(points, field_1c0.field_8);
-    Type_004127b0 *to = points->field_4;
-    Type_004127b0 *from = field_1c0.field_4;
-    for (int count = field_1c0.field_8; count; count--, to++, from++)
+    array_set_size(points, tile_list.count);
+    Position *to = points->elements;
+    Position *from = tile_list.elements;
+    for (int count = tile_list.count; count; count--, to++, from++)
         to->copy(*from);
     return 1;
 }
 
-int Class_00735bc4::FUN_00534050(Type_004127b0 *point)
+int MineLayer::FUN_00534050(Position *point)
 {
-    if (field_19c == 4 && field_1c0.field_8 > 0) {
-        point->copy(field_1c0.field_4[0]);
+    if (laying_order == 4 && tile_list.count > 0) {
+        point->copy(tile_list.elements[0]);
         return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_005340a0(Type_004127b0 *point, int *direction)
+int MineLayer::FUN_005340a0(Position *point, int *direction)
 {
-    if (field_19c == 1 || field_19c == 2 || field_19c == 3) {
-        point->copy(field_1b8);
+    if (laying_order == 1 || laying_order == 2 || laying_order == 3) {
+        point->copy(next_tile);
         *direction = field_1be;
         return 1;
     }
@@ -879,241 +879,241 @@ int Class_00735bc4::FUN_005340a0(Type_004127b0 *point, int *direction)
 }
 
 // An effect at a point of its mesh, as it faces
-static __forceinline void show_at(Class_00735bc4 *unit, int slot, Type_004127b0 &position,
-                                  Type_004127b0 &point, BYTE *facing)
+static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
+                                  Position &point, BYTE *facing)
 {
-    if (unit->field_14->FUN_005f0030(slot, unit->field_2a, &point)) {
-        position.field_0 = unit->field_24.field_0 + point.field_0;
-        position.field_2 = unit->field_24.field_2 + point.field_2;
-        position.field_4 = unit->field_24.field_4 + point.field_4;
-        facing[0] = unit->field_2a + 0x80;
-        Class_007367d0 *effect = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
-        effect = effect ? effect->FUN_00544f50() : 0;
-        effect->FUN_004768f0(unit->field_10[0xe8 / 4]);
-        effect->FUN_0054b6f0(unit->FUN_00477df0());
-        effect->FUN_00477700(&position, facing, 1);
+    if (unit->mesh->FUN_005f0030(slot, unit->heading, &point)) {
+        position.x = unit->position.x + point.x;
+        position.y = unit->position.y + point.y;
+        position.z = unit->position.z + point.z;
+        facing[0] = unit->heading + 0x80;
+        PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        effect = effect ? effect->construct() : 0;
+        effect->make_from_entry(unit->entry_values[0xe8 / 4]);
+        effect->set_seen_by(unit->FUN_00477df0());
+        effect->place_at(&position, facing, 1);
         if (effect)
             effect->give_up();
     }
 }
 
-void Class_00735bc4::FUN_00534100()
+void MineLayer::FUN_00534100()
 {
-    if (field_10[0xe8 / 4] == -1)
+    if (entry_values[0xe8 / 4] == -1)
         return;
-    Type_004127b0 position(0, 0, 0);
-    Type_004127b0 point(0, 0, 0);
+    Position position(0, 0, 0);
+    Position point(0, 0, 0);
     BYTE facing[3];
     facing[0] = facing[1] = facing[2] = 0;
     show_at(this, 36, position, point, facing);
     show_at(this, 37, position, point, facing);
 }
 
-void Class_00735bc4::FUN_005342f0()
+void MineLayer::FUN_005342f0()
 {
     FUN_00535e10(13);
 }
 
-int Class_00735bc4::FUN_00534320()
+int MineLayer::FUN_00534320()
 {
-    if (field_f8 == 8 || field_f8 == 10 || field_f8 == 11 || field_f8 == 12)
+    if (action_state == 8 || action_state == 10 || action_state == 11 || action_state == 12)
         return 1;
     return 0;
 }
 
-int Class_00735bc4::FUN_00534370()
+int MineLayer::FUN_00534370()
 {
     return field_198 > 0;
 }
 
-int Class_00735bc4::FUN_005343a0()
+int MineLayer::FUN_005343a0()
 {
     return field_198;
 }
 
-int Class_00735bc4::FUN_005343e0(int x, int y, int z)
+int MineLayer::FUN_005343e0(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z))
+    if (!is_in_level(x, y, z))
         return 0;
     return FUN_00533bf0(x, y, z);
 }
 
-int Class_00735bc4::FUN_00534460(int x, int y, int z, int to_x, int to_y, int to_z)
+int MineLayer::FUN_00534460(int x, int y, int z, int to_x, int to_y, int to_z)
 {
-    if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
+    if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
-    if (!field_19c && FUN_00532f50(x, y, z, to_x, to_y, to_z, 1)) {
-        field_19c = 1;
+    if (!laying_order && FUN_00532f50(x, y, z, to_x, to_y, to_z, 1)) {
+        laying_order = 1;
         return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_00534520(int x, int y, int z, int to_x, int to_y, int to_z)
+int MineLayer::FUN_00534520(int x, int y, int z, int to_x, int to_y, int to_z)
 {
-    if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
+    if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
-    if (!field_19c && FUN_00532f50(x, y, z, to_x, to_y, to_z, 2)) {
-        field_19c = 2;
+    if (!laying_order && FUN_00532f50(x, y, z, to_x, to_y, to_z, 2)) {
+        laying_order = 2;
         return 1;
     }
     return 0;
 }
 
-int Class_00735bc4::FUN_005345e0(int x, int y, int z, int to_x, int to_y, int to_z)
+int MineLayer::FUN_005345e0(int x, int y, int z, int to_x, int to_y, int to_z)
 {
-    if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
+    if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
-    if (!field_19c && FUN_00532f50(x, y, z, to_x, to_y, to_z, 3)) {
-        field_19c = 3;
+    if (!laying_order && FUN_00532f50(x, y, z, to_x, to_y, to_z, 3)) {
+        laying_order = 3;
         return 1;
     }
     return 0;
 }
 
 // The line's points are given 0 as their layer, then its own
-static __forceinline void line(Class_0072cd10 *points, int x, int y, int z, int to_x, int to_y)
+static __forceinline void line(PositionArray *points, int x, int y, int z, int to_x, int to_y)
 {
 #ifdef PORT
-    Type_004127b0 from(x, y, 0), to(to_x, to_y, 0);
-    FUN_00411ea0(by_value(from), by_value(to), 1, points);
+    Position from(x, y, 0), to(to_x, to_y, 0);
+    line_tiles(by_value(from), by_value(to), 1, points);
 #else
-    FUN_00411ea0(Type_004127b0(x, y, 0), Type_004127b0(to_x, to_y, 0), 1, points);
+    line_tiles(Position(x, y, 0), Position(to_x, to_y, 0), 1, points);
 #endif
-    for (int i = 0; i < points->field_8; i++)
-        points->field_4[i].field_4 = z;
+    for (int i = 0; i < points->count; i++)
+        points->elements[i].z = z;
 }
 
 extern "C" BYTE DAT_00781484;           // bit 0: the list below is made
-extern "C" Class_0072cd10 DAT_00781470;
+extern "C" PositionArray DAT_00781470;
 
 // It's let go of as the program ends
 extern "C" void FUN_00534ab0()
 {
     set_vftable(&DAT_00781470, &Class_0072cd20::vftable);
-    if (DAT_00781470.field_4) {
-        FUN_0071e2bc(DAT_00781470.field_4);
-        DAT_00781470.field_4 = 0;
+    if (DAT_00781470.elements) {
+        deallocate(DAT_00781470.elements);
+        DAT_00781470.elements = 0;
     }
-    set_vftable(&DAT_00781470, &Class_0072b394::vftable);
+    set_vftable(&DAT_00781470, &ArrayRoot::vftable);
 }
 
-int Class_00735bc4::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to_z)
+int MineLayer::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to_z)
 {
-    if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
+    if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
-    if (field_19c != 0 && field_19c != 4)
+    if (laying_order != 0 && laying_order != 4)
         return 0;
-    if (field_19c == 0) {
-        line(&field_1c0, x, y, z, to_x, to_y);
-        if (field_1c0.field_8 == 0)
+    if (laying_order == 0) {
+        line(&tile_list, x, y, z, to_x, to_y);
+        if (tile_list.count == 0)
             return 0;
-        if (FUN_00533bf0(field_1c0.field_4[0].field_0, field_1c0.field_4[0].field_2,
-                         field_1c0.field_4[0].field_4)
+        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
+                         tile_list.elements[0].z)
             || FUN_00533b50())
-            field_19c = 4;
+            laying_order = 4;
         return 1;
     }
     if (!(DAT_00781484 & 1)) {
         DAT_00781484 |= 1;
-        DAT_00781470.field_4 = 0;
-        DAT_00781470.field_8 = DAT_00781470.field_c = DAT_00781470.field_10 = 0;
-        set_vftable(&DAT_00781470, &Class_0072cd10::vftable);
+        DAT_00781470.elements = 0;
+        DAT_00781470.count = DAT_00781470.room = DAT_00781470.grow_by = 0;
+        set_vftable(&DAT_00781470, &PositionArray::vftable);
         atexit(FUN_00534ab0);
     }
     line(&DAT_00781470, x, y, z, to_x, to_y);
-    int count = field_1c0.field_8;
-    array_set_size(&field_1c0, count + DAT_00781470.field_8);
-    Type_004127b0 *to = &field_1c0.field_4[count];
-    Type_004127b0 *from = DAT_00781470.field_4;
-    for (int n = DAT_00781470.field_8; n; n--, to++, from++)
-        to->FUN_00413220(from);
-    if (DAT_00781470.field_8 > 0)
-        DAT_00781470.field_8 = 0;
+    int count = tile_list.count;
+    array_set_size(&tile_list, count + DAT_00781470.count);
+    Position *to = &tile_list.elements[count];
+    Position *from = DAT_00781470.elements;
+    for (int n = DAT_00781470.count; n; n--, to++, from++)
+        to->assign(from);
+    if (DAT_00781470.count > 0)
+        DAT_00781470.count = 0;
     return 1;
 }
 
-int Class_00735bc4::FUN_00534b20(int x, int y, int z)
+int MineLayer::FUN_00534b20(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z))
+    if (!is_in_level(x, y, z))
         return 0;
-    if (field_19c == 0) {
-        int index = field_1c0.field_8;
-        field_1c0.FUN_00416040(index + 1, -1, 1);
-        field_1c0.field_4[index].copy(Type_004127b0(x, y, z));
-        if (FUN_00533bf0(field_1c0.field_4[0].field_0, field_1c0.field_4[0].field_2,
-                         field_1c0.field_4[0].field_4)
+    if (laying_order == 0) {
+        int index = tile_list.count;
+        tile_list.FUN_00416040(index + 1, -1, 1);
+        tile_list.elements[index].copy(Position(x, y, z));
+        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
+                         tile_list.elements[0].z)
             || FUN_00533b50()) {
-            field_19c = 4;
+            laying_order = 4;
             return 1;
         }
-    } else if (field_19c == 4) {
-        int index = field_1c0.field_8;
-        array_set_size(&field_1c0, index + 1);
-        field_1c0.field_4[index].copy(Type_004127b0(x, y, z));
+    } else if (laying_order == 4) {
+        int index = tile_list.count;
+        array_set_size(&tile_list, index + 1);
+        tile_list.elements[index].copy(Position(x, y, z));
         return 1;
     }
     return 0;
 }
 
-void Class_00735bc4::FUN_00534e50()
+void MineLayer::FUN_00534e50()
 {
-    array_remove_all(&field_1c0);
-    field_19c = 0;
+    array_remove_all(&tile_list);
+    laying_order = 0;
 }
 
-int Class_00735bc4::FUN_00534eb0()
+int MineLayer::FUN_00534eb0()
 {
-    return field_19c != 0;
+    return laying_order != 0;
 }
 
-int Class_00735bc4::FUN_00534ee0()
+int MineLayer::FUN_00534ee0()
 {
-    switch (field_19c) {
+    switch (laying_order) {
     case 1:
     case 2:
     case 3:
-        return field_1b8.field_0;
+        return next_tile.x;
     case 4:
-        if (field_1c0.field_8 > 0)
-            return field_1c0.field_4[0].field_0;
+        if (tile_list.count > 0)
+            return tile_list.elements[0].x;
     }
     return tile_x();
 }
 
-int Class_00735bc4::FUN_00534f40()
+int MineLayer::FUN_00534f40()
 {
-    switch (field_19c) {
+    switch (laying_order) {
     case 1:
     case 2:
     case 3:
-        return field_1b8.field_2;
+        return next_tile.y;
     case 4:
-        if (field_1c0.field_8 > 0)
-            return field_1c0.field_4[0].field_2;
+        if (tile_list.count > 0)
+            return tile_list.elements[0].y;
     }
     return tile_y();
 }
 
-int Class_00735bc4::FUN_00534fb0()
+int MineLayer::FUN_00534fb0()
 {
-    switch (field_19c) {
+    switch (laying_order) {
     case 1:
     case 2:
     case 3:
-        return field_1b8.field_4;
+        return next_tile.z;
     case 4:
-        if (field_1c0.field_8 > 0)
-            return field_1c0.field_4[0].field_4;
+        if (tile_list.count > 0)
+            return tile_list.elements[0].z;
     }
     return layer();
 }
 
-int Class_00735bc4::FUN_00535020()
+int MineLayer::FUN_00535020()
 {
-    if (field_19c == 0)
+    if (laying_order == 0)
         return 0;
-    switch (field_19c) {
+    switch (laying_order) {
     case 1:
         if (FUN_00533200())
             return 1;
@@ -1131,53 +1131,53 @@ int Class_00735bc4::FUN_00535020()
             return 1;
         break;
     }
-    field_19c = 0;
+    laying_order = 0;
     return 0;
 }
 
-int Class_00735bc4::FUN_005350b0()
+int MineLayer::FUN_005350b0()
 {
-    if (field_19c == 1 || field_19c == 2 || field_19c == 3)
+    if (laying_order == 1 || laying_order == 2 || laying_order == 3)
         return 1;
     return 0;
 }
 
-int Class_00735bc4::FUN_005350f0()
+int MineLayer::FUN_005350f0()
 {
-    return field_19c == 1;
+    return laying_order == 1;
 }
 
-int Class_00735bc4::FUN_00535120()
+int MineLayer::FUN_00535120()
 {
-    return field_19c == 2;
+    return laying_order == 2;
 }
 
-int Class_00735bc4::FUN_00535150()
+int MineLayer::FUN_00535150()
 {
-    return field_19c == 3;
+    return laying_order == 3;
 }
 
-int Class_00735bc4::FUN_00535180()
+int MineLayer::FUN_00535180()
 {
-    return field_19c == 4;
+    return laying_order == 4;
 }
 
 // --- the array of positions' SetSize ------------------------------------------
 
-void Class_0072cd10::FUN_00416040(int size, int grow, int release)
+void PositionArray::FUN_00416040(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
 // --- its part ----------------------------------------------------------------
 
-int Class_00731624::FUN_00498110(Class_00733b90 *part)
+int Mine::FUN_00498110(PlayerPart *part)
 {
     field_68 = part;
     return 1;
 }
 
-Class_00733b90 *Class_00731624::FUN_00498130()
+PlayerPart *Mine::FUN_00498130()
 {
     return field_68;
 }

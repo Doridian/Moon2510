@@ -6,52 +6,52 @@
 #include "globals.h"
 #include "treepicture.h"
 
-extern "C" Type_00617880 DAT_009dd028;  // the light there is everywhere
-extern "C" Type_005f0a20 DAT_00a203f8;  // the ground's
-extern "C" float DAT_00751248;          // how bright textures that aren't lit are
+extern "C" LightColour g_light_everywhere;  // the light there is everywhere
+extern "C" Colour g_ground_light;       // the ground's
+extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 
 // For a puff: 0, nothing of it can be pointed at
-int Class_0073acf0::FUN_005c4070(const Type_00545c30 *puff)
+int TreeMesh::draw_puff(const Puff *puff)
 {
-    if (field_370 == 14)
-        return FUN_005c48d0(puff);
+    if (effect == 14)
+        return draw_kilwater(puff);
     face_camera();
-    field_414->FUN_005ed240(0, 0x1000);
+    texture->use(0, 0x1000);
 
     float part;
     int frame = frame_of(this, puff, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    Type_00617880 light = DAT_009dd028;
-    Type_00617880 there;
-    FUN_006186d0((int)DAT_009dccd0.field_0[3][0], (int)DAT_009dccd0.field_0[3][1], &there);
-    light.field_0[0] = rounded((double)light.field_0[0] * field_3dc);
-    light.field_0[1] = rounded((double)light.field_0[1] * field_3dc);
-    double blue = (double)field_3dc * light.field_0[2];
-    if (light.field_0[0] > 1.0f)
-        light.field_0[0] = 1.0f;
-    if (light.field_0[1] > 1.0f)
-        light.field_0[1] = 1.0f;
+    LightColour light = g_light_everywhere;
+    LightColour there;
+    light_at((int)g_node_to_map.rows[3][0], (int)g_node_to_map.rows[3][1], &there);
+    light.parts[0] = rounded((double)light.parts[0] * colour_scale);
+    light.parts[1] = rounded((double)light.parts[1] * colour_scale);
+    double blue = (double)colour_scale * light.parts[2];
+    if (light.parts[0] > 1.0f)
+        light.parts[0] = 1.0f;
+    if (light.parts[1] > 1.0f)
+        light.parts[1] = 1.0f;
     if (blue > 1.0f)
         blue = 1.0f;
-    Type_005f0a20 color;
-    color.field_0[0] = rounded((double)field_3d0[0] * light.field_0[0]);
-    color.field_0[1] = rounded((double)field_3d0[1] * light.field_0[1]);
-    blue *= field_3d0[2];
-    color.field_0[0] *= DAT_009dd0bc;
-    color.field_0[1] *= DAT_009dd0bc;
-    color.field_0[2] = (float)(blue * DAT_009dd0bc);
-    color.field_0[3] = (float)(((double)field_3e4 * part + (double)field_3e8 * rest) * DAT_009dd0bc);
+    Colour color;
+    color.parts[0] = rounded((double)colour[0] * light.parts[0]);
+    color.parts[1] = rounded((double)colour[1] * light.parts[1]);
+    blue *= colour[2];
+    color.parts[0] *= g_colour_scale;
+    color.parts[1] *= g_colour_scale;
+    color.parts[2] = (float)(blue * g_colour_scale);
+    color.parts[3] = (float)(((double)alpha2 * part + (double)alpha * rest) * g_colour_scale);
     float fog = node_fog();
-    if (field_3c0) {
-        DAT_009dd100();
+    if (additive) {
+        g_blend_adding();
         fog = 255.0f;
     }
 
     // Its corners, x along the node's y and y along its z
     double x0 = SIZE(0), x1 = SIZE(2), y0 = SIZE(1), y1 = SIZE(3);
-    Type_005f12e0 corners[4];
+    ScreenPoint corners[4];
     {
         double x = added(NODE(1, 0, x0), rounded(NODE(2, 0, y1)), PLACE(0));
         double y = rounded(added(rounded(NODE(1, 1, x0)), rounded(NODE(2, 1, y1)), PLACE(1)));
@@ -82,22 +82,22 @@ int Class_0073acf0::FUN_005c4070(const Type_00545c30 *puff)
 }
 
 // The fourteenth effect: flat, in the ground's light
-int Class_0073acf0::FUN_005c48d0(const Type_00545c30 *puff)
+int TreeMesh::draw_kilwater(const Puff *puff)
 {
-    DAT_00751248 = 1.0f;
-    field_414->FUN_005ed240(0, 0x1000);
+    g_unlit_brightness = 1.0f;
+    texture->use(0, 0x1000);
 
     float part;
     int frame = frame_of(this, puff, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    Type_005f0a20 color = DAT_00a203f8;
-    color.field_0[3] = (float)(((double)field_3e4 * part + (double)field_3e8 * rest) * DAT_009dd0bc);
+    Colour color = g_ground_light;
+    color.parts[3] = (float)(((double)alpha2 * part + (double)alpha * rest) * g_colour_scale);
     float fog = node_fog();
-    if (field_3c0) {
+    if (additive) {
         fog = 255.0f;
-        DAT_009dd100();
+        g_blend_adding();
     }
 
     // Its corners, along the node's x and y
@@ -105,7 +105,7 @@ int Class_0073acf0::FUN_005c48d0(const Type_00545c30 *puff)
     // Along its z, by a sum the original does too
     float flat = rounded(0.0);
     float flat_y = rounded(NODE(2, 1, flat)), flat_z = rounded(NODE(2, 2, flat));
-    Type_005f12e0 corners[4];
+    ScreenPoint corners[4];
     {
         double x = added(NODE(0, 0, x0), rounded(NODE(1, 0, y1) + NODE(2, 0, flat)), PLACE(0));
         double y = rounded(added(NODE(0, 1, x0), rounded(NODE(1, 1, y1) + flat_y), PLACE(1)));

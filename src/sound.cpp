@@ -1,4 +1,4 @@
-// The sounds played: up to 32 at once, each a channel (DAT_00a3d9b0), mixed
+// The sounds played: up to 32 at once, each a channel (g_channels), mixed
 // by our own code into one buffer of DirectSound's or, where the hardware
 // can, each in a buffer of its own. A thread of its own (0x674a20) does it
 // every 5 ms; a semaphore keeps it and the game off each other's channels.
@@ -37,18 +37,18 @@ extern "C" MMRESULT WINAPI FUN_0071e2a4(HACMSTREAM stream, LPACMSTREAMHEADER hea
 // compiler doesn't inline them: in a function that catches exceptions
 template <class T>
 struct ComHolder {
-    __forceinline ComHolder() : field_0(0) {}
+    __forceinline ComHolder() : object(0) {}
     __forceinline ~ComHolder()
     {
-        if (field_0)
-            field_0->Release();
+        if (object)
+            object->Release();
     }
     // Another's object held in the place of its own
     __forceinline ComHolder &operator=(const ComHolder &other)
     {
-        T *held = other.field_0;
-        T *old = field_0;
-        field_0 = held;
+        T *held = other.object;
+        T *old = object;
+        object = held;
         if (held)
             held->AddRef();
         if (old)
@@ -57,14 +57,14 @@ struct ComHolder {
     }
     __forceinline void clear()
     {
-        if (field_0)
-            field_0->Release();
-        field_0 = 0;
+        if (object)
+            object->Release();
+        object = 0;
     }
     __forceinline T **out()
     {
         clear();
-        return &field_0;
+        return &object;
     }
 
     T *FUN_004a5110();                  // the object
@@ -72,7 +72,7 @@ struct ComHolder {
     int FUN_005375f0(T *object);        // whether it holds another than this one
     ComHolder *FUN_00671010(T *object); // another
 
-    T *field_0;
+    T *object;
 };
 
 struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
@@ -86,34 +86,34 @@ struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
 struct SoundHolder {
     __forceinline ~SoundHolder()
     {
-        if (field_0)
-            field_0->FUN_00676180();
+        if (object)
+            object->release_reference();
     }
-    __forceinline SoundHolder(const SoundHolder &other) : field_0(other.field_0)
+    __forceinline SoundHolder(const SoundHolder &other) : object(other.object)
     {
-        if (field_0)
-            field_0->field_4++;
+        if (object)
+            object->field_4++;
     }
-    __forceinline SoundHolder() : field_0(0) {}
-    __forceinline SoundHolder &operator=(const SoundHolder &other) { return *this = other.field_0; }
+    __forceinline SoundHolder() : object(0) {}
+    __forceinline SoundHolder &operator=(const SoundHolder &other) { return *this = other.object; }
     __forceinline SoundHolder &operator=(Sound *sound)
     {
-        Sound *old = field_0;
-        field_0 = sound;
+        Sound *old = object;
+        object = sound;
         if (sound)
             sound->field_4++;
         if (old)
-            old->FUN_00676180();
+            old->release_reference();
         return *this;
     }
     __forceinline void clear()
     {
-        if (field_0)
-            field_0->FUN_00676180();
-        field_0 = 0;
+        if (object)
+            object->release_reference();
+        object = 0;
     }
 
-    Sound *field_0;
+    Sound *object;
 };
 
 // A handle of Windows'
@@ -130,12 +130,12 @@ struct Channel {
     __forceinline Channel() {}
     Channel *FUN_006756d0(const Channel *other);    // the copy constructor
     Channel *FUN_00675750(const Channel *other);    // operator =
-    void FUN_00673950();                // the destructor
+    void destruct();                    // the destructor
 
     // Where it's done, or goes on from its start
     __forceinline unsigned end() const
     {
-        return field_14.field_0->field_10 - (field_10 == 1 ? field_14.field_0->field_18 : 0);
+        return field_14.object->field_10 - (field_10 == 1 ? field_14.object->field_18 : 0);
     }
 
     int field_0;                        // how loud on the right, of 127
@@ -145,7 +145,7 @@ struct Channel {
     int field_10;                       // 1: played again and again
     SoundHolder field_14;
     int field_18;                       // the sample it's at
-    BufferHolder field_1c;       // its own buffer, in the hardware
+    BufferHolder buffer;         // its own buffer, in the hardware
     int field_20;
     int field_24;
     int field_28;                       // whose it is: 1 the rain's, 2 the wind's, 0 nobody's
@@ -204,7 +204,7 @@ extern "C" void (__cdecl *DAT_00a3d558[66])();
 
 extern "C" LPUNKNOWN DAT_00a3d550;
 extern "C" LPUNKNOWN DAT_00a3d554;
-extern "C" Type_006fe590 DAT_00a3d660;  // the track's file
+extern "C" ByteText DAT_00a3d660;       // the track's file
 extern "C" HandleHolder DAT_00a3d908;   // the thread
 extern "C" unsigned DAT_00a3d90c;       // its id
 extern "C" BYTE DAT_00a3d910;           // the ends that have been, below
@@ -222,7 +222,7 @@ extern "C" unsigned DAT_00a3d99c;       // where the buffer may be written from,
 extern "C" unsigned DAT_00a3d9a0;       // and the last time
 extern "C" unsigned DAT_00a3d9a4;       // how many channels play
 extern "C" unsigned DAT_00a3d9a8;       // and how many may
-extern "C" Channel DAT_00a3d9b0[CHANNELS];
+extern "C" Channel g_channels[CHANNELS];
 extern "C" ComHolder<IDirectSoundBuffer> DAT_00a3e13c;  // the primary buffer
 extern "C" ComHolder<IDirectSoundBuffer> DAT_00a3e140;  // the one mixed into
 extern "C" SoundHolder DAT_00a3e130;    // the wind
@@ -257,8 +257,8 @@ extern "C" int DAT_0075269c;
 extern "C" int DAT_00a66d94;            // whether the processor has SSE,
 extern "C" int DAT_00a66d98;            // MMX
 extern "C" HWND DAT_00759f34;           // the game's window
-extern "C" const char DAT_00759e7c[];   // the empty text
-extern "C" int DAT_00745420;            // the game's state: 4 and up, no level is shown
+extern "C" const char g_empty_text[];   // the empty text
+extern "C" int g_game_state;            // the game's state: 4 and up, no level is shown
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];   // the clouds: how thick it falls
 
 // The C runtime's _beginthreadex
@@ -270,9 +270,9 @@ extern "C" void __stdcall FUN_00672fb0(DWORD *out, unsigned count);
 extern "C" int FUN_006732b0();
 extern "C" int __cdecl FUN_006735b0(const Channel *a, const Channel *b);
 extern "C" void FUN_00673630();
-extern "C" void __stdcall FUN_00673970(int volume);
+extern "C" void __stdcall set_volume(int volume);
 extern "C" void __stdcall FUN_00673bd0(int played);
-extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int right, int again);
+extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again);
 extern "C" int __stdcall FUN_006724d0(int owner, Sound *sound, int left, int right);
 extern "C" int __stdcall FUN_00674740(const char *file);
 extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format);
@@ -306,20 +306,20 @@ static __forceinline void unlock_channels()
 // --- its statics ---------------------------------------------------------------
 
 #define ADDED(command)                                                          \
-    if (!command->FUN_006f1480())                                               \
+    if (!command->add())                                                        \
         return 0;
 
 static __forceinline int add_settings()
 {
     ADDED(Command().FUN_006f1080("Sound.Track.Play", FUN_00674740))
-    ADDED(Command().FUN_006f0d00("Sound.Track.Stop", FUN_00675680))
-    ADDED(Command().FUN_006f0090("Sound.Track.Volume", DAT_00752678)->FUN_006f1410(0, 255))
-    ADDED(Command().FUN_006f0090("Sound.Track.Loop", DAT_00a3e160)->FUN_006f1410(0, 1))
-    ADDED(Command().FUN_006f0090("Sound.Talks", DAT_00752670)->FUN_006f1410(0, 1))
-    ADDED(Command().FUN_006f0090("Sound.FX", DAT_00752674)->FUN_006f1410(0, 1))
+    ADDED(Command().add_int_function("Sound.Track.Stop", FUN_00675680))
+    ADDED(Command().add_int("Sound.Track.Volume", DAT_00752678)->limits(0, 255))
+    ADDED(Command().add_int("Sound.Track.Loop", DAT_00a3e160)->limits(0, 1))
+    ADDED(Command().add_int("Sound.Talks", DAT_00752670)->limits(0, 1))
+    ADDED(Command().add_int("Sound.FX", DAT_00752674)->limits(0, 1))
     ADDED(Command().FUN_006f1080("Sound.test", FUN_00675630))
-    ADDED(Command().FUN_006f0090("Sound.AllUnitsAudible", DAT_00a3e174)->FUN_006f1410(0, 1))
-    ADDED(Command().FUN_006f0260("Sound.CalcAhead", DAT_00a3e14c)->FUN_006f1410(0, 0x1fffffff))
+    ADDED(Command().add_int("Sound.AllUnitsAudible", DAT_00a3e174)->limits(0, 1))
+    ADDED(Command().FUN_006f0260("Sound.CalcAhead", DAT_00a3e14c)->limits(0, 0x1fffffff))
     return 1;
 }
 
@@ -329,19 +329,19 @@ extern "C" void FUN_00671040()
 }
 
 // One object empty at first, and let go of at the end, by its bit
-#define HELD_STATIC(start, end, object, ends, bit, let_go)                      \
+#define HELD_STATIC(start, end, object_, ends, bit, let_go)                     \
     extern "C" void end();                                                      \
     extern "C" void start()                                                     \
     {                                                                           \
-        object.field_0 = 0;                                                     \
+        object_.object = 0;                                                     \
         atexit(end);                                                            \
     }                                                                           \
     extern "C" void end()                                                       \
     {                                                                           \
         if (!(ends & bit)) {                                                    \
             ends |= bit;                                                        \
-            if (object.field_0)                                                 \
-                object.field_0->let_go();                                       \
+            if (object_.object)                                                 \
+                object_.object->let_go();                                       \
         }                                                                       \
     }
 
@@ -349,17 +349,17 @@ HELD_STATIC(FUN_00671310, FUN_00671330, DAT_00a3e148, DAT_00a3e144, 1, Release)
 HELD_STATIC(FUN_00671360, FUN_00671380, DAT_00a3e140, DAT_00a3e144, 2, Release)
 HELD_STATIC(FUN_006713b0, FUN_006713d0, DAT_00a3e13c, DAT_00a3e144, 4, Release)
 HELD_STATIC(FUN_00671400, FUN_00671420, DAT_00a3e138, DAT_00a3e144, 8, Release)
-HELD_STATIC(FUN_00671450, FUN_00671470, DAT_00a3e134, DAT_00a3e144, 0x10, FUN_00676180)
-HELD_STATIC(FUN_006714a0, FUN_006714c0, DAT_00a3e130, DAT_00a3e144, 0x20, FUN_00676180)
+HELD_STATIC(FUN_00671450, FUN_00671470, DAT_00a3e134, DAT_00a3e144, 0x10, release_reference)
+HELD_STATIC(FUN_006714a0, FUN_006714c0, DAT_00a3e130, DAT_00a3e144, 0x20, release_reference)
 
 extern "C" void FUN_00671520();
 
 extern "C" void FUN_006714f0()
 {
-    Channel *channel = DAT_00a3d9b0;
+    Channel *channel = g_channels;
     for (int i = CHANNELS; i; i--, channel++) {
-        channel->field_14.field_0 = 0;
-        channel->field_1c.field_0 = 0;
+        channel->field_14.object = 0;
+        channel->buffer.object = 0;
     }
     atexit(FUN_00671520);
 }
@@ -368,13 +368,13 @@ extern "C" void FUN_00671520()
 {
     if (!(DAT_00a3e144 & 0x40)) {
         DAT_00a3e144 |= 0x40;
-        Channel *channel = &DAT_00a3d9b0[CHANNELS];
+        Channel *channel = &g_channels[CHANNELS];
         for (int i = CHANNELS; i; i--) {
             channel--;
-            if (channel->field_1c.field_0)
-                channel->field_1c.field_0->Release();
-            if (channel->field_14.field_0)
-                channel->field_14.field_0->FUN_00676180();
+            if (channel->buffer.object)
+                channel->buffer.object->Release();
+            if (channel->field_14.object)
+                channel->field_14.object->release_reference();
         }
     }
 }
@@ -409,7 +409,7 @@ extern "C" void FUN_00671640();
 
 extern "C" void FUN_006715e0()
 {
-    DAT_00a3d660.make(DAT_00759e7c);
+    DAT_00a3d660.make(g_empty_text);
     atexit(FUN_00671640);
 }
 
@@ -554,9 +554,9 @@ extern "C" void FUN_006729b0()
 
 BufferHolder *BufferHolder::FUN_006757f0(const BufferHolder *other)
 {
-    field_0 = other->field_0;
-    if (field_0)
-        field_0->AddRef();
+    object = other->object;
+    if (object)
+        object->AddRef();
     return this;
 }
 
@@ -573,13 +573,13 @@ Channel *Channel::FUN_006756d0(const Channel *other)
     field_8 = other->field_8;
     field_c = other->field_c;
     field_10 = other->field_10;
-    field_14.field_0 = other->field_14.field_0;
-    if (field_14.field_0)
-        field_14.field_0->field_4++;
+    field_14.object = other->field_14.object;
+    if (field_14.object)
+        field_14.object->field_4++;
     field_18 = other->field_18;
-    field_1c.field_0 = other->field_1c.field_0;
-    if (field_1c.field_0)
-        field_1c.field_0->AddRef();
+    buffer.object = other->buffer.object;
+    if (buffer.object)
+        buffer.object->AddRef();
     field_20 = other->field_20;
     field_24 = other->field_24;
     field_28 = other->field_28;
@@ -596,21 +596,21 @@ Channel *Channel::FUN_00675750(const Channel *other)
     return this;
 }
 
-void Channel::FUN_00673950()
+void Channel::destruct()
 {
-    if (field_1c.field_0)
-        field_1c.field_0->Release();
-    if (field_14.field_0)
-        field_14.field_0->FUN_00676180();
+    if (buffer.object)
+        buffer.object->Release();
+    if (field_14.object)
+        field_14.object->release_reference();
 }
 
 // A channel's place given to the last one, which no longer counts
 static __forceinline void take_out(unsigned index)
 {
     if (index < DAT_00a3d9a4 - 1) {
-        Channel kept = DAT_00a3d9b0[index];
-        Channel &last = DAT_00a3d9b0[DAT_00a3d9a4 - 1];
-        DAT_00a3d9b0[index].FUN_00675750(&last);
+        Channel kept = g_channels[index];
+        Channel &last = g_channels[DAT_00a3d9a4 - 1];
+        g_channels[index].FUN_00675750(&last);
         last.FUN_00675750(&kept);
     }
     DAT_00a3d9a4--;
@@ -629,8 +629,8 @@ extern "C" int __stdcall FUN_006724d0(int owner, Sound *sound, int left, int rig
 {
     lock_channels();
     for (int i = 0; i < (int)DAT_00a3d9a4; i++)
-        if (DAT_00a3d9b0[i].field_14.field_0 == sound) {
-            Channel &channel = DAT_00a3d9b0[i];
+        if (g_channels[i].field_14.object == sound) {
+            Channel &channel = g_channels[i];
             if (channel.field_28 == owner) {
                 channel.field_4 = left;
                 channel.field_30 = 1;
@@ -650,7 +650,7 @@ extern "C" int __stdcall FUN_006724d0(int owner, Sound *sound, int left, int rig
             return 1;
         }
     unlock_channels();
-    return FUN_00672580(owner, sound, left, right, 1);
+    return play_on_channel(owner, sound, left, right, 1);
 }
 
 // Two channels' samples into two pieces of a buffer, from one or from two
@@ -678,7 +678,7 @@ static __forceinline const short *put_stereo(const short *from, short *&to, DWOR
 
 // A sound played: on a channel that's free, or in the place of one that's
 // quieter. 1 if it is
-extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int right, int again)
+extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again)
 {
     if (!sound)
         return 0;
@@ -688,8 +688,8 @@ extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int rig
         index = DAT_00a3d9a4;
     if (index < 0) {
         for (int i = 0; i < (int)DAT_00a3d9a4; i++)
-            if (!DAT_00a3d9b0[i].field_14.field_0->field_1c
-                && DAT_00a3d9b0[i].field_0 + 5 < right && DAT_00a3d9b0[i].field_4 + 5 < left)
+            if (!g_channels[i].field_14.object->field_1c
+                && g_channels[i].field_0 + 5 < right && g_channels[i].field_4 + 5 < left)
                 index = i;
     }
     if (index != -1) {
@@ -697,7 +697,7 @@ extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int rig
             unlock_channels();
             return 0;
         }
-        Channel &channel = DAT_00a3d9b0[index];
+        Channel &channel = g_channels[index];
         channel.field_14 = sound;
         channel.field_30 = 1;
         channel.field_2c = 1;
@@ -711,7 +711,7 @@ extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int rig
         channel.field_8 = -1;
         channel.field_c = -1;
         channel.field_10 = again;
-        Sound *played = channel.field_14.field_0;
+        Sound *played = channel.field_14.object;
         if (!played->field_24)
             played->FUN_006765b0();
         played->field_28++;
@@ -736,39 +736,39 @@ extern "C" int __stdcall FUN_00672580(int owner, Sound *sound, int left, int rig
                 wanted.dwBufferBytes *= 2;
                 channel.field_38 = wanted.dwBufferBytes;
             }
-            if (DAT_00a3e148.field_0->CreateSoundBuffer(&wanted, channel.field_1c.out(), 0))
+            if (DAT_00a3e148.object->CreateSoundBuffer(&wanted, channel.buffer.out(), 0))
                 return 0;
-            if (!channel.field_1c.field_0)
+            if (!channel.buffer.object)
                 return 0;
             const short *from = sound->FUN_00670ef0(0);
             channel.field_34 = 0;
             short *first, *second;
             DWORD first_size, second_size;
             if (!sound->field_1c) {
-                if (channel.field_1c.field_0->Lock(0, sound->field_10 * 4, (void **)&first,
-                                                   &first_size, (void **)&second, &second_size,
-                                                   DSBLOCK_ENTIREBUFFER)) {
-                    channel.field_1c.field_0->Stop();
-                    channel.field_1c.clear();
+                if (channel.buffer.object->Lock(0, sound->field_10 * 4, (void **)&first,
+                                                &first_size, (void **)&second, &second_size,
+                                                DSBLOCK_ENTIREBUFFER)) {
+                    channel.buffer.object->Stop();
+                    channel.buffer.clear();
                     return 0;
                 }
                 from = put_mono(from, first, first_size);
                 if (second && second_size)
                     put_mono(from, second, second_size);
-                channel.field_1c.field_0->Unlock(first, first_size, second, second_size);
+                channel.buffer.object->Unlock(first, first_size, second, second_size);
             } else {
-                if (channel.field_1c.field_0->Lock(0, sound->field_10 * 4, (void **)&first,
-                                                   &first_size, (void **)&second, &second_size,
-                                                   0)) {
-                    channel.field_1c.field_0->Stop();
-                    channel.field_1c.clear();
+                if (channel.buffer.object->Lock(0, sound->field_10 * 4, (void **)&first,
+                                                &first_size, (void **)&second, &second_size,
+                                                0)) {
+                    channel.buffer.object->Stop();
+                    channel.buffer.clear();
                     return 0;
                 }
                 from = put_stereo(from, first, first_size);
                 if (second && second_size)
                     put_stereo(from, second, second_size);
-                channel.field_1c.field_0->Unlock(first, first_size, second, second_size);
-                channel.field_1c.field_0->Play(0, 0, DSBPLAY_LOOPING);
+                channel.buffer.object->Unlock(first, first_size, second, second_size);
+                channel.buffer.object->Play(0, 0, DSBPLAY_LOOPING);
             }
         }
         if (DAT_00a3d9a4 < DAT_00a3d9a8)
@@ -793,30 +793,30 @@ static __forceinline void mix(DWORD *out, unsigned count)
 {
     unsigned done = 0;
     DAT_00a3d678 = 0;
-    qsort(DAT_00a3d9b0, DAT_00a3d9a4, sizeof *DAT_00a3d9b0,
+    qsort(g_channels, DAT_00a3d9a4, sizeof *g_channels,
           (int (__cdecl *)(const void *, const void *))FUN_006735b0);
     for (int last = DAT_00a3d9a4 - 1; last >= 0; last--) {
-        unsigned end = DAT_00a3d9b0[last].end();
-        if ((unsigned)DAT_00a3d9b0[last].field_18 < end) {
-            unsigned piece = end - DAT_00a3d9b0[last].field_18;
+        unsigned end = g_channels[last].end();
+        if ((unsigned)g_channels[last].field_18 < end) {
+            unsigned piece = end - g_channels[last].field_18;
             if (piece + done >= count)
                 piece = count - done;
             int sounds = 0;
             int mixer = 0;
             for (int i = 0; i <= last; i++) {
-                Channel &channel = DAT_00a3d9b0[i];
-                if (!channel.field_14.field_0->field_1c) {
+                Channel &channel = g_channels[i];
+                if (!channel.field_14.object->field_1c) {
                     DWORD left = twice(channel.field_8);
                     DWORD right = twice(channel.field_c);
                     DAT_00a3d800[sounds].field_0 = left;
                     DAT_00a3d800[sounds].field_4 = left;
                     DAT_00a3d700[sounds].field_0 = right;
                     DAT_00a3d700[sounds].field_4 = right;
-                    DAT_00a3d67c[sounds] = channel.field_14.field_0->FUN_00670ef0(channel.field_18);
+                    DAT_00a3d67c[sounds] = channel.field_14.object->FUN_00670ef0(channel.field_18);
                     sounds++;
                     mixer++;
                 } else {
-                    DAT_00a3d678 = channel.field_14.field_0->FUN_00670ef0(channel.field_18);
+                    DAT_00a3d678 = channel.field_14.object->FUN_00670ef0(channel.field_18);
                     DAT_00a3d670.field_4 = channel.field_c << 16 | channel.field_8 & 0xffff;
                     DAT_00a3d670.field_0 = channel.field_c << 16 | channel.field_8 & 0xffff;
                     mixer += 33;
@@ -829,10 +829,10 @@ static __forceinline void mix(DWORD *out, unsigned count)
             out += piece;
             done += piece;
             for (int j = 0; j < (int)DAT_00a3d9a4; j++) {
-                Channel &channel = DAT_00a3d9b0[j];
+                Channel &channel = g_channels[j];
                 channel.field_18 += piece;
                 if (channel.field_18 >= (int)channel.end() && channel.field_10 == 1) {
-                    if (!channel.field_14.field_0->FUN_00670ed0(&channel.field_18))
+                    if (!channel.field_14.object->FUN_00670ed0(&channel.field_18))
                         channel.field_10 = 0;
                     if (last == j)
                         last++;
@@ -840,7 +840,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
             }
             if (done >= count)
                 break;
-            qsort(DAT_00a3d9b0, DAT_00a3d9a4, sizeof *DAT_00a3d9b0,
+            qsort(g_channels, DAT_00a3d9a4, sizeof *g_channels,
                   (int (__cdecl *)(const void *, const void *))FUN_006735b0);
         }
     }
@@ -867,7 +867,7 @@ extern "C" int FUN_00672b00()
     DWORD second_size = 0;
     DAT_00a3d9a0 = DAT_00a3d99c;
     DWORD played;
-    DAT_00a3e140.field_0->GetCurrentPosition(&played, (DWORD *)&DAT_00a3d99c);
+    DAT_00a3e140.object->GetCurrentPosition(&played, (DWORD *)&DAT_00a3d99c);
     unsigned moved = DAT_00a3d99c < DAT_00a3d9a0 ? DAT_00a3d990 - DAT_00a3d9a0 + DAT_00a3d99c
                                                  : DAT_00a3d99c - DAT_00a3d9a0;
     unsigned size;
@@ -890,13 +890,13 @@ extern "C" int FUN_00672b00()
         DAT_00752694 -= DAT_00a3d990;
     if (!size)
         return 1;
-    if (DAT_00a3e140.field_0->Lock(DAT_00752694, size, &first, &first_size, &second, &second_size, 0))
+    if (DAT_00a3e140.object->Lock(DAT_00752694, size, &first, &first_size, &second, &second_size, 0))
         return 0;
     if (first && first_size)
         mix((DWORD *)first, first_size >> 2);
     if (second && second_size)
         FUN_00672fb0((DWORD *)second, second_size >> 2);
-    DAT_00a3e140.field_0->Unlock(first, first_size, second, second_size);
+    DAT_00a3e140.object->Unlock(first, first_size, second, second_size);
     DAT_00752694 += size;
     if (DAT_00752694 >= DAT_00a3d990)
         DAT_00752694 -= DAT_00a3d990;
@@ -912,16 +912,16 @@ extern "C" void __stdcall FUN_00672fb0(DWORD *out, unsigned count)
 extern "C" int FUN_006732b0()
 {
     for (unsigned i = 0; i < DAT_00a3d9a4; i++)
-        if (DAT_00a3d9b0[i].field_14.field_0->field_1c) {
+        if (g_channels[i].field_14.object->field_1c) {
             if (DAT_00752698 == -1)
                 DAT_00752698 = 0;
-            Channel &channel = DAT_00a3d9b0[i];
+            Channel &channel = g_channels[i];
             short *first = 0;
             short *second = 0;
             DWORD first_size = 0;
             DWORD second_size = 0;
             DWORD played, written;
-            channel.field_1c.field_0->GetCurrentPosition(&played, &written);
+            channel.buffer.object->GetCurrentPosition(&played, &written);
             if (channel.field_34) {
                 if (played > channel.field_38 * 7 / 8 || played < channel.field_38 * 5 / 8)
                     return 0;
@@ -930,24 +930,24 @@ extern "C" int FUN_006732b0()
                     return 0;
             }
             int position;
-            channel.field_14.field_0->FUN_00670ed0(&position);
+            channel.field_14.object->FUN_00670ed0(&position);
             unsigned from = channel.field_34 ? 0 : channel.field_38 / 2;
-            unsigned size = channel.field_14.field_0->field_10 * 4;
+            unsigned size = channel.field_14.object->field_10 * 4;
             if (!size) {
-                if (--channel.field_14.field_0->field_28 == 0)
-                    channel.field_14.field_0->FUN_00676910();
+                if (--channel.field_14.object->field_28 == 0)
+                    channel.field_14.object->FUN_00676910();
                 channel.field_14.clear();
-                channel.field_1c.clear();
+                channel.buffer.clear();
                 take_out(i);
                 return 0;
             }
-            const short *samples = channel.field_14.field_0->FUN_00670ef0(0);
-            if (!channel.field_1c.field_0->Lock(from, size, (void **)&first, &first_size,
-                                                (void **)&second, &second_size, 0)) {
+            const short *samples = channel.field_14.object->FUN_00670ef0(0);
+            if (!channel.buffer.object->Lock(from, size, (void **)&first, &first_size,
+                                             (void **)&second, &second_size, 0)) {
                 samples = put_stereo(samples, first, first_size);
                 if (second && second_size)
                     put_stereo(samples, second, second_size);
-                channel.field_1c.field_0->Unlock(first, first_size, second, second_size);
+                channel.buffer.object->Unlock(first, first_size, second, second_size);
             }
             channel.field_34 = !channel.field_34;
             return 1;
@@ -958,37 +958,37 @@ extern "C" int FUN_006732b0()
 // By how much is left of them, the most first
 extern "C" int __cdecl FUN_006735b0(const Channel *a, const Channel *b)
 {
-    if (!a->field_14.field_0)
-        return b->field_14.field_0 != 0;
-    if (!b->field_14.field_0)
+    if (!a->field_14.object)
+        return b->field_14.object != 0;
+    if (!b->field_14.object)
         return -1;
-    int left = a->field_14.field_0->field_10 - a->field_18
-        - (a->field_10 == 1 ? a->field_14.field_0->field_18 : 0);
-    return b->field_14.field_0->field_10 - b->field_18
-        - (b->field_10 == 1 ? b->field_14.field_0->field_18 : 0) - left;
+    int left = a->field_14.object->field_10 - a->field_18
+        - (a->field_10 == 1 ? a->field_14.object->field_18 : 0);
+    return b->field_14.object->field_10 - b->field_18
+        - (b->field_10 == 1 ? b->field_14.object->field_18 : 0) - left;
 }
 
 // With a buffer for each: those that have ended, or aren't heard now, let go
 extern "C" void FUN_00673630()
 {
     for (unsigned i = 0; i < DAT_00a3d9a4; i++) {
-        if (DAT_00a3d9b0[i].field_8 != -1) {
+        if (g_channels[i].field_8 != -1) {
             DWORD status = 0;
-            if (!DAT_00a3d9b0[i].field_1c.field_0) {
+            if (!g_channels[i].buffer.object) {
                 take_out(i);
                 i--;
             }
-            DAT_00a3d9b0[i].field_1c.field_0->GetStatus(&status);
-            if (!(status & DSBSTATUS_PLAYING) || !DAT_00a3d9b0[i].field_2c) {
+            g_channels[i].buffer.object->GetStatus(&status);
+            if (!(status & DSBSTATUS_PLAYING) || !g_channels[i].field_2c) {
                 if (status & DSBSTATUS_PLAYING)
-                    DAT_00a3d9b0[i].field_1c.field_0->Stop();
-                DAT_00a3d9b0[i].field_1c.clear();
+                    g_channels[i].buffer.object->Stop();
+                g_channels[i].buffer.clear();
                 take_out(i);
                 i--;
             }
         }
     }
-    FUN_00673970(255);
+    set_volume(255);
 }
 
 // A volume or a balance as DirectSound counts them, hundredths of decibels
@@ -999,27 +999,27 @@ static __forceinline int hundredths(double share, int highest)
 }
 
 // How loud each is now
-extern "C" void __stdcall FUN_00673970(int volume)
+extern "C" void __stdcall set_volume(int volume)
 {
     for (unsigned i = 0; i < DAT_00a3d9a4; i++) {
-        Channel &channel = DAT_00a3d9b0[i];
+        Channel &channel = g_channels[i];
         int left = magnitude(channel.field_4) * volume / 2;
         int right = magnitude(channel.field_0) * volume / 2;
-        if (channel.field_14.field_0->field_1c) {
+        if (channel.field_14.object->field_1c) {
             right = DAT_0075267c * 32767 / 255;
             left = right;
         }
         if (channel.field_8 != left || channel.field_c != right) {
             if (DAT_00a3d928) {
                 int both = right + left;
-                channel.field_1c.field_0->SetVolume(
+                channel.buffer.object->SetVolume(
                     both == 0 ? -10000 : hundredths(both * (1.0f / 32768), 0));
                 if (both > 0)
-                    channel.field_1c.field_0->SetPan(
+                    channel.buffer.object->SetPan(
                         right == 0 ? -10000
                         : left == 0 ? 10000 : hundredths((double)right / left, 10000));
                 if (channel.field_8 == -1)
-                    channel.field_1c.field_0->Play(0, 0, channel.field_10 == 1);
+                    channel.buffer.object->Play(0, 0, channel.field_10 == 1);
             }
             channel.field_8 = left;
             channel.field_c = right;
@@ -1031,10 +1031,10 @@ extern "C" void __stdcall FUN_00673970(int volume)
 extern "C" void __stdcall FUN_00673bd0(int played)
 {
     for (unsigned i = 0; i < DAT_00a3d9a4; i++) {
-        Channel &channel = DAT_00a3d9b0[i];
+        Channel &channel = g_channels[i];
         if (channel.end() <= (unsigned)(channel.field_18 + played)
             && (channel.field_10 != 1 || !channel.field_2c)) {
-            Sound *sound = channel.field_14.field_0;
+            Sound *sound = channel.field_14.object;
             if (--sound->field_28 == 0)
                 sound->FUN_00676910();
             channel.field_14.clear();
@@ -1042,33 +1042,33 @@ extern "C" void __stdcall FUN_00673bd0(int played)
             i--;
         }
     }
-    FUN_00673970(255);
+    set_volume(255);
 }
 
 // --- what's heard of the level ---------------------------------------------------------
 
-static __forceinline Sound *one_of(const Class_0073cc3c *sounds, int which, unsigned *volume,
+static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
                                    int lot)
 {
-    Type_00676bd0 *pack = sounds->field_4[which].field_0;
+    Type_00676bd0 *pack = sounds->elements[which].field_0;
     return pack ? pack->FUN_006773b0(volume, lot) : 0;
 }
 
 // What an object does heard, by its bits: the first four once each, the
 // others for as long as they're set
-extern "C" void __stdcall FUN_00673ea0(Class_00730aec *object, BYTE does, int left, int right)
+extern "C" void __stdcall FUN_00673ea0(MapObject *object, BYTE does, int left, int right)
 {
     if (!DAT_00752674)
         return;
-    Class_0073cc3c *sounds = object->field_18;
+    MessageSoundArray *sounds = object->field_18;
     if (!sounds)
         return;
     unsigned volume = 100;
 #define ONCE(bit, which)                                                        \
     if (does & bit) {                                                           \
         Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        FUN_00672580(0, sound, DAT_00752680 * volume * left / 51200,            \
-                     DAT_00752680 * volume * right / 51200, 0);                 \
+        play_on_channel(0, sound, DAT_00752680 * volume * left / 51200,         \
+                        DAT_00752680 * volume * right / 51200, 0);              \
     }
 #define ALL_ALONG(bit, which)                                                   \
     if (does & bit) {                                                           \
@@ -1102,14 +1102,14 @@ extern "C" void __stdcall FUN_00674190(int start)
     lock_channels();
     int i;
     for (i = 0; i < (int)DAT_00a3d9a4; i++) {
-        Channel &channel = DAT_00a3d9b0[i];
+        Channel &channel = g_channels[i];
         if (start) {
             channel.field_28 = 0;
-            if (channel.field_10 == 1 && !channel.field_14.field_0->field_1c)
+            if (channel.field_10 == 1 && !channel.field_14.object->field_1c)
                 channel.field_10 = 0;
         }
         channel.field_30 = channel.field_28 == 0;
-        if (channel.field_14.field_0->field_1c) {
+        if (channel.field_14.object->field_1c) {
             which = i;
             track = 1;
         }
@@ -1118,41 +1118,41 @@ extern "C" void __stdcall FUN_00674190(int start)
         if (DAT_0075267c > 0 && !DAT_00a3e16c) {
             DAT_0075267c--;
         } else {
-            DAT_00a3d9b0[which].field_30 = 0;
-            DAT_00a3d9b0[which].field_2c = 0;
+            g_channels[which].field_30 = 0;
+            g_channels[which].field_2c = 0;
         }
     }
     unlock_channels();
-    if (DAT_00745420 < 4 && DAT_009dc90c >= 0) {
-        const RECT &edges = DAT_00767abc->field_8;
-        int x = (int)DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_14[0];
+    if (g_game_state < 4 && g_view_index >= 0) {
+        const RECT &edges = g_current_level->edges;
+        int x = (int)g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].look_at[0];
         unsigned from_x = max(x - 20, edges.left) >> 2;
         unsigned to_x = min(x + 24, edges.right) >> 2;
-        int y = (int)DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_14[1];
+        int y = (int)g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].look_at[1];
         unsigned from_y = max(y - 20, edges.top) >> 2;
         unsigned to_y = min(y + 24, edges.bottom) >> 2;
-        WORD player = (WORD)DAT_00767a68->FUN_0047e0a0()->field_8->field_30;
-        unsigned layer = DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_84 != 0;
+        WORD player = (WORD)g_interface->get_part()->player->player_bit;
+        unsigned layer = g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].field_84 != 0;
         int clouds = 0;
         for (unsigned column = from_x; column < to_x; column++)
             for (unsigned row = from_y; row < to_y; row++) {
                 int index = -1;
-                while (List<ByDestructor>::next_live(DAT_009cc8b8[row * GRID_WIDTH + column],
+                while (List<ByDestructor>::next_live(g_cells[row * GRID_WIDTH + column],
                                                      index)) {
-                    Class_0072b6fc *unit = (Class_0072b6fc *)((Class_00730aec *)
-                        DAT_009cc8b8[row * GRID_WIDTH + column]->field_4[index])->FUN_004775b0(1);
-                    if (unit && unit->field_24.field_4 >> 13 == layer
+                    CActive *unit = (CActive *)((MapObject *)
+                        g_cells[row * GRID_WIDTH + column]->elements[index])->FUN_004775b0(1);
+                    if (unit && unit->position.z >> 13 == layer
                         && (unit->FUN_0054b6c0(player) || DAT_00a3e174)) {
                         BYTE does = unit->FUN_00477850();
                         float left, right;
-                        FUN_005fb6c0(unit->field_24.field_0 * (1.0f / 256),
-                                     unit->field_24.field_2 * (1.0f / 256),
-                                     (unit->field_24.field_4 & 0x1fff) * (1.0f / 256), &left,
+                        FUN_005fb6c0(unit->position.x * (1.0f / 256),
+                                     unit->position.y * (1.0f / 256),
+                                     (unit->position.z & 0x1fff) * (1.0f / 256), &left,
                                      &right);
                         if (does)
                             FUN_00673ea0(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
                         for (int weapon = 0; weapon < 4; weapon++) {
-                            Class_00730aec *part = unit->FUN_005463a0(weapon);
+                            MapObject *part = unit->child(weapon);
                             if (part) {
                                 does = part->FUN_00477850();
                                 if (does)
@@ -1166,22 +1166,22 @@ extern "C" void __stdcall FUN_00674190(int start)
                     for (int b = 0; b < 4; b++)
                         clouds += DAT_0078b09c[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
             }
-        if (DAT_00767abc->FUN_00568110() && DAT_00752690 > 0) {
+        if (g_current_level->FUN_00568110() && DAT_00752690 > 0) {
             float rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
             if (rain > 0.0f) {
                 int volume = (int)(DAT_00752690 * rain);
-                FUN_006724d0(1, DAT_00a3e134.field_0, volume / 2, -(volume / 2));
+                FUN_006724d0(1, DAT_00a3e134.object, volume / 2, -(volume / 2));
             }
         }
-        float wind = DAT_00767abc->field_f8 * (1.0f / 15);
+        float wind = g_current_level->field_f8 * (1.0f / 15);
         if (wind != 0.0f && DAT_00752690 > 0) {
             int volume = (int)(DAT_00752690 * wind);
-            FUN_006724d0(2, DAT_00a3e130.field_0, volume / 2, volume / 2);
+            FUN_006724d0(2, DAT_00a3e130.object, volume / 2, volume / 2);
         }
     }
     lock_channels();
     for (i = 0; i < (int)DAT_00a3d9a4; i++)
-        DAT_00a3d9b0[i].field_2c = DAT_00a3d9b0[i].field_30;
+        g_channels[i].field_2c = g_channels[i].field_30;
     unlock_channels();
     if (DAT_00a3d928)
         FUN_00673630();
@@ -1195,8 +1195,8 @@ extern "C" int __stdcall FUN_00674740(const char *file)
     if (!DAT_00a3e15c)
         return 0;
     if (DAT_00752678) {
-        Type_006fe590 path;
-        FUN_006f5fb0(&path, file);
+        ByteText path;
+        find_file_path(&path, file);
         _finddata_t found;
         long search = _findfirst((char *)path.chars(), &found);
         if (search == -1) {
@@ -1231,7 +1231,7 @@ extern "C" void FUN_006748c0()
     int playing = 0;
     int which = 0;
     for (int i = 0; i < (int)DAT_00a3d9a4; i++)
-        if (DAT_00a3d9b0[i].field_14.field_0->field_1c) {
+        if (g_channels[i].field_14.object->field_1c) {
             which = i;
             playing = 1;
         }
@@ -1242,8 +1242,8 @@ extern "C" void FUN_006748c0()
             DAT_0075267c--;
             return;
         }
-        DAT_00a3d9b0[which].field_30 = 0;
-        DAT_00a3d9b0[which].field_2c = 0;
+        g_channels[which].field_30 = 0;
+        g_channels[which].field_2c = 0;
         return;
     }
     DAT_00a3e170 = 0;
@@ -1252,16 +1252,16 @@ extern "C" void FUN_006748c0()
     if ((DAT_00a3e160 || DAT_00a3e164) && *DAT_00a3d660.chars()) {
         DAT_00a3e164 = 0;
         DAT_0075267c = DAT_00752678 / 2;
-        Type_006fe590 path;
+        ByteText path;
         Class_0073cbc0 *track = FUN_00670d10(
-            FUN_006f5fb0(&path, DAT_00a3d660.chars())->chars());
+            find_file_path(&path, DAT_00a3d660.chars())->chars());
         path.destroy();
         if (track) {
             DAT_00a3e170 = 1;
             unlock_channels();
             FUN_006724d0(0, track, 64, 64);
             lock_channels();
-            ((Sound *)track)->FUN_00676180();
+            ((Sound *)track)->release_reference();
         }
     }
 }
@@ -1270,20 +1270,20 @@ extern "C" Class_0073cbc0 *__stdcall FUN_00670d10(const char *file)
 {
     if (!DAT_0075266c)
         return 0;
-    Class_0073cbc0 *track = (Class_0073cbc0 *)FUN_006f32e0(sizeof(Class_0073cbc0));
+    Class_0073cbc0 *track = (Class_0073cbc0 *)allocate_cleared(sizeof(Class_0073cbc0));
     if (track) {
         track->field_4 = 1;
-        track->field_8.field_0 = 0;
+        track->field_8.buffer = 0;
         track->field_8.init();
         track->field_20 = 0;
         track->field_c = 0;
         track->field_10 = 0;
         track->field_28 = 0;
-        track->field_2c.field_0 = 0;
-        track->field_30.field_0 = 0;
-        track->field_34.field_0 = 0;
-        track->field_38.field_0 = 0;
-        track->field_3c.field_0 = 0;
+        track->field_2c.object = 0;
+        track->field_30.object = 0;
+        track->field_34.object = 0;
+        track->field_38.object = 0;
+        track->field_3c.object = 0;
         track->field_50 = 0;
         set_vftable(track, &Class_0073cbc0::vftable);
         track->field_4c = 0;
@@ -1306,7 +1306,7 @@ static __forceinline void end_sound(Sound *sound)
 {
     set_vftable(sound, &Class_0073cbd4::vftable);
     if (sound->field_20)
-        FUN_0071e2bc(sound->field_20);
+        deallocate(sound->field_20);
     sound->field_8.destroy();
 }
 
@@ -1315,20 +1315,20 @@ Class_0073cbc0 *Class_0073cbc0::FUN_00670e20(unsigned flags)
     set_vftable(this, &vftable);
     FUN_00670bd0();
     if (field_50)
-        FUN_0071e2bc(field_50);
-    if (field_3c.field_0)
-        field_3c.field_0->Release();
-    if (field_38.field_0)
-        field_38.field_0->Release();
-    if (field_34.field_0)
-        field_34.field_0->Release();
-    if (field_30.field_0)
-        field_30.field_0->Release();
-    if (field_2c.field_0)
-        field_2c.field_0->Release();
+        deallocate(field_50);
+    if (field_3c.object)
+        field_3c.object->Release();
+    if (field_38.object)
+        field_38.object->Release();
+    if (field_34.object)
+        field_34.object->Release();
+    if (field_30.object)
+        field_30.object->Release();
+    if (field_2c.object)
+        field_2c.object->Release();
     end_sound(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -1343,11 +1343,11 @@ short *Class_0073cbd4::FUN_00670ef0(int position)
     return field_20 + position;
 }
 
-Class_0073cbd4 *Class_0073cbd4::FUN_00670f00(unsigned flags)
+Class_0073cbd4 *Class_0073cbd4::deleting_destructor(unsigned flags)
 {
     end_sound(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -1362,7 +1362,7 @@ int Class_0073cbc0::FUN_00670f80()
 {
     if (--field_4 == 0) {
         FUN_00670bd0();
-        FUN_00670f00(1);
+        deleting_destructor(1);
         return 0;
     }
     return field_4;
@@ -1438,7 +1438,7 @@ extern "C" void LS_00687470()
 
 // Sound started: so many samples a second; 1 to have it mixed by us, 2 only
 // by the hardware; how many sounds at once the hardware plays, and we do
-extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, unsigned ours)
+extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
         DAT_00a3e158 = 0;
@@ -1461,7 +1461,7 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
     if (FUN_0071e286(0, DAT_00a3e148.FUN_00679150(), 0))
         return 0;
     DAT_00a3d930.dwSize = sizeof DAT_00a3d930;
-    if (DAT_00a3e148.field_0->GetCaps(&DAT_00a3d930)) {
+    if (DAT_00a3e148.object->GetCaps(&DAT_00a3d930)) {
         DAT_00a3e15c = 0;
         DAT_00a3e140.FUN_00671010(0);
         DAT_00a3e13c.FUN_00671010(0);
@@ -1491,13 +1491,13 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
     else if (kind == 2 && !DAT_00a3d928)
         return 0;
     DAT_00a3d9a8 = DAT_00a3d928 ? hardware : ours;
-    if (!DAT_00a3e148.field_0->SetCooperativeLevel(DAT_00759f34, DSSCL_PRIORITY)) {
+    if (!DAT_00a3e148.object->SetCooperativeLevel(DAT_00759f34, DSSCL_PRIORITY)) {
         wanted.dwFlags = DSBCAPS_PRIMARYBUFFER;
         wanted.dwBufferBytes = 0;
         wanted.dwReserved = 0;
         wanted.lpwfxFormat = 0;
         wanted.dwSize = sizeof wanted;
-        if (!DAT_00a3e148.field_0->CreateSoundBuffer(&wanted, DAT_00a3e13c.out(), 0)) {
+        if (!DAT_00a3e148.object->CreateSoundBuffer(&wanted, DAT_00a3e13c.out(), 0)) {
             WAVEFORMATEX format;
             format.nAvgBytesPerSec = DAT_00a3d998;
             format.nSamplesPerSec = DAT_00a3e158;
@@ -1506,7 +1506,7 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
             format.nBlockAlign = 4;
             format.wBitsPerSample = 16;
             format.cbSize = 0;
-            DAT_00a3e13c.field_0->SetFormat(&format);
+            DAT_00a3e13c.object->SetFormat(&format);
             DAT_00a3e13c.clear();
             DAT_00a3e148.clear();
             DAT_00a3e138.clear();
@@ -1518,13 +1518,13 @@ extern "C" int __stdcall FUN_00671c50(int speed, int kind, unsigned hardware, un
                 if (DAT_00a3e15c) {
                     DAT_00a3e15c = 1;
                     Sound *rain = FUN_006762a0("special\\rain.wav");
-                    if (DAT_00a3e134.field_0)
-                        DAT_00a3e134.field_0->FUN_00676180();
-                    DAT_00a3e134.field_0 = rain;
+                    if (DAT_00a3e134.object)
+                        DAT_00a3e134.object->release_reference();
+                    DAT_00a3e134.object = rain;
                     Sound *wind = FUN_006762a0("special\\wind.wav");
-                    if (DAT_00a3e130.field_0)
-                        DAT_00a3e130.field_0->FUN_00676180();
-                    DAT_00a3e130.field_0 = wind;
+                    if (DAT_00a3e130.object)
+                        DAT_00a3e130.object->release_reference();
+                    DAT_00a3e130.object = wind;
                     return 1;
                 }
             } while (WaitForSingleObject(DAT_00a3d908.field_0, 0));
@@ -1636,22 +1636,22 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
         DAT_00a3d914.LS_00687440(INFINITE);
         if (DAT_00a3d928) {
             for (int i = 0; i < CHANNELS; i++) {
-                if (DAT_00a3d9b0[i].field_1c.FUN_005375f0(0)) {
+                if (g_channels[i].buffer.FUN_005375f0(0)) {
                     __try {
-                        DAT_00a3d9b0[i].field_1c.FUN_004a5110()->Stop();
+                        g_channels[i].buffer.FUN_004a5110()->Stop();
                         for (int tries = 0; tries < 1000; tries++) {
                             DWORD status;
-                            DAT_00a3d9b0[i].field_1c.FUN_004a5110()->GetStatus(&status);
+                            g_channels[i].buffer.FUN_004a5110()->GetStatus(&status);
                             if (status != DSBSTATUS_PLAYING)
                                 break;
                             Sleep(1);
                         }
                     } __except (EXCEPTION_EXECUTE_HANDLER) {
-                        DAT_00a3d9b0[i].field_1c.field_0 = 0;
+                        g_channels[i].buffer.object = 0;
                     }
-                    DAT_00a3d9b0[i].field_1c.FUN_00671010(0);
+                    g_channels[i].buffer.FUN_00671010(0);
                 }
-                DAT_00a3d9b0[i].field_14.clear();
+                g_channels[i].field_14.clear();
             }
         }
         DAT_00a3d914.LS_00689de0(1);
@@ -1674,7 +1674,7 @@ extern "C" void FUN_00672360()
             DAT_00a3d908.LS_00687440(INFINITE);
         __try {
             for (int i = 0; i < CHANNELS; i++)
-                DAT_00a3d9b0[i].field_14.clear();
+                g_channels[i].field_14.clear();
         } __except (EXCEPTION_EXECUTE_HANDLER) {
         }
         DAT_00a3e134.clear();
@@ -1686,7 +1686,7 @@ extern "C" void FUN_00672360()
 
 // --- what the rest of the game calls ---------------------------------------------------------
 
-extern "C" int __stdcall FUN_00675530(int, Class_0073cc3c *voice, int message, int lot)
+extern "C" int __stdcall FUN_00675530(int, MessageSoundArray *voice, int message, int lot)
 {
     if (!DAT_00a3e15c)
         return 0;
@@ -1695,10 +1695,10 @@ extern "C" int __stdcall FUN_00675530(int, Class_0073cc3c *voice, int message, i
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, lot);
     volume = DAT_00752684 * volume / 200;
-    return FUN_00672580(0, sound, volume, volume, 0);
+    return play_on_channel(0, sound, volume, volume, 0);
 }
 
-extern "C" int __stdcall FUN_006755b0(Class_0073cc3c *voice, int message)
+extern "C" int __stdcall FUN_006755b0(MessageSoundArray *voice, int message)
 {
     if (!DAT_00a3e15c)
         return 0;
@@ -1707,7 +1707,7 @@ extern "C" int __stdcall FUN_006755b0(Class_0073cc3c *voice, int message)
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, 0);
     volume = DAT_00752688 * volume / 200;
-    return FUN_00672580(0, sound, volume, volume, 0);
+    return play_on_channel(0, sound, volume, volume, 0);
 }
 
 // A file played again and again, for a test
@@ -1718,8 +1718,8 @@ extern "C" int __stdcall FUN_00675630(const char *name)
     Sound *sound = FUN_006762a0(name);
     sound->field_18 = 110248;
     sound->field_14 = 110248;
-    int played = FUN_00672580(0, sound, 127, 127, 1);
-    sound->FUN_00676180();
+    int played = play_on_channel(0, sound, 127, 127, 1);
+    sound->release_reference();
     return played;
 }
 
@@ -1737,7 +1737,7 @@ extern "C" int __stdcall FUN_006756a0(Sound *sound)
 {
     if (!DAT_00a3e15c)
         return 0;
-    return FUN_00672580(0, sound, DAT_0075268c / 2, DAT_0075268c / 2, 0);
+    return play_on_channel(0, sound, DAT_0075268c / 2, DAT_0075268c / 2, 0);
 }
 
 // A sound at one of the six volumes the player has set
@@ -1764,5 +1764,5 @@ extern "C" void __stdcall LS_00689fb0(Sound *sound, int kind)
         volume = DAT_00752690 / 2;
         break;
     }
-    FUN_00672580(0, sound, volume, volume, 0);
+    play_on_channel(0, sound, volume, volume, 0);
 }

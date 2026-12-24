@@ -10,7 +10,7 @@ struct CountedArray {
     void LS_006b7aa0(int size, int grow, int release);
 
     const void *table;
-    Class_0073d168 **elements;
+    Counted **elements;
     int count;
     int room;
     int step;
@@ -35,7 +35,7 @@ void CountedArray::LS_006b7aa0(int size, int grow, int release)
     if (size > room || !elements) {
         int more = step ? step : count / 8 < 4 ? 4 : count / 8 > 1024 ? 1024 : count / 8;
         int wanted = !elements || size > room + more ? size : room + more;
-        elements = (Class_0073d168 **)realloc(elements, wanted * sizeof *elements);
+        elements = (Counted **)realloc(elements, wanted * sizeof *elements);
         room = wanted;
     }
     for (int i = size; i < count; i++)

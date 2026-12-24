@@ -18,7 +18,7 @@
 #pragma inline_depth(255)
 
 // The meshes by name (0x1c bytes)
-class Class_0073ae84 : public NameMap<Class_0073ae84, Class_0073ae94> {
+class Class_0073ae84 : public NameMap<Class_0073ae84, Mesh> {
 public:
     Class_0073ae84 *FUN_005f0220(unsigned flags);   // slot 3: the deleting destructor
     void FUN_005f02b0(Entry *entry);    // MFC's FreeAssoc
@@ -27,7 +27,7 @@ public:
     // MFC's FreeAssoc, inline
     __forceinline void free_entry(Entry *entry)
     {
-        FUN_006ffd10(&entry->field_8, 1);
+        destruct_strings(&entry->field_8, 1);
         entry->field_0 = field_10;
         field_10 = entry;
         if (--field_c == 0)
@@ -36,9 +36,9 @@ public:
     // MFC's RemoveKey
     __forceinline void remove(const char *name)
     {
-        if (!field_4)
+        if (!buckets)
             return;
-        Entry **previous = &field_4[FUN_006ffde0(name) % field_8];
+        Entry **previous = &buckets[hash_ignoring_case(name) % field_8];
         for (Entry *entry = *previous; entry; entry = entry->field_0) {
             if (FUN_006ffdb0(&entry->field_8, &name)) {
                 *previous = entry->field_0;
@@ -55,11 +55,11 @@ public:
 extern "C" Class_0073ae84 DAT_009dc510;
 extern "C" Meshes DAT_009dc4e0;         // those of this level, held till it ends
 extern "C" BYTE DAT_009dc508;           // a bit for each of the statics let go of
-extern "C" Class_0073ae70 *DAT_009dc4f8;    // the snow (src/meshdraw.cpp)
-extern "C" Class_0073ae70 *DAT_009dc4fc;
-extern "C" Class_0073ae70 *DAT_009dc500;
-extern "C" Class_0073ae70 *DAT_009dc504;
-extern "C" Class_0073ae70 *DAT_009dc50c;
+extern "C" Texture *DAT_009dc4f8;           // the snow (src/meshdraw.cpp)
+extern "C" Texture *DAT_009dc4fc;
+extern "C" Texture *DAT_009dc500;
+extern "C" Texture *DAT_009dc504;
+extern "C" Texture *DAT_009dc50c;
 extern "C" char DAT_009dc3d8[256];      // a text source's line
 
 extern "C" int DAT_009dc4f4;            // whether the variables below were added
@@ -89,7 +89,7 @@ extern "C" int DAT_009dc55c;            // whether the command below was added
 extern "C" void __stdcall FUN_005f6f20();
 
 // The console's commands, destroyed by a call
-struct Registered : public Type_006f0090 {
+struct Registered : public ConsoleEntry {
     __forceinline ~Registered() { FUN_004630c0(); }
 };
 
@@ -106,36 +106,36 @@ static __forceinline void turn(float &a, float &b, double c, First &first, volat
 }
 
 #define TURNED(name, from, to, first)                                                        \
-    void Type_00608380::name(float angle)                                                   \
+    void Matrix::name(float angle)                                                          \
     {                                                                                       \
         double c = cos(angle);                                                              \
         double whole = sin(angle);                                                          \
         volatile float s = whole;                                                           \
-        turn(field_0[from][0], field_0[to][0], c, first, s);                                \
-        turn(field_0[from][1], field_0[to][1], c, s, s);                                    \
-        turn(field_0[from][2], field_0[to][2], c, s, s);                                    \
-        turn(field_0[from][3], field_0[to][3], c, s, s);                                    \
+        turn(rows[from][0], rows[to][0], c, first, s);                                      \
+        turn(rows[from][1], rows[to][1], c, s, s);                                          \
+        turn(rows[from][2], rows[to][2], c, s, s);                                          \
+        turn(rows[from][3], rows[to][3], c, s, s);                                          \
     }
 
 TURNED(FUN_005ede80, 2, 1, whole)
 TURNED(FUN_005edf20, 0, 2, s)
 TURNED(FUN_005edfc0, 1, 0, whole)
 
-void Type_00608380::FUN_005ee050(const Type_00608380 *other)
+void Matrix::multiply(const Matrix *other)
 {
-    Type_00608380 made;
-    const float (*o)[4] = other->field_0;
-    float (*m)[4] = field_0;
+    Matrix made;
+    const float (*o)[4] = other->rows;
+    float (*m)[4] = rows;
     for (int i = 0; i < 3; i++) {
-        made.field_0[i][0] = o[i][0] * m[0][0] + o[i][2] * m[2][0] + o[i][1] * m[1][0];
-        made.field_0[i][1] = o[i][2] * m[2][1] + o[i][1] * m[1][1] + o[i][0] * m[0][1];
-        made.field_0[i][2] = o[i][0] * m[0][2] + m[2][2] * o[i][2] + m[1][2] * o[i][1];
-        made.field_0[i][3] = 0.0f;
+        made.rows[i][0] = o[i][0] * m[0][0] + o[i][2] * m[2][0] + o[i][1] * m[1][0];
+        made.rows[i][1] = o[i][2] * m[2][1] + o[i][1] * m[1][1] + o[i][0] * m[0][1];
+        made.rows[i][2] = o[i][0] * m[0][2] + m[2][2] * o[i][2] + m[1][2] * o[i][1];
+        made.rows[i][3] = 0.0f;
     }
-    made.field_0[3][0] = o[3][0] * m[0][0] + o[3][2] * m[2][0] + o[3][1] * m[1][0] + m[3][0];
-    made.field_0[3][1] = o[3][2] * m[2][1] + o[3][1] * m[1][1] + o[3][0] * m[0][1] + m[3][1];
-    made.field_0[3][2] = o[3][0] * m[0][2] + m[2][2] * o[3][2] + m[1][2] * o[3][1] + m[3][2];
-    made.field_0[3][3] = 1.0f;
+    made.rows[3][0] = o[3][0] * m[0][0] + o[3][2] * m[2][0] + o[3][1] * m[1][0] + m[3][0];
+    made.rows[3][1] = o[3][2] * m[2][1] + o[3][1] * m[1][1] + o[3][0] * m[0][1] + m[3][1];
+    made.rows[3][2] = o[3][0] * m[0][2] + m[2][2] * o[3][2] + m[1][2] * o[3][1] + m[3][2];
+    made.rows[3][3] = 1.0f;
     *this = made;
 }
 
@@ -148,7 +148,7 @@ void Type_00608380::FUN_005ee050(const Type_00608380 *other)
             return;                                                                         \
         DAT_009dc508 |= bit;                                                                \
         if (slot)                                                                           \
-            slot->FUN_005ed2c0();                                                           \
+            slot->release_reference();                                                      \
     }                                                                                       \
     extern "C" void made()                                                                  \
     {                                                                                       \
@@ -165,20 +165,20 @@ TEXTURE_SLOT(FUN_005ee300, FUN_005ee320, DAT_009dc4f8, 0x10)
 extern "C" void FUN_005ee350()
 {
     DAT_009dc4f4 = TRUE
-        && Command().FUN_006f0090(DAT_00750eec, DAT_00750e44)
-            ->FUN_006f1410(0, 1)->FUN_006f1480()
-        && Registered().FUN_006f0430(DAT_00750ed0, DAT_00750e48)
-            ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480()
-        && Registered().FUN_006f0430(DAT_00750eb8, DAT_00750e4c)
-            ->FUN_006f1410(0.0f, 10.0f)->FUN_006f1480()
-        && Registered().FUN_006f0430(DAT_00750ea4, DAT_00750e50)
-            ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480()
-        && Registered().FUN_006f0430(DAT_00750e90, DAT_00750e54)
-            ->FUN_006f1410(0.0f, 10.0f)->FUN_006f1480()
-        && Registered().FUN_006f0430(DAT_00750e74, DAT_00750e58)
-            ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480()
-        && Registered().FUN_006f0090(DAT_00750e60, DAT_00750e5c)
-            ->FUN_006f1410(0, 1)->FUN_006f1480();
+        && Command().add_int(DAT_00750eec, DAT_00750e44)
+            ->limits(0, 1)->add()
+        && Registered().add_float(DAT_00750ed0, DAT_00750e48)
+            ->limits(0.0f, 1.0f)->add()
+        && Registered().add_float(DAT_00750eb8, DAT_00750e4c)
+            ->limits(0.0f, 10.0f)->add()
+        && Registered().add_float(DAT_00750ea4, DAT_00750e50)
+            ->limits(0.0f, 1.0f)->add()
+        && Registered().add_float(DAT_00750e90, DAT_00750e54)
+            ->limits(0.0f, 10.0f)->add()
+        && Registered().add_float(DAT_00750e74, DAT_00750e58)
+            ->limits(0.0f, 1.0f)->add()
+        && Registered().add_int(DAT_00750e60, DAT_00750e5c)
+            ->limits(0, 1)->add();
 }
 
 extern "C" void __cdecl FUN_005ee620()
@@ -188,13 +188,13 @@ extern "C" void __cdecl FUN_005ee620()
     DAT_009dc508 |= 0x20;
     set_vftable(&DAT_009dc510, &Class_0073ae84::vftable);
     DAT_009dc510.remove_all();
-    set_vftable(&DAT_009dc510, &Class_0072b394::vftable);
+    set_vftable(&DAT_009dc510, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ee5e0()
 {
     set_vftable(&DAT_009dc510, &Class_0073ae84::vftable);
-    DAT_009dc510.field_4 = 0;
+    DAT_009dc510.buckets = 0;
     DAT_009dc510.field_8 = 17;
     DAT_009dc510.field_c = 0;
     DAT_009dc510.field_10 = 0;
@@ -204,12 +204,12 @@ extern "C" void FUN_005ee5e0()
 }
 
 // A reference given up: with the last, the name's taken out of the table
-static __forceinline int give_up(Class_0073ae94 *mesh)
+static __forceinline int give_up(Mesh *mesh)
 {
-    int left = --mesh->field_4;
+    int left = --mesh->references;
     if (left == 0) {
-        DAT_009dc510.remove(mesh->field_8.field_0->field_c);
-        mesh->FUN_005ee9a0(1);
+        DAT_009dc510.remove(mesh->name.buffer->text);
+        mesh->deleting_destructor(1);
         left = 0;
     }
     return left;
@@ -221,15 +221,15 @@ extern "C" void __cdecl FUN_005ee700()
         return;
     DAT_009dc508 |= 0x40;
     set_vftable(&DAT_009dc4e0, &Class_00733ec0::vftable);
-    if (DAT_009dc4e0.field_4) {
-        Class_0073ae94 **mesh = DAT_009dc4e0.field_4;
-        for (int count = DAT_009dc4e0.field_8; count; count--, mesh++)
+    if (DAT_009dc4e0.elements) {
+        Mesh **mesh = DAT_009dc4e0.elements;
+        for (int count = DAT_009dc4e0.count; count; count--, mesh++)
             if (*mesh)
                 give_up(*mesh);
-        FUN_0071e2bc(DAT_009dc4e0.field_4);
-        DAT_009dc4e0.field_4 = 0;
+        deallocate(DAT_009dc4e0.elements);
+        DAT_009dc4e0.elements = 0;
     }
-    set_vftable(&DAT_009dc4e0, &Class_0072b394::vftable);
+    set_vftable(&DAT_009dc4e0, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ee6d0()
@@ -240,7 +240,7 @@ extern "C" void FUN_005ee6d0()
 
 extern "C" void FUN_005f0350()
 {
-    DAT_009dc55c = Command().FUN_006f0600(DAT_00750fd8, FUN_005f6f20)->FUN_006f1480();
+    DAT_009dc55c = Command().FUN_006f0600(DAT_00750fd8, FUN_005f6f20)->add();
 }
 
 // --- the textures the lights and the snow are drawn with ----------------------
@@ -252,8 +252,8 @@ extern "C" int FUN_005eea20()
     set_texture(DAT_009dc500, FUN_005ece90(DAT_00750f24));
     set_texture(DAT_009dc4fc, FUN_005ece90(DAT_00750f10));
     set_texture(DAT_009dc4f8, FUN_005ece90(DAT_00750efc));
-    for (int i = 0; i < DAT_009dc504->field_1c.field_8; i++)
-        DAT_009dc504->field_1c.field_4[i].field_4 |= 0x40;
+    for (int i = 0; i < DAT_009dc504->texture_images.count; i++)
+        DAT_009dc504->texture_images.elements[i].field_4 |= 0x40;
     if (!DAT_009dc50c || !DAT_009dc504 || !DAT_009dc500 || !DAT_009dc4fc || !DAT_009dc4f8)
         return 0;
     return 1;
@@ -270,136 +270,136 @@ extern "C" void FUN_005eeb40()
 
 // --- the base ----------------------------------------------------------------
 
-Class_0073ae94 *Class_0073ae94::FUN_005ee8b0()
+Mesh *Mesh::construct()
 {
-    set_vftable(this, &Class_0072b394::vftable);
-    field_8.field_0 = 0;
-    field_8.init();
+    set_vftable(this, &ArrayRoot::vftable);
+    name.buffer = 0;
+    name.init();
     int i;
     for (i = 0; i < 49; i++) {
-        field_1e0[i].field_0[0] = 0;
-        field_1e0[i].field_0[1] = 0;
-        field_1e0[i].field_0[2] = 0;
+        mesh_slots[i].point[0] = 0;
+        mesh_slots[i].point[1] = 0;
+        mesh_slots[i].point[2] = 0;
     }
-    field_c = field_10 = field_14 = field_18 = 0;
+    mesh_kind = field_10 = field_14 = field_18 = 0;
     set_vftable(this, &vftable);
-    field_4 = 1;
+    references = 1;
     memset(field_1c, 0, sizeof field_1c);
     memset(field_4c, 0, sizeof field_4c);
     memset(field_10c, 0, sizeof field_10c);
-    memset(field_17c, 0, sizeof field_17c);
+    memset(footprint_heights, 0, sizeof footprint_heights);
     memset(field_19c, 0, sizeof field_19c);
-    memset(field_1ac, 0, sizeof field_1ac);
+    memset(turned_footprints, 0, sizeof turned_footprints);
     memset(field_1c0, 0, sizeof field_1c0);
     for (i = 0; i < 49; i++) {
-        field_1e0[i].field_0[0] = -0x8000;
-        field_1e0[i].field_0[1] = -0x8000;
-        field_1e0[i].field_0[2] = -0x8000;
+        mesh_slots[i].point[0] = -0x8000;
+        mesh_slots[i].point[1] = -0x8000;
+        mesh_slots[i].point[2] = -0x8000;
     }
     memset(field_368, 0, sizeof field_368);
     return this;
 }
 
-void Class_0073ae94::FUN_005ee9f0()
+void Mesh::destruct()
 {
     set_vftable(this, &vftable);
-    field_8.release();
-    field_8.field_0 = 0;
-    set_vftable(this, &Class_0072b394::vftable);
+    name.release();
+    name.buffer = 0;
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-Class_0073ae94 *Class_0073ae94::FUN_005ee9a0(unsigned flags)
+Mesh *Mesh::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    field_8.release();
-    field_8.field_0 = 0;
-    set_vftable(this, &Class_0072b394::vftable);
+    name.release();
+    name.buffer = 0;
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 #define WRITTEN(data, size)                                                                 \
-    if (!good_at_once(stream->FUN_006f4990(data, size)))                                    \
+    if (!good_at_once(stream->write(data, size)))                                           \
         return 0
 
-int Class_0073ae94::FUN_005efdc0(Class_0073d078 *stream)
+int Mesh::FUN_005efdc0(Stream *stream)
 {
     DWORD magic = 0x4853454d;           // "MESH"
     WRITTEN(&magic, sizeof magic);
     DWORD version = 1;
     WRITTEN(&version, sizeof version);
-    WRITTEN(&field_c, sizeof field_c);
+    WRITTEN(&mesh_kind, sizeof mesh_kind);
     WRITTEN(&field_10, sizeof field_10);
     WRITTEN(&field_14, sizeof field_14);
     WRITTEN(&field_18, sizeof field_18);
     WRITTEN(field_1c, sizeof field_1c);
     WRITTEN(field_4c, sizeof field_4c);
     WRITTEN(field_10c, sizeof field_10c);
-    WRITTEN(field_17c, sizeof field_17c);
+    WRITTEN(footprint_heights, sizeof footprint_heights);
     WRITTEN(field_19c, sizeof field_19c);
-    WRITTEN(field_1ac, sizeof field_1ac);
+    WRITTEN(turned_footprints, sizeof turned_footprints);
     WRITTEN(field_1c0, sizeof field_1c0);
-    WRITTEN(field_1e0, sizeof field_1e0);
+    WRITTEN(mesh_slots, sizeof mesh_slots);
     WRITTEN(field_368, sizeof field_368);
     return 1;
 }
 
-int Class_0073ae94::FUN_005f0030(int slot, int direction, Type_004127b0 *point)
+int Mesh::FUN_005f0030(int slot, int direction, Position *point)
 {
-    if (field_1e0[slot].field_0[0] == -0x8000) {
-        point->field_0 = field_1e0[slot].field_0[0];
-        point->field_2 = field_1e0[slot].field_0[1];
-        point->field_4 = field_1e0[slot].field_0[2];
+    if (mesh_slots[slot].point[0] == -0x8000) {
+        point->x = mesh_slots[slot].point[0];
+        point->y = mesh_slots[slot].point[1];
+        point->z = mesh_slots[slot].point[2];
         return 0;
     }
-    point->field_0 = (WORD)(int)(DAT_00a69d00[direction] * field_1e0[slot].field_0[0]
-                                 + DAT_00a69900[direction] * field_1e0[slot].field_0[1]);
-    point->field_2 = (WORD)(int)(DAT_00a69d00[direction] * field_1e0[slot].field_0[1]
-                                 - DAT_00a69900[direction] * field_1e0[slot].field_0[0]);
-    point->field_4 = field_1e0[slot].field_0[2];
+    point->x = (WORD)(int)(g_sines[direction] * mesh_slots[slot].point[0]
+                           + g_cosines[direction] * mesh_slots[slot].point[1]);
+    point->y = (WORD)(int)(g_sines[direction] * mesh_slots[slot].point[1]
+                           - g_cosines[direction] * mesh_slots[slot].point[0]);
+    point->z = mesh_slots[slot].point[2];
     return 1;
 }
 
-int Class_0073ae94::FUN_005f0100(int slot, int direction, Type_004127b0 *point)
+int Mesh::point_of_slot(int slot, int direction, Position *point)
 {
-    if (field_1e0[slot].field_0[0] == -0x8000) {
-        point->field_0 = field_1e0[slot].field_0[0];
-        point->field_2 = field_1e0[slot].field_0[1];
-        point->field_4 = field_1e0[slot].field_0[2];
+    if (mesh_slots[slot].point[0] == -0x8000) {
+        point->x = mesh_slots[slot].point[0];
+        point->y = mesh_slots[slot].point[1];
+        point->z = mesh_slots[slot].point[2];
         return 0;
     }
     if (direction == 0) {
-        point->field_0 = field_1e0[slot].field_0[1];
-        point->field_2 = -field_1e0[slot].field_0[0];
+        point->x = mesh_slots[slot].point[1];
+        point->y = -mesh_slots[slot].point[0];
     } else if (direction == 0x40) {
-        point->field_0 = field_1e0[slot].field_0[0];
-        point->field_2 = field_1e0[slot].field_0[1];
+        point->x = mesh_slots[slot].point[0];
+        point->y = mesh_slots[slot].point[1];
     } else if (direction == 0x80) {
-        point->field_0 = -field_1e0[slot].field_0[1];
-        point->field_2 = field_1e0[slot].field_0[0];
+        point->x = -mesh_slots[slot].point[1];
+        point->y = mesh_slots[slot].point[0];
     } else {
-        point->field_0 = -field_1e0[slot].field_0[0];
-        point->field_2 = -field_1e0[slot].field_0[1];
+        point->x = -mesh_slots[slot].point[0];
+        point->y = -mesh_slots[slot].point[1];
     }
-    point->field_4 = field_1e0[slot].field_0[2];
+    point->z = mesh_slots[slot].point[2];
     return 1;
 }
 
 // --- a text source's lines ----------------------------------------------------
 
-static __forceinline void read_line(Class_0073d078 *stream)
+static __forceinline void read_line(Stream *stream)
 {
     memset(DAT_009dc3d8, 0, sizeof DAT_009dc3d8);
-    stream->FUN_006f4200(DAT_009dc3d8, sizeof DAT_009dc3d8, '\n');
-    for (DAT_009dc4d8 = DAT_009dc3d8; *DAT_009dc4d8 == ' ' || *DAT_009dc4d8 == '\t'; DAT_009dc4d8++)
+    stream->read_line(DAT_009dc3d8, sizeof DAT_009dc3d8, '\n');
+    for (g_mesh_line = DAT_009dc3d8; *g_mesh_line == ' ' || *g_mesh_line == '\t'; g_mesh_line++)
         ;
     for (int i = strlen(DAT_009dc3d8); i && DAT_009dc3d8[i - 1] < ' ' && DAT_009dc3d8[i - 1] > 0;
          i--)
         DAT_009dc3d8[i - 1] = 0;
 }
 
-extern "C" int __stdcall FUN_005ef9a0(Class_0073d078 *stream)
+extern "C" int __stdcall read_mesh_line(Stream *stream)
 {
     read_line(stream);
     return 1;
@@ -412,7 +412,7 @@ extern "C" void __stdcall FUN_005f0340(int *words, int count)
 
 // --- all of them ---------------------------------------------------------------
 
-int Class_0073ae94::FUN_005efa20()
+int Mesh::release_reference()
 {
     return give_up(this);
 }
@@ -421,9 +421,9 @@ Class_0073ae84 *Class_0073ae84::FUN_005f0220(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all();
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -434,56 +434,56 @@ void Class_0073ae84::FUN_005f02b0(Entry *entry)
 
 extern "C" void FUN_005f01c0()
 {
-    if (DAT_009dc4e0.field_4) {
-        destruct_meshes(DAT_009dc4e0.field_4, DAT_009dc4e0.field_8);
-        FUN_0071e2bc(DAT_009dc4e0.field_4);
-        DAT_009dc4e0.field_4 = 0;
+    if (DAT_009dc4e0.elements) {
+        destruct_meshes(DAT_009dc4e0.elements, DAT_009dc4e0.count);
+        deallocate(DAT_009dc4e0.elements);
+        DAT_009dc4e0.elements = 0;
     }
-    DAT_009dc4e0.field_8 = DAT_009dc4e0.field_c = 0;
+    DAT_009dc4e0.count = DAT_009dc4e0.room = 0;
 }
 
-static __forceinline void destruct_elements(Class_0073ae94 **meshes, int count)
+static __forceinline void destruct_elements(Mesh **meshes, int count)
 {
     destruct_meshes(meshes, count);
 }
 
 // Held till the level ends, if they're to be
-static __forceinline void keep(Class_0073ae94 *mesh, bool grow_inline)
+static __forceinline void keep(Mesh *mesh, bool grow_inline)
 {
     if (!DAT_00750e5c)
         return;
-    int index = DAT_009dc4e0.field_8;
-    if (index >= DAT_009dc4e0.field_8) {
+    int index = DAT_009dc4e0.count;
+    if (index >= DAT_009dc4e0.count) {
         if (grow_inline)
             DAT_009dc4e0.set_size(index + 1);
         else
             DAT_009dc4e0.FUN_005259a0(index + 1, -1, 1);
     }
-    Class_0073ae94 *old = DAT_009dc4e0.field_4[index];
-    DAT_009dc4e0.field_4[index] = mesh;
-    mesh->field_4++;
+    Mesh *old = DAT_009dc4e0.elements[index];
+    DAT_009dc4e0.elements[index] = mesh;
+    mesh->references++;
     if (old)
         give_up(old);
 }
 
-static __forceinline Class_0073af5c *new_geometry()
+static __forceinline GeometryMesh *new_geometry()
 {
-    Class_0073af5c *made = (Class_0073af5c *)FUN_006f32e0(ROOM_OF(Class_0073af5c, 0x670));
-    return made ? made->FUN_00600980() : 0;
+    GeometryMesh *made = (GeometryMesh *)allocate_cleared(ROOM_OF(GeometryMesh, 0x670));
+    return made ? made->construct() : 0;
 }
 
-static __forceinline Class_0073acf0 *new_tree()
+static __forceinline TreeMesh *new_tree()
 {
-    Class_0073acf0 *made = (Class_0073acf0 *)FUN_006f32e0(sizeof(Class_0073acf0));
-    return made ? made->FUN_005c28c0() : 0;
+    TreeMesh *made = (TreeMesh *)allocate_cleared(sizeof(TreeMesh));
+    return made ? made->construct() : 0;
 }
 
 // A name's file opened: the mesh, or its text source
-static __forceinline int open_mesh(Class_0073d0b4 &file, unsigned number, const char *name,
+static __forceinline int open_mesh(IndexedFile &file, unsigned number, const char *name,
                                    unsigned mode)
 {
-    Type_006fe590 path;
-    int opened = file.FUN_006f59d0(FUN_00462c40(&path, number, 0, name)->field_0->field_c, mode);
+    ByteText path;
+    int opened = file.open(resource_name(&path, number, 0, name)->buffer->text, mode);
     path.release();
     return opened;
 }
@@ -491,27 +491,27 @@ static __forceinline int open_mesh(Class_0073d0b4 &file, unsigned number, const 
 // The kind the index has for a mesh: 0 geometry, else a tree
 static __forceinline int kind_of(const char *name)
 {
-    Type_006fe590 path;
-    FUN_00462c40(&path, 0x1201, 0, name);
+    ByteText path;
+    resource_name(&path, 0x1201, 0, name);
     int kind = 0;
     {
-        Type_006f67d0 entry;
-        entry.FUN_006f67d0();
-        if (DAT_00759f58.FUN_006f7530(path.field_0->field_c, &entry))
+        IndexRecord entry;
+        entry.construct();
+        if (g_index.find_file(path.buffer->text, &entry))
             kind = entry.field_10;
-        if (entry.field_14)
-            entry.field_14->less();
-        entry.field_c.release();
-        entry.field_c.field_0 = 0;
+        if (entry.archive_id)
+            entry.archive_id->less();
+        entry.entry_name.release();
+        entry.entry_name.buffer = 0;
     }
     path.release();
     return kind;
 }
 
-extern "C" Class_0073ae94 *__stdcall FUN_005eebd0(const char *name)
+extern "C" Mesh *__stdcall FUN_005eebd0(const char *name)
 {
     int is_text = 0;
-    Class_0073d0b4 file;
+    IndexedFile file;
     file.FUN_006f54f0();
     if (!open_mesh(file, 0x1201, name, 1)) {
         file.FUN_006f5bf0();
@@ -527,13 +527,13 @@ extern "C" Class_0073ae94 *__stdcall FUN_005eebd0(const char *name)
     }
     if (is_text) {
         read_line(&file);
-        if (!_stricmp(DAT_009dc4d8, DAT_0074f5f4)) {
-            Class_0073acf0 *tree = new_tree();
-            tree->field_8.assign(name);
+        if (!_stricmp(g_mesh_line, DAT_0074f5f4)) {
+            TreeMesh *tree = new_tree();
+            tree->name.assign(name);
             tree->field_10 = 0;
-            memset(tree->field_17c, 0, sizeof tree->field_17c);
+            memset(tree->footprint_heights, 0, sizeof tree->footprint_heights);
             if (!tree->FUN_005c8610(&file)) {
-                tree->FUN_005ee9a0(1);
+                tree->deleting_destructor(1);
                 file.FUN_006f5910();
                 return 0;
             }
@@ -541,18 +541,18 @@ extern "C" Class_0073ae94 *__stdcall FUN_005eebd0(const char *name)
             file.FUN_006f5910();
             return tree;
         }
-        Class_0073af5c *geometry = new_geometry();
+        GeometryMesh *geometry = new_geometry();
         geometry->field_10 = 0;
-        memset(geometry->field_17c, 0, sizeof geometry->field_17c);
-        geometry->field_8.assign(name);
+        memset(geometry->footprint_heights, 0, sizeof geometry->footprint_heights);
+        geometry->name.assign(name);
         if (!geometry->FUN_00600c60(&file)) {
-            geometry->FUN_005ee9a0(1);
+            geometry->deleting_destructor(1);
             file.FUN_006f5910();
             return 0;
         }
         if (!geometry->field_10) {
             geometry->field_10 = 0x8000;
-            geometry->field_17c[0] = (short)(int)(geometry->FUN_006041c0() * 256.0f);
+            geometry->footprint_heights[0] = (short)(int)(geometry->FUN_006041c0() * 256.0f);
             geometry->field_19c[0] = 0;
         } else
             geometry->FUN_00604010();
@@ -562,14 +562,14 @@ extern "C" Class_0073ae94 *__stdcall FUN_005eebd0(const char *name)
         file.FUN_006f5910();
         return geometry;
     }
-    Class_0073ae94 *mesh;
+    Mesh *mesh;
     if (kind_of(name) == 0)
         mesh = new_geometry();
     else
         mesh = new_tree();
-    mesh->field_8.assign(name);
+    mesh->name.assign(name);
     if (!mesh->ReadMeshHeader(&file)) {
-        mesh->FUN_005ee9a0(1);
+        mesh->deleting_destructor(1);
         file.FUN_006f5910();
         return 0;
     }
@@ -578,15 +578,15 @@ extern "C" Class_0073ae94 *__stdcall FUN_005eebd0(const char *name)
     return mesh;
 }
 
-extern "C" Class_0073ae94 *__stdcall FUN_005ef7a0(const char *name)
+extern "C" Mesh *__stdcall load_mesh(const char *name)
 {
-    Class_0073ae84::Entry *found = DAT_009dc510.entry(name, FUN_006ffde0(name) % DAT_009dc510.field_8);
+    Class_0073ae84::Entry *found = DAT_009dc510.entry(name, hash_ignoring_case(name) % DAT_009dc510.field_8);
     if (found) {
-        Class_0073ae94 *mesh = found->field_c;
-        mesh->field_4++;
+        Mesh *mesh = found->field_c;
+        mesh->references++;
         return mesh;
     }
-    Class_0073ae94 *mesh = FUN_005eebd0(name);
+    Mesh *mesh = FUN_005eebd0(name);
     if (!mesh)
         return 0;
     DAT_009dc510.at(name) = mesh;

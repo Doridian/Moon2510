@@ -141,10 +141,10 @@ What has made VC6's output match so far (`src/`, docs/HOOK.md):
   `jb`. When the index is then moved into `eax` at a separate exit, the
   loop was an inline function returning it (0x5906f0's level lookup,
   which 0x4c8270 and 0x5903d0 inline too). The comparer names the
-  array's end by the address after it (`DAT_00767abc` for the end of
-  `DAT_00767aac[4]`), which is the same address.
+  array's end by the address after it (`g_current_level` for the end of
+  `g_levels[4]`), which is the same address.
 - **A method is a member function** of its class, named by its address
-  (`Class_00733b90::FUN_004c9220`). `tools/hook.py` binds it and
+  (`PlayerPart::FUN_004c9220`). `tools/hook.py` binds it and
   `tools/fcompare.py` places it by the address in the name.
 
 To try variants of one function quickly, put it alone in a file with its

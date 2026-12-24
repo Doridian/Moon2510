@@ -67,7 +67,7 @@ that some instruction carries as its operand (a constructor's `mov [reg],
 VT`) to the next such pointer. Ghidra's constant propagation also refers
 to a slot that a call reads through a known vtable (`call [eax+4]`), and
 counting those references cut 15 vtables short at their slot 1 (the array
-of counted references `Class_0072bcd4`, 25 stores, among them) and left
+of counted references `ObjectArray`, 25 stores, among them) and left
 others with fewer slots than their own subclasses. The 11 that no
 instruction ever stores into an object are rejected. They're only loaded or called through, so they're
 tables of function pointers, or switch and jump tables, not vtables.
@@ -136,5 +136,5 @@ A class with no virtual functions has no vtable to name it after, and
 `config/classes.tsv` doesn't list it. Until evidence names one, it's
 `Type_<address>`, after the function that best defines it, given in the
 header where it's declared. The first is the game's string,
-`Type_006fe590` (`src/string.h`), after the function that makes its
+`ByteText` (`src/string.h`), after the function that makes its
 buffer. The same evidence as for a class names one.

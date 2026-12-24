@@ -12,14 +12,14 @@
 #include "../src/research.h"
 
 extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
-extern "C" unsigned DAT_00767a50;
+extern "C" unsigned g_world_tick;
 extern "C" DWORD DAT_00767b3c;
-extern "C" int DAT_00745420;
+extern "C" int g_game_state;
 // The generators' states: signed, as the game shifts them arithmetically
 // (0x6d1f10)
-extern "C" int DAT_00757134;
+extern "C" int g_random_state;
 extern "C" int DAT_00757138;
-extern "C" int DAT_0075713c;
+extern "C" int g_land_random_state;
 
 // The records of a tick, built before they're written: the players' parts,
 // then the objects
@@ -62,7 +62,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
     char line[48];
     DWORD n;
-    DWORD id = is_unit(o) ? static_cast<const Class_007372b8 *>(o)->field_64 : 0xFFFFFFFF;
+    DWORD id = is_unit(o) ? static_cast<const PlacedObject *>(o)->field_64 : 0xFFFFFFFF;
     wsprintfA(line, "%d %08lx %08lx\r\n", cell, id, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
@@ -80,10 +80,10 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     zero(&r, sizeof r);
     r.vtable = class_of(o);
     r.cell = (WORD)cell;
-    r.position[0] = o->field_24.field_0;
-    r.position[1] = o->field_24.field_2;
-    r.position[2] = o->field_24.field_4;
-    r.field_2e = o->field_2a;
+    r.position[0] = o->position.x;
+    r.position[1] = o->position.y;
+    r.position[2] = o->position.z;
+    r.field_2e = o->heading;
     r.field_2f = o->field_2b;
     r.field_30 = o->field_2c;
     r.hp = o->GetHP();
@@ -92,27 +92,27 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.electronics = o->GetElectronics();
     r.ammo = o->GetAmmo();
     r.command = 0xFFFF;
-    unsigned kind = o->FUN_00404110();
+    unsigned kind = o->class_bits();
     if ((kind & 0x101) != 0x101)
         return;
-    const Class_0072b6fc *u = static_cast<const Class_0072b6fc *>(o);
+    const CActive *u = static_cast<const CActive *>(o);
     r.unit = 1;
-    if (u->field_d4)
-        r.command = u->field_d4->field_c;
-    r.commands = (WORD)u->field_dc.field_8;
-    r.commandBits = u->field_d8;
-    r.commandAt = u->field_f0;
+    if (u->command)
+        r.command = u->command->type;
+    r.commands = (WORD)u->commands.count;
+    r.commandBits = u->command_flags;
+    r.commandAt = u->command_index;
     if ((kind & 0x10101) == 0x10101) {
-        const Class_0072c744 *b = static_cast<const Class_0072c744 *>(u);
-        if (b->field_fc == 0xb || b->field_fc == KIND_1F)
-            r.money = b->field_21c;
+        const Building *b = static_cast<const Building *>(u);
+        if (b->building_kind == 0xb || b->building_kind == KIND_1F)
+            r.money = b->money;
     }
 }
 
-static DWORD hash_words(DWORD hash, const Class_0072b6a0 &array)
+static DWORD hash_words(DWORD hash, const NumberArray &array)
 {
-    hash = fnv_bytes(hash, &array.field_8, sizeof array.field_8);
-    return fnv_bytes(hash, array.field_4, array.field_8 * sizeof *array.field_4);
+    hash = fnv_bytes(hash, &array.count, sizeof array.count);
+    return fnv_bytes(hash, array.elements, array.count * sizeof *array.elements);
 }
 
 static void dump_printf(HANDLE f, const char *format, int a, int b, int c, unsigned d,
@@ -125,27 +125,27 @@ static void dump_printf(HANDLE f, const char *format, int a, int b, int c, unsig
 }
 
 // A player's research and production: the counts, and the hash over them
-static void read_research(int number, const Class_00730a1c *player, WORD &researched,
+static void read_research(int number, const Player *player, WORD &researched,
                           WORD &records, WORD &queued, DWORD &hash, HANDLE dump)
 {
     researched = records = 0;
-    const Class_00730a48 &queue = player->field_12c;
-    queued = (WORD)queue.field_8;
-    hash = fnv_bytes(2166136261u, &player->field_140, sizeof player->field_140);
-    hash = fnv_bytes(hash, &queue.field_8, sizeof queue.field_8);
+    const ResearchQueue &queue = player->research_queue;
+    queued = (WORD)queue.count;
+    hash = fnv_bytes(2166136261u, &player->research_index, sizeof player->research_index);
+    hash = fnv_bytes(hash, &queue.count, sizeof queue.count);
     // each entry but for the three bytes after its state, which are never set:
     // 0x46e880 builds the entry on its stack, writes only the byte of the
     // state there and copies all 0x2c bytes into the queue
-    for (int q = 0; q < queue.field_8; q++) {
-        const Type_0046e880 &entry = queue.field_4[q];
+    for (int q = 0; q < queue.count; q++) {
+        const ResearchQueueEntry &entry = queue.elements[q];
         hash = fnv_bytes(hash, &entry, (const BYTE *)entry.unknown_05 - (const BYTE *)&entry);
         hash = fnv_bytes(hash, &entry.field_8,
                          sizeof entry - ((const BYTE *)&entry.field_8 - (const BYTE *)&entry));
     }
-    const Class_00735134 *r = player->field_58;
+    const PlayerResearch *r = player->research;
     if (!r)
         return;
-    const Class_0072cd70 *sorted[] = {
+    const SortedNumberArray *sorted[] = {
         &r->field_c, &r->field_24, &r->field_3c, &r->field_54, &r->field_6c,
     };
     int i, j;
@@ -157,53 +157,53 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
         hash = hash_words(hash, r->field_154[i]);
     }
     for (i = 0; i < 7; i++)
-        hash = hash_words(hash, r->field_1b4[i]);
-    researched = (WORD)r->field_c.field_8;
+        hash = hash_words(hash, r->best_entries[i]);
+    researched = (WORD)r->field_c.count;
     for (i = 0; i < 4; i++) {
-        const Class_00735110 &list = r->field_260[i];
-        hash = fnv_bytes(hash, &list.field_8, sizeof list.field_8);
-        records = (WORD)(records + list.field_8);
-        for (j = 0; j < list.field_8; j++) {
-            const Class_00732cc0 &record = list.field_4[j];
-            hash = fnv_bytes(hash, &record.field_4, sizeof record.field_4);
-            hash = fnv_bytes(hash, &record.field_8, sizeof record.field_8);
+        const ProductionRecordArray &list = r->records[i];
+        hash = fnv_bytes(hash, &list.count, sizeof list.count);
+        records = (WORD)(records + list.count);
+        for (j = 0; j < list.count; j++) {
+            const ProductionRecord &record = list.elements[j];
+            hash = fnv_bytes(hash, &record.record_id, sizeof record.record_id);
+            hash = fnv_bytes(hash, &record.product, sizeof record.product);
             hash = fnv_bytes(hash, &record.field_c, sizeof record.field_c);
             hash = fnv_bytes(hash, &record.field_10, sizeof record.field_10);
             hash = fnv_bytes(hash, &record.field_14, sizeof record.field_14);
-            hash = fnv_bytes(hash, &record.field_18, sizeof record.field_18);
-            hash = fnv_bytes(hash, &record.field_1c, sizeof record.field_1c);
-            hash = fnv_bytes(hash, record.field_2c, sizeof record.field_2c);
-            const LSType_00715ff0 &name = record.field_4c;
-            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8 * sizeof(WCHAR));
+            hash = fnv_bytes(hash, &record.shield, sizeof record.shield);
+            hash = fnv_bytes(hash, &record.script_id, sizeof record.script_id);
+            hash = fnv_bytes(hash, record.places, sizeof record.places);
+            const WideText &name = record.record_name;
+            hash = fnv_bytes(hash, name.buffer->text, name.buffer->length * sizeof(WCHAR));
             if (dump != INVALID_HANDLE_VALUE) {
                 dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
-                            record.field_4, record.field_8, record.field_c);
+                            record.record_id, record.product, record.field_c);
                 for (int k = 0; k < 4; k++)
-                    if (record.field_2c[k].field_0 != -1)
+                    if (record.places[k].equipment != -1)
                         dump_printf(dump, "%d record %d place %d %08x %08x\r\n", number,
-                                    record.field_4, k, record.field_2c[k].field_0,
-                                    record.field_2c[k].field_4);
+                                    record.record_id, k, record.places[k].equipment,
+                                    record.places[k].record_id);
             }
         }
     }
     if (dump != INVALID_HANDLE_VALUE)
-        for (j = 0; j < queue.field_8; j++)
-            dump_printf(dump, "%d queued %d: number %d\r\n", number, queue.field_4[j].field_0,
-                        queue.field_4[j].field_28, 0, 0);
+        for (j = 0; j < queue.count; j++)
+            dump_printf(dump, "%d queued %d: number %d\r\n", number, queue.elements[j].field_0,
+                        queue.elements[j].field_28, 0, 0);
     if (dump != INVALID_HANDLE_VALUE)
-        for (j = 0; j < r->field_c.field_8; j++)
-            dump_printf(dump, "%d researched %d\r\n", number, r->field_c.field_4[j], 0, 0, 0);
+        for (j = 0; j < r->field_c.count; j++)
+            dump_printf(dump, "%d researched %d\r\n", number, r->field_c.elements[j], 0, 0, 0);
 }
 
 static void read_players(TickRecord &r)
 {
     r.players = 0;
     HANDLE dump = INVALID_HANDLE_VALUE;
-    if (DAT_00767a50 == g_researchTick)
+    if (g_world_tick == g_researchTick)
         dump = CreateFileA("research.dump", GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     for (int n = 0; n < 16; n++) {
-        const Class_00730a1c *player = DAT_00767a6c[n];
+        const Player *player = g_players[n];
         if (!player)
             continue;
         WORD researched, records, queued;
@@ -215,22 +215,22 @@ static void read_players(TickRecord &r)
         research = fnv_bytes(research, &player->field_72, sizeof player->field_72);
         research = hash_words(research, player->field_74);
         for (int level = 0; level < 4; level++) {
-            const Class_00733b90 *part = player->field_8[level];
-            if (!DAT_00767aac[level] || !part)
+            const PlayerPart *part = player->parts[level];
+            if (!g_levels[level] || !part)
                 continue;
             PlayerRecord &p = g_player_records[r.players++];
             p.number = (BYTE)n;
             p.level = (BYTE)level;
             p.unused = 0;
-            p.money = part->field_48;
-            p.collected = part->field_134.field_0[0];
-            p.field_13c = part->field_134.field_0[2];
-            p.sentToBase = part->field_134.field_0[14];
+            p.money = part->money;
+            p.collected = part->statistics.money_by_reason[0];
+            p.field_13c = part->statistics.money_by_reason[2];
+            p.sentToBase = part->statistics.money_by_reason[14];
             p.researched = researched;
             p.records = records;
             p.queued = queued;
-            p.current = (short)player->field_140;
-            p.research = fnv_bytes(research, &part->field_24, sizeof part->field_24);
+            p.current = (short)player->research_index;
+            p.research = fnv_bytes(research, &part->is_base, sizeof part->is_base);
         }
     }
     if (dump != INVALID_HANDLE_VALUE)
@@ -245,16 +245,16 @@ static void read_grid(TickRecord &r)
     r.objects = 0;
     int n = grid_cells(cells);
     HANDLE dump = INVALID_HANDLE_VALUE;
-    if (DAT_00767a50 == g_dumpTick)
+    if (g_world_tick == g_dumpTick)
         dump = CreateFileA("grid.dump", GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     for (int c = 0; c < n; c++) {
-        const Class_00733c70 *list = grid_cell(cells[c]);
+        const CellArray *list = grid_cell(cells[c]);
         if (!list)
             continue;
-        for (int i = 0; i < list->field_8; i++) {
-            const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
-            if (!o || !(o->field_4 & 1) || r.objects >= MAX_RECORDS)
+        for (int i = 0; i < list->count; i++) {
+            const GridObject *o = static_cast<const GridObject *>(list->elements[i]);
+            if (!o || !(o->flags & 1) || r.objects >= MAX_RECORDS)
                 continue;
             read_object(g_objects[r.objects++], cells[c], o);
             if (dump != INVALID_HANDLE_VALUE)
@@ -308,7 +308,7 @@ void trace_install()
 static void setup(TickRecord &r)
 {
     for (int i = 0; i < 16; i++)
-        r.races[i] = DAT_00767a6c[i] ? (BYTE)DAT_00767a6c[i]->field_2c : 0xFF;
+        r.races[i] = g_players[i] ? (BYTE)g_players[i]->race : 0xFF;
     int x0, y0, x1, y1;
     if (!grid_bounds(x0, y0, x1, y1))
         x0 = y0 = x1 = y1 = 0xFF;
@@ -329,12 +329,12 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     int result = FUN_00469610(flags);
     frames_after_tick();
     TickRecord r;
-    r.worldTicks = DAT_00767a50;
+    r.worldTicks = g_world_tick;
     r.otherTicks = DAT_00767b3c;
-    r.state = DAT_00745420;
-    r.random[0] = DAT_00757134;
+    r.state = g_game_state;
+    r.random[0] = g_random_state;
     r.random[1] = DAT_00757138;
-    r.random[2] = DAT_0075713c;
+    r.random[2] = g_land_random_state;
     read_players(r);
     read_grid(r);
     r.hash = fnv_bytes(fnv_bytes(recording_hash(), g_player_records, r.players * sizeof(PlayerRecord)),

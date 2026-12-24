@@ -29,14 +29,14 @@ extern "C" Type_004639c0 DAT_00759f00;  // set: the ticks' thread is to end
 extern "C" HANDLE DAT_00759f08;         // the ticks' thread
 extern "C" unsigned DAT_00759f0c;
 extern "C" int DAT_00759f20;            // the ticks start from now
-extern "C" int DAT_00759f2c;            // the frames
+extern "C" int g_frame_count;           // the frames
 extern "C" int DAT_00759f30;            // and the ticks there have been
 extern "C" volatile __int64 DAT_00759ee8;       // the longest between two frames, or 0
 extern "C" volatile __int64 DAT_00759ef0;       // the shortest
 extern "C" volatile __int64 DAT_00759ef8;       // when the last frame started
 extern "C" volatile __int64 DAT_00759f10;       // between two ticks
 extern "C" volatile __int64 DAT_00759f18;       // when the next is
-extern "C" unsigned DAT_00a3ea10;
+extern "C" unsigned g_turn_flags;
 
 // The C runtime's _beginthreadex
 extern "C" unsigned long __cdecl FUN_0071e60a(void *security, unsigned stack,
@@ -44,7 +44,7 @@ extern "C" unsigned long __cdecl FUN_0071e60a(void *security, unsigned stack,
                                               unsigned flags, unsigned *id);
 
 extern "C" int FUN_006f3070();          // the clock's rate measured
-extern "C" __int64 FUN_006f3060();      // the clock
+extern "C" __int64 game_clock();        // the clock
 extern "C" void __stdcall LS_0066be60(HWND window);
 
 // The game's window's class
@@ -67,13 +67,13 @@ extern "C" int RegisterWindowClass()
 // The game's window, and what its two threads tell each other by
 extern "C" HWND __stdcall CreateMainWindow(int width, int height)
 {
-    LSType_00715ff0 title;
+    WideText title;
     title.init();
     look_up_text(&title, LSDAT_0075ed48);
     {
-        Type_006fe590 bytes;
-        title.LS_00717cd0(&bytes);
-        Type_006fe590 held;
+        ByteText bytes;
+        title.to_bytes(&bytes);
+        ByteText held;
         held.copy(&bytes);
         g_hMainWindow = CreateWindowExA(0, DAT_00740f14, held.chars(),
                                         WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_CAPTION, 5, 5, width,
@@ -137,7 +137,7 @@ extern "C" void __stdcall FUN_0040a950(int show)
 
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the interface
 extern "C" void FUN_005f9de0();                         // the camera, for a frame
-extern "C" void __stdcall FUN_005d7010(int a);           // the screen drawn
+extern "C" void __stdcall draw_screen(int a);            // the screen drawn
 extern "C" int __stdcall FUN_00674190(int a);           // the sounds
 extern "C" int __stdcall FUN_00469610(unsigned bits);   // the game's tick
 extern "C" int __stdcall FUN_00699a20(int a);           // the network's
@@ -184,17 +184,17 @@ extern "C" void FUN_0040a980()
         if (msg.message == WM_QUIT)
             break;
         WaitForSingleObject(DAT_00759f28.field_0, INFINITE);
-        DAT_00759ef8 = FUN_006f3060();
+        DAT_00759ef8 = game_clock();
         FUN_00657ec0(0);
         FUN_005f9de0();
-        FUN_005d7010(0);
+        draw_screen(0);
         if (is_set(DAT_00759f00) || !is_set(DAT_00759f24))
             FUN_00674190(0);
         __int64 next = DAT_00759f18;
-        DAT_00759f2c++;
+        g_frame_count++;
         ReleaseSemaphore(DAT_00759f28.field_0, 1, 0);
         int rate = clock_rate();
-        int left = (int)(DAT_00759ef0 - FUN_006f3060() + DAT_00759ef8) / rate;
+        int left = (int)(DAT_00759ef0 - game_clock() + DAT_00759ef8) / rate;
         Sleep(left > 0 ? left : 0);
         if (!DAT_00759ee8 && next == DAT_00759f18) {
             do
@@ -209,7 +209,7 @@ extern "C" void FUN_0040a980()
 static __forceinline int until_tick()
 {
     unsigned rate = clock_rate();
-    return (int)((DAT_00759f18 - FUN_006f3060()) / rate);
+    return (int)((DAT_00759f18 - game_clock()) / rate);
 }
 
 // The ticks' thread: as many as the clock asks for, though never so many
@@ -219,8 +219,8 @@ extern "C" unsigned __stdcall FUN_0040ab40(void *)
     HANDLE on[2] = {DAT_00759f24.field_0, DAT_00759f00.field_0};
     HANDLE turn[2] = {DAT_00759f28.field_0, DAT_00759f00.field_0};
     CoInitialize(0);
-    DAT_00759f18 = FUN_006f3060();
-    DAT_00759f10 = (unsigned)clock_rate() * 1000 / DAT_00740f20;
+    DAT_00759f18 = game_clock();
+    DAT_00759f10 = (unsigned)clock_rate() * 1000 / g_ticks_a_second;
     DAT_00759f20 = 1;
     FUN_0069edd0(DAT_00759f10);
     while (WaitForMultipleObjects(2, on, FALSE, INFINITE) == WAIT_OBJECT_0) {
@@ -229,11 +229,11 @@ extern "C" unsigned __stdcall FUN_0040ab40(void *)
             break;
         __int64 frame;
         for (;;) {
-            if (DAT_00759f20 || DAT_00745420 != 2) {
-                DAT_00759f18 = FUN_006f3060();
+            if (DAT_00759f20 || g_game_state != 2) {
+                DAT_00759f18 = game_clock();
                 DAT_00759f20 = 0;
             }
-            DAT_00759fe0.FUN_006f2600(-1);
+            g_console.FUN_006f2600(-1);
             FUN_00699a20(0);
             FUN_00674190(0);
             LS_00604e50();
@@ -244,7 +244,7 @@ extern "C" unsigned __stdcall FUN_0040ab40(void *)
             frame = DAT_00759ef8;
             if (left >= 0)
                 break;
-            if ((unsigned __int64)(DAT_00759ee8 + frame) < (unsigned __int64)FUN_006f3060()
+            if ((unsigned __int64)(DAT_00759ee8 + frame) < (unsigned __int64)game_clock()
                 || !DAT_00759ee8 || is_set(DAT_00759f00) || !is_set(DAT_00759f24))
                 break;
         }
@@ -314,18 +314,18 @@ extern "C" void FUN_0040b060()
 
 // --- WinMain ----------------------------------------------------------------
 
-extern "C" LSType_00715ff0 *__stdcall FUN_00695bd0(LSType_00715ff0 *out);   // the player's name
+extern "C" WideText *__stdcall FUN_00695bd0(WideText *out);                 // the player's name
                                         // on the network
-extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind);     // a player's file read,
-extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind);     // and made
+extern "C" int __stdcall load_profile(const WCHAR *name, int kind);     // a player's file read,
+extern "C" int __stdcall create_profile(const WCHAR *name, int kind);   // and made
 
 // Calls one with a string's text in UTF-16
 static __forceinline int with_wide(int (__stdcall *function)(const WCHAR *, int),
-                                   const Type_006fe590 &name, int kind)
+                                   const ByteText &name, int kind)
 {
-    LSType_00715ff0 wide;
-    name.LS_00717dd0(&wide);
-    LSType_00715ff0 held;
+    WideText wide;
+    name.to_wide(&wide);
+    WideText held;
     held.copy(&wide);
     int result = function(held.chars(), kind);
     held.release();
@@ -336,23 +336,23 @@ static __forceinline int with_wide(int (__stdcall *function)(const WCHAR *, int)
 // A game started by the network's lobby: its player's file read, or made
 extern "C" int FUN_0040ae50()
 {
-    Type_006fe590 name;
+    ByteText name;
     name.init();
-    if (!(DAT_00a3ea10 & 0x400000)) {
+    if (!(g_turn_flags & 0x400000)) {
         name.release();
         return 0;
     }
     {
-        LSType_00715ff0 wide;
-        Type_006fe590 bytes;
-        FUN_00695bd0(&wide)->LS_00717cd0(&bytes);
+        WideText wide;
+        ByteText bytes;
+        FUN_00695bd0(&wide)->to_bytes(&bytes);
         name.ref(&bytes);
         bytes.destroy();
         wide.release();
     }
-    if (!with_wide(FUN_00552f10, name, 3)) {
-        with_wide(FUN_005526f0, name, 3);
-        with_wide(FUN_00552f10, name, 3);
+    if (!with_wide(load_profile, name, 3)) {
+        with_wide(create_profile, name, 3);
+        with_wide(load_profile, name, 3);
     }
     name.release();
     return 1;
@@ -362,14 +362,14 @@ extern "C" int FUN_0040ae50()
 // before a game (src/setup.cpp), the input's devices and the interface's
 // pictures
 struct Type_0067d410 {
-    Type_0067d410 *FUN_0067d410();      // the constructor
-    void FUN_0067d630();                // the destructor
+    Type_0067d410 *construct();         // the constructor
+    void destruct();                    // the destructor
     BYTE unknown_00[0x24];
 };
 class Type_00463280 {
 public:
-    Type_00463280 *FUN_00463280();
-    void FUN_00463300();
+    Type_00463280 *construct();
+    void destruct();
 };
 struct Type_0066e4c0 {
     Type_0066e4c0 *FUN_0066e4c0();
@@ -405,8 +405,8 @@ extern "C" void __stdcall FUN_005f4bf0(HWND window);        // and OpenGL's
 extern "C" int FUN_00600560();
 extern "C" int FUN_005fff70();
 extern "C" void FUN_005ffd60();
-extern "C" int __stdcall FUN_005cf050(int device, HWND window);     // the renderer started,
-extern "C" void __stdcall FUN_005cfdf0(int a);                      // and let go of
+extern "C" int __stdcall start_renderer(int device, HWND window);   // the renderer started,
+extern "C" void __stdcall stop_renderer(int a);                     // and let go of
 extern "C" int FUN_005eea20();
 extern "C" void FUN_005eeb40();
 extern "C" void FUN_005ed700();
@@ -417,17 +417,17 @@ extern "C" void FUN_0040b530();
 extern "C" int __cdecl FUN_0046a400();
 extern "C" void __stdcall FUN_0064f0c0(int width, int height);
 extern "C" void FUN_0065cf90();
-extern "C" int __stdcall FUN_00671c50(unsigned frequency, int type, unsigned hardware,
-                                      unsigned software);   // the sound started,
+extern "C" int __stdcall start_sound(unsigned frequency, int type, unsigned hardware,
+                                     unsigned software);    // the sound started,
 extern "C" void FUN_00672360();                             // and let go of
 extern "C" void FUN_005f99d0();
 extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme, int keep);
-extern "C" Type_006fe590 *FUN_005d9ca0();                   // the name of a movie to show, or none
-extern "C" void __stdcall FUN_005d9c30(const char *name);   // set
+extern "C" ByteText *next_movie();                          // the name of a movie to show, or none
+extern "C" void __stdcall set_movie(const char *name);      // set
 extern "C" void LS_0066eab0();
 extern "C" int FUN_00695d70();
 extern "C" void LS_00401030();
-extern "C" Class_00730aec *DAT_009dcd10;    // the object the mouse is over
+extern "C" MapObject *DAT_009dcd10;         // the object the mouse is over
 
 extern "C" const char DAT_00740f08[];   // the JPEG library
 extern "C" const char DAT_00740ef0[];   // the registry's keys and values
@@ -460,7 +460,7 @@ static __forceinline int on_first(Class_0073acdc *device)
     switch (device->field_c) {
     case 1:
         return !device->field_1c
-            || DAT_009dcf98.field_4[FUN_005ffd30(device->field_1c)].field_24 & 1;
+            || DAT_009dcf98.elements[FUN_005ffd30(device->field_1c)].field_24 & 1;
     case 3:
         return ((LSDevice *)device)->field_20->field_10 != 0;
     }
@@ -473,7 +473,7 @@ static __forceinline void run_setup()
     char path[0x104];
     char program[0x104];
     GetModuleFileNameA(GetModuleHandleA(0), path, sizeof(path));
-    Type_006fe590 command;
+    ByteText command;
     command.make(path);
     int end = strlen(path) - 1;
     while (end > 0 && path[end] != '\\')
@@ -486,15 +486,15 @@ static __forceinline void run_setup()
     memset(&start, 0, sizeof(start));
     start.cb = sizeof(start);
     {
-        Type_006fe590 quote;
+        ByteText quote;
         quote.make(DAT_00740e6c);
-        Type_006fe590 first;
-        Type_006fe590 second;
-        Type_006fe590 third;
-        Type_006fe590 fourth;
+        ByteText first;
+        ByteText second;
+        ByteText third;
+        ByteText fourth;
         FUN_006ff6a0(&first, &quote, path);
         FUN_006ff6a0(&second, &first, DAT_00740e68);
-        FUN_006ff5c0(&third, &second, &command);
+        join_strings(&third, &second, &command);
         command.ref(FUN_006ff6a0(&fourth, &third, DAT_00740e6c));
         fourth.destroy();
         third.destroy();
@@ -514,16 +514,16 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     DAT_00759ee0 = instance;
     CoInitialize(0);
     Type_0067d410 network;
-    network.FUN_0067d410();
+    network.construct();
     FUN_005c2860(DAT_00740f08);
     FUN_00463370();
-    DAT_00759fe0.FUN_006f1ed0((void (__stdcall *)(const WCHAR *))FUN_006595b0, 0);
+    g_console.FUN_006f1ed0((void (__stdcall *)(const WCHAR *))show_message, 0);
     FUN_006ee3e0();
     FUN_005eea20();
     RegisterWindowClass();
     FUN_005ffd60();
     Type_00463280 setup;
-    setup.FUN_00463280();
+    setup.construct();
     int intro = 1;
     int again;                          // -1: none could be started
     do {
@@ -557,8 +557,8 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 again = -1;
                 break;
             }
-            Class_0073acdc *drawn = device < DAT_009dcfd0.field_8
-                ? (Class_0073acdc *)DAT_009dcfd0.field_4[device] : 0;
+            Class_0073acdc *drawn = device < DAT_009dcfd0.count
+                ? (Class_0073acdc *)DAT_009dcfd0.elements[device] : 0;
             int first = on_first(drawn);
             if (!first)
                 FUN_0040a810();
@@ -570,14 +570,14 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 int software = sound.read_or(DAT_00740e98, 16);
                 {
                     Type_005f4bf0 settings(DAT_00740e90);
-                    if (settings.read_or(DAT_00740e84, 1) && intro && !(DAT_00a3ea10 & 0x400000)) {
+                    if (settings.read_or(DAT_00740e84, 1) && intro && !(g_turn_flags & 0x400000)) {
                         FUN_0040a910();
                         if (FUN_005c24c0()) {
                             for (int i = 0; i < 8; i++) {
                                 char name[0x104];
                                 sprintf(name, DAT_00740e70, i);
-                                Type_006fe590 path;
-                                FUN_005c25a0(FUN_006f5fb0(&path, name)->chars());
+                                ByteText path;
+                                FUN_005c25a0(find_file_path(&path, name)->chars());
                                 path.destroy();
                             }
                             FUN_005c2570();
@@ -588,9 +588,9 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                     }
                     int width = 0;
                     int height = 0;
-                    if (device < DAT_009dcfd0.field_8) {
+                    if (device < DAT_009dcfd0.count) {
                         Class_0073ac88 *mode =
-                            ((Class_0073acdc *)DAT_009dcfd0.field_4[device])->field_14;
+                            ((Class_0073acdc *)DAT_009dcfd0.elements[device])->field_14;
                         if (mode) {
                             width = mode->field_c;
                             height = mode->field_10;
@@ -598,17 +598,17 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                     }
                     FUN_0064f0c0(width, height);
                     FUN_0065cf90();
-                    if (FUN_005cf050(device, g_hMainWindow)) {
+                    if (start_renderer(device, g_hMainWindow)) {
                         FUN_0040b530();
                         if (type)
-                            FUN_00671c50(frequency, type - 1, hardware, software);
-                        DAT_007518f8 = -1;
-                        DAT_007518fc = -2;
-                        DAT_00751900 = -1;
-                        DAT_00751904 = -2;
+                            start_sound(frequency, type - 1, hardware, software);
+                        g_drawn_left = -1;
+                        g_drawn_right = -2;
+                        g_drawn_top = -1;
+                        g_drawn_bottom = -2;
                         FUN_005f99d0();
                         FUN_0040b060();
-                        DAT_00759fe0.FUN_006f1f00(DAT_00740ee0);
+                        g_console.run_line(DAT_00740ee0);
                         Type_0066e4c0 input;
                         input.FUN_0066e4c0();
                         FUN_0040ae50();
@@ -625,25 +625,25 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 FUN_006193b0();
                 if (type)
                     FUN_00672360();
-                FUN_005cfdf0(!first);
+                stop_renderer(!first);
                 // A movie to be shown in the game's place, which then starts
                 // again
                 again = 0;
-                const Type_006fe590::Buffer *movie = FUN_005d9ca0()->field_0;
-                if (movie && movie->field_8 && FUN_005c24c0()) {
-                    if (FUN_005d9ca0()->chars()) {
-                        Type_006fe590 path;
-                        const char *found = FUN_006f5fb0(&path, FUN_005d9ca0()->chars())->chars();
+                const ByteText::Buffer *movie = next_movie()->buffer;
+                if (movie && movie->length && FUN_005c24c0()) {
+                    if (next_movie()->chars()) {
+                        ByteText path;
+                        const char *found = find_file_path(&path, next_movie()->chars())->chars();
                         path.destroy();
                         if (found)
                             again = 1;
                     }
                     FUN_0040b520();
-                    Type_006fe590 path;
-                    FUN_005c25a0(FUN_006f5fb0(&path, FUN_005d9ca0()->chars())->chars());
+                    ByteText path;
+                    FUN_005c25a0(find_file_path(&path, next_movie()->chars())->chars());
                     path.destroy();
                     FUN_005c2570();
-                    FUN_005d9c30(DAT_00759e7c);
+                    set_movie(g_empty_text);
                     FUN_0040b530();
                 }
                 if (first)
@@ -656,18 +656,18 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     } while (again);
     if (again < 0) {
         forget_object();
-        setup.FUN_00463300();
-        network.FUN_0067d630();
+        setup.destruct();
+        network.destruct();
         return 0;
     }
-    setup.FUN_00463300();
+    setup.destruct();
     FUN_005eeb40();
     FUN_005f01c0();
     FUN_005ed700();
     LS_0066eab0();
     FUN_005c2830();
     FUN_00695d70();
-    network.FUN_0067d630();
+    network.destruct();
     CoUninitialize();
     return 0;
 }

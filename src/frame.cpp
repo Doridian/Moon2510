@@ -12,9 +12,9 @@
 extern "C" int DAT_00a66da4;            // the processor has SSE
 extern "C" int DAT_009dd08c;            // Graph.Katmai: and it's to be used
 extern "C" int DAT_009dd0fc;            // Graph.Avi: every frame is written to a file
-extern "C" Type_00617880 DAT_009dd028;  // the sun's light,
-extern "C" Type_00617880 DAT_009dcff8;  // the light everywhere,
-extern "C" Type_00617880 DAT_009dcfe8;  // and the two together
+extern "C" LightColour g_light_everywhere;  // the sun's light,
+extern "C" LightColour g_ambient_light;  // the light everywhere,
+extern "C" LightColour DAT_009dcfe8;    // and the two together
 extern "C" float DAT_009dd078;          // the gamma: blue,
 extern "C" float DAT_009dd07c;          // green,
 extern "C" float DAT_009dd080;          // red
@@ -24,8 +24,8 @@ extern "C" void __stdcall FUN_0040b340(int a);
 // All the textures' images let go of by the renderer
 extern "C" void FUN_005fead0()
 {
-    for (int i = 0; i < DAT_009dc3a0.field_8; i++)
-        DAT_009dc3a0.field_4[i]->FUN_005ed3a0();
+    for (int i = 0; i < g_texture_table.count; i++)
+        g_texture_table.elements[i]->FUN_005ed3a0();
 }
 
 // How the nodes' vertices are lit from now on: with SSE if there's any, never,
@@ -55,9 +55,9 @@ extern "C" int __stdcall FUN_005fdc20(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
-        DAT_009dd028.field_0[0] = red;
-        DAT_009dd028.field_0[1] = green;
-        DAT_009dd028.field_0[2] = blue;
+        g_light_everywhere.parts[0] = red;
+        g_light_everywhere.parts[1] = green;
+        g_light_everywhere.parts[2] = blue;
         return 1;
     }
     return 0;
@@ -67,11 +67,11 @@ extern "C" int __stdcall FUN_005fdc80(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
-        DAT_009dcfe8.field_0[2] = DAT_009dcff8.field_0[2] = blue;
-        DAT_009dcff8.field_0[0] = red;
-        DAT_009dcff8.field_0[1] = green;
-        DAT_009dcfe8.field_0[0] = red;
-        DAT_009dcfe8.field_0[1] = green;
+        DAT_009dcfe8.parts[2] = g_ambient_light.parts[2] = blue;
+        g_ambient_light.parts[0] = red;
+        g_ambient_light.parts[1] = green;
+        DAT_009dcfe8.parts[0] = red;
+        DAT_009dcfe8.parts[1] = green;
         return 1;
     }
     return 0;
@@ -94,15 +94,15 @@ extern "C" void __stdcall FUN_005ffa80(const char *text)
 // The screen into a .bmp file, 24 bits a pixel. 0 if it can't be made
 extern "C" int __stdcall FUN_005ff8b0(const char *name)
 {
-    Class_0073d0b4 file;
+    IndexedFile file;
     file.FUN_006f5730(name, 2);
-    if (!(file.field_4 & 3) || file.field_8) {
+    if (!(file.mode & 3) || file.status) {
         file.FUN_006f5910();
         return 0;
     }
-    DWORD *pixels = (DWORD *)FUN_006f32e0(DAT_009dcf3c * DAT_009dcf40 * 4);
+    DWORD *pixels = (DWORD *)allocate_cleared(DAT_009dcf3c * DAT_009dcf40 * 4);
     DAT_009dd084(0, 0, DAT_009dcf40 - 1, DAT_009dcf3c - 1, pixels);
-    BYTE *picture = (BYTE *)FUN_006f32e0(DAT_009dcf3c * DAT_009dcf40 * 3);
+    BYTE *picture = (BYTE *)allocate_cleared(DAT_009dcf3c * DAT_009dcf40 * 3);
     for (unsigned x = 0; x < DAT_009dcf40; x++) {
         for (unsigned y = 0; y < DAT_009dcf3c; y++) {
             DWORD pixel = pixels[DAT_009dcf40 * y + x];
@@ -130,11 +130,11 @@ extern "C" int __stdcall FUN_005ff8b0(const char *name)
     info.biSize = sizeof info;
     info.biPlanes = 1;
     info.biBitCount = 24;
-    file.FUN_006f4990(&header, sizeof header);
-    file.FUN_006f4990(&info, sizeof info);
-    file.FUN_006f4990(picture, DAT_009dcf3c * DAT_009dcf40 * 3);
-    FUN_0071e2bc(pixels);
-    FUN_0071e2bc(picture);
+    file.Stream::write(&header, sizeof header);
+    file.Stream::write(&info, sizeof info);
+    file.Stream::write(picture, DAT_009dcf3c * DAT_009dcf40 * 3);
+    deallocate(pixels);
+    deallocate(picture);
     file.FUN_006f5910();
     return 1;
 }
@@ -148,7 +148,7 @@ extern "C" void FUN_005ff7e0()
         name[5] = i / 100 + '0';
         name[6] = i / 10 % 10 + '0';
         name[7] = i % 10 + '0';
-        if (!DAT_00759f58.FUN_006f77c0(name))
+        if (!g_index.stamp_of(name))
             break;
     }
     FUN_005ff8b0(name);
@@ -165,7 +165,7 @@ extern "C" void FUN_005ff700()
         name[3] = i / 100 + '0';
         name[4] = i / 10 % 10 + '0';
         name[5] = i % 10 + '0';
-        if (!DAT_00759f58.FUN_006f77c0(name))
+        if (!g_index.stamp_of(name))
             break;
     }
     FUN_005ff8b0(name);

@@ -1,4 +1,4 @@
-// A tick of a vehicle's action (Class_00732688, src/vehicle.h), by its state:
+// A tick of a vehicle's action (Vehicle, src/vehicle.h), by its state:
 // the step it's in, the next one, a turn, and the wait at a building.
 #include <windows.h>
 #include "vehicle.h"
@@ -23,21 +23,21 @@ static __forceinline void level_out(signed char &roll)
 
 // Whether the grid's cell has another vehicle in the air at its tile that
 // goes on to the same heights: what it holds there is the other's too
-__forceinline int Class_00732688::shares_air()
+__forceinline int Vehicle::shares_air()
 {
-    Class_00733c70 **cell = &DAT_009cc8b8[(field_24.field_2 >> 10) * GRID_WIDTH + (field_24.field_0 >> 10)];
+    CellArray **cell = &g_cells[(position.y >> 10) * GRID_WIDTH + (position.x >> 10)];
     int i = -1;
     int shared = 0;
     while (List<Inline>::next_live(*cell, i)) {
-        Class_00732688 *other = (Class_00732688 *)(*cell)->field_4[i];
+        Vehicle *other = (Vehicle *)(*cell)->elements[i];
         if (other)
-            ++other->field_8;
-        if ((other->FUN_00404110() & 0xc00101) == 0xc00101 && other->flies()
-            && !((other->field_24.field_0 ^ field_24.field_0) & ~0xff)
-            && !((other->field_24.field_2 ^ field_24.field_2) & ~0xff)
-            && !((other->field_24.field_4 ^ field_24.field_4) & 0xe000)
-            && (other->field_138 & 15) == (field_138 & 15)
-            && (other->field_138 & 0xf0) == (field_138 & 0xf0)) {
+            ++other->references;
+        if ((other->class_bits() & 0xc00101) == 0xc00101 && other->flies()
+            && !((other->position.x ^ position.x) & ~0xff)
+            && !((other->position.y ^ position.y) & ~0xff)
+            && !((other->position.z ^ position.z) & 0xe000)
+            && (other->route & 15) == (route & 15)
+            && (other->route & 0xf0) == (route & 0xf0)) {
             shared = 1;
             let_go(other);
             break;
@@ -50,45 +50,45 @@ __forceinline int Class_00732688::shares_air()
 // The vehicle gone, after a fault: out of its list and its part's, not live
 // any more, and what it held of its tile, or of the air on its way, given
 // back unless another stands or flies there
-__forceinline void Class_00732688::drop()
+__forceinline void Vehicle::drop()
 {
-    field_4 &= ~6;
+    flags &= ~6;
     if (FUN_0040def0())
         FUN_0040def0()->FUN_004c4150(this);
-    if (FUN_00477690())
-        FUN_00477690()->FUN_004cb810(this, 0);
+    if (player_part())
+        player_part()->FUN_004cb810(this, 0);
     FUN_0054c140();
-    ++field_8;
+    ++references;
     FUN_00561ad0(this, -1, -1);
     if (flies()) {
         if (!shares_air()) {
-            if (flies() && field_138) {
-                if (field_138 <= 15) {
+            if (flies() && route) {
+                if (route <= 15) {
                     int x = tile_x();
                     int y = tile_y();
-                    FUN_004b22f0(0, x, y, top_half(x, y), (int)(field_138 & 15) - 1, 1);
+                    FUN_004b22f0(0, x, y, top_half(x, y), (int)(route & 15) - 1, 1);
                 } else {
                     int y = tile_y();
                     int x = tile_x();
-                    unsigned __int64 rest = field_138 >> 8;
+                    unsigned __int64 rest = route >> 8;
                     int shift = 0;
                     for (int bits = 8; rest; bits += 8) {
-                        step(x, y, (int)((unsigned __int64)field_128 >> shift) & 7);
+                        step(x, y, (int)((unsigned __int64)way >> shift) & 7);
                         FUN_004b22f0(0, x, y, (int)(rest & 15) - 1,
-                                     (int)(field_138 >> (bits + 4) & 15) - 1, 1);
+                                     (int)(route >> (bits + 4) & 15) - 1, 1);
                         shift += 3;
-                        rest = field_138 >> (bits + 8);
+                        rest = route >> (bits + 8);
                     }
-                    field_138 &= 0xff;
-                    FUN_004b22f0(0, tile_x(), tile_y(), (int)(field_138 & 15) - 1,
-                                 (int)(field_138 >> 4 & 15) - 1, 1);
+                    route &= 0xff;
+                    FUN_004b22f0(0, tile_x(), tile_y(), (int)(route & 15) - 1,
+                                 (int)(route >> 4 & 15) - 1, 1);
                 }
             } else {
                 FUN_00547380(0, tile_x(), tile_y(), layer(), 1);
             }
         }
     } else {
-        Class_0073d150 *other = 0;
+        CountedObject *other = 0;
         FUN_00548d30(tile_x(), tile_y(), layer(), &other);
         if (!other)
             set_occupant(tile_x(), tile_y(), layer(), 0);
@@ -99,101 +99,101 @@ __forceinline void Class_00732688::drop()
 
 // 1 while it does something: a fault (its own data, or what it stands on
 // gone) ends the vehicle and not the game
-int Class_00732688::FUN_004a7ef0()
+int Vehicle::FUN_004a7ef0()
 {
     __try {
-        if ((BYTE)(field_10[38] & 7) == 3 && (IsMoving() || field_138))
-            field_2a += 2;
-        if ((BYTE)(field_10[38] & 7) == 2) {
+        if ((BYTE)(entry_values[38] & 7) == 3 && (IsMoving() || route))
+            heading += 2;
+        if ((BYTE)(entry_values[38] & 7) == 2) {
             field_179 += field_178 / 6;
             int frame;
             for (frame = 3; frame > 0; frame--)
                 if (field_178 > DAT_00745df4[frame - 1])
                     break;
-            field_34[1] = frame * 8;
+            animation_frames[1] = frame * 8;
         }
-        if ((BYTE)(field_10[38] & 7) == 4)
-            field_34[1] ^= 16;
-        if (field_f8 != 2 && field_f8 != 3) {
+        if ((BYTE)(entry_values[38] & 7) == 4)
+            animation_frames[1] ^= 16;
+        if (action_state != 2 && action_state != 3) {
             if (flies()) {
                 level_out(field_175);
-                if ((BYTE)(field_10[38] & 7) != 3 && field_138 > 15)
+                if ((BYTE)(entry_values[38] & 7) != 3 && route > 15)
                     field_2c = field_175;
             }
-            if (field_10[20] == 2) {
+            if (entry_values[20] == 2) {
                 level_out(field_175);
                 field_2c = field_175;
             }
-            if ((BYTE)(field_10[38] & 7) == 2 && field_178 > field_16b)
+            if ((BYTE)(entry_values[38] & 7) == 2 && field_178 > field_16b)
                 field_178--;
         }
-        if (Class_0073619c::FUN_00535c00())
+        if (ScriptedUnit::FUN_00535c00())
             return 1;
-        switch (field_f8) {
+        switch (action_state) {
         case 2:                         // moves
         case 3:
             if (!flies()) {
                 if (FUN_004a9330())
                     return 1;
-                FUN_004a96c0();
-            } else if ((field_10[38] >> 3 & 7) == 3 || (field_10[38] >> 3 & 7) == 4) {
-                if (FUN_004acf50())
+                begin_next_step();
+            } else if ((entry_values[38] >> 3 & 7) == 3 || (entry_values[38] >> 3 & 7) == 4) {
+                if (move_on_in_air())
                     return 1;
                 FUN_004ad420();
             } else {
                 if (FUN_004b1e30())
                     return 1;
             }
-            if (field_4 & 0x20000)
+            if (flags & 0x20000)
                 return 1;
-            if (field_4 & 0x1000) {
-                FUN_00535bb0(field_f8);
+            if (flags & 0x1000) {
+                set_action_state(action_state);
                 return 1;
             }
-            FUN_00535bb0(0);
+            set_action_state(0);
             return 1;
         case 4:                         // turns; into a building from state 4
         case 5:
             if (FUN_004a90d0())
                 return 1;
             if (flies())
-                field_4 &= ~0x200000;
-            if (field_f8 == 4) {
+                flags &= ~0x200000;
+            if (action_state == 4) {
                 field_18e = 20;
-                FUN_00535bb0(6);
+                set_action_state(6);
                 return 1;
             }
-            FUN_00536610(1);
-            FUN_00535bb0(0);
+            set_done(1);
+            set_action_state(0);
             return 1;
         case 6:                         // waits for the building to be there
             if (field_18e > 0) {
                 field_18e--;
-                FUN_00535bb0(6);
+                set_action_state(6);
                 return 1;
             } else {
-                Class_0073d150 *object = 0;
+                CountedObject *object = 0;
                 FUN_00549010(tile_x(), tile_y(), layer(), &object);
-                if (object && (object->FUN_00404110() & 0x10101) == 0x10101
-                    && ((Class_0072c744 *)object)->field_fc == 8) {
-                    if (((Class_0072c744 *)object)->field_114) {
-                        ((Class_0072c744 *)object)->FUN_00433760(this);
-                        FUN_00536610(1);
-                        FUN_00535bb0(0);
+                if (object && (object->class_bits() & 0x10101) == 0x10101
+                    && ((Building *)object)->building_kind == 8) {
+                    if (((Building *)object)->is_on) {
+                        ((Building *)object)->FUN_00433760(this);
+                        set_done(1);
+                        set_action_state(0);
                     } else {
                         field_18e = 20;
-                        FUN_00535bb0(6);
+                        set_action_state(6);
                     }
                 } else {
-                    FUN_00536610(1);
-                    FUN_00535bb0(0);
+                    set_done(1);
+                    set_action_state(0);
                 }
                 let_go(object);
                 return 1;
             }
         case 7:
-            FUN_00536610(1);
-            FUN_00535bb0(0);
+            set_done(1);
+            set_action_state(0);
             return 1;
         }
         return 0;

@@ -23,13 +23,13 @@ extern "C" const char DAT_00756b48[];       // AMD's name
 extern "C" const char DAT_00756b38[];       // and Intel's
 
 struct Type_006f2f30 {
-    Type_006f2f30 *FUN_006f2f30();      // the constructor
+    Type_006f2f30 *construct();         // the constructor
     void FUN_006f3270();
 
     BYTE unknown_00[4];
 };
 
-Type_006f2f30 *Type_006f2f30::FUN_006f2f30()
+Type_006f2f30 *Type_006f2f30::construct()
 {
     DWORD features = 0;
     DWORD extended = 0;

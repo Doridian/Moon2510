@@ -16,16 +16,16 @@ extern "C" BYTE DAT_00a672fc[256];              // the random bytes
 
 class Type_006fe330 {
 public:
-    Type_006fe330 *FUN_006fe330();      // the constructor: it holds nothing itself
+    Type_006fe330 *construct();         // the constructor: it holds nothing itself
 };
 
-Type_006fe330 *Type_006fe330::FUN_006fe330()
+Type_006fe330 *Type_006fe330::construct()
 {
     int i;
     for (i = 0; i < TURN; i++) {
         double angle = i * (2 * PI / TURN);
-        DAT_00a69d00[i] = (float)sin(angle);
-        DAT_00a69900[i] = (float)cos(angle);
+        g_sines[i] = (float)sin(angle);
+        g_cosines[i] = (float)cos(angle);
         DAT_00a69500[i] = (float)tan(angle);
     }
     for (int y = 0; y < 65; y++)
@@ -47,5 +47,5 @@ Type_006fe330 *Type_006fe330::FUN_006fe330()
 extern "C" Type_006fe330 DAT_00a6a100;
 extern "C" void FUN_006fe320()
 {
-    DAT_00a6a100.FUN_006fe330();
+    DAT_00a6a100.construct();
 }

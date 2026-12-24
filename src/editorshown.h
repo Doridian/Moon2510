@@ -13,17 +13,17 @@
 extern "C" const char DAT_007544a0[];   // %s # %s %s %s %s
 
 // A mesh put in a place that holds one
-static __forceinline Class_0073ae94 *hold_mesh(Class_0073ae94 *&place, const char *name)
+static __forceinline Mesh *hold_mesh(Mesh *&place, const char *name)
 {
-    Class_0073ae94 *mesh = FUN_005ef7a0(name);
+    Mesh *mesh = load_mesh(name);
     if (place)
-        place->FUN_005efa20();
+        place->release_reference();
     place = mesh;
     return mesh;
 }
 
 // Nothing shown there
-static __forceinline void show_nothing(Class_0073bd58 *view)
+static __forceinline void show_nothing(MeshButton *view)
 {
     NineMeshes meshes;
     for (int i = 0; i < 5; i++)
@@ -33,29 +33,29 @@ static __forceinline void show_nothing(Class_0073bd58 *view)
 }
 
 // How long the first word of a list's line is: 0 if there's no such line
-static __forceinline int first_word(const Class_0073d17c *lines, const int &line, int &length)
+static __forceinline int first_word(const ByteTextArray *lines, const int &line, int &length)
 {
-    if (line >= lines->field_8)
+    if (line >= lines->count)
         return 0;
-    Type_006fe590 text;
-    text.copy(&lines->field_4[line]);
-    length = text.FUN_006ff540(' ', -1);
+    ByteText text;
+    text.copy(&lines->elements[line]);
+    length = text.find(' ', -1);
     text.release();
     if (length < 0) {
-        if (line >= lines->field_8)
+        if (line >= lines->count)
             return 0;
-        Type_006fe590 whole;
-        whole.copy(&lines->field_4[line]);
-        length = whole.field_0->field_8;
+        ByteText whole;
+        whole.copy(&lines->elements[line]);
+        length = whole.buffer->length;
         whole.release();
     }
-    return line < lines->field_8;
+    return line < lines->count;
 }
 
 // How an entry is shown: the values of the one its value 3 says, five numbers
-static __forceinline const float *shown_look(const Type_00550230 *values)
+static __forceinline const float *shown_look(const ParameterValue *values)
 {
-    return (const float *)DAT_00767ac0.values_by_id((DAT_00767ac0.FUN_004ba710(3) & 0xffff0000)
+    return (const float *)g_parameters.values_by_id((g_parameters.FUN_004ba710(3) & 0xffff0000)
                                                    + values[3].word);
 }
 
@@ -66,17 +66,17 @@ static __forceinline void add_named_mesh(NineMeshes &meshes, int &count, char *n
     char *part = strchr(name, '@');
     if (part) {
         *part = 0;
-        int other = DAT_00767ac0.FUN_004ba660(part + 1);
+        int other = g_parameters.find_entry(part + 1);
         if (other == -1)
             return;
-        const Type_00550230 *values = DAT_00767ac0.values_by_id(other);
+        const ParameterValue *values = g_parameters.values_by_id(other);
         if (!values || !hold_mesh(meshes.field_0[count + 4], values[1].text))
             return;
     }
-    int entry = DAT_00767ac0.FUN_004ba660(name);
+    int entry = g_parameters.find_entry(name);
     if (entry == -1)
         return;
-    const Type_00550230 *values = DAT_00767ac0.values_by_id(entry);
+    const ParameterValue *values = g_parameters.values_by_id(entry);
     if (!values)
         return;
     hold_mesh(meshes.field_0[count++], values[1].text);

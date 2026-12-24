@@ -31,30 +31,30 @@ struct TraceHeader {
 };
 
 struct TickRecord {
-    DWORD worldTicks;   // DAT_00767a50: counted by the world tick in the game proper
+    DWORD worldTicks;   // g_world_tick: counted by the world tick in the game proper
     DWORD otherTicks;   // DAT_00767b3c: counted instead when the state is above 2
-    int state;          // DAT_00745420
-    DWORD random[3];    // DAT_00757134, DAT_00757138, DAT_0075713c: the generators' states
+    int state;          // g_game_state
+    DWORD random[3];    // g_random_state, DAT_00757138, g_land_random_state: the generators' states
     DWORD players;      // the PlayerRecords that follow
     DWORD objects;      // the ObjectRecords after them: the live objects in every
                         // level's cells (grid_cells), cell by cell, in each cell's order
     DWORD hash;         // FNV-1a over those records
-    BYTE races[16];     // the game's setup: each player's race, by number (DAT_00767a6c);
+    BYTE races[16];     // the game's setup: each player's race, by number (g_players);
                         // 0xFF where there's no player
     BYTE cells[4];      // and the current level's cells: x0, y0, x1, y1 (grid_bounds)
 };
 
-// A player's part in a level (Class_00733b90, src/player.h), read from its
+// A player's part in a level (PlayerPart, src/player.h), read from its
 // fields: GetMoney's 0x4c9280 would drop dead buildings from the part's list.
 struct PlayerRecord {
-    BYTE number;        // the player's (DAT_00767a6c)
-    BYTE level;         // the level's index (DAT_00767aac)
+    BYTE number;        // the player's (g_players)
+    BYTE level;         // the level's index (g_levels)
     WORD unused;
     int money;          // +0x48
     int collected;      // +0x134: GetMoneyCollectedByNow's
     int field_13c;      // +0x13c: AddMoney and SetMoney add to it
     int sentToBase;     // +0x16c: GetMoneySentToBase's
-    // and its player's research and production (Class_00730a1c +0x54,
+    // and its player's research and production (Player +0x54,
     // src/research.h), and its research queue (+0x114), the same in each
     // of the player's parts
     WORD researched;    // the research items it has (field_c's count)
@@ -68,8 +68,8 @@ struct PlayerRecord {
                         // src/diplomacy.cpp) and this part's copy (+0x24)
 };
 
-// An object in the grid (Class_00730aec, src/unit.h). The fields after
-// `unit` are a unit's or a building's (Class_0072b6fc), 0 for the others.
+// An object in the grid (MapObject, src/unit.h). The fields after
+// `unit` are a unit's or a building's (CActive), 0 for the others.
 struct ObjectRecord {
     DWORD vtable;       // its class
     WORD cell;          // y * 64 + x

@@ -34,8 +34,8 @@ public:
     {
         set_vftable(this, table);
         for (BYTE i = 0; i < field_a06; i++) {
-            FUN_0071e2bc(field_4[i]);
-            FUN_0071e2bc(field_404[i]);
+            deallocate(field_4[i]);
+            deallocate(field_404[i]);
         }
     }
 
@@ -43,8 +43,8 @@ public:
     // tested, not what was allocated
     __forceinline bool grow(BYTE block)
     {
-        field_4[block] = (Room *)FUN_006f32e0(COUNT * sizeof(Room));
-        field_404[block] = (WORD *)FUN_006f32e0(COUNT * sizeof(WORD));
+        field_4[block] = (Room *)allocate_cleared(COUNT * sizeof(Room));
+        field_404[block] = (WORD *)allocate_cleared(COUNT * sizeof(WORD));
         if (field_404 && field_4) {
             for (WORD i = 0; i < COUNT; i++)
                 field_404[block][i] = COUNT - 1 - i;

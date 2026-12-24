@@ -93,7 +93,7 @@ The Moon Project comes after (phase 8).
       - classes (docs/CLASSES.md, `config/classes.tsv`, `make classes`,
         `make classes-check`): 401 vtables of 412 candidates, bases,
         constructors, destructors, 97 sizes; one family of 178 subclasses
-        under `Class_0072b394`. Names wait for evidence;
+        under `ArrayRoot`. Names wait for evidence;
       - subsystems (docs/SUBSYSTEMS.md, `make subsystems`): functions
         tagged by import, by 482 `GetProcAddress` slots and by COM GUID;
         the renderers' blocks (DirectDraw/Direct3D, Glide, OpenGL), the

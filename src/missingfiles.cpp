@@ -7,12 +7,12 @@
 #include "settings.h"
 #include "index.h"
 
-extern "C" HINSTANCE DAT_00a6a104;      // the texts' module
+extern "C" HINSTANCE g_instance;        // the texts' module
 extern "C" int LSDAT_00a5e43c;          // 0 the menu isn't drawn yet, 1 it is, 2 it's asked
 extern "C" const char LSDAT_007713b8[]; // every file of a directory
-extern "C" int DAT_00a3d238;            // the screen's width
-extern "C" int DAT_00a3d23c;            // and height
-extern "C" Class_0073c898 **DAT_00a3d2ec;   // the looks
+extern "C" int g_screen_width;          // the screen's width
+extern "C" int g_screen_height;         // and height
+extern "C" Look **g_looks;                  // the looks
 
 enum {
     DIRECTORY_1 = 0x1900,               // the texts in the program: the two directories,
@@ -24,42 +24,42 @@ enum {
 };
 
 // A text the program has, by its number
-static __forceinline void program_text(Type_006fe590 *text, unsigned id)
+static __forceinline void program_text(ByteText *text, unsigned id)
 {
     char own[256];
-    unsigned length = LoadStringA(DAT_00a6a104, id, own, 255);
-    if (!text->field_0)
-        text->FUN_006fe590(length);
-    else if (text->field_0->field_0 > 1 || text->field_0->field_4 < length)
-        text->FUN_006fe660(text->field_0->field_8 + length);
-    memcpy(text->field_0->field_c, own, length);
-    text->field_0->field_8 = length;
-    text->field_0->field_c[length] = 0;
+    unsigned length = LoadStringA(g_instance, id, own, 255);
+    if (!text->buffer)
+        text->make_buffer(length);
+    else if (text->buffer->references > 1 || text->buffer->room < length)
+        text->reserve_empty(text->buffer->length + length);
+    memcpy(text->buffer->text, own, length);
+    text->buffer->length = length;
+    text->buffer->text[length] = 0;
 }
 
 // Whether a directory of the two has no file
 extern "C" int __stdcall LS_006671c0()
 {
-    Type_006fe590 one;
-    one.field_0 = 0;
+    ByteText one;
+    one.buffer = 0;
     one.init();
-    Type_006fe590 two;
-    two.field_0 = 0;
+    ByteText two;
+    two.buffer = 0;
     two.init();
-    Type_006fe590 found;
-    found.field_0 = 0;
+    ByteText found;
+    found.buffer = 0;
     found.init();
     program_text(&one, DIRECTORY_1);
     one.append(LSDAT_007713b8);
     program_text(&two, DIRECTORY_2);
     two.append(LSDAT_007713b8);
     int missing = 1;
-    int search = DAT_00759f58.FUN_006fcd00(one.field_0->field_c, &found);
+    int search = g_index.find_first(one.buffer->text, &found);
     if (search >= 0) {
-        DAT_00759f58.FUN_006fd2d0(search);
-        search = DAT_00759f58.FUN_006fcd00(two.field_0->field_c, &found);
+        g_index.find_close(search);
+        search = g_index.find_first(two.buffer->text, &found);
         if (search >= 0) {
-            DAT_00759f58.FUN_006fd2d0(search);
+            g_index.find_close(search);
             missing = 0;
         }
     }
@@ -70,26 +70,26 @@ extern "C" int __stdcall LS_006671c0()
 }
 
 // The dialog's procedure
-extern "C" int __stdcall LS_00666d10(Class_0073b1bc *dialog, unsigned message, int id, int param)
+extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, int param)
 {
     if (message == 0 && id == 1) {
-        if (((Class_0073b264 *)dialog->FUN_0062a140(NOT_AGAIN))->FUN_0062d460()) {
-            Type_006fe590 key;
-    key.field_0 = 0;
+        if (((Button *)dialog->control(NOT_AGAIN))->is_checked()) {
+            ByteText key;
+    key.buffer = 0;
             program_text(&key, SETTINGS_KEY);
-            Type_005f4bf0 settings(key.field_0->field_c);
+            Type_005f4bf0 settings(key.buffer->text);
             key.release();
-            Type_006fe590 name;
-    name.field_0 = 0;
+            ByteText name;
+    name.buffer = 0;
             program_text(&name, SAY_IT);
             DWORD value = 0;
-            RegSetValueExA(settings.field_0, name.field_0->field_c, 0, REG_DWORD,
+            RegSetValueExA(settings.field_0, name.buffer->text, 0, REG_DWORD,
                            (const BYTE *)&value, sizeof value);
             name.release();
         }
-        dialog->FUN_006278e0(-1);
+        dialog->close(-1);
     }
-    return FUN_00629760(dialog, message, id, param);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 extern "C" void __stdcall LS_00666f00()
@@ -101,27 +101,27 @@ extern "C" void __stdcall LS_00666f00()
     if (LSDAT_00a5e43c != 1)
         return;
     LSDAT_00a5e43c = 2;
-    Type_006fe590 key;
-    key.field_0 = 0;
+    ByteText key;
+    key.buffer = 0;
     program_text(&key, SETTINGS_KEY);
-    Type_005f4bf0 settings(key.field_0->field_c);
+    Type_005f4bf0 settings(key.buffer->text);
     key.release();
-    Type_006fe590 name;
-    name.field_0 = 0;
+    ByteText name;
+    name.buffer = 0;
     program_text(&name, SAY_IT);
-    int say = settings.read_or(name.field_0->field_c, 1) && LS_006671c0();
+    int say = settings.read_or(name.buffer->text, 1) && LS_006671c0();
     name.release();
     if (say) {
-        Class_0073b1bc *dialog = (Class_0073b1bc *)FUN_006f32e0(sizeof *dialog);
+        Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
         if (dialog)
             dialog = dialog->FUN_00626d60();
-        dialog->FUN_00627070((const char *)(size_t)DIALOG, DAT_00a3d2ec[58]);
-        dialog->FUN_00629420(LS_00666d10, 0, 1, 0);
-        dialog->FUN_00629d30((dialog->field_20.left - dialog->field_20.right + DAT_00a3d238) / 2,
-                             (dialog->field_20.top - dialog->field_20.bottom + DAT_00a3d23c) / 2,
+        dialog->make_from_resource((const char *)(size_t)DIALOG, g_looks[58]);
+        dialog->set_procedure(LS_00666d10, 0, 1, 0);
+        dialog->FUN_00629d30((dialog->screen_place.left - dialog->screen_place.right + g_screen_width) / 2,
+                             (dialog->screen_place.top - dialog->screen_place.bottom + g_screen_height) / 2,
                              -1);
-        dialog->FUN_00629520(5);
-        if (--dialog->field_4 == 0)
-            dialog->FUN_006ffca0(1);
+        dialog->set_shown(5);
+        if (--dialog->references == 0)
+            dialog->deleting_destructor(1);
     }
 }

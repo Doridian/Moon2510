@@ -41,10 +41,10 @@ template <class A>
 static __forceinline void make_empty(A *array, const Vftable *table)
 {
     set_vftable(array, table);
-    array->field_4 = 0;
-    array->field_10 = 0;
-    array->field_c = 0;
-    array->field_8 = 0;
+    array->elements = 0;
+    array->grow_by = 0;
+    array->room = 0;
+    array->count = 0;
 }
 
 // The arrays, empty before the first object adds to one
@@ -69,7 +69,7 @@ static __forceinline void make_empty(A *array, const Vftable *table)
     {                                                                           \
         if (!(guard & bit)) {                                                   \
             guard |= bit;                                                       \
-            object.FUN_004bd4d0();                                              \
+            object.destruct();                                                  \
         }                                                                       \
     }                                                                           \
     extern "C" void made()                                                      \
