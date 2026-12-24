@@ -85,6 +85,7 @@ class Hint:
     """Values a cell is to have (config/equivcheck.tsv)."""
     path: re.Pattern[str]
     values: list[str]       # numbers in hex; |BITS: with those set; @PATH: what's in another cell
+    always: bool = False    # in every run, not four of five, whatever the search tries: it never has another
 
 
 @dataclass
@@ -94,6 +95,8 @@ class Hints:
     # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
     outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, a virtual one by its path: {argument: how many bytes there are where it points}
+    sizes: dict[int | str, dict[int, int]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
     times: int = 0      # so many times the blocks, reads and cells a run may have at most
     # callees (addresses, or a virtual one's path) that return where they were told to write to ("hidden")
@@ -281,6 +284,8 @@ class World:
         v = self.values.get(key)
         if v is None:
             v = self.inp.set.get(key)
+            if v is not None and self.layout.hints and (h := self.layout.hint(path)) and h.always:
+                v = None                    # not steered away from it either
             if v in self.layout.moved:
                 v = self.layout.moved[v]
             elif v is not None and STACK[0] <= v < STACK[1]:
@@ -302,7 +307,7 @@ class World:
         """v, or what a hint says instead, but for one seed in five
         (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 and not h.always \
                 and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
@@ -466,6 +471,7 @@ class Callee:
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
     sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
+    quiet: bool = False                 # it stores nothing outside its frame: no memory changes across it
 
 
 class Side:
@@ -492,6 +498,8 @@ class Side:
         self.args_at: dict[int, int] = {}   # return address: bytes a caller takes off after it
         self.sites: dict[int, Site] = {}
         self.floats: set[int] = set()
+        self.unordered = False              # with ordered(): whether a comparison came out unordered
+        self.order_hooks: list[int] = []
         for f in flows:
             self.floats |= f.float_reads()
             self.pushes.update(f.pushed)
@@ -585,7 +593,8 @@ class Side:
         call = 0
         if self.inp.change:
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i):
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                        and not self.callee(self.trace.calls[i - 1].target).quiet:
                     call = i
                     break
         if at >= 0 and not call:
@@ -678,6 +687,24 @@ class Side:
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
 
+    def ordered(self, on: bool) -> None:
+        """Have each comparison with what's no number (C0, C2 and C3 all set
+        where the code asks for its result) come out equal, and note that
+        there was one; or no more."""
+        def look(uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
+            status = uc.reg_read(ux.UC_X86_REG_FPSW)
+            if status & 0x4500 == 0x4500:
+                self.unordered = True
+                uc.reg_write(ux.UC_X86_REG_FPSW, status & ~0x4500 | 0x4000)
+
+        at = [i.addr for f in self.flows for i in f.ins.values() if i.name == "fnstsw"]
+        for h in self.order_hooks:
+            self.uc.hook_del(h)
+        self.unordered = False
+        self.order_hooks = [self.uc.hook_add(unicorn.UC_HOOK_CODE, look, begin=a, end=a) for a in at] if on else []
+        for a in at:
+            self.uc.ctl_remove_cache(a & ~0xFFF, (a & ~0xFFF) + 0x2000)
+
     def _on_write(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> None:
         try:
             if self.helping:
@@ -746,7 +773,8 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and (self.image.real(a) is None):
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i):
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                        and not self.callee(t.calls[i - 1].target).quiet:
                     call = i
                     break
         if own and not call:

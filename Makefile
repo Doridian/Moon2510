@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check samecheck samecheck-test calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test
 
 all: check
 
@@ -233,6 +233,10 @@ calls-check: hook-objects
 # and callcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
 calls-test:
 	$(PY) tools/callcheck_test.py
+
+# what tools/hooktable.py makes of the reasons why a function is an equivalent
+hooktable-test:
+	$(PY) tools/hooktable_test.py
 
 # the blocks no run of equivcheck reached, ours beside the original's, and those read so far (tools/blocks.py,
 # docs/HOOK.md, "Reading what no run reached"); FN=NAME|ADDRESS, ALL=1: long stretches of equal lines too

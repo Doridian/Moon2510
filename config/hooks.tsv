@@ -1748,8 +1748,6 @@
 0048d690	Class_00730f90::FUN_0048d690	match
 0048dc00	FUN_0048dc00	match
 0048dc30	FUN_0048dc30	match
-0048dc60	FUN_0048dc60	match
-0048dc90	FUN_0048dc90	match
 0048dcc0	Class_00730f90::FUN_0048dcc0	equiv	an `and` whose result the original doesn't use isn't there
 0048de70	Class_00730f90::FUN_0048de70	match
 0048de80	Class_00730f90::FUN_0048de80	match
@@ -1843,7 +1841,6 @@
 004916e0	Type_00491420::FUN_004916e0	match
 00491770	Class_00730f90::FUN_00491770	match
 00491810	Class_00730f90::FUN_00491810	equiv	registers in the last loop, over the commands dropped: the array's address and the virtual tables held in others
-00491cb0	Type_00491cb0::FUN_00491cb0	match
 00491d80	FUN_00491d80	match
 00491e60	Class_00730f90::FUN_00491e60	match
 00491ef0	Class_00730f90::FUN_00491ef0	match
@@ -3595,8 +3592,6 @@
 0050e040	FUN_0050e040	match
 0050e080	Class_007348b4::FUN_0050e080	equiv	other registers in the search of the queue and the line's copy
 0050e360	Class_007348b4::FUN_0050e360	equiv	other registers and stack slots; the queue's new entries, when it grows, are made inline, not by 0x46b960, and don't clear all of what it does: each is copied over just after
-0050e9a0	Class_007348b4::FUN_0050e9a0	match
-0050eab0	Class_007348b4::FUN_0050eab0	equiv	other registers and stack slots; the entry the two are swapped through isn't set by 0x46b960 first, as all of it is copied over
 0050ec10	FUN_0050ec10	match
 0050ec40	Class_00734964::FUN_0050ec40	match
 0050ec70	Class_00734964::FUN_0050ec70	equiv	the same work in other instructions (only there: add r, r x3; only ours: test x4; call <name>); equivcheck: agrees, but, 73%, match 63%
@@ -4034,9 +4029,7 @@
 00530fa0	Class_007355e0::FUN_00530fa0	match
 00530fb0	FUN_00530fb0	match
 00530fd0	Class_007355e0::FUN_00530fd0	match
-00530fe0	FUN_00530fe0	match
 00531000	Class_007355e0::FUN_00531000	match
-00531010	FUN_00531010	match
 00531030	Class_007355e0::FUN_00531030	match
 00531040	FUN_00531040	match
 00531060	Class_007355e0::FUN_00531060	match
@@ -4204,7 +4197,7 @@
 00536370	Type_006ce670::FUN_00536370	match
 005363b0	Type_0047ae00::FUN_005363b0	match
 00536560	Class_0073619c::FUN_00536560	match
-005365a0	Type_006fe590::FUN_005365a0	match
+005365a0	LSType_00715ff0::FUN_005365a0	match
 00536610	Class_0073619c::FUN_00536610	match
 00536640	Class_0073619c::FUN_00536640	match
 00536670	Wait	match
@@ -6323,7 +6316,6 @@
 0062b830	Class_0073badc::FUN_0062b830	match
 0062b8a0	Class_0073badc::FUN_0062b8a0	match
 0062b8c0	Class_0073badc::FUN_0062b8c0	match
-0062b8e0	Class_0073badc::FUN_0062b8e0	match
 0062b910	Class_0073bb84::FUN_0062b910	match
 0062b940	Class_0073ba34::FUN_0062b940	match
 0062b9d0	Class_0073ba34::FUN_0062b9d0	equiv	the result is built in ECX, in the original in EDX
@@ -6655,7 +6647,7 @@
 0064cee0	SessionsArray::FUN_0064cee0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 98%, match 52%
 0064d4c0	Class_0073c714::FUN_0064d4c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
 0064d630	Class_0073c704::FUN_0064d630	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 95%, match 80%
-0064d910	Class_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
+0064d910	Type_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 90%, match 94%
 0064da80	Type_0068fbf0::FUN_0064da80	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 98%
 0064db00	Type_0064db00::FUN_0064db00	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 96%
 0064db90	Type_0064db90::FUN_0064db90	match
@@ -6793,12 +6785,6 @@
 0065bb00	FUN_0065bb00	match
 0065bb70	FUN_0065bb70	match
 0065bba0	FUN_0065bba0	match
-0065bc10	FUN_0065bc10	match
-0065bc50	FUN_0065bc50	match
-0065bd00	FUN_0065bd00	match
-0065bd40	FUN_0065bd40	match
-0065bdf0	FUN_0065bdf0	match
-0065be20	FUN_0065be20	match
 0065be90	FUN_0065be90	match
 0065bec0	FUN_0065bec0	match
 0065bf40	FUN_0065bf40	match
@@ -6811,13 +6797,8 @@
 0065c660	FUN_0065c660	equiv	the arrays' SetSize inline, the failing returns and the frame's slots are laid out otherwise
 0065cf60	FUN_0065cf60	match
 0065cf90	FUN_0065cf90	match
-0065d190	FUN_0065d190	match
-0065d500	FUN_0065d500	equiv	registers, the frame's slots and where the failing return is differ
-0065da50	FUN_0065da50	match
 0065dc90	Class_0073c8ac::FUN_0065dc90	match
-0065dcc0	Class_0073c8ac::FUN_0065dcc0	match
 0065de70	Type_0065de70::FUN_0065de70	equiv	a loop of 65536 steps ends equivcheck's runs: the whole of it read side by side, the same; equivcheck: agrees, part, 15%, match 59%
-0065e790	FUN_0065e790	match
 0065e830	Type_0065de70::FUN_0065e830	equiv	one load, the images' array, is scheduled two instructions earlier
 0065e970	Type_0065de70::FUN_0065e970	equiv	the frame's slots and the order of the loads differ; the images' parts are held in registers, not the frame
 0065ee00	Class_0073c8bc::FUN_0065ee00	match
@@ -6871,8 +6852,6 @@
 006692c0	Class_0073c830::FUN_006692c0	match
 00669330	Class_0073c840::FUN_00669330	match
 006693b0	Class_0073c850::FUN_006693b0	match
-00669420	Class_0073c860::FUN_00669420	match
-006694b0	Class_0073c870::FUN_006694b0	match
 00669540	Class_0073c8c0::FUN_00669540	match
 006695b0	Class_0073c954::FUN_006695b0	match
 00669630	Class_0073c880::FUN_00669630	match
@@ -6959,8 +6938,6 @@
 006a1530	FUN_006a1530	match
 006a15a0	FUN_006a15a0	match
 006a15d0	FUN_006a15d0	match
-006a1630	FUN_006a1630	match
-006a1660	FUN_006a1660	match
 006a16e0	FUN_006a16e0	match
 006a1700	FUN_006a1700	match
 006a1720	FUN_006a1720	match
@@ -7157,7 +7134,6 @@
 006f8570	Type_006f6940::FUN_006f8570	equiv	the reader, about 6 KB inline: register choice and stack slots throughout, and VC6 8168 merges the failure exits the original repeats with their releases; the same reads, lookups and changes to the index in the same order; as in the original, the stamp isn't set for a file the index has already, nor by a truncated archive, and what the stack holds there can differ
 006fcb80	FUN_006fcb80	match
 006fcc20	FUN_006fcc20	match
-006fd8c0	Class_0073d10c::FUN_006fd8c0	equiv	register choice: VC6 8168 keeps this in esi and the key on the stack where the original keeps this in ebx and copies the key
 006fe1f0	Type_006fe590::FUN_006fe1f0	match
 006fe230	Type_006fe590::FUN_006fe230	match
 006fe250	Class_0073d0fc::FUN_006fe250	equiv	VC6 8168 counts the entry before clearing its id, where the original clears the id between the count and the value
@@ -7213,7 +7189,6 @@
 006fff30	FUN_006fff30	match
 006fff60	Class_0073d17c::FUN_006fff60	match
 006fff80	Class_0073d17c::FUN_006fff80	match
-006fffd0	Class_0073d17c::FUN_006fffd0	match
 00700030	Class_0073d17c::FUN_00700030	equiv	the original stores its text parameter once more, dead; the rest is byte for byte
 007003d0	Class_0073d17c::FUN_007003d0	match
 00700400	Class_0073d17c::FUN_00700400	equiv	the original has a dead LEA of an element's address; the rest is byte for byte

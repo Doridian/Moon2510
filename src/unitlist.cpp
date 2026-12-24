@@ -1426,7 +1426,14 @@ int UnitList::FUN_004c42c0(int)
         }
         int i;
         if (units.count) {
+#ifdef PORT
+            int stopped = g_scripts_stopped;
+#endif
             FUN_006ce4f0(script);
+#ifdef PORT
+            if (g_scripts_stopped != stopped)   // its fault, which goes to the handler
+                return 0;
+#endif
             int arrived = 1;
             for (i = 0; i < units.count; ++i) {
                 if (units.elements[i].listed_unit->IsMoving()) {

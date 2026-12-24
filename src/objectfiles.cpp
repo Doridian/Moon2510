@@ -649,7 +649,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
         else {
             titles->set_size(size + 1, -1, 1);
             destruct_strings(&titles->elements[size], 1);
-            FUN_0071eb10(&titles->elements[1], &titles->elements[0], size * sizeof(int));
+            FUN_0071eb10(&titles->elements[1], &titles->elements[0], size * sizeof *titles->elements);
             construct_strings(&titles->elements[0], 1);
         }
         titles->elements[0].ref(&title);

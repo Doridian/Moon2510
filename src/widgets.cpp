@@ -245,8 +245,8 @@ int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
                     FUN_00630160_s43(1, 0);
                 } else {
                     at = FUN_00630150((float)(y - size / 2 - field_74) / field_70, 0);
-                    thumb->move_by(0, (int)(field_70 * at + field_74
-                                            - thumb->screen_place.top));
+                    thumb->move_by(0, (int)(__int64)(field_70 * at + field_74
+                                                     - thumb->screen_place.top));
                     FUN_00630160_s43(at, 0);
                 }
             } else {
@@ -258,8 +258,8 @@ int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
                     FUN_00630160_s43(1, 0);
                 } else {
                     at = FUN_00630150((float)(x - size / 2 - field_74) / field_70, 0);
-                    thumb->move_by((int)(field_70 * at + field_74
-                                         - thumb->screen_place.left), 0);
+                    thumb->move_by((int)(__int64)(field_70 * at + field_74
+                                                  - thumb->screen_place.left), 0);
                     FUN_00630160_s43(at, 0);
                 }
             }
@@ -350,7 +350,7 @@ void ScrollBar::FUN_006303e0(int low, int high, int redraw)
 KeptFloat ScrollBar::FUN_006304c0(float at, int step)
 {
     float range = (float)(field_84 - field_80);
-    int value = (int)(range * at + field_80 + 0.5);
+    int value = (int)(__int64)(range * at + field_80 + 0.5);
     if (step == 1) {
         if (value > field_80)
             value--;
@@ -363,7 +363,7 @@ KeptFloat ScrollBar::FUN_006304c0(float at, int step)
 
 void ScrollBar::FUN_00630530(float at, int last)
 {
-    field_7c = (int)((field_84 - field_80) * at + field_80 + 0.5);
+    field_7c = (int)(__int64)((field_84 - field_80) * at + field_80 + 0.5);
     FUN_00630580(field_7c, last);
 }
 
@@ -426,7 +426,7 @@ void Class_0073b690::set_value(int value)
 KeptFloat Class_0073b690::FUN_00630860(float at, int step)
 {
     float range = (float)(field_94 - field_90);
-    int value = (int)(range * at + field_90 + 0.5);
+    int value = (int)(__int64)(range * at + field_90 + 0.5);
     if (step == 1) {
         if (value > field_90)
             value--;
@@ -439,7 +439,7 @@ KeptFloat Class_0073b690::FUN_00630860(float at, int step)
 
 int Class_0073b690::FUN_006308d0(float at, int last)
 {
-    int value = (int)((field_94 - field_90) * at + field_90 + 0.5);
+    int value = (int)(__int64)((field_94 - field_90) * at + field_90 + 0.5);
     field_98 = value;
     if (field_60 != -1)
         return send(WM_HSCROLL + (last != 0), value);

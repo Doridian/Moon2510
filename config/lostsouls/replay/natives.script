@@ -101,7 +101,7 @@ show @me
 &repairer = @me.#497(28, 104, 0, "Repairer", "UCSUSL3", "UCSREPAIR1", 0, 0, 0)
 &builder = @me.#497(31, 104, 0, "Builder", "UCSUBU1", 0, 0, 0, 0)
 &harvester = @me.#497(34, 104, 0, "Harvester", "UCSUOH1", 0, 0, 0, 0)
-&sapper = @me.#497(25, 104, 0, "Sapper", "UCSUMI1", 0, 0, 0, 0)
+&sapper = @me.#497(25, 104, 0, "Sapper", "UCSUMI1", "UCSWTCH1", 0, 0, 0)
 &supplier = @me.#497(28, 108, 0, "Supplier", "UCSUAS1", 0, 0, 0, 0)
 &copter = @me.#497(31, 108, 0, "Helicopter", "UCSUA13", "UCSWAP2", 0, 0, 0)
 &fighter = @me.#463(34, 108, 0, "Helicopter", "EDUA11", "EDWAC1", 0, 0, 0)

@@ -7,6 +7,7 @@
 
 #include <windows.h>
 #include "mission.h"
+#include "turnorders.h"
 
 #include "turnflags.h"
 
@@ -32,41 +33,6 @@ struct Class_0068fbf0 {
 
     const Vftable *field_0;         // the vtable
     Type_0068fbf0 *elements;        // the elements
-    int count;                      // how many
-    int room;                       // room for how many
-    int grow_by;                    // the step it grows by
-};
-
-// The orders of a machine, or of all in a turn (0x14 bytes)
-struct Type_0064d910 {
-    int field_0;                    // the turn, or -1 less it; of an order not yet in one, its
-                                    // number, INT_MIN where another decides
-    int field_4;                    // the order's own number at the machine that gave it
-    BYTE field_8;                   // whose: Type_0068fbf0's in the low 4 bits, 0xff if it isn't
-                                    // there; 0x10 more each time it's sent
-    WORD field_a;                   // a bit for each machine that has the turn, 0xffff for all
-    BYTE *field_c;                  // the orders
-    int field_10;                   // and their size
-};
-
-// MFC's CArray of them
-class Class_0064d910 {
-public:
-    typedef Type_0064d910 Element;
-
-    void FUN_0064d910(int size, int grow, int release);     // SetSize (src/gamesetup.cpp)
-
-    // SetAtGrow at the end, inline
-    __forceinline void add(const Type_0064d910 &orders)
-    {
-        int index = count;
-        if (index >= count)
-            FUN_0064d910(index + 1, -1, 1);
-        elements[index] = orders;
-    }
-
-    const Vftable *field_0;         // the vtable
-    Type_0064d910 *elements;        // the elements
     int count;                      // how many
     int room;                       // room for how many
     int grow_by;                    // the step it grows by
