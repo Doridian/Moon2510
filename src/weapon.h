@@ -180,7 +180,7 @@ public:
     int field_8c;                       // the shots before it loads (value 0x5c)
     int field_90;                       // how much ammunition it waits for: 1, or what it
                                         // fires before it loads or half of that
-    int field_94;
+    int field_94;                       // which shot of the burst is next, from 0
     BYTE field_98;                      // its number on its unit
     int field_9c;
     int field_a0;                       // whether its target is a point

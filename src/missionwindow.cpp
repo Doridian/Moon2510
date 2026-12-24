@@ -63,7 +63,7 @@ extern "C" int DAT_0075243c;            // the answer to whether the mission end
 extern "C" int DAT_00a3d39c;            // how far MISSION_FLASH is, 1 to 12
 extern "C" DWORD DAT_00a3d344;          // its colour, the same in the four bytes
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
-extern "C" RECT DAT_00a3d240;           // the place of what's drawn
+extern "C" RECT DAT_00a3d240;           // the compass' place
 extern "C" Type_00752078 g_panels_shown;
 extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
 extern "C" int DAT_00781454;            // 1 while the statistics are open

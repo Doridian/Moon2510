@@ -478,7 +478,8 @@ extern "C" BYTE g_resources[256][256];
 // 12 on what stands there, one a layer from 18 the tunnels'
 extern "C" DWORD g_tiles[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
-// CreateArtefact take them): players' bits (a player's at its +0x30)
+// CreateArtefact take them): the bits of the players who don't see it (a
+// player's at its +0x30)
 extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];
 
 // An array of strings

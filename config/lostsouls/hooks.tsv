@@ -7088,7 +7088,7 @@
 0065d070	SessionsArray::FUN_0064cee0	equiv	the same work, its instructions, registers ...; agrees: 1207 of 1264 runs, 100%
 0065d320	Class_0073c714::FUN_0064d4c0	equiv	the same work, its instructions, registers ...; agrees: 285 of 503 runs, 100%
 0065d490	Class_0073c704::FUN_0064d630	equiv	the same work, its instructions, registers ...; agrees: 417 of 544 runs, 100%
-0065d750	Type_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers ...; agrees: 484 of 555 runs, 100%
+0065d750	Class_0064d910::FUN_0064d910	equiv	the same work, its instructions, registers ...; agrees: 744 of 849 runs, 100%
 0065d8c0	Type_0064c990::LS_0065d8c0	match
 0065d920	Type_0064cee0::LS_0065d920	match
 0065d970	Type_0064db00::FUN_0064db00	equiv	the same work, its instructions, registers ...; agrees: 108 of 108 runs, 100%

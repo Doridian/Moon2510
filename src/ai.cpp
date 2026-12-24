@@ -2670,7 +2670,7 @@ int Class_0073aa64::FUN_00576920(int id, int role)
                     armed = 0;
                     break;
                 }
-                tried.places[slot].record_id = parts->elements[index];
+                tried.places[slot].entry_in_equipment = parts->elements[index];
                 worth += its_worth;
             }
         }

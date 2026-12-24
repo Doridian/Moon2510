@@ -996,7 +996,7 @@ extern "C" int __stdcall FUN_00402860(const char *text)
                         entry = g_parameters.find_entry(second);
                         if (entry == -1)
                             break;
-                        record.places[i].record_id = entry;
+                        record.places[i].entry_in_equipment = entry;
                     } else {
                         int entry = g_parameters.find_entry(name);
                         if (entry == -1)

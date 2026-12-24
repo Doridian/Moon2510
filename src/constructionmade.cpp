@@ -468,7 +468,7 @@ void ConstructionDialog::FUN_004f95f0(Building *building, int added)
             }
         }
         item = old.places[i].field_10;
-        if (item != -1 && item != field_114.places[i].record_id) {
+        if (item != -1 && item != field_114.places[i].entry_in_equipment) {
             item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
             if (item != -1) {
                 changed = 1;
@@ -520,7 +520,7 @@ void ConstructionDialog::FUN_004fa240(int)
                 }
             }
             item = old.places[i].field_10;
-            if (item != -1 && item != field_114.places[i].record_id) {
+            if (item != -1 && item != field_114.places[i].entry_in_equipment) {
                 item = g_interface->get_part()->player->research->FUN_0052c0d0(item);
                 if (item != -1) {
                     changed = 1;
@@ -637,7 +637,7 @@ void ConstructionDialog::FUN_004fa240(int)
                     }
                 }
                 if (old.places[i].field_10 != -1
-                    && (record->places[i].record_id ^ old.places[i].field_10) & 0xffff0000) {
+                    && (record->places[i].entry_in_equipment ^ old.places[i].field_10) & 0xffff0000) {
                     item = g_interface->get_part()->player->research->FUN_0052c0d0(
                         old.places[i].field_10);
                     if (item != -1) {

@@ -249,7 +249,8 @@ extern "C" CellLookArray g_cell_looks;
 extern "C" CellLightArray g_cell_lights;
 extern "C" Class_0073b070 DAT_00a203b0;
 extern "C" Class_0073b0a0 DAT_00a202c0;
-extern "C" int DAT_00a203f4;            // how many cells each has
+extern "C" int DAT_00a203f4;            // how many corners are in sight, all the rows: what each of those
+                                        // arrays has
 
 // The map by row and column: the ground's heights; the water's (the low 13
 // bits); and 1 over the length of the ground's normal, whose third part is
@@ -258,7 +259,7 @@ extern "C" WORD g_ground_height[256][256];
 extern "C" WORD g_water_height[256][256];
 extern "C" float DAT_008380a0[256][256];
 
-// The cell the mouse is on: its column and row, and its layer, -1 with none
+// The tile the mouse is on: its column and row, and its layer, -1 with none
 // yet; found while the terrain is drawn, the nearest to the camera, when
 // it's looked for
 extern "C" int DAT_009dcd8c;
@@ -386,7 +387,7 @@ struct Type_0060d380_light {
 // How a cell of a tunnel is lit and shaped, by its kind (0xc0 bytes;
 // LoadTunnelsAtd reads them from Terrains\Tunnels.atd)
 struct TunnelCellLook {
-    struct {                            // its points
+    struct Point {                      // its points
         float field_0[3];               // x, y, z
         float field_c;
         BYTE unknown_10[4];

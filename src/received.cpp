@@ -317,7 +317,7 @@ int GameInterface::FUN_00492230(BYTE **out, const ProductionRecord *record)
     message->field_24 = record->script_id;
     for (int i = 0; i < 4; i++) {
         message->field_34[i].field_0 = record->places[i].equipment;
-        message->field_34[i].field_4 = record->places[i].record_id;
+        message->field_34[i].field_4 = record->places[i].entry_in_equipment;
     }
     message->field_54 = record->record_name.buffer->length;
     if (message->field_54)
@@ -341,10 +341,10 @@ void GameInterface::FUN_00493800(const BYTE *bytes, int size, ProductionRecord *
         return;
     for (int i = 0; i < 4; i++) {
         record->places[i].equipment = message->field_34[i].field_0;
-        record->places[i].record_id = message->field_34[i].field_4;
+        record->places[i].entry_in_equipment = message->field_34[i].field_4;
         if (!is_entry(record->places[i].equipment))
             return;
-        if (!is_entry(record->places[i].record_id))
+        if (!is_entry(record->places[i].entry_in_equipment))
             return;
     }
     if (message->field_54) {
