@@ -6919,8 +6919,8 @@
 0063d900	Class_0073b7fc::FUN_00630580	match
 0063d960	Class_0073b690::FUN_006305e0	match
 0063d9b0	Class_0073b690::FUN_00630620	equiv	only there st[0x4], only ours test 0x80000000; agrees 539/580, 100%
-0063da80	Class_0073b690::FUN_00630700	equiv	other instructions; agrees 55/90, 100%
-0063db50	Class_0073b690::FUN_006307c0	equiv	other instructions; agrees 20, 100%
+0063da80	Class_0073b690::FUN_00630700	equiv	read: read again by loose3, every instruction the same but where the range is empty and the place in it 0/0: the original finds that other than what it holds and draws again; VC6 8168's compare of a NaN finds them the same. The game gets there with a range of one value; gcc compares as the original, so the port draws again too
+0063db50	Class_0073b690::FUN_006307c0	equiv	read: read by loose3, every instruction the same but how the product is taken off the stack and where the range is empty and the place in it 0/0, as in 0x63da80: VC6 8168's compare of a NaN finds it the same as what's held
 0063dc00	Class_0073b690::FUN_00630860	equiv	other instructions; agrees 84/84, 100%
 0063dc70	Class_0073b690::FUN_006308d0	match
 0063dd10	Class_0073b5e8::FUN_00630960	match
