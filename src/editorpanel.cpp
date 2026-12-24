@@ -198,7 +198,7 @@ void Class_0073cd9c::FUN_006c0620(Class_0073b1bc *window, int id)
     int line = combo(window, id)->field_6c->selection();
     LSType_00715ff0 text;
     text.init();
-    switch (id) {
+    switch ((unsigned)id) {
     case COMBO_GROUP:
         hide_building();
         if (!field_8b8) {
@@ -547,7 +547,7 @@ void Class_0073cd9c::FUN_006c16e0(Class_0073b1bc *window, int id)
         }
         field_1018 = id - BUTTON_LAID;
     } else if (id >= BUTTON_LIFE_25 && id <= BUTTON_LIFE_100) {
-        switch (id) {
+        switch ((unsigned)id) {
         case BUTTON_LIFE_25:
             press(window, BUTTON_LIFE_25, 1);
             press(window, BUTTON_LIFE_100, 0);
@@ -744,7 +744,7 @@ __forceinline void Class_0073cd9c::change_number(Class_0073b1bc *window, int mor
 void Class_0073cd9c::FUN_006c2270(Class_0073b1bc *window, int id)
 {
     int x, y;
-    switch (id) {
+    switch ((unsigned)id) {
     case BUTTON_RESOURCES:
         unpress(window, BUTTON_GROUP_A, 5);
         unpress(window, BUTTON_GROUP_B, 5);

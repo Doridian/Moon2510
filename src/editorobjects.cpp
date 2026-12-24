@@ -286,8 +286,10 @@ extern "C" void __stdcall FUN_006b1260(int left, int top, int right, int bottom)
                         Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
                         if (is_kind(object, 0x201)) {
                             WORD at_x = object->field_24.field_0, at_y = object->field_24.field_2;
-                            if (at_x >> 8 == x && at_y >> 8 == y)
+                            if (at_x >> 8 == x && at_y >> 8 == y) {
                                 object->FUN_00476a20(0);
+                                break;          // one a tile
+                            }
                         }
                     }
                     columns++;

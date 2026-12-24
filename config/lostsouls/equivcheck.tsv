@@ -3415,6 +3415,30 @@
 006c6440	[[00788c30]+c]	0,1	
 006c6440	[[00788c30]+10]	8,10	
 006c6440	[[00788c30]+14]	8,10	
+006c6440	[[[[[009eda98]+4]+0]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009eda98]+4]+0]+24]	01800180,02800110	where
+006c6440	[[[[009eda98]+4]+0]+28]	100,2010	
+006c6440	[[[[[009eda98]+4]+4]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009eda98]+4]+4]+24]	01800180,02800110	where
+006c6440	[[[[009eda98]+4]+4]+28]	100,2010	
+006c6440	[[[[[009eda9c]+4]+0]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009eda9c]+4]+0]+24]	01800580,02800510	where
+006c6440	[[[[009eda9c]+4]+0]+28]	100,2010	
+006c6440	[[[[[009eda9c]+4]+4]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009eda9c]+4]+4]+24]	01800580,02800510	where
+006c6440	[[[[009eda9c]+4]+4]+28]	100,2010	
+006c6440	[[[[[009edb98]+4]+0]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009edb98]+4]+0]+24]	05800180,06800110	where
+006c6440	[[[[009edb98]+4]+0]+28]	100,2010	
+006c6440	[[[[[009edb98]+4]+4]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009edb98]+4]+4]+24]	05800180,06800110	where
+006c6440	[[[[009edb98]+4]+4]+28]	100,2010	
+006c6440	[[[[[009edb9c]+4]+0]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009edb9c]+4]+0]+24]	05800580,06800510	where
+006c6440	[[[[009edb9c]+4]+0]+28]	100,2010	
+006c6440	[[[[[009edb9c]+4]+4]+0]+0]()	10101,201,80101,101,c00101	what stands there
+006c6440	[[[[009edb9c]+4]+4]+24]	05800580,06800510	where
+006c6440	[[[[009edb9c]+4]+4]+28]	100,2010	
 006c6bb0	[00a89a44]	400,408,401,404,400	the mode
 006c6bb0	[ecx+8b8]	0,1,2,3	whose
 006c6bb0	[ecx+8c4]	0,1,ffffffff	the line
@@ -3432,6 +3456,28 @@
 006c6bb0	00735dfc>out arg5	61,0	
 006c6bb0	00735dfc>out arg6	61,0	
 006c6bb0	run	00735d40	strchr
+006c80d0	[[[[[009eda98]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009eda98]+4]+0]+24]	01800180,02800110	where
+006c80d0	[[[[[009eda98]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009eda98]+4]+4]+24]	01800180,02800110	where
+006c80d0	[[[[[009eda9c]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009eda9c]+4]+0]+24]	01800580,02800510	where
+006c80d0	[[[[[009eda9c]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009eda9c]+4]+4]+24]	01800580,02800510	where
+006c80d0	[[[[[009edb98]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009edb98]+4]+0]+24]	05800180,06800110	where
+006c80d0	[[[[[009edb98]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009edb98]+4]+4]+24]	05800180,06800110	where
+006c80d0	[[[[[009edb9c]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009edb9c]+4]+0]+24]	05800580,06800510	where
+006c80d0	[[[[[009edb9c]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c80d0	[[[[009edb9c]+4]+4]+24]	05800580,06800510	where
+006c80d0	arg0	0,1	the tiles
+006c80d0	arg1	0,1	
+006c80d0	arg2	6,7	
+006c80d0	arg3	6,7	
+006c80d0	[[00788c30]+10]	10	the level's edges
+006c80d0	[[00788c30]+14]	10	
 006c8490	arg0	1,4	the tiles
 006c8490	arg1	1,4	
 006c8490	arg2	6,7	
@@ -3454,6 +3500,22 @@
 006c8490	[ecx+de4]	5,3,a	
 006c8490	[ecx+de8]	5,3,a	
 006c8490	[00772d40]	1,2,3,4	the brush
+006c8490	[[[[[009eda98]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009eda98]+4]+0]+24]	01800180,02800110	where
+006c8490	[[[[[009eda98]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009eda98]+4]+4]+24]	01800180,02800110	where
+006c8490	[[[[[009eda9c]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009eda9c]+4]+0]+24]	01800580,02800510	where
+006c8490	[[[[[009eda9c]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009eda9c]+4]+4]+24]	01800580,02800510	where
+006c8490	[[[[[009edb98]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009edb98]+4]+0]+24]	05800180,06800110	where
+006c8490	[[[[[009edb98]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009edb98]+4]+4]+24]	05800180,06800110	where
+006c8490	[[[[[009edb9c]+4]+0]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009edb9c]+4]+0]+24]	05800580,06800510	where
+006c8490	[[[[[009edb9c]+4]+4]+0]+0]()	201,80101,101	what stands there
+006c8490	[[[[009edb9c]+4]+4]+24]	05800580,06800510	where
 006c9a70	006cdd80()	1,1,1,0	the pages are made
 006c9a70	0067acd0>arg0+0	0	the page's place
 006c9a70	0067acd0>arg0+4	0	
@@ -3468,9 +3530,10 @@
 006cd4b0	[[00788c30]+c]	0	
 006cd4b0	[[00788c30]+10]	8,41	
 006cd4b0	[[00788c30]+14]	8	
-006cd4b0	longer	40	two rounds of a spectrum of 64 by 64
+006cd4b0	longer	400	two rounds of a spectrum of 64 by 64, and its transform
 006cd4b0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006cd4b0	0070aca0()	0093da98	room for the spectrum: a global that's as large
+006cd4b0	run	006cdaa0	the transform itself (agrees by its own check)
 006cfce0	arg2	0,3	the area
 006cfce0	arg3	0,5	
 006cfce0	arg4	60,100,20	
@@ -3487,6 +3550,7 @@
 006cfce0	[[[00a60130]+c]+c]	8,fffffffc	
 006cfce0	006785d0()	10,14,8	the text's size
 006cfce0	006785d0().high	a,c	
+006cfce0	run	00737a2f	ceil
 006d0530	arg0	4,6	the tiles
 006d0530	arg1	4,6	
 006d0530	arg2	7,8	
@@ -3504,9 +3568,10 @@
 006d1990	[[00788c30]+c]	0	
 006d1990	[[00788c30]+10]	a,41	
 006d1990	[[00788c30]+14]	a	
-006d1990	longer	40	two rounds of a spectrum of 64 by 64
+006d1990	longer	400	two rounds of a spectrum of 64 by 64, and its transform
 006d1990	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006d1990	0070aca0()	0093da98	room for the spectrum: a global that's as large
+006d1990	run	006cdaa0	the transform itself (agrees by its own check)
 006d26c0	arg2	0,5	the area
 006d26c0	arg3	0,5	
 006d26c0	arg4	100	

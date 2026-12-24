@@ -184,8 +184,10 @@ void Class_0073cd9c::FUN_006b1670(RECT tiles)
                         Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
                         if (is_kind(object, 0x201)) {
                             Type_004127b0 at = object->field_24;
-                            if (at.field_0 >> 8 == x && at.field_2 >> 8 == y)
+                            if (at.field_0 >> 8 == x && at.field_2 >> 8 == y) {
                                 object->FUN_00476a20(0);
+                                break;
+                            }
                         } else if (is_kind(object, 0x80101)) {
                             Type_004127b0 at = object->field_24;
                             if (at.field_0 >> 8 == x && at.field_2 >> 8 == y) {

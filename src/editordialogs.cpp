@@ -75,7 +75,7 @@ extern "C" int __stdcall FUN_006b32f0(Class_0073b1bc *dialog, unsigned message, 
 {
     switch (message) {
     case 0:
-        switch (id) {
+        switch ((unsigned)id) {
         case 1: {
             New_map *map = (New_map *)FUN_006f32e0(sizeof(New_map));
             int kinds = chosen_kinds(dialog);
@@ -168,7 +168,7 @@ extern "C" int __stdcall FUN_006b4ab0(Class_0073b1bc *dialog, unsigned message, 
 {
     switch (message) {
     case 0:
-        switch (id) {
+        switch ((unsigned)id) {
         case 1: {
             int kinds = chosen_kinds(dialog);
             DAT_00a40254 = new_command();
@@ -267,7 +267,7 @@ extern "C" int __stdcall FUN_006b4ab0(Class_0073b1bc *dialog, unsigned message, 
 
 void Class_0073cd9c::FUN_006c0e80(int id)
 {
-    switch (id) {
+    switch ((unsigned)id) {
     case 0x9d84:                        // saved, under the name it has
         FUN_006ab5f0(0);
         if (!FUN_006bf630(1) || !FUN_006c4cb0(0))
