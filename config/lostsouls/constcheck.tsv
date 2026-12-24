@@ -263,7 +263,7 @@
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006aec40	global:00751158	read by games: the array's own table put in inline in ours, by its constructor there
 006af190	bits:?&600	0x600 and 0x601 made from the flag by its bits there; every block run, the same
-006b30e0	told:+18=ff	255 kept in a byte's local there, in a register in ours; read
+006b30e0	told:?=ff	255 kept in a byte's local there, in a register in ours; read
 006b4290	bits:+1c&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b4290	bits:+8&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
