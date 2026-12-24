@@ -650,6 +650,18 @@ asks for none. Without it 0.4% of the pixels differ, most in two rows where
 the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
 says so.
 
+**What's played isn't quite that picture.** The original lays its interface
+out for Direct3D, whose pixels' middles are at whole numbers. OpenGL's are half
+a pixel further, and at its start the original measures, by drawing a picture and
+reading it back, what to add to the edges (0x609ed0): nothing by Direct3D, half a pixel less
+by OpenGL. Each picture then begins a column too far left, with what's beside
+its part of the texture: lines through the menus' panels and the minimap, coloured
+edges on the options' buttons. The port draws where Direct3D does and
+measures nothing (`PIXEL_MIDDLE` in `src/opengl.cpp`), so that every driver gives the
+same. The menus and the panel are then the original Direct3D's to a few levels
+of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
+to compare with it; `--frames` sets it.
+
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
 bits on the x87 even when it's cast to `float`.

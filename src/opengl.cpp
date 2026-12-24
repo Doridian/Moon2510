@@ -44,6 +44,22 @@ extern "C" float DAT_009dc570;          // the offset
 extern "C" float DAT_009dc7f8;
 extern "C" float DAT_009dc7f4;
 
+// Where a pixel lies. The interface is laid out for Direct3D's, whose middles
+// are at whole numbers; OpenGL's are half a pixel further, and the original
+// draws, and reads the screen, a row lower. At its start the game measures
+// what to add to its pictures' edges (FUN_005fef40): nothing by Direct3D, half
+// a pixel less by OpenGL, which puts them on pixels' middles. There a picture
+// begins a column too far left, with what's beside its part of the texture.
+// The port's pixels are Direct3D's, unless original_pixels() says otherwise. A
+// 128th less than half gives an edge on a middle to the pixel right of it or
+// below, as Direct3D does.
+#ifdef PORT
+#define ROWS_LOWER original_pixels()
+#define PIXEL_MIDDLE (original_pixels() ? 0 : 63 / 128.0)
+#else
+#define ROWS_LOWER 1
+#endif
+
 extern "C" void UnloadOpenGL()
 {
     if (g_hOpenGL)
@@ -478,7 +494,12 @@ extern "C" void __stdcall FUN_005f2460(int repeat)
     if (repeat)
         set_wrap(GL_REPEAT);
     else
+#ifdef PORT
+        // Its edge goes on, as Direct3D's does: GL_CLAMP mixes black into it
+        set_wrap(original_pixels() ? GL_CLAMP : GL_CLAMP_TO_EDGE);
+#else
         set_wrap(GL_CLAMP);
+#endif
 }
 
 extern "C" int __stdcall FUN_005f3940(const Class_0073afa4 *faces)
@@ -539,8 +560,8 @@ extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float
 {
     DAT_009dd0ac += 2;
     DAT_009dd0b0 += 2;
-    top = DAT_009dd03c * 2 - top - 1;
-    bottom = DAT_009dd03c * 2 - bottom - 1;
+    top = DAT_009dd03c * 2 - top - ROWS_LOWER;
+    bottom = DAT_009dd03c * 2 - bottom - ROWS_LOWER;
     g_glBegin(GL_TRIANGLE_FAN);
     float a = (color >> 24) * (1 / 256.0f);
     float b = (color >> 16 & 0xff) * (1 / 256.0f);
@@ -728,7 +749,11 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
                 g_glMatrixMode(GL_PROJECTION);
                 g_glLoadIdentity();
                 // A pixel a unit, y up from the bottom
+#ifdef PORT
+                g_glOrtho(-PIXEL_MIDDLE, width - PIXEL_MIDDLE, PIXEL_MIDDLE, height + PIXEL_MIDDLE, 0, -1);
+#else
                 g_glOrtho(0, width, 0, height, 0, -1);
+#endif
                 g_glMatrixMode(GL_MODELVIEW);
                 g_glLoadIdentity();
                 g_glEnable(GL_DITHER);
@@ -884,7 +909,7 @@ extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom,
     g_glFinish();
     int width = right - left + 1;
     int height = bottom - top;
-    g_glReadPixels(left, DAT_009dcf3c - bottom - 2, width, height + 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    g_glReadPixels(left, DAT_009dcf3c - bottom - (1 + ROWS_LOWER), width, height + 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     // OpenGL reads from the bottom up: swap the rows
     for (int y = top; y < (top + bottom) / 2; y++) {
         for (int x = left; x <= right; x++) {
