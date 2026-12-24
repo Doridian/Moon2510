@@ -110,6 +110,7 @@ class Layout:
         self.shapes: dict[Kind, int] = {}
         self.names: list[str] = ["", "arg", "", "ret"]
         self.kinds: dict[Kind, int] = {}
+        self.loaded: set[Kind] = set()      # read as a float at least once, whatever it was read as first
         self.objects: dict[Key, int] = {}
         self.slots: list[int] = []            # shape by heap slot
         self.firsts: list[int] = []           # and the first slot of the object it's in
@@ -307,7 +308,7 @@ class World:
 
     def no_number(self, v: int, path: Kind) -> bool:
         """Whether v would be a NaN as a float; a -1, only if it's one that the function loads."""
-        return v & 0x7FFFFFFF > 0x7F800000 and (v != M32 or self.layout.kinds.get(path) == FLOAT)
+        return v & 0x7FFFFFFF > 0x7F800000 and (v != M32 or path in self.layout.loaded)
 
     def advised(self, key: Key, path: Kind, v: int) -> int:
         """v, or what a hint says instead, but for one seed in five
@@ -636,10 +637,11 @@ class Side:
 
     def _input(self, key: Key, kind: Kind, log: bool) -> int:
         if log:
-            if kind in self.layout.seen:
-                pass
-            elif self.uc.reg_read(ux.UC_X86_REG_EIP) in self.floats:
-                self.layout.kinds.setdefault(kind, FLOAT)
+            if self.floats and kind not in self.layout.loaded \
+                    and self.uc.reg_read(ux.UC_X86_REG_EIP) in self.floats:
+                self.layout.loaded.add(kind)
+                if kind not in self.layout.seen:
+                    self.layout.kinds.setdefault(kind, FLOAT)
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind

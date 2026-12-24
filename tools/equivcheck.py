@@ -2101,7 +2101,8 @@ class Search:
             # a comparison with what's no number: the two compilers' differ there (docs/HOOK.md)
             w = self.case.world(inp)
             nan = any(w.no_number(w.value(k, p), p) for t in (o, u) if t is not None for k, p in t.paths.items()) \
-                and self.case.check(inp.but(numbers=True))[0] == "ok"
+                and ((num := self.case.check(inp.but(numbers=True)))[0] == "ok"
+                     or num[0] == "differs" and num[3] is not None and num[3].soft)
         if d and not nan and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
             plain = self.case.check(inp.but(change=False, clobber=self.always))
