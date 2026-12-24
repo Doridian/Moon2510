@@ -183,7 +183,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
                     x = ((Class_007372b8 *)field_c0)->FUN_004786b0() * 0.00390625f;
                     y = ((Class_007372b8 *)field_c0)->FUN_004786c0() * 0.00390625f;
                     if (field_c4)
-                        angle = ((Class_007372b8 *)field_c0)->field_2a * 0.0245436728f;
+                        angle = rounded(((Class_007372b8 *)field_c0)->field_2a * 0.0245436728f);
                     followed = 1;
                 }
             }
