@@ -79,6 +79,11 @@ def main() -> int:
     if (got := hooktable.result("agrees, but", "936 of 939 runs, 98% of the blocks")) != "agrees, but 936/939, 98%":
         bad += 1
         print(f"hooktable-test: the verdict: {got!r}")
+    # what's in the table is written again as it is
+    for once in {hooktable.reason(*r[:-1]) for r in REASONS} | {hooktable.reason("only there <DAT_1>;<DAT_2>")}:
+        if hooktable.reason(once) != once:
+            bad += 1
+            print(f"hooktable-test: {once!r} is written again as {hooktable.reason(once)!r}")
     for a, b, same in CODE:
         there, ours = (hooktable.forms(bytes.fromhex(x), lambda off: False) for x in (a, b))
         if (there == ours) != same:

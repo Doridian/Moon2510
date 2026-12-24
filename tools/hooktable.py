@@ -309,6 +309,7 @@ def reason(why: str, by: str = "") -> str:
     """Why a function is an equivalent, as the table has it: "" for registers
     and order only. by: the check that proves it, which needn't be said twice."""
     out: list[str] = []
+    why = re.sub(r";(?=\S)", "; ", why)
     if by:
         why = re.split(rf"(?:^|; ){re.escape(by)}(?:: |$)", why)[0]
     for part in parts(why):
