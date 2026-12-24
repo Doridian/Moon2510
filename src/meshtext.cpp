@@ -13,6 +13,7 @@
 #include "globals.h"
 #include "widgets.h"
 #include "resize.h"
+#include "port.h"
 
 extern "C" HINSTANCE g_instance;       // the strings' module
 
@@ -316,15 +317,15 @@ double GeometryMesh::FUN_006041c0()
 }
 
 // How far, nearly: the longest side, half the next and a quarter of the last
-__forceinline float rough_distance(float x1, float y1, float z1, float x2, float y2, float z2)
+__forceinline KeptFloat rough_distance(float x1, float y1, float z1, float x2, float y2, float z2)
 {
-    float x = x2 - x1;
+    KeptFloat x = x2 - x1;
     if (x < 0.0f)
         x = -x;
-    float y = y2 - y1;
+    KeptFloat y = y2 - y1;
     if (y < 0.0f)
         y = -y;
-    float z = z2 - z1;
+    KeptFloat z = z2 - z1;
     if (z < 0.0f)
         z = -z;
     if (z > x) {
@@ -343,12 +344,12 @@ __forceinline float rough_distance(float x1, float y1, float z1, float x2, float
     return z * 0.25f + x * 0.5f + y;
 }
 
-__forceinline float rough_distance(float x1, float y1, float x2, float y2)
+__forceinline KeptFloat rough_distance(float x1, float y1, float x2, float y2)
 {
-    float x = x2 - x1;
+    KeptFloat x = x2 - x1;
     if (x < 0.0f)
         x = -x;
-    float y = y2 - y1;
+    KeptFloat y = y2 - y1;
     if (y < 0.0f)
         y = -y;
     if (y < x)

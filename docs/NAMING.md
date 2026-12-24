@@ -40,6 +40,10 @@ Code that still says a renamed thing's address name doesn't compile, and
 over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
 both sides have made the same change (`git merge -s ours`).
 
+Lines a longer name takes over 110 characters are wrapped at a comma or an
+operator, the rest under its parenthesis; `apply` lists those it leaves
+(macros, comments, no such place).
+
 ## Style
 
 - Classes, structs and unions are CamelCase: `PlayerPart`. The developers'
@@ -53,7 +57,11 @@ both sides have made the same change (`git merge -s ours`).
   that: a function that also tells others is named for that.
 - `construct`, `destruct` and `deleting_destructor` are the compiler's.
 - A virtual function has one name in the whole chain. A class's own function
-  for a base's slot is another function, so it has another name.
+  for a base's slot is another function, so it has another name:
+  `own_<slot name>` (`own_read`, `own_tick`), unless it does something that
+  has a better one.
+- What a file's or an area's code sets a released reference to is
+  `g_null_object_<area>`: there are many, all 0 for good.
 - A field that says how many is `count` or `x_count`, not `size`; a pointer
   isn't marked as one; what's held by reference isn't either.
 - No abbreviations but `id`, `ai`, `x`, `y`, `z`. Spelled as the comments

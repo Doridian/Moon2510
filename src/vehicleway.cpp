@@ -9,7 +9,7 @@
 extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
 extern "C" const signed char DAT_0073a880[8];   // and in y
 extern "C" Type_00564e10 DAT_0076cc4c;          // its speeds, for the search
-extern "C" const WORD DAT_00746388[];
+extern "C" const WORD DAT_00746388[8];
 
 static __forceinline int is_vehicle(Vehicle *object)
 {

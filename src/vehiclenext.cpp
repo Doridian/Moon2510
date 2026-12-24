@@ -27,7 +27,7 @@ extern "C" const BYTE DAT_00745d18[16][8];
 
 // By kind of vehicle and what it does, its speed; and how long a step is:
 // straight, aslant, and by curve
-extern "C" const BYTE DAT_00745d98[][7];
+extern "C" const BYTE DAT_00745d98[3][7];
 extern "C" const BYTE DAT_00745db0[2];
 extern "C" const BYTE DAT_00745db2[14];
 
@@ -37,7 +37,7 @@ struct Type_00745dc0 {
     BYTE field_0;
     BYTE field_1;
 };
-extern "C" const Type_00745dc0 DAT_00745dc0[][7];
+extern "C" const Type_00745dc0 DAT_00745dc0[3][7];
 
 // The frames a flying vehicle's mesh goes to: by what it does next, as it
 // rests (in the air, on the ground), and the kind 2's before it leaves the ground

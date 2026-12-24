@@ -3017,9 +3017,35 @@ shows in the ticks.
 
 `config/lostsouls/replay/GAME.script` and `GAME.*.script` are written into
 the run directory before the game starts, where the game finds them before
-its archives, listed in `scripts-of-ours.txt` there, and taken out by that
-list when it ends. The player's files aren't touched. A person's recording
+its archives, listed with their sha1 in `scripts-of-ours.txt` there, and
+taken out by that list when it ends. The player's files aren't touched: with
+a file of the same name there already the game isn't played, and one that has
+changed since it was written stays. A person's recording
 (`tools/recording.py start`) has none: replay.py refuses its instance.
+`tools/scripts_test.py` (in `make selftest`) tries all of that in a made-up
+directory.
+
+## What the windows showed
+
+A game played by input leaves a log of what its interface showed
+(`build/replay/GAME-SIDE.input.log`): a line for each frame where it changed,
+with hashes of the windows' classes, places, states and texts, of the game's
+mode, the selection and the camera, and the mouse, what's under it and the
+dialog open. `replay.py check` compares the two logs line by line, as far as
+the shorter one goes (a game is stopped some ticks after those asked for), and
+says how many lines that was. It isn't what's drawn: a wrong picture, colour or
+mesh is in none of the lines, `make frames-check` is for those.
+`tools/shown_test.py` (in `make selftest`) plants a difference in every part of
+a line and wants each found; with two real logs it does so in those.
+
+A game in replay.py's `AFTER` is played on by its input when it has ended,
+through the statistics and the menus. There are no ticks there, so the log is
+all that's compared, and it has to reach the input's last frame.
+
+The port runs a script's code by a machine that knows the instructions of the
+game's own script compiler and stops at any other, so ours are made of those.
+`tools/scriptmake.py test TEXT...` runs every state as i386 code, by that
+machine and as the port's C, and compares.
 
 A script of ours can ask for what the game never does. A native that's
 given a unit where none was made returns 0 and does nothing, so a game that
@@ -3292,18 +3318,23 @@ the panel made again when the screen's size changes (0x6c58d0).
 - `config/equivcheck.tsv` has its first values: a place inside the level's
   edges for 0x6ae180, without which a tenth of it is reached, and the kinds
   for 0x6abbd0.
-- For Lost Souls 56 more are written: the constructor and destructor, the
-  level shown and checked before it's saved (`src/editorlevel.cpp`), the
-  objects (`src/editorobjects.cpp`), the modes, the brush and a ground from a
-  .bmp (`src/editorbrush.cpp`), the painting (`src/editorpaint.cpp`), the
-  mouse and the keys (`src/editorinput.cpp`), the menu and two dialogs
-  (`src/editordialogs.cpp`), what the panel's controls do
-  (`src/editorpanel.cpp`), its rows of buttons (`src/editorbuttons.cpp`),
-  what's put, tunnels among it (`src/editorput.cpp`), and the ground and
-  kinds made at random by a spectrum of waves (`src/editornoise.cpp`). 13 are
-  still the original's: its tick (0x6a3c20), its windows made (0x6a1f80), the
-  panel's pages, the heights under the brush, a dialog and the players'
-  window.
+- For Lost Souls 69 more are written, and with them all of it: the
+  constructor and destructor, its lists and first command
+  (`src/editormake.cpp`), its tick and the commands it does
+  (`src/editortick.cpp`), the level shown and checked before it's saved
+  (`src/editorlevel.cpp`), the objects (`src/editorobjects.cpp`), the
+  starting points and markers (`src/editorpoints.cpp`), the modes, the brush
+  and a ground from a .bmp (`src/editorbrush.cpp`), the tiles marked under it
+  (`src/editormarks.cpp`), the painting (`src/editorpaint.cpp`), the heights
+  under the brush (`src/editorheights.cpp`) and the slopes limited
+  (`src/editorslopes.cpp`), the mouse and the keys (`src/editorinput.cpp`),
+  the menu and its dialogs (`src/editordialogs.cpp`, `src/editoropen.cpp`,
+  the players' `src/editorplayers.cpp`), the panel's pages made
+  (`src/editorpages.cpp`) with their rows of buttons
+  (`src/editorbuttons.cpp`), its list (`src/editorlist.cpp`) and what its
+  controls do (`src/editorpanel.cpp`), what's put, tunnels among it
+  (`src/editorput.cpp`, `src/editorputchosen.cpp`), and the ground and kinds
+  made at random by a spectrum of waves (`src/editornoise.cpp`).
 - The main menu opens it, on a flat level. The same clicks in the original
   and with these functions (ground painted, a power plant put, saved) gave a
   .lnd and a .mis that are the same but for their ids, which are new each

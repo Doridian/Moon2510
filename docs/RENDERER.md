@@ -118,7 +118,7 @@ drawn.
 | 0x9dd068 | 0x5f4fe0 | texture, pixels | a film's frame, 256 by 192, blue in the low byte, into the texture in use |
 | 0x9dd150 | 0x5f4f30 | linear, levels | the filter |
 | 0x9dd118 | 0x5f2460 | repeat | repeats, or its edge goes on |
-| 0x9dd06c | 0x49bd90 | | whether two textures can be drawn at once: OpenGL's says no |
+| 0x9dd06c | 0x49bd90 | | whether a vertex's fog can be drawn (Direct3D's answers by D3DPRASTERCAPS_FOGVERTEX): OpenGL's says no, which leaves the fog of war black |
 
 ### States
 

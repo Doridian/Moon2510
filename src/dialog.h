@@ -153,8 +153,8 @@ public:
     void FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT *corner, RECT *models, int *row);
     // A picture's square in the middle of a room, and what's left and right of it
     void FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right);
-    int FUN_004f83b0();                 // whether its +0x90 is 0
-    int FUN_004f83c0();                 // whether it's 1
+    int FUN_004f83b0();                 // whether it designs units
+    int FUN_004f83c0();                 // whether it changes buildings
     void FUN_004f8f40();                // whether the game is paused, said or not
     void FUN_004f9040();
     int FUN_004f93c0(int x, int y, unsigned keys);  // its slot 16: the parts or the models
@@ -346,13 +346,13 @@ public:
         }
     }
 
-    int field_90;                       // 1: a building that builds or changes units
+    int field_90;                       // 1: it changes the weapons of buildings, 0: it designs units
     int field_94;                       // what it shows; 1: a unit there is
     int field_98;                       // whether it paused the game
     int field_9c;                       // 1: a record there is, +0xa0's, is changed
     int field_a0;                       // its id, or -1
     VehicleDesign field_a4;             // its design as it was
-    ProductionRecord field_114;         // the record of the unit it changes, as it is
+    ProductionRecord field_114;         // the record of the unit or building it changes, as it is
     int field_164;                      // the money shown
     int field_168;                      // the record chosen, by its id, or -1
     IdArray field_16c;                  // the scripts it can be given, by the list's lines
@@ -683,7 +683,7 @@ public:
     int field_c8;                       // whether it has tips (0x7466b4 at first)
     Tips field_cc;                      // the tips
     int field_e0;                       // 1: a button that can't scroll is hidden (0x78144c)
-    int field_e4;                       // 0x7466b8 at first
+    int field_e4;                       // whether the research numbers are shown (0x7466b8 at first)
     int field_e8;                       // 1 while the right button is down,
     int field_ec;                       // and once it has moved far enough
     int field_f0;                       // where the mouse was
@@ -1198,7 +1198,8 @@ struct Type_00734f00 {
     int field_c;                        // -1 at first
     int field_10;
     int field_14;                       // that line
-    int field_18;                       // -1 at first
+    int field_18;                       // the player whose picture it has, by its index in the
+                                        // statistics' elements, or -1
     NumberArray field_1c;               // by the player: the numbers,
     NumberArray field_30;               // how much of them is shown yet,
     NumberArray field_44;               // and how much of the bar, in hundredths

@@ -25,7 +25,7 @@ enum {
     TERRAIN_FLAT = 3
 };
 
-extern "C" int DAT_0073a8d0[][2];               // the light at night and by day, by tile set
+extern "C" int DAT_0073a8d0[8][2];               // the light at night and by day, by tile set
 extern "C" DWORD DAT_0078b098;                  // the tile set's number
 extern "C" const GUID DAT_0091c8a8;             // its id in the index
 extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug

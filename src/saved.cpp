@@ -669,7 +669,7 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
         DAT_007679f4[1] = shares[1];
     DAT_007679f0 = 0;
     // (Lost Souls multiplies by the reciprocals, all but the players')
-    float a_level = 1.0f / levels;
+    KeptFloat a_level = 1.0f / levels;
     DAT_007679f4[2] = shares[2] * a_level;
     DAT_007679f4[3] = shares[3] * a_level;
     float a_cell = 1.0f / cells;
@@ -730,15 +730,15 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
     LSDAT_00763cfc = 0;
     there += count * 2;
     // (by the reciprocals, as above)
-    float a_level = 1.0f / count;
+    KeptFloat a_level = 1.0f / count;
     DAT_007679f4[2] = shares[2] * a_level;
     DAT_007679f4[3] = shares[3] * a_level;
     DAT_007679f4[4] = shares[4] * a_level;
     DAT_007679f4[7] = a_level * shares[7];
-    float a_half = 1.0f / (there * 2);
+    KeptFloat a_half = 1.0f / (there * 2);
     DAT_007679f4[8] = shares[8] * a_half;
     DAT_007679f4[9] = a_half * shares[9];
-    float a_whole = 1.0f / there;
+    KeptFloat a_whole = 1.0f / there;
     DAT_007679f4[10] = shares[10] * a_whole;
     DAT_007679f4[11] = a_whole * shares[11];
 }

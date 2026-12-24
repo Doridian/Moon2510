@@ -400,20 +400,6 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
 
 // --- the mouse over a tile --------------------------------------------------
 
-// Tiles brought within the level's edges
-static __forceinline void keep_within(RECT &tiles)
-{
-    Level *level = g_current_level;
-    if (tiles.left <= level->edges.left)
-        tiles.left = level->edges.left;
-    if (tiles.right >= level->edges.right)
-        tiles.right = level->edges.right;
-    if (tiles.top <= level->edges.top)
-        tiles.top = level->edges.top;
-    if (tiles.bottom >= level->edges.bottom)
-        tiles.bottom = level->edges.bottom;
-}
-
 int MapEditor::mouse_over_tile(const Position *position, BYTE keys)
 {
     int x = position->tile_x(), y = position->tile_y();

@@ -31,7 +31,7 @@ extern "C" BYTE DAT_00a672fc[256];
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int g_arc_tangents[];
+extern "C" const int g_arc_tangents[257];
 
 // The current level
 extern "C" Level *g_current_level;

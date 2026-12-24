@@ -91,7 +91,7 @@ int Class_0073118c::FUN_004979e0(int a)
 
 extern "C" WORD DAT_008880a0[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
                                         // something in it
-extern "C" int DAT_0075a158[][64][2];   // a circle's rows, as in src/unitbase.cpp
+extern "C" int DAT_0075a158[32][64][2];   // a circle's rows, as in src/unitbase.cpp
 
 // What it does to the vehicles and the buildings around it, by its bits: its
 // own part's or enemies' told one of six things

@@ -18,6 +18,7 @@
 #include "window.h"
 #include "race.h"
 #include "gamestate.h"
+#include "port.h"
 #ifdef PORT
 #include "wide.h"
 #endif
@@ -51,7 +52,7 @@ extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText DAT_0075a028;       // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
-extern "C" float DAT_009dc7f8;          // the same on the screen, y as the backend has it
+extern "C" float DAT_009dc7f8;          // the mouse on the screen, y as the backend has it
 extern "C" float DAT_009dc7f4;
 extern "C" int DAT_009dcd8c;            // the tile it's over
 extern "C" int DAT_009dcd90;
@@ -84,8 +85,8 @@ extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the c
 
 // How long the last frames took, in seconds, for Graph.DrawDistance
 extern "C" float DAT_009db3e0[4];
-extern "C" int DAT_009db3f0;            // the first of them,
-extern "C" int DAT_009db3f4;            // and where the next goes
+extern "C" int DAT_009db3f0;            // the index of the oldest,
+extern "C" int DAT_009db3f4;            // and of the next
 
 // The pictures and meshes drawn with
 extern "C" Texture *DAT_009db860;           // the cursors
@@ -694,7 +695,7 @@ static __forceinline void keep_time(__int64 time)
         FUN_006f3070();
     int now = DAT_009db3f4;
     DAT_009db3f4 = (now + 1) % 4;
-    DAT_009db3e0[now] = (float)time / ((float)(DWORD)DAT_00a66d74 * 1000.0f);
+    DAT_009db3e0[now] = (KeptFloat)time / ((KeptFloat)(DWORD)DAT_00a66d74 * 1000.0f);
     if ((DAT_009db3f4 - DAT_009db3f0 + 4) % 4 == 3) {
         float longest = 0;
         for (int i = 0; i < 3; i++)

@@ -927,6 +927,7 @@
 00737824	func	isalpha	paired with 0071fda1 (calls+data), whose evidence is in config/symbols.tsv
 00737852	func	isdigit	paired with 0071fdcf (calls+data+order), whose evidence is in config/symbols.tsv
 0073787a	func	isspace	paired with 0071fdf7 (calls+data+order), whose evidence is in config/symbols.tsv
+007378a2	func	isalnum	the VC6 CRT's isalnum: with __mb_cur_max (007780e0) over 1 calls _isctype(c, _ALPHA|_DIGIT), otherwise _pctype[c] & 0x107; it comes after isspace (0073787a)
 007378d0	func	iswspace	the C runtime's: its character and 8 (_SPACE) go to iswctype
 007378de	func	_findfirst	the C runtime's: FindFirstFileA, its error to errno, and the found file into a _finddata_t; called with a path and one (0068e980)
 007379ab	func	_findclose	the C runtime's: FindClose of the handle 007378de gave; 0, or -1 with EINVAL

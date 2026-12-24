@@ -223,14 +223,14 @@ int Class_00731b44::FUN_00499120(Stream *stream)
     return 1;
 }
 
-void Class_00731b44::FUN_00499260(int *cursors)
+void Class_00731b44::FUN_00499260(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[6] = 4;
-    cursors[0x2c] = 7;
-    cursors[0x2d] = 7;
-    cursors[0x32] = 7;
-    cursors[0x33] = 7;
+    cursors->field_4.field_0[5] = 4;
+    cursors->field_4.field_0[0x2b] = 7;
+    cursors->field_4.field_0[0x2c] = 7;
+    cursors->field_4.field_0[0x31] = 7;
+    cursors->field_4.field_0[0x32] = 7;
 }
 
 void Class_00731b44::FUN_004992a0(PlayerPart *part, int b)
