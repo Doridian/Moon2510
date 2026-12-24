@@ -3468,7 +3468,7 @@
 006af430	006b0230>out arg0	908000	a text, over the argument: it isn't read
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
-006bafd0	run	004034a0,004034e0,0040be20,0070f610,00717dd0,00526200	called on one side, inline on the other
+006bafd0	run	004034a0,004034e0,0040be20	called on one side, inline on the other
 006bd980	[00a60292]	80,80,0	the left shift key
 006bd980	[00a89a44]	404,400,1000,800	the mode
 006bd980	[[arg0+0]+0]()	80101,10101,101	a point, a building, a unit
