@@ -30,7 +30,7 @@
     extern "C" const char name[];                                               \
     extern "C" void function()                                                  \
     {                                                                           \
-        done = Command().record(name, handler)->FUN_006f1480();                 \
+        done = Command().record(name, handler)->add();                          \
     }
 
 extern "C" void __stdcall FUN_004018f0();
@@ -76,28 +76,28 @@ extern "C" void __stdcall FUN_00404910();
 extern "C" void __stdcall FUN_004b8930(int value);
 extern "C" void __stdcall LS_00607c80(int up);
 
-REGISTER(FUN_00401030, DAT_00759e64, FUN_006f0d00, DAT_00740860, FUN_004027c0)
+REGISTER(FUN_00401030, DAT_00759e64, add_int_function, DAT_00740860, FUN_004027c0)
 REGISTER(FUN_004010a0, DAT_00759e60, FUN_006f1080, DAT_00740870, FUN_00402820)
-REGISTER(FUN_00401110, DAT_00759e5c, FUN_006f0d00, DAT_00740880, FUN_00402ca0)
-REGISTER(FUN_00401180, DAT_00759e58, FUN_006f0d00, DAT_0074088c, FUN_00402e40)
+REGISTER(FUN_00401110, DAT_00759e5c, add_int_function, DAT_00740880, FUN_00402ca0)
+REGISTER(FUN_00401180, DAT_00759e58, add_int_function, DAT_0074088c, FUN_00402e40)
 REGISTER(FUN_004011f0, DAT_00759e54, FUN_006f0ec0, DAT_00740898, FUN_00403280)
 REGISTER(FUN_00401260, DAT_00759e50, FUN_006f1080, DAT_007408ac, FUN_004039f0)
 REGISTER(FUN_004012d0, DAT_00759e4c, FUN_006f0ec0, DAT_007408bc, FUN_00403a50)
 REGISTER(FUN_00401340, DAT_00759e48, FUN_006f0ec0, DAT_007408c8, FUN_00403a90)
-REGISTER(FUN_004013b0, DAT_00759e44, FUN_006f0d00, DAT_007408dc, FUN_00404540)
-REGISTER(FUN_00401420, DAT_00759e40, FUN_006f0d00, DAT_007408f0, FUN_00404570)
-REGISTER(FUN_00401490, DAT_00759e3c, FUN_006f0d00, DAT_00740904, FUN_00403ad0)
-REGISTER(FUN_00401500, DAT_00759e38, FUN_006f0d00, DAT_00740918, FUN_00403b90)
-REGISTER(FUN_00401570, DAT_00759e34, FUN_006f0d00, DAT_00740924, FUN_00403c30)
-REGISTER(FUN_004015e0, DAT_00759e30, FUN_006f0d00, DAT_00740938, FUN_00403da0)
-REGISTER(FUN_00401650, DAT_00759e2c, FUN_006f0d00, DAT_00740950, FUN_00404200)
-REGISTER(FUN_004016c0, DAT_00759e28, FUN_006f0d00, DAT_00740964, FUN_004042c0)
-REGISTER(FUN_00401730, DAT_00759e24, FUN_006f0d00, DAT_00740970, FUN_00404490)
-REGISTER(FUN_004017a0, DAT_00759e20, FUN_006f0d00, DAT_00740980, FUN_004045a0)
-REGISTER(FUN_00401810, DAT_00759e1c, FUN_006f0d00, DAT_00740990, FUN_00404400)
-REGISTER(FUN_00401880, DAT_00759e18, FUN_006f0d00, DAT_007409a0, FUN_00404370)
+REGISTER(FUN_004013b0, DAT_00759e44, add_int_function, DAT_007408dc, FUN_00404540)
+REGISTER(FUN_00401420, DAT_00759e40, add_int_function, DAT_007408f0, FUN_00404570)
+REGISTER(FUN_00401490, DAT_00759e3c, add_int_function, DAT_00740904, FUN_00403ad0)
+REGISTER(FUN_00401500, DAT_00759e38, add_int_function, DAT_00740918, FUN_00403b90)
+REGISTER(FUN_00401570, DAT_00759e34, add_int_function, DAT_00740924, FUN_00403c30)
+REGISTER(FUN_004015e0, DAT_00759e30, add_int_function, DAT_00740938, FUN_00403da0)
+REGISTER(FUN_00401650, DAT_00759e2c, add_int_function, DAT_00740950, FUN_00404200)
+REGISTER(FUN_004016c0, DAT_00759e28, add_int_function, DAT_00740964, FUN_004042c0)
+REGISTER(FUN_00401730, DAT_00759e24, add_int_function, DAT_00740970, FUN_00404490)
+REGISTER(FUN_004017a0, DAT_00759e20, add_int_function, DAT_00740980, FUN_004045a0)
+REGISTER(FUN_00401810, DAT_00759e1c, add_int_function, DAT_00740990, FUN_00404400)
+REGISTER(FUN_00401880, DAT_00759e18, add_int_function, DAT_007409a0, FUN_00404370)
 REGISTER(FUN_00401940, DAT_00759e14, FUN_006f0600, DAT_007409ac, FUN_004018f0)
-REGISTER(FUN_00401b60, DAT_00759e04, FUN_006f0d00, DAT_007409e0, FUN_00402590)
+REGISTER(FUN_00401b60, DAT_00759e04, add_int_function, DAT_007409e0, FUN_00402590)
 REGISTER(FUN_00401bd0, DAT_00759e00, FUN_006f0ec0, DAT_007409fc, FUN_004030e0)
 REGISTER(FUN_00401c40, DAT_00759dfc, FUN_006f0ec0, DAT_00740a0c, FUN_004030e0)
 REGISTER(FUN_00401cb0, DAT_00759df8, FUN_006f1080, DAT_00740a18, FUN_00402860)
@@ -127,14 +127,14 @@ REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
     extern "C" void function()                                                  \
     {                                                                           \
         done = Command().record(name, handler)                                  \
-                   ->FUN_006f1410(0, 160)->FUN_006f1480();        \
+                   ->limits(0, 160)->add();                       \
     }
 
-extern "C" void __stdcall FUN_0040b260(int rate);
+extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" int __stdcall FUN_00401900(int);
 extern "C" int __stdcall FUN_00401920(int);
 REGISTER_RATE(FUN_004019b0, DAT_00759e10, FUN_006f0980, DAT_007409b8,
-              (void (__stdcall *)(unsigned))FUN_0040b260)
+              (void (__stdcall *)(unsigned))set_tick_rate)
 REGISTER_RATE(FUN_00401a40, DAT_00759e0c, FUN_006f0ec0, DAT_007409c4,
               FUN_00401900)
 REGISTER_RATE(FUN_00401ad0, DAT_00759e08, FUN_006f0ec0, DAT_007409d0,
@@ -148,8 +148,8 @@ extern "C" const char DAT_00740b5c[];
 extern "C" const char DAT_00740b40[];
 extern "C" void FUN_00402440()
 {
-    DAT_00759db4 = Command().FUN_006f0090(DAT_00740b5c, DAT_0074119c)->FUN_006f1480()
-                   && Command().FUN_006f0090(DAT_00740b40, DAT_007411a0)->FUN_006f1480();
+    DAT_00759db4 = Command().add_int(DAT_00740b5c, DAT_0074119c)->add()
+                   && Command().add_int(DAT_00740b40, DAT_007411a0)->add();
 }
 
 // And the map view's bits, 0 at least, with a variable
@@ -161,8 +161,8 @@ extern "C" int __stdcall FUN_0055b450(int bits);
 extern "C" void FUN_0055b550()
 {
     DAT_0078a090 = Command().FUN_006f0ec0(DAT_00749450, FUN_0055b450)
-                       ->FUN_006f1460(-1)->FUN_006f1480()
-                   && Command().FUN_006f0090(DAT_0074943c, DAT_009d08b8)->FUN_006f1480();
+                       ->FUN_006f1460(-1)->add()
+                   && Command().add_int(DAT_0074943c, DAT_009d08b8)->add();
 }
 
 // What the hint to ask for the cheats does: the map drawn upside down
@@ -192,7 +192,7 @@ static __forceinline char *shown(char *hidden)
 
 #define CHEAT(hidden, record, handler)                                          \
     shown(hidden);                                                              \
-    Command().record(LSDAT_0077ab68, handler)->FUN_006f1480();
+    Command().record(LSDAT_0077ab68, handler)->add();
 
 extern "C" void LS_00401030()
 {
@@ -248,48 +248,48 @@ extern "C" void LS_00401030()
     char name_20[] = {HIDDEN('S', 0), HIDDEN('h', 1), HIDDEN('o', 2), HIDDEN('w', 3),
         HIDDEN('e', 4), HIDDEN('r', 5), 0};
 
-    CHEAT(name_0, FUN_006f0d00, FUN_004027c0)
-    CHEAT(name_1, FUN_006f0d00, LS_004029b0)
+    CHEAT(name_0, add_int_function, FUN_004027c0)
+    CHEAT(name_1, add_int_function, LS_004029b0)
     CHEAT(name_2, FUN_006f1080, FUN_00402820)
-    CHEAT(name_3, FUN_006f0d00, FUN_00402ca0)
-    CHEAT(name_4, FUN_006f0d00, FUN_00402e40)
+    CHEAT(name_3, add_int_function, FUN_00402ca0)
+    CHEAT(name_4, add_int_function, FUN_00402e40)
     CHEAT(name_5, FUN_006f0ec0, FUN_00403280)
     CHEAT(name_6, FUN_006f1080, FUN_004039f0)
     CHEAT(name_7, FUN_006f0ec0, FUN_00403a50)
     CHEAT(name_8, FUN_006f0ec0, FUN_00403a90)
-    CHEAT(name_9, FUN_006f0d00, FUN_00404540)
-    CHEAT(name_10, FUN_006f0d00, FUN_00404570)
-    CHEAT(name_11, FUN_006f0d00, FUN_00403ad0)
-    CHEAT(name_12, FUN_006f0d00, FUN_00403b90)
-    CHEAT(name_13, FUN_006f0d00, FUN_00403c30)
-    CHEAT(name_14, FUN_006f0d00, FUN_00403da0)
-    CHEAT(name_15, FUN_006f0d00, FUN_00404200)
-    CHEAT(name_16, FUN_006f0d00, FUN_004042c0)
-    CHEAT(name_17, FUN_006f0d00, FUN_00404490)
-    CHEAT(name_18, FUN_006f0d00, FUN_004045a0)
-    CHEAT(name_19, FUN_006f0d00, FUN_00404400)
-    CHEAT(name_20, FUN_006f0d00, FUN_00404370)
+    CHEAT(name_9, add_int_function, FUN_00404540)
+    CHEAT(name_10, add_int_function, FUN_00404570)
+    CHEAT(name_11, add_int_function, FUN_00403ad0)
+    CHEAT(name_12, add_int_function, FUN_00403b90)
+    CHEAT(name_13, add_int_function, FUN_00403c30)
+    CHEAT(name_14, add_int_function, FUN_00403da0)
+    CHEAT(name_15, add_int_function, FUN_00404200)
+    CHEAT(name_16, add_int_function, FUN_004042c0)
+    CHEAT(name_17, add_int_function, FUN_00404490)
+    CHEAT(name_18, add_int_function, FUN_004045a0)
+    CHEAT(name_19, add_int_function, FUN_00404400)
+    CHEAT(name_20, add_int_function, FUN_00404370)
 }
 
 // --- what they do -----------------------------------------------------------
 
-extern "C" int DAT_00745420;            // the game's state: in 2 they do nothing
+extern "C" int g_game_state;            // the game's state: in 2 they do nothing
 extern "C" int DAT_00759e68;            // set by the first command: the others work
 
 static __forceinline bool allowed()
 {
-    return DAT_00745420 != 2 && DAT_00759e68 && DAT_00767a68;
+    return g_game_state != 2 && DAT_00759e68 && g_interface;
 }
 
 extern "C" int DAT_00740f18;
 extern "C" int DAT_00740f1c;
-extern "C" int DAT_00740f20;            // ticks a second
-extern "C" void __stdcall FUN_0040b260(int rate);
+extern "C" int g_ticks_a_second;        // ticks a second
+extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" void __stdcall FUN_0040b2c0(int a, int b);
 
 extern "C" void __stdcall FUN_004018f0()
 {
-    FUN_0040b260(DAT_00740f20);
+    set_tick_rate(g_ticks_a_second);
 }
 
 extern "C" int __stdcall FUN_00401900(int value)
@@ -313,9 +313,9 @@ extern "C" void __stdcall FUN_00402420(int value)
     DAT_0074112c = value;
 }
 
-extern "C" Class_00730f90 *FUN_004027b0()
+extern "C" GameInterface *FUN_004027b0()
 {
-    return DAT_00767a68;
+    return g_interface;
 }
 
 extern "C" int __stdcall FUN_004027c0()
@@ -364,33 +364,33 @@ extern "C" int __stdcall FUN_00402820(const char *text)
 // --- the views (src/view.h) -------------------------------------------------
 
 // A view by its index, -1 for the current one, or 0
-static __forceinline Class_0073c828 *view_of(int index)
+static __forceinline View *view_of(int index)
 {
     if (index == -1) {
-        if (DAT_009dc90c < 0 || DAT_009dc90c > 2)
+        if (g_view_index < 0 || g_view_index > 2)
             return 0;
     } else if (index >= 0) {
-        return DAT_00a3d22c[index];
+        return g_views[index];
     }
-    return DAT_00a3d22c[DAT_009dc90c];
+    return g_views[g_view_index];
 }
 
-extern "C" Class_0073c828 *__stdcall FUN_00403080(int index)
+extern "C" View *__stdcall get_view(int index)
 {
     return view_of(index);
 }
 
-Class_0073c824 *Class_0073c828::FUN_004030c0(int index)
+Camera *View::FUN_004030c0(int index)
 {
     if (index < 0)
-        index = field_1c;
-    return field_20[index];
+        index = camera_index;
+    return cameras[index];
 }
 
 // A camera's record, of a view's current camera
-static __forceinline Type_005fb9b0 *camera(Class_0073c828 *view)
+static __forceinline Type_005fb9b0 *camera(View *view)
 {
-    return &DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8];
+    return &g_camera_records.elements[view->cameras[view->camera_index]->record_index];
 }
 
 // Whether a view's camera looks at the surface; -1 for the current view
@@ -409,13 +409,13 @@ extern "C" int __stdcall FUN_00404130(int index)
 extern "C" int __stdcall FUN_004030e0(int number)
 {
     if (allowed() && number >= 0 && number <= 15) {
-        Class_00730a1c *player = DAT_00767a6c[number];
+        Player *player = g_players[number];
         if (player) {
             int index = camera(view_of(-1))->field_88;
-            Class_00733b90 *part = player->FUN_0046ded0(index);
+            PlayerPart *part = player->part_in(index);
             if (part) {
-                DAT_00767a68->FUN_0047fe00(0);
-                DAT_00767a68->FUN_0047d650(part);
+                g_interface->FUN_0047fe00(0);
+                g_interface->FUN_0047d650(part);
                 if (DAT_009d08c8)
                     FUN_00569c70(DAT_009d08c8);
                 FUN_00569bb0(player);
@@ -436,9 +436,9 @@ extern "C" int __stdcall FUN_004031d0(const char *text)
         int amount;
         int number;
         if (sscanf(text, DAT_00740be4, &amount, &number) == 2 && number >= 0 && number <= 15) {
-            Class_00730a1c *player = DAT_00767a6c[number];
+            Player *player = g_players[number];
             if (player) {
-                Class_00733b90 *part = player->FUN_0046ded0(level_index(DAT_00767abc));
+                PlayerPart *part = player->part_in(level_index(g_current_level));
                 if (part) {
                     part->FUN_004c9090(amount, 1);
                     return 1;
@@ -452,7 +452,7 @@ extern "C" int __stdcall FUN_004031d0(const char *text)
 extern "C" int __stdcall FUN_00403280(int amount)
 {
     if (allowed()) {
-        DAT_00767a68->FUN_0047e0a0()->FUN_004c9090(amount, 1);
+        g_interface->get_part()->FUN_004c9090(amount, 1);
         return 1;
     }
     return 0;
@@ -476,7 +476,7 @@ extern "C" int __stdcall FUN_004032c0(const char *text)
     if (allowed()) {
         int a, b, c, d, e, f, g;
         if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            DAT_00767abc->FUN_00567ee0(a, b, c, d, e, f, g);
+            g_current_level->FUN_00567ee0(a, b, c, d, e, f, g);
             return 1;
         }
     }
@@ -488,7 +488,7 @@ extern "C" int __stdcall FUN_00403350(const char *text)
     if (allowed()) {
         int a, b, c, d, e, f, g;
         if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            DAT_00767abc->FUN_00567f10(a, b, c, d, e, f, g);
+            g_current_level->FUN_00567f10(a, b, c, d, e, f, g);
             return 1;
         }
     }
@@ -500,7 +500,7 @@ extern "C" int __stdcall FUN_004033e0(const char *text)
     if (allowed()) {
         int a, b, c, d, e, f, g, h;
         if (sscanf(text, DAT_00740c08, &a, &b, &c, &d, &e, &f, &g, &h) == 8) {
-            DAT_00767abc->FUN_00567f40(a, b, c, d, e, f, g, h);
+            g_current_level->FUN_00567f40(a, b, c, d, e, f, g, h);
             return 1;
         }
     }
@@ -512,7 +512,7 @@ extern "C" int __stdcall FUN_00403480(const char *text)
     if (allowed()) {
         int a, b, c, d, e, f, g, h, i;
         if (sscanf(text, DAT_00740c28, &a, &b, &c, &d, &e, &f, &g, &h, &i) == 9) {
-            DAT_00767abc->FUN_00567f80(a, b, c, d, e, f, g, h, i);
+            g_current_level->FUN_00567f80(a, b, c, d, e, f, g, h, i);
             return 1;
         }
     }
@@ -524,7 +524,7 @@ extern "C" int __stdcall FUN_00403530(const char *text)
     if (allowed()) {
         int a, b, c, d, e, f, g, h, i, j;
         if (sscanf(text, DAT_00740c4c, &a, &b, &c, &d, &e, &f, &g, &h, &i, &j) == 10) {
-            DAT_00767abc->FUN_00567fc0(a, b, c, d, e, f, g, h, i, j);
+            g_current_level->FUN_00567fc0(a, b, c, d, e, f, g, h, i, j);
             return 1;
         }
     }
@@ -536,7 +536,7 @@ extern "C" int __stdcall FUN_004035e0(const char *text)
     if (allowed()) {
         int a, b, c, d, e;
         if (sscanf(text, DAT_00740c74, &a, &b, &c, &d, &e) == 5) {
-            DAT_00767abc->FUN_00568000(a, b, c, d, e);
+            g_current_level->FUN_00568000(a, b, c, d, e);
             return 1;
         }
     }
@@ -548,7 +548,7 @@ extern "C" int __stdcall FUN_00403660(const char *text)
     if (allowed()) {
         int a, b;
         if (sscanf(text, DAT_00740c88, &a, &b) == 2) {
-            DAT_00767abc->FUN_00568030(a, b);
+            g_current_level->FUN_00568030(a, b);
             return 1;
         }
     }
@@ -561,7 +561,7 @@ extern "C" int __stdcall FUN_004036d0(const char *text)
     if (allowed()) {
         int x, y;
         if (sscanf(text, DAT_00740c88, &x, &y) == 2) {
-            DAT_00767abc->set_wind(x, y);
+            g_current_level->set_wind(x, y);
             return 1;
         }
     }
@@ -573,7 +573,7 @@ extern "C" int __stdcall FUN_00403780(const char *text)
     if (allowed()) {
         int x, y;
         if (sscanf(text, DAT_00740c88, &x, &y) == 2) {
-            DAT_00767abc->change_wind(x, y);
+            g_current_level->change_wind(x, y);
             return 1;
         }
     }
@@ -585,7 +585,7 @@ extern "C" int __stdcall FUN_00403820(const char *text)
     if (allowed()) {
         int a, b, c;
         if (sscanf(text, DAT_00740c90, &a, &b, &c) == 3) {
-            DAT_00767abc->FUN_00568070(a, b, c);
+            g_current_level->FUN_00568070(a, b, c);
             return 1;
         }
     }
@@ -600,8 +600,8 @@ extern "C" int __stdcall FUN_00403890(const char *text)
         char name[256];
         int enabled;
         if (sscanf(text, DAT_00740c9c, name, &enabled) == 2) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473380(name, enabled);
+            PlayerPart *part = g_interface->get_part();
+            part->player->FUN_00473380(name, enabled);
             return 1;
         }
     }
@@ -615,8 +615,8 @@ extern "C" int __stdcall FUN_00403910(const char *text)
         char name[256];
         int enabled;
         if (sscanf(text, DAT_00740ca4, &level, name, &enabled) == 3) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_004733d0(level, name, enabled);
+            PlayerPart *part = g_interface->get_part();
+            part->player->FUN_004733d0(level, name, enabled);
             return 1;
         }
     }
@@ -628,8 +628,8 @@ extern "C" int __stdcall FUN_00403990(const char *text)
     if (allowed()) {
         int enabled;
         if (sscanf(text, DAT_00740cb0, &enabled) == 1) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473510(enabled);
+            PlayerPart *part = g_interface->get_part();
+            part->player->FUN_00473510(enabled);
             return 1;
         }
     }
@@ -641,8 +641,8 @@ extern "C" int __stdcall FUN_004039f0(const char *text)
     if (allowed()) {
         int limit;
         if (sscanf(text, DAT_00740cb0, &limit) == 1) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473520(limit);
+            PlayerPart *part = g_interface->get_part();
+            part->player->FUN_00473520(limit);
             return 1;
         }
     }
@@ -700,13 +700,13 @@ extern "C" int __stdcall FUN_004045a0()
 
 // KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
 // players' bits, a point, a layer and a radius
-extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int x, int y,
+extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y,
                                        int layer, int radius);
-extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
+extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
+extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y,
                                        int layer, int radius, int kinds);
-extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
+extern "C" void __stdcall FUN_004d1800(Level *level, WORD players, int x, int y,
                                        int layer, int radius);
 
 extern "C" float DAT_009dc854;          // the point
@@ -722,11 +722,11 @@ extern "C" int __stdcall FUN_00403ad0()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        Level *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20 | 0x8000;
+            WORD players = g_interface->get_part()->friends | 0x8000;
             FUN_004d0920(level, ~players, at_x, at_y, 0, 8);
             return 1;
         }
@@ -739,9 +739,9 @@ extern "C" int __stdcall FUN_00403b90()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        Level *level = FUN_00469320(at_x, at_y);
         if (level) {
             FUN_004d0920(level, 0xffff, at_x, at_y, 0, 8);
             return 1;
@@ -756,20 +756,20 @@ extern "C" int __stdcall FUN_00402ca0()
 {
     if (!allowed())
         return 0;
-    Held<Class_0072b6fc> unit(0, 0);
-    Type_00455890 *selected = DAT_00767a68->FUN_0047edc0();
+    Held<CActive> unit(0, 0);
+    ListSlot *selected = g_interface->selected_here();
     int i = -1;
-    while (List<ByDestructor>::next_live(selected->field_0, i)) {
-        hold(unit.field_0, (Class_0072b6fc *)selected->field_0->field_4[i]);
-        unit.field_0->FUN_004152f0();
-        unit.field_0->FUN_00415310();
-        unit.field_0->FUN_00415340();
-        unit.field_0->FUN_00415370();
-        unit.field_0->FUN_004153b0();
-        unit.field_0->FUN_004154f0();
-        unit.field_0->FUN_00415640();
-        if (unit.field_0->field_10[0x64 / 4] != -1)
-            unit.field_0->FUN_00415750(unit.field_0->field_10[0x68 / 4]);
+    while (List<ByDestructor>::next_live(selected->array, i)) {
+        hold(unit.object, (CActive *)selected->array->elements[i]);
+        unit.object->FUN_004152f0();
+        unit.object->FUN_00415310();
+        unit.object->FUN_00415340();
+        unit.object->FUN_00415370();
+        unit.object->FUN_004153b0();
+        unit.object->FUN_004154f0();
+        unit.object->FUN_00415640();
+        if (unit.object->entry_values[0x64 / 4] != -1)
+            unit.object->FUN_00415750(unit.object->entry_values[0x68 / 4]);
     }
     return 1;
 }
@@ -780,16 +780,16 @@ extern "C" int __stdcall FUN_00403c30()
     if (!allowed())
         return 0;
     int i = -1;
-    Type_00455890 *selected = DAT_00767a68->FUN_0047edc0();
-    while (List<ByDestructor>::next_live(selected->field_0, i)) {
-        if ((selected->field_0->field_4[i]->FUN_00404110() & 0x20101) == 0x20101) {
-            while (((Class_00733594 *)selected->field_0->field_4[i])->FUN_004c2f70())
-                ((Class_00733594 *)selected->field_0->field_4[i])->FUN_004c2f70()
+    ListSlot *selected = g_interface->selected_here();
+    while (List<ByDestructor>::next_live(selected->array, i)) {
+        if ((selected->array->elements[i]->class_bits() & 0x20101) == 0x20101) {
+            while (((UnitList *)selected->array->elements[i])->FUN_004c2f70())
+                ((UnitList *)selected->array->elements[i])->FUN_004c2f70()
                     ->FUN_004778d0(0, 0);
         } else
-            ((Class_00730aec *)selected->field_0->field_4[i])->FUN_004778d0(0, 0);
+            ((MapObject *)selected->array->elements[i])->FUN_004778d0(0, 0);
     }
-    DAT_00767a68->FUN_0047fe00(0);
+    g_interface->FUN_0047fe00(0);
     return 1;
 }
 
@@ -798,11 +798,11 @@ extern "C" int __stdcall FUN_00404200()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        Level *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20 | 0x8000;
+            WORD players = g_interface->get_part()->friends | 0x8000;
             FUN_004d0ef0(level, ~players, at_x, at_y, 0, 8, 50);
             return 1;
         }
@@ -815,11 +815,11 @@ extern "C" int __stdcall FUN_004042c0()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        Level *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
+            WORD players = g_interface->get_part()->friends;
             FUN_004d1560(level, players, at_x, at_y, 0, 8, 0);
             return 1;
         }
@@ -832,9 +832,9 @@ extern "C" int __stdcall FUN_00404370()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        DAT_00767abc->FUN_00567fc0(at_x, at_y, 12, 100, 500, 100, 10, 10, 32, 53);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        g_current_level->FUN_00567fc0(at_x, at_y, 12, 100, 500, 100, 10, 10, 32, 53);
         return 1;
     }
     return 0;
@@ -845,13 +845,13 @@ extern "C" int __stdcall FUN_00404400()
 {
     if (allowed()) {
         int surface;
-        Class_0073c828 *view = current_view();
+        View *view = current_view();
         if (view)
             surface = camera(view)->field_84 == 0;
         else
             surface = 0;
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        part->field_8->FUN_0046fbc0(part->field_c, !surface);
+        PlayerPart *part = g_interface->get_part();
+        part->player->FUN_0046fbc0(part->level, !surface);
         return 1;
     }
     return 0;
@@ -862,11 +862,11 @@ extern "C" int __stdcall FUN_00404490()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
+        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        Level *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
+            WORD players = g_interface->get_part()->friends;
             FUN_004d1800(level, players, at_x, at_y, 0, 8);
             return 1;
         }
@@ -882,41 +882,41 @@ extern "C" const WCHAR LSDAT_0075e994[];    // what's said when there's none
 // selected
 extern "C" int __stdcall FUN_00402590()
 {
-    if (!DAT_00767abc)
+    if (!g_current_level)
         return 0;
-    int left = DAT_00767abc->field_8.left >> 2;
-    int right = (DAT_00767abc->field_8.right - 1) >> 2;
-    int top = DAT_00767abc->field_8.top >> 2;
-    int bottom = (DAT_00767abc->field_8.bottom - 1) >> 2;
+    int left = g_current_level->edges.left >> 2;
+    int right = (g_current_level->edges.right - 1) >> 2;
+    int top = g_current_level->edges.top >> 2;
+    int bottom = (g_current_level->edges.bottom - 1) >> 2;
     for (int y = top; y <= bottom; y++)
         for (int x = left; x <= right; x++) {
-            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             int i = -1;
             while (List<ByDeleting>::next_live(cell, i)) {
-                if ((cell->field_4[i]->FUN_00404110() & 0x10101) != 0x10101)
+                if ((cell->elements[i]->class_bits() & 0x10101) != 0x10101)
                     continue;
-                Class_0072c744 *building = (Class_0072c744 *)cell->field_4[i];
-                int kind = building->values()->field_7c;
+                Building *building = (Building *)cell->elements[i];
+                int kind = building->values()->kind;
                 if (kind != 0x17 && kind != 0x14 && kind != 0x15 && kind != 0x16)
                     continue;
-                Class_0072c744 *other = building->field_154;
+                Building *other = building->carrier;
                 if (other) {
                     int found;
-                    for (found = 0; found < other->field_158.field_8; found++)
-                        if (other->field_158.field_4[found] == building)
+                    for (found = 0; found < other->carried.count; found++)
+                        if (other->carried.elements[found] == building)
                             break;
-                    if (found != other->field_158.field_8)
+                    if (found != other->carried.count)
                         continue;
                 }
-                DAT_00767a68->FUN_0048b4b0(building->field_24.tile_x(), building->field_24.tile_y(),
-                                           building->field_24.layer());
-                FUN_004027b0()->FUN_00488d60(Held<Class_00730aec>(building));
+                g_interface->FUN_0048b4b0(building->position.tile_x(), building->position.tile_y(),
+                                          building->position.layer());
+                FUN_004027b0()->FUN_00488d60(Held<MapObject>(building));
                 return 1;
             }
         }
-    LSType_00715ff0 text;
+    WideText text;
     text.make(LSDAT_0075e994);
-    FUN_006595b0(text.chars());
+    show_message(text.chars());
     text.release();
     return 1;
 }
@@ -926,13 +926,13 @@ extern "C" const char DAT_00740ba0[];
 extern "C" const char DAT_00740bdc[];
 
 // An object made of a record, held; its part given unless that's 0
-extern "C" Class_00730aec *__stdcall FUN_00474d90(const Class_00732cc0 *record,
-                                                  Class_00733b90 *part);
+extern "C" MapObject *__stdcall make_from_record(const ProductionRecord *record,
+                                                 PlayerPart *part);
 
 // Whether an entry has a place for equipment of its own there already
 static __forceinline bool has_own(int id, int place)
 {
-    const Type_00550230 *values = DAT_00767ac0.values(id);
+    const ParameterValue *values = g_parameters.values(id);
     if ((values[0].word & 0x10101) != 0x10101)
         return false;
     switch (place) {
@@ -951,7 +951,7 @@ static __forceinline bool has_own(int id, int place)
 // Whether the current view's camera looks at the surface
 static __forceinline int surface_shown()
 {
-    Class_0073c828 *view = current_view();
+    View *view = current_view();
     if (view)
         return camera(view)->field_84 == 0;
     return 0;
@@ -963,8 +963,8 @@ extern "C" int __stdcall FUN_00402860(const char *text)
 {
     if (allowed()) {
         int facing = 0;
-        Class_00732cc0 record;
-        record.FUN_004b9140();
+        ProductionRecord record;
+        record.construct();
         char names[5][256];
         for (int n = 0; n < 5; n++)
             names[n][0] = 0;
@@ -976,11 +976,11 @@ extern "C" int __stdcall FUN_00402860(const char *text)
             || sscanf(text, DAT_00740ba0, &x, &y, &number, names[0], names[1], names[2], names[3],
                       names[4]) >= 4) {
             int id;
-            if (names[0][0] && (id = DAT_00767ac0.FUN_004ba660(names[0])) != -1 && number >= 0
+            if (names[0][0] && (id = g_parameters.find_entry(names[0])) != -1 && number >= 0
                 && number <= 15) {
-                record.field_8 = id;
-                int owned = DAT_00767ac0.field_4.field_4[id >> 16].field_4;
-                record.field_18 = DAT_00767ac0.values(id)[0x68 / 4].word;
+                record.product = id;
+                int owned = g_parameters.groups.elements[id >> 16].field_4;
+                record.shield = g_parameters.values(id)[0x68 / 4].word;
                 for (int i = 0; i + 1 < 5; i++) {
                     char *name = names[i + 1];
                     if (!*name)
@@ -988,28 +988,28 @@ extern "C" int __stdcall FUN_00402860(const char *text)
                     char *second = strchr(name, '@');
                     if (second) {
                         *second++ = 0;
-                        int entry = DAT_00767ac0.FUN_004ba660(name);
-                        if (entry == -1 || has_own(record.field_8, i))
+                        int entry = g_parameters.find_entry(name);
+                        if (entry == -1 || has_own(record.product, i))
                             break;
-                        record.field_2c[i].field_0 = entry;
-                        entry = DAT_00767ac0.FUN_004ba660(second);
+                        record.places[i].equipment = entry;
+                        entry = g_parameters.find_entry(second);
                         if (entry == -1)
                             break;
-                        record.field_2c[i].field_4 = entry;
+                        record.places[i].record_id = entry;
                     } else {
-                        int entry = DAT_00767ac0.FUN_004ba660(name);
+                        int entry = g_parameters.find_entry(name);
                         if (entry == -1)
                             break;
-                        if (!has_own(record.field_8, i))
-                            record.field_2c[i].field_0 = entry;
+                        if (!has_own(record.product, i))
+                            record.places[i].equipment = entry;
                     }
                 }
-                Class_00730a1c *player = DAT_00767a6c[number];
+                Player *player = g_players[number];
                 if (player) {
-                    Class_00733b90 *part = player->FUN_0046ded0(level_index(DAT_00767abc));
-                    if (part && x >= DAT_00767abc->field_8.left && x < DAT_00767abc->field_8.right
-                        && y >= DAT_00767abc->field_8.top && y < DAT_00767abc->field_8.bottom) {
-                        Class_00730aec *object = FUN_00474d90(&record, owned ? part : 0);
+                    PlayerPart *part = player->part_in(level_index(g_current_level));
+                    if (part && x >= g_current_level->edges.left && x < g_current_level->edges.right
+                        && y >= g_current_level->edges.top && y < g_current_level->edges.bottom) {
+                        MapObject *object = make_from_record(&record, owned ? part : 0);
                         object->FUN_0049bd80(x, y, !surface_shown(), facing, 1);
                         object->give_up();
                         record.FUN_004b9460();
@@ -1031,30 +1031,30 @@ extern "C" int __stdcall FUN_00402e40()
     if (allowed()) {
         int x = (int)DAT_009dc854;
         int y = (int)DAT_009dc858;
-        int left = within(x - 12, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int right = within(x + 12, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int top = within(y - 12, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        int bottom = within(y + 12, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        int entry = DAT_00767ac0.FUN_004ba660(DAT_00740bdc);
+        int left = within(x - 12, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int right = within(x + 12, g_current_level->edges.left, g_current_level->edges.right - 1);
+        int top = within(y - 12, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int bottom = within(y + 12, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int entry = g_parameters.find_entry(DAT_00740bdc);
         if (entry != -1) {
-            Class_00731624 *mine = 0;
+            Mine *mine = 0;
             int surface;
-            if (FUN_00403080(-1))
-                surface = camera(FUN_00403080(-1))->field_84 == 0;
+            if (get_view(-1))
+                surface = camera(get_view(-1))->field_84 == 0;
             else
                 surface = 0;
             for (int at_y = top; at_y <= bottom; at_y++)
                 for (int at_x = left; at_x <= right; at_x++) {
                     if (DAT_008080a0[at_y][at_x] & 8 << !surface)
                         continue;
-                    Class_00731624 *made = (Class_00731624 *)FUN_00461700(sizeof(Class_00731624));
-                    made = made ? made->FUN_00497ec0() : 0;
-                    Class_00731624 *old = mine;
+                    Mine *made = (Mine *)FUN_00461700(sizeof(Mine));
+                    made = made ? made->construct() : 0;
+                    Mine *old = mine;
                     mine = made;
                     if (old)
                         old->give_up();
-                    mine->FUN_004768f0(entry);
-                    mine->FUN_00498110(DAT_00767a68->FUN_0047e0a0());
+                    mine->make_from_entry(entry);
+                    mine->FUN_00498110(g_interface->get_part());
                     mine->FUN_0049bd80(at_x, at_y, !surface, 0, 1);
                 }
             if (mine)
@@ -1070,41 +1070,41 @@ extern "C" int __stdcall FUN_00403da0()
 {
     if (!allowed())
         return 0;
-    Class_0072b384 found;
+    OrderArray found;
     found.construct();
     RECT cells;
     int layer = FUN_00404130(-1) == 0;
-    DAT_00767a68->FUN_004814b0(&cells);
+    g_interface->FUN_004814b0(&cells);
     for (int y = cells.top; y <= cells.bottom; y++)
         for (int x = cells.left; x <= cells.right; x++) {
             if (!FUN_004819a0(x, y))
                 continue;
-            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             int i = -1;
             while (List<ByDeleting>::next_live(cell, i)) {
-                Class_0072b6fc *unit = ((Class_00730aec *)cell->field_4[i])->FUN_004775a0();
-                if ((unit->FUN_00404110() & 0x101) != 0x101)
+                CActive *unit = ((MapObject *)cell->elements[i])->vehicle();
+                if ((unit->class_bits() & 0x101) != 0x101)
                     continue;
-                if (!unit->FUN_0054b6c0(DAT_00767a68->FUN_0047e0a0()->field_8->field_30))
+                if (!unit->FUN_0054b6c0(g_interface->get_part()->player->player_bit))
                     continue;
-                Class_00730f90 *game = DAT_00767a68;
-                Class_00733b90 *part = unit->FUN_00477690();
-                Class_00733b90 *own = game->FUN_0047e0a0();
-                if (!part || !(own->field_8->field_48 & part->field_8->field_30))
+                GameInterface *game = g_interface;
+                PlayerPart *part = unit->player_part();
+                PlayerPart *own = game->get_part();
+                if (!part || !(own->player->field_48 & part->player->player_bit))
                     continue;
-                Type_004127b0 at = unit->field_24;
+                Position at = unit->position;
                 if (!corners(at.tile_x(), at.tile_y()) || at.layer() != layer)
                     continue;
                 add(&found, unit);
             }
         }
-    for (int i = 0; i < found.field_8; i++)
-        if (found.field_4[i]->field_4 & 2)
-            ((Class_00730aec *)found.field_4[i])->FUN_004778d0(0, 0);
+    for (int i = 0; i < found.count; i++)
+        if (found.elements[i]->flags & 2)
+            ((MapObject *)found.elements[i])->FUN_004778d0(0, 0);
     set_vftable(&found, &Class_0072b374::vftable);
-    if (found.field_4) {
-        destruct_held(found.field_4, found.field_8, (Inline *)0);
-        FUN_0071e2bc(found.field_4);
+    if (found.elements) {
+        destruct_held(found.elements, found.count, (Inline *)0);
+        deallocate(found.elements);
     }
     return 1;
 }

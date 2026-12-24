@@ -5,8 +5,8 @@
 
 #include "mesh.h"
 
-extern "C" char *DAT_009dc4d8;          // the line read last, from its first character
-extern "C" int __stdcall FUN_005ef9a0(Class_0073d078 *stream);  // reads the next
+extern "C" char *g_mesh_line;           // the line read last, from its first character
+extern "C" int __stdcall read_mesh_line(Stream *stream);        // reads the next
 
 // A pair of texture coordinates, v up from the bottom
 struct Type_0073b010 {
@@ -23,14 +23,14 @@ struct Type_0073b010 {
 
 class __declspec(novtable) Class_0073b010 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b010 *FUN_006086b0(unsigned flags);  // the deleting destructor
+    virtual Class_0073b010 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_00608510();                // the destructor
+    void destruct();                    // the destructor
 
     typedef Type_0073b010 Element;
     void set_size(int size)
@@ -38,10 +38,10 @@ public:
         array_set_size(this, size);
     }
 
-    Type_0073b010 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073b010 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A face: its three positions, texture coordinates and normals, by their
@@ -55,14 +55,14 @@ struct Type_0073b000 {
 
 class __declspec(novtable) Class_0073b000 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b000 *FUN_006086f0(unsigned flags);  // the deleting destructor
+    virtual Class_0073b000 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_00608540();                // the destructor
+    void destruct();                    // the destructor
 
     typedef Type_0073b000 Element;
     void set_size(int size)
@@ -70,10 +70,10 @@ public:
         array_set_size(this, size);
     }
 
-    Type_0073b000 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073b000 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A node's vertex: the position, texture coordinates and normal it's made
@@ -95,32 +95,32 @@ struct Type_0073afe8 {
 
 class __declspec(novtable) Class_0073afe8 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073afe8 *FUN_00608670(unsigned flags);  // the deleting destructor
+    virtual Class_0073afe8 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_006084e0();                // the destructor
+    void destruct();                    // the destructor
 
     typedef Type_0073afe8 Element;
     void FUN_004741c0(int size, int step, int free);    // the size
 
-    Type_0073afe8 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073afe8 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // The heights of the levels above a node, while 0x6041c0 looks for the
 // mesh's top
 class __declspec(novtable) Class_0073b030 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b030 *FUN_00608730(unsigned flags);  // the deleting destructor
+    virtual Class_0073b030 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -128,19 +128,19 @@ public:
     // The size (MFC's SetSize), out of line
     void FUN_006c5cd0(int size, int step, int free);
 
-    float *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    float *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A block of them, from its first line (the count) to its closing brace: 0
 // if it isn't as it should be. y is the other way round in the file.
-extern "C" int __stdcall FUN_006015f0(Class_0073d078 *stream, Class_0073afb4 *positions);
-extern "C" int __stdcall FUN_00601830(Class_0073d078 *stream, Class_0073b010 *coordinates);
-extern "C" int __stdcall FUN_00601a50(Class_0073d078 *stream, Class_0073afb4 *normals);
+extern "C" int __stdcall FUN_006015f0(Stream *stream, Class_0073afb4 *positions);
+extern "C" int __stdcall FUN_00601830(Stream *stream, Class_0073b010 *coordinates);
+extern "C" int __stdcall FUN_00601a50(Stream *stream, Class_0073afb4 *normals);
 
-extern "C" int __stdcall FUN_00601c90(Class_0073d078 *stream, Class_0073b000 *faces);
+extern "C" int __stdcall FUN_00601c90(Stream *stream, Class_0073b000 *faces);
 
 // A kind of slot, by the two letters a Line has for it
 struct Type_00751538 {

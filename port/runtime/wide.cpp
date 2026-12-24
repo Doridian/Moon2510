@@ -97,7 +97,7 @@ int moon_wtoi(const wchar_t *text)
 }
 
 // _itow: a base of ten is the only one with a sign
-wchar_t *LS_00736e3c(int value, wchar_t *text, int base)
+wchar_t *int_to_text(int value, wchar_t *text, int base)
 {
     char made[36];
     char *at = made + sizeof made;

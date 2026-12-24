@@ -1,4 +1,4 @@
-// Whether the way from a weapon to what it's to hit is clear (Class_0072d8d4,
+// Whether the way from a weapon to what it's to hit is clear (Weapon,
 // src/weapon.h): near enough, not past its turn or its barrel's, nothing
 // between. src/weapon.cpp has the rest of the weapon.
 #include <windows.h>
@@ -8,46 +8,46 @@
 #include "lists.h"
 
 // The ground's height and the water's, by tile
-extern "C" WORD DAT_0099c8b8[256][256];
-extern "C" WORD DAT_008180a0[256][256];
+extern "C" WORD g_ground_height[256][256];
+extern "C" WORD g_water_height[256][256];
 
 // How high a tile is, or the tunnels' middle under it
 static __forceinline int height(int x, int y, int layer)
 {
     if (layer)
         return 0x800;
-    int water = DAT_008180a0[y][x] & 0x1fff;
-    return DAT_0099c8b8[y][x] >= water ? DAT_0099c8b8[y][x] : water;
+    int water = g_water_height[y][x] & 0x1fff;
+    return g_ground_height[y][x] >= water ? g_ground_height[y][x] : water;
 }
 
 // Where it fires from
-static __forceinline void muzzle(Class_0072d8d4 *weapon, Type_004127b0 *position, BYTE *facing)
+static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
 {
     weapon->unit()->FUN_004152c0(position, facing);
-    position->field_4 += weapon->field_66;
-    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5 || weapon->field_72 & 8)
-        position->field_4 += weapon->field_ec;
+    position->z += weapon->field_66;
+    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5 || weapon->weapon_flags & 8)
+        position->z += weapon->field_ec;
 }
 
 // How far something is as a kind of weapon has it: some over the ground alone
-static __forceinline int far_off(Class_0072d8d4 *weapon, const Type_004127b0 *from,
-                                 const Type_004127b0 *to)
+static __forceinline int far_off(Weapon *weapon, const Position *from,
+                                 const Position *to)
 {
     int kind = weapon->values()->field_68;
     if (kind == 11 || kind == 8 || kind == 17)
-        return ::length_of(magnitude(to->field_0 - from->field_0),
-                           magnitude(to->field_2 - from->field_2));
-    return ::length_of(magnitude(to->field_0 - from->field_0),
-                       magnitude(to->field_2 - from->field_2),
-                       magnitude(to->field_4 - from->field_4));
+        return ::length_of(magnitude(to->x - from->x),
+                           magnitude(to->y - from->y));
+    return ::length_of(magnitude(to->x - from->x),
+                       magnitude(to->y - from->y),
+                       magnitude(to->z - from->z));
 }
 
 // Whether a point is too far past the end of its turn, with its unit facing so
-static __forceinline int is_past_turn(Class_0072d8d4 *weapon, const Type_004127b0 *from,
-                                      const Type_004127b0 *to, BYTE facing)
+static __forceinline int is_past_turn(Weapon *weapon, const Position *from,
+                                      const Position *to, BYTE facing)
 {
-    if (!weapon->field_5c && weapon->field_72 & 0x20) {
-        signed char off = angle_of(to->field_0 - from->field_0, to->field_2 - from->field_2)
+    if (!weapon->field_5c && weapon->weapon_flags & 0x20) {
+        signed char off = angle_of(to->x - from->x, to->y - from->y)
                           - facing - weapon->field_56;
         if ((BYTE)magnitude(off) > weapon->field_58
             && (BYTE)magnitude(off) - weapon->field_58 > weapon->values()->field_4c)
@@ -57,10 +57,10 @@ static __forceinline int is_past_turn(Class_0072d8d4 *weapon, const Type_004127b
 }
 
 // And past those of its barrel's
-static __forceinline int is_past_barrel(Class_0072d8d4 *weapon, const Type_004127b0 *from,
-                                        const Type_004127b0 *to)
+static __forceinline int is_past_barrel(Weapon *weapon, const Position *from,
+                                        const Position *to)
 {
-    if (weapon->field_72 & 0x40)
+    if (weapon->weapon_flags & 0x40)
         switch (weapon->values()->field_68) {
         case 1:
         case 3:
@@ -68,9 +68,9 @@ static __forceinline int is_past_barrel(Class_0072d8d4 *weapon, const Type_00412
         case 5:
         case 12:
         case 13: {
-            int up = slope_of(to->field_4 - from->field_4,
-                              ::length_of(magnitude(from->field_0 - to->field_0),
-                                          magnitude(from->field_2 - to->field_2)));
+            int up = slope_of(to->z - from->z,
+                              ::length_of(magnitude(from->x - to->x),
+                                          magnitude(from->y - to->y)));
             int low = (signed char)weapon->field_61;
             if (up < low || up > (signed char)weapon->field_60)
                 if ((int)weapon->values()->field_50 < (up < low ? low - up : up - low))
@@ -81,19 +81,19 @@ static __forceinline int is_past_barrel(Class_0072d8d4 *weapon, const Type_00412
 }
 
 // The way to a tile
-BYTE Class_0072d8d4::FUN_00452c80(int x, int y, int z)
+BYTE Weapon::FUN_00452c80(int x, int y, int z)
 {
-    Type_004127b0 from(0, 0, 0);
+    Position from(0, 0, 0);
     BYTE facing;
-    Type_004127b0 to(x * 0x100 + 0x80, y * 0x100 + 0x80, z * 0x2000 + height(x, y, z));
+    Position to(x * 0x100 + 0x80, y * 0x100 + 0x80, z * 0x2000 + height(x, y, z));
     muzzle(this, &from, &facing);
-    if (from.field_4 >> 13 != z)
+    if (from.z >> 13 != z)
         return 0;
     if (far_off(this, &from, &to) > FUN_004554c0())
         return 0;
     if (!FUN_00453ce0(by_value(to), &from))
         return 3;
-    if (!field_5c && field_72 & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
+    if (!field_5c && weapon_flags & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
         return 1;
     if (is_past_barrel(this, &from, &to))
         return 2;
@@ -101,25 +101,25 @@ BYTE Class_0072d8d4::FUN_00452c80(int x, int y, int z)
 }
 
 // The way to an object, kept until one of them is another
-BYTE Class_0072d8d4::FUN_00453620(Class_00730aec *object, Type_004127b0 *to, Type_004127b0 *aim,
-                                  Type_004127b0 *from, BYTE facing)
+BYTE Weapon::FUN_00453620(MapObject *object, Position *to, Position *aim,
+                          Position *from, BYTE facing)
 {
-    if (object == field_f0 && to->field_0 == field_f4.field_0 && to->field_2 == field_f4.field_2
-        && to->field_4 == field_f4.field_4 && from->field_0 == field_fa.field_0
-        && from->field_2 == field_fa.field_2 && from->field_4 == field_fa.field_4
+    if (object == field_f0 && to->x == field_f4.x && to->y == field_f4.y
+        && to->z == field_f4.z && from->x == field_fa.x
+        && from->y == field_fa.y && from->z == field_fa.z
         && facing == field_100)
         return field_101;
-    hold(field_f0, (Class_0073d150 *)object);
+    hold(field_f0, (CountedObject *)object);
     field_f4.copy(*to);
     field_fa.copy(*from);
     field_100 = facing;
-    if ((from->field_4 ^ to->field_4) & 0xe000)
+    if ((from->z ^ to->z) & 0xe000)
         return 0;
     int distance = far_off(this, from, to);
     int kind = values()->field_68;
     if ((kind == 11 || kind == 8 || kind == 17) && object) {
-        int whole = ::length_of(magnitude(object->field_24.field_0 - from->field_0),
-                                magnitude(object->field_24.field_2 - from->field_2));
+        int whole = ::length_of(magnitude(object->position.x - from->x),
+                                magnitude(object->position.y - from->y));
         if (whole <= distance)
             distance = whole;
     }
@@ -145,60 +145,60 @@ BYTE Class_0072d8d4::FUN_00453620(Class_00730aec *object, Type_004127b0 *to, Typ
 
 // --- along a curve --------------------------------------------------------------
 
-extern "C" float DAT_00a69900[256];     // the cosines and the sines by 256ths of a turn
-extern "C" float DAT_00a69d00[256];
+extern "C" float g_cosines[256];        // the cosines and the sines by 256ths of a turn
+extern "C" float g_sines[256];
 
 // What's at a point: 3 something, given back, 4 the ground, by src/shot.cpp
-extern "C" int __stdcall FUN_004a3020(const Type_004127b0 *position, Class_0073d150 **object,
-                                      Class_0073d150 *except, int a);
+extern "C" int __stdcall FUN_004a3020(const Position *position, CountedObject **object,
+                                      CountedObject *except, int a);
 
 // How far two points are, in the same layer
-static __forceinline int between(const Type_004127b0 *a, const Type_004127b0 *b)
+static __forceinline int between(const Position *a, const Position *b)
 {
-    int z = magnitude((a->field_4 & 0x1fff) - (b->field_4 & 0x1fff));
-    int y = magnitude(a->field_2 - b->field_2);
-    int x = magnitude(a->field_0 - b->field_0);
+    int z = magnitude((a->z & 0x1fff) - (b->z & 0x1fff));
+    int y = magnitude(a->y - b->y);
+    int x = magnitude(a->x - b->x);
     return ::length_of(x, y, z);
 }
 
 // How much higher a step is, of a way so long
-static __forceinline int rise(const Type_004127b0 *from, const Type_004127b0 *to)
+static __forceinline int rise(const Position *from, const Position *to)
 {
     int length = between(from, to);
     if (length > 0)
-        return (to->field_4 - from->field_4) * 0x4000 / length;
+        return (to->z - from->z) * 0x4000 / length;
     return 0;
 }
 
 // The height of the middle of an arc that begins `off` steeper than its chord,
 // `flat` long
-static __forceinline void raise_middle(Type_004127b0 *middle, int off, int flat)
+static __forceinline void raise_middle(Position *middle, int off, int flat)
 {
     off &= 0xff;
-    middle->field_4 = (WORD)((1.0f - DAT_00a69900[off]) / DAT_00a69d00[off] * flat * 0.5f
-                             + middle->field_4);
+    middle->z = (WORD)((1.0f - g_cosines[off]) / g_sines[off] * flat * 0.5f
+                       + middle->z);
 }
 
 // Whether a shot that begins at an angle gets to an object, or within a tile
 // of a point: 1 if straight there, 2 if only over the middle of its arc
-int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_0073d150 *object,
-                                 const Type_004127b0 *to)
+int Weapon::FUN_00453fc0(const Position *from, int angle, CountedObject *object,
+                         const Position *to)
 {
-    Class_0073d150 *met = 0;
-    Type_004127b0 at(0, 0, 0);
+    CountedObject *met = 0;
+    Position at(0, 0, 0);
     int straight = 1;
     int curved = 1;
-    Type_004127b0 middle(*from);
-    int x = middle.field_0 << 8;
-    int y = middle.field_2 << 8;
-    int curve_z = middle.field_4 << 8;
+    Position middle(*from);
+    int x = middle.x << 8;
+    int y = middle.y << 8;
+    int curve_z = middle.z << 8;
     int z = curve_z - (short)field_66;     // a 256th of what it's raised by, as the original has it
     int length = between(from, to);
     int way_x, way_y, way_z;
     if (length > 0) {
-        way_x = (to->field_0 - from->field_0) * 0x4000 / length;
-        way_y = (to->field_2 - from->field_2) * 0x4000 / length;
-        way_z = (to->field_4 - from->field_4) * 0x4000 / length;
+        way_x = (to->x - from->x) * 0x4000 / length;
+        way_y = (to->y - from->y) * 0x4000 / length;
+        way_z = (to->z - from->z) * 0x4000 / length;
     } else {
         way_x = 0;
         way_y = 0;
@@ -206,12 +206,12 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
     }
     int i = 0;
     int count = (length + 0x100) / 64;
-    middle.field_0 += (to->field_0 - from->field_0) / 2;
-    middle.field_2 += (to->field_2 - from->field_2) / 2;
-    middle.field_4 += (to->field_4 - from->field_4) / 2;
-    int flat = ::length_of(magnitude(from->field_0 - to->field_0),
-                           magnitude(from->field_2 - to->field_2));
-    int off = angle - slope_of((to->field_4 & 0x1fff) - (from->field_4 & 0x1fff), flat);
+    middle.x += (to->x - from->x) / 2;
+    middle.y += (to->y - from->y) / 2;
+    middle.z += (to->z - from->z) / 2;
+    int flat = ::length_of(magnitude(from->x - to->x),
+                           magnitude(from->y - to->y));
+    int off = angle - slope_of((to->z & 0x1fff) - (from->z & 0x1fff), flat);
     int curve_x = x;
     int curve_y = y;
     int curve_rise;
@@ -227,9 +227,9 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
         i++;
         if (i == half && curved) {
             curve_rise = rise(&middle, to);
-            curve_x = middle.field_0 << 8;
-            curve_y = middle.field_2 << 8;
-            curve_z = middle.field_4 << 8;
+            curve_x = middle.x << 8;
+            curve_y = middle.y << 8;
+            curve_z = middle.z << 8;
         }
         if (straight) {
             x += way_x;
@@ -242,18 +242,18 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
             curve_z += curve_rise;
         }
         if (straight) {
-            at.field_0 = x >> 8;
-            at.field_2 = y >> 8;
-            at.field_4 = z >> 8;
-            if ((short)at.field_4 < 0)
-                at.field_4 = 0;
-            switch (FUN_004a3020(&at, &met, field_50, 0)) {
+            at.x = x >> 8;
+            at.y = y >> 8;
+            at.z = z >> 8;
+            if ((short)at.z < 0)
+                at.z = 0;
+            switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
             case 3:
-                if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+                if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                     let_go(met);
                     return 1;
                 }
-                if (met != field_50) {
+                if (met != mounted_on) {
                     straight = 0;
                     if (!curved) {
                         let_go(met);
@@ -267,18 +267,18 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
             }
         }
         if (curved) {
-            at.field_0 = curve_x >> 8;
-            at.field_2 = curve_y >> 8;
-            at.field_4 = curve_z >> 8;
-            if ((short)at.field_4 < 0)
-                at.field_4 = 0;
-            switch (FUN_004a3020(&at, &met, field_50, 0)) {
+            at.x = curve_x >> 8;
+            at.y = curve_y >> 8;
+            at.z = curve_z >> 8;
+            if ((short)at.z < 0)
+                at.z = 0;
+            switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
             case 3:
-                if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+                if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                     let_go(met);
                     return 2;
                 }
-                if (met != field_50) {
+                if (met != mounted_on) {
                     curved = 0;
                     if (!straight) {
                         let_go(met);
@@ -297,33 +297,33 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
 }
 
 // And one that always goes by the arc, at its parameters' angle
-int Class_0072d8d4::FUN_00454af0(const Type_004127b0 *from, Class_0073d150 *object,
-                                 const Type_004127b0 *to)
+int Weapon::FUN_00454af0(const Position *from, CountedObject *object,
+                         const Position *to)
 {
-    Class_0073d150 *met = 0;
-    Type_004127b0 at(0, 0, 0);
-    Type_004127b0 middle(*from);
-    int x = middle.field_0 << 8;
-    int y = middle.field_2 << 8;
-    int z = middle.field_4 << 8;
+    CountedObject *met = 0;
+    Position at(0, 0, 0);
+    Position middle(*from);
+    int x = middle.x << 8;
+    int y = middle.y << 8;
+    int z = middle.z << 8;
     int length = between(from, to);
     int way_x, way_y;
     if (length > 0) {
-        way_x = (to->field_0 - from->field_0) * 0x4000 / length;
-        way_y = (to->field_2 - from->field_2) * 0x4000 / length;
+        way_x = (to->x - from->x) * 0x4000 / length;
+        way_y = (to->y - from->y) * 0x4000 / length;
     } else {
         way_x = 0;
         way_y = 0;
     }
     int i = 0;
     int count = (length + 0x100) / 64;
-    middle.field_0 += (to->field_0 - from->field_0) / 2;
-    middle.field_2 += (to->field_2 - from->field_2) / 2;
-    middle.field_4 += (to->field_4 - from->field_4) / 2;
-    int flat = ::length_of(magnitude(from->field_0 - to->field_0),
-                           magnitude(from->field_2 - to->field_2));
+    middle.x += (to->x - from->x) / 2;
+    middle.y += (to->y - from->y) / 2;
+    middle.z += (to->z - from->z) / 2;
+    int flat = ::length_of(magnitude(from->x - to->x),
+                           magnitude(from->y - to->y));
     int off = values()->field_58
-              - slope_of((to->field_4 & 0x1fff) - (from->field_4 & 0x1fff), flat);
+              - slope_of((to->z & 0x1fff) - (from->z & 0x1fff), flat);
     int way_z = 0;
     if (off) {
         raise_middle(&middle, off, flat);
@@ -334,25 +334,25 @@ int Class_0072d8d4::FUN_00454af0(const Type_004127b0 *from, Class_0073d150 *obje
         i++;
         if (i == half) {
             way_z = rise(&middle, to);
-            x = middle.field_0 << 8;
-            y = middle.field_2 << 8;
-            z = middle.field_4 << 8;
+            x = middle.x << 8;
+            y = middle.y << 8;
+            z = middle.z << 8;
         }
         x += way_x;
         y += way_y;
         z += way_z;
-        at.field_0 = x >> 8;
-        at.field_2 = y >> 8;
-        at.field_4 = z >> 8;
-        if ((short)at.field_4 < 0)
-            at.field_4 = 0;
-        switch (FUN_004a3020(&at, &met, field_50, 0)) {
+        at.x = x >> 8;
+        at.y = y >> 8;
+        at.z = z >> 8;
+        if ((short)at.z < 0)
+            at.z = 0;
+        switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
         case 3:
-            if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+            if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                 let_go(met);
                 return 1;
             }
-            if (met != field_50) {
+            if (met != mounted_on) {
                 let_go(met);
                 return 0;
             }

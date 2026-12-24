@@ -19,63 +19,63 @@ enum {
     EVENT_RACES = 9                     // the script's event: whether they're the players' to choose
 };
 
-static __forceinline Class_0073b744 *box(Class_0073b1bc *page, int id)
+static __forceinline ComboBox *box(Dialog *page, int id)
 {
-    return (Class_0073b744 *)page->FUN_0062a140(id);
+    return (ComboBox *)page->control(id);
 }
 
-static __forceinline int has_slot(Type_006ce670 *copy, int slot)
+static __forceinline int has_slot(RunningScript *copy, int slot)
 {
-    return copy->field_8.field_0->field_84.field_4[slot].field_0 != 0;
+    return copy->script.loaded->handlers.elements[slot].field_0 != 0;
 }
 
 // A choice's text, title and states from the script, where it has the slot
-static __forceinline const WCHAR *choice_text(Type_006ce670 *copy, int slot)
+static __forceinline const WCHAR *choice_text(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->field_8.field_0->FUN_006cfa00(slot, copy->variables());
-    return LSDAT_0077ae2c;
+        return copy->script.loaded->FUN_006cfa00(slot, copy->variables());
+    return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *choice_title(Type_006ce670 *copy, int slot)
+static __forceinline const WCHAR *choice_title(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->field_8.field_0->FUN_006cfb20(slot);
-    return LSDAT_0077ae2c;
+        return copy->script.loaded->FUN_006cfb20(slot);
+    return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *choice_state(Type_006ce670 *copy, int slot, int state)
+static __forceinline const WCHAR *choice_state(RunningScript *copy, int slot, int state)
 {
     if (has_slot(copy, slot))
-        return copy->field_8.field_0->FUN_006cfac0(slot, state);
+        return copy->script.loaded->FUN_006cfac0(slot, state);
     return 0;
 }
 
-static __forceinline int choice(Type_006ce670 *copy, int slot)
+static __forceinline int choice(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->field_8.field_0->FUN_006cfa70(slot, copy->variables());
+        return copy->script.loaded->FUN_006cfa70(slot, copy->variables());
     return -1;
 }
 
-static __forceinline int has_choice(Type_006ce670 *copy, int slot)
+static __forceinline int has_choice(RunningScript *copy, int slot)
 {
     return has_slot(copy, slot)
-           && copy->field_8.field_0->FUN_006cfa70(slot, copy->variables()) >= 0;
+           && copy->script.loaded->FUN_006cfa70(slot, copy->variables()) >= 0;
 }
 
 // A choice shown in the page's box: its title, its states, and the one
 // that's set
-static __forceinline void show_choice(Class_0073b1bc *page, Type_006ce670 *copy, int slot,
+static __forceinline void show_choice(Dialog *page, RunningScript *copy, int slot,
                                       int shown)
 {
     page->FUN_0062af90(CHOICE_TITLES_ID + shown, choice_title(copy, slot));
     int state = 0;
     const WCHAR *line;
     while ((line = choice_state(copy, slot, state++)) != 0)
-        box(page, CHOICES_ID + shown)->field_6c->add_last(line);
+        box(page, CHOICES_ID + shown)->list->add_last(line);
     int value = choice(copy, slot);
-    box(page, CHOICES_ID + shown)->FUN_006391b0(value);
+    box(page, CHOICES_ID + shown)->select_line(value);
     FUN_006ce280(copy, slot, value);
 }
 

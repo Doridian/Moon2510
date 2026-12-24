@@ -12,8 +12,8 @@
 #include "view.h"
 
 // The sine and the cosine of an angle, 256 to a turn
-extern "C" float DAT_00a69900[256];
-extern "C" float DAT_00a69d00[256];
+extern "C" float g_cosines[256];
+extern "C" float g_sines[256];
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
@@ -30,7 +30,7 @@ struct Type_009dcd6c {
     float field_24;
     float field_28;
     float field_2c;                     // its share of the screen's width
-    int field_30;                       // its camera's record in DAT_009dc7e0
+    int field_30;                       // its camera's record in g_camera_records
     int field_34;                       // whether it's shown
     RECT field_38;
 };
@@ -39,10 +39,10 @@ extern "C" Type_009dcd6c *DAT_009dcd6c;     // by the view's index
 // Their array (vtable 0x73aed8)
 class Class_0073aed8 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073aed8 *FUN_005fd0a0(unsigned flags);  // the deleting destructor
+    virtual Class_0073aed8 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -50,10 +50,10 @@ public:
 
     typedef Type_009dcd6c Element;
 
-    Type_009dcd6c *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Type_009dcd6c *elements;            // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 extern "C" Class_0073aed8 DAT_009dcd68;
 
@@ -107,76 +107,76 @@ __forceinline double multiplied(double a, double b, double c)
 // The layer the current view looks at: 0 the surface, else the tunnels
 __forceinline int view_layer()
 {
-    return DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_84;
+    return g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].field_84;
 }
 
 // The cells in sight: the map's columns and rows they're from and to, -1
 // with none
-extern "C" int DAT_007518f8;            // left
-extern "C" int DAT_007518fc;            // right
-extern "C" int DAT_00751900;            // top
-extern "C" int DAT_00751904;            // bottom
-extern "C" int DAT_00a2041c;            // how many in a row of the arrays below
+extern "C" int g_drawn_left;            // left
+extern "C" int g_drawn_right;           // right
+extern "C" int g_drawn_top;             // top
+extern "C" int g_drawn_bottom;          // bottom
+extern "C" int g_corner_row;            // how many in a row of the arrays below
 
 // A cell in sight (0x1c bytes)
-struct Type_00612c80 {
-    Type_00617880 field_0;              // the lights put on it
-    float field_c;                      // how bright it is
+struct CellLook {
+    LightColour light;                  // the lights put on it
+    float brightness;                   // how bright it is
     int field_10;                       // 1: the cells along x look alike; 2: along y; 3: both
-    float field_14;                     // the fog: 255 none, 0 all fog
-    float field_18;                     // how far it is from the camera, roughly, in tiles
+    float fog;                          // the fog: 255 none, 0 all fog
+    float distance;                     // how far it is from the camera, roughly, in tiles
 };
 
-class Class_0073b080 {
+class CellLookArray {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b080 *FUN_00618da0(unsigned flags);  // the deleting destructor
+    virtual CellLookArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef Type_00612c80 Element;
+    typedef CellLook Element;
     void FUN_00618b90(int size, int step, int free);    // the size, as Class_0073af94's
 
-    Type_00612c80 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    CellLook *elements;                 // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 // The ground's light at each cell
-class Class_0073b060 {
+class CellLightArray {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b060 *FUN_00618d20(unsigned flags);  // the deleting destructor
+    virtual CellLightArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     void FUN_004bd970(int size, int step, int free);    // the size
 
-    typedef Type_00617880 Element;
+    typedef LightColour Element;
 
-    Type_00617880 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    LightColour *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // The water's colour at a cell
 struct Type_0073b070 {
-    Type_00617880 field_0;
+    LightColour field_0;
     float field_c;                      // its alpha
 };
 
 class Class_0073b070 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b070 *FUN_00618d60(unsigned flags);  // the deleting destructor
+    virtual Class_0073b070 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -184,38 +184,38 @@ public:
 
     typedef Type_0073b070 Element;
 
-    Type_0073b070 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073b070 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A cell's shadow, and its point on the screen where the water is drawn
 struct Type_0073b0a0 {
-    Type_005f12e0 field_0;              // 0x612f30 sets it, and 0x615020
+    ScreenPoint field_0;                // 0x612f30 sets it, and 0x615020
     float field_c;                      // how much of the sun gets there, 0 to 1
 };
 
 class Class_0073b0a0 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b0a0 *FUN_00618de0(unsigned flags);  // the deleting destructor
+    virtual Class_0073b0a0 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     void FUN_004741c0(int size, int step, int free);    // the size
 
-    Type_0073b0a0 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073b0a0 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
 // A flake of snow, or a drop: x, y, z, in tiles
 struct Type_0073b090_flake {
-    Type_0073b090_flake *FUN_0060c270();    // the constructor: nothing
+    Type_0073b090_flake *construct();       // the constructor: nothing
 
     float field_0[3];
 };
@@ -230,23 +230,23 @@ struct Type_0073b090 {
 
 class Class_0073b090 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b090 *FUN_00618e20(unsigned flags);  // the deleting destructor
+    virtual Class_0073b090 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     typedef Type_0073b090 Element;
 
-    Type_0073b090 *field_4;
-    int field_8;
-    int field_c;
-    int field_10;
+    Type_0073b090 *elements;
+    int count;
+    int room;
+    int grow_by;
 };
 
-extern "C" Class_0073b080 DAT_00a20408;
-extern "C" Class_0073b060 DAT_00a203c8;
+extern "C" CellLookArray g_cell_looks;
+extern "C" CellLightArray g_cell_lights;
 extern "C" Class_0073b070 DAT_00a203b0;
 extern "C" Class_0073b0a0 DAT_00a202c0;
 extern "C" int DAT_00a203f4;            // how many cells each has
@@ -254,8 +254,8 @@ extern "C" int DAT_00a203f4;            // how many cells each has
 // The map by row and column: the ground's heights; the water's (the low 13
 // bits); and 1 over the length of the ground's normal, whose third part is
 // 256
-extern "C" WORD DAT_0099c8b8[256][256];
-extern "C" WORD DAT_008180a0[256][256];
+extern "C" WORD g_ground_height[256][256];
+extern "C" WORD g_water_height[256][256];
 extern "C" float DAT_008380a0[256][256];
 
 // The cell the mouse is on: its column and row, and its layer, -1 with none
@@ -281,8 +281,8 @@ extern "C" int DAT_00a30888;            // Graph.Shadows
 extern "C" int DAT_00a3088c;            // Graph.Web
 extern "C" int DAT_00a30894;            // Graph.Tunnels.Ceiling
 extern "C" float DAT_00a20460;          // Graph.Rain.Length
-extern "C" Type_00617880 DAT_00a203e0;  // Graph.WaterColor
-extern "C" Type_00617880 DAT_00a30868;  // Graph.Tunnels.Ambient
+extern "C" LightColour DAT_00a203e0;    // Graph.WaterColor
+extern "C" LightColour DAT_00a30868;    // Graph.Tunnels.Ambient
 extern "C" int DAT_00750e44;            // set with the snow: 0x604410 reads it
 // The fog of war's mode: 0 none, 1 or 2. 2 only where the renderer can draw
 // two textures at once: without that 0x618840 makes it 1
@@ -313,25 +313,25 @@ extern "C" int __stdcall FUN_006189a0(int setting);
 extern "C" int FUN_006187d0();
 
 // The direction to the sun at this hour (0x5cff70)
-struct Type_005cff70 {
-    float field_0[3];
+struct SunDirection {
+    float direction[3];
 };
-extern "C" Type_005cff70 DAT_009dd048;
+extern "C" SunDirection g_sun_vector;
 
 // The terrain's textures
-extern "C" Class_0073ae70 *DAT_00a20398;    // the level's tile set
-extern "C" Class_0073ae70 *DAT_00a20394;    // Terrains\Water.tex
-extern "C" Class_0073ae70 *DAT_00a20390;    // Terrains\Lava.tex
-extern "C" Class_0073ae70 *DAT_00a2038c;    // Textures\Arrows.tex
-extern "C" Class_0073ae70 *DAT_00a20388;    // Terrains.tex
-extern "C" Class_0073ae70 *DAT_00a20384;    // resource.tex
-extern "C" Class_0073ae70 *DAT_00a2037c;    // Textures\TunnelWall.tex
-extern "C" Class_0073ae70 *DAT_00a20378;    // none yet
-extern "C" Class_0073ae70 *DAT_00a20374;    // Textures\TunnelFloor.tex
-extern "C" Class_0073ae70 *DAT_00a20370;    // Textures\TunnelForbidden.tex
-extern "C" Class_0073ae70 *DAT_00a2036c;    // Textures\TunnelAllowed.tex
-extern "C" Class_0073ae70 *DAT_00a20368;    // Textures\Symbolic.tex
-static Class_0073ae70 *const DAT_0073b05c = 0;  // no texture
+extern "C" Texture *DAT_00a20398;           // the level's tile set
+extern "C" Texture *DAT_00a20394;           // Terrains\Water.tex
+extern "C" Texture *DAT_00a20390;           // Terrains\Lava.tex
+extern "C" Texture *DAT_00a2038c;           // Textures\Arrows.tex
+extern "C" Texture *DAT_00a20388;           // Terrains.tex
+extern "C" Texture *DAT_00a20384;           // resource.tex
+extern "C" Texture *DAT_00a2037c;           // Textures\TunnelWall.tex
+extern "C" Texture *DAT_00a20378;           // none yet
+extern "C" Texture *DAT_00a20374;           // Textures\TunnelFloor.tex
+extern "C" Texture *DAT_00a20370;           // Textures\TunnelForbidden.tex
+extern "C" Texture *DAT_00a2036c;           // Textures\TunnelAllowed.tex
+extern "C" Texture *DAT_00a20368;           // Textures\Symbolic.tex
+static Texture *const DAT_0073b05c = 0;         // no texture
 
 // They're loaded, all but the arrows', the kinds' and the resources', for a
 // level with this tile set. Always 1.
@@ -350,10 +350,10 @@ extern "C" void FUN_00612f30();
 // The lava drawn, in a level that has it for water
 extern "C" void FUN_00615a90();
 // Whether two cells are lit the same
-extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c80 *b);
+extern "C" int __stdcall FUN_005be4d0(const CellLook *a, const CellLook *b);
 // A point of the map (in tiles) as the camera sees it: x and y on the
 // screen, in pixels, and how deep it is
-extern "C" void __stdcall FUN_00612be0(Type_005f12e0 *point, float x, float y, float z);
+extern "C" void __stdcall FUN_00612be0(ScreenPoint *point, float x, float y, float z);
 
 // The terrain's start and its end; the search for the cell under the mouse
 extern "C" int FUN_00617070();
@@ -380,12 +380,12 @@ extern "C" int __stdcall FUN_00610ff0(const Type_00610ff0 *a, const Type_00610ff
 struct Type_0060d380_light {
     int field_0;                    // it has this one
     float field_4[2];                   // where: x, y
-    Type_00617880 field_c;              // its colour
+    LightColour field_c;                // its colour
 };
 
 // How a cell of a tunnel is lit and shaped, by its kind (0xc0 bytes;
 // LoadTunnelsAtd reads them from Terrains\Tunnels.atd)
-struct Type_0060d380 {
+struct TunnelCellLook {
     struct {                            // its points
         float field_0[3];               // x, y, z
         float field_c;
@@ -394,12 +394,12 @@ struct Type_0060d380 {
     } field_0[6];
     Type_0060d380_light field_90[2];    // its lights
 };
-extern "C" Type_0060d380 DAT_009dd1a0[64];
+extern "C" TunnelCellLook DAT_009dd1a0[64];
 extern "C" int LoadTunnelsAtd();
 
 // Which cells the camera sees. A cell's marks, by column and row: 1 looked
 // at, 2 seen, 4 under water, 8 the water more than a tile deep
-extern "C" BYTE DAT_00a20474[256][256];
+extern "C" BYTE g_cell_marks[256][256];
 extern "C" int DAT_00a203a8;            // the first column seen
 extern "C" int DAT_00a203a4;            // and the last
 extern "C" int DAT_00a203a0;            // the first row
@@ -424,15 +424,15 @@ extern "C" int FUN_0060a630();
 // The lights put on the cells in sight, places in 1/256 of a tile. Around a
 // place on the map, as bright as given there, out to 5 cells, or 2 in the
 // tunnels:
-extern "C" void __stdcall FUN_00617880(int x, int y, const Type_00617880 *color, float bright);
-extern "C" void __stdcall FUN_00617aa0(int x, int y, const Type_00617880 *color, float bright);
+extern "C" void __stdcall add_ground_light(int x, int y, const LightColour *color, float bright);
+extern "C" void __stdcall add_tunnel_light(int x, int y, const LightColour *color, float bright);
 // Around a point in the air:
 extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float green, float blue);
 // Along a line, added to what's there:
-extern "C" void __stdcall FUN_00617320(int x1, int y1, int x2, int y2, float red, float green,
-                                       float blue);
+extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float red, float green,
+                                         float blue);
 // The light at a cell: the water's or the ground's, whichever is above,
 // and the lights put on it
-extern "C" void __stdcall FUN_006186d0(int x, int y, Type_00617880 *color);
+extern "C" void __stdcall light_at(int x, int y, LightColour *color);
 
 #endif

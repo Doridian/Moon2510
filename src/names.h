@@ -8,21 +8,21 @@
 // A name from two of the resource's strings: its directory (number with
 // the low byte 0) and its form, or format where that isn't empty, given
 // what follows
-extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, unsigned number,
-                                               const char *format, ...);
+extern "C" ByteText *__cdecl resource_name(ByteText *out, unsigned number,
+                                           const char *format, ...);
 
 // A path's file name, without its directory and its extension
-static __forceinline void bare(Type_006fe590 *name)
+static __forceinline void bare(ByteText *name)
 {
-    int length = name->field_0->field_8;
+    int length = name->buffer->length;
     {
-        Type_006fe590 part;
-        name->ref(name->FUN_006ff4c0(&part, length - name->FUN_006ff580('\\', -1) - 1));
+        ByteText part;
+        name->ref(name->right(&part, length - name->find_last('\\', -1) - 1));
         part.release();
     }
     {
-        Type_006fe590 part;
-        name->ref(name->FUN_006ff440(&part, name->FUN_006ff580('.', -1)));
+        ByteText part;
+        name->ref(name->left(&part, name->find_last('.', -1)));
         part.release();
     }
 }
@@ -34,21 +34,21 @@ extern "C" const GUID DAT_00730960;
 // function; how deep the compiler went on inlining it differs by caller.
 static __forceinline const GUID &file_id(const char *name, bool deep)
 {
-    Type_006f67d0 entry;
-    entry.FUN_006f67d0();
-    if (!DAT_00759f58.FUN_006f7530(name, &entry)) {
-        ((Type_006cde90 &)entry.field_14).FUN_006cde90();
-        entry.field_c.release();
-        entry.field_c.field_0 = 0;
+    IndexRecord entry;
+    entry.construct();
+    if (!g_index.find_file(name, &entry)) {
+        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        entry.entry_name.release();
+        entry.entry_name.buffer = 0;
         return DAT_00730960;
     }
-    const GUID &id = entry.field_14 ? entry.field_14->field_8 : DAT_00730960;
+    const GUID &id = entry.archive_id ? entry.archive_id->field_8 : DAT_00730960;
     if (!deep)
-        ((Type_006cde90 &)entry.field_14).FUN_006cde90();
-    else if (entry.field_14)
-        entry.field_14->FUN_00462c20();
-    entry.field_c.release();
-    entry.field_c.field_0 = 0;
+        ((HeldReference &)entry.archive_id).FUN_006cde90();
+    else if (entry.archive_id)
+        entry.archive_id->release_reference();
+    entry.entry_name.release();
+    entry.entry_name.buffer = 0;
     return id;
 }
 

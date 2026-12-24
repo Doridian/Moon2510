@@ -17,13 +17,13 @@ extern "C" int DAT_00749428;            // or not by all;
 extern "C" int DAT_0074942c;            // and from which depth on water is deep
 extern "C" DWORD DAT_00a40294[];        // the way a search has come, ten steps in each
 
-extern "C" int __stdcall FUN_006abbd0(const int *corners);
+extern "C" int __stdcall corners_kind(const int *corners);
 extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom);
 extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tiles, int direction);
 extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer);
 extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer);
 
-// What a cell is, in the low bits of its word (DAT_008dc8a0). GROUND_WIDE,
+// What a cell is, in the low bits of its word (g_tiles). GROUND_WIDE,
 // ROUGH_WIDE and DEEP_WIDE have none but their own around them.
 enum {
     GROUND, ROUGH, GROUND_WIDE, ROUGH_WIDE, BUILT = 5, SHORE, SLOPE, SHALLOW, DEEP, DEEP_WIDE,
@@ -37,7 +37,7 @@ static __forceinline int cell_is(DWORD cell) { return cell & 0xf; }
 
 static __forceinline void set_cell(int x, int y, int what)
 {
-    DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~0xf | what;
+    g_tiles[y][x] = g_tiles[y][x] & ~0xf | what;
     tell_map(CHANGED_CELL, x, y, 0);
 }
 
@@ -120,9 +120,9 @@ static __forceinline WORD any_of(const WORD *tiles, int count)
 // otherwise. 0 if it can't be.
 extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const RECT &edges = level->field_8;
-    if (!DAT_00753b60[kind_at(x, y)])
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
+    if (!g_paint_over_kinds[kind_at(x, y)])
         return 0;
     Painting painting;
     int corners[4];
@@ -173,7 +173,7 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
         choices[0] = old;
         choices[1] = 0;
         choices[2] = 0;
-        if (!DAT_00753b60[old])
+        if (!g_paint_over_kinds[old])
             continue;
         if (old != kind)
             choices[painting.count[i]++] = (BYTE)kind;
@@ -281,15 +281,15 @@ static __forceinline int can_leave(DWORD cell)
 
 // The ways from each cell of some (the last row and column with them) to the
 // ones around it. 1 if there are any.
-extern "C" int __stdcall FUN_006aec60(RECT tiles)
+extern "C" int __stdcall mark_steep_cells(RECT tiles)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const RECT &edges = level->field_8;
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
     int found = 0;
     for (int y = tiles.top; y <= tiles.bottom; y++)
         for (int x = tiles.left; x <= tiles.right; x++) {
-            DWORD *cell = &DAT_008dc8a0[y][x];
-            int border = level->field_34;
+            DWORD *cell = &g_tiles[y][x];
+            int border = level->border;
             if (!(y > edges.top + border && y < edges.bottom - border - 1
                   && x > edges.left + border && x < edges.right - border - 1)) {
                 if (y > edges.top) {
@@ -300,7 +300,7 @@ extern "C" int __stdcall FUN_006aec60(RECT tiles)
                         *cell &= ~NORTH_EAST;
                 }
                 if (y < edges.bottom - 1)
-                    DAT_008dc8a0[y + 1][x] &= ~NORTH;
+                    g_tiles[y + 1][x] &= ~NORTH;
                 if (x > edges.left)
                     *cell &= ~WEST;
                 if (x < edges.right - 1)
@@ -312,7 +312,7 @@ extern "C" int __stdcall FUN_006aec60(RECT tiles)
             *cell &= ~(NORTH | WEST | NORTH_WEST | NORTH_EAST);
             if (!can_leave(*cell))
                 continue;
-            const WORD *height = &DAT_0099c8b8[y][x];
+            const WORD *height = &g_ground_height[y][x];
             int own = height[0], right = height[1], across = height[0x101], below = height[0x100];
             int bend;
             if (DAT_008780a0[y][x] & 0x80)
@@ -396,7 +396,7 @@ inline int Trail::take()
 
 static __forceinline void close_off(int x, int y)
 {
-    int what = cell_is(DAT_008dc8a0[y][x]);
+    int what = cell_is(g_tiles[y][x]);
     set_cell(x, y, what >= SHALLOW && what <= DEEP_WIDE ? BLOCKED_WATER : OUTSIDE);
 }
 
@@ -405,8 +405,8 @@ static __forceinline void close_off(int x, int y)
 // there was any.
 extern "C" int __stdcall FUN_006bb010(RECT tiles)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const RECT &edges = level->field_8;
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
     int least = level->field_38;
     int size = (edges.bottom - edges.top + 1) * (edges.right - edges.left + 1);
     DWORD seen[256][8];
@@ -414,7 +414,7 @@ extern "C" int __stdcall FUN_006bb010(RECT tiles)
     int found = 0;
     for (int from_y = tiles.top; from_y <= tiles.bottom; from_y++)
         for (int from_x = tiles.left; from_x <= tiles.right; from_x++) {
-            DWORD cell = DAT_008dc8a0[from_y][from_x];
+            DWORD cell = g_tiles[from_y][from_x];
             if (cell_is(cell) == BLOCKED || cell_is(cell) == BLOCKED_12
                 || cell_is(cell) == OUTSIDE || cell_is(cell) == BUILT || (cell & 0x7000) == 0x4000
                 || seen[from_y][from_x >> 5] & 1 << (from_x & 31))
@@ -487,12 +487,12 @@ extern "C" int __stdcall FUN_006bb010(RECT tiles)
 // Which cells have room around them for the largest: none but the like of
 // them in a square of so many. The original keeps the square's cells as bits
 // from one cell to the next; here they're looked at again for each.
-extern "C" void __stdcall FUN_006bbd40(RECT tiles, int size)
+extern "C" void __stdcall mark_roomy_cells(RECT tiles, int size)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const RECT &edges = level->field_8;
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
     int half = size / 2;
-    int border = higher(level->field_34, half);
+    int border = higher(level->border, half);
     int top = higher(tiles.top - half, edges.top + border);
     int left = higher(tiles.left - half, edges.left + border);
     int right = lower(tiles.right + half, edges.right - border - 1);
@@ -501,13 +501,13 @@ extern "C" void __stdcall FUN_006bbd40(RECT tiles, int size)
         return;
     for (int y = top; y <= bottom; y++)
         for (int x = left; x <= right; x++) {
-            int what = cell_is(DAT_008dc8a0[y][x]);
+            int what = cell_is(g_tiles[y][x]);
             if (what > ROUGH_WIDE && what != DEEP && what != DEEP_WIDE)
                 continue;
             int not_ground = 0, not_rough = 0, not_deep = 0;
             for (int row = y - half; row <= y + half; row++)
                 for (int column = x - half; column <= x + half; column++) {
-                    DWORD cell = DAT_008dc8a0[row][column];
+                    DWORD cell = g_tiles[row][column];
                     switch (cell_is(cell)) {
                     case GROUND:
                     case GROUND_WIDE:
@@ -552,14 +552,14 @@ extern "C" void __stdcall FUN_006bbd40(RECT tiles, int size)
 
 static __forceinline int is_dry(int x, int y)
 {
-    return (DAT_008180a0[y][x] & 0x1fff) < DAT_0099c8b8[y][x];
+    return (g_water_height[y][x] & 0x1fff) < g_ground_height[y][x];
 }
 
 // The water taken from under ground that's dry all around
 extern "C" void __stdcall FUN_006b1f60(RECT tiles)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    const RECT &edges = level->field_8;
+    Level *level = g_current_level;
+    const RECT &edges = level->edges;
     int right = lower(tiles.right, edges.right);
     int bottom = lower(tiles.bottom, edges.bottom);
     for (int y = tiles.top; y < bottom; y++)
@@ -581,7 +581,7 @@ extern "C" void __stdcall FUN_006b1f60(RECT tiles)
                 continue;
             for (int row = y; row <= y + 1; row++)
                 for (int column = x; column <= x + 1; column++) {
-                    DAT_008180a0[row][column] &= 0xe000;
+                    g_water_height[row][column] &= 0xe000;
                     tell_map(CHANGED_WATER, column, row, 0);
                 }
         }
@@ -615,7 +615,7 @@ static __forceinline int alike(const int *kinds, int kind)
 // The ground of a cell that's too steep for some: rough ground stays what it is
 static __forceinline int slope(const int *kinds)
 {
-    int what = FUN_006abbd0(kinds);
+    int what = corners_kind(kinds);
     return what == ROUGH || what == BLOCKED ? what : SLOPE;
 }
 
@@ -634,9 +634,9 @@ static __forceinline void clear_kind(int x, int y)
     tell_map(CHANGED_KIND, x, y, 0);
 }
 
-static __forceinline int is_blocked(int x, int y) { return cell_is(DAT_008dc8a0[y][x]) == BLOCKED; }
+static __forceinline int is_blocked(int x, int y) { return cell_is(g_tiles[y][x]) == BLOCKED; }
 
-static __forceinline int is_over(int x, int y, int height) { return DAT_0099c8b8[y][x] > height; }
+static __forceinline int is_over(int x, int y, int height) { return g_ground_height[y][x] > height; }
 
 // Whether a cell is under a slope one can't go over: one next to it, with a
 // corner of theirs over all of the cell's
@@ -657,7 +657,7 @@ static __forceinline int is_under(const RECT &edges, int x, int y, int height)
 // How deep the ground is under water at a corner: below 0
 static __forceinline int over_water(int x, int y)
 {
-    return DAT_0099c8b8[y][x] - (DAT_008180a0[y][x] & 0x1fff);
+    return g_ground_height[y][x] - (g_water_height[y][x] & 0x1fff);
 }
 
 // A way from a cell under water, if the one it leads to can be gone over
@@ -678,14 +678,14 @@ static __forceinline void close_way(int x, int y, int way)
         x--;
     if (way == 7 || way == 2 || way == 6)
         y++;
-    DAT_008dc8a0[y][x] &= ~(1 << (way % 2 + (way / 4 + 2) * 2));
+    g_tiles[y][x] &= ~(1 << (way % 2 + (way / 4 + 2) * 2));
 }
 
 // What the ground of some tiles is, on a layer: the tunnels' only their
 // walls. Whether anything has changed that others need to know.
-extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int layer)
+extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
 {
-    const RECT &edges = level->field_8;
+    const RECT &edges = level->edges;
     // All of it: then each cell gets another tile
     int whole = tiles.left == edges.left && tiles.top == edges.top && tiles.right == edges.right
         && tiles.bottom == edges.bottom;
@@ -706,7 +706,7 @@ extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int lay
             int second = *own & 8;
             int kinds[4];
             kinds_around(x, y, kinds);
-            const WORD *ground = &DAT_0099c8b8[y][x];
+            const WORD *ground = &g_ground_height[y][x];
             int height[4];
             height[0] = ground[0];
             height[1] = ground[1];
@@ -823,40 +823,40 @@ extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int lay
             }
 
             // Whether one can go over it
-            if (cell_is(DAT_008dc8a0[y][x]) == BUILT)
+            if (cell_is(g_tiles[y][x]) == BUILT)
                 continue;
             if (high - low > some)
                 set_cell(x, y, high - low > most ? BLOCKED : slope(kinds));
-            else if (DAT_00a66a20 && FUN_006abbd0(kinds) == BLOCKED)
+            else if (DAT_00a66a20 && corners_kind(kinds) == BLOCKED)
                 set_cell(x, y, GROUND);
             else
-                set_cell(x, y, FUN_006abbd0(kinds));
+                set_cell(x, y, corners_kind(kinds));
             if (DAT_00a66a20 && is_blocked(x, y) && !alike(kinds, 1)) {
                 paint(1, x, y);
                 kinds[0] = kinds[1] = kinds[2] = kinds[3] = 1;
             }
-            if (can_leave(DAT_008dc8a0[y][x]) && is_under(edges, x, y, high)) {
+            if (can_leave(g_tiles[y][x]) && is_under(edges, x, y, high)) {
                 set_cell(x, y, slope(kinds));
                 if (DAT_00a66a20 && !alike(kinds, 3))
                     paint(2, x, y);
             }
-            if (y <= edges.top + level->field_34 || y >= edges.bottom - level->field_34 - 1
-                || x <= edges.left + level->field_34 || x >= edges.right - level->field_34 - 1)
+            if (y <= edges.top + level->border || y >= edges.bottom - level->border - 1
+                || x <= edges.left + level->border || x >= edges.right - level->border - 1)
                 set_cell(x, y, OUTSIDE);
         }
     }
-    int changed = FUN_006aec60(tiles);
+    int changed = mark_steep_cells(tiles);
     FUN_006b1f60(tiles);
 
     // The water, within the border
-    at_least(tiles.top, edges.top + level->field_34 + 1);
-    at_least(tiles.left, edges.left + level->field_34 + 1);
-    at_most(tiles.right, edges.right - level->field_34 - 1);
-    at_most(tiles.bottom, edges.bottom - level->field_34 - 1);
-    int bare = level->field_48.field_14 != 2;
+    at_least(tiles.top, edges.top + level->border + 1);
+    at_least(tiles.left, edges.left + level->border + 1);
+    at_most(tiles.right, edges.right - level->border - 1);
+    at_most(tiles.bottom, edges.bottom - level->border - 1);
+    int bare = level->header.field_14 != 2;
     for (y = tiles.top; y <= tiles.bottom; y++)
         for (x = tiles.left; x <= tiles.right; x++) {
-            DWORD *cell = &DAT_008dc8a0[y][x];
+            DWORD *cell = &g_tiles[y][x];
             if (cell_is(*cell) == BUILT)
                 continue;
             int a = over_water(x, y), b = over_water(x + 1, y);
@@ -878,7 +878,7 @@ extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int lay
                         close_way(x, y, way);
             }
         }
-    FUN_006bbd40(tiles, level->field_3c);
+    mark_roomy_cells(tiles, level->field_3c);
     if (tiles.top >= tiles.bottom || tiles.left >= tiles.right)
         return changed;
     changed |= FUN_006bb010(tiles);

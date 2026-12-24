@@ -8,147 +8,147 @@
 #include "game.h"
 #include "scripterror.h"
 
-extern "C" const char DAT_0074a6b8[];   // SetConsoleText2
-extern "C" const char DAT_0074a6c8[];   // SetConsoleTextCol2
+extern "C" const char g_set_console_text2_name[];  // SetConsoleText2
+extern "C" const char g_set_console_text_col2_name[];  // SetConsoleTextCol2
 
-extern "C" void __stdcall SetConsoleText2_481(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_481(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_482(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_482(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, const WCHAR *f, int g)
 {
     if (a) {
         WCHAR g_text[12];
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_483(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_483(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, int f, const WCHAR *g)
 {
     if (a) {
         WCHAR f_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_484(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_484(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, int f, int g)
 {
     if (a) {
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_485(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_485(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_486(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_486(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               const WCHAR *f, int g)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_487(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_487(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               int f, const WCHAR *g)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_488(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_488(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               int f, int g)
 {
@@ -156,83 +156,83 @@ extern "C" void __stdcall SetConsoleText2_488(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_489(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_489(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_490(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_490(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               const WCHAR *f, int g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_491(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_491(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               int f, const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_492(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_492(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               int f, int g)
 {
@@ -240,43 +240,43 @@ extern "C" void __stdcall SetConsoleText2_492(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_493(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_493(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_494(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_494(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e,
                                               const WCHAR *f, int g)
 {
@@ -284,22 +284,22 @@ extern "C" void __stdcall SetConsoleText2_494(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_495(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_495(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e, int f,
                                               const WCHAR *g)
 {
@@ -307,22 +307,22 @@ extern "C" void __stdcall SetConsoleText2_495(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_496(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_496(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e, int f,
                                               int g)
 {
@@ -331,84 +331,84 @@ extern "C" void __stdcall SetConsoleText2_496(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_497(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_497(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_498(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_498(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f, int g)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_499(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_499(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               int f, const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_500(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_500(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               int f, int g)
 {
@@ -416,43 +416,43 @@ extern "C" void __stdcall SetConsoleText2_500(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_501(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_501(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_502(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_502(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e,
                                               const WCHAR *f, int g)
 {
@@ -460,22 +460,22 @@ extern "C" void __stdcall SetConsoleText2_502(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_503(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_503(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e, int f,
                                               const WCHAR *g)
 {
@@ -483,22 +483,22 @@ extern "C" void __stdcall SetConsoleText2_503(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_504(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_504(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e, int f,
                                               int g)
 {
@@ -507,44 +507,44 @@ extern "C" void __stdcall SetConsoleText2_504(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_505(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_505(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_506(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_506(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e,
                                               const WCHAR *f, int g)
 {
@@ -552,22 +552,22 @@ extern "C" void __stdcall SetConsoleText2_506(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_507(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_507(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e, int f,
                                               const WCHAR *g)
 {
@@ -575,22 +575,22 @@ extern "C" void __stdcall SetConsoleText2_507(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_508(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_508(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e, int f,
                                               int g)
 {
@@ -599,23 +599,23 @@ extern "C" void __stdcall SetConsoleText2_508(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_509(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_509(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, const WCHAR *f,
                                               const WCHAR *g)
 {
@@ -623,22 +623,22 @@ extern "C" void __stdcall SetConsoleText2_509(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_510(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_510(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, const WCHAR *f,
                                               int g)
 {
@@ -647,23 +647,23 @@ extern "C" void __stdcall SetConsoleText2_510(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_511(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_511(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, int f,
                                               const WCHAR *g)
 {
@@ -672,23 +672,23 @@ extern "C" void __stdcall SetConsoleText2_511(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_512(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_512(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, int f, int g)
 {
     if (a) {
@@ -697,85 +697,85 @@ extern "C" void __stdcall SetConsoleText2_512(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_513(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_513(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_514(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_514(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f, int g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_515(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_515(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e, int f,
                                               const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_516(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_516(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e, int f,
                                               int g)
 {
@@ -783,43 +783,43 @@ extern "C" void __stdcall SetConsoleText2_516(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_517(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_517(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, const WCHAR *f,
                                               const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_518(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_518(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, const WCHAR *f,
                                               int g)
 {
@@ -827,22 +827,22 @@ extern "C" void __stdcall SetConsoleText2_518(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_519(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_519(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, int f,
                                               const WCHAR *g)
 {
@@ -850,22 +850,22 @@ extern "C" void __stdcall SetConsoleText2_519(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_520(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_520(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, int f, int g)
 {
     if (a) {
@@ -873,44 +873,44 @@ extern "C" void __stdcall SetConsoleText2_520(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_521(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_521(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, const WCHAR *f,
                                               const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_522(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_522(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, const WCHAR *f,
                                               int g)
 {
@@ -918,22 +918,22 @@ extern "C" void __stdcall SetConsoleText2_522(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_523(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_523(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, int f,
                                               const WCHAR *g)
 {
@@ -941,22 +941,22 @@ extern "C" void __stdcall SetConsoleText2_523(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_524(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_524(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, int f, int g)
 {
     if (a) {
@@ -964,23 +964,23 @@ extern "C" void __stdcall SetConsoleText2_524(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_525(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_525(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, const WCHAR *f,
                                               const WCHAR *g)
 {
@@ -988,22 +988,22 @@ extern "C" void __stdcall SetConsoleText2_525(Class_0073ac24 *mission, const cha
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_526(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_526(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, const WCHAR *f, int g)
 {
     if (a) {
@@ -1011,23 +1011,23 @@ extern "C" void __stdcall SetConsoleText2_526(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_527(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_527(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, int f, const WCHAR *g)
 {
     if (a) {
@@ -1035,23 +1035,23 @@ extern "C" void __stdcall SetConsoleText2_527(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_528(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_528(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, int f, int g)
 {
     if (a) {
@@ -1060,89 +1060,89 @@ extern "C" void __stdcall SetConsoleText2_528(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_529(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_529(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                               const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_530(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_530(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, const WCHAR *f, int g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_531(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_531(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, int f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_532(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_532(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, int f, int g)
 {
     if (a) {
@@ -1150,45 +1150,45 @@ extern "C" void __stdcall SetConsoleText2_532(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_533(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_533(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_534(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_534(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, const WCHAR *f, int g)
 {
     if (a) {
@@ -1196,23 +1196,23 @@ extern "C" void __stdcall SetConsoleText2_534(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_535(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_535(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, int f, const WCHAR *g)
 {
     if (a) {
@@ -1220,23 +1220,23 @@ extern "C" void __stdcall SetConsoleText2_535(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_536(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_536(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, int f, int g)
 {
     if (a) {
@@ -1245,46 +1245,46 @@ extern "C" void __stdcall SetConsoleText2_536(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_537(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_537(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_538(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_538(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, const WCHAR *f, int g)
 {
     if (a) {
@@ -1292,23 +1292,23 @@ extern "C" void __stdcall SetConsoleText2_538(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_539(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_539(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, int f, const WCHAR *g)
 {
     if (a) {
@@ -1316,23 +1316,23 @@ extern "C" void __stdcall SetConsoleText2_539(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_540(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_540(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, int f, int g)
 {
     if (a) {
@@ -1341,24 +1341,24 @@ extern "C" void __stdcall SetConsoleText2_540(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_541(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_541(Mission *mission, const char *a, int b, int c,
                                               int d, int e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
@@ -1366,23 +1366,23 @@ extern "C" void __stdcall SetConsoleText2_541(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_542(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_542(Mission *mission, const char *a, int b, int c,
                                               int d, int e, const WCHAR *f, int g)
 {
     if (a) {
@@ -1391,24 +1391,24 @@ extern "C" void __stdcall SetConsoleText2_542(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_543(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_543(Mission *mission, const char *a, int b, int c,
                                               int d, int e, int f, const WCHAR *g)
 {
     if (a) {
@@ -1417,24 +1417,24 @@ extern "C" void __stdcall SetConsoleText2_543(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_544(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_544(Mission *mission, const char *a, int b, int c,
                                               int d, int e, int f, int g)
 {
     if (a) {
@@ -1444,332 +1444,332 @@ extern "C" void __stdcall SetConsoleText2_544(Class_0073ac24 *mission, const cha
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_545(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_545(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, const WCHAR *f)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_546(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_546(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e, int f)
 {
     if (a) {
         WCHAR f_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_547(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_547(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_548(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_548(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e,
                                               int f)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_549(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_549(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_550(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_550(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e,
                                               int f)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_551(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_551(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_552(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_552(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e, int f)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_553(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_553(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_554(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_554(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e,
                                               int f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_555(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_555(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_556(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_556(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e, int f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_557(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_557(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_558(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_558(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_559(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_559(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_560(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_560(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e, int f)
 {
     if (a) {
@@ -1777,168 +1777,168 @@ extern "C" void __stdcall SetConsoleText2_560(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_561(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_561(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e,
                                               const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_562(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_562(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_563(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_563(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_564(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_564(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e, int f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_565(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_565(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_566(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_566(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_567(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_567(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_568(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_568(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e, int f)
 {
     if (a) {
@@ -1946,87 +1946,87 @@ extern "C" void __stdcall SetConsoleText2_568(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_569(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_569(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_570(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_570(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_571(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_571(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_572(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_572(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e, int f)
 {
     if (a) {
@@ -2034,45 +2034,45 @@ extern "C" void __stdcall SetConsoleText2_572(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_573(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_573(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_574(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_574(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e, int f)
 {
     if (a) {
@@ -2080,23 +2080,23 @@ extern "C" void __stdcall SetConsoleText2_574(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_575(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_575(Mission *mission, const char *a, int b, int c,
                                               int d, int e, const WCHAR *f)
 {
     if (a) {
@@ -2104,23 +2104,23 @@ extern "C" void __stdcall SetConsoleText2_575(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_576(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_576(Mission *mission, const char *a, int b, int c,
                                               int d, int e, int f)
 {
     if (a) {
@@ -2129,321 +2129,321 @@ extern "C" void __stdcall SetConsoleText2_576(Class_0073ac24 *mission, const cha
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_577(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_577(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d,
                                               const WCHAR *e)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_578(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_578(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d, int e)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_579(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_579(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, const WCHAR *e)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_580(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_580(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d, int e)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_581(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_581(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, const WCHAR *e)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_582(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_582(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d, int e)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_583(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_583(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, const WCHAR *e)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_584(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_584(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d, int e)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_585(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_585(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_586(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_586(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d, int e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_587(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_587(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_588(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_588(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d, int e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_589(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_589(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_590(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_590(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d, int e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_591(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_591(Mission *mission, const char *a, int b, int c,
                                               int d, const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_592(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_592(Mission *mission, const char *a, int b, int c,
                                               int d, int e)
 {
     if (a) {
@@ -2451,420 +2451,420 @@ extern "C" void __stdcall SetConsoleText2_592(Class_0073ac24 *mission, const cha
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_593(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_593(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, const WCHAR *d)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_594(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_594(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c, int d)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_595(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_595(Mission *mission, const char *a,
                                               const WCHAR *b, int c, const WCHAR *d)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_596(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_596(Mission *mission, const char *a,
                                               const WCHAR *b, int c, int d)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_597(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_597(Mission *mission, const char *a, int b,
                                               const WCHAR *c, const WCHAR *d)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_598(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_598(Mission *mission, const char *a, int b,
                                               const WCHAR *c, int d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_599(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_599(Mission *mission, const char *a, int b, int c,
                                               const WCHAR *d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_600(Class_0073ac24 *mission, const char *a, int b, int c,
+extern "C" void __stdcall SetConsoleText2_600(Mission *mission, const char *a, int b, int c,
                                               int d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_601(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_601(Mission *mission, const char *a,
                                               const WCHAR *b, const WCHAR *c)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_602(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_602(Mission *mission, const char *a,
                                               const WCHAR *b, int c)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_603(Class_0073ac24 *mission, const char *a, int b,
+extern "C" void __stdcall SetConsoleText2_603(Mission *mission, const char *a, int b,
                                               const WCHAR *c)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_604(Class_0073ac24 *mission, const char *a, int b, int c)
+extern "C" void __stdcall SetConsoleText2_604(Mission *mission, const char *a, int b, int c)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_605(Class_0073ac24 *mission, const char *a,
+extern "C" void __stdcall SetConsoleText2_605(Mission *mission, const char *a,
                                               const WCHAR *b)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_606(Class_0073ac24 *mission, const char *a, int b)
+extern "C" void __stdcall SetConsoleText2_606(Mission *mission, const char *a, int b)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e460(mission->field_4c, chars);
+            g_interface->set_console_text(mission->level, chars);
         else
-            ReportScriptError_V(DAT_0074a6b8, 0);
+            ReportScriptError_V(g_set_console_text2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1009(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1009(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   const WCHAR *g)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1010(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1010(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   int g)
 {
     if (a) {
         WCHAR g_text[12];
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1011(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1011(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f,
                                                   const WCHAR *g)
 {
     if (a) {
         WCHAR f_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1012(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1012(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f, int g)
 {
     if (a) {
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1013(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1013(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f,
                                                   const WCHAR *g)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1014(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1014(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f, int g)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1015(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1015(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f, const WCHAR *g)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1016(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1016(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f, int g)
 {
@@ -2872,84 +2872,84 @@ extern "C" void __stdcall SetConsoleTextCol2_1016(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1017(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1017(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, const WCHAR *f,
                                                   const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1018(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1018(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, const WCHAR *f, int g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1019(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1019(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, int f, const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1020(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1020(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, int f, int g)
 {
@@ -2957,43 +2957,43 @@ extern "C" void __stdcall SetConsoleTextCol2_1020(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1021(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1021(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1022(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1022(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, const WCHAR *f, int g)
 {
@@ -3001,22 +3001,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1022(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1023(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1023(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, int f, const WCHAR *g)
 {
@@ -3024,22 +3024,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1023(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1024(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1024(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, int f, int g)
 {
@@ -3048,43 +3048,43 @@ extern "C" void __stdcall SetConsoleTextCol2_1024(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1025(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1025(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1026(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1026(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   int g)
@@ -3092,21 +3092,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1026(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR c_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1027(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1027(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, int f,
                                                   const WCHAR *g)
@@ -3114,21 +3114,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1027(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1028(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1028(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, int f, int g)
 {
@@ -3136,22 +3136,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1028(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1029(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1029(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, const WCHAR *f,
                                                   const WCHAR *g)
@@ -3159,21 +3159,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1029(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1030(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1030(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, const WCHAR *f, int g)
 {
@@ -3181,22 +3181,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1030(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1031(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1031(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, int f, const WCHAR *g)
 {
@@ -3204,22 +3204,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1031(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1032(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1032(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, int f, int g)
 {
@@ -3228,44 +3228,44 @@ extern "C" void __stdcall SetConsoleTextCol2_1032(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1033(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1033(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1034(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1034(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f, int g)
 {
@@ -3273,22 +3273,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1034(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1035(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1035(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, int f, const WCHAR *g)
 {
@@ -3296,22 +3296,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1035(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1036(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1036(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, int f, int g)
 {
@@ -3320,23 +3320,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1036(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1037(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1037(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, const WCHAR *f, const WCHAR *g)
 {
@@ -3344,22 +3344,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1037(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1038(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1038(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, const WCHAR *f, int g)
 {
@@ -3368,23 +3368,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1038(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1039(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1039(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, int f, const WCHAR *g)
 {
@@ -3393,23 +3393,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1039(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1040(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1040(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, int f, int g)
 {
@@ -3419,44 +3419,44 @@ extern "C" void __stdcall SetConsoleTextCol2_1040(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1041(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1041(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1042(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1042(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f,
                                                   int g)
@@ -3464,21 +3464,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1042(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR b_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1043(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1043(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f,
                                                   const WCHAR *g)
@@ -3486,21 +3486,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1043(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR b_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1044(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1044(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f, int g)
 {
@@ -3508,22 +3508,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1044(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1045(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1045(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f,
                                                   const WCHAR *g)
@@ -3531,21 +3531,21 @@ extern "C" void __stdcall SetConsoleTextCol2_1045(Class_0073ac24 *mission, int c
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1046(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1046(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f, int g)
 {
@@ -3553,22 +3553,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1046(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1047(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1047(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f, const WCHAR *g)
 {
@@ -3576,22 +3576,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1047(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1048(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1048(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f, int g)
 {
@@ -3600,44 +3600,44 @@ extern "C" void __stdcall SetConsoleTextCol2_1048(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1049(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1049(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1050(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1050(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, const WCHAR *f, int g)
 {
@@ -3645,22 +3645,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1050(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1051(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1051(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, int f, const WCHAR *g)
 {
@@ -3668,22 +3668,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1051(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1052(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1052(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, int f, int g)
 {
@@ -3692,23 +3692,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1052(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1053(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1053(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, const WCHAR *f, const WCHAR *g)
 {
@@ -3716,22 +3716,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1053(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1054(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1054(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, const WCHAR *f, int g)
 {
@@ -3740,23 +3740,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1054(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1055(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1055(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, int f, const WCHAR *g)
 {
@@ -3765,23 +3765,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1055(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1056(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1056(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, int f, int g)
 {
@@ -3791,45 +3791,45 @@ extern "C" void __stdcall SetConsoleTextCol2_1056(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1057(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1057(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1058(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1058(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, const WCHAR *f, int g)
 {
@@ -3837,22 +3837,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1058(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1059(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1059(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, int f, const WCHAR *g)
 {
@@ -3860,22 +3860,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1059(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1060(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1060(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, int f, int g)
 {
@@ -3884,23 +3884,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1060(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1061(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1061(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, const WCHAR *f, const WCHAR *g)
 {
@@ -3908,22 +3908,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1061(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1062(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1062(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, const WCHAR *f, int g)
 {
@@ -3932,23 +3932,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1062(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1063(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1063(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, int f, const WCHAR *g)
 {
@@ -3957,23 +3957,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1063(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1064(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1064(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, int f, int g)
 {
@@ -3983,24 +3983,24 @@ extern "C" void __stdcall SetConsoleTextCol2_1064(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1065(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1065(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f, const WCHAR *g)
 {
@@ -4008,22 +4008,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1065(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1066(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1066(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f, int g)
 {
@@ -4032,23 +4032,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1066(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1067(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1067(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, int f, const WCHAR *g)
 {
@@ -4057,23 +4057,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1067(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1068(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1068(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, int f, int g)
 {
@@ -4083,24 +4083,24 @@ extern "C" void __stdcall SetConsoleTextCol2_1068(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1069(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1069(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e,
                                                   const WCHAR *f, const WCHAR *g)
 {
@@ -4109,23 +4109,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1069(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1070(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1070(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e,
                                                   const WCHAR *f, int g)
 {
@@ -4135,24 +4135,24 @@ extern "C" void __stdcall SetConsoleTextCol2_1070(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1071(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1071(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e, int f,
                                                   const WCHAR *g)
 {
@@ -4162,24 +4162,24 @@ extern "C" void __stdcall SetConsoleTextCol2_1071(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, g, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, g, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1072(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1072(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e, int f,
                                                   int g)
 {
@@ -4190,162 +4190,162 @@ extern "C" void __stdcall SetConsoleTextCol2_1072(Class_0073ac24 *mission, int c
         WCHAR e_text[12];
         WCHAR f_text[12];
         WCHAR g_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LS_00736e3c(g, g_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        int_to_text(g, g_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, g_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1073(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1073(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1074(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1074(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR f_text[12];
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1075(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1075(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1076(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1076(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f)
 {
     if (a) {
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1077(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1077(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1078(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1078(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1079(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1079(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1080(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1080(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e, int f)
 {
@@ -4353,83 +4353,83 @@ extern "C" void __stdcall SetConsoleTextCol2_1080(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1081(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1081(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1082(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1082(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1083(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1083(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1084(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1084(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e, int f)
 {
@@ -4437,43 +4437,43 @@ extern "C" void __stdcall SetConsoleTextCol2_1084(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1085(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1085(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1086(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1086(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e, int f)
 {
@@ -4481,22 +4481,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1086(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1087(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1087(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, const WCHAR *f)
 {
@@ -4504,22 +4504,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1087(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1088(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1088(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e, int f)
 {
@@ -4528,84 +4528,84 @@ extern "C" void __stdcall SetConsoleTextCol2_1088(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1089(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1089(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1090(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1090(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e, int f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1091(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1091(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1092(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1092(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e, int f)
 {
@@ -4613,43 +4613,43 @@ extern "C" void __stdcall SetConsoleTextCol2_1092(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1093(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1093(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1094(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1094(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e, int f)
 {
@@ -4657,22 +4657,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1094(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1095(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1095(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, const WCHAR *f)
 {
@@ -4680,22 +4680,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1095(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1096(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1096(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e, int f)
 {
@@ -4704,44 +4704,44 @@ extern "C" void __stdcall SetConsoleTextCol2_1096(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1097(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1097(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, const WCHAR *f)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1098(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1098(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e, int f)
 {
@@ -4749,22 +4749,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1098(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1099(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1099(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, const WCHAR *f)
 {
@@ -4772,22 +4772,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1099(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1100(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1100(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e, int f)
 {
@@ -4796,23 +4796,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1100(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1101(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1101(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, const WCHAR *f)
 {
@@ -4820,22 +4820,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1101(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1102(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1102(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e, int f)
 {
@@ -4844,23 +4844,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1102(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1103(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1103(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e,
                                                   const WCHAR *f)
 {
@@ -4869,23 +4869,23 @@ extern "C" void __stdcall SetConsoleTextCol2_1103(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1104(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1104(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e, int f)
 {
     if (a) {
@@ -4894,161 +4894,161 @@ extern "C" void __stdcall SetConsoleTextCol2_1104(Class_0073ac24 *mission, int c
         WCHAR d_text[12];
         WCHAR e_text[12];
         WCHAR f_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LS_00736e3c(f, f_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        int_to_text(f, f_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, f_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, f_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1105(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1105(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1106(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1106(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d, int e)
 {
     if (a) {
         WCHAR e_text[12];
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1107(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1107(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, const WCHAR *e)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1108(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1108(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d, int e)
 {
     if (a) {
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1109(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1109(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, const WCHAR *e)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1110(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1110(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d, int e)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1111(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1111(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   const WCHAR *e)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1112(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1112(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d,
                                                   int e)
 {
@@ -5056,83 +5056,83 @@ extern "C" void __stdcall SetConsoleTextCol2_1112(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1113(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1113(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1114(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1114(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d, int e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1115(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1115(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1116(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1116(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d,
                                                   int e)
 {
@@ -5140,43 +5140,43 @@ extern "C" void __stdcall SetConsoleTextCol2_1116(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1117(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1117(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   const WCHAR *e)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1118(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1118(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d,
                                                   int e)
 {
@@ -5184,22 +5184,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1118(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1119(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1119(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d,
                                                   const WCHAR *e)
 {
@@ -5207,22 +5207,22 @@ extern "C" void __stdcall SetConsoleTextCol2_1119(Class_0073ac24 *mission, int c
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1120(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1120(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d, int e)
 {
     if (a) {
@@ -5230,280 +5230,280 @@ extern "C" void __stdcall SetConsoleTextCol2_1120(Class_0073ac24 *mission, int c
         WCHAR c_text[12];
         WCHAR d_text[12];
         WCHAR e_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LS_00736e3c(e, e_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        int_to_text(e, e_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, e_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, e_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1121(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1121(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   const WCHAR *d)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1122(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1122(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c,
                                                   int d)
 {
     if (a) {
         WCHAR d_text[12];
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1123(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1123(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c,
                                                   const WCHAR *d)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1124(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1124(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c, int d)
 {
     if (a) {
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1125(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1125(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c,
                                                   const WCHAR *d)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1126(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1126(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c, int d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1127(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1127(Mission *mission, int colour,
                                                   const char *a, int b, int c, const WCHAR *d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1128(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1128(Mission *mission, int colour,
                                                   const char *a, int b, int c, int d)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
         WCHAR d_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LS_00736e3c(d, d_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        int_to_text(d, d_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, d_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, d_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1129(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1129(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, const WCHAR *c)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1130(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1130(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b, int c)
 {
     if (a) {
         WCHAR c_text[12];
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, c_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, c_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1131(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1131(Mission *mission, int colour,
                                                   const char *a, int b, const WCHAR *c)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1132(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1132(Mission *mission, int colour,
                                                   const char *a, int b, int c)
 {
     if (a) {
         WCHAR b_text[12];
         WCHAR c_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LS_00736e3c(c, c_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        int_to_text(c, c_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, c_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, c_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1133(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1133(Mission *mission, int colour,
                                                   const char *a, const WCHAR *b)
 {
     if (a) {
-        LSType_00715ff0 text;
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1134(Class_0073ac24 *mission, int colour,
+extern "C" void __stdcall SetConsoleTextCol2_1134(Mission *mission, int colour,
                                                   const char *a, int b)
 {
     if (a) {
         WCHAR b_text[12];
-        LS_00736e3c(b, b_text, 10);
-        LSType_00715ff0 text;
+        int_to_text(b, b_text, 10);
+        WideText text;
         text.init();
-        FUN_006fead0(&text, a, b_text, LAST_TEXT);
-        const WCHAR *chars = text.field_0->field_c;
+        translate(&text, a, b_text, LAST_TEXT);
+        const WCHAR *chars = text.buffer->text;
         if (mission)
-            DAT_00767a68->FUN_0048e840(mission->field_4c, colour, chars);
+            g_interface->set_coloured_console_text(mission->level, colour, chars);
         else
-            ReportScriptError_V(DAT_0074a6c8, 0);
+            ReportScriptError_V(g_set_console_text_col2_name, 0);
         text.release();
     }
 }

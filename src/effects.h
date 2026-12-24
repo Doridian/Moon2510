@@ -1,5 +1,5 @@
 // Four classes on the map's object base (src/unit.h): the puffs one object
-// leaves behind another (Class_007367d0), what blows up as something comes
+// leaves behind another (PuffSource), what blows up as something comes
 // near (Class_00737df8), the turn of a unit's weapon into another
 // (Class_0073832c), and Class_00736cf8, a unit that is shown on its own
 // tile. src/effects.cpp has their functions; src/kinds.cpp their kinds.
@@ -11,25 +11,25 @@
 #include "mesh.h"
 
 // A puff (0x14 bytes, from the pool 0x4608d0)
-struct Type_00545c30 {
+struct Puff {
     // A mesh of its owner's, held
-    __forceinline void set_mesh(Class_0073ae94 *mesh)
+    __forceinline void set_mesh(Mesh *mesh)
     {
-        Class_0073ae94 *old = field_8;
-        field_8 = mesh;
-        if (field_8)
-            ++field_8->field_4;
+        Mesh *old = this->mesh;
+        this->mesh = mesh;
+        if (this->mesh)
+            ++this->mesh->references;
         if (old)
-            old->FUN_005efa20();
+            old->release_reference();
     }
 
-    Type_004127b0 field_0;              // where it is
-    BYTE field_6;                       // its heading
+    Position place;                     // where it is
+    BYTE direction;                     // its heading
     BYTE field_7;                       // which of its owner's three meshes it has
-    Class_0073ae94 *field_8;            // that mesh, held
-    WORD field_c;                       // the ticks it has left
-    WORD field_e;                       // of how many
-    Type_00545c30 *field_10;            // the one before it
+    Mesh *mesh;                         // that mesh, held
+    WORD ticks_left;                    // the ticks it has left
+    WORD ticks;                         // of how many
+    Puff *previous;                     // the one before it
 };
 
 // One that leaves puffs behind it (0xb4 bytes, kind 0x80401; from the pool
@@ -37,22 +37,22 @@ struct Type_00545c30 {
 // entry; in 3, and with the last puff gone, it's over. Of its entry's
 // values, +0x54 to +0x5c name the puffs' three meshes and +0x60 to +0x68
 // how long each lasts.
-class Class_007367d0 : public Class_0072eabc {
+class PuffSource : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    Class_007367d0 *FUN_00544f50();     // the constructor
-    Class_007367d0 *FUN_00544fc0(unsigned flags);   // slot 3, the deleting destructor
+    PuffSource *construct();            // the constructor
+    PuffSource *FUN_00544fc0(unsigned flags);       // slot 3, the deleting destructor
     int FUN_00545070(unsigned entry);   // slot 6: made of an entry
     void FUN_00545110();                // slot 14
-    int FUN_00545160(Class_0073d078 *stream);   // slot 1: read
-    int FUN_005454d0(Class_0073d078 *stream);   // slot 2: written
+    int FUN_00545160(Stream *stream);           // slot 1: read
+    int FUN_005454d0(Stream *stream);           // slot 2: written
     void FUN_005456e0(int a);           // slot 303: seen by those who see what it follows
     int FUN_00545710(int a);            // slot 40: a tick
     void FUN_00545c30();                // a puff left where it is
     void FUN_00545d10();                // the ticks to the next
-    void FUN_00545d80(Class_00730aec *object);  // an object to follow
-    void FUN_00545fb0(const Type_004127b0 *position, int a);    // moved: a puff left once
+    void FUN_00545d80(MapObject *object);       // an object to follow
+    void FUN_00545fb0(const Position *position, int a);         // moved: a puff left once
                                         // it's far enough from the last, unless a
     void FUN_005460e0();                // bits of +0x7c set
     void FUN_005460f0();
@@ -72,7 +72,7 @@ public:
         field_80 = 100000;
     }
 
-    Type_00545c30 *field_70;            // its puffs, the last first
+    Puff *field_70;                     // its puffs, the last first
     BYTE field_74;                      // bits: 1 state 2 leads to 0, 2 to 4 (which lasts),
                                         // 4 its puffs stay where they are, 8 it goes with
                                         // what it follows, 0x10 and turns with it, 0x20
@@ -80,22 +80,22 @@ public:
     int field_78;                       // its state
     int field_7c;                       // the ticks left in it
     int field_80;                       // the ticks to the next puff
-    Type_004127b0 field_84;             // where the last was left
-    Class_00730aec *field_8c;           // what it follows, held
+    Position field_84;                  // where the last was left
+    MapObject *field_8c;                // what it follows, held
     int field_90;                       // which of the meshes the last had
-    Type_004127b0 field_94;             // where what it follows was
+    Position field_94;                  // where what it follows was
     BYTE field_9a;                      // the angle from that to it, less that one's heading
     WORD field_9c;                      // how far that is, and
     WORD field_9e;                      // how much higher it is
-    Class_0073ae94 *field_a0[3];        // the puffs' meshes, held
+    Mesh *field_a0[3];                  // the puffs' meshes, held
 };
 
 // A unit (0xf4 bytes, kind 0x80101) shown at its tile as 0x50 (0x547ad0)
-class Class_00736cf8 : public Class_0072b6fc {
+class Class_00736cf8 : public CActive {
 public:
     static const Vftable vftable;
 
-    Class_00736cf8 *FUN_00546280();     // the constructor
+    Class_00736cf8 *construct();        // the constructor
     Class_00736cf8 *FUN_005462a0(unsigned flags);   // slot 3, the deleting destructor
     int FUN_005462d0(int x, int y, int z, int facing, int a);   // slot 13: put at a tile
     void FUN_00546330(int a);           // slot 16: off the map
@@ -104,29 +104,29 @@ public:
 
 // What stands on the map without being a unit, an artefact's base among
 // others (0x74 bytes, kind 0x201; src/scenery.cpp)
-class Class_00733060 : public Class_007372b8 {
+class Scenery : public PlacedObject {
 public:
     static const Vftable vftable;
 
-    Class_00733060 *FUN_004bdae0();     // the constructor
-    void FUN_004bdb30();                // the destructor
-    int FUN_004bdb40(Class_0073d078 *stream);   // slot 1: read
-    int FUN_004bdb80(Class_0073d078 *stream);   // slot 2: written
-    Class_00733060 *FUN_004bdb00(unsigned flags);   // slot 3, the deleting destructor
+    Scenery *construct();               // the constructor
+    void destruct();                    // the destructor
+    int FUN_004bdb40(Stream *stream);           // slot 1: read
+    int FUN_004bdb80(Stream *stream);           // slot 2: written
+    Scenery *FUN_004bdb00(unsigned flags);          // slot 3, the deleting destructor
     void FUN_004bdd90();                // slot 5
     int FUN_004bdbf0(unsigned entry);   // slot 6: made of an entry
-    int FUN_004be0d0(int x, int y, unsigned layer, int facing, int a);  // slot 13: at a tile
+    int put_on_map(int x, int y, unsigned layer, int facing, int a);    // slot 13: at a tile
     void FUN_004bdda0(int a);           // slot 16: taken away
-    int FUN_004bf160(const Type_004127b0 *from, Type_004127b0 *out);    // slot 23: the
-    int FUN_004bf260(const Type_004127b0 *from, Type_004127b0 *out);    // slot 24: nearest
+    int FUN_004bf160(const Position *from, Position *out);              // slot 23: the
+    int FUN_004bf260(const Position *from, Position *out);              // slot 24: nearest
                                         // of its mesh's slots from 24, and from 28, and which
-    Class_00730aec *FUN_004bf000(int amount, int kinds);    // slot 64: what it leaves, there
+    MapObject *FUN_004bf000(int amount, int kinds);         // slot 64: what it leaves, there
     int FUN_004be4b0(int x, int y, int layer, int facing);  // slot 290: moved to a tile
     void FUN_004bdbc0();                // slot 291
     int FUN_004be020();                 // slot 297
     void FUN_004bee90(int a);           // slot 318: its tiles shown
     void FUN_004be4f0();                // slot 319
-    void FUN_004be9c0(int what, int x, int y, int layer, int facing);   // slot 326: what
+    void occupy_tiles(int what, int x, int y, int layer, int facing);   // slot 326: what
                                         // stands on its tiles set
     int FUN_004be030();                 // what it's shown as, by its entry's +0x54
 
@@ -137,7 +137,7 @@ public:
     int FUN_004c0040();                 // whether it's a bridge, a wall or another of the kinds
                                         // that join
     void FUN_004c0080(WORD layers);     // seen by more players: shown, if the one here's among them
-    void FUN_004c0eb0(Type_006fe590 *out);  // as the text the console makes it of
+    void FUN_004c0eb0(ByteText *out);       // as the text the console makes it of
     void FUN_004c0f20(BYTE direction);  // its +0x68 set
     void FUN_004c0f30(int x, int y, int height, int way);   // the corners of its tile no higher
                                         // than under it, but at an end, by its way
@@ -149,8 +149,8 @@ public:
     void FUN_004bf850();                // and theirs, of each beside it
 
     // Whether a place is where a vehicle docks, and which way it turns (0x45b130)
-    int FUN_004bfe60(const Type_004127b0 *place, int on, int *facing, int *height);
-    int FUN_004bfb40(Type_004127b0 *place, int on, int *facing);    // where one goes to (0x45bc10)
+    int FUN_004bfe60(const Position *place, int on, int *facing, int *height);
+    int FUN_004bfb40(Position *place, int on, int *facing);         // where one goes to (0x45bc10)
 
     BYTE field_68;                      // 0xff at first
     BYTE unknown_69[3];
@@ -158,21 +158,21 @@ public:
 
 // One that looks every 11 ticks for something on its tile (0x78 bytes, kind
 // 0x10201), which its slot 327 is told of
-class Class_00737df8 : public Class_00733060 {
+class Class_00737df8 : public Scenery {
 public:
-    virtual int FUN_0054feb0(Class_0072b6fc *object);   // destroys it
+    virtual int FUN_0054feb0(CActive *object);          // destroys it
 
     static const Vftable vftable;
 
-    Class_00737df8 *FUN_0054faf0();     // the constructor
-    void FUN_0054fb40();                // the destructor
+    Class_00737df8 *construct();        // the constructor
+    void destruct();                    // the destructor
     Class_00737df8 *FUN_0054fb10(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0054fb50(Class_0073d078 *stream);   // slot 1: read
-    int FUN_0054fb90(Class_0073d078 *stream);   // slot 2: written
+    int FUN_0054fb50(Stream *stream);           // slot 1: read
+    int FUN_0054fb90(Stream *stream);           // slot 2: written
     void FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned layer, unsigned facing);
                                         // slot 326: shown on its footprint's tiles
     int FUN_0054fdb0(int a);            // slot 40: a tick
-    int FUN_0054fec0(int x, int y, unsigned layer, Class_0072b6fc **found);     // whether
+    int FUN_0054fec0(int x, int y, unsigned layer, CActive **found);            // whether
                                         // something is there, held: on the ground, and on
                                         // the tile or within 0xc0 of this one
 
@@ -187,17 +187,17 @@ class Class_0073832c : public Class_0072f50c {
 public:
     static const Vftable vftable;
 
-    Class_0073832c *FUN_005507a0();     // the constructor
+    Class_0073832c *construct();        // the constructor
     Class_0073832c *FUN_005507d0(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_00550800(Class_0073d078 *stream);   // slot 1: read
-    int FUN_00550880(Class_0073d078 *stream);   // slot 2: written
+    int FUN_00550800(Stream *stream);           // slot 1: read
+    int FUN_00550880(Stream *stream);           // slot 2: written
     int FUN_00550920(int a);            // slot 40: a tick
-    void FUN_00550db0(Class_0072b6fc *unit, int which, int place, int entry, int other);
+    void FUN_00550db0(CActive *unit, int which, int place, int entry, int other);
                                         // put on a unit in the place of one of its weapons
     int FUN_00550f10();                 // the entry of the first thing it holds, or -1
     int FUN_00550f50();                 // and of the second (both in src/production.cpp)
-    void FUN_00551060(Class_00730aec *part, BYTE *a, BYTE *b);  // slot 32: of itself, by
-    void FUN_00551080(Class_00730aec *part, Type_004127b0 *position);   // slot 31: what
+    void FUN_00551060(MapObject *part, BYTE *a, BYTE *b);       // slot 32: of itself, by
+    void FUN_00551080(MapObject *part, Position *position);             // slot 31: what
                                         // it's on
 
     int field_68;                       // its state; -1 at first

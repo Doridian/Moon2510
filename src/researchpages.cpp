@@ -1,4 +1,4 @@
-// The researches' pages (src/dialog.h's Class_007348b4): one for each kind
+// The researches' pages (src/dialog.h's LabPage): one for each kind
 // of item, its lines what can be researched and how far each is.
 #include "dialog.h"
 #include "dialogtext.h"
@@ -7,11 +7,11 @@
 #include "player.h"
 #include "unitbase.h"
 
-extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
+extern "C" float g_screen_scale;        // the screen's width in 640ths
 extern "C" int DAT_0078144c;            // 1: buttons that can't scroll are hidden
 extern "C" int DAT_007466b4;            // whether the pages have tips
 extern "C" int DAT_007466b8;
-extern "C" int DAT_00740f20;            // ticks to a second of the times shown
+extern "C" int g_ticks_a_second;        // ticks to a second of the times shown
 extern "C" BYTE DAT_00780bcc, DAT_00780b40, DAT_00780b30;
 
 // A distance, near enough: the longer side and half the shorter
@@ -24,38 +24,38 @@ static __forceinline int distance(int x, int y)
 template <class A>
 static __forceinline void empty(A &array)
 {
-    if (array.field_8 > 0)
-        array.field_8 = 0;
+    if (array.count > 0)
+        array.count = 0;
 }
 
 // MFC's Copy, inline
-static __forceinline void copy_words(Class_0072b6a0 &to, const Class_0072b6a0 &from)
+static __forceinline void copy_words(NumberArray &to, const NumberArray &from)
 {
-    to.FUN_006c5cd0(from.field_8, -1, 1);
-    int *out = to.field_4;
-    const int *in = from.field_4;
-    for (int n = from.field_8; n; n--)
+    to.FUN_006c5cd0(from.count, -1, 1);
+    int *out = to.elements;
+    const int *in = from.elements;
+    for (int n = from.count; n; n--)
         *out++ = *in++;
 }
 
-// And a queue's (Class_00730a48::copy with this loop's test)
-static __forceinline void copy_queue(Class_00730a48 &to, const Class_00730a48 &from)
+// And a queue's (ResearchQueue::copy with this loop's test)
+static __forceinline void copy_queue(ResearchQueue &to, const ResearchQueue &from)
 {
-    to.FUN_00474800(from.field_8, -1, 1);
-    Type_0046e880 *out = to.field_4;
-    const Type_0046e880 *in = from.field_4;
-    for (int n = from.field_8; n; n--)
+    to.FUN_00474800(from.count, -1, 1);
+    ResearchQueueEntry *out = to.elements;
+    const ResearchQueueEntry *in = from.elements;
+    for (int n = from.count; n; n--)
         *out++ = *in++;
 }
 
-Class_007348b4 *Class_007348b4::FUN_0050c970()
+LabPage *LabPage::construct()
 {
     FUN_0063a450();
     start_empty(field_b4, &Class_0073494c::vftable);
     start_empty(field_cc, &Class_00733d90::vftable);
-    start_array(field_fc, &Class_0072b6a0::vftable);
-    start_array(field_110, &Class_00730a48::vftable);
-    set_vftable(this, &Class_007348b4::vftable);
+    start_array(field_fc, &NumberArray::vftable);
+    start_array(field_110, &ResearchQueue::vftable);
+    set_vftable(this, &LabPage::vftable);
     field_98 = 0;
     field_9c = 0;
     field_94 = 0;
@@ -64,43 +64,43 @@ Class_007348b4 *Class_007348b4::FUN_0050c970()
     field_e4 = DAT_007466b8;
     field_e8 = 0;
     field_ec = 0;
-    field_124 = (int)(DAT_00a3d2e0 * 4.0f);
+    field_124 = (int)(g_screen_scale * 4.0f);
     return this;
 }
 
-Class_007348b4 *Class_007348b4::FUN_0050ca60(unsigned flags)
+LabPage *LabPage::FUN_0050ca60(unsigned flags)
 {
-    set_vftable(this, &Class_007348b4::vftable);
+    set_vftable(this, &LabPage::vftable);
     FUN_0050d8b0();
     destroy_array(field_110, &Class_00730a98::vftable);
     destroy_array(field_fc, &Class_0072b6b0::vftable);
     set_vftable(&field_cc, &Class_00733d90::vftable);
-    if (field_cc.field_4) {
-        Class_0073c668 **tip = field_cc.field_4;
-        for (int n = field_cc.field_8; n; n--, tip++) {
+    if (field_cc.elements) {
+        ControlTip **tip = field_cc.elements;
+        for (int n = field_cc.count; n; n--, tip++) {
             if (*tip)
-                (*tip)->FUN_00462c20();
+                (*tip)->release_reference();
         }
-        FUN_0071e2bc(field_cc.field_4);
-        field_cc.field_4 = 0;
+        deallocate(field_cc.elements);
+        field_cc.elements = 0;
     }
-    set_vftable(&field_cc, &Class_0072b394::vftable);
+    set_vftable(&field_cc, &ArrayRoot::vftable);
     set_vftable(&field_b4, &Class_0073494c::vftable);
-    if (field_b4.field_4) {
-        Class_00734964 *line = field_b4.field_4;
-        for (int n = field_b4.field_8; n; n--, line++)
-            line->FUN_0050ec40(0);
-        FUN_0071e2bc(field_b4.field_4);
-        field_b4.field_4 = 0;
+    if (field_b4.elements) {
+        Class_00734964 *line = field_b4.elements;
+        for (int n = field_b4.count; n; n--, line++)
+            line->deleting_destructor(0);
+        deallocate(field_b4.elements);
+        field_b4.elements = 0;
     }
-    set_vftable(&field_b4, &Class_0072b394::vftable);
-    FUN_00626e70();
+    set_vftable(&field_b4, &ArrayRoot::vftable);
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_007348b4::FUN_0050d690(int x, int y, unsigned keys)
+int LabPage::FUN_0050d690(int x, int y, unsigned keys)
 {
     if (keys & 2) {
         if (!field_e8) {
@@ -109,16 +109,16 @@ int Class_007348b4::FUN_0050d690(int x, int y, unsigned keys)
             field_f4 = y;
         } else if (!field_ec) {
             if (distance(size_of(field_f0 - x), size_of(field_f4 - y))
-                >= (int)(DAT_00a3d2e0 * 5.0f))
+                >= (int)(g_screen_scale * 5.0f))
                 field_ec = 1;
         }
         if (field_ec && size_of(y - field_f4) >= field_a4 / 2) {
             if (y < field_f4)
                 FUN_0050d9d0(0);
             else {
-                if (field_ac > 0) {
-                    field_ac -= 2;
-                    FUN_0050e080(field_ac);
+                if (first_line > 0) {
+                    first_line -= 2;
+                    FUN_0050e080(first_line);
                 }
                 set_buttons();
             }
@@ -132,61 +132,61 @@ int Class_007348b4::FUN_0050d690(int x, int y, unsigned keys)
     return -1;
 }
 
-void Class_007348b4::FUN_0050d9d0(int page)
+void LabPage::FUN_0050d9d0(int page)
 {
-    int count = field_fc.field_8;
+    int count = field_fc.count;
     if (field_b0 < count - 1) {
         if (page) {
             if (count % 2)
                 count = count / 2 * 2 + 2;
-            if (count - field_a8 * 2 - field_ac <= field_a8 * 2) {
-                field_ac = count - field_a8 * 2;
-                if (field_ac < 0)
-                    field_ac = 0;
+            if (count - field_a8 * 2 - first_line <= field_a8 * 2) {
+                first_line = count - field_a8 * 2;
+                if (first_line < 0)
+                    first_line = 0;
             } else
-                field_ac += field_a8 * 2;
+                first_line += field_a8 * 2;
         } else
-            field_ac = field_ac + 2;
-        FUN_0050e080(field_ac);
+            first_line = first_line + 2;
+        FUN_0050e080(first_line);
     }
     set_buttons();
 }
 
-void Class_007348b4::FUN_0050db50(int on)
+void LabPage::FUN_0050db50(int on)
 {
     up(on);
 }
 
-void Class_007348b4::FUN_0050db90(int on)
+void LabPage::FUN_0050db90(int on)
 {
     down(on);
 }
 
-void Class_007348b4::FUN_0050dbd0()
+void LabPage::FUN_0050dbd0()
 {
     set_buttons();
 }
 
-void Class_007348b4::FUN_0050dcb0(int line)
+void LabPage::FUN_0050dcb0(int line)
 {
-    if (line < field_fc.field_8)
-        DAT_00767a68->FUN_0048d330(field_fc.field_4[line]);
+    if (line < field_fc.count)
+        g_interface->FUN_0048d330(field_fc.elements[line]);
 }
 
-void Class_007348b4::FUN_0050dce0(int line)
+void LabPage::FUN_0050dce0(int line)
 {
-    if (line < field_fc.field_8)
-        DAT_00767a68->FUN_0048d390(field_fc.field_4[line]);
+    if (line < field_fc.count)
+        g_interface->FUN_0048d390(field_fc.elements[line]);
 }
 
-void Class_007348b4::FUN_0050dd10(int line)
+void LabPage::FUN_0050dd10(int line)
 {
-    if (line < field_fc.field_8)
-        DAT_00767a68->FUN_0048d3f0(field_fc.field_4[line]);
+    if (line < field_fc.count)
+        g_interface->FUN_0048d3f0(field_fc.elements[line]);
 }
 
-extern "C" Class_0072b6a0 DAT_00780bb8;     // 0x50dd40's, kept between its calls: the items
-extern "C" Class_00730a48 DAT_00780ba0;     // and the queue's entries
+extern "C" NumberArray DAT_00780bb8;        // 0x50dd40's, kept between its calls: the items
+extern "C" ResearchQueue DAT_00780ba0;      // and the queue's entries
 
 extern "C" void __cdecl FUN_0050e000()
 {
@@ -198,40 +198,40 @@ extern "C" void __cdecl FUN_0050e040()
     destroy_array(DAT_00780bb8, &Class_0072b6b0::vftable);
 }
 
-__forceinline void Class_007348b4::items_of_kind(Class_0072b6a0 *out, int kind)
+__forceinline void LabPage::items_of_kind(NumberArray *out, int kind)
 {
-    Class_0072cd70 *items = DAT_00767a68->FUN_0047e0a0()->FUN_004c96a0();
+    SortedNumberArray *items = g_interface->get_part()->FUN_004c96a0();
     empty(*out);
-    int count = items->field_8;
+    int count = items->count;
     for (int i = 0; i < count; i++) {
-        int item = items->field_4[i];
-        if (DAT_00767ac0.field_18.field_4[item].field_24 == kind)
+        int item = items->elements[i];
+        if (g_parameters.items.elements[item].field_24 == kind)
             out->add_sized(item);
     }
 }
 
-__forceinline void Class_007348b4::queue_of_kind(Class_00730a48 *out, int kind)
+__forceinline void LabPage::queue_of_kind(ResearchQueue *out, int kind)
 {
-    Class_00730a48 *queue = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
+    ResearchQueue *queue = g_interface->get_part()->FUN_004c96b0();
     empty(*out);
-    int count = queue->field_8;
+    int count = queue->count;
     int i;
     for (i = 0; i < count; i++) {
-        if (DAT_00767ac0.field_18.field_4[queue->field_4[i].field_0].field_24 == kind)
-            out->add(queue->field_4[i]);
+        if (g_parameters.items.elements[queue->elements[i].field_0].field_24 == kind)
+            out->add(queue->elements[i]);
     }
 }
 
-void Class_007348b4::FUN_0050dd40(int all)
+void LabPage::FUN_0050dd40(int all)
 {
     if (!(DAT_00780bcc & 1)) {
         DAT_00780bcc |= 1;
-        start_array(DAT_00780bb8, &Class_0072b6a0::vftable);
+        start_array(DAT_00780bb8, &NumberArray::vftable);
         atexit(FUN_0050e040);
     }
     if (!(DAT_00780bcc & 2)) {
         DAT_00780bcc |= 2;
-        start_array(DAT_00780ba0, &Class_00730a48::vftable);
+        start_array(DAT_00780ba0, &ResearchQueue::vftable);
         atexit(FUN_0050e000);
     }
     int changed = 0;
@@ -240,81 +240,81 @@ void Class_007348b4::FUN_0050dd40(int all)
     items_of_kind(&DAT_00780bb8, field_f8);
     queue_of_kind(&DAT_00780ba0, field_f8);
     if (!all) {
-        changed = DAT_00780ba0.field_8 != field_110.field_8
-            || (DAT_00780ba0.field_4 && field_110.field_4
-                && memcmp(DAT_00780ba0.field_4, field_110.field_4,
-                          DAT_00780ba0.field_8 * sizeof(Type_0046e880)));
+        changed = DAT_00780ba0.count != field_110.count
+            || (DAT_00780ba0.elements && field_110.elements
+                && memcmp(DAT_00780ba0.elements, field_110.elements,
+                          DAT_00780ba0.count * sizeof(ResearchQueueEntry)));
     }
-    if (DAT_00780bb8.field_8 != field_fc.field_8 || all) {
+    if (DAT_00780bb8.count != field_fc.count || all) {
         copy_words(field_fc, DAT_00780bb8);
         copy_queue(field_110, DAT_00780ba0);
-        FUN_0050e080(field_ac);
-        if (field_fc.field_8 <= field_a8 * 2) {
+        FUN_0050e080(first_line);
+        if (field_fc.count <= field_a8 * 2) {
             up(0);
             FUN_0050db90(0);
         } else {
-            if (field_ac > 0)
+            if (first_line > 0)
                 FUN_0050db50(1);
             else
                 FUN_0050db50(0);
-            if (field_b0 < field_fc.field_8 - 1)
+            if (field_b0 < field_fc.count - 1)
                 FUN_0050db90(1);
             else
                 FUN_0050db90(0);
         }
     } else if (changed
-               || (DAT_00780bb8.field_4 && field_fc.field_4
-                   && memcmp(DAT_00780bb8.field_4, field_fc.field_4,
-                             field_fc.field_8 * sizeof(int))))
+               || (DAT_00780bb8.elements && field_fc.elements
+                   && memcmp(DAT_00780bb8.elements, field_fc.elements,
+                             field_fc.count * sizeof(int))))
         FUN_0050e360(&DAT_00780bb8, &DAT_00780ba0, changed);
     empty(DAT_00780bb8);
     empty(DAT_00780ba0);
 }
 
-extern "C" int __stdcall FUN_0050ec10(int item, const Class_00730a48 *queue)
+extern "C" int __stdcall FUN_0050ec10(int item, const ResearchQueue *queue)
 {
-    for (int i = 0; i < queue->field_8; i++) {
-        if (item == queue->field_4[i].field_0)
+    for (int i = 0; i < queue->count; i++) {
+        if (item == queue->elements[i].field_0)
             return i;
     }
     return -1;
 }
 
-Class_00734964 *Class_00734964::FUN_0050ec40(unsigned flags)
+Class_00734964 *Class_00734964::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_00734964::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-void Class_00734964::FUN_0050f870(Class_0073b1bc *window)
+void Class_00734964::FUN_0050f870(Dialog *window)
 {
-    Class_0073badc *control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6500);
+    Control *control = (Control *)window->control(field_18 + 0x6500);
     if (control)
-        control->FUN_0062b190();
-    Class_0073bd58 *button = (Class_0073bd58 *)window->FUN_0062a140(field_18 + 0x6580);
+        control->close();
+    MeshButton *button = (MeshButton *)window->control(field_18 + 0x6580);
     if (button) {
-        control = (Class_0073badc *)button->field_84->FUN_0062a140(field_18 + 0x6880);
+        control = (Control *)button->field_84->control(field_18 + 0x6880);
         if (control)
-            control->FUN_0062b190();
-        button->FUN_0062b190();
+            control->close();
+        button->close();
     }
-    control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6600);
+    control = (Control *)window->control(field_18 + 0x6600);
     if (control)
-        control->FUN_0062b190();
-    control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6680);
+        control->close();
+    control = (Control *)window->control(field_18 + 0x6680);
     if (control)
-        control->FUN_0062b190();
-    control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6700);
+        control->close();
+    control = (Control *)window->control(field_18 + 0x6700);
     if (control)
-        control->FUN_0062b190();
-    control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6780);
+        control->close();
+    control = (Control *)window->control(field_18 + 0x6780);
     if (control)
-        control->FUN_0062b190();
-    control = (Class_0073badc *)window->FUN_0062a140(field_18 + 0x6800);
+        control->close();
+    control = (Control *)window->control(field_18 + 0x6800);
     if (control)
-        control->FUN_0062b190();
+        control->close();
 }
 
 // --- texts ----------------------------------------------------------------------
@@ -324,21 +324,21 @@ STATIC_TEXT(DAT_00780b38, FUN_00510da0)
 STATIC_TEXT(DAT_00780b34, FUN_00510d70)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall FUN_00510be0(int time, int seconds, LSType_00715ff0 *out)
+extern "C" int __stdcall research_time_text(int time, int seconds, WideText *out)
 {
-    time /= DAT_00740f20;
+    time /= g_ticks_a_second;
     if (time < 60) {
         START_STATIC(DAT_00780b3c, DAT_00780b40, 1, FUN_00510dd0)
         look_up(DAT_00780b3c, "translateResearchesTimeSec");
-        LS_00408f00(out, DAT_00780b3c.field_0->field_c, time);
+        format_wide(out, DAT_00780b3c.buffer->text, time);
     } else if (seconds || time % 60) {
         START_STATIC(DAT_00780b38, DAT_00780b40, 2, FUN_00510da0)
         look_up(DAT_00780b38, "translateResearchesTimeMinSec");
-        LS_00408f00(out, DAT_00780b38.field_0->field_c, time / 60, time % 60);
+        format_wide(out, DAT_00780b38.buffer->text, time / 60, time % 60);
     } else {
         START_STATIC(DAT_00780b34, DAT_00780b40, 4, FUN_00510d70)
         look_up(DAT_00780b34, "translateResearchesTimeMin");
-        LS_00408f00(out, DAT_00780b34.field_0->field_c, time / 60);
+        format_wide(out, DAT_00780b34.buffer->text, time / 60);
     }
     return time;
 }
@@ -348,17 +348,17 @@ STATIC_TEXT(DAT_00780b28, FUN_00510fc0)
 STATIC_TEXT(DAT_00780b24, FUN_00510f90)
 
 // A string let go of and another shared, its count written once
-static __forceinline void take_text(LSType_00715ff0 *to, const LSType_00715ff0 &from)
+static __forceinline void take_text(WideText *to, const WideText &from)
 {
-    LSType_00715ff0::Buffer *buffer = to->field_0;
-    if (buffer && --buffer->field_0 == 0)
-        FUN_0071e2bc(buffer);
-    to->field_0 = from.field_0;
-    from.field_0->field_0++;
+    WideText::Buffer *buffer = to->buffer;
+    if (buffer && --buffer->references == 0)
+        deallocate(buffer);
+    to->buffer = from.buffer;
+    from.buffer->references++;
 }
 
 // What an entry of the queue is doing, by its +4
-extern "C" void __stdcall FUN_00510e00(int state, LSType_00715ff0 *out)
+extern "C" void __stdcall FUN_00510e00(int state, WideText *out)
 {
     switch (state) {
     case 0:
@@ -382,39 +382,39 @@ extern "C" void __stdcall FUN_00510e00(int state, LSType_00715ff0 *out)
 // --- made, and its lines ----------------------------------------------------------
 
 extern "C" int DAT_00780bd0;            // the space around a line's controls
-static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
+static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
 extern "C" BYTE DAT_00780be4;
 
 // How high a line is, with that space (__stdcall)
-extern "C" int __stdcall FUN_00510a50(Class_0073b1bc *window);
+extern "C" int __stdcall FUN_00510a50(Dialog *window);
 
 STATIC_TEXT(DAT_00780be0, FUN_0050d0a0)
 STATIC_TEXT(DAT_00780bdc, FUN_0050d070)
 STATIC_TEXT(DAT_00780bd8, FUN_0050d040)
 STATIC_TEXT(DAT_00780bd4, FUN_0050d010)
 
-static __forceinline void drop(LSType_00715ff0 &text)
+static __forceinline void drop(WideText &text)
 {
-    LSType_00715ff0::Buffer *buffer = text.field_0;
-    if (buffer && --buffer->field_0 == 0)
-        FUN_0071e2bc(buffer);
+    WideText::Buffer *buffer = text.buffer;
+    if (buffer && --buffer->references == 0)
+        deallocate(buffer);
 }
 
 // How many rows there's room for, with a space around the controls
 #define FIT(border)                                                                     \
-    DAT_00780bd0 = (int)(DAT_00a3d2e0 * border);                                        \
+    DAT_00780bd0 = (int)(g_screen_scale * border);                                      \
     field_a4 = FUN_00510a50(this);                                                      \
-    field_a8 = ((int)(DAT_00a3d2e0 * -7.0f) - (int)(DAT_00a3d2e0 * 4.0f) - area.top      \
+    field_a8 = ((int)(g_screen_scale * -7.0f) - (int)(g_screen_scale * 4.0f) - area.top  \
                 - buttons + area.bottom)                                                \
-        / (field_a4 - (int)(DAT_00a3d2e0 * -7.0f));
+        / (field_a4 - (int)(g_screen_scale * -7.0f));
 
-int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
+int LabPage::FUN_0050cba0(TabControl *tabs, int index, int kind)
 {
     RECT area = {0, 0, 0, 0};
-    LSType_00715ff0 name;
+    WideText name;
     name.init();
     field_f8 = kind;
-    tabs->FUN_00667850(&area);
+    tabs->place_inside_frame(&area);
     FUN_0063a510(0x10000001, &area, 0);
     switch (field_f8) {
     case 0:
@@ -438,20 +438,20 @@ int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
         take_text(&name, DAT_00780bd4);
         break;
     }
-    if (tabs->field_90 >= 0) {
-        Class_007348b4 *shown = (Class_007348b4 *)tabs->field_68.field_4[tabs->field_90];
+    if (tabs->page_index >= 0) {
+        LabPage *shown = (LabPage *)tabs->pages.elements[tabs->page_index];
         if (shown) {
             shown->field_94 = 0;
             shown->FUN_0050d990(0);
         }
     }
-    if (!tabs->FUN_00639730(index, this, name.field_0->field_c, 0)) {
+    if (!tabs->insert_page(index, this, name.buffer->text, 0)) {
         drop(name);
         return 0;
     }
-    FUN_00667850(&area);
-    int buttons = DAT_00a3d2ec[44]->field_c;
-    field_a0 = (area.right + (int)(DAT_00a3d2e0 * -7.0f) * 3 - area.left) / 2;
+    place_inside_frame(&area);
+    int buttons = g_looks[44]->height;
+    field_a0 = (area.right + (int)(g_screen_scale * -7.0f) * 3 - area.left) / 2;
     FIT(4.0f)
     int rows = field_a8;
     if (rows < 4) {
@@ -461,7 +461,7 @@ int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
         }
     }
     FUN_0050d0d0();
-    field_ac = 0;
+    first_line = 0;
     FUN_0050dd40(1);
     drop(name);
     return 1;
@@ -470,43 +470,43 @@ int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
 // Where a line goes, two to a row
 #define PLACE(at, number)                                                               \
     {                                                                                   \
-        int space = (int)(DAT_00a3d2e0 * -7.0f);                                         \
+        int space = (int)(g_screen_scale * -7.0f);                                       \
         at.left = (field_a0 - space) * ((number) % 2) - space + area.left;              \
         at.right = field_a0 + at.left;                                                  \
         at.top = (field_a4 - space) * ((number) / 2) - space + area.top;                \
         at.bottom = field_a4 + at.top;                                                  \
     }
 
-void Class_007348b4::FUN_0050e080(int first)
+void LabPage::FUN_0050e080(int first)
 {
     int room = field_a8 * 2;
     RECT area = {0, 0, 0, 0};
     RECT at = {0, 0, 0, 0};
-    if (field_fc.field_8 <= room)
+    if (field_fc.count <= room)
         first = 0;
-    field_ac = first;
+    first_line = first;
     int i;
-    int count = field_b4.field_8;
+    int count = field_b4.count;
     for (i = 0; i < count; i++)
-        field_b4.field_4[i].FUN_0050f870(this);
-    if (field_b4.field_8 > 0) {
-        Class_00734964 *line = field_b4.field_4;
-        for (int n = field_b4.field_8; n; n--, line++)
-            line->FUN_0050ec40(0);
-        field_b4.field_8 = 0;
+        field_b4.elements[i].FUN_0050f870(this);
+    if (field_b4.count > 0) {
+        Class_00734964 *line = field_b4.elements;
+        for (int n = field_b4.count; n; n--, line++)
+            line->deleting_destructor(0);
+        field_b4.count = 0;
     }
     FUN_0050d8b0();
-    FUN_00667850(&area);
-    count = field_fc.field_8;
+    place_inside_frame(&area);
+    count = field_fc.count;
     int number = 0;
-    for (i = field_ac; i < count; i++, number++) {
+    for (i = first_line; i < count; i++, number++) {
         if (number >= room)
             break;
         Class_00734964 line;
         PLACE(at, number)
-        Class_0073c668 *tip = line.FUN_0050ec70(this, &at, field_c8, field_e4, number,
-                                                field_fc.field_4[i],
-                                                entry(field_fc.field_4[i], &field_110));
+        ControlTip *tip = line.FUN_0050ec70(this, &at, field_c8, field_e4, number,
+                                            field_fc.elements[i],
+                                            entry(field_fc.elements[i], &field_110));
         field_b4.add(line);
         if (!field_94 && field_c8)
             tip->FUN_0063ac10(0);
@@ -519,51 +519,51 @@ void Class_007348b4::FUN_0050e080(int first)
 // A line's tip closed and another put in its place
 #define NEW_TIP(line, tip, test)                                                        \
     {                                                                                   \
-        if (field_cc.field_4[line - field_ac]                                           \
-            && field_cc.field_4[line - field_ac]->FUN_00546c50_s3())                    \
-            field_cc.field_4[line - field_ac]->FUN_0063aa60();                          \
+        if (field_cc.elements[line - first_line]                                        \
+            && field_cc.elements[line - first_line]->FUN_00546c50_s3())                 \
+            field_cc.elements[line - first_line]->FUN_0063aa60();                       \
         {                                                                               \
-            Class_0073c668 *none = 0;                                                   \
-            set_window(field_cc.field_4[line - field_ac], none);                        \
-            Class_0073c668 **slot = &field_cc.field_4[line - field_ac];                 \
-            Class_0073c668 *old = *slot;                                                \
+            ControlTip *none = 0;                                                       \
+            set_window(field_cc.elements[line - first_line], none);                     \
+            ControlTip **slot = &field_cc.elements[line - first_line];                  \
+            ControlTip *old = *slot;                                                    \
             *slot = tip;                                                                \
             if (test)                                                                   \
-                tip->field_4++;                                                         \
-            if (old && --old->field_4 == 0)                                             \
-                old->FUN_006ffca0(1);                                                   \
+                tip->references++;                                                      \
+            if (old && --old->references == 0)                                          \
+                old->deleting_destructor(1);                                            \
         }                                                                               \
     }
 
-void Class_007348b4::FUN_0050e360(Class_0072b6a0 *items, Class_00730a48 *queue, int changed)
+void LabPage::FUN_0050e360(NumberArray *items, ResearchQueue *queue, int changed)
 {
     RECT area = {0, 0, 0, 0};
     RECT at = {0, 0, 0, 0};
-    FUN_00667850(&area);
-    int count = items->field_8;
+    place_inside_frame(&area);
+    int count = items->count;
     for (int i = 0; i < count; i++) {
-        if (items->field_4[i] != field_fc.field_4[i]) {
-            field_fc.field_4[i] = items->field_4[i];
-            if (i < field_ac || i > field_b0)
+        if (items->elements[i] != field_fc.elements[i]) {
+            field_fc.elements[i] = items->elements[i];
+            if (i < first_line || i > field_b0)
                 continue;
-            field_b4.field_4[i - field_ac].FUN_0050f870(this);
-            int number = i - field_ac;
+            field_b4.elements[i - first_line].FUN_0050f870(this);
+            int number = i - first_line;
             PLACE(at, number)
-            Class_0073c668 *tip = field_b4.field_4[number].FUN_0050ec70(
-                this, &at, field_c8, field_e4, number, field_fc.field_4[i],
-                entry(field_fc.field_4[i], queue));
+            ControlTip *tip = field_b4.elements[number].FUN_0050ec70(
+                this, &at, field_c8, field_e4, number, field_fc.elements[i],
+                entry(field_fc.elements[i], queue));
             if (!field_94 && field_c8)
                 tip->FUN_0063ac10(0);
             if (field_c8)
                 NEW_TIP(i, tip, tip)
         } else if (changed) {
-            int item = field_fc.field_4[i];
+            int item = field_fc.elements[i];
             int before = find(item, &field_110);
             int now = find(item, queue);
-            if ((before == -1 && now == -1) || i < field_ac || i > field_b0)
+            if ((before == -1 && now == -1) || i < first_line || i > field_b0)
                 continue;
-            Class_0073c668 *tip = field_b4.field_4[i - field_ac].FUN_0050f9a0(
-                this, field_c8, field_e4, item, now == -1 ? 0 : &queue->field_4[now]);
+            ControlTip *tip = field_b4.elements[i - first_line].FUN_0050f9a0(
+                this, field_c8, field_e4, item, now == -1 ? 0 : &queue->elements[now]);
             if (tip) {
                 if (!field_94)
                     tip->FUN_0063ac10(0);
@@ -581,43 +581,43 @@ extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down,
 extern "C" BYTE DAT_00a3d456;           // and the right one
 extern "C" int DAT_007465b4;            // 1: the right button goes on to the next tab
 
-int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
+int LabPage::FUN_0050d300(unsigned message, int id, int where)
 {
     switch (message) {
     default:
         return 0;
     case 0x205: {
         if (!field_ec) {
-            int count = field_b0 - field_ac + 1;
+            int count = field_b0 - first_line + 1;
             for (int i = 0; i < count; i++) {
-                Class_0073c8d0 *button = FUN_0062a140(i + 0x6580);
+                Window *button = control(i + 0x6580);
                 if (!button)
                     continue;
                 POINT at;
                 at.x = LOWORD(where);
                 at.y = HIWORD(where);
-                if (PtInRect(&button->field_20, at)) {
-                    int line = field_ac + i;
-                    if (line < field_fc.field_8
-                        && FUN_0050ec10(field_fc.field_4[line], &field_110) != -1)
+                if (PtInRect(&button->screen_place, at)) {
+                    int line = first_line + i;
+                    if (line < field_fc.count
+                        && FUN_0050ec10(field_fc.elements[line], &field_110) != -1)
                         FUN_0050dce0(line);
                     return 1;
                 }
             }
             if (DAT_007465b4) {
                 int next = -1;
-                int shown = tabs()->field_90;
-                if (shown < tabs()->field_7c.field_8 - 1)
-                    next = tabs()->field_90 + 1;
-                else if (tabs()->field_7c.field_8 > 0)
+                int shown = tabs()->page_index;
+                if (shown < tabs()->labels.count - 1)
+                    next = tabs()->page_index + 1;
+                else if (tabs()->labels.count > 0)
                     next = 0;
                 if (next != -1) {
-                    if (tabs()->field_90 != -1 && tabs()->field_90 != next) {
-                        ((Class_007348b4 *)tabs()->current())->show_tips(0);
+                    if (tabs()->page_index != -1 && tabs()->page_index != next) {
+                        ((LabPage *)tabs()->current())->show_tips(0);
                         if (tabs()->page(next))
-                            ((Class_007348b4 *)tabs()->page(next))->show_tips(1);
+                            ((LabPage *)tabs()->page(next))->show_tips(1);
                     }
-                    ((Class_0073b520 *)FUN_0049bd90())->FUN_00639e80(next);
+                    ((TabControl *)parent())->FUN_00639e80(next);
                     return 0;
                 }
             }
@@ -630,10 +630,10 @@ int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
     case 0:
         switch ((unsigned)id) {
         default:
-            if ((unsigned)id >= 0x6580 && (short)id <= field_b0 - field_ac + 0x6580) {
-                int line = field_ac + id - 0x6580;
-                if (line < field_fc.field_8) {
-                    if (FUN_0050ec10(field_fc.field_4[line], &field_110) == -1)
+            if ((unsigned)id >= 0x6580 && (short)id <= field_b0 - first_line + 0x6580) {
+                int line = first_line + id - 0x6580;
+                if (line < field_fc.count) {
+                    if (FUN_0050ec10(field_fc.elements[line], &field_110) == -1)
                         FUN_0050dcb0(line);
                     else
                         FUN_0050dd10(line);
@@ -646,15 +646,15 @@ int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
             return 1;
         case 0x6016: {
             int page = (DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80);
-            if (field_ac > 0) {
+            if (first_line > 0) {
                 if (page) {
-                    field_ac -= field_a8 * 2;
-                    if (field_ac < 0)
-                        field_ac = 0;
-                    FUN_0050e080(field_ac);
+                    first_line -= field_a8 * 2;
+                    if (first_line < 0)
+                        first_line = 0;
+                    FUN_0050e080(first_line);
                 } else {
-                    field_ac -= 2;
-                    FUN_0050e080(field_ac);
+                    first_line -= 2;
+                    FUN_0050e080(first_line);
                 }
             }
             FUN_0050dbd0();

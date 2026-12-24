@@ -10,7 +10,7 @@
     extern "C" int variable;                                                    \
     extern "C" void function()                                                  \
     {                                                                           \
-        done = Command().FUN_006f0090(name, variable)->FUN_006f1410(0, 1)->FUN_006f1480();  \
+        done = Command().add_int(name, variable)->limits(0, 1)->add();                      \
     }
 
 struct Type_00a3e46c {
@@ -25,7 +25,7 @@ extern "C" void __stdcall FUN_00679440(int on);
 extern "C" void FUN_006793b0()
 {
     DAT_00a3e218 = Command().FUN_006f07c0("Video.ShowPos", FUN_00679440)
-                         ->FUN_006f1410(0, 1)->FUN_006f1480();
+                         ->limits(0, 1)->add();
 }
 
 extern "C" void __stdcall FUN_00679440(int on)
@@ -41,7 +41,7 @@ VARIABLE(LS_0068ce70, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", LSDAT_0077
 VARIABLE(LS_0068cf00, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", LSDAT_00a614a4)
 
 extern "C" int DAT_00a3e620;            // the console has the network's
-extern "C" int DAT_00a3ea10;
+extern "C" int g_turn_flags;
 extern "C" int DAT_00752e5c;
 extern "C" int DAT_00752e60;
 extern "C" int DAT_00752e64;
@@ -50,16 +50,16 @@ extern "C" int __stdcall FUN_0069f440(int on);
 
 extern "C" void FUN_0067d160()
 {
-    DAT_00a3e620 = Command().FUN_006f0090("Network.Sync", DAT_00a3ea10)->FUN_006f1430(0x400)
-                       ->FUN_006f1480()
-        && Command().FUN_006f0090("Network.Up", DAT_00752e5c)->FUN_006f1480()
-        && Command().FUN_006f0090("Network.Down", DAT_00752e60)->FUN_006f1480()
-        && Command().FUN_006f0090("Network.Up1", DAT_00752e64)->FUN_006f1480()
-        && Command().FUN_006f0090("Network.Down1", DAT_00752e68)->FUN_006f1480()
-        && Command().FUN_006f0ec0("Network.Info", FUN_0069f440)->FUN_006f1480();
+    DAT_00a3e620 = Command().add_int("Network.Sync", g_turn_flags)->FUN_006f1430(0x400)
+                       ->add()
+        && Command().add_int("Network.Up", DAT_00752e5c)->add()
+        && Command().add_int("Network.Down", DAT_00752e60)->add()
+        && Command().add_int("Network.Up1", DAT_00752e64)->add()
+        && Command().add_int("Network.Down1", DAT_00752e68)->add()
+        && Command().FUN_006f0ec0("Network.Info", FUN_0069f440)->add();
 }
 
-Type_00677620 *Type_00677620::FUN_00677620()
+Type_00677620 *Type_00677620::construct()
 {
     field_0 = 0;
     field_4 = 0;

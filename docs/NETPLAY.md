@@ -33,7 +33,7 @@ bytes and the number of the player they're from.
 
 | kind | what | written by | carried out by |
 |---|---|---|---|
-| 0 | a command (`Type_00491f80`) | `FUN_00491770` | `FUN_00492700` |
+| 0 | a command (`Type_00491f80`) | `give_command` | `FUN_00492700` |
 | 1, 2 | a record of the production | `FUN_00491e60`, `FUN_00491ef0` | `FUN_004c99a0`, `FUN_004c9d00` |
 | 3 | a player's files (`Type_004939c0`) | `FUN_004939c0` | `FUN_00493d70` |
 
@@ -140,7 +140,7 @@ rest is trust. Machines that have drifted apart go on so, unnoticed.
 
 What the worlds' agreeing rests on:
 
-- `DAT_00757134`, the world's random numbers, starts at 1 on every machine
+- `g_random_state`, the world's random numbers, starts at 1 on every machine
   (`FUN_0063cc90`), and so do six numbers beside it. `DAT_00757138` is for marks on the
   ground and other looks, and may differ once a game runs.
 - The programs must be the same: the host's state begins with the id of its
@@ -158,7 +158,7 @@ The host makes the session; a guest finds and joins it. These pages
 (0x650be0, 0x654530, 0x655040) call DirectPlay themselves and aren't ported.
 Then all sit at the session's page. Messages here must arrive, in order.
 
-**A guest's**, to all, written by `FUN_0064b080`: the sender's number and a
+**A guest's**, to all, written by `send_to_others`: the sender's number and a
 kind, both ints, then
 
 | kind | what |
@@ -171,7 +171,7 @@ kind, both ints, then
 | 0x20 | an int: what it lacks, 0 for nothing. Every 3 seconds: it's alive |
 | 0x40 | an int, how many, and the ids of the files it has |
 
-**The host's** is the whole state each time, written by `FUN_006423d0`, every
+**The host's** is the whole state each time, written by `send_state`, every
 5 seconds and when something changes:
 
 1. The game (`Type_0063b7f0`): its executable's id; a count of the states
@@ -234,7 +234,7 @@ A connector of the port's fills in:
 | `FUN_00696f40` | a player put out |
 | `FUN_00696c90`, `FUN_00696ad0`, `FUN_00696ea0` | the session's description read, set, and that of one found |
 | `network_player_flags` | who is the host |
-| `DAT_00a3e9b4`, `DAT_00a3e9dc`, `DAT_00a3e9e0`, `DAT_00a3ea14` | held while they look; something changed; the host was heard of; the own player |
+| `DAT_00a3e9b4`, `DAT_00a3e9dc`, `DAT_00a3e9e0`, `g_own_player` | held while they look; something changed; the host was heard of; the own player |
 
 `FUN_00685330`, `FUN_006954b0` and `FUN_00695d60` belong to the matchmaker,
 and can do nothing.

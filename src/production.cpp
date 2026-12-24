@@ -1,6 +1,6 @@
-// The production records (Class_00732cc0) and the designs they're made from
-// (Type_004b9770; src/production.h), the arrays that hold them, and a
-// player's research and production (Class_00735134, src/research.h): which
+// The production records (ProductionRecord) and the designs they're made from
+// (VehicleDesign; src/production.h), the arrays that hold them, and a
+// player's research and production (PlayerResearch, src/research.h): which
 // parameter entries it has, by its research items, and the records of what
 // it can produce with them.
 #include <windows.h>
@@ -11,200 +11,200 @@
 #include "player.h"
 
 // An entry's values, by its id
-static __forceinline const Type_00550230 *values(int id)
+static __forceinline const ParameterValue *values(int id)
 {
-    return DAT_00767ac0.field_4.field_4[id >> 16].field_10[id & 0xffff].field_18;
+    return g_parameters.groups.elements[id >> 16].entries[id & 0xffff].values;
 }
 
 // Whether a string is the text, inline (its operator ==)
-static __forceinline int is_text(const LSType_00715ff0 &string, const WCHAR *text)
+static __forceinline int is_text(const WideText &string, const WCHAR *text)
 {
-    if (lstrlenW(text) != string.field_0->field_8)
+    if (lstrlenW(text) != string.buffer->length)
         return 0;
-    return wcscmp(string.field_0->field_c, text) == 0;
+    return wcscmp(string.buffer->text, text) == 0;
 }
 
 // The order of the sorted arrays (0x4389c0)
 extern "C" int __stdcall FUN_004389c0(const int *element, int value);
 
 // A sorted array's constructor, inline but for its base's
-static __forceinline void construct(Class_0072cd70 &array)
+static __forceinline void construct(SortedNumberArray &array)
 {
-    array.FUN_004389e0(FUN_004389c0);
-    set_vftable(&array, &Class_0072cd70::vftable);
+    array.construct(FUN_004389c0);
+    set_vftable(&array, &SortedNumberArray::vftable);
 }
 
 // What a part holds in its own first place, or 0
-static __forceinline Class_00730aec *held(Class_00730aec *part)
+static __forceinline MapObject *held(MapObject *part)
 {
-    return (Class_00730aec *)part->FUN_005463a0(0);
+    return (MapObject *)part->child(0);
 }
 
-Class_00732cc0 *Class_00732cc0::FUN_004b9140()
+ProductionRecord *ProductionRecord::construct()
 {
     init_name();
     field_c = 0;
     field_10 = 0;
     field_14 = 0;
     set_vftable(this, &vftable);
-    field_4 = -1;
-    field_8 = -1;
-    field_18 = -1;
+    record_id = -1;
+    product = -1;
+    shield = -1;
     for (int i = 0; i < 4; i++) {
-        field_2c[i].field_0 = -1;
-        field_2c[i].field_4 = -1;
+        places[i].equipment = -1;
+        places[i].record_id = -1;
     }
-    field_1c = DAT_0073ded8;
+    script_id = g_no_guid;
     return this;
 }
 
-Class_00732cc0 *Class_00732cc0::FUN_004b9210(const Type_004b9770 *design)
+ProductionRecord *ProductionRecord::FUN_004b9210(const VehicleDesign *design)
 {
     init_name();
     set_vftable(this, &vftable);
-    field_4 = -1;
+    record_id = -1;
     field_c = 0;
     field_10 = 0;
     field_14 = 0;
-    field_8 = design->field_0;
-    field_18 = design->field_4;
-    field_1c = design->field_8;
+    product = design->field_0;
+    shield = design->shield;
+    script_id = design->field_8;
     for (int i = 0; i < 4; i++) {
-        field_2c[i].field_0 = design->field_18[i].field_8;
-        field_2c[i].field_4 = design->field_18[i].field_10;
+        places[i].equipment = design->places[i].field_8;
+        places[i].record_id = design->places[i].field_10;
     }
-    share(field_4c, design->field_68);
+    share(record_name, design->design_name);
     return this;
 }
 
 // From a unit there is: its entry, its shield and what's in each of its
 // places; with no unit, an empty one
-Class_00732cc0 *Class_00732cc0::FUN_004b92c0(Class_0072b6fc *unit)
+ProductionRecord *ProductionRecord::FUN_004b92c0(CActive *unit)
 {
     init_name();
     set_vftable(this, &vftable);
     if (!unit) {
-        Class_00732cc0 empty;
-        *this = *empty.FUN_004b9140();
+        ProductionRecord empty;
+        *this = *empty.construct();
         empty.destruct();
         return this;
     }
-    field_4 = -1;
+    record_id = -1;
     field_c = 0;
     field_10 = 0;
     field_14 = 0;
-    field_8 = unit->field_c;
-    field_18 = unit->field_a8;
+    product = unit->entry_id;
+    shield = unit->shield_entry;
     for (int i = 0; i < 4; i++) {
-        Class_00730aec *part = (Class_00730aec *)unit->FUN_005463a0(i);
+        MapObject *part = (MapObject *)unit->child(i);
         if (part) {
-            if ((part->FUN_00404110() & 0x1002) == 0x1002) {
+            if ((part->class_bits() & 0x1002) == 0x1002) {
                 Class_0073832c *mount = (Class_0073832c *)part;
-                field_2c[i].field_0 = mount->FUN_00550f10();
-                field_2c[i].field_4 = mount->FUN_00550f50();
+                places[i].equipment = mount->FUN_00550f10();
+                places[i].record_id = mount->FUN_00550f50();
             } else {
-                field_2c[i].field_0 = part->field_c;
-                if (part->FUN_005463a0(0))
-                    field_2c[i].field_4 = ((Class_00730aec *)part->FUN_005463a0(0))->field_c;
+                places[i].equipment = part->entry_id;
+                if (part->child(0))
+                    places[i].record_id = ((MapObject *)part->child(0))->entry_id;
                 else
-                    field_2c[i].field_4 = -1;
+                    places[i].record_id = -1;
             }
         } else {
-            field_2c[i].field_0 = -1;
-            field_2c[i].field_4 = -1;
+            places[i].equipment = -1;
+            places[i].record_id = -1;
         }
     }
     return this;
 }
 
-void Class_00732cc0::FUN_004b9460()
+void ProductionRecord::FUN_004b9460()
 {
     destruct();
 }
 
-Class_00732cc0 *Class_00732cc0::FUN_004b91c0(unsigned flags)
+ProductionRecord *ProductionRecord::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_00732cc0::FUN_004b9490(Class_0073d078 *stream)
+int ProductionRecord::FUN_004b9490(Stream *stream)
 {
-    read(stream, field_4);
-    FUN_00476ea0(stream, &field_8);
+    read(stream, record_id);
+    read_entry_id(stream, &product);
     read(stream, field_c);
     read(stream, field_10);
     read(stream, field_14);
-    read(stream, field_18);
-    read(stream, field_1c);
+    read(stream, shield);
+    read(stream, script_id);
     for (int i = 0; i < 4; i++) {
-        FUN_00476ea0(stream, &field_2c[i].field_0);
-        FUN_00476ea0(stream, &field_2c[i].field_4);
+        read_entry_id(stream, &places[i].equipment);
+        read_entry_id(stream, &places[i].record_id);
     }
-    LS_00716a40(stream, &field_4c);
+    read_wide_string(stream, &record_name);
     return 1;
 }
 
-int Class_00732cc0::FUN_004b9550(Class_0073d078 *stream)
+int ProductionRecord::FUN_004b9550(Stream *stream)
 {
-    write(stream, field_4);
-    FUN_00476f40(stream, field_8);
+    write(stream, record_id);
+    write_entry_id(stream, product);
     write(stream, field_c);
     write(stream, field_10);
     write(stream, field_14);
-    write(stream, field_18);
-    stream->FUN_006f4990(&field_1c, sizeof field_1c);
+    write(stream, shield);
+    stream->write(&script_id, sizeof script_id);
     for (int i = 0; i < 4; i++) {
-        FUN_00476f40(stream, field_2c[i].field_0);
-        FUN_00476f40(stream, field_2c[i].field_4);
+        write_entry_id(stream, places[i].equipment);
+        write_entry_id(stream, places[i].record_id);
     }
-    write_text(stream, field_4c.field_0->field_c);
+    write_text(stream, record_name.buffer->text);
     return 1;
 }
 
-int Class_00732cc0::FUN_004b9680(const Class_00732cc0 *other)
+int ProductionRecord::FUN_004b9680(const ProductionRecord *other)
 {
-    if (field_8 != other->field_8)
+    if (product != other->product)
         return 0;
-    if (field_18 != other->field_18)
+    if (shield != other->shield)
         return 0;
     for (int i = 0; i < 4; i++) {
-        if (field_2c[i].field_0 != other->field_2c[i].field_0)
+        if (places[i].equipment != other->places[i].equipment)
             return 0;
-        if (field_2c[i].field_4 != other->field_2c[i].field_4)
+        if (places[i].record_id != other->places[i].record_id)
             return 0;
     }
-    return !memcmp(&field_1c, &other->field_1c, sizeof field_1c);
+    return !memcmp(&script_id, &other->script_id, sizeof script_id);
 }
 
-int Class_00732cc0::FUN_004b9700(const Type_004b9770 *design)
+int ProductionRecord::FUN_004b9700(const VehicleDesign *design)
 {
-    if (field_8 != design->field_0)
+    if (product != design->field_0)
         return 0;
-    if (field_18 != design->field_4)
+    if (shield != design->shield)
         return 0;
     for (int i = 0; i < 4; i++) {
-        if (field_2c[i].field_0 != design->field_18[i].field_8)
+        if (places[i].equipment != design->places[i].field_8)
             return 0;
-        if (field_2c[i].field_4 != design->field_18[i].field_10)
+        if (places[i].record_id != design->places[i].field_10)
             return 0;
     }
-    return !memcmp(&field_1c, &design->field_8, sizeof field_1c);
+    return !memcmp(&script_id, &design->field_8, sizeof script_id);
 }
 
-Class_00732cc0 *Class_00732cc0::FUN_004d1fd0(const Class_00732cc0 *other)
+ProductionRecord *ProductionRecord::FUN_004d1fd0(const ProductionRecord *other)
 {
     *this = *other;
     return this;
 }
 
-Type_004b9770 *Type_004b9770::FUN_004b9770()
+VehicleDesign *VehicleDesign::construct()
 {
     init_name();
     field_0 = -1;
-    field_4 = -1;
+    shield = -1;
     clear_places();
     return this;
 }
@@ -212,33 +212,33 @@ Type_004b9770 *Type_004b9770::FUN_004b9770()
 // From a record: what it's built on and what's in its places, with what
 // each place takes (the entry's +0x6c on) and what the equipment in it does
 // (the equipment's +0x40)
-Type_004b9770 *Type_004b9770::FUN_004b97c0(const Class_00732cc0 *record)
+VehicleDesign *VehicleDesign::FUN_004b97c0(const ProductionRecord *record)
 {
     init_name();
-    field_0 = record->field_8;
-    field_4 = record->field_18;
-    field_8 = record->field_1c;
-    share(field_68, record->field_4c);
+    field_0 = record->product;
+    shield = record->shield;
+    field_8 = record->script_id;
+    share(design_name, record->record_name);
     field_6c = 0;
     if (field_0 != -1) {
-        const Type_00550230 *base = values(field_0);
+        const ParameterValue *base = values(field_0);
         for (int i = 0; i < 4; i++) {
-            field_18[i].field_8 = record->field_2c[i].field_0;
-            field_18[i].field_10 = record->field_2c[i].field_4;
-            field_18[i].field_0 = 0;
-            field_18[i].field_4 = base[27 + i].word;
-            if (field_18[i].field_4)
-                field_18[i].field_0 |= 1;
-            if (field_18[i].field_8 != -1) {
-                field_18[i].field_0 |= 4;
-                field_18[i].field_c = values(field_18[i].field_8)[16].word;
-                if (field_18[i].field_c) {
-                    field_18[i].field_0 |= 2;
-                    if (field_18[i].field_10 != -1)
-                        field_18[i].field_0 |= 8;
+            places[i].field_8 = record->places[i].equipment;
+            places[i].field_10 = record->places[i].record_id;
+            places[i].field_0 = 0;
+            places[i].field_4 = base[27 + i].word;
+            if (places[i].field_4)
+                places[i].field_0 |= 1;
+            if (places[i].field_8 != -1) {
+                places[i].field_0 |= 4;
+                places[i].field_c = values(places[i].field_8)[16].word;
+                if (places[i].field_c) {
+                    places[i].field_0 |= 2;
+                    if (places[i].field_10 != -1)
+                        places[i].field_0 |= 8;
                 }
             } else
-                field_18[i].field_c = 0;
+                places[i].field_c = 0;
         }
     } else
         clear_places();
@@ -249,12 +249,12 @@ int Class_0073832c::FUN_00550f10()
 {
     if (field_68 == 2) {
         if (held(this))
-            return held(this)->field_c;
+            return held(this)->entry_id;
     } else if (field_70 & 1)
         return field_74;
     else if (field_70 & 2) {
         if (held(this))
-            return held(this)->field_c;
+            return held(this)->entry_id;
     }
     return -1;
 }
@@ -263,15 +263,15 @@ int Class_0073832c::FUN_00550f50()
 {
     if (field_68 == 2) {
         if (held(this) && held(held(this)))
-            return held(held(this))->field_c;
+            return held(held(this))->entry_id;
     } else if ((field_70 & 1) && (field_70 & 2))
         return field_78;
     else if (field_70 & 1) {
         if (held(this) && held(held(this)) && field_74 != -1) {
-            const Type_00550230 *takes = values(field_74);
-            const DWORD *fits = held(held(this))->field_10;
-            if (FUN_0052c2c0(takes[16].word, fits[15]))
-                return held(held(this))->field_c;
+            const ParameterValue *takes = values(field_74);
+            const DWORD *fits = held(held(this))->entry_values;
+            if (masks_match(takes[16].word, fits[15]))
+                return held(held(this))->entry_id;
         }
     } else if (field_70 & 2)
         return field_74;
@@ -280,115 +280,115 @@ int Class_0073832c::FUN_00550f50()
 
 // --- the arrays -------------------------------------------------------------
 
-int Class_00735110::FUN_00527d10(Class_0073d078 *stream)
+int ProductionRecordArray::FUN_00527d10(Stream *stream)
 {
     int count = 0, grow = 0;
     read(stream, count);
     read(stream, grow);
     if (grow != -1)
-        field_10 = grow;
+        grow_by = grow;
     remove_all();
     for (int i = 0; i < count; i++) {
-        Class_00732cc0 record;
-        record.FUN_004b9140();
-        Class_00732cc0 *it = &record;
+        ProductionRecord record;
+        record.construct();
+        ProductionRecord *it = &record;
         if (!it->FUN_004b9490(stream))
-            stream->field_8 = STATUS_MISUSE;
+            stream->status = STATUS_MISUSE;
         add(record);
         record.FUN_004b9460();
     }
     return 1;
 }
 
-int Class_00735110::FUN_00527e90(Class_0073d078 *stream)
+int ProductionRecordArray::FUN_00527e90(Stream *stream)
 {
-    write(stream, field_8);
-    write(stream, field_10);
-    for (int i = 0; i < field_8; i++)
-        if (!field_4[i].FUN_004b9550(stream))
-            stream->field_8 = STATUS_MISUSE;
+    write(stream, count);
+    write(stream, grow_by);
+    for (int i = 0; i < count; i++)
+        if (!elements[i].FUN_004b9550(stream))
+            stream->status = STATUS_MISUSE;
     return 1;
 }
 
-void Class_00735110::FUN_00527f10(int size, int grow, int release)
+void ProductionRecordArray::FUN_00527f10(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-__forceinline void Class_00735110::destruct()
+__forceinline void ProductionRecordArray::destruct()
 {
     set_vftable(this, &Class_00735120::vftable);
-    if (field_4) {
-        destruct_elements(field_4, field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        destruct_elements(elements, count);
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-void Class_00735110::FUN_0052e290()
+void ProductionRecordArray::FUN_0052e290()
 {
     destruct();
 }
 
-Class_00735110 *Class_00735110::FUN_00528150(unsigned flags)
+ProductionRecordArray *ProductionRecordArray::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0072cd70::FUN_0052e030(int value)
+int SortedNumberArray::FUN_0052e030(int value)
 {
     return insert_grown(value);
 }
 
-int Class_0072cd70::FUN_0052e210(int value)
+int SortedNumberArray::FUN_0052e210(int value)
 {
-    int low = 0, high = field_8;
+    int low = 0, high = count;
     while (low < high) {
         int middle = (low + high) / 2;
-        if (field_14(&field_4[middle], value))
+        if (field_14(&elements[middle], value))
             low = middle + 1;
         else
             high = middle;
     }
-    if (low >= field_8)
+    if (low >= count)
         return -1;
-    if (field_14(&value, field_4[low]))
+    if (field_14(&value, elements[low]))
         return -1;
     return low;
 }
 
 // --- a player's research and production --------------------------------------
 
-Class_00735134 *Class_00735134::FUN_005281c0()
+PlayerResearch *PlayerResearch::construct()
 {
     int i;
-    set_vftable(this, &Class_0072b394::vftable);
-    construct(field_c);
-    construct(field_24);
-    construct(field_3c);
-    construct(field_54);
-    construct(field_6c);
+    set_vftable(this, &ArrayRoot::vftable);
+    ::construct(field_c);
+    ::construct(field_24);
+    ::construct(field_3c);
+    ::construct(field_54);
+    ::construct(field_6c);
     for (i = 0; i < 4; i++)
-        construct(field_94[i]);
+        ::construct(field_94[i]);
     for (i = 0; i < 4; i++)
-        construct(field_f4[i]);
+        ::construct(field_f4[i]);
     for (i = 0; i < 4; i++)
         field_154[i].FUN_004381b0();
-    construct(field_1b4[0]);
-    construct(field_1b4[1]);
-    construct(field_1b4[2]);
-    construct(field_1b4[3]);
-    construct(field_1b4[4]);
-    construct(field_1b4[5]);
-    construct(field_1b4[6]);
-    field_260[0].construct();
-    field_260[1].construct();
-    field_260[2].construct();
-    field_260[3].construct();
+    ::construct(best_entries[0]);
+    ::construct(best_entries[1]);
+    ::construct(best_entries[2]);
+    ::construct(best_entries[3]);
+    ::construct(best_entries[4]);
+    ::construct(best_entries[5]);
+    ::construct(best_entries[6]);
+    records[0].construct();
+    records[1].construct();
+    records[2].construct();
+    records[3].construct();
     *(const Vftable *volatile *)this = &vftable;
     field_4 = 0;
     field_8 = 0;
@@ -400,7 +400,7 @@ Class_00735134 *Class_00735134::FUN_005281c0()
     return this;
 }
 
-void Class_00735134::FUN_005289b0(int level)
+void PlayerResearch::FUN_005289b0(int level)
 {
     field_84[level] = 1;
     field_94[level].copy(field_6c);
@@ -408,7 +408,7 @@ void Class_00735134::FUN_005289b0(int level)
     field_154[level].empty();
 }
 
-void Class_00735134::FUN_00528a30(int level)
+void PlayerResearch::FUN_00528a30(int level)
 {
     for (int i = 0; i < 4; i++) {
         if (level == -1 || i == level) {
@@ -420,21 +420,21 @@ void Class_00735134::FUN_00528a30(int level)
     }
 }
 
-void Class_00735134::FUN_00529640(int item)
+void PlayerResearch::FUN_00529640(int item)
 {
     if (field_c.index_of(item) == -1) {
-        FUN_00529b80(item);
-        FUN_00529f70(item);
+        finish_item(item);
+        open_group_entries(item);
     }
 }
 
 // The other player's research as this one's, if they're of a race: the
 // items, the entries they give, and each level's buildings begun again
-void Class_00735134::FUN_005296d0(Class_00730a1c *other)
+void PlayerResearch::FUN_005296d0(Player *other)
 {
-    if (!other || other->field_2c != field_8)
+    if (!other || other->race != field_8)
         return;
-    Class_00735134 *from = other->FUN_0046dee0();
+    PlayerResearch *from = other->get_research();
     field_c.copy(from->field_c);
     field_24.copy(from->field_24);
     field_3c.copy(from->field_3c);
@@ -447,18 +447,18 @@ void Class_00735134::FUN_005296d0(Class_00730a1c *other)
             field_154[i].empty();
         }
     }
-    field_1b4[0].copy(from->field_1b4[0]);
-    field_1b4[1].copy(from->field_1b4[1]);
-    field_1b4[2].copy(from->field_1b4[2]);
-    field_1b4[3].copy(from->field_1b4[3]);
-    field_1b4[4].copy(from->field_1b4[4]);
-    field_1b4[5].copy(from->field_1b4[5]);
-    field_1b4[6].set_size(from->field_1b4[6].field_8);
-    Class_0072cd70::copy_elements(field_1b4[6].field_4, from->field_1b4[6].field_4,
-                                  from->field_1b4[6].field_8);
+    best_entries[0].copy(from->best_entries[0]);
+    best_entries[1].copy(from->best_entries[1]);
+    best_entries[2].copy(from->best_entries[2]);
+    best_entries[3].copy(from->best_entries[3]);
+    best_entries[4].copy(from->best_entries[4]);
+    best_entries[5].copy(from->best_entries[5]);
+    best_entries[6].set_size(from->best_entries[6].count);
+    SortedNumberArray::copy_elements(best_entries[6].elements, from->best_entries[6].elements,
+                                     from->best_entries[6].count);
 }
 
-void Class_00735134::FUN_00529b80(int item)
+void PlayerResearch::finish_item(int item)
 {
     int at = field_24.index_of(item);
     if (at != -1)
@@ -469,11 +469,11 @@ void Class_00735134::FUN_00529b80(int item)
             field_3c.remove_at(at);
     }
     field_c.insert(item);
-    int count = DAT_00767ac0.field_18.field_8;
+    int count = g_parameters.items.count;
     for (int i = 0; i < count; i++) {
         if (i == item)
             continue;
-        Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[i];
+        ResearchItem *it = &g_parameters.items.elements[i];
         if (it->field_8 != field_8 && it->field_8 != 0)
             continue;
         int needs = it->field_30;
@@ -496,44 +496,44 @@ next:   ;
     }
 }
 
-int Class_00735134::FUN_0052bff0(int id)
+int PlayerResearch::FUN_0052bff0(int id)
 {
-    int i = find_in_group(field_1b4[5], id);
+    int i = find_in_group(best_entries[5], id);
     if (i != -1)
-        return field_1b4[5].field_4[i];
+        return best_entries[5].elements[i];
     return -1;
 }
 
-int Class_00735134::FUN_0052c060(int id)
+int PlayerResearch::FUN_0052c060(int id)
 {
-    int i = find_in_group(field_1b4[6], id);
+    int i = find_in_group(best_entries[6], id);
     if (i != -1)
-        return field_1b4[6].field_4[i];
+        return best_entries[6].elements[i];
     return -1;
 }
 
-int Class_00735134::FUN_0052c0d0(int id)
+int PlayerResearch::FUN_0052c0d0(int id)
 {
-    int i = find_in_group(field_1b4[3], id);
+    int i = find_in_group(best_entries[3], id);
     if (i != -1)
-        return field_1b4[3].field_4[i];
-    i = find_in_group(field_1b4[4], id);
+        return best_entries[3].elements[i];
+    i = find_in_group(best_entries[4], id);
     if (i != -1)
-        return field_1b4[4].field_4[i];
+        return best_entries[4].elements[i];
     return -1;
 }
 
-int Class_00735134::FUN_0052c1a0(int id)
+int PlayerResearch::FUN_0052c1a0(int id)
 {
-    int i = find_in_group(field_1b4[0], id);
+    int i = find_in_group(best_entries[0], id);
     if (i != -1)
-        return field_1b4[0].field_4[i];
-    i = find_in_group(field_1b4[2], id);
+        return best_entries[0].elements[i];
+    i = find_in_group(best_entries[2], id);
     if (i != -1)
-        return field_1b4[2].field_4[i];
-    i = find_in_group(field_1b4[1], id);
+        return best_entries[2].elements[i];
+    i = find_in_group(best_entries[1], id);
     if (i != -1)
-        return field_1b4[1].field_4[i];
+        return best_entries[1].elements[i];
     return -1;
 }
 
@@ -544,111 +544,111 @@ static __forceinline int fits_together(unsigned a, unsigned b)
     return !((a ^ b) & 1) && (a & b & ~1);
 }
 
-extern "C" int __stdcall FUN_0052c2c0(unsigned a, unsigned b)
+extern "C" int __stdcall masks_match(unsigned a, unsigned b)
 {
     if ((a ^ b) & 1)
         return 0;
     return (a & b & ~1) != 0;
 }
 
-int Class_00735134::FUN_0052c2f0(Class_00732cc0 *record)
+int PlayerResearch::FUN_0052c2f0(ProductionRecord *record)
 {
-    Class_00732cc0 *like = FUN_0052d190(record);
+    ProductionRecord *like = FUN_0052d190(record);
     if (like)
-        return like->field_4;
+        return like->record_id;
     return FUN_0052ab30(record);
 }
 
-void Class_00735134::FUN_0052c9e0(int id)
+void PlayerResearch::FUN_0052c9e0(int id)
 {
     int i, count;
-    count = field_260[0].field_8;
+    count = records[0].count;
     for (i = 0; i < count; i++) {
-        if (field_260[0].field_4[i].field_4 == id) {
-            field_260[3].add_called(field_260[0].field_4[i]);
-            field_260[0].remove_at(i);
+        if (records[0].elements[i].record_id == id) {
+            records[3].add_called(records[0].elements[i]);
+            records[0].remove_at(i);
             return;
         }
     }
-    count = field_260[1].field_8;
+    count = records[1].count;
     for (i = 0; i < count; i++) {
-        if (field_260[1].field_4[i].field_4 == id) {
-            field_260[3].add_called(field_260[1].field_4[i]);
-            field_260[1].remove_at(i);
+        if (records[1].elements[i].record_id == id) {
+            records[3].add_called(records[1].elements[i]);
+            records[1].remove_at(i);
             return;
         }
     }
-    count = field_260[2].field_8;
+    count = records[2].count;
     for (i = 0; i < count; i++) {
-        if (field_260[2].field_4[i].field_4 == id) {
-            field_260[3].add(field_260[2].field_4[i]);
-            field_260[2].remove_at(i);
+        if (records[2].elements[i].record_id == id) {
+            records[3].add(records[2].elements[i]);
+            records[2].remove_at(i);
             return;
         }
     }
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d190(const Class_00732cc0 *record)
+ProductionRecord *PlayerResearch::FUN_0052d190(const ProductionRecord *record)
 {
     int i, count;
-    count = field_260[0].field_8;
+    count = records[0].count;
     for (i = 0; i < count; i++)
-        if (field_260[0].field_4[i].FUN_004b9680(record))
-            return &field_260[0].field_4[i];
-    count = field_260[1].field_8;
+        if (records[0].elements[i].FUN_004b9680(record))
+            return &records[0].elements[i];
+    count = records[1].count;
     for (i = 0; i < count; i++)
-        if (field_260[1].field_4[i].FUN_004b9680(record))
-            return &field_260[1].field_4[i];
-    count = field_260[2].field_8;
+        if (records[1].elements[i].FUN_004b9680(record))
+            return &records[1].elements[i];
+    count = records[2].count;
     for (i = 0; i < count; i++)
-        if (field_260[2].field_4[i].FUN_004b9680(record))
-            return &field_260[2].field_4[i];
+        if (records[2].elements[i].FUN_004b9680(record))
+            return &records[2].elements[i];
     return 0;
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d280(const Type_004b9770 *design)
+ProductionRecord *PlayerResearch::FUN_0052d280(const VehicleDesign *design)
 {
-    Class_00732cc0 record;
-    Class_00732cc0 *found = FUN_0052d190(record.FUN_004b9210(design));
+    ProductionRecord record;
+    ProductionRecord *found = FUN_0052d190(record.FUN_004b9210(design));
     record.FUN_004b9460();
     return found;
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d2b0(int id)
+ProductionRecord *PlayerResearch::FUN_0052d2b0(int id)
 {
-    return field_260[0].find(id);
+    return records[0].find(id);
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d300(int id)
+ProductionRecord *PlayerResearch::FUN_0052d300(int id)
 {
-    return field_260[1].find(id);
+    return records[1].find(id);
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d350(int id)
+ProductionRecord *PlayerResearch::FUN_0052d350(int id)
 {
-    return field_260[2].find(id);
+    return records[2].find(id);
 }
 
-Class_00732cc0 *Class_00735134::FUN_0052d3a0(int id)
+ProductionRecord *PlayerResearch::FUN_0052d3a0(int id)
 {
-    Class_00732cc0 *found = field_260[0].find(id);
+    ProductionRecord *found = records[0].find(id);
     if (found)
         return found;
-    found = field_260[1].find(id);
+    found = records[1].find(id);
     if (found)
         return found;
-    found = field_260[2].find(id);
+    found = records[2].find(id);
     if (found)
         return found;
     return 0;
 }
 
-void Class_00735134::FUN_0052d460(unsigned fits, Class_0072b6a0 *out)
+void PlayerResearch::FUN_0052d460(unsigned fits, NumberArray *out)
 {
-    if (out->field_8 > 0)
-        out->field_8 = 0;
-    int first = field_1b4[3].field_8;
-    int count = field_1b4[4].field_8 + first;
+    if (out->count > 0)
+        out->count = 0;
+    int first = best_entries[3].count;
+    int count = best_entries[4].count + first;
     int in_first = 1;
     int k = 0;
     for (int i = 0; i < count; i++, k++) {
@@ -656,27 +656,27 @@ void Class_00735134::FUN_0052d460(unsigned fits, Class_0072b6a0 *out)
             in_first = 0;
             k = 0;
         }
-        int id = in_first ? field_1b4[3].field_4[k] : field_1b4[4].field_4[k];
-        if (fits_together(DAT_00767ac0.values(id)[15].word, fits))
+        int id = in_first ? best_entries[3].elements[k] : best_entries[4].elements[k];
+        if (fits_together(g_parameters.values(id)[15].word, fits))
             out->add(id);
     }
 }
 
-unsigned Class_00735134::FUN_0052d690(int id)
+unsigned PlayerResearch::FUN_0052d690(int id)
 {
-    const Type_00550230 *entry = DAT_00767ac0.values(id);
+    const ParameterValue *entry = g_parameters.values(id);
     if (entry[25].word != (unsigned)-1) {
-        int i = find_in_group(field_1b4[6], entry[25].word);
-        if (i != -1 && field_1b4[6].field_4[i] != -1) {
-            return min((unsigned)field_1b4[6].field_4[i] & 0xffff, entry[26].word);
+        int i = find_in_group(best_entries[6], entry[25].word);
+        if (i != -1 && best_entries[6].elements[i] != -1) {
+            return min((unsigned)best_entries[6].elements[i] & 0xffff, entry[26].word);
         }
     }
     return (unsigned)-1;
 }
 
-int Class_00735134::FUN_0052df60(int item)
+int PlayerResearch::FUN_0052df60(int item)
 {
-    Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[item];
+    ResearchItem *it = &g_parameters.items.elements[item];
     for (int i = 0; i < it->field_30; i++) {
         int need = it->field_34[i];
         if (need != item && field_c.index_of(need) == -1)
@@ -688,9 +688,9 @@ int Class_00735134::FUN_0052df60(int item)
 // A level's building held back or let through. Held back, its entry goes
 // to field_154, and out of field_94 into field_f4 if it was there; let
 // through, back the same way.
-void Class_00735134::FUN_0052d750(int level, const char *name, int enabled)
+void PlayerResearch::FUN_0052d750(int level, const char *name, int enabled)
 {
-    int id = DAT_00767ac0.FUN_004ba660(name);
+    int id = g_parameters.find_entry(name);
     if (id == -1)
         return;
     if (enabled) {
@@ -716,9 +716,9 @@ void Class_00735134::FUN_0052d750(int level, const char *name, int enabled)
 // A research item held back or let through: the same, with field_54 the
 // ones held back, field_24 those that can be researched, field_3c those
 // that could be but are held back
-void Class_00735134::FUN_0052db90(const char *name, int enabled)
+void PlayerResearch::FUN_0052db90(const char *name, int enabled)
 {
-    int item = DAT_00767ac0.FUN_004ba6b0(name);
+    int item = g_parameters.FUN_004ba6b0(name);
     if (item == -1)
         return;
     if (enabled) {
@@ -743,29 +743,29 @@ void Class_00735134::FUN_0052db90(const char *name, int enabled)
 
 // An entry of a group into an array: the first one added, a later one in the
 // place of the one before it
-static __forceinline void put_entry(Class_0072cd70 &array, int id)
+static __forceinline void put_entry(SortedNumberArray &array, int id)
 {
     int level = id & 0xffff;
     if (level) {
         int i = array.FUN_0052e210((id & 0xffff0000) - 1 + level);
         if (i != -1)
-            array.field_4[i] = id;
+            array.elements[i] = id;
     } else
         array.FUN_0052e030(id);
 }
 
-void Class_00735134::FUN_00529f70(int item)
+void PlayerResearch::open_group_entries(int item)
 {
-    int groups = DAT_00767ac0.field_4.field_8;
+    int groups = g_parameters.groups.count;
     for (int g = 0; g < groups; g++) {
-        Class_00730f78 *group = DAT_00767ac0.field_4.at(g);
+        ParameterGroup *group = g_parameters.groups.at(g);
         if (group->field_4 != field_8
             && (group->field_4 != 0 || (group->field_8 != 3 && group->field_8 != 7)))
             continue;
-        int entries = group->field_c;
+        int entries = group->entry_count;
         for (int n = 0; n < entries; n++) {
             int id = (g << 16) + n;
-            Class_00738318 *entry = &group->field_10[id & 0xffff];
+            ParameterEntry *entry = &group->entries[id & 0xffff];
             int k;
             for (k = 0; k < entry->field_8; k++)
                 if (entry->field_c[k] == item)
@@ -780,56 +780,56 @@ needed:
                 int sort = group->FUN_0047b1b0(id);
                 if (sort == 1) {
                     if (id & 0xffff) {
-                        int i = field_1b4[0].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
+                        int i = best_entries[0].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
                         if (i != -1)
-                            field_1b4[0].field_4[i] = id;
+                            best_entries[0].elements[i] = id;
                     } else
-                        field_1b4[0].insert(id);
-                    FUN_0052a7e0(&field_260[0], id, 1);
-                    FUN_0052a7e0(&field_260[1], id, 1);
+                        best_entries[0].insert(id);
+                    bring_designs_up_to_level(&records[0], id, 1);
+                    bring_designs_up_to_level(&records[1], id, 1);
                 } else if (sort == 2) {
                     if (id & 0xffff) {
-                        int i = field_1b4[1].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
+                        int i = best_entries[1].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
                         if (i != -1)
-                            field_1b4[1].field_4[i] = id;
+                            best_entries[1].elements[i] = id;
                     } else
-                        field_1b4[1].insert(id);
-                    FUN_0052a7e0(&field_260[2], id, 1);
+                        best_entries[1].insert(id);
+                    bring_designs_up_to_level(&records[2], id, 1);
                 } else if (sort == 3) {
-                    put_entry(field_1b4[2], id);
-                    FUN_0052a7e0(&field_260[0], id, 1);
-                    FUN_0052a7e0(&field_260[1], id, 1);
+                    put_entry(best_entries[2], id);
+                    bring_designs_up_to_level(&records[0], id, 1);
+                    bring_designs_up_to_level(&records[1], id, 1);
                 }
                 break;
             }
             case 2:
-                put_entry(field_1b4[3], id);
-                FUN_0052a7e0(&field_260[0], id, 2);
-                FUN_0052a7e0(&field_260[1], id, 2);
-                FUN_0052a7e0(&field_260[2], id, 2);
+                put_entry(best_entries[3], id);
+                bring_designs_up_to_level(&records[0], id, 2);
+                bring_designs_up_to_level(&records[1], id, 2);
+                bring_designs_up_to_level(&records[2], id, 2);
                 break;
             case 3:
-                put_entry(field_1b4[5], id);
+                put_entry(best_entries[5], id);
                 break;
             case 4:
-                FUN_0052a570(&field_6c, id);
+                replace_by_next_level(&field_6c, id);
                 for (k = 0; k < 4; k++) {
                     if (!field_84[k])
                         continue;
                     if (field_154[k].FUN_0052e210(id) != -1)
                         field_f4[k].FUN_0052e030(id);
                     else
-                        FUN_0052a570(&field_94[k], id);
+                        replace_by_next_level(&field_94[k], id);
                 }
                 break;
             case 6:
-                put_entry(field_1b4[4], id);
-                FUN_0052a7e0(&field_260[0], id, 6);
-                FUN_0052a7e0(&field_260[1], id, 6);
-                FUN_0052a7e0(&field_260[2], id, 6);
+                put_entry(best_entries[4], id);
+                bring_designs_up_to_level(&records[0], id, 6);
+                bring_designs_up_to_level(&records[1], id, 6);
+                bring_designs_up_to_level(&records[2], id, 6);
                 break;
             case 7:
-                put_entry(field_1b4[6], id);
+                put_entry(best_entries[6], id);
                 break;
             }
 next:       ;
@@ -839,7 +839,7 @@ next:       ;
 
 // What there is without research: the items that need none, the first
 // entries of the groups that need none
-void Class_00735134::FUN_00528a90(Class_00730a1c *player, int race)
+void PlayerResearch::start_research(Player *player, int race)
 {
     int i;
     field_8 = race;
@@ -854,20 +854,20 @@ void Class_00735134::FUN_00528a90(Class_00730a1c *player, int race)
         field_f4[i].FUN_006c5cd0(0, -1, 1);
         field_154[i].FUN_006c5cd0(0, -1, 1);
     }
-    field_1b4[0].FUN_006c5cd0(0, -1, 1);
-    field_1b4[1].FUN_006c5cd0(0, -1, 1);
-    field_1b4[2].FUN_006c5cd0(0, -1, 1);
-    field_1b4[3].FUN_006c5cd0(0, -1, 1);
-    field_1b4[4].FUN_006c5cd0(0, -1, 1);
-    field_1b4[5].FUN_006c5cd0(0, -1, 1);
-    field_1b4[6].FUN_006c5cd0(0, -1, 1);
-    field_260[0].FUN_00527f10(0, -1, 1);
-    field_260[1].FUN_00527f10(0, -1, 1);
-    field_260[2].FUN_00527f10(0, -1, 1);
-    field_260[3].FUN_00527f10(0, -1, 1);
-    int count = DAT_00767ac0.field_18.field_8;
+    best_entries[0].FUN_006c5cd0(0, -1, 1);
+    best_entries[1].FUN_006c5cd0(0, -1, 1);
+    best_entries[2].FUN_006c5cd0(0, -1, 1);
+    best_entries[3].FUN_006c5cd0(0, -1, 1);
+    best_entries[4].FUN_006c5cd0(0, -1, 1);
+    best_entries[5].FUN_006c5cd0(0, -1, 1);
+    best_entries[6].FUN_006c5cd0(0, -1, 1);
+    records[0].FUN_00527f10(0, -1, 1);
+    records[1].FUN_00527f10(0, -1, 1);
+    records[2].FUN_00527f10(0, -1, 1);
+    records[3].FUN_00527f10(0, -1, 1);
+    int count = g_parameters.items.count;
     for (i = 0; i < count; i++) {
-        Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[i];
+        ResearchItem *it = &g_parameters.items.elements[i];
         if ((it->field_8 != field_8 && it->field_8 != 0) || it->field_30 != 0)
             continue;
         if (field_54.index_of(i) == -1)
@@ -875,34 +875,34 @@ void Class_00735134::FUN_00528a90(Class_00730a1c *player, int race)
         else
             field_3c.insert(i);
     }
-    count = DAT_00767ac0.field_4.field_8;
+    count = g_parameters.groups.count;
     for (int g = 0; g < count; g++) {
         int id = g << 16;
-        Class_00730f78 *group = &DAT_00767ac0.field_4.field_4[id >> 16];
+        ParameterGroup *group = &g_parameters.groups.elements[id >> 16];
         if (group->field_4 != field_8
             && (group->field_4 != 0 || (group->field_8 != 3 && group->field_8 != 7)))
             continue;
-        if (group->field_10->field_8 != 0)
+        if (group->entries->field_8 != 0)
             continue;
         switch (group->field_8) {
         case 1:
             switch (group->FUN_0047b1b0(id)) {
             case 1:
-                field_1b4[0].insert(id);
+                best_entries[0].insert(id);
                 break;
             case 2:
-                field_1b4[1].insert(id);
+                best_entries[1].insert(id);
                 break;
             case 3:
-                field_1b4[2].insert(id);
+                best_entries[2].insert(id);
                 break;
             }
             break;
         case 2:
-            field_1b4[3].insert(id);
+            best_entries[3].insert(id);
             break;
         case 3:
-            field_1b4[5].insert(id);
+            best_entries[5].insert(id);
             break;
         case 4:
             field_6c.FUN_0052e030(id);
@@ -912,78 +912,78 @@ void Class_00735134::FUN_00528a90(Class_00730a1c *player, int race)
                 if (field_154[i].FUN_0052e210(id) != -1)
                     field_f4[i].FUN_0052e030(id);
                 else
-                    FUN_0052a570(&field_94[i], id);
+                    replace_by_next_level(&field_94[i], id);
             }
             break;
         case 6:
-            field_1b4[4].insert(id);
+            best_entries[4].insert(id);
             break;
         case 7:
-            field_1b4[6].insert(id);
+            best_entries[6].insert(id);
             break;
         }
     }
 }
 
-void Class_00735134::FUN_0052a7e0(Class_00735110 *records, unsigned id, int kind)
+void PlayerResearch::bring_designs_up_to_level(ProductionRecordArray *records, unsigned id, int kind)
 {
     int level = id & 0xffff;
     if (!level)
         return;
     unsigned group = id & 0xffff0000;
-    int count = records->field_8;
+    int count = records->count;
     for (int n = 0; n < count; n++) {
-        Class_00732cc0 *record = &records->field_4[n];
+        ProductionRecord *record = &records->elements[n];
         if (kind == 1) {
-            if ((record->field_8 & 0xffff0000) != group)
+            if ((record->product & 0xffff0000) != group)
                 continue;
-            LSType_00715ff0 name;
+            WideText name;
             FUN_0052b650(&name, record);
-            record->field_8 = id;
+            record->product = id;
             FUN_0052b1d0(record);
-            if (name.is(record->field_4c.chars())) {
-                LSType_00715ff0 made;
-                share(record->field_4c, *FUN_0052b650(&made, record));
+            if (name.is(record->record_name.chars())) {
+                WideText made;
+                share(record->record_name, *FUN_0052b650(&made, record));
                 made.release();
             }
             name.release();
         } else if (kind == 7) {
-            const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
+            const ParameterValue *entry = g_parameters.values(record->product);
             if ((entry[0x64 / 4].word & 0xffff0000) != group)
                 continue;
             int most = entry[0x68 / 4].word;
             if (level < most)
-                record->field_18 = level;
+                record->shield = level;
             else
-                record->field_18 = most;
+                record->shield = most;
             FUN_0052b1d0(record);
         } else {
-            LSType_00715ff0 name;
+            WideText name;
             int changed = 0;
             int first = 0;
             name.init();
             for (int i = 0; i < 4; i++) {
-                if ((record->field_2c[i].field_0 & 0xffff0000) == group) {
+                if ((record->places[i].equipment & 0xffff0000) == group) {
                     // The first place's is in the name
                     if (i == 0) {
-                        LSType_00715ff0 old;
+                        WideText old;
                         first = 1;
                         share(name, *FUN_0052b650(&old, record));
                         old.release();
                     }
-                    record->field_2c[i].field_0 = id;
+                    record->places[i].equipment = id;
                     changed = 1;
                 }
-                if ((record->field_2c[i].field_4 & 0xffff0000) == group) {
-                    record->field_2c[i].field_4 = id;
+                if ((record->places[i].record_id & 0xffff0000) == group) {
+                    record->places[i].record_id = id;
                     changed = 1;
                 }
             }
             if (changed) {
                 FUN_0052b1d0(record);
-                if (first && name.is(record->field_4c.chars())) {
-                    LSType_00715ff0 made;
-                    share(record->field_4c, *FUN_0052b650(&made, record));
+                if (first && name.is(record->record_name.chars())) {
+                    WideText made;
+                    share(record->record_name, *FUN_0052b650(&made, record));
                     made.release();
                 }
             }
@@ -992,14 +992,14 @@ void Class_00735134::FUN_0052a7e0(Class_00735110 *records, unsigned id, int kind
     }
 }
 
-void __stdcall Class_00735134::FUN_0052a570(Class_0072cd70 *array, unsigned id)
+void __stdcall PlayerResearch::replace_by_next_level(SortedNumberArray *array, unsigned id)
 {
     unsigned level = id & 0xffff;
     if (level != 0) {
         int before = (id & 0xffff0000) - 1 + level;
         int i = array->index_of(before);
         if (i != -1)
-            array->field_4[i] = id;
+            array->elements[i] = id;
     } else
         array->insert_grown(id);
 }
@@ -1009,45 +1009,45 @@ void __stdcall Class_00735134::FUN_0052a570(Class_0072cd70 *array, unsigned id)
 // Whether an id is an entry's: its group, and it in the group
 static __forceinline int is_entry(int id)
 {
-    return id != -1 && (id >> 16) < DAT_00767ac0.field_4.field_8 &&
-        (id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c;
+    return id != -1 && (id >> 16) < g_parameters.groups.count &&
+        (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count;
 }
 
 // Values 4 and 5 of its entry and of everything in its places added up, and
 // value 0 of its shield's
-void __stdcall Class_00735134::FUN_0052b1d0(Class_00732cc0 *record)
+void __stdcall PlayerResearch::FUN_0052b1d0(ProductionRecord *record)
 {
-    if (!is_entry(record->field_8))
+    if (!is_entry(record->product))
         return;
-    const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
+    const ParameterValue *entry = g_parameters.values(record->product);
     record->field_10 = entry[5].word;
     record->field_14 = entry[4].word;
     for (int i = 0; i < 4; i++) {
-        if (is_entry(record->field_2c[i].field_0)) {
-            const Type_00550230 *part = DAT_00767ac0.values(record->field_2c[i].field_0);
+        if (is_entry(record->places[i].equipment)) {
+            const ParameterValue *part = g_parameters.values(record->places[i].equipment);
             record->field_10 += part[5].word;
             record->field_14 += part[4].word;
         }
-        if (is_entry(record->field_2c[i].field_4)) {
-            const Type_00550230 *part = DAT_00767ac0.values(record->field_2c[i].field_4);
+        if (is_entry(record->places[i].record_id)) {
+            const ParameterValue *part = g_parameters.values(record->places[i].record_id);
             record->field_10 += part[5].word;
             record->field_14 += part[4].word;
         }
     }
-    if (record->field_18 != -1 && entry[25].word) {
-        int shield = (entry[25].word & 0xffff0000) + record->field_18;
-        if ((shield >> 16) < DAT_00767ac0.field_4.field_8 &&
-            (shield & 0xffff) < DAT_00767ac0.field_4.field_4[shield >> 16].field_c)
-            record->field_14 += DAT_00767ac0.values(shield)->word;
+    if (record->shield != -1 && entry[25].word) {
+        int shield = (entry[25].word & 0xffff0000) + record->shield;
+        if ((shield >> 16) < g_parameters.groups.count &&
+            (shield & 0xffff) < g_parameters.groups.elements[shield >> 16].entry_count)
+            record->field_14 += g_parameters.values(shield)->word;
     }
 }
 
 // What a piece of equipment does, for a player: four numbers, each -1 for
 // nothing (not decompiled)
-extern "C" void __stdcall FUN_00455750(const Type_00550230 *values, int *a, int *b, int *c, int *d,
-                                       Class_00735134 *player);
+extern "C" void __stdcall FUN_00455750(const ParameterValue *values, int *a, int *b, int *c, int *d,
+                                       PlayerResearch *player);
 
-void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d,
+void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b, int *c, int *d,
                                   int *e)
 {
     *a = -1;
@@ -1055,16 +1055,16 @@ void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, 
     *c = -1;
     *d = -1;
     *e = -1;
-    if (record->field_8 == -1)
+    if (record->product == -1)
         return;
-    const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
+    const ParameterValue *entry = g_parameters.values(record->product);
     if ((entry->word & 0x8c00101) == 0x8c00101)
         *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
-        if (record->field_2c[i].field_0 == -1)
+        if (record->places[i].equipment == -1)
             continue;
-        const Type_00550230 *part = DAT_00767ac0.values(record->field_2c[i].field_0);
+        const ParameterValue *part = g_parameters.values(record->places[i].equipment);
         if ((part->word & 0x102) == 0x102) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
@@ -1081,9 +1081,9 @@ void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, 
             else
                 *d += add_d;
         }
-        if (record->field_2c[i].field_4 == -1)
+        if (record->places[i].record_id == -1)
             continue;
-        part = DAT_00767ac0.values(record->field_2c[i].field_4);
+        part = g_parameters.values(record->places[i].record_id);
         if ((part->word & 0x102) == 0x102) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
@@ -1106,13 +1106,13 @@ void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, 
 // Which of the lists a record goes in: bits 0 to 3 its kind (1, 2 or 4, by
 // 0x47b1b0), 0x10 when it's armed (its entry's kind, or something of a
 // group of type 2 in a place), else 0x20
-unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
+unsigned __stdcall PlayerResearch::FUN_0052b570(const ProductionRecord *record)
 {
     unsigned bits;
-    if (record->field_8 == -1)
+    if (record->product == -1)
         return 0;
-    Class_00730f78 *group = &DAT_00767ac0.field_4.field_4[record->field_8 >> 16];
-    switch (group->FUN_0047b1b0(record->field_8)) {
+    ParameterGroup *group = &g_parameters.groups.elements[record->product >> 16];
+    switch (group->FUN_0047b1b0(record->product)) {
     case 3:
         bits = 4;
         break;
@@ -1124,20 +1124,20 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
         bits = 1;
         break;
     }
-    if ((group->field_10[record->field_8 & 0xffff].field_18->word & 0x8c00101) == 0x8c00101)
+    if ((group->entries[record->product & 0xffff].values->word & 0x8c00101) == 0x8c00101)
         bits |= 0x10;
     else
         bits |= 0x20;
     for (int i = 0; i < 4; i++) {
-        if (record->field_2c[i].field_0 == -1)
+        if (record->places[i].equipment == -1)
             continue;
-        if (DAT_00767ac0.field_4.field_4[record->field_2c[i].field_0 >> 16].field_8 == 2)
+        if (g_parameters.groups.elements[record->places[i].equipment >> 16].field_8 == 2)
             bits = bits & 0xf | 0x10;
         else if (!(bits & 0x10))
             bits |= 0x20;
-        if (record->field_2c[i].field_4 == -1)
+        if (record->places[i].record_id == -1)
             continue;
-        if (DAT_00767ac0.field_4.field_4[record->field_2c[i].field_4 >> 16].field_8 == 2)
+        if (g_parameters.groups.elements[record->places[i].record_id >> 16].field_8 == 2)
             bits = bits & 0xf | 0x10;
         else if (!(bits & 0x10))
             bits |= 0x20;
@@ -1146,9 +1146,9 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
 }
 
 // A text shared with a new empty one
-static __forceinline void empty_text(LSType_00715ff0 &text)
+static __forceinline void empty_text(WideText &text)
 {
-    LSType_00715ff0 empty;
+    WideText empty;
     empty.init();
     text.release();
     text.copy(&empty);
@@ -1157,13 +1157,13 @@ static __forceinline void empty_text(LSType_00715ff0 &text)
 
 // An entry's name in the player's language, by its id, or its group's short
 // one: an empty text where there's none
-static __forceinline void entry_name(LSType_00715ff0 &name, int id, const char *start, int first)
+static __forceinline void entry_name(WideText &name, int id, const char *start, int first)
 {
-    if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
-        Type_006fe590 key;
+    if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
+        ByteText key;
         key.make(start);
-        key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[first ? 0 : id & 0xffff].field_4);
-        if (!look_up_text(&name, key.field_0->field_c))
+        key.append(g_parameters.groups.elements[id >> 16].entries[first ? 0 : id & 0xffff].field_4);
+        if (!look_up_text(&name, key.buffer->text))
             empty_text(name);
         key.release();
     } else
@@ -1172,17 +1172,17 @@ static __forceinline void entry_name(LSType_00715ff0 &name, int id, const char *
 
 // What the two below do: the name of what's made, and the short one of what
 // it has in its first place
-static __forceinline LSType_00715ff0 *made_name(LSType_00715ff0 *out, int id, int part)
+static __forceinline WideText *made_name(WideText *out, int id, int part)
 {
-    LSType_00715ff0 name;
+    WideText name;
     name.init();
     if (id != -1) {
         entry_name(name, id, "translate", 0);
         if (part != -1) {
-            LSType_00715ff0 other;
+            WideText other;
             other.init();
             entry_name(other, part, "translateShort", 1);
-            if (other.field_0->field_8 != 0) {
+            if (other.buffer->length != 0) {
                 name.append(L' ');
                 name.append(other.chars());
             }
@@ -1192,64 +1192,64 @@ static __forceinline LSType_00715ff0 *made_name(LSType_00715ff0 *out, int id, in
     return name.give(out);
 }
 
-extern "C" LSType_00715ff0 *__stdcall FUN_0052b650(LSType_00715ff0 *out, const Class_00732cc0 *record)
+extern "C" WideText *__stdcall FUN_0052b650(WideText *out, const ProductionRecord *record)
 {
-    return made_name(out, record->field_8, record->field_2c[0].field_0);
+    return made_name(out, record->product, record->places[0].equipment);
 }
 
-extern "C" LSType_00715ff0 *__stdcall FUN_0052baf0(LSType_00715ff0 *out, const Type_004b9770 *design)
+extern "C" WideText *__stdcall FUN_0052baf0(WideText *out, const VehicleDesign *design)
 {
-    return made_name(out, design->field_0, design->field_18[0].field_8);
+    return made_name(out, design->field_0, design->places[0].field_8);
 }
 
-void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
+void __stdcall PlayerResearch::FUN_0052bf90(VehicleDesign *design)
 {
-    LSType_00715ff0 name;
-    share(design->field_68, *FUN_0052baf0(&name, design));
+    WideText name;
+    share(design->design_name, *FUN_0052baf0(&name, design));
     name.release();
 }
 
-int Class_00735134::FUN_0052ab30(Class_00732cc0 *record)
+int PlayerResearch::FUN_0052ab30(ProductionRecord *record)
 {
-    if (record->field_4c.field_0->field_8 == 0) {
-        LSType_00715ff0 name;
-        share(record->field_4c, *FUN_0052b650(&name, record));
+    if (record->record_name.buffer->length == 0) {
+        WideText name;
+        share(record->record_name, *FUN_0052b650(&name, record));
         name.release();
     }
-    record->field_4 = field_25c++;
+    record->record_id = field_25c++;
     FUN_0052b1d0(record);
     record->field_c = FUN_0052b570(record);
     switch (record->field_c & 0xf) {
     case 2:
-        field_260[2].insert_at_grown(0, *record);
+        records[2].insert_at_grown(0, *record);
         break;
     case 1:
     case 4:
         switch (record->field_c & 0xf0) {
         case 0x10:
-            field_260[0].insert_at(0, *record);
+            records[0].insert_at(0, *record);
             break;
         case 0x20:
-            field_260[1].insert_at(0, *record);
+            records[1].insert_at(0, *record);
             break;
         }
         break;
     }
-    return record->field_4;
+    return record->record_id;
 }
 
-int Class_00735134::FUN_0052c320(Class_00732cc0 *record)
+int PlayerResearch::FUN_0052c320(ProductionRecord *record)
 {
     int i, list;
     list = 0x10;
-    i = field_260[0].index_of(record->field_4);
+    i = records[0].index_of(record->record_id);
     if (i == -1) {
         list = 0x20;
-        i = field_260[1].index_of(record->field_4);
+        i = records[1].index_of(record->record_id);
     }
     if (i == -1) {
         list = 2;
-        i = field_260[2].index_of(record->field_4);
+        i = records[2].index_of(record->record_id);
     }
     if (i == -1)
         return 1;
@@ -1257,31 +1257,31 @@ int Class_00735134::FUN_0052c320(Class_00732cc0 *record)
     FUN_0052b1d0(record);
     if (record->field_c & list) {
         if (list == 2)
-            field_260[2].field_4[i] = *record;
+            records[2].elements[i] = *record;
         else if (list == 0x10)
-            field_260[0].field_4[i] = *record;
+            records[0].elements[i] = *record;
         else if (list == 0x20)
-            field_260[1].field_4[i] = *record;
+            records[1].elements[i] = *record;
         return 1;
     }
     if (list == 2)
-        field_260[2].remove_at(i);
+        records[2].remove_at(i);
     else if (list == 0x10)
-        field_260[0].remove_at(i);
+        records[0].remove_at(i);
     else if (list == 0x20)
-        field_260[1].remove_at(i);
+        records[1].remove_at(i);
     switch (record->field_c & 0xf) {
     case 2:
-        field_260[2].insert_at_called(0, *record);
+        records[2].insert_at_called(0, *record);
         break;
     case 1:
     case 4:
         switch (record->field_c & 0xf0) {
         case 0x10:
-            field_260[0].insert_at_called(0, *record);
+            records[0].insert_at_called(0, *record);
             break;
         case 0x20:
-            field_260[1].insert_at_called(0, *record);
+            records[1].insert_at_called(0, *record);
             break;
         }
         break;
@@ -1290,30 +1290,30 @@ int Class_00735134::FUN_0052c320(Class_00732cc0 *record)
 }
 
 // Moved within its list to another's place
-void Class_00735134::FUN_0052cd30(int id, int other)
+void PlayerResearch::FUN_0052cd30(int id, int other)
 {
-    Class_00735110 *list;
-    int from = field_260[0].index_of(id), to;
+    ProductionRecordArray *list;
+    int from = records[0].index_of(id), to;
     if (from != -1) {
-        list = &field_260[0];
-        to = field_260[0].index_of(other);
+        list = &records[0];
+        to = records[0].index_of(other);
     } else {
-        from = field_260[1].index_of(id);
+        from = records[1].index_of(id);
         if (from != -1) {
-            list = &field_260[1];
-            to = field_260[1].index_of(other);
+            list = &records[1];
+            to = records[1].index_of(other);
         } else {
-            from = field_260[2].index_of(id);
+            from = records[2].index_of(id);
             if (from == -1)
                 return;
-            list = &field_260[2];
-            to = field_260[2].index_of(other);
+            list = &records[2];
+            to = records[2].index_of(other);
         }
     }
     if (to == -1)
         return;
-    Class_00732cc0 record;
-    record.copy_construct(list->field_4[from]);
+    ProductionRecord record;
+    record.copy_construct(list->elements[from]);
     list->remove_at(from);
     if (from > to)
         list->insert_at(to + 1, record);
@@ -1322,97 +1322,97 @@ void Class_00735134::FUN_0052cd30(int id, int other)
     record.FUN_004b9460();
 }
 
-int __stdcall Class_00735134::FUN_005277b0(Class_00735134 *player, const Class_00732cc0 *from,
-                                           Class_00732cc0 *to)
+int __stdcall PlayerResearch::FUN_005277b0(PlayerResearch *player, const ProductionRecord *from,
+                                           ProductionRecord *to)
 {
-    Class_00732cc0 empty;
-    *to = *empty.FUN_004b9140();
+    ProductionRecord empty;
+    *to = *empty.construct();
     empty.FUN_004b9460();
-    if (from->field_8 == -1)
+    if (from->product == -1)
         return 0;
-    to->field_8 = player->FUN_0052c1a0(from->field_8);
-    if (to->field_8 == -1)
+    to->product = player->FUN_0052c1a0(from->product);
+    if (to->product == -1)
         return 0;
-    const Type_00550230 *entry = DAT_00767ac0.values(to->field_8);
+    const ParameterValue *entry = g_parameters.values(to->product);
     int shield = -1;
-    if (from->field_18 != -1) {
+    if (from->shield != -1) {
         shield = entry[25].word;
         if (shield == -1)
             return 0;
         int best = player->FUN_0052c060(shield);
         if (best == -1)
             return 0;
-        shield = from->field_18;
+        shield = from->shield;
         if ((best & 0xffff) < shield)
             return 0;
     }
-    to->field_18 = shield;
+    to->shield = shield;
     for (int i = 0; i < 4; i++) {
-        if (from->field_2c[i].field_0 == -1)
+        if (from->places[i].equipment == -1)
             continue;
         if (entry[27 + i].word == 0)
             return 0;
-        int part = player->FUN_0052c0d0(from->field_2c[i].field_0);
-        to->field_2c[i].field_0 = part;
+        int part = player->FUN_0052c0d0(from->places[i].equipment);
+        to->places[i].equipment = part;
         if (part == -1)
             return 0;
-        if (from->field_2c[i].field_4 != -1) {
-            if (DAT_00767ac0.values(part)[16].word == 0)
+        if (from->places[i].record_id != -1) {
+            if (g_parameters.values(part)[16].word == 0)
                 return 0;
-            part = player->FUN_0052c0d0(from->field_2c[i].field_4);
-            to->field_2c[i].field_4 = part;
+            part = player->FUN_0052c0d0(from->places[i].record_id);
+            to->places[i].record_id = part;
             if (part == -1)
                 return 0;
         }
     }
-    to->field_1c = from->field_1c;
-    share(to->field_4c, from->field_4c);
+    to->script_id = from->script_id;
+    share(to->record_name, from->record_name);
     return 1;
 }
 
-extern "C" int __stdcall FUN_005279e0(int id, int type, const Class_00732cc0 *record)
+extern "C" int __stdcall FUN_005279e0(int id, int type, const ProductionRecord *record)
 {
     if (type == 1)
-        return record->field_8 == id;
+        return record->product == id;
     if (type == 2 || type == 6) {
         for (int i = 0; i < 4; i++)
-            if (record->field_2c[i].field_0 == id || record->field_2c[i].field_4 == id)
+            if (record->places[i].equipment == id || record->places[i].record_id == id)
                 return 1;
         return 0;
     }
-    if (record->field_8 != -1 && record->field_18 != -1)
-        return DAT_00767ac0.values(record->field_8)[25].word == (unsigned)id;
+    if (record->product != -1 && record->shield != -1)
+        return g_parameters.values(record->product)[25].word == (unsigned)id;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00527460(const Class_00732cc0 *a, const Class_00732cc0 *b)
+extern "C" int __stdcall FUN_00527460(const ProductionRecord *a, const ProductionRecord *b)
 {
-    if ((a->field_8 ^ b->field_8) & 0xffff0000)
+    if ((a->product ^ b->product) & 0xffff0000)
         return 0;
     for (int i = 0; i < 4; i++)
-        if (((a->field_2c[i].field_0 ^ b->field_2c[i].field_0) & 0xffff0000) ||
-            ((b->field_2c[i].field_4 ^ a->field_2c[i].field_4) & 0xffff0000))
+        if (((a->places[i].equipment ^ b->places[i].equipment) & 0xffff0000) ||
+            ((b->places[i].record_id ^ a->places[i].record_id) & 0xffff0000))
             return 0;
-    if (a->field_18 != b->field_18)
+    if (a->shield != b->shield)
         return 0;
-    if (memcmp(&a->field_1c, &b->field_1c, sizeof a->field_1c))
+    if (memcmp(&a->script_id, &b->script_id, sizeof a->script_id))
         return 0;
-    if (!is_text(a->field_4c, b->field_4c.field_0->field_c))
+    if (!is_text(a->record_name, b->record_name.buffer->text))
         return 0;
     return 1;
 }
 
 // The index of the array's record like this one, or -1
-static __forceinline int index_like(Class_00735110 *records, const Class_00732cc0 *record)
+static __forceinline int index_like(ProductionRecordArray *records, const ProductionRecord *record)
 {
-    int count = records->field_8;
+    int count = records->count;
     for (int i = 0; i < count; i++)
-        if (FUN_00527460(record, &records->field_4[i]))
+        if (FUN_00527460(record, &records->elements[i]))
             return i;
     return -1;
 }
 
-extern "C" int __stdcall FUN_005273f0(int index, const Class_00732cc0 *record)
+extern "C" int __stdcall FUN_005273f0(int index, const ProductionRecord *record)
 {
     if (index_like(&DAT_00789d54[index], record) != -1)
         return 1;
@@ -1420,6 +1420,6 @@ extern "C" int __stdcall FUN_005273f0(int index, const Class_00732cc0 *record)
 }
 
 // Nothing is given at the start here, but the call is still made
-void Class_00735134::FUN_005294e0()
+void PlayerResearch::FUN_005294e0()
 {
 }

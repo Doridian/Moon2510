@@ -12,7 +12,7 @@
 
 // A counted object held, as an array's element
 struct Reference {
-    Class_0073d150 *field_0;
+    CountedObject *field_0;
 
     __forceinline void destroy()
     {
@@ -26,8 +26,8 @@ static __forceinline void destruct_elements(Reference *elements, int count)
         elements->destroy();
 }
 
-// Type_006ffa90 where its constructor is inline: empty
-struct Inline_006ffa90 : Type_006ffa90 {
+// SavedRect where its constructor is inline: empty
+struct Inline_006ffa90 : SavedRect {
     Inline_006ffa90()
     {
         left = 0;
@@ -43,17 +43,17 @@ class Type_00474ad0;
 #define ARRAY_BASE(name, destructor, T)                                     \
     class __declspec(novtable) name {                                       \
     public:                                                                 \
-        virtual unsigned FUN_00404110();                                    \
+        virtual unsigned class_bits();                                      \
         virtual int FUN_00404120(int a);                                    \
         virtual int FUN_00404120_s2(int a);                                 \
         virtual name *destructor(unsigned flags);                           \
                                                                             \
         static const Vftable vftable;                                       \
                                                                             \
-        T *field_4;                     /* the elements */                  \
-        int field_8;                    /* how many */                      \
-        int field_c;                    /* room for how many */             \
-        int field_10;                   /* the step it grows by */          \
+        T *elements;                    /* the elements */                  \
+        int count;                      /* how many */                      \
+        int room;                       /* room for how many */             \
+        int grow_by;                    /* the step it grows by */          \
     };
 
 ARRAY_BASE(Class_007309a0, FUN_0046b1f0, Type_0046ae60)
@@ -71,24 +71,24 @@ class Class_00730a98 { public: static const Vftable vftable; };
 // The base of the arrays of rectangles, and the array (0x14 bytes)
 class __declspec(novtable) Class_007309c0 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_007309c0 *FUN_0046b230(unsigned flags);  // the deleting destructor
+    virtual Class_007309c0 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Inline_006ffa90 *field_4;          // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Inline_006ffa90 *elements;         // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 class __declspec(novtable) Class_007309b0 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046aa50(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046ab30(Class_0073d078 *stream);   // written to one
+    virtual unsigned class_bits();
+    virtual int FUN_0046aa50(Stream *stream);           // read from a stream
+    virtual int FUN_0046ab30(Stream *stream);           // written to one
 
     static const Vftable vftable;
 
@@ -96,37 +96,37 @@ public:
 
     void FUN_0046afc0(int size, int grow, int release);     // MFC's SetSize
 
-    Inline_006ffa90 *field_4;          // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Inline_006ffa90 *elements;         // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
-extern "C" Class_0073d078 *__stdcall FUN_0046b730(Class_0073d078 *stream,
-                                                  const Type_0046b560 *order);     // written
+extern "C" Stream *__stdcall FUN_0046b730(Stream *stream,
+                                          const OrderedVehicle *order);            // written
 
-extern "C" Class_0073d078 *__stdcall FUN_0046b830(Class_0073d078 *stream,
-                                                  Type_0046b560 *order);           // and read
+extern "C" Stream *__stdcall FUN_0046b830(Stream *stream,
+                                          OrderedVehicle *order);                  // and read
 
 // The array of the vehicles waiting (0x14 bytes; a player's +0xb8)
 class __declspec(novtable) Class_00730ab8 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(Class_0073d078 *stream);
-    virtual int FUN_00474150(Class_0073d078 *stream);
-    virtual Class_00730ab8 *FUN_004740c0(unsigned flags);  // the deleting destructor
+    virtual unsigned class_bits();
+    virtual int FUN_004159c0(Stream *stream);
+    virtual int FUN_00474150(Stream *stream);
+    virtual Class_00730ab8 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_0073d150 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    CountedObject **elements;           // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 // That slot, read from a saved game
 struct Type_00474c60 {
-    int FUN_00474c60(Class_0073d078 *stream);
+    int FUN_00474c60(Stream *stream);
 
     Class_00730ab8 *field_0;
 };
@@ -137,12 +137,12 @@ template <class T, class A>
 static __forceinline void destruct_array(A *array, const Vftable *table, T *)
 {
     set_vftable(array, table);
-    if (array->field_4) {
-        destruct_elements((T *)array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+    if (array->elements) {
+        destruct_elements((T *)array->elements, array->count);
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
 template <class T, class A>
@@ -150,25 +150,25 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
 {
     destruct_array(array, table, as);
     if (flags & 1)
-        FUN_0071e2bc(array);
+        deallocate(array);
     return array;
 }
 
 // The values of files in the index (0x4639f0)
 class __declspec(novtable) Class_00730990 {
 public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046a900(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a9d0(Class_0073d078 *stream);   // written to one
+    virtual unsigned class_bits();
+    virtual int FUN_0046a900(Stream *stream);           // read from a stream
+    virtual int FUN_0046a9d0(Stream *stream);           // written to one
 
     static const Vftable vftable;
 
     void FUN_0046ae60(int size, int grow, int release);     // Class_00733bc4's
 
-    Type_0046ae60 *field_4;             // the elements: two words each
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Type_0046ae60 *elements;            // the elements: two words each
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 #endif

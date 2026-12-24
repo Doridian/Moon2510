@@ -16,7 +16,7 @@ struct Class_00732664 {
 };
 
 // What the elements are let go of by
-static __forceinline void let_go_elements(Type_004a5120 *element, int count)
+static __forceinline void let_go_elements(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
         let_go(element->field_0);
@@ -24,15 +24,15 @@ static __forceinline void let_go_elements(Type_004a5120 *element, int count)
 
 Class_00732640 *Class_00732640::FUN_004a5320()
 {
-    field_4 = 0;
-    field_10 = 0;
-    field_c = 0;
-    field_8 = 0;
+    elements = 0;
+    grow_by = 0;
+    room = 0;
+    count = 0;
     set_vftable(this, &Class_00732664::vftable);
     return this;
 }
 
-extern "C" int __stdcall FUN_004a5300(const Type_004a5120 *a, const Type_004a5120 *b)
+extern "C" int __stdcall FUN_004a5300(const ObjectDistance *a, const ObjectDistance *b)
 {
     return a->field_4 > b->field_4;
 }
@@ -40,22 +40,22 @@ extern "C" int __stdcall FUN_004a5300(const Type_004a5120 *a, const Type_004a512
 static __forceinline void destroy(Class_00732640 *array)
 {
     set_vftable(array, &Class_00732650::vftable);
-    if (array->field_4) {
-        Type_004a5120 *element = array->field_4;
-        for (int count = array->field_8; count; count--, element++)
+    if (array->elements) {
+        ObjectDistance *element = array->elements;
+        for (int count = array->count; count; count--, element++)
             if (element->field_0)
-                element->field_0->FUN_0040bb50();
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+                element->field_0->release_reference();
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    set_vftable(array, &Class_0072b394::vftable);
+    set_vftable(array, &ArrayRoot::vftable);
 }
 
-Class_00732640 *Class_00732640::FUN_004a5290(unsigned flags)
+Class_00732640 *Class_00732640::deleting_destructor(unsigned flags)
 {
     destroy(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -63,19 +63,19 @@ Class_00732640 *Class_00732640::FUN_004a5290(unsigned flags)
 Class_00732640 *Class_00732640::FUN_004a5820(unsigned flags)
 {
     set_vftable(this, &Class_00732650::vftable);
-    if (field_4) {
-        let_go_elements(field_4, field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        let_go_elements(elements, count);
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 // MFC's RemoveAll: the elements given back out of line, one by one
-static __forceinline void destruct(Type_004a5120 *element, int count)
+static __forceinline void destruct(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
@@ -84,40 +84,40 @@ static __forceinline void destruct(Type_004a5120 *element, int count)
 template <class A>
 static __forceinline void remove_all(A *array)
 {
-    if (array->field_4) {
-        destruct(array->field_4, array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
+    if (array->elements) {
+        destruct(array->elements, array->count);
+        deallocate(array->elements);
+        array->elements = 0;
     }
-    array->field_8 = array->field_c = 0;
+    array->count = array->room = 0;
 }
 
 // An element's object set to one just read
-static __forceinline void set(Class_0073d150 *&slot, Class_0073d150 *const &object)
+static __forceinline void set(CountedObject *&slot, CountedObject *const &object)
 {
-    Class_0073d150 *old = slot;
+    CountedObject *old = slot;
     slot = object;
     if (object)
-        object->field_8++;
+        object->references++;
     let_go(old);
 }
 
-int Class_00732640::FUN_004a5120(Class_0073d078 *stream)
+int Class_00732640::FUN_004a5120(Stream *stream)
 {
     int count = 0;
     int grow = 0;
     read_value(stream, count);
     read_value(stream, grow);
     if (grow != -1)
-        field_10 = grow;
+        grow_by = grow;
     ::remove_all(this);
     for (int i = 0; i < count; i++) {
-        Type_004a5120 read;
-        stream->FUN_006ef240(&read.field_0);
+        ObjectDistance read;
+        stream->read_object(&read.field_0);
         read_value(stream, read.field_4);
-        int index = field_8;
+        int index = this->count;
         FUN_004a53a0(index + 1, -1, 1);
-        Type_004a5120 &element = field_4[index];
+        ObjectDistance &element = elements[index];
         ::set(element.field_0, read.field_0);
         element.field_4 = read.field_4;
     }
@@ -127,38 +127,38 @@ int Class_00732640::FUN_004a5120(Class_0073d078 *stream)
 void Class_00732640::FUN_004a53a0(int size, int grow, int release)
 {
     if (grow != -1)
-        field_10 = grow;
+        grow_by = grow;
     if (size == 0 && release) {
-        if (field_4) {
-            let_go_elements(field_4, field_8);
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
+        if (elements) {
+            let_go_elements(elements, count);
+            deallocate(elements);
+            elements = 0;
         }
-        field_8 = field_c = 0;
-    } else if (!field_4) {
-        field_4 = (Type_004a5120 *)FUN_006f32e0(size * sizeof *field_4);
-        construct_elements(field_4, size);
-        field_8 = field_c = size;
-    } else if (size <= field_c) {
-        if (size > field_8)
-            construct_elements(&field_4[field_8], size - field_8);
-        else if (field_8 > size)
-            let_go_elements(&field_4[size], field_8 - size);
-        field_8 = size;
+        count = room = 0;
+    } else if (!elements) {
+        elements = (ObjectDistance *)allocate_cleared(size * sizeof *elements);
+        construct_elements(elements, size);
+        count = room = size;
+    } else if (size <= room) {
+        if (size > count)
+            construct_elements(&elements[count], size - count);
+        else if (count > size)
+            let_go_elements(&elements[size], count - size);
+        count = size;
     } else {
-        int step = field_10;
+        int step = grow_by;
         if (step == 0) {
-            step = field_8 / 8;
+            step = count / 8;
             step = step < 4 ? 4 : step > 1024 ? 1024 : step;
         }
-        int room = size < field_c + step ? field_c + step : size;
-        Type_004a5120 *moved = (Type_004a5120 *)FUN_006f32e0(room * sizeof *moved);
-        memcpy(moved, field_4, field_8 * sizeof *moved);
-        construct_elements(&moved[field_8], size - field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = moved;
-        field_8 = size;
-        field_c = room;
+        int room = size < this->room + step ? this->room + step : size;
+        ObjectDistance *moved = (ObjectDistance *)allocate_cleared(room * sizeof *moved);
+        memcpy(moved, elements, count * sizeof *moved);
+        construct_elements(&moved[count], size - count);
+        deallocate(elements);
+        elements = moved;
+        count = size;
+        this->room = room;
     }
 }
 
@@ -166,24 +166,24 @@ void Class_00732640::FUN_004a53a0(int size, int grow, int release)
 void Class_00732640::FUN_004a5610(int first, int last)
 {
     if (last == -1) {
-        last = field_8 - 1;
-        if (field_8 == 0)
+        last = count - 1;
+        if (count == 0)
             return;
     }
     int from = first;
     int to = last;
-    Type_004a5120 middle(field_4[(first + last) / 2]);
+    ObjectDistance middle(elements[(first + last) / 2]);
     if (first < last) {
         do {
-            while (field_14(&field_4[first], &middle))
+            while (field_14(&elements[first], &middle))
                 first++;
-            while (field_14(&middle, &field_4[last]))
+            while (field_14(&middle, &elements[last]))
                 last--;
             if (first > last)
                 break;
-            Type_004a5120 swapped(field_4[first]);
-            field_4[first] = field_4[last];
-            field_4[last] = swapped;
+            ObjectDistance swapped(elements[first]);
+            elements[first] = elements[last];
+            elements[last] = swapped;
             first++;
             last--;
         } while (first < last);
@@ -194,19 +194,19 @@ void Class_00732640::FUN_004a5610(int first, int last)
     }
 }
 
-Type_004a5120 *Type_004a5120::FUN_004a58b0(const Type_004a5120 *other)
+ObjectDistance *ObjectDistance::assign(const ObjectDistance *other)
 {
-    Class_0073d150 *old = field_0;
+    CountedObject *old = field_0;
     field_0 = other->field_0;
     if (field_0)
-        field_0->field_8++;
+        field_0->references++;
     ::release(old);
     field_4 = other->field_4;
     return this;
 }
 
 // What a reference refers to
-Class_0073d150 *Type_00537590::FUN_004a5110()
+CountedObject *Type_00537590::get()
 {
-    return field_0;
+    return object;
 }

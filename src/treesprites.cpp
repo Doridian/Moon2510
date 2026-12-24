@@ -1,4 +1,4 @@
-// Five of the trees' effects drawn (Class_0073acf0::field_370): pictures
+// Five of the trees' effects drawn (TreeMesh::effect): pictures
 // that face the camera in their own colour (1) or the light's (13), one that
 // lies as the node does (5), and two laid on the ground (4 in a colour, 2 in
 // the ground's own).
@@ -7,39 +7,39 @@
 #include "objects.h"
 #include "treepicture.h"
 
-extern "C" float DAT_00751248;          // how bright textures that aren't lit are
-extern "C" Type_00617880 DAT_009dd028;  // the light there is everywhere
+extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
+extern "C" LightColour g_light_everywhere;  // the light there is everywhere
 
-Type_005f0a20 *Type_005f0a20::FUN_005b5c30(const float *from)
+Colour *Colour::FUN_005b5c30(const float *from)
 {
-    field_0[0] = from[0];
-    field_0[1] = from[1];
-    field_0[2] = from[2];
-    field_0[3] = DAT_009dd0bc;
+    parts[0] = from[0];
+    parts[1] = from[1];
+    parts[2] = from[2];
+    parts[3] = g_colour_scale;
     return this;
 }
 
 // The tree's colour as the backend has them
-static __forceinline void tree_color(Type_005f0a20 &color, const Class_0073acf0 *tree)
+static __forceinline void tree_color(Colour &color, const TreeMesh *tree)
 {
-    color.FUN_005b5c30(tree->field_3d0);
-    color.field_0[0] *= DAT_009dd0bc;
-    color.field_0[1] *= DAT_009dd0bc;
-    color.field_0[2] *= DAT_009dd0bc;
+    color.FUN_005b5c30(tree->colour);
+    color.parts[0] *= g_colour_scale;
+    color.parts[1] *= g_colour_scale;
+    color.parts[2] *= g_colour_scale;
 }
 
 // Its alpha: by how far through the pictures it is, or by the effect's ticks
-static __forceinline float tree_alpha(const Class_0073acf0 *tree, const Class_0072eabc *effect,
+static __forceinline float tree_alpha(const TreeMesh *tree, const TimedEffect *effect,
                                       float part, float rest)
 {
-    double alpha = ((double)tree->field_3e4 * part + (double)tree->field_3e8 * rest) * DAT_009dd0bc;
-    if (tree->field_3e0) {
+    double alpha = ((double)tree->alpha2 * part + (double)tree->alpha * rest) * g_colour_scale;
+    if (tree->alpha_by_ticks) {
         int whole = effect->field_6c;
-        int done = whole - effect->field_68;
+        int done = whole - effect->ticks_left;
         if (done == 0)
             done = 1;
         double through = (double)done / whole;
-        alpha = ((1.0f - through) * tree->field_3e8 + through * tree->field_3e4) * DAT_009dd0bc;
+        alpha = ((1.0f - through) * tree->alpha + through * tree->alpha2) * g_colour_scale;
     }
     return (float)alpha;
 }
@@ -48,7 +48,7 @@ static __forceinline float tree_alpha(const Class_0073acf0 *tree, const Class_00
 // its z. FIRST: the first one's height, rounded or not
 #define FACING_CORNERS(FIRST)                                                     \
     double x0 = SIZE(0), x1 = SIZE(2), y0 = SIZE(1), y1 = SIZE(3);              \
-    Type_005f12e0 corners[4];                                                   \
+    ScreenPoint corners[4];                                                     \
     {                                                                           \
         double x = added(NODE(1, 0, x0), rounded(NODE(2, 0, y1)), PLACE(0));    \
         double y = rounded(added(rounded(NODE(1, 1, x0)), rounded(NODE(2, 1, y1)), PLACE(1))); \
@@ -74,23 +74,23 @@ static __forceinline float tree_alpha(const Class_0073acf0 *tree, const Class_00
         ON_SCREEN(corners[3], x, y, z, z, rounded, rounded);                    \
     }
 
-int Class_0073acf0::FUN_005c29c0(const Class_0072eabc *effect)
+int TreeMesh::draw_explosion(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
+    g_unlit_brightness = 1.0f;
     face_camera();
-    field_414->FUN_005ed240(0, 0x1000);
+    texture->use(0, 0x1000);
 
     float part;
     int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    Type_005f0a20 color;
+    Colour color;
     tree_color(color, this);
-    color.field_0[3] = tree_alpha(this, effect, part, rest);
+    color.parts[3] = tree_alpha(this, effect, part, rest);
     float fog = node_fog();
-    if (field_3c0) {
-        DAT_009dd100();
+    if (additive) {
+        g_blend_adding();
         fog = 255.0f;
     }
     FACING_CORNERS(rounded);
@@ -100,39 +100,39 @@ int Class_0073acf0::FUN_005c29c0(const Class_0072eabc *effect)
 }
 
 // In the light there is
-void Class_0073acf0::FUN_005c52e0(const Class_0072eabc *effect)
+void TreeMesh::draw_smoke(const TimedEffect *effect)
 {
     face_camera();
-    field_414->FUN_005ed240(0, 0x1000);
+    texture->use(0, 0x1000);
 
     float part;
     int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    Type_00617880 light = DAT_009dd028;
-    Type_00617880 there;
-    FUN_006186d0((int)DAT_009dccd0.field_0[3][0], (int)DAT_009dccd0.field_0[3][1], &there);
-    light.field_0[0] = rounded((double)light.field_0[0] * field_3dc);
-    light.field_0[1] = rounded((double)light.field_0[1] * field_3dc);
-    double blue = (double)field_3dc * light.field_0[2];
-    if (light.field_0[0] > 1.0f)
-        light.field_0[0] = 1.0f;
-    if (light.field_0[1] > 1.0f)
-        light.field_0[1] = 1.0f;
+    LightColour light = g_light_everywhere;
+    LightColour there;
+    light_at((int)g_node_to_map.rows[3][0], (int)g_node_to_map.rows[3][1], &there);
+    light.parts[0] = rounded((double)light.parts[0] * colour_scale);
+    light.parts[1] = rounded((double)light.parts[1] * colour_scale);
+    double blue = (double)colour_scale * light.parts[2];
+    if (light.parts[0] > 1.0f)
+        light.parts[0] = 1.0f;
+    if (light.parts[1] > 1.0f)
+        light.parts[1] = 1.0f;
     if (blue > 1.0f)
         blue = 1.0f;
-    Type_005f0a20 color;
-    color.field_0[0] = rounded((double)field_3d0[0] * light.field_0[0]);
-    color.field_0[1] = rounded((double)field_3d0[1] * light.field_0[1]);
-    blue *= field_3d0[2];
-    color.field_0[0] *= DAT_009dd0bc;
-    color.field_0[1] *= DAT_009dd0bc;
-    color.field_0[2] = (float)(blue * DAT_009dd0bc);
-    color.field_0[3] = tree_alpha(this, effect, part, rest);
+    Colour color;
+    color.parts[0] = rounded((double)colour[0] * light.parts[0]);
+    color.parts[1] = rounded((double)colour[1] * light.parts[1]);
+    blue *= colour[2];
+    color.parts[0] *= g_colour_scale;
+    color.parts[1] *= g_colour_scale;
+    color.parts[2] = (float)(blue * g_colour_scale);
+    color.parts[3] = tree_alpha(this, effect, part, rest);
     float fog = node_fog();
-    if (field_3c0) {
-        DAT_009dd100();
+    if (additive) {
+        g_blend_adding();
         fog = 255.0f;
     }
     FACING_CORNERS((double));
@@ -140,29 +140,29 @@ void Class_0073acf0::FUN_005c52e0(const Class_0072eabc *effect)
     draw_corners(this, corners, &color, left, top, right, bottom, fog);
 }
 
-int Class_0073acf0::FUN_005c31a0(const Class_0072eabc *effect)
+int TreeMesh::draw_flat_explosion(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
-    field_414->FUN_005ed240(0, 0x1000);
+    g_unlit_brightness = 1.0f;
+    texture->use(0, 0x1000);
 
     float part;
     int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    Type_005f0a20 color;
+    Colour color;
     tree_color(color, this);
-    color.field_0[3] = tree_alpha(this, effect, part, rest);
+    color.parts[3] = tree_alpha(this, effect, part, rest);
     float fog = node_fog();
-    if (field_3c0) {
+    if (additive) {
         fog = 255.0f;
-        DAT_009dd100();
+        g_blend_adding();
     }
 
     // Its corners, along the node's x and y, so far up its z
     double x0 = SIZE(0), x1 = SIZE(2), y0 = SIZE(1), y1 = SIZE(3);
-    float up_z = field_3b4;
-    Type_005f12e0 corners[4];
+    float up_z = size_extra;
+    ScreenPoint corners[4];
     {
         double x = rounded(added(NODE(2, 0, up_z), rounded(NODE(0, 0, x0)), rounded(NODE(1, 0, y1)), PLACE(0)));
         double y = rounded(added(NODE(2, 1, up_z), rounded(NODE(0, 1, x0)), rounded(NODE(1, 1, y1)), PLACE(1)));
@@ -222,46 +222,46 @@ int Class_0073acf0::FUN_005c31a0(const Class_0072eabc *effect)
     other = GREATER(corner_y[0], corner_y[1]);                                  \
     float bottom = GREATER(other, one)
 
-int Class_0073acf0::FUN_005c3870(const Class_0072eabc *effect)
+int TreeMesh::draw_mapped_explosion(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
+    g_unlit_brightness = 1.0f;
     float part;
     int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
-    field_414->FUN_005ed240(frame, 0x1000);
-    if (field_3c0)
-        DAT_009dd100();
-    DAT_009dd110(0);
+    texture->use(frame, 0x1000);
+    if (additive)
+        g_blend_adding();
+    g_write_depth(0);
     GROUND_CORNERS((double));
-    Type_005f0a20 color;
+    Colour color;
     tree_color(color, this);
-    color.field_0[3] = tree_alpha(this, effect, part, rest);
-    DAT_009dcfb0((int)left, (int)top, (int)(right + 1.0f), (int)(bottom + 1.0f),
-                 corner_x[0], corner_y[0], (0x40 - effect->field_2a) & 0xff,
-                 field_394[3], -field_394[0], field_394[1], -field_394[2], &color, field_3c0 == 0);
-    DAT_009dd110(1);
-    if (field_3c0)
-        DAT_009dd104();
+    color.parts[3] = tree_alpha(this, effect, part, rest);
+    g_draw_ground_rectangle((int)left, (int)top, (int)(right + 1.0f), (int)(bottom + 1.0f),
+                            corner_x[0], corner_y[0], (0x40 - effect->heading) & 0xff,
+                            size[3], -size[0], size[1], -size[2], &color, additive == 0);
+    g_write_depth(1);
+    if (additive)
+        g_blend_off();
     return 0;
 }
 
-int Class_0073acf0::FUN_005c3c90(const Class_0072eabc *effect)
+int TreeMesh::draw_track(const TimedEffect *effect)
 {
-    DAT_00751248 = 1.0f;
+    g_unlit_brightness = 1.0f;
     float part;
     int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
-    field_414->FUN_005ed240(frame, 0x1000);
-    if (field_3c0)
-        DAT_009dd100();
-    DAT_009dd110(0);
+    texture->use(frame, 0x1000);
+    if (additive)
+        g_blend_adding();
+    g_write_depth(0);
     GROUND_CORNERS(rounded);
-    DAT_009dcfac((int)left, (int)top, (int)(right + 1.0f), (int)(bottom + 1.0f),
-                 corner_x[0], corner_y[0], (0x40 - effect->field_2a) & 0xff,
-                 field_394[3], -field_394[0], field_394[1], -field_394[2],
-                 tree_alpha(this, effect, part, rest), field_3c0 == 0);
-    DAT_009dd110(1);
-    if (field_3c0)
-        DAT_009dd104();
+    g_draw_lit_ground_rectangle((int)left, (int)top, (int)(right + 1.0f), (int)(bottom + 1.0f),
+                                corner_x[0], corner_y[0], (0x40 - effect->heading) & 0xff,
+                                size[3], -size[0], size[1], -size[2],
+                                tree_alpha(this, effect, part, rest), additive == 0);
+    g_write_depth(1);
+    if (additive)
+        g_blend_off();
     return 0;
 }

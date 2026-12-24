@@ -15,7 +15,7 @@ extern "C" int DAT_00a3c8fc;            // Graph.ShowReloading: say on the conso
                                         // this frame has to go
 
 // Out of the backend's memory, whichever of its two kinds it's of
-__forceinline void unload(Type_0061a5b0 *texture)
+__forceinline void unload(TextureImage *texture)
 {
     if (texture->field_84)
         DAT_009dd148(texture);
@@ -25,30 +25,30 @@ __forceinline void unload(Type_0061a5b0 *texture)
 
 
 // Taken out of them: the last one takes its place
-__forceinline void forget(Type_0061a5b0 *texture)
+__forceinline void forget(TextureImage *texture)
 {
-    for (int i = DAT_00a3c8e0.field_8 - 1; i >= 0; i--) {
-        if (DAT_00a3c8e0.field_4[i] == texture) {
-            DAT_00a3c8e0.field_4[i] = DAT_00a3c8e0.field_4[DAT_00a3c8e0.field_8 - 1];
-            array_set_size(&DAT_00a3c8e0, DAT_00a3c8e0.field_8 - 1);
+    for (int i = DAT_00a3c8e0.count - 1; i >= 0; i--) {
+        if (DAT_00a3c8e0.elements[i] == texture) {
+            DAT_00a3c8e0.elements[i] = DAT_00a3c8e0.elements[DAT_00a3c8e0.count - 1];
+            array_set_size(&DAT_00a3c8e0, DAT_00a3c8e0.count - 1);
             break;
         }
     }
 }
 
 // The same where the size is changed out of line
-__forceinline void forget_sized(Type_0061a5b0 *texture)
+__forceinline void forget_sized(TextureImage *texture)
 {
-    for (int i = DAT_00a3c8e0.field_8 - 1; i >= 0; i--) {
-        if (DAT_00a3c8e0.field_4[i] == texture) {
-            DAT_00a3c8e0.field_4[i] = DAT_00a3c8e0.field_4[DAT_00a3c8e0.field_8 - 1];
-            DAT_00a3c8e0.FUN_006c5cd0(DAT_00a3c8e0.field_8 - 1, -1, 1);
+    for (int i = DAT_00a3c8e0.count - 1; i >= 0; i--) {
+        if (DAT_00a3c8e0.elements[i] == texture) {
+            DAT_00a3c8e0.elements[i] = DAT_00a3c8e0.elements[DAT_00a3c8e0.count - 1];
+            DAT_00a3c8e0.FUN_006c5cd0(DAT_00a3c8e0.count - 1, -1, 1);
             break;
         }
     }
 }
 
-__forceinline void let_go(Type_0061a5b0 *texture)
+__forceinline void let_go(TextureImage *texture)
 {
     if (texture->field_58 >= 1) {
         unload(texture);
@@ -56,12 +56,12 @@ __forceinline void let_go(Type_0061a5b0 *texture)
     }
 }
 
-void Type_0061b340::FUN_0061b340()
+void Type_0061b340::destruct()
 {
     let_go();
 }
 
-__forceinline void destroy(Type_0061a5b0 *texture)
+__forceinline void destroy(TextureImage *texture)
 {
     if (texture->field_58 >= 1) {
         unload(texture);
@@ -70,22 +70,22 @@ __forceinline void destroy(Type_0061a5b0 *texture)
     texture->field_60.let_go();
     texture->field_5c.let_go();
     if (texture->field_2c)
-        FUN_0071e2bc(texture->field_2c);
+        deallocate(texture->field_2c);
 }
 
 // MFC's for the images' array
-inline void construct_elements(Type_0061a5b0 *elements, int count)
+inline void construct_elements(TextureImage *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_00619e20();
+            elements->construct();
 }
 
-inline void destruct_elements(Type_0061a5b0 *elements, int count)
+inline void destruct_elements(TextureImage *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_0061b350(0);
+        elements->deleting_destructor(0);
 }
 
 inline void set_size(Class_0073ae50 *images, int count)
@@ -93,7 +93,7 @@ inline void set_size(Class_0073ae50 *images, int count)
     array_set_size(images, count);
 }
 
-Type_0061a5b0 *Type_0061a5b0::FUN_00619e20()
+TextureImage *TextureImage::construct()
 {
     field_2c = 0;
     field_5c.field_0 = 0;
@@ -104,16 +104,16 @@ Type_0061a5b0 *Type_0061a5b0::FUN_00619e20()
     return this;
 }
 
-void Type_0061a5b0::FUN_00619a60()
+void TextureImage::destruct()
 {
     destroy(this);
 }
 
-Type_0061a5b0 *Type_0061a5b0::FUN_0061b350(unsigned flags)
+TextureImage *TextureImage::deleting_destructor(unsigned flags)
 {
     destroy(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -122,24 +122,24 @@ extern "C" void __stdcall FUN_00619b00(Class_0073ae50 *images, int count, int wi
 {
     set_size(images, count);
     for (unsigned i = 0; i < (unsigned)count; i++) {
-        images->field_4[i].field_8 = 0x8888;
-        images->field_4[i].field_c = width;
-        images->field_4[i].field_10 = height;
-        images->field_4[i].field_4 = flags;
-        images->field_4[i].field_28 = width * height;
-        images->field_4[i].field_14 = 1;
-        images->field_4[i].field_84 = 0;
-        images->field_4[i].field_0 = 0;
-        DWORD *pixels = (DWORD *)FUN_006f32e0(width * height * sizeof(DWORD));
-        DWORD *&slot = images->field_4[i].field_2c;
+        images->elements[i].field_8 = 0x8888;
+        images->elements[i].field_c = width;
+        images->elements[i].field_10 = height;
+        images->elements[i].field_4 = flags;
+        images->elements[i].field_28 = width * height;
+        images->elements[i].field_14 = 1;
+        images->elements[i].field_84 = 0;
+        images->elements[i].field_0 = 0;
+        DWORD *pixels = (DWORD *)allocate_cleared(width * height * sizeof(DWORD));
+        DWORD *&slot = images->elements[i].field_2c;
         if (slot)
-            FUN_0071e2bc(slot);
+            deallocate(slot);
         slot = pixels;
-        images->field_4[i].field_54 = 0;
+        images->elements[i].field_54 = 0;
     }
 }
 
-void Type_0061a5b0::FUN_0061a5b0(unsigned detail)
+void TextureImage::FUN_0061a5b0(unsigned detail)
 {
     if (!DAT_00751c48) {
         DAT_009dd130(0);
@@ -150,13 +150,13 @@ void Type_0061a5b0::FUN_0061a5b0(unsigned detail)
         DAT_009dd140(this);
     else
         DAT_009dd134(this);
-    if (field_0 != DAT_009dd0c8) {
+    if (field_0 != g_frame_number) {
         DAT_009dcfc0 += field_10 * field_c;
         field_50 = detail;
     } else if (detail > field_50) {
         field_50 = detail;
     }
-    field_0 = DAT_009dd0c8;
+    field_0 = g_frame_number;
 }
 
 // Orders the images held for qsort: the ones drawn last first (a frame
@@ -165,23 +165,23 @@ void Type_0061a5b0::FUN_0061a5b0(unsigned detail)
 // first to go.
 extern "C" int __cdecl FUN_0061a640(const void *a, const void *b)
 {
-    const Type_0061a5b0 *first = *(Type_0061a5b0 *const *)a;
-    const Type_0061a5b0 *second = *(Type_0061a5b0 *const *)b;
+    const TextureImage *first = *(TextureImage *const *)a;
+    const TextureImage *second = *(TextureImage *const *)b;
     int later = (second->field_0 - first->field_0) & ~1;
     if (later)
         return later;
     return second->field_54 - second->field_58 - first->field_54 + first->field_58;
 }
 
-__forceinline void hold(Type_0061a5b0 *texture)
+__forceinline void hold(TextureImage *texture)
 {
-    int index = DAT_00a3c8e0.field_8;
-    if (index >= DAT_00a3c8e0.field_8)
+    int index = DAT_00a3c8e0.count;
+    if (index >= DAT_00a3c8e0.count)
         DAT_00a3c8e0.FUN_006c5cd0(index + 1, -1, 1);
-    DAT_00a3c8e0.field_4[index] = texture;
+    DAT_00a3c8e0.elements[index] = texture;
 }
 
-void Type_0061a5b0::FUN_0061a670(unsigned detail)
+void TextureImage::FUN_0061a670(unsigned detail)
 {
     if (field_58 >= detail)
         return;
@@ -207,28 +207,28 @@ void Type_0061a5b0::FUN_0061a670(unsigned detail)
             }
         }
         if (!sorted) {
-            qsort(DAT_00a3c8e0.field_4, DAT_00a3c8e0.field_8, sizeof *DAT_00a3c8e0.field_4,
+            qsort(DAT_00a3c8e0.elements, DAT_00a3c8e0.count, sizeof *DAT_00a3c8e0.elements,
                   FUN_0061a640);
             sorted = 1;
         }
-        if (DAT_00a3c8e0.field_4[DAT_00a3c8e0.field_8 - 1]->field_0 == DAT_009dd0c8 && DAT_00a3c8fc)
-            FUN_00619740("Reload %d\n", DAT_009dd0c8);
-        Type_0061a5b0 *last = DAT_00a3c8e0.field_4[DAT_00a3c8e0.field_8 - 1];
+        if (DAT_00a3c8e0.elements[DAT_00a3c8e0.count - 1]->field_0 == g_frame_number && DAT_00a3c8fc)
+            print_console("Reload %d\n", g_frame_number);
+        TextureImage *last = DAT_00a3c8e0.elements[DAT_00a3c8e0.count - 1];
         let_go(last);
     }
 }
 
-extern "C" void __stdcall FUN_0061a960(Type_0061a5b0 *texture)
+extern "C" void __stdcall FUN_0061a960(TextureImage *texture)
 {
     forget(texture);
 }
 
-void Type_0061a5b0::FUN_0061aaf0()
+void TextureImage::FUN_0061aaf0()
 {
     let_go(this);
 }
 
-void Type_0061a5b0::FUN_0061ac90(DWORD color)
+void TextureImage::FUN_0061ac90(DWORD color)
 {
     DWORD *pixels = field_2c;
     unsigned count = field_10 * field_c;
@@ -242,8 +242,8 @@ void Class_0073ae50::FUN_0061b020(int size, int step, int free)
     array_set_size_step(this, size, step, free);
 }
 
-void Class_0073ae70::FUN_005ed3a0()
+void Texture::FUN_005ed3a0()
 {
-    for (int i = 0; i < field_1c.field_8; i++)
-        field_1c.field_4[i].FUN_0061aaf0();
+    for (int i = 0; i < texture_images.count; i++)
+        texture_images.elements[i].FUN_0061aaf0();
 }

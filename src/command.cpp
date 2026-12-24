@@ -1,4 +1,4 @@
-// The commands (Class_0072dd94, src/command.h): made, copied, read, written
+// The commands (UnitCommand, src/command.h): made, copied, read, written
 // and let go of; and what the game knows of each type of command, a sorted
 // array (DAT_0075e3b0) that 0x456050 fills.
 #include <stdlib.h>
@@ -16,147 +16,147 @@
 extern "C" void __stdcall FUN_004615e0(void *object);
 
 // The null reference, in .rdata
-static Class_0073d150 *const DAT_0072dd90 = 0;
+static CountedObject *const DAT_0072dd90 = 0;
 
 // --- the commands -----------------------------------------------------------
 
-Class_0072dd94 *Class_0072dd94::FUN_00455a60()
+UnitCommand *UnitCommand::FUN_00455a60()
 {
     FUN_006ffbe0();
-    start(field_24, 0);
+    start(target_object, 0);
     set_vftable(this, &vftable);
-    field_c = 2;
-    field_10[2] = 0;
-    field_10[1] = 0;
-    field_10[0] = 0;
-    field_10[5] = 0;
-    field_10[4] = 0;
-    field_10[3] = 0;
+    type = 2;
+    parameters[2] = 0;
+    parameters[1] = 0;
+    parameters[0] = 0;
+    parameters[5] = 0;
+    parameters[4] = 0;
+    parameters[3] = 0;
     field_18 = 0;
     field_1c = -1;
     field_20 = -1;
-    clear(field_24, DAT_0072dd90);
+    clear(target_object, DAT_0072dd90);
     return this;
 }
 
-Class_0072dd94 *Class_0072dd94::FUN_00455af0(unsigned flags)
+UnitCommand *UnitCommand::FUN_00455af0(unsigned flags)
 {
     set_vftable(this, &vftable);
-    let_go(field_24);
-    FUN_0054f920();
+    let_go(target_object);
+    destruct();
     if (flags & 1)
         FUN_004615e0(this);
     return this;
 }
 
-Class_0072dd94 *Class_0072dd94::FUN_00455b50(int type)
+UnitCommand *UnitCommand::construct(int type)
 {
     FUN_006ffbe0();
-    start(field_24, 0);
+    start(target_object, 0);
     set_vftable(this, &vftable);
-    field_c = (WORD)type;
-    field_10[2] = 0;
-    field_10[1] = 0;
-    field_10[0] = 0;
-    field_10[5] = 0;
-    field_10[4] = 0;
-    field_10[3] = 0;
+    this->type = (WORD)type;
+    parameters[2] = 0;
+    parameters[1] = 0;
+    parameters[0] = 0;
+    parameters[5] = 0;
+    parameters[4] = 0;
+    parameters[3] = 0;
     field_18 = 0;
     field_1c = -1;
     field_20 = -1;
-    clear(field_24, DAT_0072dd90);
+    clear(target_object, DAT_0072dd90);
     return this;
 }
 
-Class_0072dd94 *Class_0072dd94::FUN_00455be0(const Class_0072dd94 *from)
+UnitCommand *UnitCommand::FUN_00455be0(const UnitCommand *from)
 {
     FUN_006ffbe0();
-    start(field_24, 0);
+    start(target_object, 0);
     set_vftable(this, &vftable);
-    field_c = from->field_c;
-    field_10[0] = from->field_10[0];
-    field_10[1] = from->field_10[1];
-    field_10[2] = from->field_10[2];
-    field_10[3] = from->field_10[3];
-    field_10[4] = from->field_10[4];
-    field_10[5] = from->field_10[5];
+    type = from->type;
+    parameters[0] = from->parameters[0];
+    parameters[1] = from->parameters[1];
+    parameters[2] = from->parameters[2];
+    parameters[3] = from->parameters[3];
+    parameters[4] = from->parameters[4];
+    parameters[5] = from->parameters[5];
     field_18 = from->field_18;
     field_1c = from->field_1c;
     field_20 = from->field_20;
-    hold(field_24, from->field_24);
+    hold(target_object, from->target_object);
     return this;
 }
 
 // A command of type 0x15f is written with its parameters as they are, the
 // others field by field
-int Class_0072dd94::FUN_00455c80(Class_0073d078 *stream)
+int UnitCommand::FUN_00455c80(Stream *stream)
 {
-    if (!Class_0073d150::FUN_006ffc00(stream))
+    if (!CountedObject::read(stream))
         return 0;
-    read_value(stream, field_c);
-    if (field_c == 0x15f) {
-        stream->FUN_006f4590(field_10, 0x10);
+    read_value(stream, type);
+    if (type == 0x15f) {
+        stream->read(parameters, 0x10);
     } else {
-        read_value(stream, field_10[0]);
-        read_value(stream, field_10[1]);
-        read_value(stream, field_10[2]);
-        read_value(stream, field_10[3]);
-        read_value(stream, field_10[4]);
-        read_value(stream, field_10[5]);
+        read_value(stream, parameters[0]);
+        read_value(stream, parameters[1]);
+        read_value(stream, parameters[2]);
+        read_value(stream, parameters[3]);
+        read_value(stream, parameters[4]);
+        read_value(stream, parameters[5]);
         read_value(stream, field_18);
-        FUN_00476ea0(stream, &field_1c);
-        FUN_00476ea0(stream, &field_20);
+        read_entry_id(stream, &field_1c);
+        read_entry_id(stream, &field_20);
     }
-    let_go(field_24);
-    field_24 = 0;
-    stream->FUN_006ef240(&field_24);
+    let_go(target_object);
+    target_object = 0;
+    stream->read_object(&target_object);
     return 1;
 }
 
-int Class_0072dd94::FUN_00455da0(Class_0073d078 *stream)
+int UnitCommand::FUN_00455da0(Stream *stream)
 {
-    if (!Class_0073d150::FUN_006ffc40(stream))
+    if (!CountedObject::write(stream))
         return 0;
-    write_value(stream, field_c);
-    if (field_c == 0x15f) {
-        stream->FUN_006f4990(field_10, 0x10);
+    write_value(stream, type);
+    if (type == 0x15f) {
+        stream->write(parameters, 0x10);
     } else {
-        write_value(stream, field_10[0]);
-        write_value(stream, field_10[1]);
-        write_value(stream, field_10[2]);
-        write_value(stream, field_10[3]);
-        write_value(stream, field_10[4]);
-        write_value(stream, field_10[5]);
+        write_value(stream, parameters[0]);
+        write_value(stream, parameters[1]);
+        write_value(stream, parameters[2]);
+        write_value(stream, parameters[3]);
+        write_value(stream, parameters[4]);
+        write_value(stream, parameters[5]);
         write_value(stream, field_18);
-        FUN_00476f40(stream, field_1c);
-        FUN_00476f40(stream, field_20);
+        write_entry_id(stream, field_1c);
+        write_entry_id(stream, field_20);
     }
-    stream->FUN_006ef0b0(field_24);
+    stream->write_object(target_object);
     return 1;
 }
 
 // --- the types' table -------------------------------------------------------
 
 // The table: by type, the element for each (0x456050 fills it)
-extern "C" Class_0072ddb0 DAT_0075e3b0;
+extern "C" UnitCommandArray DAT_0075e3b0;
 extern "C" BYTE DAT_0075e3a8;           // bit 0: it's been destroyed
 
 
-extern "C" void __stdcall FUN_005f0340(Type_004589d0 *elements, int count); // DestructElements:
+extern "C" void __stdcall FUN_005f0340(CommandType *elements, int count); // DestructElements:
                                                                             // nothing
-extern "C" void __stdcall FUN_00458f60(Class_0073d078 *stream, Class_0072ddb0 *array);
-extern "C" Class_0073d078 *__stdcall FUN_00458f90(Class_0073d078 *stream, Type_004589d0 *element);
-extern "C" void __stdcall FUN_00459000(Class_0073d078 *stream, Class_0072ddb0 *array, int index);
-extern "C" Class_0073d078 *__stdcall FUN_00459020(Class_0073d078 *stream,
-                                                  const Type_004589d0 *element);
-extern "C" int __stdcall FUN_00458c40(const Type_004589d0 *a, const Type_004589d0 *b);
+extern "C" void __stdcall FUN_00458f60(Stream *stream, UnitCommandArray *array);
+extern "C" Stream *__stdcall FUN_00458f90(Stream *stream, CommandType *element);
+extern "C" void __stdcall FUN_00459000(Stream *stream, UnitCommandArray *array, int index);
+extern "C" Stream *__stdcall FUN_00459020(Stream *stream,
+                                          const CommandType *element);
+extern "C" int __stdcall FUN_00458c40(const CommandType *a, const CommandType *b);
 
 struct Class_0072ddc0 { static const Vftable vftable; };
 struct Class_0072ddd0 { static const Vftable vftable; };
 struct Class_0072dde0 { static const Vftable vftable; };
 struct Class_0072ddf0 { static const Vftable vftable; };
 
-int Class_0072ddb0::FUN_00455ec0(int type)
+int UnitCommandArray::FUN_00455ec0(int type)
 {
     int low = 0;
     int high = FUN_00536cf0();
@@ -172,7 +172,7 @@ int Class_0072ddb0::FUN_00455ec0(int type)
     return type < FUN_00458ea0(low)->field_0 ? -1 : low;
 }
 
-extern "C" void __stdcall FUN_00455f50(Class_0072ddb0 *array, const Type_004589d0 *element)
+extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandType *element)
 {
     array->FUN_00458f00(element);
 }
@@ -181,7 +181,7 @@ extern "C" void FUN_00455fa0()
 {
     if (!(DAT_0075e3a8 & 1)) {
         DAT_0075e3a8 |= 1;
-        DAT_0075e3b0.FUN_00455fc0();
+        DAT_0075e3b0.destruct();
     }
 }
 
@@ -202,22 +202,22 @@ extern "C" void FUN_00455f70()
     FUN_00455f90();
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00455fd0()
+UnitCommandArray *UnitCommandArray::FUN_00455fd0()
 {
     FUN_00458b00();
     set_vftable(this, &vftable);
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00456000(unsigned flags)
+UnitCommandArray *UnitCommandArray::deleting_destructor(unsigned flags)
 {
-    FUN_00455fc0();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Type_004589d0 *Type_004589d0::FUN_004589d0()
+CommandType *CommandType::construct()
 {
     field_0 = 0;
     field_4 = 0;
@@ -228,12 +228,12 @@ Type_004589d0 *Type_004589d0::FUN_004589d0()
     return this;
 }
 
-int Type_004589d0::FUN_004589f0(const Type_004589d0 *other) const
+int CommandType::FUN_004589f0(const CommandType *other) const
 {
     return field_0 < other->field_0;
 }
 
-Type_004589d0 *Type_004589d0::FUN_00458a10(const Type_004589d0 *from)
+CommandType *CommandType::FUN_00458a10(const CommandType *from)
 {
     field_0 = from->field_0;
     field_4 = from->field_4;
@@ -244,7 +244,7 @@ Type_004589d0 *Type_004589d0::FUN_00458a10(const Type_004589d0 *from)
     return this;
 }
 
-void Type_004589d0::FUN_00458a40()
+void CommandType::FUN_00458a40()
 {
     field_0 = 0;
     field_4 = 0;
@@ -255,7 +255,7 @@ void Type_004589d0::FUN_00458a40()
 }
 
 // What's known of a type, or 0
-extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type)
+extern "C" CommandType *__stdcall FUN_00458a60(int type)
 {
     int index = DAT_0075e3b0.FUN_00455ec0(type);
     if (index == -1)
@@ -263,14 +263,14 @@ extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type)
     return DAT_0075e3b0.FUN_00458ea0(index);
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458b00()
+UnitCommandArray *UnitCommandArray::FUN_00458b00()
 {
     FUN_00458c60(FUN_00458c40);
     set_vftable(this, &Class_0072ddc0::vftable);
     return this;
 }
 
-int Class_0072ddb0::FUN_00458b20(Class_0073d078 *stream)
+int UnitCommandArray::FUN_00458b20(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -281,41 +281,41 @@ int Class_0072ddb0::FUN_00458b20(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0072ddb0::FUN_00458ba0(Class_0073d078 *stream)
+int UnitCommandArray::FUN_00458ba0(Stream *stream)
 {
-    stream->FUN_00458bf0(FUN_00536cf0())->FUN_00458bf0(field_10);
+    stream->FUN_00458bf0(FUN_00536cf0())->FUN_00458bf0(grow_by);
     for (int i = 0; i < FUN_00536cf0(); i++)
         FUN_00459000(stream, this, i);
     return 1;
 }
 
-Class_0073d078 *Class_0073d078::FUN_00458b80(int &value)
+Stream *Stream::FUN_00458b80(int &value)
 {
-    FUN_006f4590(&value, 4);
+    read(&value, 4);
     return this;
 }
 
-Class_0073d078 *Class_0073d078::FUN_00458bf0(int value)
+Stream *Stream::FUN_00458bf0(int value)
 {
-    FUN_006f4990(&value, 4);
+    write(&value, 4);
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458c10(unsigned flags)
+UnitCommandArray *UnitCommandArray::FUN_00458c10(unsigned flags)
 {
     FUN_00455ff0();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-extern "C" int __stdcall FUN_00458c40(const Type_004589d0 *a, const Type_004589d0 *b)
+extern "C" int __stdcall FUN_00458c40(const CommandType *a, const CommandType *b)
 {
     return a->FUN_004589f0(b);
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458c60(int (__stdcall *less)(const Type_004589d0 *a,
-                                                                   const Type_004589d0 *b))
+UnitCommandArray *UnitCommandArray::FUN_00458c60(int (__stdcall *less)(const CommandType *a,
+                                                                       const CommandType *b))
 {
     FUN_00458cb0();
     set_vftable(this, &Class_0072ddd0::vftable);
@@ -323,122 +323,122 @@ Class_0072ddb0 *Class_0072ddb0::FUN_00458c60(int (__stdcall *less)(const Type_00
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458c80(unsigned flags)
+UnitCommandArray *UnitCommandArray::FUN_00458c80(unsigned flags)
 {
     FUN_00456030();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458cb0()
+UnitCommandArray *UnitCommandArray::FUN_00458cb0()
 {
     FUN_00458d00();
     set_vftable(this, &Class_0072dde0::vftable);
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458cd0(unsigned flags)
+UnitCommandArray *UnitCommandArray::FUN_00458cd0(unsigned flags)
 {
     FUN_00456040();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458d00()
+UnitCommandArray *UnitCommandArray::FUN_00458d00()
 {
     FUN_00458d20();
     set_vftable(this, &Class_0072ddf0::vftable);
-    field_4 = 0;
-    field_10 = 0;
-    field_c = 0;
-    field_8 = 0;
+    elements = 0;
+    grow_by = 0;
+    room = 0;
+    count = 0;
     return this;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_00458d20()
+UnitCommandArray *UnitCommandArray::FUN_00458d20()
 {
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     return this;
 }
 
 // The elements' construction (MFC's ConstructElements)
-extern "C" Type_004589d0 *__stdcall FUN_00459210(unsigned size, Type_004589d0 *place)
+extern "C" CommandType *__stdcall FUN_00459210(unsigned size, CommandType *place)
 {
     return place;
 }
 
-extern "C" void __stdcall FUN_004591c0(Type_004589d0 *elements, int count)
+extern "C" void __stdcall FUN_004591c0(CommandType *elements, int count)
 {
-    memset(elements, 0, count * sizeof(Type_004589d0));
+    memset(elements, 0, count * sizeof(CommandType));
     for (; count; count--, elements++) {
-        Type_004589d0 *element = FUN_00459210(sizeof(Type_004589d0), elements);
+        CommandType *element = FUN_00459210(sizeof(CommandType), elements);
         if (element)
-            element->FUN_004589d0();
+            element->construct();
     }
 }
 
-void Class_0072ddb0::FUN_00458d30(int size, int grow, int a)
+void UnitCommandArray::FUN_00458d30(int size, int grow, int a)
 {
     if (grow != -1)
-        field_10 = grow;
+        grow_by = grow;
     if (size == 0 && a) {
-        if (field_4) {
-            FUN_005f0340(field_4, field_8);
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
+        if (elements) {
+            FUN_005f0340(elements, count);
+            deallocate(elements);
+            elements = 0;
         }
-        field_8 = field_c = 0;
-    } else if (!field_4) {
-        field_4 = (Type_004589d0 *)FUN_006f32e0(size * sizeof(Type_004589d0));
-        FUN_004591c0(field_4, size);
-        field_8 = field_c = size;
-    } else if (size <= field_c) {
-        if (size > field_8)
-            FUN_004591c0(&field_4[field_8], size - field_8);
-        else if (field_8 > size)
-            FUN_005f0340(&field_4[size], field_8 - size);
-        field_8 = size;
+        count = room = 0;
+    } else if (!elements) {
+        elements = (CommandType *)allocate_cleared(size * sizeof(CommandType));
+        FUN_004591c0(elements, size);
+        count = room = size;
+    } else if (size <= room) {
+        if (size > count)
+            FUN_004591c0(&elements[count], size - count);
+        else if (count > size)
+            FUN_005f0340(&elements[size], count - size);
+        count = size;
     } else {
-        int step = field_10;
+        int step = grow_by;
         if (step == 0) {
-            step = field_8 / 8;
+            step = count / 8;
             step = step < 4 ? 4 : step > 1024 ? 1024 : step;
         }
-        int room = size < field_c + step ? field_c + step : size;
-        Type_004589d0 *data = (Type_004589d0 *)FUN_006f32e0(room * sizeof(Type_004589d0));
-        memcpy(data, field_4, field_8 * sizeof(Type_004589d0));
-        FUN_004591c0(&data[field_8], size - field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = data;
-        field_8 = size;
-        field_c = room;
+        int room = size < this->room + step ? this->room + step : size;
+        CommandType *data = (CommandType *)allocate_cleared(room * sizeof(CommandType));
+        memcpy(data, elements, count * sizeof(CommandType));
+        FUN_004591c0(&data[count], size - count);
+        deallocate(elements);
+        elements = data;
+        count = size;
+        this->room = room;
     }
 }
 
-void Class_0072ddb0::FUN_00458e90()
+void UnitCommandArray::FUN_00458e90()
 {
     FUN_00458d30(0, -1, 1);
 }
 
-Type_004589d0 *Class_0072ddb0::FUN_00458ea0(int index)
+CommandType *UnitCommandArray::FUN_00458ea0(int index)
 {
-    return &field_4[index];
+    return &elements[index];
 }
 
-void Class_0072ddb0::FUN_00458ec0()
+void UnitCommandArray::FUN_00458ec0()
 {
     set_vftable(this, &Class_0072ddf0::vftable);
-    if (field_4) {
-        FUN_005f0340(field_4, field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        FUN_005f0340(elements, count);
+        deallocate(elements);
+        elements = 0;
     }
     FUN_00431d00();
 }
 
-int Class_0072ddb0::FUN_00458f00(const Type_004589d0 *element)
+int UnitCommandArray::FUN_00458f00(const CommandType *element)
 {
     int low = 0;
     int high = FUN_00536cf0();
@@ -453,15 +453,15 @@ int Class_0072ddb0::FUN_00458f00(const Type_004589d0 *element)
     return low;
 }
 
-extern "C" void __stdcall FUN_00458f60(Class_0073d078 *stream, Class_0072ddb0 *array)
+extern "C" void __stdcall FUN_00458f60(Stream *stream, UnitCommandArray *array)
 {
-    Type_004589d0 element;
-    element.FUN_004589d0();
+    CommandType element;
+    element.construct();
     FUN_00458f90(stream, &element);
     array->FUN_004590f0(&element);
 }
 
-extern "C" Class_0073d078 *__stdcall FUN_00458f90(Class_0073d078 *stream, Type_004589d0 *element)
+extern "C" Stream *__stdcall FUN_00458f90(Stream *stream, CommandType *element)
 {
     read_value(stream, element->field_0);
     read_value(stream, element->field_4);
@@ -472,13 +472,13 @@ extern "C" Class_0073d078 *__stdcall FUN_00458f90(Class_0073d078 *stream, Type_0
     return stream;
 }
 
-extern "C" void __stdcall FUN_00459000(Class_0073d078 *stream, Class_0072ddb0 *array, int index)
+extern "C" void __stdcall FUN_00459000(Stream *stream, UnitCommandArray *array, int index)
 {
     FUN_00459020(stream, array->FUN_00458ea0(index));
 }
 
-extern "C" Class_0073d078 *__stdcall FUN_00459020(Class_0073d078 *stream,
-                                                  const Type_004589d0 *element)
+extern "C" Stream *__stdcall FUN_00459020(Stream *stream,
+                                          const CommandType *element)
 {
     write_value(stream, element->field_0);
     write_value(stream, element->field_4);
@@ -489,42 +489,42 @@ extern "C" Class_0073d078 *__stdcall FUN_00459020(Class_0073d078 *stream,
     return stream;
 }
 
-Class_0072ddb0 *Class_0072ddb0::FUN_004590c0(unsigned flags)
+UnitCommandArray *UnitCommandArray::FUN_004590c0(unsigned flags)
 {
     FUN_00458ec0();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0072ddb0::FUN_004590f0(const Type_004589d0 *element)
+int UnitCommandArray::FUN_004590f0(const CommandType *element)
 {
-    int index = field_8;
+    int index = count;
     FUN_00459220(index, element);
     return index;
 }
 
-void Class_0072ddb0::FUN_00459110(int index, const Type_004589d0 *element, int count)
+void UnitCommandArray::FUN_00459110(int index, const CommandType *element, int count)
 {
-    if (index >= field_8) {
+    if (index >= this->count) {
         FUN_00458d30(index + count, -1, 1);
     } else {
-        int old_size = field_8;
-        FUN_00458d30(field_8 + count, -1, 1);
-        FUN_005f0340(&field_4[old_size], count);
-        FUN_0071eb10(&field_4[index + count], &field_4[index],
-                     (old_size - index) * sizeof(Type_004589d0));
-        FUN_004591c0(&field_4[index], count);
+        int old_size = this->count;
+        FUN_00458d30(this->count + count, -1, 1);
+        FUN_005f0340(&elements[old_size], count);
+        FUN_0071eb10(&elements[index + count], &elements[index],
+                     (old_size - index) * sizeof(CommandType));
+        FUN_004591c0(&elements[index], count);
     }
     for (; count; count--)
-        field_4[index++].FUN_00458a10(element);
+        elements[index++].FUN_00458a10(element);
 }
 
-void Class_0072ddb0::FUN_00459220(int index, const Type_004589d0 *element)
+void UnitCommandArray::FUN_00459220(int index, const CommandType *element)
 {
-    if (index >= field_8)
+    if (index >= count)
         FUN_00458d30(index + 1, -1, 1);
-    field_4[index].FUN_00458a10(element);
+    elements[index].FUN_00458a10(element);
 }
 
 // --- the keys ---------------------------------------------------------------
@@ -570,32 +570,32 @@ extern "C" int FUN_00459290()
 {
     int i = 0;
     for (const int *key = DAT_00743028; key < &DAT_00743028[6]; key++, i++)
-        if (DAT_00a3d420[*key] & 0x80)
+        if (g_keyboard[*key] & 0x80)
             return DAT_00743028[i];
     return 0;
 }
 
-// What a code has in DAT_00743040, sorted by it, or 0
+// What a code has in g_key_names, sorted by it, or 0
 struct Type_00743040 {
     int field_0;                        // a key's code,
     const char *field_4;                // and its name's in the language table
 };
-extern "C" const Type_00743040 DAT_00743040[120];
+extern "C" const Type_00743040 g_key_names[120];
 
-extern "C" const char *__stdcall FUN_004592c0(int code)
+extern "C" const char *__stdcall key_name(int code)
 {
     int low = 0;
     int high = 120;
     while (low < high) {
         int middle = (high + low) / 2;
-        if (DAT_00743040[middle].field_0 < code)
+        if (g_key_names[middle].field_0 < code)
             low = middle + 1;
         else
             high = middle;
     }
     if ((unsigned)low >= 120)
         return 0;
-    return code < DAT_00743040[low].field_0 ? 0 : DAT_00743040[low].field_4;
+    return code < g_key_names[low].field_0 ? 0 : g_key_names[low].field_4;
 }
 
 // The key a command has now, or -1
@@ -618,22 +618,22 @@ extern "C" void FUN_00459360()
 
 // --- its destructor, and those of its bases ------------------------------------
 
-void Class_0072ddb0::FUN_00455fc0()
+void UnitCommandArray::destruct()
 {
     FUN_00455ff0();
 }
 
-void Class_0072ddb0::FUN_00455ff0()
+void UnitCommandArray::FUN_00455ff0()
 {
     FUN_00456030();
 }
 
-void Class_0072ddb0::FUN_00456030()
+void UnitCommandArray::FUN_00456030()
 {
     FUN_00456040();
 }
 
-void Class_0072ddb0::FUN_00456040()
+void UnitCommandArray::FUN_00456040()
 {
     FUN_00458ec0();
 }

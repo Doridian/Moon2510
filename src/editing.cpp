@@ -1,4 +1,4 @@
-// A text to edit (Class_0073b97c, src/widgets.cpp): made, its text changed
+// A text to edit (EditControl, src/widgets.cpp): made, its text changed
 // by the keys and the clipboard, and dragged or turned with the mouse where
 // it's only to read.
 #include <stdlib.h>
@@ -10,7 +10,7 @@
 
 const DWORD DRAGGED = 0xc0000;          // field_90's bits 18 and 19
 
-extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
+extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
 
 // One of field_64's bits set by one a dialog's resource has
@@ -20,8 +20,8 @@ static __forceinline void take_bit(unsigned &bits, unsigned style, unsigned from
         bits |= to;
 }
 
-int Class_0073b97c::FUN_006357c0(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
-                                 Class_0073c898 *look)
+int EditControl::FUN_006357c0(unsigned flags, const RECT *rect, Window *window, int id,
+                              Look *look)
 {
     unsigned bits = 0;
     if (!(flags & 0x10000000))
@@ -43,13 +43,13 @@ int Class_0073b97c::FUN_006357c0(unsigned flags, const RECT *rect, Class_0073c8d
     take_bit(bits, flags, 0x100, 0x400000);
     take_bit(bits, flags, 0x800000, 0x800000);
     field_7c = 0;
-    field_78 = bits & 0x2000000 ? -1 : 0;
+    caret = bits & 0x2000000 ? -1 : 0;
     field_80 = -1;
     field_84 = 0;
     field_86 = 0;
     field_90 = 0;
     if (!look)
-        look = DAT_00a3d2ec[6];
+        look = g_looks[6];
     if (!FUN_0062b080(bits, rect, look, window, id, (int)flags < 0 ? 0x10 : 0))
         return 0;
     if (bits & 0x10000)
@@ -58,17 +58,17 @@ int Class_0073b97c::FUN_006357c0(unsigned flags, const RECT *rect, Class_0073c8d
         FUN_00631020(0, 0);
     // No more characters than fit
     if (flags & 0x400) {
-        Class_0073c898 *text = DAT_00a3d2ec[field_1c->held_values(0, 2)[3]];
-        RECT client = FUN_006676d0();
-        field_88 = width(client) / text->found_font_first(0)->field_5c['W'].field_2;
+        Look *text = g_looks[this->look->held_values(0, 2)[3]];
+        RECT client = inner_place();
+        field_88 = width(client) / text->found_font_first(0)->glyphs['W'].glyph_width;
         if (bits & 0x8000000
-            && height(client) / text->found_font_first(0)->field_52060 > 1)
-            field_88 *= height(client) / text->found_font(0)->field_52060;
+            && height(client) / text->found_font_first(0)->line_height > 1)
+            field_88 *= height(client) / text->found_font(0)->line_height;
     }
     return 1;
 }
 
-extern "C" LSType_00715ff0 DAT_00a3c980;    // a password's asterisks
+extern "C" WideText DAT_00a3c980;           // a password's asterisks
 extern "C" BYTE DAT_00a3c984;               // whether it's made
 
 extern "C" void FUN_00635d50()
@@ -76,18 +76,18 @@ extern "C" void FUN_00635d50()
     DAT_00a3c980.destroy();
 }
 
-const WCHAR *Class_0073b97c::FUN_00635bc0()
+const WCHAR *EditControl::FUN_00635bc0()
 {
-    if (!(field_64 & 0x4000000))
-        return field_8c.chars();
+    if (!(control_flags & 0x4000000))
+        return text.chars();
     if (!(DAT_00a3c984 & 1)) {
         DAT_00a3c984 |= 1;
         DAT_00a3c980.init();
         atexit(FUN_00635d50);
     }
-    DAT_00a3c980.assign(LSDAT_0077ae2c);
-    for (int i = 0; i < (int)field_8c.field_0->field_8; i++) {
-        if (field_8c.chars()[i] == '\n')
+    DAT_00a3c980.assign(g_empty_wide_text);
+    for (int i = 0; i < (int)text.buffer->length; i++) {
+        if (text.chars()[i] == '\n')
             DAT_00a3c980.append((WCHAR)'\n');
         else
             DAT_00a3c980.append((WCHAR)'*');
@@ -95,19 +95,19 @@ const WCHAR *Class_0073b97c::FUN_00635bc0()
     return DAT_00a3c980.chars();
 }
 
-SIZE Class_0073b97c::LS_00644670()
+SIZE EditControl::LS_00644670()
 {
     SIZE size;
     Text text;
     size.cy = 0;
     size.cx = 0;
     text.assign(FUN_0062b510());
-    for (int i = 0; i < field_78; i++) {
+    for (int i = 0; i < caret; i++) {
         if (text.own_char(i) == '\n') {
-            size.cy += field_1c->found_font(0)->line();
+            size.cy += look->found_font(0)->line();
             size.cx = 0;
         } else {
-            size.cx += field_1c->found_font_freed(0)->field_5c[text.own_char(i)].field_2;
+            size.cx += look->found_font_freed(0)->glyphs[text.own_char(i)].glyph_width;
         }
     }
     return size;
@@ -115,51 +115,51 @@ SIZE Class_0073b97c::LS_00644670()
 
 // --- the mouse -----------------------------------------------------------------
 
-int Class_0073b97c::LS_00644bf0()
+int EditControl::LS_00644bf0()
 {
-    if (!field_6c)
+    if (!bar_upright)
         return 0;
-    field_6c->set(-field_48);
+    bar_upright->set(-text_scroll);
     return 1;
 }
 
 // How far a step goes: a line, or a pixel where the text doesn't scroll
-__forceinline int Class_0073b97c::line_height()
+__forceinline int EditControl::line_height()
 {
     int line = 1;
     if (LS_004082b0()) {
-        line = field_1c->found_font(0)->field_52060;
-        field_1c->found_font_freed(0);
+        line = look->found_font(0)->line_height;
+        look->found_font_freed(0);
     }
     return line;
 }
 
-int Class_0073b97c::LS_00644ce0(int x, int y, int keys)
+int EditControl::LS_00644ce0(int x, int y, int keys)
 {
-    if (!(field_64 & 0x8000000)) {
-        if (field_74)
-            return field_74->FUN_00667c90(x, y, keys);
+    if (!(control_flags & 0x8000000)) {
+        if (focus)
+            return focus->FUN_00667c90(x, y, keys);
         return -1;
     }
-    if (keys & 0x12 && (field_64 & 3 || LS_004082b0())) {
+    if (keys & 0x12 && (control_flags & 3 || LS_004082b0())) {
         if (!(field_90 & 0x40000)) {
-            if (field_6c) {
+            if (bar_upright) {
                 int captured;
                 field_90 |= 0x40000;
                 field_94 = x;
                 field_96 = y;
-                if (FUN_0049bd90()->FUN_005463a0_s28(&captured) != this || captured != 1)
-                    FUN_0049bd90()->FUN_005e4480(this, 1);
+                if (parent()->FUN_005463a0_s28(&captured) != this || captured != 1)
+                    parent()->FUN_005e4480(this, 1);
             }
-        } else if (!(field_90 & 0x80000) && field_6c) {
-            if (distance(field_94 - x, field_96 - y) >= DAT_00a3d2e0 * 5.0f)
+        } else if (!(field_90 & 0x80000) && bar_upright) {
+            if (distance(field_94 - x, field_96 - y) >= g_screen_scale * 5.0f)
                 field_90 |= 0x80000;
         }
         if (field_90 & 0x80000) {
-            if (field_6c && abs(y - field_96) >= DAT_00a3d2e0 * 5.0f) {
+            if (bar_upright && abs(y - field_96) >= g_screen_scale * 5.0f) {
                 int low, high;
-                field_6c->get_range(low, high);
-                int value = field_6c->at();
+                bar_upright->get_range(low, high);
+                int value = bar_upright->at();
                 int step = line_height();
                 if (field_96 - y <= 0)
                     step = -step;
@@ -170,10 +170,10 @@ int Class_0073b97c::LS_00644ce0(int x, int y, int keys)
                     to = high;
                 if (to != value) {
                     FUN_00630160_s44(to, 1);
-                    field_6c->set_cleared(to);
+                    bar_upright->set_cleared(to);
                 }
             }
-            DAT_00a3d530 = field_94 * 8;
+            g_mouse_position = field_94 * 8;
             DAT_00a3d534 = field_96 * 8;
             return 2;
         }
@@ -181,21 +181,21 @@ int Class_0073b97c::LS_00644ce0(int x, int y, int keys)
         int captured;
         field_90 &= ~DRAGGED;
         if (!(keys & 1) && FUN_005463a0_s28(&captured) == this)
-            FUN_0049bd90()->FUN_005e4480(this, 0);
-        if (field_74)
-            return field_74->FUN_00667c90(x, y, keys);
+            parent()->FUN_005e4480(this, 0);
+        if (focus)
+            return focus->FUN_00667c90(x, y, keys);
     }
     return -1;
 }
 
-int Class_0073b97c::LS_00645100(int x, int y, int turned, int keys)
+int EditControl::LS_00645100(int x, int y, int turned, int keys)
 {
-    if (!(field_64 & 0x8000000))
-        return Class_0073c8d0::LS_00479fa0(x, y, turned, keys);
-    if (field_6c) {
+    if (!(control_flags & 0x8000000))
+        return Window::LS_00479fa0(x, y, turned, keys);
+    if (bar_upright) {
         int low, high;
-        field_6c->get_range(low, high);
-        int value = field_6c->at();
+        bar_upright->get_range(low, high);
+        int value = bar_upright->at();
         int step = line_height();
         if (turned > 0)
             step = -step;
@@ -206,55 +206,55 @@ int Class_0073b97c::LS_00645100(int x, int y, int turned, int keys)
             to = high;
         if (to != value) {
             FUN_00630160_s44(to, 1);
-            field_6c->set(to);
+            bar_upright->set(to);
         }
     }
     return 1;
 }
 
-int Class_0073b97c::LS_00645330(int x, int y, int keys)
+int EditControl::LS_00645330(int x, int y, int keys)
 {
-    if (!(field_64 & 0x8000000))
+    if (!(control_flags & 0x8000000))
         return send(WM_RBUTTONDOWN, MAKELONG(x, y));
-    FUN_0049bd90()->FUN_005e4480(this, 1);
+    parent()->FUN_005e4480(this, 1);
     return 1;
 }
 
 // A button released: the text no longer dragged, or the window told
-__forceinline int Class_0073b97c::let_go(int message, int x, int y, int keys)
+__forceinline int EditControl::let_go(int message, int x, int y, int keys)
 {
-    if (!(field_64 & 0x8000000))
+    if (!(control_flags & 0x8000000))
         return send(message, MAKELONG(x, y));
     if (!(field_90 & 0x80000)) {
         if (!(keys & 1))
-            FUN_0049bd90()->FUN_005e4480(0, 0);
+            parent()->FUN_005e4480(0, 0);
         return send(message, MAKELONG(x, y));
     }
     field_90 &= ~DRAGGED;
     if (!(keys & 1))
-        FUN_0049bd90()->FUN_005e4480(0, 0);
+        parent()->FUN_005e4480(0, 0);
     return 1;
 }
 
-int Class_0073b97c::LS_006453b0(int x, int y, int keys)
+int EditControl::LS_006453b0(int x, int y, int keys)
 {
     return let_go(WM_RBUTTONUP, x, y, keys);
 }
 
-int Class_0073b97c::LS_00645490(int x, int y, int keys)
+int EditControl::LS_00645490(int x, int y, int keys)
 {
-    if (!(field_64 & 0x8000000))
+    if (!(control_flags & 0x8000000))
         return send(WM_MBUTTONDOWN, MAKELONG(x, y));
-    FUN_0049bd90()->FUN_005e4480(this, 1);
+    parent()->FUN_005e4480(this, 1);
     return 1;
 }
 
-int Class_0073b97c::LS_00645510(int x, int y, int keys)
+int EditControl::LS_00645510(int x, int y, int keys)
 {
     return let_go(WM_MBUTTONUP, x, y, keys);
 }
 
-int Class_0073b97c::FUN_00636a50(int focus)
+int EditControl::FUN_00636a50(int focus)
 {
     if (!focus)
         field_90 &= ~DRAGGED;
@@ -263,30 +263,30 @@ int Class_0073b97c::FUN_00636a50(int focus)
     {
         HeldWindow child;
         if (!focus) {
-            if (field_74) {
-                child.set(field_74);
-                child.field_0->FUN_005463a0_s26(0);
-                Class_0073c8d0 *none = 0;
-                if (field_74)
-                    field_74->FUN_00462c20();
-                field_74 = none;
+            if (this->focus) {
+                child.set(this->focus);
+                child.field_0->set_focus(0);
+                Window *none = 0;
+                if (this->focus)
+                    this->focus->release_reference();
+                this->focus = none;
             }
-        } else if (field_74) {
-            child.set(field_74);
-            child.field_0->FUN_005463a0_s26(1);
+        } else if (this->focus) {
+            child.set(this->focus);
+            child.field_0->set_focus(1);
         }
     }
-    if (!(field_64 & 1)) {
+    if (!(control_flags & 1)) {
         if (focus)
-            set_bits(field_64 | 2);
+            set_bits(control_flags | 2);
         else
-            set_bits(field_64 & ~2);
-        FUN_0065f2c0();
-        if (!(field_64 & 0x2000000)) {
+            set_bits(control_flags & ~2);
+        update();
+        if (!(control_flags & 0x2000000)) {
             if (focus)
-                ((Class_0073b1bc *)field_58)->field_8c->LS_0066c140(this);
+                ((Dialog *)field_58)->field_8c->LS_0066c140(this);
             else
-                ((Class_0073b1bc *)field_58)->field_8c->LS_0066c210();
+                ((Dialog *)field_58)->field_8c->LS_0066c210();
         }
     }
     return 1;
@@ -296,13 +296,13 @@ int Class_0073b97c::FUN_00636a50(int focus)
 
 // Characters put in where the caret is, instead of what's selected, no more
 // than it has room for. A tab becomes spaces, and so does what can't be shown
-int Class_0073b97c::FUN_00636d60(const WCHAR *text)
+int EditControl::FUN_00636d60(const WCHAR *text)
 {
-    LSType_00715ff0 put;
+    WideText put;
     put.init();
     FUN_00637980();
-    int at = field_78 < 0 ? 0 : field_78;
-    int room = field_88 - field_8c.field_0->field_8;
+    int at = caret < 0 ? 0 : caret;
+    int room = field_88 - this->text.buffer->length;
     for (; room > 0 && *text; text++) {
         WCHAR c = *text;
         if (c == '\t') {
@@ -312,7 +312,7 @@ int Class_0073b97c::FUN_00636d60(const WCHAR *text)
                 room--;
             }
         } else {
-            if (c == '\n' && field_64 & 0x8000000 || c >= ' ')
+            if (c == '\n' && control_flags & 0x8000000 || c >= ' ')
                 put.append(c);
             else
                 put.append(L" ");
@@ -320,39 +320,39 @@ int Class_0073b97c::FUN_00636d60(const WCHAR *text)
             room--;
         }
     }
-    LSType_00715ff0 part;
-    put.append(field_8c.LS_00716d20(&part, field_8c.field_0->field_8
-                                               - (field_78 < 0 ? 0 : field_78))->chars());
+    WideText part;
+    put.append(this->text.right(&part, this->text.buffer->length
+                                               - (caret < 0 ? 0 : caret))->chars());
     part.release();
-    LSType_00715ff0 start;
-    field_8c.ref(field_8c.LS_00716ca0(&start, field_78 < 0 ? 0 : field_78));
+    WideText start;
+    this->text.ref(this->text.left(&start, caret < 0 ? 0 : caret));
     start.release();
-    field_8c.append(put.chars());
+    this->text.append(put.chars());
     FUN_00637120(1);
     put.release();
     return at;
 }
 
-void Class_0073b97c::FUN_00637980()
+void EditControl::FUN_00637980()
 {
-    LSType_00715ff0 rest;
+    WideText rest;
     rest.init();
     if (field_7c > field_80) {
         rest.release();
         return;
     }
     {
-        LSType_00715ff0 part;
-        rest.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_80));
+        WideText part;
+        rest.ref(text.right(&part, text.buffer->length - field_80));
         part.destroy();
     }
     {
-        LSType_00715ff0 part;
-        field_8c.ref(field_8c.LS_00716ca0(&part, field_7c));
+        WideText part;
+        text.ref(text.left(&part, field_7c));
         part.release();
     }
-    field_8c.append(rest.chars());
-    field_78 = field_7c;
+    text.append(rest.chars());
+    caret = field_7c;
     field_7c = 0;
     field_80 = -1;
     rest.release();
@@ -360,9 +360,9 @@ void Class_0073b97c::FUN_00637980()
 
 // Its lines' ends without the character before each. The original's own slip:
 // only the first half of each line but the last is put in
-void Class_0073b97c::FUN_00637c20()
+void EditControl::FUN_00637c20()
 {
-    LSType_00715ff0 put;
+    WideText put;
     put.init();
     OpenClipboard(g_hMainWindow);
     if (IsClipboardFormatAvailable(CF_UNICODETEXT)) {
@@ -370,7 +370,7 @@ void Class_0073b97c::FUN_00637c20()
         const WCHAR *text = (const WCHAR *)GlobalLock(block);
         const WCHAR *end;
         while ((end = wcschr(text, '\r')) != 0) {
-            LSType_00715ff0 line;
+            WideText line;
             line.make(text, (unsigned)(end - text) / sizeof(WCHAR));
             put.append(line.chars());
             line.destroy();
@@ -380,27 +380,27 @@ void Class_0073b97c::FUN_00637c20()
         GlobalUnlock(block);
     }
     CloseClipboard();
-    field_78 = FUN_00636d60(put.chars());
+    caret = FUN_00636d60(put.chars());
     FUN_00637120(1);
-    FUN_0065f2c0();
+    update();
     put.release();
 }
 
-Class_0073b97c *Class_0073b97c::FUN_00637e60(unsigned flags)
+EditControl *EditControl::FUN_00637e60(unsigned flags)
 {
     set_vftable(this, &vftable);
-    field_8c.destroy();
-    set_vftable(this, &Class_0073c134::vftable);
-    if (field_74)
-        field_74->give_up();
+    text.destroy();
+    set_vftable(this, &ScrollControl::vftable);
+    if (focus)
+        focus->give_up();
     if (field_70)
         field_70->give_up();
-    if (field_6c)
-        field_6c->give_up();
-    if (field_68)
-        field_68->give_up();
+    if (bar_upright)
+        bar_upright->give_up();
+    if (bar_across)
+        bar_across->give_up();
     destroy_control(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

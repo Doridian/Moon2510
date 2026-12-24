@@ -19,13 +19,13 @@ extern "C" int DAT_00767b28;            // whether one is
 // The files' names, with their directories (src/names.h)
 enum { NAME_MIS = 0x1302 };
 
-extern "C" const WCHAR LSDAT_0077ae2c[];        // no text
-extern "C" const GUID DAT_0073ded8;     // no id
+extern "C" const WCHAR g_empty_wide_text[];     // no text
+extern "C" const GUID g_no_guid;        // no id
 
 // A file opened by its id in the index, or 0 without the memory
-static __forceinline Class_0073d0b4 *open(const GUID *id)
+static __forceinline IndexedFile *open(const GUID *id)
 {
-    Class_0073d0b4 *stream = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
+    IndexedFile *stream = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     return stream ? stream->FUN_006f5780(id, MODE_READ | 0x6000) : 0;
 }
 
@@ -47,17 +47,17 @@ static __forceinline bool same_version(unsigned magic, unsigned &version)
 // the levels there are, or 1 to 3 a tunnel of 64 by 80 tiles. number is the
 // player who sees it from the start. The players its header has starting
 // points for are made unless they're there. 1 if it worked.
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned version, int index,
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
                                        int number)
 {
     int loaded = 0;
-    Type_00568a30 header;
+    MissionHeader header;
     header.FUN_00568a30();
-    Class_0073cfb0 land;
+    ObjectStream land;
     land.FUN_006eece0();
     if ((index == 0 || index == 1) && !DAT_00767a28)
-        show_progress(LSDAT_0077ae2c, 0);
-    Class_0073cfb0 stream;
+        show_progress(g_empty_wide_text, 0);
+    ObjectStream stream;
     stream.FUN_006eee00(open(id));
     unsigned magic = value_of(id);
     unsigned land_magic;
@@ -66,41 +66,41 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, un
     int x;
     int y;
     int i;
-    Class_0073a940 *level;
-    Class_0073d0b4 *file;
+    Level *level;
+    IndexedFile *file;
     if (!read_magic(stream, magic, MAGIC_MIS_7, MAGIC_MIS_6) || !same_version(magic, version)
         || !header.ReadMisHeader(&stream, (magic & 0xffff0000) | version))
         goto end;
-    if (index != 0 || DAT_00767aac[1]) {
+    if (index != 0 || g_levels[1]) {
         for (i = 0; i < 16; i++) {
-            if (header.field_24[i].field_4 & 1 && header.field_24[i].field_0 != -1
-                && !DAT_00767a6c[i]) {
-                if (!make_player(i, i, (int)header.field_24[i].field_4 >> 2 & 3, 16, 0, 0, 0,
+            if (header.starting_points[i].field_4 & 1 && header.starting_points[i].field_0 != -1
+                && !g_players[i]) {
+                if (!make_player(i, i, (int)header.starting_points[i].field_4 >> 2 & 3, 16, 0, 0, 0,
                                  true))
                     goto end;
             }
         }
     }
-    file = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
+    file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     if (!land.FUN_006eee80(file ? file->FUN_006f5730(
-            Name_maps(&header.field_4).field_0->field_c,
+            Name_maps(&header.field_4).buffer->text,
             MODE_READ | 0x6000) : 0))
         goto end;
     land_magic = value_of(&header.field_4);
     if (!read_magic(land, land_magic, MAGIC_LND_4, MAGIC_LND_3))
         goto end;
-    if (!land.FUN_006f4590(&width, sizeof width)->good() || width != header.field_1c
-        || !land.FUN_006f4590(&height, sizeof height)->good() || height != header.field_1e)
+    if (!land.read(&width, sizeof width)->good() || width != header.field_1c
+        || !land.read(&height, sizeof height)->good() || height != header.field_1e)
         goto end;
-    if (index > 0 && (width != 64 || height != 80 || DAT_00767aac[index]))
+    if (index > 0 && (width != 64 || height != 80 || g_levels[index]))
         goto end;
     if (index == 0) {
-        if (count_levels() > (DAT_00767aac[0] != 0) && width + 64 > 256)
+        if (count_levels() > (g_levels[0] != 0) && width + 64 > 256)
             goto end;
-        if (DAT_00767aac[0]) {
-            x = DAT_00767aac[0]->field_8.left;
-            y = DAT_00767aac[0]->field_8.top;
-            FUN_004691d0(DAT_00767aac[0], 0);
+        if (g_levels[0]) {
+            x = g_levels[0]->edges.left;
+            y = g_levels[0]->edges.top;
+            FUN_004691d0(g_levels[0], 0);
         } else if (count_levels()) {
             x = 64;
             y = 0;
@@ -112,7 +112,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, un
         x = 0;
         y = (index - 1) * 80;
     }
-    level = (Class_0073a940 *)FUN_006f32e0(sizeof(Class_0073a940));
+    level = (Level *)allocate_cleared(sizeof(Level));
     if (!level || !(level = level->FUN_0055bae0(&header, script))
         || !level->ReadLnd(&land, &header.field_4, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
@@ -144,7 +144,7 @@ end:
 static __forceinline int current_number()
 {
     for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i] == DAT_00767abc)
+        if (g_levels[i] == g_current_level)
             return i;
     return -1;
 }
@@ -153,38 +153,38 @@ static __forceinline int current_number()
 // one, and its land beside it, under the name it had or the mission's
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigned version)
 {
-    Type_006fe590 land;
+    ByteText land;
     land.init();
     unsigned magic = MAGIC_MIS_7;
     if (version & 0xffff0000) {
         magic = (magic & 0xffff) ^ (version & 0xffff0000);
         version &= 0xffff;
     }
-    Class_0073cfb0 stream;
-    Class_0073d0b4 *file = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
+    ObjectStream stream;
+    IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     stream.FUN_006eee00(file ? file->FUN_006f5730(
-        FUN_00462c40(TEMPORARY(Name_maps()), NAME_MIS, DAT_00759e7c, name)->chars(),
+        resource_name(TEMPORARY(Name_maps()), NAME_MIS, g_empty_text, name)->chars(),
         MODE_WRITE | 0x6000) : 0);
     GUID made;
-    if (*id == DAT_0073ded8) {
+    if (*id == g_no_guid) {
         if (CoCreateGuid(&made) != S_OK)
-            stream.field_8 = STATUS_FAILED;
+            stream.status = STATUS_FAILED;
         else
             stream.FUN_006f5d30(&made, name, magic, 1);
     } else
         stream.FUN_006f5d30(id, name, magic, 1);
-    if (DAT_00767abc->field_48.field_4 == DAT_0073ded8)
+    if (g_current_level->header.field_4 == g_no_guid)
         land.assign(name);
     else {
         {
-            Type_006fe590 path;
-            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767abc->field_48.field_4);
+            ByteText path;
+            g_index.name_of_id(&path, &g_current_level->header.field_4);
             land.ref(&path);
             path.release();
         }
         bare(&land);
     }
-    int ok = DAT_00767abc->SaveLnd(land.field_0->field_c, &DAT_0073ded8, version) && stream.good();
+    int ok = g_current_level->SaveLnd(land.buffer->text, &g_no_guid, version) && stream.good();
     if (!ok) {
         stream.FUN_006eeed0();
         land.release();
@@ -193,7 +193,7 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     int number = current_number();
     DAT_00767b28 = 1;
     DAT_00767a2c = number;
-    int saved = DAT_00767abc->WriteMisBody(&stream, (magic & 0xffff0000) | version);
+    int saved = g_current_level->WriteMisBody(&stream, (magic & 0xffff0000) | version);
     DAT_00767a2c = current_number();
     DAT_00767b28 = 0;
     stream.FUN_006eeed0();
@@ -204,16 +204,16 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
 // A land alone, as the surface; 1 if it worked
 extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)
 {
-    Class_0073cfb0 stream;
+    ObjectStream stream;
     stream.FUN_006eee00(open(id));
     unsigned magic = value_of(id);
     int width;
     int height;
     if (read_magic(stream, magic, MAGIC_LND_4, MAGIC_LND_3) && same_version(magic, version)
-        && stream.FUN_006f4590(&width, sizeof width)->good()
-        && stream.FUN_006f4590(&height, sizeof height)->good()) {
+        && stream.read(&width, sizeof width)->good()
+        && stream.read(&height, sizeof height)->good()) {
         FUN_004691d0(0, 0);
-        Class_0073a940 *level = (Class_0073a940 *)FUN_006f32e0(sizeof(Class_0073a940));
+        Level *level = (Level *)allocate_cleared(sizeof(Level));
         if (level && (level = level->FUN_0055bae0(0, 0))
             && level->ReadLnd(&stream, id, width, height, (magic & 0xffff0000) | version, 0, 0, 0)) {
             FUN_00469000(level, 0, -1);

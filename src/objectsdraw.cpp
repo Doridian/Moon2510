@@ -11,60 +11,60 @@
 #include "unit.h"
 #include "view.h"
 
-extern "C" __int64 FUN_006f3060();      // the clock
-extern "C" void __stdcall FUN_005fc0a0(float *x, float *y, float *z);   // where the camera is
+extern "C" __int64 game_clock();        // the clock
+extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 extern "C" int DAT_009db7e0;            // where that was, in 1/256
 extern "C" int DAT_009db7dc;
 extern "C" int DAT_009db7d8;
 extern "C" int DAT_007501c0;            // the lamps' beams are drawn (Graph.Mesh.Spots)
-extern "C" int DAT_009dc90c;            // the current view
+extern "C" int g_view_index;            // the current view
 
 // A smoke, which is drawn with its puffs
-static __forceinline void draw_smoke(Class_007367d0 *smoke)
+static __forceinline void draw_smoke(PuffSource *smoke)
 {
-    Class_0073ae94 *mesh = smoke->field_14;
+    Mesh *mesh = smoke->mesh;
     place_object(smoke, height_of(smoke));
-    mesh->FUN_00604410(smoke);
-    for (Type_00545c30 *puff = smoke->field_70; puff; puff = puff->field_10) {
-        float z = puff->field_0.FUN_00544f40() * (1 / 256.0f);
-        float y = puff->field_0.FUN_00544f30() * (1 / 256.0f);
-        float x = puff->field_0.FUN_00544f20() * (1 / 256.0f);
+    mesh->draw(smoke);
+    for (Puff *puff = smoke->field_70; puff; puff = puff->previous) {
+        float z = puff->place.FUN_00544f40() * (1 / 256.0f);
+        float y = puff->place.FUN_00544f30() * (1 / 256.0f);
+        float x = puff->place.FUN_00544f20() * (1 / 256.0f);
         put_node(x, y, z);
-        int direction = (puff->field_6 + 0x40) & 0xff;
-        DAT_009dcd80 = direction;
-        float cosine = DAT_00a69900[direction], sine = DAT_00a69d00[direction];
-        DAT_009dccd0.field_0[2][2] = 1.0f;
-        DAT_009dccd0.field_0[2][1] = 0.0f;
-        DAT_009dccd0.field_0[2][0] = 0.0f;
-        DAT_009dccd0.field_0[1][2] = 0.0f;
-        DAT_009dccd0.field_0[0][2] = 0.0f;
-        DAT_009dccd0.field_0[0][0] = sine;
-        DAT_009dccd0.field_0[1][0] = cosine;
-        DAT_009dccd0.field_0[0][1] = -cosine;
-        DAT_009dccd0.field_0[1][1] = sine;
-        ((Class_0073acf0 *)puff->field_8)->FUN_005c4070(puff);
+        int direction = (puff->direction + 0x40) & 0xff;
+        g_node_direction = direction;
+        float cosine = g_cosines[direction], sine = g_sines[direction];
+        g_node_to_map.rows[2][2] = 1.0f;
+        g_node_to_map.rows[2][1] = 0.0f;
+        g_node_to_map.rows[2][0] = 0.0f;
+        g_node_to_map.rows[1][2] = 0.0f;
+        g_node_to_map.rows[0][2] = 0.0f;
+        g_node_to_map.rows[0][0] = sine;
+        g_node_to_map.rows[1][0] = cosine;
+        g_node_to_map.rows[0][1] = -cosine;
+        g_node_to_map.rows[1][1] = sine;
+        ((TreeMesh *)puff->mesh)->draw_puff(puff);
     }
 }
 
 // Any other: how much it shakes the view
-static __forceinline int draw_object(Class_00730aec *object)
+static __forceinline int draw_object(MapObject *object)
 {
-    Class_0073ae94 *mesh = object->field_14;
+    Mesh *mesh = object->mesh;
     mesh->field_18 = frames_of(object);
     place_object(object, height_of(object));
     DAT_009dd094 = 0;
-    mesh->FUN_00604410(object);
-    return ((Class_0072eabc *)object)->FUN_0049bd90_s328();
+    mesh->draw(object);
+    return ((TimedEffect *)object)->FUN_0049bd90_s328();
 }
 
-extern "C" void FUN_005d38d0()
+extern "C" void draw_effects()
 {
-    srand((unsigned)FUN_006f3060());
+    srand((unsigned)game_clock());
     int most = 0;
-    for (int i = 0; i < DAT_009db400.field_8; i++) {
-        Class_00730aec *object = DAT_009db400.field_4[i];
-        if ((object->FUN_00404110() & 0x80401) == 0x80401) {
-            draw_smoke((Class_007367d0 *)object);
+    for (int i = 0; i < g_seen_first_effects.count; i++) {
+        MapObject *object = g_seen_first_effects.elements[i];
+        if ((object->class_bits() & 0x80401) == 0x80401) {
+            draw_smoke((PuffSource *)object);
         } else {
             int shakes = draw_object(object);
             if (most < shakes)
@@ -73,35 +73,35 @@ extern "C" void FUN_005d38d0()
     }
 
     float x, y, z;
-    FUN_005fc0a0(&x, &y, &z);
+    camera_place(&x, &y, &z);
     DAT_009db7e0 = (int)(x * 256.0);
     DAT_009db7dc = (int)(y * 256.0);
     DAT_009db7d8 = (int)(z * 256.0);
-    qsort(DAT_009db418.field_4, DAT_009db418.field_8, sizeof(Class_00730aec *), FUN_005d36d0);
-    for (int j = 0; j < DAT_009db418.field_8; j++) {
-        Class_00730aec *object = DAT_009db418.field_4[j];
-        if ((object->FUN_00404110() & 0x80401) == 0x80401) {
-            draw_smoke((Class_007367d0 *)object);
+    qsort(g_seen_effects.elements, g_seen_effects.count, sizeof(MapObject *), nearer_first);
+    for (int j = 0; j < g_seen_effects.count; j++) {
+        MapObject *object = g_seen_effects.elements[j];
+        if ((object->class_bits() & 0x80401) == 0x80401) {
+            draw_smoke((PuffSource *)object);
         } else {
             int shakes = draw_object(object);
             if (most < shakes)
                 most = shakes;
         }
     }
-    DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_bc = (float)most;
+    g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].field_bc = (float)most;
 }
 
 // The beams of the lamps of the objects gathered
-extern "C" void FUN_005d6050()
+extern "C" void draw_lamp_beams()
 {
     if (!DAT_007501c0)
         return;
-    for (int i = 0; i < DAT_009db430.field_8; i++) {
-        Class_00730aec *object = DAT_009db430.field_4[i];
+    for (int i = 0; i < g_seen_objects.count; i++) {
+        MapObject *object = g_seen_objects.elements[i];
         place_object(object, height_of(object));
-        Class_0073ae94 *mesh = object->field_14;
+        Mesh *mesh = object->mesh;
         mesh->field_18 = frames_of(object);
-        mesh->FUN_00606290(object);
+        mesh->draw_spot_beams(object);
     }
 }
 
@@ -109,12 +109,12 @@ extern "C" void FUN_005d6050()
 Class_0073ad48 *Class_0073ad48::FUN_005d9d20(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        FUN_0071e2bc(field_4);
-        field_4 = 0;
+    if (elements) {
+        deallocate(elements);
+        elements = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

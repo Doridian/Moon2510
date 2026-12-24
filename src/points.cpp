@@ -5,14 +5,14 @@
 #include "points.h"
 
 // MFC's Add
-static __forceinline void add(Class_0072cd10 *list, WORD x, WORD y)
+static __forceinline void add(PositionArray *list, WORD x, WORD y)
 {
-    int index = list->field_8;
+    int index = list->count;
     list->FUN_00416040(index + 1, -1, 1);
-    Type_004127b0 *point = &list->field_4[index];
-    point->field_0 = x;
-    point->field_2 = y;
-    point->field_4 = 0;
+    Position *point = &list->elements[index];
+    point->x = x;
+    point->y = y;
+    point->z = 0;
 }
 
 // A tile on from another, along the way's longer side or its shorter one
@@ -26,12 +26,12 @@ static __forceinline void on(WORD &at, int step)
 
 // From one tile to another in steps of about half a tile, each tile once and
 // no two that touch at a corner alone. For a width of 2, one more beside each
-extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int width,
-                                       Class_0072cd10 *list)
+extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int width,
+                                     PositionArray *list)
 {
     int first = 1;
-    if (list->field_8 > 0)
-        list->field_8 = 0;
+    if (list->count > 0)
+        list->count = 0;
     WORD at_x = from.field_0, at_y = from.field_2;
     from.field_0 = from.field_0 * 256 + 0x80;
     from.field_2 = from.field_2 * 256 + 0x80;
@@ -87,9 +87,9 @@ extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int
             steps--;
         WORD tile_x = x >> 8, tile_y = y >> 8;
         if (tile_x != at_x || tile_y != at_y || first) {
-            int count = list->field_8;
-            if (count <= 0 || list->field_4[count - 1].field_0 != tile_x
-                || list->field_4[count - 1].field_2 != tile_y)
+            int count = list->count;
+            if (count <= 0 || list->elements[count - 1].x != tile_x
+                || list->elements[count - 1].y != tile_y)
                 add(list, tile_x, tile_y);
             if (tile_x != at_x && tile_y != at_y) {
                 if (absolute(step_x) > absolute(step_y))
@@ -111,18 +111,18 @@ extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int
         y += (short)step_y;
     } while (!last);
     // The last one goes if it isn't by the two before it
-    int index = list->field_8 - 1;
+    int index = list->count - 1;
     if (index > 1) {
-        const Type_004127b0 *point = &list->field_4[index];
-        if (absolute(point[0].field_0 - point[-1].field_0) >= 2
-            || absolute(point[0].field_2 - point[-1].field_2) >= 2
-            || absolute(point[0].field_0 - point[-2].field_0) >= 2
-            || absolute(point[0].field_2 - point[-2].field_2) >= 2) {
-            int move = list->field_8 - index - 1;
+        const Position *point = &list->elements[index];
+        if (absolute(point[0].x - point[-1].x) >= 2
+            || absolute(point[0].y - point[-1].y) >= 2
+            || absolute(point[0].x - point[-2].x) >= 2
+            || absolute(point[0].y - point[-2].y) >= 2) {
+            int move = list->count - index - 1;
             if (move)
-                memcpy(&list->field_4[index], &list->field_4[index + 1],
-                       move * sizeof(Type_004127b0));
-            list->field_8--;
+                memcpy(&list->elements[index], &list->elements[index + 1],
+                       move * sizeof(Position));
+            list->count--;
         }
     }
 }

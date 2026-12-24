@@ -45,11 +45,11 @@ extern "C" HANDLE DAT_00759f28;         // held by the thread that ticks or draw
 extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
 extern "C" HANDLE DAT_00759f00;         // set for the tick thread to end
 extern "C" DWORD DAT_00759ef0;          // the shortest a frame takes, 64 bits
-extern "C" DWORD DAT_00759f2c;          // the frame counter
-extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
+extern "C" DWORD g_frame_count;         // the frame counter
+extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
-extern "C" BYTE DAT_00a3d520;           // its buttons down, a bit each
-extern "C" Class_00730aec *DAT_009dcd10;        // the object under it
+extern "C" BYTE g_mouse_buttons;        // its buttons down, a bit each
+extern "C" MapObject *DAT_009dcd10;             // the object under it
 extern "C" Class_0073b254 DAT_00a3d2b0;         // the windows on the screen
 
 const DWORD FRAME_COUNTER = 0x100000;   // where the frame counter starts: past the menus'
@@ -87,23 +87,23 @@ static DWORD fnv_int(DWORD hash, int n)
 
 // --- what the interface shows ----------------------------------------------------
 
-static DWORD hash_object(DWORD hash, const Class_00730aec *object)
+static DWORD hash_object(DWORD hash, const MapObject *object)
 {
     if (!object)
         return fnv_int(hash, 0);
     hash = fnv_int(hash, class_of(object));
-    return fnv(hash, &object->field_24, sizeof object->field_24);
+    return fnv(hash, &object->position, sizeof object->position);
 }
 
 // A window and those in it: their classes, places, states and texts
-static void tell_window(const Class_0073c8d0 *window, const WCHAR *text, int state, int depth)
+static void tell_window(const Window *window, const WCHAR *text, int state, int depth)
 {
     char line[160];
     DWORD n;
     int length = text ? lstrlenW(text) : 0;
     wsprintfA(line, "%d %08lx %ld,%ld-%ld,%ld %08x %d images %d text %d %08lx\r\n", depth,
-              class_of(window), window->field_20.left, window->field_20.top, window->field_20.right,
-              window->field_20.bottom, window->field_30, state, window->field_8.field_8, length,
+              class_of(window), window->screen_place.left, window->screen_place.top, window->screen_place.right,
+              window->screen_place.bottom, window->window_flags, state, window->images.count, length,
               fnv(FNV, text, length * sizeof *text));
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
     if (length) {               // what it says, its first characters
@@ -115,21 +115,21 @@ static void tell_window(const Class_0073c8d0 *window, const WCHAR *text, int sta
     }
 }
 
-static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &count)
+static DWORD hash_window(DWORD hash, Window *window, int depth, int &count)
 {
     count++;
     hash = fnv_int(hash, class_of(window));
-    hash = fnv(hash, &window->field_20, sizeof window->field_20);
-    hash = fnv_int(hash, window->field_30);
-    hash = fnv_int(hash, window->FUN_0049bd90_s10());
+    hash = fnv(hash, &window->screen_place, sizeof window->screen_place);
+    hash = fnv_int(hash, window->window_flags);
+    hash = fnv_int(hash, window->state());
     const WCHAR *text = window->FUN_0049bd90_s11();
     if (g_frame == g_windows && g_log != INVALID_HANDLE_VALUE)
-        tell_window(window, text, window->FUN_0049bd90_s10(), depth);
+        tell_window(window, text, window->state(), depth);
     if (text)
         hash = fnv(hash, text, lstrlenW(text) * sizeof *text);
     if (depth < DEPTH)
         for (int i = 0;; i++) {
-            Class_0073c8d0 *child = window->FUN_005463a0(i);
+            Window *child = window->FUN_005463a0(i);
             if (!child)
                 break;
             hash = hash_window(hash, child, depth + 1, count);
@@ -151,42 +151,42 @@ static void look(Shown &s)
     int i;
     s.windows = FNV;
     s.count = 0;
-    for (i = 0; i < DAT_00a3d2b0.field_8; i++)
-        s.windows = hash_window(s.windows, DAT_00a3d2b0.field_4[i], 0, s.count);
+    for (i = 0; i < DAT_00a3d2b0.count; i++)
+        s.windows = hash_window(s.windows, DAT_00a3d2b0.elements[i], 0, s.count);
     s.camera = FNV;
-    const Class_0073c828 *view = current_view();
+    const View *view = current_view();
     if (view) {
-        const Type_005fb9b0 &c = DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8];
-        s.camera = fnv(s.camera, c.field_14, sizeof c.field_14);
+        const Type_005fb9b0 &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
+        s.camera = fnv(s.camera, c.look_at, sizeof c.look_at);
         s.camera = fnv(s.camera, &c.field_3c, sizeof c.field_3c);
         s.camera = fnv(s.camera, &c.field_54, sizeof c.field_54);
     }
     s.game = s.selected = FNV;
     s.selection = 0;
-    const Class_00730f90 *g = DAT_00767a68;
+    const GameInterface *g = g_interface;
     if (!g)
         return;
     DWORD h = s.game;
-    h = fnv_int(h, g->field_1c);
+    h = fnv_int(h, g->level_index);
     h = fnv_int(h, g->field_38);
-    h = fnv_int(h, g->field_204);
+    h = fnv_int(h, g->mouse_state);
     h = fnv_int(h, g->field_208);
     h = fnv_int(h, g->field_20c);
     h = fnv_int(h, g->field_210);
-    h = fnv_int(h, g->field_214);
+    h = fnv_int(h, g->click_command);
     h = fnv_int(h, g->field_28c);
     h = fnv(h, g->field_358, sizeof g->field_358);
     h = fnv_int(h, g->field_36c);
     h = fnv_int(h, g->field_394);
-    h = fnv_int(h, g->field_33c ? g->field_33c->FUN_00404110() : 0);
+    h = fnv_int(h, g->dialog ? g->dialog->class_bits() : 0);
     s.game = h;
     for (i = 0; i < 4; i++) {
-        const Class_0072bcd4 *list = g->field_c[i].field_0;
+        const ObjectArray *list = g->selected[i].array;
         if (!list)
             continue;
-        s.selection += list->field_8;
-        for (int j = 0; j < list->field_8; j++)
-            s.selected = hash_object(s.selected, (const Class_00730aec *)list->field_4[j]);
+        s.selection += list->count;
+        for (int j = 0; j < list->count; j++)
+            s.selected = hash_object(s.selected, (const MapObject *)list->elements[j]);
     }
 }
 
@@ -196,7 +196,7 @@ static void see()
     Shown s;
     look(s);
     orders_answer(&s, sizeof s);
-    orders_answer(&DAT_00a3d530, sizeof DAT_00a3d530);
+    orders_answer(&g_mouse_position, sizeof g_mouse_position);
     orders_answer(&DAT_00a3d534, sizeof DAT_00a3d534);
     DWORD over = hash_object(FNV, DAT_009dcd10);
     orders_answer(&over, sizeof over);
@@ -211,19 +211,19 @@ static void see()
     if (same)
         return;
     last = s;
-    const Class_00730f90 *g = DAT_00767a68;
-    Type_004127b0 at(0, 0, 0);
+    const GameInterface *g = g_interface;
+    Position at(0, 0, 0);
     if (DAT_009dcd10)
-        at = DAT_009dcd10->field_24;
+        at = DAT_009dcd10->position;
     char line[320];
     DWORD n;
     wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
                     " mouse %d,%d %02x over %08lx at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
-              g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
-              s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
-              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, at.field_0, at.field_2, at.field_4, DAT_009dcd8c, DAT_009dcd90,
-              g ? g->field_204 : 0, g ? g->field_214 : 0,
-              g && g->field_33c ? g->field_33c->FUN_00404110() : 0);
+              g_frame, g_world_tick, s.count, s.windows, s.game, s.selection, s.selected,
+              s.camera, g_mouse_position / 8, DAT_00a3d534 / 8, g_mouse_buttons,
+              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, at.x, at.y, at.z, DAT_009dcd8c, DAT_009dcd90,
+              g ? g->mouse_state : 0, g ? g->click_command : 0,
+              g && g->dialog ? g->dialog->class_bits() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
 }
 
@@ -269,7 +269,7 @@ static void act(const InputRecord &r)
     InputEvent e = { v[0], v[1] ? 0x80 : 0, FRAME_COUNTER + g_frame * FRAME_TIME, 0 };
     switch (r.kind) {
     case INPUT_MOVE:
-        DAT_00a3d530 = v[0] * 8;
+        g_mouse_position = v[0] * 8;
         DAT_00a3d534 = v[1] * 8;
         break;
     case INPUT_BUTTON:
@@ -291,7 +291,7 @@ static void act(const InputRecord &r)
         break;
     case INPUT_STATISTICS:
         FUN_0046a1c0(1, -1);
-        DAT_00767a68->FUN_0048e370();
+        g_interface->FUN_0048e370();
         break;
     }
 }
@@ -318,7 +318,7 @@ extern "C" int __stdcall probe_input(int a)
         clock_step();
     g_ticked = false;
     g_framed = true;
-    DAT_00759f2c = FRAME_COUNTER + g_frame;
+    g_frame_count = FRAME_COUNTER + g_frame;
     see();
     while (next() && g_next.frame <= g_frame) {
         act(g_next);
@@ -335,7 +335,7 @@ void input_after_tick()
     if (!g_active) {
         DAT_00759ef0 = 0;
         DAT_007518bc = 1000.0f;         // as frames_before_tick has it
-        DAT_00a3d530 = 512 * 8;         // the middle of the screen, away from its edges
+        g_mouse_position = 512 * 8;     // the middle of the screen, away from its edges
         DAT_00a3d534 = 384 * 8;
         g_active = true;
     }

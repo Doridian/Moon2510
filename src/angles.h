@@ -8,7 +8,7 @@
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int DAT_00757140[257];
+extern "C" const int g_arc_tangents[257];
 
 // The nearest whole number, by the FPU
 static __forceinline void nearest(float value, int *at)
@@ -72,21 +72,21 @@ static __forceinline int angle_of(int x, int y)
     if (x > 0) {
         if (y > 0) {
             if (x > y)
-                return DAT_00757140[y * 256 / x] + 0x40;
-            return 0x80 - DAT_00757140[x * 256 / y];
+                return g_arc_tangents[y * 256 / x] + 0x40;
+            return 0x80 - g_arc_tangents[x * 256 / y];
         }
         if (x > -y)
-            return 0x40 - DAT_00757140[-(y * 256 / x)] & 0xff;
-        return DAT_00757140[-(x * 256 / y)] + 0x100;
+            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
+        return g_arc_tangents[-(x * 256 / y)] + 0x100;
     }
     if (y > 0) {
         if (-x > y)
-            return 0xc0 - DAT_00757140[-(y * 256 / x)];
-        return DAT_00757140[-(x * 256 / y)] + 0x80;
+            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
+        return g_arc_tangents[-(x * 256 / y)] + 0x80;
     }
     if (x < y)
-        return DAT_00757140[y * 256 / x] + 0xc0;
-    return 0x100 - DAT_00757140[x * 256 / y];
+        return g_arc_tangents[y * 256 / x] + 0xc0;
+    return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
 // The angle up a slope: how much higher, and how far
@@ -98,12 +98,12 @@ static __forceinline int slope_of(int up, int far_off)
         return up < 0 ? -0x40 : 0x40;
     if (up > 0) {
         if (up < far_off)
-            return DAT_00757140[up * 256 / far_off];
-        return 0x40 - DAT_00757140[far_off * 256 / up];
+            return g_arc_tangents[up * 256 / far_off];
+        return 0x40 - g_arc_tangents[far_off * 256 / up];
     }
     if (-up < far_off)
-        return -DAT_00757140[-(up * 256 / far_off)];
-    return DAT_00757140[-(far_off * 256 / up)] - 0x40;
+        return -g_arc_tangents[-(up * 256 / far_off)];
+    return g_arc_tangents[-(far_off * 256 / up)] - 0x40;
 }
 
 #endif

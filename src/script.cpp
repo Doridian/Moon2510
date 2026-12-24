@@ -11,103 +11,103 @@
 
 // --- the image ---------------------------------------------------------------
 
-Type_006ce670_f Class_0073cf04::FUN_006ce260(int slot)
+Type_006ce670_f LinkedScriptImage::FUN_006ce260(int slot)
 {
-    return field_84.FUN_005376a0(slot)->field_0;
+    return handlers.FUN_005376a0(slot)->field_0;
 }
 
-Type_006ce670_f Class_0073cf04::FUN_006ce3d0(int event)
+Type_006ce670_f LinkedScriptImage::FUN_006ce3d0(int event)
 {
     return *field_98.FUN_004961d0(event);
 }
 
-Type_006ce670_f Class_0073cf04::FUN_006ce530(int state)
+Type_006ce670_f LinkedScriptImage::FUN_006ce530(int state)
 {
     return *field_ac.FUN_004961d0(state);
 }
 
-unsigned Class_0073cf04::FUN_006ce650()
+unsigned LinkedScriptImage::FUN_006ce650()
 {
     return field_c0;
 }
 
-int Class_0073ceec::FUN_006cef40()
+int LoadedScript::release_reference()
 {
     if (--field_c4)
         return field_c4;
     DAT_00a66cb8.remove(field_c8);
     if (this)
-        FUN_006ef080(1);
+        deleting_destructor(1);
     return 0;
 }
 
-int Class_0073ceec::FUN_006ce760()
+int LoadedScript::FUN_006ce760()
 {
     return ++field_c4;
 }
 
 // Each native call's rel32 pointed at the native, by its registration index
-void Class_0073cf04::FUN_006d02d0(void *const *natives)
+void LinkedScriptImage::FUN_006d02d0(void *const *natives)
 {
 #ifndef PORT
-    for (int i = 0; i < field_5c.field_8; i++) {
-        unsigned offset = field_5c.field_4[i].field_0;
-        BYTE *site = field_8.field_4 + offset;
-        *(int *)site = (BYTE *)natives[field_5c.field_4[i].field_4] - site - 4;
+    for (int i = 0; i < field_5c.count; i++) {
+        unsigned offset = field_5c.elements[i].field_0;
+        BYTE *site = field_8.elements + offset;
+        *(int *)site = (BYTE *)natives[field_5c.elements[i].field_4] - site - 4;
     }
 #endif
 }
 
 // The events' offsets made addresses, the empty ones left 0
-void Class_0073cf04::FUN_006cf540()
+void LinkedScriptImage::FUN_006cf540()
 {
-    for (int i = 0; i < field_98.field_8; i++) {
-        Type_006ce670_f *event = &field_98.field_4[i];
+    for (int i = 0; i < field_98.count; i++) {
+        Type_006ce670_f *event = &field_98.elements[i];
         if (*event)
-            *event = FUNCTION_AT(field_8.field_4, *event);
+            *event = FUNCTION_AT(field_8.elements, *event);
     }
 }
 
 // The states' offsets made addresses
-void Class_0073cf04::FUN_006cf580()
+void LinkedScriptImage::FUN_006cf580()
 {
-    for (int i = 0; i < field_ac.field_8; i++)
-        field_ac.field_4[i] = FUNCTION_AT(field_8.field_4, field_ac.field_4[i]);
+    for (int i = 0; i < field_ac.count; i++)
+        field_ac.elements[i] = FUNCTION_AT(field_8.elements, field_ac.elements[i]);
 }
 
 // --- the reference to a script ---------------------------------------------------
 
-Type_006ce730 *Type_006ce730::FUN_006ce730(Class_0073ceec *script)
+Type_006ce730 *Type_006ce730::FUN_006ce730(LoadedScript *script)
 {
-    Class_0073ceec *old = field_0;
-    field_0 = script;
+    LoadedScript *old = loaded;
+    loaded = script;
     if (script)
         script->FUN_006ce760();
     if (old)
-        old->FUN_006cef40();
+        old->release_reference();
     return this;
 }
 
 Type_006ce730 *Type_006ce730::FUN_006ce7b0()
 {
-    if (field_0)
-        field_0->FUN_006cef40();
-    field_0 = 0;
+    if (loaded)
+        loaded->release_reference();
+    loaded = 0;
     return this;
 }
 
 // --- a running copy ------------------------------------------------------------
 
 // What's before a copy's variables
-const unsigned COPY_HEAD = sizeof(Type_006ce670) - sizeof(Type_006ce670_c);
+const unsigned COPY_HEAD = sizeof(RunningScript) - sizeof(Type_006ce670_c);
 
-static Class_0073ceec *const DAT_0073ced4 = 0;     // a null script, static
+static LoadedScript *const DAT_0073ced4 = 0;       // a null script, static
 
-extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Type_006ce670_0 owner)
+extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, Type_006ce670_0 owner)
 {
-    Type_006ce670 *copy = (Type_006ce670 *)FUN_006f32e0(script->FUN_006ce650() + COPY_HEAD);
-    copy->field_8.field_0 = 0;
-    copy->field_8.FUN_006ce730(script);
+    RunningScript *copy = (RunningScript *)allocate_cleared(script->FUN_006ce650() + COPY_HEAD);
+    copy->script.loaded = 0;
+    copy->script.FUN_006ce730(script);
     copy->field_0 = owner;
     memset(&copy->field_c, 0, script->FUN_006ce650());
     copy->field_c.field_4 = 200;
@@ -116,10 +116,10 @@ extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Type_00
 }
 
 // A running copy with no script yet, for its variables to be loaded into
-extern "C" Type_006ce670 *__stdcall FUN_006ce6e0(unsigned size)
+extern "C" RunningScript *__stdcall FUN_006ce6e0(unsigned size)
 {
-    Type_006ce670 *copy = (Type_006ce670 *)FUN_006f32e0(size + COPY_HEAD);
-    copy->field_8.field_0 = 0;
+    RunningScript *copy = (RunningScript *)allocate_cleared(size + COPY_HEAD);
+    copy->script.loaded = 0;
     copy->field_0.unit = 0;
     memset(&copy->field_c, 0, size);
     copy->field_c.field_4 = 200;
@@ -127,68 +127,68 @@ extern "C" Type_006ce670 *__stdcall FUN_006ce6e0(unsigned size)
     return copy;
 }
 
-void Type_006ce670::FUN_006ce660(int budget)
+void RunningScript::FUN_006ce660(int budget)
 {
     field_c.field_4 = budget;
 }
 
-void Type_006ce670::FUN_006ce200()
+void RunningScript::FUN_006ce200()
 {
-    FUN_006ce230(this, 0);
-    field_8.FUN_00537560(DAT_0073ced4);
-    field_8.FUN_00537550();
+    call_script_handler(this, 0);
+    script.FUN_00537560(DAT_0073ced4);
+    script.destruct();
 }
 
-extern "C" void __stdcall FUN_006ce4f0(Type_006ce670 *copy)
+extern "C" void __stdcall FUN_006ce4f0(RunningScript *copy)
 {
     if (copy->field_4 > 0) {
         copy->field_4--;
         return;
     }
-    Type_006ce670_f state = copy->field_8.FUN_004a5110()->FUN_006ce530(copy->field_c.field_0);
+    Type_006ce670_f state = copy->script.FUN_004a5110()->FUN_006ce530(copy->field_c.field_0);
     if (state)
         copy->field_4 = CALL_0(copy, state);
 }
 
 // --- the handler slots -----------------------------------------------------------
 
-extern "C" int __stdcall FUN_006ce230(Type_006ce670 *copy, int slot)
+extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce260(slot);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce260(slot);
     if (!f)
         return 0;
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce280(Type_006ce670 *copy, int slot, int a)
+extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int a)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce260(slot);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce260(slot);
     if (!f)
         return 0;
     return CALL_1(copy, f, a);
 }
 
-extern "C" int __stdcall FUN_006ce2c0(Type_006ce670 *copy, int slot, int a, int b, int c)
+extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int a, int b, int c)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce260(slot);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce260(slot);
     if (!f)
         return 0;
     return CALL_3(copy, f, a, b, c);
 }
 
-extern "C" int __stdcall FUN_006ce300(Type_006ce670 *copy, int slot, int a, int b, int c, int d,
+extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int a, int b, int c, int d,
                                       int e)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce260(slot);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce260(slot);
     if (!f)
         return 0;
     return CALL_5(copy, f, a, b, c, d, e);
 }
 
-extern "C" int __stdcall FUN_006ce350(Type_006ce670 *copy, int slot, int a, int b, int c, int d,
+extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int a, int b, int c, int d,
                                       int e, int f)
 {
-    Type_006ce670_f g = copy->field_8.FUN_004a5110()->FUN_006ce260(slot);
+    Type_006ce670_f g = copy->script.FUN_004a5110()->FUN_006ce260(slot);
     if (!g)
         return 0;
     return CALL_6(copy, g, a, b, c, d, e, f);
@@ -196,41 +196,41 @@ extern "C" int __stdcall FUN_006ce350(Type_006ce670 *copy, int slot, int a, int 
 
 // --- the events ------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_006ce3a0(Type_006ce670 *copy, int event)
+extern "C" int __stdcall call_script_event(RunningScript *copy, int event)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce3d0(event);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce3d0(event);
     if (!f)
         return 0;
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce4b0(Type_006ce670 *copy, int event, int a)
+extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int a)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce3d0(event);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce3d0(event);
     if (!f)
         return 0;
     return CALL_1(copy, f, a);
 }
 
-extern "C" int __stdcall FUN_006ce470(Type_006ce670 *copy, int event, int a, int b)
+extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int a, int b)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce3d0(event);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce3d0(event);
     if (!f)
         return 0;
     return CALL_2(copy, f, a, b);
 }
 
-extern "C" int __stdcall FUN_006ce3f0(Type_006ce670 *copy, int event, int a, int b, int c)
+extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int a, int b, int c)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce3d0(event);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce3d0(event);
     if (!f)
         return 0;
     return CALL_3(copy, f, a, b, c);
 }
 
-extern "C" int __stdcall FUN_006ce430(Type_006ce670 *copy, int event, int a, int b, int c, int d)
+extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int a, int b, int c, int d)
 {
-    Type_006ce670_f f = copy->field_8.FUN_004a5110()->FUN_006ce3d0(event);
+    Type_006ce670_f f = copy->script.FUN_004a5110()->FUN_006ce3d0(event);
     if (!f)
         return 0;
     return CALL_4(copy, f, a, b, c, d);
@@ -238,42 +238,42 @@ extern "C" int __stdcall FUN_006ce430(Type_006ce670 *copy, int event, int a, int
 
 // --- the owners --------------------------------------------------------------------
 
-int Class_0073ac24::FUN_005906a0(int)
+int Mission::FUN_005906a0(int)
 {
     if (field_48) {
         FUN_006ce4f0(field_48);
         for (int i = 0; i < 8; i++)
-            if ((unsigned)field_4c->field_40 % (unsigned)field_94[i] == 0)
-                FUN_006ce3a0(field_48, i);
+            if ((unsigned)level->field_40 % (unsigned)field_94[i] == 0)
+                call_script_event(field_48, i);
     }
     return 0;
 }
 
-void Class_0073ac24::FUN_005b5550()
+void Mission::FUN_005b5550()
 {
     if (field_48)
-        FUN_006ce3a0(field_48, 13);
+        call_script_event(field_48, 13);
 }
 
-void Class_0073ac24::FUN_005b5560(Class_00730aec *a)
+void Mission::FUN_005b5560(MapObject *a)
 {
     if (field_48)
         FUN_006ce4b0(field_48, 11, ADDRESS_WORD(a));
 }
 
-void Class_0073ac24::FUN_005b5580(Class_00730aec *a)
+void Mission::FUN_005b5580(MapObject *a)
 {
     if (field_48)
         FUN_006ce4b0(field_48, 12, ADDRESS_WORD(a));
 }
 
 // The player's part in the mission's level, with a
-int Class_0073ac24::FUN_005b54f0(int a, int player)
+int Mission::FUN_005b54f0(int a, int player)
 {
-    if (!field_48 || !DAT_00767a6c[player])
+    if (!field_48 || !g_players[player])
         return 0;
     return FUN_006ce470(field_48, 10, a,
-                        ADDRESS_WORD(DAT_00767a6c[player]->FUN_0046ded0(level_index(field_4c))));
+                        ADDRESS_WORD(g_players[player]->part_in(level_index(level))));
 }
 
 // The campaign's event 2, with that number first
@@ -301,8 +301,8 @@ extern "C" int __stdcall FUN_00571440(int)
     if (DAT_009d0944) {
         FUN_006ce4f0(DAT_009d0944);
         for (int i = 0; i < 8; i++)
-            if (DAT_00767a50 % DAT_009d08e0[i] == 0)
-                FUN_006ce3a0(DAT_009d0944, i + 4);
+            if (g_world_tick % DAT_009d08e0[i] == 0)
+                call_script_event(DAT_009d0944, i + 4);
         if (DAT_007497ec >= 0) {
             FUN_006ce4b0(DAT_009d0944, 0, DAT_007497ec);
             DAT_007497ec = -1;
@@ -315,74 +315,74 @@ extern "C" int __stdcall FUN_00571440(int)
         DAT_009d0930[0] = -1;
         int levels = 0;
         for (int i = 0; i < 4; i++)
-            if (DAT_00767aac[i])
+            if (g_levels[i])
                 levels++;
         if (levels <= 1) {
             FUN_00657b80(0);
             return 0;
         }
-        Class_0073a940 *level = DAT_00767aac[0];
-        level->field_20->FUN_005b5550();
-        int value = level->field_20->field_78;
+        Level *level = g_levels[0];
+        level->mission->FUN_005b5550();
+        int value = level->mission->field_78;
         DAT_009d08d0 = value;
         if (DAT_009d0944)
             FUN_006ce470(DAT_009d0944, 1, DAT_009d0900, value);
         if (value)
             for (int i = 0; i < 16; i++)
-                if (DAT_00767a6c[i])
-                    DAT_00767a6c[i]->FUN_00473630();
+                if (g_players[i])
+                    g_players[i]->FUN_00473630();
         FUN_0046a1c0(value, -1);
-        FUN_004691d0(DAT_00767aac[0], 0);
+        FUN_004691d0(g_levels[0], 0);
         if (DAT_009d0944)
             FUN_006ce470(DAT_009d0944, 2, DAT_009d0900, value);
         DAT_009d08d4 = 1;
         if (DAT_00767a40 > 0)
-            DAT_00767a68->FUN_0048e370();
+            g_interface->FUN_0048e370();
     }
     return 0;
 }
 
-void Class_0073619c::FUN_00535880(Class_0073ceec *script)
+void ScriptedUnit::FUN_00535880(LoadedScript *script)
 {
     Type_006ce670_0 owner;
     owner.unit = this;
-    field_f4 = FUN_006ce670(script, owner);
+    this->script = start_script_copy(script, owner);
 }
 
-void Class_0073619c::FUN_005358a0()
+void ScriptedUnit::FUN_005358a0()
 {
     FUN_0040c7a0();
-    FUN_006ce230(field_f4, 3);
+    call_script_handler(script, 3);
 }
 
-int Class_0073619c::FUN_005358c0(int a)
+int ScriptedUnit::FUN_005358c0(int a)
 {
     if (!FUN_004a7da0_s363())
         return 1;
     if (!FUN_0040e800(a))
         return 0;
     FUN_00535c00();
-    if (field_f4)
-        FUN_006ce4f0(field_f4);
+    if (script)
+        FUN_006ce4f0(script);
     return 1;
 }
 
-void Class_0073619c::FUN_00535960(int event)
+void ScriptedUnit::FUN_00535960(int event)
 {
-    FUN_006ce3a0(field_f4, event);
+    call_script_event(script, event);
 }
 
-void Class_0073619c::FUN_00535980(int event, int a)
+void ScriptedUnit::FUN_00535980(int event, int a)
 {
-    FUN_006ce4b0(field_f4, event, a);
+    FUN_006ce4b0(script, event, a);
 }
 
-int Class_0073619c::FUN_005359a0(int event, int a, int b)
+int ScriptedUnit::FUN_005359a0(int event, int a, int b)
 {
-    return FUN_006ce470(field_f4, event, a, b);
+    return FUN_006ce470(script, event, a, b);
 }
 
-void Class_0073619c::FUN_005359c0(int event, int a, int b)
+void ScriptedUnit::FUN_005359c0(int event, int a, int b)
 {
-    FUN_006ce470(field_f4, event, a, b);
+    FUN_006ce470(script, event, a, b);
 }

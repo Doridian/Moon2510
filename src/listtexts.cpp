@@ -1,45 +1,45 @@
 // A list's texts in bytes, its size to hold them all, and a combo box's list
-// made (Class_0073b8b0 and Class_0073c3d4, src/widgets.cpp).
+// made (ListControl and Class_0073c3d4, src/widgets.cpp).
 #include <windows.h>
 #include "widgets.h"
 #include "mission.h"
 #include "controls.h"
 #include "pages.h"
 
-int Class_0073b8b0::LS_006436b0(int line, Type_006fe590 *text)
+int ListControl::LS_006436b0(int line, ByteText *text)
 {
     Text held;
     int length;
-    if (line < 0 || line >= field_78.field_8) {
+    if (line < 0 || line >= texts.count) {
         length = -1;
     } else {
-        Text taken(field_78.field_4[line]);
+        Text taken(texts.elements[line]);
         held.ref(&taken);
-        length = held.field_0->field_8;
+        length = held.buffer->length;
     }
     {
-        Type_006fe590 bytes;
-        held.LS_00717cd0(&bytes);
+        ByteText bytes;
+        held.to_bytes(&bytes);
         text->ref(&bytes);
         bytes.release();
     }
     return length;
 }
 
-int Class_0073b8b0::LS_006437e0(Class_00734fac *lines)
+int ListControl::LS_006437e0(Class_00734fac *lines)
 {
-    for (int i = 0; i < lines->field_8; i++) {
-        Type_006fe590 bytes;
-        bytes.make(lines->field_4[i].chars());
-        LSType_00715ff0 wide;
-        bytes.LS_00717dd0(&wide);
+    for (int i = 0; i < lines->count; i++) {
+        ByteText bytes;
+        bytes.make(lines->elements[i].chars());
+        WideText wide;
+        bytes.to_wide(&wide);
         int added;
         {
-            LSType_00715ff0::Buffer *held = wide.field_0;
-            held->field_0++;
-            added = add_last(held->field_c);
-            if (--held->field_0 == 0)
-                FUN_0071e2bc(held);
+            WideText::Buffer *held = wide.buffer;
+            held->references++;
+            added = add_last(held->text);
+            if (--held->references == 0)
+                deallocate(held);
         }
         wide.destroy();
         bytes.destroy();
@@ -50,31 +50,31 @@ int Class_0073b8b0::LS_006437e0(Class_00734fac *lines)
 }
 
 // Its place without the frame, then with the frame's pieces around
-void Class_0073b8b0::LS_00641a50(int wide)
+void ListControl::fit_to_lines(int wide)
 {
-    RECT client = FUN_006676d0();
+    RECT client = inner_place();
     client.right = client.left + wide;
     client.bottom = client.top;
-    for (int i = 0; i < field_78.field_8; i++) {
-        Class_0073c320 *line = field_cc.field_4[i];
-        unsigned flags = field_64;
+    for (int i = 0; i < texts.count; i++) {
+        Class_0073c320 *line = shown_lines.elements[i];
+        unsigned flags = control_flags;
         const WCHAR *text = line->field_58.chars();
-        Type_0065de70 *font = line->field_1c->FUN_006378e0(line->FUN_0049bd90_s10());
-        SIZE size = FUN_00665980(text, flags, font,
-                                 flags & 0x10 ? width(line->FUN_006676d0()) : -1, 0);
+        GameFont *font = line->look->FUN_006378e0(line->state());
+        SIZE size = measure_text(text, flags, font,
+                                 flags & 0x10 ? width(line->inner_place()) : -1, 0);
         client.bottom += size.cy;
     }
     FUN_00633cb0(&client, 0);
-    client.left -= width(field_1c->held_piece(0, 3));
-    client.right += width(field_1c->held_piece(0, 4));
-    client.bottom += height(field_1c->held_piece(0, 2));
-    client.top -= height(field_1c->held_piece(0, 1));
+    client.left -= width(look->held_piece(0, 3));
+    client.right += width(look->held_piece(0, 4));
+    client.bottom += height(look->held_piece(0, 2));
+    client.top -= height(look->held_piece(0, 1));
     LS_00674530(&client);
 }
 
-Class_0073c3d4 *Class_0073c3d4::LS_00643df0()
+Class_0073c3d4 *Class_0073c3d4::construct()
 {
-    FUN_006321b0();
+    ListControl::construct();
     set_vftable(this, &vftable);
     return this;
 }

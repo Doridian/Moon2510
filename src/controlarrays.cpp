@@ -6,11 +6,11 @@
 #include "script.h"
 #include "array.h"
 
-static __forceinline void destruct_elements(Class_0073ae70 **elements, int count)
+static __forceinline void destruct_elements(Texture **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
-            (*elements)->FUN_005ed2c0();
+            (*elements)->release_reference();
 }
 
 void Class_00751cc0::FUN_0063acb0(int size, int step, int free)
@@ -27,7 +27,7 @@ Type_0063ac90 *Type_0063ac90::FUN_0063ac90(const Type_0063ac90 *other)
 {
     field_0 = other->field_0;
     if (field_0)
-        ++field_0->field_4;
+        ++field_0->references;
     return this;
 }
 
@@ -36,13 +36,13 @@ Type_0063ac90::Type_0063ac90(const Type_0063ac90 &other)
     FUN_0063ac90(&other);
 }
 
-LSType_00715ff0 *LSType_00715ff0::LS_00640fe0(const WCHAR *text)
+WideText *WideText::LS_00640fe0(const WCHAR *text)
 {
     make(text);
     return this;
 }
 
-Class_0073c8d0 *Class_0073c26c::LS_0063fc30()
+Window *Class_0073c26c::LS_0063fc30()
 {
     return field_88;
 }

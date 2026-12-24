@@ -118,10 +118,10 @@ name calls has that name: `GetHP`, `GetShield`, `GetTemperature`,
 `GetElectronics` and `GetAmmo` (slots 48, 50, 54, 56 and 58, each also
 its Max native's), `ChangePlayer` (360, also `GiveTo`'s).
 
-Many of the vehicles' slots (`Class_00732688`'s, 97 to 156, beside their
+Many of the vehicles' slots (`Vehicle`'s, 97 to 156, beside their
 natives at 0x4b5900 to 0x4b7b70) ask the unit for an **action**. Their
-base, the unit with a script (`Class_0073619c`, `src/unit.cpp`), keeps
-the action asked for at +0x100 (`Type_00535210`: its number, a point,
+base, the unit with a script (`ScriptedUnit`, `src/unit.cpp`), keeps
+the action asked for at +0x100 (`UnitAction`: its number, a point,
 a word and an object) and the state it's in at +0xf8. The setters
 (0x535e10 with the number alone, 0x535e40 with a word, 0x535ef0 with a
 point, 0x535f40 with both) store it and, while the state is 0, have slot
@@ -149,7 +149,7 @@ the state goes back to 0 (0x535bb0). Slot 364 is the action's tick.
   isn't established, so their natives (0x4b5970, 0x4b59e0, ...) keep their
   address names.
 - The vehicles' classes add actions of their own, 13 and up, asked for
-  by their own slots (0x19 and 0x1a by `Class_0072d2e4`'s 270 and 271,
+  by their own slots (0x19 and 0x1a by `BuilderVehicle`'s 270 and 271,
   0xe and 0xf by `Class_00731b44`'s 178 and 179, ...).
 
 The unit scripts are what tie these to the commands: a command of type t
@@ -221,18 +221,18 @@ native. The first known:
 
 - The player natives (`AddMoney`, `GetMoney`, `GetRace`, `GetNumber`, the
   military units limit, ...) get a player's part in the current level,
-  `Class_00733b90`. Their methods sit among that class's constructor and
-  vtable slots, and +8 is its player, `Class_00730a1c` (docs/HOOK.md, "The
+  `PlayerPart`. Their methods sit among that class's constructor and
+  vtable slots, and +8 is its player, `Player` (docs/HOOK.md, "The
   script natives"; `src/player.h`).
 - The mission natives (`GetPlayer`, `SetTimer`, `EndMission`, the goals,
-  the points, ...) get a level's mission, `Class_0073ac24`
+  the points, ...) get a level's mission, `Mission`
   (`src/mission.h`). `GetPlayer` reads the players' parts from +8, which
   that class's own methods fill (0x5903d0, 0x590430), and only the
   campaigns' mission scripts and the game types' scripts call these
   natives (`eco.py natives`, by script): a script has one object, so the
   point and goal natives those scripts call get the same one.
 - `GetLeft`, `GetTop`, `GetRight` and `GetBottom` read +0x4c's +8, +0xc,
-  +0x10 and +0x14: a level's edges (`Class_0073a940`), as in the mission,
+  +0x10 and +0x14: a level's edges (`Level`), as in the mission,
   whose level is at +0x4c. No script calls them, so whose object they get
   isn't established.
 
@@ -244,8 +244,8 @@ kinds` and `check`); the code is in `src/script.cpp`.
 
 ### A script and its running copies
 
-A loaded script is a `Class_0073ceec` (0x19c bytes): its linked image
-(`Class_0073cf04`: the code, the data block, the native calls, the string
+A loaded script is a `LoadedScript` (0x19c bytes): its linked image
+(`LinkedScriptImage`: the code, the data block, the native calls, the string
 relocations, the handler slots, the events and the states, and the size
 of the variables at +0xc0), a reference count at +0xc4, the 16-byte id the
 archive's index gives the file at +0xc8, and at +0xd8 a second image as
@@ -256,7 +256,7 @@ hashed by 0x700500), so a script is loaded once: 0x6cf060 by path,
 0x6cf5b0 by id, both taking a reference, and 0x6cef40 gives one back and
 removes the script from the map at 0.
 
-A script runs as a **running copy** (`Type_006ce670`, made by 0x6ce670):
+A script runs as a **running copy** (`RunningScript`, made by 0x6ce670):
 one block of memory holding
 
 | offset | what |
@@ -328,11 +328,11 @@ The kind of a script shows in its counts of slots and events:
 
 | kind | slots | events | scripts | owner | where the copy lives |
 | --- | --- | --- | --- | --- | --- |
-| AI player | 3 | 0 | 13 | the player's part (`Class_00733b90`) | the AI, `Class_0073ab3c` +0x2c8 (0x58d4c0, 0x58db80) |
+| AI player | 3 | 0 | 13 | the player's part (`PlayerPart`) | the AI, `PartAi` +0x2c8 (0x58d4c0, 0x58db80) |
 | campaign | 3 | 19 | 16 | none | 0x9d0944 (0x570c60) |
-| mission | 10 | 22 | 188 | the mission (`Class_0073ac24`) | the mission +0x48 (0x590300) |
+| mission | 10 | 22 | 188 | the mission (`Mission`) | the mission +0x48 (0x590300) |
 | game type | 10 | 22 | 14 | none in the lobby, the mission in a game | the lobby's +0xe4; the mission |
-| unit | 125 | 9 or 0 | 48 | the unit (`Class_0073619c`, `Class_00733594`) | the unit +0xf4 (0x535880, 0x4c1390) |
+| unit | 125 | 9 or 0 | 48 | the unit (`ScriptedUnit`, `UnitList`) | the unit +0xf4 (0x535880, 0x4c1390) |
 
 **AI player.** States only, ticked by the AI's tick (0x582160). Slots 0
 and 1.
@@ -350,7 +350,7 @@ and 1.
 - events 11 to 18 (4 arguments): from the native 0x572b10, whose n is
   0 to 8: n = 8 reads past the table, an off-by-one in the original.
 
-**Mission and game type.** A level's mission (`Class_0073ac24`) runs a
+**Mission and game type.** A level's mission (`Mission`) runs a
 mission script, or a game type's in a skirmish. Its tick (0x5906a0, from
 the level's tick 0x561460) calls the state, then events 0 to 7: timer i
 fires when the level's tick count is a multiple of its period (`SetTimer`,
@@ -379,7 +379,7 @@ tick. The script's slot 3 (no arguments) is called by the class's slot 8
 (0x5358a0), and its slot 4 (no arguments) by 0x5356e0, 0x535700 and
 0x535750. Slots 5 to 124 are the **commands**: a
 command of type t (its `+0xc`) given to a unit with a script goes to slot
-t (0x5359e0; `Class_00733594`: 0x4c2020), with the command's argument
+t (0x5359e0; `UnitList`: 0x4c2020), with the command's argument
 after the variables, in a shape the command type's table (0x75e3b0)
 gives: none, a signed or unsigned byte, an object, three bytes, four
 bytes and a word, or six bytes. A slot that returns 0 refuses the

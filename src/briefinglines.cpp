@@ -16,120 +16,120 @@ extern "C" int LSDAT_00a5db00;                  // how many lines the briefings'
 // The next line of a text from *start on, which is set to where the one after
 // it starts, or -1: as much as is less than width pixels wide; fill: with
 // spaces up to that
-extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_00715ff0 *text,
-                                                  int *start, int width, int fill);
+extern "C" WideText *__stdcall LS_006300f0(WideText *out, WideText *text,
+                                           int *start, int width, int fill);
 // Whether a text has more lines than the list shows
-extern "C" int __stdcall LS_006305f0(LSType_00715ff0 text, int width);
+extern "C" int __stdcall LS_006305f0(WideText text, int width);
 // The characters from start to end, which are used pixels wide, with their
 // spaces made more until that's nearly width
-extern "C" LSType_00715ff0 *__stdcall LS_00630980(LSType_00715ff0 *out, LSType_00715ff0 *text,
-                                                  int start, int end, int used, int spaces,
-                                                  Type_0065de70 *font, int width);
+extern "C" WideText *__stdcall LS_00630980(WideText *out, WideText *text,
+                                           int start, int end, int used, int spaces,
+                                           GameFont *font, int width);
 
 // The font of a look, its state let go of by a call
-static __forceinline Type_0065de70 *font_of(Class_0073c898 *look)
+static __forceinline GameFont *font_of(Look *look)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    look->field_10.FUN_004961e0(0, &found.field_0);
-    int font = found.field_0->field_8.FUN_00494e60();
+    HeldReference found;
+    found.held = 0;
+    look->states.FUN_004961e0(0, &found.held);
+    int font = found.held->values.FUN_00494e60();
     if (font < 0) {
-        if (found.field_0)
-            found.field_0->FUN_00462c20();
+        if (found.held)
+            found.held->release_reference();
         return 0;
     }
-    Type_0065de70 *made = DAT_00a3d304[font];
+    GameFont *made = DAT_00a3d304[font];
     found.FUN_006cde90();
     return made;
 }
 
 // Set to a part made for it
-static __forceinline void move(LSType_00715ff0 &to, const LSType_00715ff0 *made,
-                               LSType_00715ff0 &part)
+static __forceinline void move(WideText &to, const WideText *made,
+                               WideText &part)
 {
     to.ref(made);
     part.destroy();
 }
 
-static __forceinline void append_part(LSType_00715ff0 &line, LSType_00715ff0 *text, int start,
+static __forceinline void append_part(WideText &line, WideText *text, int start,
                                       int count)
 {
-    LSType_00715ff0 part;
-    line.append(text->LS_00716c10(&part, start, count)->field_0->field_c);
+    WideText part;
+    line.append(text->middle(&part, start, count)->buffer->text);
     part.destroy();
 }
 
 // The part after what a line starts with, into out
-static __forceinline LSType_00715ff0 *started(LSType_00715ff0 *out, LSType_00715ff0 *text,
-                                              int start, int count)
+static __forceinline WideText *started(WideText *out, WideText *text,
+                                       int start, int count)
 {
-    LSType_00715ff0 begin;
-    LSType_00715ff0 part;
+    WideText begin;
+    WideText part;
     begin.make(LSDAT_00770cf4);
-    LSType_00715ff0 *made = LS_00716de0(out, &begin, text->LS_00716c10(&part, start, count));
+    WideText *made = LS_00716de0(out, &begin, text->middle(&part, start, count));
     begin.destroy();
     part.destroy();
     return made;
 }
 
 // The first line of rest, up to its end, taken off it into line: 0 without one
-static __forceinline int take_line(LSType_00715ff0 &rest, LSType_00715ff0 &line, int end)
+static __forceinline int take_line(WideText &rest, WideText &line, int end)
 {
-    LSType_00715ff0 part;
+    WideText part;
     if (end < 0) {
-        end = rest.field_0->field_8;
+        end = rest.buffer->length;
         rest.append(DAT_00745ccc);
     }
     if (end == 0)
         return 0;
-    move(line, rest.LS_00716ca0(&part, end + 1), part);
-    if ((unsigned)end < rest.field_0->field_8) {
-        move(rest, rest.LS_00716c10(&part, end + 1, rest.field_0->field_8 - end - 1), part);
+    move(line, rest.left(&part, end + 1), part);
+    if ((unsigned)end < rest.buffer->length) {
+        move(rest, rest.middle(&part, end + 1, rest.buffer->length - end - 1), part);
     } else
-        rest.assign(LSDAT_0077ae2c);
+        rest.assign(g_empty_wide_text);
     return 1;
 }
 
-extern "C" void __stdcall FUN_00624ad0(Class_0073b1bc *dialog, LSType_00715ff0 text)
+extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
 {
-    LSType_00715ff0 rest;
-    LSType_00715ff0 part;
+    WideText rest;
+    WideText part;
     int count = 0;
     int end;
     rest.init();
-    RECT place = dialog->FUN_0062a140(0x55a)->FUN_006676d0();
-    Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x55a);
-    list->FUN_006350c0();
-    int width = place.right - DAT_00a3d2ec[2]->called_font_first(0)->field_5c[' '].field_2 * 2
+    RECT place = dialog->control(0x55a)->inner_place();
+    ListControl *list = (ListControl *)dialog->control(0x55a);
+    list->clear();
+    int width = place.right - g_looks[2]->called_font_first(0)->glyphs[' '].glyph_width * 2
                 - place.left;
-    LSType_00715ff0 measured;
+    WideText measured;
     measured.FUN_00624a90(&text);
     if (LS_006305f0(measured, width))
-        width -= DAT_00a3d2ec[10]->field_8;
+        width -= g_looks[10]->width;
     rest.ref(&text);
     for (;;) {
-        while ((end = rest.LS_00716da0('\n', -1)) == 0) {
-            Type_006fe590 none;
-            LSType_00715ff0 wide;
-            LSType_00715ff0 shown;
+        while ((end = rest.find('\n', -1)) == 0) {
+            ByteText none;
+            WideText wide;
+            WideText shown;
             none.make(LSDAT_0077ac84);
-            none.LS_00717dd0(&wide);
+            none.to_wide(&wide);
             shown.copy(&wide);
-            list->FUN_006326d0(list->field_78.field_8, shown.field_0->field_c, 0);
+            list->FUN_006326d0(list->texts.count, shown.buffer->text, 0);
             shown.release();
             wide.destroy();
             none.destroy();
             count++;
-            move(rest, rest.LS_00716c10(&part, 1, rest.field_0->field_8 - 1), part);
+            move(rest, rest.middle(&part, 1, rest.buffer->length - 1), part);
         }
         if (!take_line(rest, text, end))
             break;
-        if (text.field_0->field_8) {
+        if (text.buffer->length) {
             int start = 0;
             do {
-                LSType_00715ff0 line;
-                list->FUN_006326d0(list->field_78.field_8,
-                                   LS_006300f0(&line, &text, &start, width, 1)->field_0->field_c,
+                WideText line;
+                list->FUN_006326d0(list->texts.count,
+                                   LS_006300f0(&line, &text, &start, width, 1)->buffer->text,
                                    0);
                 line.destroy();
                 count++;
@@ -137,25 +137,25 @@ extern "C" void __stdcall FUN_00624ad0(Class_0073b1bc *dialog, LSType_00715ff0 t
         }
     }
     // The scroll buttons, if there's more than it shows
-    ((Class_0073badc *)dialog->FUN_0062a140(0x59b))->FUN_0062b220(0);
-    ((Class_0073badc *)dialog->FUN_0062a140(0x59b))->FUN_0062b3e0(count > LSDAT_00a5db00 ? 5 : 0);
-    ((Class_0073badc *)dialog->FUN_0062a140(0x59c))->FUN_0062b220(1);
-    ((Class_0073badc *)dialog->FUN_0062a140(0x59c))->FUN_0062b3e0(count > LSDAT_00a5db00 ? 5 : 0);
+    ((Control *)dialog->control(0x59b))->enable(0);
+    ((Control *)dialog->control(0x59b))->set_shown(count > LSDAT_00a5db00 ? 5 : 0);
+    ((Control *)dialog->control(0x59c))->enable(1);
+    ((Control *)dialog->control(0x59c))->set_shown(count > LSDAT_00a5db00 ? 5 : 0);
     rest.destroy();
     text.release();
 }
 
-extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_00715ff0 *text,
-                                                  int *start, int width, int fill)
+extern "C" WideText *__stdcall LS_006300f0(WideText *out, WideText *text,
+                                           int *start, int width, int fill)
 {
-    Type_0065de70 *font = font_of(DAT_00a3d2ec[2]);
-    int used = font->field_5c[' '].field_2 * 2;
+    GameFont *font = font_of(g_looks[2]);
+    int used = font->glyphs[' '].glyph_width * 2;
     int up_to = 0;                      // how wide it is up to the last space
     int marked = 0;                     // in a mark
     int last = 0;                       // the last space
     int spaces = 0;
     int i;
-    for (i = *start; i < (int)text->field_0->field_8; i++) {
+    for (i = *start; i < (int)text->buffer->length; i++) {
         switch (marked) {
         case 0:
             if (text->own_char(i) == '\n')
@@ -164,28 +164,28 @@ extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_0
                 marked = 1;
                 break;
             }
-            used += font->field_5c[text->own_char(i)].field_2;
+            used += font->glyphs[text->own_char(i)].glyph_width;
             if (used >= width) {
                 if (text->own_char(i) == ' ') {
                     last = i;
-                    up_to = used - font->field_5c[text->own_char(i)].field_2;
+                    up_to = used - font->glyphs[text->own_char(i)].glyph_width;
                 }
                 int begin = *start;
                 *start = last + 1;
-                if (last + 1 >= (int)text->field_0->field_8)
+                if (last + 1 >= (int)text->buffer->length)
                     *start = -1;
-                LSType_00715ff0 line;
-                LSType_00715ff0 first;
-                LSType_00715ff0 part;
-                LSType_00715ff0 *made;
+                WideText line;
+                WideText first;
+                WideText part;
+                WideText *made;
                 if (fill)
                     made = LS_00630980(&line, text, begin, last, up_to, spaces, font, width);
                 else {
                     first.make(LSDAT_00770cf4);
                     made = LS_00716de0(&line, &first,
-                                       text->LS_00716c10(&part, begin, last - begin));
+                                       text->middle(&part, begin, last - begin));
                 }
-                out->field_0 = 0;
+                out->buffer = 0;
                 out->copy(made);
                 line.destroy();
                 if (!fill) {
@@ -196,18 +196,18 @@ extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_0
             }
             if (text->own_char(i) == ' ') {
                 last = i;
-                up_to = used - font->field_5c[text->own_char(i)].field_2;
+                up_to = used - font->glyphs[text->own_char(i)].glyph_width;
                 spaces++;
             }
             break;
         case 1:
             switch (text->own_char(i)) {
             case '<':
-                if (i + 1 < (int)text->field_0->field_8 && text->own_char(i + 1) == '>')
+                if (i + 1 < (int)text->buffer->length && text->own_char(i + 1) == '>')
                     text->own();
                 break;
             case '>':
-                if (i + 1 < (int)text->field_0->field_8 && text->own_char(i + 1) == '>')
+                if (i + 1 < (int)text->buffer->length && text->own_char(i + 1) == '>')
                     text->own();
                 else
                     marked = 0;
@@ -222,30 +222,30 @@ extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_0
         started(out, text, begin, i - begin);
         return out;
     }
-    out->make(LSDAT_0077ae2c);
+    out->make(g_empty_wide_text);
     return out;
 }
 
-extern "C" int __stdcall LS_006305f0(LSType_00715ff0 text, int width)
+extern "C" int __stdcall LS_006305f0(WideText text, int width)
 {
-    LSType_00715ff0 rest;
-    LSType_00715ff0 part;
+    WideText rest;
+    WideText part;
     int count = 0;
     int end;
     rest.init();
     rest.ref(&text);
     for (;;) {
-        while ((end = rest.LS_00716da0('\n', -1)) == 0) {
+        while ((end = rest.find('\n', -1)) == 0) {
             if (++count > LSDAT_00a5db00)
                 goto more;
-            move(rest, rest.LS_00716c10(&part, 1, rest.field_0->field_8 - 1), part);
+            move(rest, rest.middle(&part, 1, rest.buffer->length - 1), part);
         }
         if (!take_line(rest, text, end))
             break;
-        if (text.field_0->field_8) {
+        if (text.buffer->length) {
             int start = 0;
             do {
-                LSType_00715ff0 line;
+                WideText line;
                 LS_006300f0(&line, &text, &start, width, 1);
                 line.destroy();
                 if (++count > LSDAT_00a5db00)
@@ -262,16 +262,16 @@ more:
     return 1;
 }
 
-extern "C" LSType_00715ff0 *__stdcall LS_00630980(LSType_00715ff0 *out, LSType_00715ff0 *text,
-                                                  int start, int end, int used, int spaces,
-                                                  Type_0065de70 *font, int width)
+extern "C" WideText *__stdcall LS_00630980(WideText *out, WideText *text,
+                                           int start, int end, int used, int spaces,
+                                           GameFont *font, int width)
 {
     int missing;
-    if (!spaces || (missing = (width - used) / font->field_5c[' '].field_2) <= 0) {
+    if (!spaces || (missing = (width - used) / font->glyphs[' '].glyph_width) <= 0) {
         started(out, text, start, end - start);
         return out;
     }
-    LSType_00715ff0 line;
+    WideText line;
     line.init();
     int every = spaces / missing;       // one more in every so many
     int more = 1;                       // or this many more in each
@@ -279,10 +279,10 @@ extern "C" LSType_00715ff0 *__stdcall LS_00630980(LSType_00715ff0 *out, LSType_0
         every = 1;
         more = (missing + spaces - 1) / spaces;
     }
-    int at = text->LS_00716da0(' ', start);
-    LSType_00715ff0 made, first, part;
+    int at = text->find(' ', start);
+    WideText made, first, part;
     first.make(LSDAT_00770cf4);
-    line.ref(LS_00716de0(&made, &first, text->LS_00716c10(&part, start, at - start + 1)));
+    line.ref(LS_00716de0(&made, &first, text->middle(&part, start, at - start + 1)));
     made.destroy();
     first.destroy();
     part.destroy();
@@ -291,7 +291,7 @@ extern "C" LSType_00715ff0 *__stdcall LS_00630980(LSType_00715ff0 *out, LSType_0
     while (added < missing) {
         int from = at;
         for (int i = 0; i < every; i++) {
-            at = text->LS_00716da0(' ', at);
+            at = text->find(' ', at);
             if (at < 0 || at >= end) {
                 for (int left = missing - added; left > 0; left--)
                     line.append(LSDAT_00763e24);

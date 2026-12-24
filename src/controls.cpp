@@ -10,73 +10,73 @@
 #include "renderer.h"
 #include "keeptextures.h"
 
-extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
+extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name);
 
 // --- controls ----------------------------------------------------------------------------
 
-Class_0073c8d0 *Class_0073badc::FUN_0062b010()
+Window *Control::construct()
 {
     construct_control(this);
     keep_vftable(this, &vftable);
     return this;
 }
 
-Class_0073badc *Class_0073badc::FUN_0062b030(unsigned flags)
+Control *Control::FUN_0062b030(unsigned flags)
 {
     destroy_control(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0073badc::FUN_0062b080(unsigned flags, const RECT *rect, Class_0073c898 *look,
-                                 Class_0073c8d0 *window, int id, unsigned where)
+int Control::FUN_0062b080(unsigned flags, const RECT *rect, Look *look,
+                          Window *window, int id, unsigned where)
 {
     field_60 = id;
     field_58 = window;
-    field_64 = flags;
+    control_flags = flags;
     RECT place = *rect;
     if (!(where & 0x10)) {
         to_pixels(place);
-        OffsetRect(&place, window->FUN_006676d0().left, window->FUN_006676d0().top);
+        OffsetRect(&place, window->inner_place().left, window->inner_place().top);
     }
     FUN_00667a40(&place, look, where & 0x1f);
-    Class_0073c8d0::FUN_0065f100(&place, look);
-    field_64 |= 0x8000;
-    ((Class_0073b1bc *)window)->FUN_00629220(this);
+    Window::FUN_0065f100(&place, look);
+    control_flags |= 0x8000;
+    ((Dialog *)window)->FUN_00629220(this);
     if (!(flags & 0x4000))
-        FUN_0065f2c0();
+        update();
     return 1;
 }
 
-__forceinline void close_control(Class_0073badc *control)
+__forceinline void close_control(Control *control)
 {
     int captured;
-    control->field_64 &= ~0x8000;
+    control->control_flags &= ~0x8000;
     if (control->field_5c) {
         if (control->field_5c->FUN_00546c50_s3())
             control->field_5c->FUN_0063aa60();
         clear_slot(control->field_5c);
     }
-    if (control->FUN_0049bd90()->FUN_005463a0_s28(&captured) == control)
-        control->FUN_0049bd90()->FUN_005e4480(0, 0);
-    ((Class_0073b1bc *)control->field_58)->FUN_00629300(control);
+    if (control->parent()->FUN_005463a0_s28(&captured) == control)
+        control->parent()->FUN_005e4480(0, 0);
+    ((Dialog *)control->field_58)->FUN_00629300(control);
 }
 
-void Class_0073badc::FUN_0062b190()
+void Control::close()
 {
     close_control(this);
 }
 
-int Class_0073badc::FUN_0062b210()
+int Control::FUN_0062b210()
 {
-    return field_64 & 0x8000;
+    return control_flags & 0x8000;
 }
 
-unsigned Class_0073badc::FUN_0062b220(int enable)
+unsigned Control::enable(int enable)
 {
-    unsigned was = field_64 & 1;
-    set_bits(!enable ? field_64 | 1 : field_64 & ~1);
+    unsigned was = control_flags & 1;
+    set_bits(!enable ? control_flags | 1 : control_flags & ~1);
     return was;
 }
 
@@ -88,46 +88,46 @@ __forceinline int key_of(const WCHAR *text)
     return -1;
 }
 
-int Class_0073badc::FUN_0062b320()
+int Control::FUN_0062b320()
 {
     return field_60;
 }
 
-int Class_0073badc::FUN_0062b330()
+int Control::FUN_0062b330()
 {
-    return field_64 & 0x4000 ? -1 : field_64 & 0x3fff;
+    return control_flags & 0x4000 ? -1 : control_flags & 0x3fff;
 }
 
-void Class_0073badc::FUN_0062b350(unsigned bits, int set)
+void Control::FUN_0062b350(unsigned bits, int set)
 {
-    set_bits(set ? bits | field_64 : ~bits & field_64);
+    set_bits(set ? bits | control_flags : ~bits & control_flags);
 }
 
-unsigned Class_0073badc::FUN_0062b3e0(int show)
+unsigned Control::set_shown(int show)
 {
-    if (field_30 == -1)
+    if (window_flags == -1)
         return 0;
-    DWORD bits = field_64;
+    DWORD bits = control_flags;
     if (!show) {
         if (bits & 0x4000)
             goto same;
-        field_64 = bits | 0x4000;
+        control_flags = bits | 0x4000;
         if (field_5c)
             field_5c->turn(0);
     } else {
         if (!(bits & 0x4000))
             goto same;
-        field_64 = bits & ~0x4000;
+        control_flags = bits & ~0x4000;
         if (field_5c)
             field_5c->turn(1);
     }
-    FUN_0065f2c0();
-    return field_64 & 0x4000;
+    update();
+    return control_flags & 0x4000;
 same:
     return ~bits >> 14 & 1;
 }
 
-void Class_0073badc::FUN_0062b4b0(Class_0073c668 *tip)
+void Control::FUN_0062b4b0(ControlTip *tip)
 {
     if (tip)
         assign_window(field_5c, tip);
@@ -135,81 +135,81 @@ void Class_0073badc::FUN_0062b4b0(Class_0073c668 *tip)
         clear_slot(field_5c);
 }
 
-const WCHAR *Class_0073badc::FUN_0062b510()
+const WCHAR *Control::FUN_0062b510()
 {
-    return LSDAT_0077ae2c;
+    return g_empty_wide_text;
 }
 
-int Class_0073badc::FUN_0062b520(int x, int y, int keys)
+int Control::FUN_0062b520(int x, int y, int keys)
 {
     return send(WM_LBUTTONDOWN, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b580(int x, int y, int keys)
+int Control::FUN_0062b580(int x, int y, int keys)
 {
     return send(WM_LBUTTONUP, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b5e0(int x, int y, int keys)
+int Control::FUN_0062b5e0(int x, int y, int keys)
 {
     return send(WM_RBUTTONDOWN, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b640(int x, int y, int keys)
+int Control::FUN_0062b640(int x, int y, int keys)
 {
     return send(WM_RBUTTONUP, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b6a0(int x, int y, int keys)
+int Control::FUN_0062b6a0(int x, int y, int keys)
 {
     return send(0x210, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b700(int x, int y, int keys)
+int Control::FUN_0062b700(int x, int y, int keys)
 {
     return send(WM_LBUTTONDBLCLK, MAKELPARAM(x, y));
 }
 
-int Class_0073badc::FUN_0062b760(int key, int b)
+int Control::FUN_0062b760(int key, int b)
 {
     return send(WM_KEYDOWN, key);
 }
 
-int Class_0073badc::FUN_0062b7a0(int key, int b)
+int Control::FUN_0062b7a0(int key, int b)
 {
     return send(WM_KEYUP, key);
 }
 
-int Class_0073badc::FUN_0062b7e0(int a)
+int Control::FUN_0062b7e0(int a)
 {
-    FUN_0049bd90()->FUN_005e4480(this, a);
+    parent()->FUN_005e4480(this, a);
     return 1;
 }
 
-Class_0073badc *Class_0073badc::FUN_0062b810(int id)
+Control *Control::FUN_0062b810(int id)
 {
     return field_60 == id ? this : 0;
 }
 
-void Class_0073badc::FUN_0062b830(LSType_00715ff0 *out)
+void Control::get_text(WideText *out)
 {
     out->assign(FUN_0062b510());
 }
 
-void Class_0073badc::FUN_0062b8a0(const WCHAR *text)
+void Control::FUN_0062b8a0(const WCHAR *text)
 {
     FUN_005463a0_s37(text);
 }
 
-void Class_0073badc::FUN_0062b8c0(const LSType_00715ff0 *text)
+void Control::set_text(const WideText *text)
 {
-    FUN_005463a0_s37(text->field_0->field_c);
+    FUN_005463a0_s37(text->buffer->text);
 }
 
 
-Class_0073c8d0 *Class_0073badc::FUN_0062bd70(int x, int y)
+Window *Control::FUN_0062bd70(int x, int y)
 {
-    if (FUN_00667a00(x, y) && !(field_64 & 0x4000))
+    if (contains(x, y) && !(control_flags & 0x4000))
         return this;
     return 0;
 }
@@ -217,9 +217,9 @@ Class_0073c8d0 *Class_0073badc::FUN_0062bd70(int x, int y)
 Class_0073bb84 *Class_0073bb84::FUN_0062b910(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_0065f090();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -228,14 +228,14 @@ Class_0073bb84 *Class_0073bb84::FUN_0062b910(unsigned flags)
 __forceinline void Class_0073ba34::construct_text()
 {
     construct_control(this);
-    keep_vftable(this, &Class_0073badc::vftable);
-    field_68.field_0 = 0;
+    keep_vftable(this, &Control::vftable);
+    field_68.buffer = 0;
     field_68.init();
 }
 
 // 0x62b940, inline
 __forceinline int Class_0073ba34::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
-                                               Class_0073c898 *look, Class_0073c8d0 *window,
+                                               Look *look, Window *window,
                                                int id, unsigned where)
 {
     field_68.assign(text);
@@ -243,7 +243,7 @@ __forceinline int Class_0073ba34::set_and_make(const WCHAR *text, unsigned flags
 }
 
 int Class_0073ba34::FUN_0062b940(const WCHAR *text, unsigned flags, const RECT *rect,
-                                 Class_0073c898 *look, Class_0073c8d0 *window, int id,
+                                 Look *look, Window *window, int id,
                                  unsigned where)
 {
     field_68.assign(text);
@@ -268,33 +268,33 @@ __forceinline unsigned set_as(DWORD bits)
 
 unsigned Class_0073ba34::FUN_0062b9d0()
 {
-    return field_64 >> 18 & 0x40 | set_as(field_64);
+    return control_flags >> 18 & 0x40 | set_as(control_flags);
 }
 
 int Class_0073ba34::FUN_0062ba20(const WCHAR *text)
 {
     field_68.assign(text);
-    FUN_0065f2c0();
+    update();
     return 1;
 }
 
 const WCHAR *Class_0073ba34::FUN_0062baa0()
 {
-    return field_68.field_0->field_c;
+    return field_68.buffer->text;
 }
 
 Class_0073ba34 *Class_0073ba34::FUN_0062bd00(unsigned flags)
 {
     keep_vftable(this, &vftable);
     field_68.release();
-    field_68.field_0 = 0;
+    field_68.buffer = 0;
     destroy_control(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073b310 *Class_0073b310::FUN_0062bab0()
+TextControl *TextControl::construct()
 {
     construct_text();
     set_vftable(this, &vftable);
@@ -315,8 +315,8 @@ __forceinline unsigned text_bits(unsigned style)
     return bits;
 }
 
-int Class_0073b310::FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *rect,
-                                 Class_0073c8d0 *window, int id, Class_0073c898 *look)
+int TextControl::make_text(const WCHAR *text, unsigned flags, const RECT *rect,
+                           Window *window, int id, Look *look)
 {
     unsigned own = bits(flags);
     unsigned kind = flags & 0x1f;
@@ -325,7 +325,7 @@ int Class_0073b310::FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *
     if (flags & 0x800000)
         own |= 0x1000000;
     if (!look)
-        look = DAT_00a3d2ec[2];
+        look = g_looks[2];
     unsigned where = in_pixels(flags);
     own |= text_bits(flags);
     field_68.assign(text);
@@ -337,7 +337,7 @@ unsigned Class_0073ba34::FUN_0062bc60(unsigned style)
     return text_bits(style);
 }
 
-Class_0073bc08 *Class_0073bc08::FUN_0062bcc0()
+Class_0073bc08 *Class_0073bc08::construct()
 {
     construct_text();
     set_vftable(this, &vftable);
@@ -349,7 +349,7 @@ int Class_0073bc08::FUN_0062bda0(int x, int y, int keys)
     return 0x10f;
 }
 
-Class_0073bcb0 *Class_0073bcb0::FUN_0062bdb0()
+Class_0073bcb0 *Class_0073bcb0::construct()
 {
     construct_text();
     set_vftable(this, &vftable);
@@ -358,20 +358,20 @@ Class_0073bcb0 *Class_0073bcb0::FUN_0062bdb0()
 
 unsigned Class_0073bcb0::FUN_0062bdf0()
 {
-    return (field_64 & 0x1000000 | 0x800000) >> 18 | set_as(field_64);
+    return (control_flags & 0x1000000 | 0x800000) >> 18 | set_as(control_flags);
 }
 
 // --- images ------------------------------------------------------------------------------
 
-__forceinline void destroy_image(Class_0073b474 *image)
+__forceinline void destroy_image(ImageControl *image)
 {
-    keep_vftable(image, &Class_0073b474::vftable);
+    keep_vftable(image, &ImageControl::vftable);
     if (image->field_84)
-        image->field_84->FUN_005ed2c0();
+        image->field_84->release_reference();
     destroy_control(image);
 }
 
-Class_0073b474 *Class_0073b474::FUN_0062be40()
+ImageControl *ImageControl::construct()
 {
     construct_control(this);
     field_84 = 0;
@@ -379,42 +379,42 @@ Class_0073b474 *Class_0073b474::FUN_0062be40()
     return this;
 }
 
-Class_0073b474 *Class_0073b474::FUN_0062be60(unsigned flags)
+ImageControl *ImageControl::FUN_0062be60(unsigned flags)
 {
     destroy_image(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0073b474::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
-                                 Class_0073c8d0 *window, int id)
+int ImageControl::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
+                               Window *window, int id)
 {
     Type_0063ac90 texture;
     if (file && *file) {
         if (!wcschr(file, '\\') && !wcschr(file, '.')) {
-            Type_006fe590 path;
-            LSType_00715ff0 name;
-            Type_006fe590 bytes;
+            ByteText path;
+            WideText name;
+            ByteText bytes;
             name.make(file);
-            name.LS_00717cd0(&bytes);
+            name.to_bytes(&bytes);
             {
-                Type_006fe590 held;
+                ByteText held;
                 held.copy(&bytes);
                 set_texture(texture.field_0,
-                            FUN_005ece90(FUN_00462c40(&path, 0x1606, DAT_00759e7c, held.field_0)->chars()));
+                            FUN_005ece90(resource_name(&path, 0x1606, g_empty_text, held.buffer)->chars()));
                 path.release();
                 held.release();
             }
             bytes.release();
             name.release();
         } else {
-            LSType_00715ff0 name;
-            Type_006fe590 bytes;
+            WideText name;
+            ByteText bytes;
             name.make(file);
-            name.LS_00717cd0(&bytes);
+            name.to_bytes(&bytes);
             {
-                Type_006fe590 held;
+                ByteText held;
                 held.copy(&bytes);
                 set_texture(texture.field_0, FUN_005ece90(held.chars()));
                 held.release();
@@ -428,11 +428,11 @@ int Class_0073b474::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const
     return FUN_0062c020(texture, flags, a, rect, window, id);
 }
 
-int Class_0073b474::FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour,
-                                 const RECT *rect, Class_0073c8d0 *window, int id)
+int ImageControl::FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour,
+                               const RECT *rect, Window *window, int id)
 {
     hold_texture(field_84, texture.field_0);
-    if (field_84 != 0 && field_84->field_1c.field_8 != 1) {
+    if (field_84 != 0 && field_84->texture_images.count != 1) {
         field_78.field_0 = flags >> 4 & 0xf;
         field_78.field_4 = flags & 0xf;
         field_78.field_8 = flags >> 8 & 0xf;
@@ -453,18 +453,18 @@ int Class_0073b474::FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned
     return 1;
 }
 
-void Class_0073b474::FUN_0062c1b0(Class_0073ae70 *texture, const ImageColour *colour, const ImageParts *parts)
+void ImageControl::FUN_0062c1b0(Texture *texture, const ImageColour *colour, const ImageParts *parts)
 {
     if (texture)
         hold_texture(field_84, texture);
     else {
-        Class_0073ae70 *none = 0;
+        Texture *none = 0;
         set_texture(field_84, none);
     }
     if (colour) {
         field_68 = *colour;
     }
-    if (field_84->field_1c.field_8 != 1) {
+    if (field_84->texture_images.count != 1) {
         if (parts)
             field_78 = *parts;
         else
@@ -473,19 +473,19 @@ void Class_0073b474::FUN_0062c1b0(Class_0073ae70 *texture, const ImageColour *co
     FUN_0062c260();
 }
 
-int Class_0073b474::FUN_0062c260()
+int ImageControl::FUN_0062c260()
 {
-    return FUN_00666b40(field_84, &field_68, &field_78, ~field_64 >> 16 & 1, 0);
+    return set_tiled_image(field_84, &field_68, &field_78, ~control_flags >> 16 & 1, 0);
 }
 
 // --- movies ------------------------------------------------------------------------------
 
-Class_0073b3c8 *Class_0073b3c8::FUN_0062c280()
+Class_0073b3c8 *Class_0073b3c8::construct()
 {
     construct_control(this);
     field_84 = 0;
-    set_vftable(this, &Class_0073b474::vftable);
-    field_88.FUN_00677620();
+    set_vftable(this, &ImageControl::vftable);
+    field_88.construct();
     keep_vftable(this, &vftable);
     return this;
 }
@@ -493,23 +493,23 @@ Class_0073b3c8 *Class_0073b3c8::FUN_0062c280()
 Class_0073b3c8 *Class_0073b3c8::FUN_0062c2b0(unsigned flags)
 {
     set_vftable(this, &vftable);
-    field_88.FUN_00677640();
+    field_88.destruct();
     destroy_image(this);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
 int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colour,
-                                 const RECT *rect, Class_0073c8d0 *window, int id)
+                                 const RECT *rect, Window *window, int id)
 {
-    Type_006fe590 bytes;
-    LSType_00715ff0 none;
-    bytes.make(DAT_00759e7c);
-    bytes.LS_00717dd0(&none);
+    ByteText bytes;
+    WideText none;
+    bytes.make(g_empty_text);
+    bytes.to_wide(&none);
     int made;
     {
-        LSType_00715ff0 held;
+        WideText held;
         held.copy(&none);
         made = FUN_0062bec0(held.chars(), flags & ~0x8010000, colour ? colour : 0xffbf, rect, window, id);
         held.release();
@@ -519,16 +519,16 @@ int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colo
     if (!made)
         return 0;
     FUN_0062c1b0(FUN_005ecb00(256, 256, 1, 0, 0), 0, 0);
-    field_84->field_1c.field_4[field_84->image(0, 0, 0)].FUN_0061ac90(0);
+    field_84->texture_images.elements[field_84->image(0, 0, 0)].FUN_0061ac90(0);
     if (flags & 0x10000)
-        field_64 |= 0x20000;
+        control_flags |= 0x20000;
     if (file && *file) {
-        Type_006fe590 name;
-        Type_006fe590 path;
+        ByteText name;
+        ByteText path;
         int opened = field_88.FUN_00677800(
-            FUN_006f5fb0(&path, FUN_00462c40(&name, 0x1701, DAT_00759e7c, file)->chars())->chars());
+            find_file_path(&path, resource_name(&name, 0x1701, g_empty_text, file)->chars())->chars());
         path.release();
-        path.field_0 = 0;
+        path.buffer = 0;
         name.release();
         if (!opened || !field_88.FUN_00678720(flags & 0x8000000 ? 0 : 1))
             return 0;
@@ -539,21 +539,21 @@ int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colo
 void Class_0073b3c8::FUN_0062c490(int a)
 {
     if (!field_88.FUN_006776f0(field_84)) {
-        if (field_64 & 0x20000) {
+        if (control_flags & 0x20000) {
             if (!field_88.FUN_00678720(1))
                 send(0x13, 0);
             else
                 field_88.FUN_006787b0(0);
         }
-        if (!(field_64 & 0x20000) || !field_88.FUN_006776f0(field_84))
+        if (!(control_flags & 0x20000) || !field_88.FUN_006776f0(field_84))
             send(0x13, 0);
     }
-    Class_0073c8d0::FUN_00667640(a);
+    Window::FUN_00667640(a);
 }
 
 // --- buttons -----------------------------------------------------------------------------
 
-Class_0073b264 *Class_0073b264::FUN_0062c570()
+Button *Button::construct()
 {
     construct_text();
     field_6c = 0;
@@ -566,33 +566,33 @@ Class_0073b264 *Class_0073b264::FUN_0062c570()
 }
 
 // The place a dialog's resource has, in the window: in pixels
-__forceinline void place_in(RECT &place, unsigned style, Class_0073c8d0 *window)
+__forceinline void place_in(RECT &place, unsigned style, Window *window)
 {
     if (!(style & 0x80000000)) {
         to_pixels(place);
-        OffsetRect(&place, window->FUN_006676d0().left, window->FUN_006676d0().top);
+        OffsetRect(&place, window->inner_place().left, window->inner_place().top);
     }
 }
 
 // A part of the button's made and placed
-__forceinline void place_part(Class_0073b264 *button, int index, const RECT &place,
-                              Class_0073c898 *look)
+__forceinline void place_part(Button *button, int index, const RECT &place,
+                              Look *look)
 {
     Class_0073bb84 *part = new_part<Class_0073bb84>();
     if (button->field_70[index])
-        button->field_70[index]->FUN_00462c20();
+        button->field_70[index]->release_reference();
     button->field_70[index] = part;
     part->field_58 = button;
-    part->Class_0073c8d0::FUN_0065f100(&place, look);
+    part->Window::FUN_0065f100(&place, look);
 }
 
-int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, unsigned extended,
-                                 const RECT *rect, Class_0073c8d0 *window, int id,
-                                 Class_0073c898 *look)
+int Button::LS_00639840(const WCHAR *text, unsigned style, unsigned extended,
+                                 const RECT *rect, Window *window, int id,
+                                 Look *look)
 {
     unsigned own = bits(style);
     int apart = 0;                      // whether its text is a control of its own
-    Class_0073c898 *text_look = 0;
+    Look *text_look = 0;
     RECT place = { 0, 0, 0, 0 };
     unsigned kind = style & 0xf;
     if (kind == BS_CHECKBOX)
@@ -611,29 +611,29 @@ int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, unsigned exte
         own |= 0x100000;
     // An icon's: the text is its look's number
     if (style & BS_ICON)
-        look = DAT_00a3d2ec[wcstol(text, 0, 0)];
+        look = g_looks[wcstol(text, 0, 0)];
     if (style & BS_PUSHLIKE && !look)
-        look = DAT_00a3d2ec[3];
+        look = g_looks[3];
     if (!look) {
         switch ((int)(own & 0x70000)) {
         case 0:
-            look = DAT_00a3d2ec[7];
+            look = g_looks[7];
             break;
         case 0x40000:
-            look = DAT_00a3d2ec[5];
+            look = g_looks[5];
             break;
         case 0x30000:
-            look = DAT_00a3d2ec[4];
+            look = g_looks[4];
             break;
         case 0x10000:
         case 0x20000:
-            look = DAT_00a3d2ec[3];
+            look = g_looks[3];
             goto known;
         default:
             return 0;
         }
         apart = 1;
-        text_look = DAT_00a3d2ec[*look->freed_values(0, 2)];
+        text_look = g_looks[*look->freed_values(0, 2)];
     }
 known:
     if (!(own & 0x70000)) {
@@ -643,18 +643,18 @@ known:
         place = *rect;
         place_in(place, style, window);
         if (text_look && text) {
-            size = FUN_00665980(text, 0x20, text_look->found_font_called(0), -1, 0);
+            size = measure_text(text, 0x20, text_look->found_font_called(0), -1, 0);
         } else {
             size.cx = 0;
             size.cy = 0;
         }
-        Class_0073c898 *edge = DAT_00a3d2ec[look->freed_values(0, 2)[1]];
+        Look *edge = g_looks[look->freed_values(0, 2)[1]];
         int half = size.cy / 2;
         place.top += half;
-        place.top += edge->field_c;
-        if (!set_and_make(LSDAT_0077ae2c, own, &place, look, window, id, 0x10))
+        place.top += edge->height;
+        if (!set_and_make(g_empty_wide_text, own, &place, look, window, id, 0x10))
             return 0;
-        place.top += -(size.cy / 2) - edge->field_c;
+        place.top += -(size.cy / 2) - edge->height;
         place.bottom = place.top + size.cy;
         if ((style & 0x300) == 0x300)
             place.left = (place.right - size.cx + place.left) / 2;
@@ -664,51 +664,51 @@ known:
             place.left += width(look->freed_piece(0, 3)) * 2;
         place.right = size.cx + place.left;
         if (text && *text && text_look) {
-            Class_0073ba34 *label = (Class_0073ba34 *)FUN_006f32e0(sizeof(Class_0073ba34));
+            Class_0073ba34 *label = (Class_0073ba34 *)allocate_cleared(sizeof(Class_0073ba34));
             if (label) {
-                label->FUN_0062b010();
-                label->field_68.field_0 = 0;
+                label->Control::construct();
+                label->field_68.buffer = 0;
                 label->field_68.init();
                 set_vftable(label, &Class_0073ba34::vftable);
             } else
                 label = 0;
-            assign_window_called(field_6c, (Class_0073b264 *)label);
+            assign_window_called(field_6c, (Button *)label);
             field_6c->set_and_make(text, bits(style) | 0x40000000, &place, text_look, window, 0,
                                    0x10);
-            ((Class_0073b1bc *)window)->FUN_00629300(field_6c);
-            field_68.assign(LSDAT_0077ae2c);
+            ((Dialog *)window)->FUN_00629300(field_6c);
+            field_68.assign(g_empty_wide_text);
         }
         // Its top, on both sides of the text
         place.top += half;
-        place.bottom = edge->field_c + place.top;
+        place.bottom = edge->height + place.top;
         int index = 2;
-        place.left = FUN_006676d0().left;
-        place.right = field_6c ? field_6c->field_20.left : FUN_006676d0().right;
+        place.left = inner_place().left;
+        place.right = field_6c ? field_6c->screen_place.left : inner_place().right;
         if (place.right != place.left) {
             index = 3;
             place_part(this, 2, place, edge);
         }
         if (field_6c) {
-            place.left = field_6c->field_20.right;
-            place.right = FUN_006676d0().right;
+            place.left = field_6c->screen_place.right;
+            place.right = inner_place().right;
             if (place.right != place.left)
                 place_part(this, index, place, edge);
         }
         // And its corners
-        Class_0073c898 *corner = DAT_00a3d2ec[look->freed_values(0, 2)[2]];
-        place.left = field_20.left;
-        place.right = corner->field_8 + place.left;
+        Look *corner = g_looks[look->freed_values(0, 2)[2]];
+        place.left = screen_place.left;
+        place.right = corner->width + place.left;
         place_part(this, 0, place, corner);
-        corner = DAT_00a3d2ec[look->held_values(0, 2)[3]];
-        place.right = field_20.right;
-        place.left = place.right - corner->field_8;
+        corner = g_looks[look->held_values(0, 2)[3]];
+        place.right = screen_place.right;
+        place.left = place.right - corner->width;
         Class_0073bb84 *part = new_part<Class_0073bb84>();
         take(field_70[1], part);
         part->field_58 = this;
-        part->Class_0073c8d0::FUN_0065f100(&place, corner);
+        part->Window::FUN_0065f100(&place, corner);
     } else {
         field_80 = key_of(text);
-        const WCHAR *words = apart || style & BS_ICON ? LSDAT_0077ae2c : text;
+        const WCHAR *words = apart || style & BS_ICON ? g_empty_wide_text : text;
         unsigned where = in_pixels(style);
         if (!set_and_make(words, own | 0x48000000, rect, look, window, id,
                           (style & BS_LEFTTEXT ? 8 : 4) | where))
@@ -717,9 +717,9 @@ known:
             place = *rect;
             place_in(place, style, window);
             if (style & BS_LEFTTEXT)
-                place.right = field_20.left - 1;
+                place.right = screen_place.left - 1;
             else
-                place.left = field_20.right + 1;
+                place.left = screen_place.right + 1;
             if (place.right - place.left > 0) {
                 // The same variable: what it has at the end is no longer the button's
                 if ((style & 0x300) == 0x300)
@@ -733,7 +733,7 @@ known:
                     own |= 0x10000000;
                 else if (down == 0xc00)
                     own |= 0x8000000;
-                Class_0073ba34 *label = (Class_0073ba34 *)FUN_006f32e0(sizeof(Class_0073ba34));
+                Class_0073ba34 *label = (Class_0073ba34 *)allocate_cleared(sizeof(Class_0073ba34));
                 if (label) {
                     label->construct_text();
                     set_vftable(label, &Class_0073ba34::vftable);
@@ -741,54 +741,54 @@ known:
                     label = 0;
                 assign_window(field_6c, label);
                 field_6c->set_and_make(text, own, &place, text_look, window, 0, 0x10);
-                Class_0073b1bc *in = (Class_0073b1bc *)window;
+                Dialog *in = (Dialog *)window;
                 in->FUN_00629300(field_6c);
                 // Moved as far as the window has to slide
-                field_6c->FUN_00667b20(in->field_20.left - in->shown_place().left,
-                                       in->field_20.top - in->shown_place().top);
+                field_6c->move_by(in->screen_place.left - in->shown_place().left,
+                                  in->screen_place.top - in->shown_place().top);
             }
-            field_68.assign(LSDAT_0077ae2c);
+            field_68.assign(g_empty_wide_text);
         }
     }
     if (field_6c) {
         field_6c->change_bits(0x3fff, 0);
-        field_6c->change_bits(field_64 & 0x3fff, 1);
+        field_6c->change_bits(control_flags & 0x3fff, 1);
     }
     if (!(own & 0x70000))
-        FUN_0065f2c0();
+        update();
     return 1;
 }
 
-void Class_0073b264::FUN_0062c5c0()
+void Button::FUN_0062c5c0()
 {
     clear_slot(field_6c);
     close_control(this);
 }
 
-int Class_0073b264::FUN_0062d460()
+int Button::is_checked()
 {
-    return field_64 & 8;
+    return control_flags & 8;
 }
 
-void Class_0073b264::FUN_0062d470(int pressed)
+void Button::set_checked(int pressed)
 {
     change_both(8, pressed);
 }
 
-int Class_0073b264::FUN_0062d580()
+int Button::FUN_0062d580()
 {
-    return (field_64 & 0x70000) == 0x40000;
+    return (control_flags & 0x70000) == 0x40000;
 }
 
-int Class_0073b264::FUN_0062d5a0(const WCHAR *text)
+int Button::FUN_0062d5a0(const WCHAR *text)
 {
-    field_80 = field_64 & 0x70000 ? key_of(text) : -1;
+    field_80 = control_flags & 0x70000 ? key_of(text) : -1;
     if (field_6c) {
         field_6c->FUN_005463a0_s37(text);
         return 1;
     }
     field_68.assign(text);
-    FUN_0065f2c0();
+    update();
     return 1;
 }
 
@@ -796,7 +796,7 @@ int Class_0073b264::FUN_0062d5a0(const WCHAR *text)
 STATIC_TEXT(DAT_00a3c988, FUN_0062d750)
 extern "C" BYTE DAT_00a3c98c;           // whether it's made
 
-const WCHAR *Class_0073b264::FUN_0062d690()
+const WCHAR *Button::FUN_0062d690()
 {
     START_STATIC(DAT_00a3c988, DAT_00a3c98c, 1, FUN_0062d750)
     if (field_6c) {
@@ -806,61 +806,61 @@ const WCHAR *Class_0073b264::FUN_0062d690()
     return field_68.chars();
 }
 
-int Class_0073b264::FUN_0062d780(int x, int y)
+int Button::FUN_0062d780(int x, int y)
 {
     RECT whole = { 0, 0, 0, 0 };
-    if (field_64 & 1 || !(field_64 & 0x70000))
+    if (control_flags & 1 || !(control_flags & 0x70000))
         return 0;
-    if ((int)(field_64 & 0x70000) < 0x30000 || !field_6c)
-        return Class_0073c8d0::FUN_00667a00(x, y);
+    if ((int)(control_flags & 0x70000) < 0x30000 || !field_6c)
+        return Window::contains(x, y);
     // Its text's place and its own
     whole = field_6c->rect();
-    if (field_20.left < whole.left)
-        whole.left = field_20.left;
-    if (field_20.right > whole.right)
-        whole.right = field_20.right;
+    if (screen_place.left < whole.left)
+        whole.left = screen_place.left;
+    if (screen_place.right > whole.right)
+        whole.right = screen_place.right;
     POINT point = { x, y };
     return PtInRect(&whole, point);
 }
 
-int Class_0073b264::FUN_0062d820(int x, int y, int keys)
+int Button::FUN_0062d820(int x, int y, int keys)
 {
-    if (!(field_64 & 4)) {
+    if (!(control_flags & 4)) {
         change_both(4, 1);
-        field_1c->play_let_go(FUN_0049bd90_s10());
-        FUN_0049bd90()->FUN_005e4480(this, 1);
+        look->play_let_go(state());
+        parent()->FUN_005e4480(this, 1);
     }
     return 1;
 }
 
-int Class_0073b264::FUN_0062d9c0(int x, int y, int keys)
+int Button::FUN_0062d9c0(int x, int y, int keys)
 {
     int id = field_60;
     change_both_called(4, 0);
-    FUN_0049bd90()->FUN_005e4480(0, 0);
-    if (FUN_00667a00(x, y)) {
-        if (field_64 & 0x80000) {
-            if ((field_64 & 0x70000) == 0x30000) {
+    parent()->FUN_005e4480(0, 0);
+    if (contains(x, y)) {
+        if (control_flags & 0x80000) {
+            if ((control_flags & 0x70000) == 0x30000) {
                 if (field_6c)
-                    field_6c->change_bits_called(8, ~field_64 & 8);
-                change_bits_called(8, ~field_64 & 8);
-            } else if ((field_64 & 0x70000) == 0x40000) {
-                if (field_64 & 8)
+                    field_6c->change_bits_called(8, ~control_flags & 8);
+                change_bits_called(8, ~control_flags & 8);
+            } else if ((control_flags & 0x70000) == 0x40000) {
+                if (control_flags & 8)
                     return 1;
                 // The others of its group turned off
                 int index;
-                Class_0073b1bc *window = (Class_0073b1bc *)field_58;
-                Class_0073badc *other = ((Class_0073b1bc *)field_58)->FUN_0062adb0(this, &index);
+                Dialog *window = (Dialog *)field_58;
+                Control *other = ((Dialog *)field_58)->FUN_0062adb0(this, &index);
                 do {
                     if (other->FUN_0049bd90_s39() == FUN_0049bd90_s39()) {
-                        if (((Class_0073b264 *)other)->field_6c)
-                            ((Class_0073b264 *)other)->field_6c->FUN_0062b350(8, 0);
+                        if (((Button *)other)->field_6c)
+                            ((Button *)other)->field_6c->FUN_0062b350(8, 0);
                         other->FUN_0062b350(8, 0);
                     }
-                    if (++index >= window->field_78.field_8)
+                    if (++index >= window->children.count)
                         break;
-                    other = (Class_0073badc *)window->field_78.field_4[index];
-                    if (other->field_64 & 0x80000000)
+                    other = (Control *)window->children.elements[index];
+                    if (other->control_flags & 0x80000000)
                         break;
                 } while (other);
                 if (field_6c)
@@ -869,7 +869,7 @@ int Class_0073b264::FUN_0062d9c0(int x, int y, int keys)
             }
         }
         if (id != -1) {
-            Sound *sound = field_1c->FUN_0062dc70(FUN_0049bd90_s10());
+            Sound *sound = look->FUN_0062dc70(state());
             if (sound)
                 FUN_006756a0(sound);
             FUN_0062e230(0, 0);
@@ -878,12 +878,12 @@ int Class_0073b264::FUN_0062d9c0(int x, int y, int keys)
     return 1;
 }
 
-Sound *Class_0073c898::FUN_0062dc70(WORD state)
+Sound *Look::FUN_0062dc70(WORD state)
 {
-    Type_006cde90 found;
-    found.field_0 = 0;
-    field_10.find(state, found);
-    int sound = found.field_0->field_8.field_4 ? found.field_0->field_8.field_4[1] : -1;
+    HeldReference found;
+    found.held = 0;
+    states.find(state, found);
+    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
     if (sound < 0) {
         found.let_go();
         return 0;
@@ -893,43 +893,43 @@ Sound *Class_0073c898::FUN_0062dc70(WORD state)
     return made;
 }
 
-int Class_0073b264::FUN_0062dd10(int x, int y, int keys)
+int Button::FUN_0062dd10(int x, int y, int keys)
 {
     int captured;
-    if (FUN_0049bd90()->FUN_005463a0_s28(&captured) != this || !captured)
+    if (parent()->FUN_005463a0_s28(&captured) != this || !captured)
         return -1;
-    if (FUN_00667a00(x, y))
+    if (contains(x, y))
         change_both(4, 1);
     else
         change_both(4, 0);
     return -1;
 }
 
-int Class_0073b264::FUN_0062df00(int key, int b)
+int Button::FUN_0062df00(int key, int b)
 {
     return FUN_005463a0_s35(key);
 }
 
-int Class_0073b264::FUN_0062df20(int key, int b)
+int Button::FUN_0062df20(int key, int b)
 {
-    return FUN_00667c90_s18((field_20.right + field_20.left) / 2,
-                            (field_20.bottom + field_20.top) / 2, 0);
+    return FUN_00667c90_s18((screen_place.right + screen_place.left) / 2,
+                            (screen_place.bottom + screen_place.top) / 2, 0);
 }
 
-int Class_0073b264::FUN_0062df50(int key)
+int Button::FUN_0062df50(int key)
 {
-    if (field_64 & 0x4001
-        || (field_80 == -1 || key != field_80) && (!(field_64 & 0x20000) || key != VK_RETURN))
+    if (control_flags & 0x4001
+        || (field_80 == -1 || key != field_80) && (!(control_flags & 0x20000) || key != VK_RETURN))
         return 0;
-    if (!(field_64 & 4)) {
+    if (!(control_flags & 4)) {
         change_both(4, 1);
-        field_1c->play_let_go(FUN_0049bd90_s10());
-        FUN_0049bd90()->FUN_005e4480(this, 0);
+        look->play_let_go(state());
+        parent()->FUN_005e4480(this, 0);
     }
     return 1;
 }
 
-Class_0073c8d0 *Class_0073b264::FUN_0062e120(int index)
+Window *Button::FUN_0062e120(int index)
 {
     if (field_6c) {
         if (index == 0)

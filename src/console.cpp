@@ -50,8 +50,8 @@ inline Type_00a66d44::Type_00a66d44()
     field_0[KIND_UNSIGNED - 1][1].field_0_unsigned = UINT_MAX;
     field_0[KIND_FLOAT - 1][0].field_0_float = -FLT_MAX;
     field_0[KIND_FLOAT - 1][1].field_0_float = FLT_MAX;
-    field_0[KIND_TEXT - 1][0].field_0_text = DAT_00759e7c;
-    field_0[KIND_TEXT - 1][1].field_0_text = DAT_00759e7c;
+    field_0[KIND_TEXT - 1][0].field_0_text = g_empty_text;
+    field_0[KIND_TEXT - 1][1].field_0_text = g_empty_text;
 }
 
 static inline Type_006f1910 *limits(int kind)
@@ -68,8 +68,8 @@ typedef int (__stdcall *KEPT_run_int)(Type_006f1910 argument);
 // limits of the argument's, where it goes
 #define SET_COMMAND(kind, bits, where, target)      \
     field_0.assign(name_buffer);                    \
-    field_4.assign(DAT_00759e7c);                   \
-    const Type_006f1910 *limit = limits(kind);      \
+    field_4.assign(g_empty_text);                   \
+    const Type_006f1910 *limit = ::limits(kind);    \
     field_c = limit[0];                             \
     field_10 = limit[1];                            \
     field_8 = bits;                                 \
@@ -82,9 +82,9 @@ typedef int (__stdcall *KEPT_run_int)(Type_006f1910 argument);
     va_start(arguments, variable);                  \
     if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) { \
         field_0.assign(name_buffer);                \
-        field_4.assign(DAT_00759e7c);               \
+        field_4.assign(g_empty_text);               \
         field_8 |= COMMAND_NO_ARGUMENT;             \
-        const Type_006f1910 *limit = limits(kind);  \
+        const Type_006f1910 *limit = ::limits(kind); \
         field_c = limit[0];                         \
         field_10 = limit[1];                        \
         field_8 = kind;                             \
@@ -104,57 +104,57 @@ typedef int (__stdcall *KEPT_run_int)(Type_006f1910 argument);
     }                                               \
     return this;
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0090(const char *name, int &variable, ...)
+ConsoleEntry *__cdecl ConsoleEntry::add_int(const char *name, int &variable, ...)
 {
     SET_VARIABLE(KIND_INT)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0260(const char *name, unsigned &variable, ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0260(const char *name, unsigned &variable, ...)
 {
     SET_VARIABLE(KIND_UNSIGNED)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0430(const char *name, float &variable, ...)
+ConsoleEntry *__cdecl ConsoleEntry::add_float(const char *name, float &variable, ...)
 {
     SET_VARIABLE(KIND_FLOAT)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0600(const char *name, void (__stdcall *function)(), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0600(const char *name, void (__stdcall *function)(), ...)
 {
     SET_FUNCTION(KIND_NONE, KIND_NONE << 4, run)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...)
 {
     SET_FUNCTION(KIND_INT, KIND_NONE << 4, run)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...)
 {
     SET_FUNCTION(KIND_UNSIGNED, KIND_NONE << 4, run)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...)
 {
     SET_FUNCTION(KIND_TEXT, KIND_NONE << 4, run)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0d00(const char *name, int (__stdcall *function)(), ...)
+ConsoleEntry *__cdecl ConsoleEntry::add_int_function(const char *name, int (__stdcall *function)(), ...)
 {
     SET_FUNCTION(KIND_NONE, KIND_INT << 4, run_int)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...)
 {
     SET_FUNCTION(KIND_INT, KIND_INT << 4, run_int)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...)
+ConsoleEntry *__cdecl ConsoleEntry::FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...)
 {
     SET_FUNCTION(KIND_TEXT, KIND_INT << 4, run_int)
 }
 
-Type_006f0090 *__cdecl Type_006f0090::FUN_006f1240(const char *name, int (__stdcall *function)(Type_006f1910), ...)
+ConsoleEntry *__cdecl ConsoleEntry::add_text_function(const char *name, int (__stdcall *function)(Type_006f1910), ...)
 {
     char name_buffer[0x104];
     va_list arguments;
@@ -174,14 +174,14 @@ Type_006f0090 *__cdecl Type_006f0090::FUN_006f1240(const char *name, int (__stdc
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest)
+ConsoleEntry *ConsoleEntry::limits(Type_006f0080 lowest, Type_006f0080 highest)
 {
     field_c = lowest.field_0;
     field_10 = highest.field_0;
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1430(Type_006f0080 bits)
+ConsoleEntry *ConsoleEntry::FUN_006f1430(Type_006f0080 bits)
 {
     field_c.field_0 = 0;
     field_10.field_0 = 1;
@@ -190,7 +190,7 @@ Type_006f0090 *Type_006f0090::FUN_006f1430(Type_006f0080 bits)
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f0080 value)
+ConsoleEntry *ConsoleEntry::FUN_006f1460(Type_006f0080 value)
 {
     field_14 = value.field_0;
     field_8 |= COMMAND_DEFAULT;
@@ -208,12 +208,12 @@ Type_006f0080::Type_006f0080(float value)
 }
 #endif
 
-int Type_006f0090::FUN_006f1480()
+int ConsoleEntry::add()
 {
-    if (DAT_00759fe0.find(field_0.field_0->field_c) >= 0)
+    if (g_console.find(field_0.buffer->text) >= 0)
         return 0;
-    Type_006f0090 *block = (Type_006f0090 *)FUN_006f32e0(sizeof(Type_006f0090));
-    Type_006f0090 *command;
+    ConsoleEntry *block = (ConsoleEntry *)allocate_cleared(sizeof(ConsoleEntry));
+    ConsoleEntry *command;
     if (block) {
         block->construct();
         command = block;
@@ -221,16 +221,16 @@ int Type_006f0090::FUN_006f1480()
         command = 0;
     }
     command->copy(this);
-    return DAT_00759fe0.add(command);
+    return g_console.add(command);
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f15d0(const Type_006f0090 *other)
+ConsoleEntry *ConsoleEntry::FUN_006f15d0(const ConsoleEntry *other)
 {
     copy(other);
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f2800()
+ConsoleEntry *ConsoleEntry::FUN_006f2800()
 {
     construct();
     return this;
@@ -238,7 +238,7 @@ Type_006f0090 *Type_006f0090::FUN_006f2800()
 
 // --- running one ------------------------------------------------------------
 
-int Type_006f0090::FUN_006f1650(const char *text)
+int ConsoleEntry::run(const char *text)
 {
     Type_006f1910 argument, result;
     int given;
@@ -294,10 +294,10 @@ int Type_006f0090::FUN_006f1650(const char *text)
             break;
         }
     }
-    return FUN_006f1910(&result, &argument);
+    return tell_result(&result, &argument);
 }
 
-int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *given)
+int ConsoleEntry::FUN_006f1790(const char *text, Type_006f1910 *argument, int *given)
 {
     *given = 1;
     if (!*text) {
@@ -308,14 +308,14 @@ int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *
             return 1;
         }
         if (field_8 & COMMAND_FUNCTION) {
-            DAT_00759fe0.FUN_006f27b0(DAT_0075694c);
+            g_console.FUN_006f27b0(DAT_0075694c);
             return 0;
         }
         *given = 0;
         return 1;
     }
     if (field_8 & COMMAND_NO_ARGUMENT) {
-        DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+        g_console.FUN_006f27b0(DAT_00756950);
         return 0;
     }
     char *end;
@@ -323,11 +323,11 @@ int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *
     case KIND_INT: {
         int value = strtol(text, &end, 0);
         if (*end) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            g_console.FUN_006f27b0(DAT_00756950);
             return 0;
         }
         if (value < field_c.field_0 || value > field_10.field_0) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            g_console.FUN_006f27b0(DAT_00756954);
             return 0;
         }
         argument->field_0 = value;
@@ -336,11 +336,11 @@ int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *
     case KIND_UNSIGNED: {
         unsigned value = strtoul(text, &end, 0);
         if (*end) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            g_console.FUN_006f27b0(DAT_00756950);
             return 0;
         }
         if (value < field_c.field_0_unsigned || value > field_10.field_0_unsigned) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            g_console.FUN_006f27b0(DAT_00756954);
             return 0;
         }
         argument->field_0_unsigned = value;
@@ -349,11 +349,11 @@ int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *
     case KIND_FLOAT: {
         double value = strtod(text, &end);
         if (*end) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            g_console.FUN_006f27b0(DAT_00756950);
             return 0;
         }
         if (value < field_c.field_0_float || value > field_10.field_0_float) {
-            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            g_console.FUN_006f27b0(DAT_00756954);
             return 0;
         }
         argument->field_0_float = (float)value;
@@ -366,7 +366,7 @@ int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *
     return 1;
 }
 
-int Type_006f0090::FUN_006f1910(const Type_006f1910 *result, const Type_006f1910 *argument)
+int ConsoleEntry::tell_result(const Type_006f1910 *result, const Type_006f1910 *argument)
 {
     char format[0x104];
     int function = field_8 & COMMAND_FUNCTION;
@@ -382,25 +382,25 @@ int Type_006f0090::FUN_006f1910(const Type_006f1910 *result, const Type_006f1910
         result_kind = field_8 >> 4 & 0xf;
     }
     _snprintf(format, sizeof format, function ? DAT_0075695c : DAT_00756958,
-              field_0.field_0->field_c, DAT_0075698c[argument_kind], DAT_0075698c[result_kind]);
+              field_0.buffer->text, DAT_0075698c[argument_kind], DAT_0075698c[result_kind]);
 #ifdef PORT                             // (a text's address is no int at 64 bits; no command gives a float for one)
     if (argument_kind == KIND_TEXT)
-        return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_text, result->field_0);
+        return g_console.FUN_006f27b0(format, argument->field_0_text, result->field_0);
 #endif
     if (argument_kind == KIND_FLOAT) {
         if (result_kind == KIND_FLOAT)
-            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_float, result->field_0_float);
+            return g_console.FUN_006f27b0(format, argument->field_0_float, result->field_0_float);
         else
-            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_float, result->field_0);
+            return g_console.FUN_006f27b0(format, argument->field_0_float, result->field_0);
     } else {
         if (result_kind == KIND_FLOAT)
-            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0, result->field_0_float);
+            return g_console.FUN_006f27b0(format, argument->field_0, result->field_0_float);
         else
-            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0, result->field_0);
+            return g_console.FUN_006f27b0(format, argument->field_0, result->field_0);
     }
 }
 
-void Type_006f0090::FUN_006f1a60()
+void ConsoleEntry::tell_use()
 {
     char format[0x104];
     int function = field_8 & COMMAND_FUNCTION;
@@ -417,37 +417,37 @@ void Type_006f0090::FUN_006f1a60()
     }
     int has_default = field_8 & COMMAND_DEFAULT && !(field_8 & COMMAND_NO_ARGUMENT);
     // A limit of the kind's own isn't shown
-    const Type_006f1910 *limit = limits(argument_kind);
+    const Type_006f1910 *limit = ::limits(argument_kind);
     int lowest_kind = limit[0].field_0 != field_c.field_0 ? argument_kind : KIND_NONE;
     int highest_kind = limit[1].field_0 != field_10.field_0 ? argument_kind : KIND_NONE;
     int limited = !(lowest_kind == KIND_NONE && highest_kind == KIND_NONE);
     _snprintf(format, sizeof format, function ? DAT_00756964 : DAT_00756960,
-              DAT_00756978[result_kind], field_0.field_0->field_c, DAT_00756978[argument_kind],
-              has_default ? DAT_00756b10 : DAT_00759e7c,
+              DAT_00756978[result_kind], field_0.buffer->text, DAT_00756978[argument_kind],
+              has_default ? DAT_00756b10 : g_empty_text,
               has_default ? DAT_0075698c[argument_kind] : DAT_0075698c[KIND_NONE],
-              limited ? DAT_00756b14 : DAT_00759e7c, DAT_0075698c[lowest_kind],
-              limited ? DAT_00756b18 : DAT_00759e7c, DAT_0075698c[highest_kind],
-              limited ? DAT_00756b1c : DAT_00759e7c,
+              limited ? DAT_00756b14 : g_empty_text, DAT_0075698c[lowest_kind],
+              limited ? DAT_00756b18 : g_empty_text, DAT_0075698c[highest_kind],
+              limited ? DAT_00756b1c : g_empty_text,
               field_4.is_empty() ? DAT_00754e48 : DAT_00756b20);
     if (argument_kind == KIND_FLOAT) {
         if (has_default) {
             if (limited)
-                DAT_00759fe0.FUN_006f27b0(format, field_14.field_0_float, field_c.field_0_float,
-                                          field_10.field_0_float, field_4.field_0->field_c);
+                g_console.FUN_006f27b0(format, field_14.field_0_float, field_c.field_0_float,
+                                       field_10.field_0_float, field_4.buffer->text);
             else
-                DAT_00759fe0.FUN_006f27b0(format, field_14.field_0_float, DAT_00759e7c, DAT_00759e7c,
-                                          field_4.field_0->field_c);
+                g_console.FUN_006f27b0(format, field_14.field_0_float, g_empty_text, g_empty_text,
+                                       field_4.buffer->text);
         } else {
             if (limited)
-                DAT_00759fe0.FUN_006f27b0(format, DAT_00759e7c, field_c.field_0_float,
-                                          field_10.field_0_float, field_4.field_0->field_c);
+                g_console.FUN_006f27b0(format, g_empty_text, field_c.field_0_float,
+                                       field_10.field_0_float, field_4.buffer->text);
             else
-                DAT_00759fe0.FUN_006f27b0(format, DAT_00759e7c, DAT_00759e7c, DAT_00759e7c,
-                                          field_4.field_0->field_c);
+                g_console.FUN_006f27b0(format, g_empty_text, g_empty_text, g_empty_text,
+                                       field_4.buffer->text);
         }
     } else {
-        DAT_00759fe0.FUN_006f27b0(format, field_14.field_0, field_c.field_0, field_10.field_0,
-                                  field_4.field_0->field_c);
+        g_console.FUN_006f27b0(format, field_14.field_0, field_c.field_0, field_10.field_0,
+                               field_4.buffer->text);
     }
 }
 
@@ -459,13 +459,13 @@ extern "C" int __stdcall FUN_006f2790(Class_0073d044 *const *element, const Clas
     return (*element)->field_c <= item->field_c;
 }
 
-Class_0073d024 *Class_0073d024::FUN_006f1d70()
+Console *Console::construct()
 {
     set_vftable(this, &vftable);
-    field_4 = 0;
-    field_8 = field_c = field_10 = 0;
-    field_14.field_4 = 0;
-    field_14.field_8 = field_14.field_c = field_14.field_10 = 0;
+    elements = 0;
+    count = room = grow_by = 0;
+    field_14.elements = 0;
+    field_14.count = field_14.room = field_14.grow_by = 0;
     field_14.field_14 = FUN_006f2790;
     set_vftable(&field_14, &Class_0073d014::vftable);
     field_34 = 0;
@@ -474,13 +474,13 @@ Class_0073d024 *Class_0073d024::FUN_006f1d70()
     return this;
 }
 
-void Class_0073d024::FUN_006f1db0()
+void Console::FUN_006f1db0()
 {
-    for (int i = 0; i < field_8; i++) {
-        Type_006f0090 *command = field_4[i];
+    for (int i = 0; i < count; i++) {
+        ConsoleEntry *command = elements[i];
         if (command) {
             command->destruct();
-            FUN_0071e2bc(command);
+            deallocate(command);
         }
     }
     FUN_006c5cd0(0, -1, 1);
@@ -491,13 +491,13 @@ void Class_0073d024::FUN_006f1db0()
     destruct();
 }
 
-int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line)
+int Console::FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line)
 {
     if (!write)
         return 0;
     field_34 = write;
     if (line)
-        FUN_006f1f00(line);
+        run_line(line);
     return 1;
 }
 
@@ -509,7 +509,7 @@ static __forceinline int ends_name(char c)
     return c == ' ' || c == '/t' || c == '\n' || c == '(' || c == '=' || c == '\0';
 }
 
-int Class_0073d024::FUN_006f1f00(const char *line)
+int Console::run_line(const char *line)
 {
     char text[0x104];
     int times[3];
@@ -526,16 +526,16 @@ int Class_0073d024::FUN_006f1f00(const char *line)
     strcpy(text, start);
 
     if (text[0] == '@') {
-        Class_0073d0b4 file;
+        IndexedFile file;
         file.FUN_006f5730(text + 1, 0x51);
         if (!file.good()) {
             FUN_006f27b0(DAT_0075696c, text + 1);
             file.FUN_006f5910();
             return 0;
         }
-        while (file.FUN_006f4200(text, sizeof text, '\n')->good())
-            FUN_006f1f00(text);
-        if (!(file.field_8 & 1)) {
+        while (file.read_line(text, sizeof text, '\n')->good())
+            run_line(text);
+        if (!(file.status & 1)) {
             file.FUN_006f5910();
             return 0;
         }
@@ -564,18 +564,18 @@ int Class_0073d024::FUN_006f1f00(const char *line)
 
     int length;
     int i;
-    for (i = field_8 - 1; i >= 0; i--) {
-        Type_006fe590::Buffer *name = field_4[i]->field_0.field_0;
-        length = name->field_8;
-        if (_memicmp(name->field_c, text, length) == 0 && ends_name(text[length]))
+    for (i = count - 1; i >= 0; i--) {
+        ByteText::Buffer *name = elements[i]->field_0.buffer;
+        length = name->length;
+        if (_memicmp(name->text, text, length) == 0 && ends_name(text[length]))
             break;
     }
     if (i < 0) {
-        LSType_00715ff0 message;
+        WideText message;
         message.init();
         look_up_text(&message, DAT_00756948);
         message.append(DAT_00745ccc);
-        field_34(message.field_0->field_c);
+        field_34(message.buffer->text);
         message.release();
         return 0;
     }
@@ -590,20 +590,20 @@ int Class_0073d024::FUN_006f1f00(const char *line)
             last--;
         } while (text[last] == ' ' || text[last] == '\t');
         text[last + 1] = 0;
-        if (text[0] == '(' && text[last] == ')' && !inside && field_4[i]->field_8 & COMMAND_FUNCTION) {
+        if (text[0] == '(' && text[last] == ')' && !inside && elements[i]->field_8 & COMMAND_FUNCTION) {
             FUN_0071eb10(text, text + 1, last);
             text[last - 1] = 0;
-        } else if (text[0] == '=' && !(field_4[i]->field_8 & COMMAND_FUNCTION) && !inside) {
+        } else if (text[0] == '=' && !(elements[i]->field_8 & COMMAND_FUNCTION) && !inside) {
             FUN_0071eb10(text, text + 1, last);
             text[last] = 0;
         } else {
             break;
         }
     }
-    return field_4[i]->FUN_006f1650(text);
+    return elements[i]->run(text);
 }
 
-int Class_0073d024::FUN_006f2320(unsigned time, int period, int count, int from, const char *line)
+int Console::FUN_006f2320(unsigned time, int period, int count, int from, const char *line)
 {
     if (from == 1)
         time += field_2c;
@@ -613,11 +613,11 @@ int Class_0073d024::FUN_006f2320(unsigned time, int period, int count, int from,
         FUN_006f27b0(DAT_00756974);
         return 0;
     }
-    Class_0073d044 *block = (Class_0073d044 *)FUN_006f32e0(sizeof(Class_0073d044));
+    Class_0073d044 *block = (Class_0073d044 *)allocate_cleared(sizeof(Class_0073d044));
     Class_0073d044 *item;
     if (block) {
-        block->FUN_006ffbe0();
-        block->field_18.field_0 = 0;
+        block->construct();
+        block->field_18.buffer = 0;
         block->field_18.init();
         set_vftable(block, &Class_0073d044::vftable);
         item = block;
@@ -634,31 +634,31 @@ int Class_0073d024::FUN_006f2320(unsigned time, int period, int count, int from,
     return 1;
 }
 
-int Class_0073d024::FUN_006f2600(int time)
+int Console::FUN_006f2600(int time)
 {
     Class_0073d044 *line = 0;
     if (time < 0)
         time = field_2c + 1;
     field_2c = time;
-    for (int i = 0; i < field_14.field_8; i++) {
-        Class_0073d044 *next = field_14.field_4[i];
+    for (int i = 0; i < field_14.count; i++) {
+        Class_0073d044 *next = field_14.elements[i];
         if (next->field_c == field_2c) {
             Class_0073d044 *old = line;
             line = next;
             if (line)
-                line->field_8++;
+                line->references++;
             release(old);
             if (next->field_10 && next->field_14 != 1)
                 FUN_006f2320(next->field_10 + field_2c, next->field_10,
-                             next->field_14 ? next->field_14 - 1 : 0, 0, next->field_18.field_0->field_c);
-            FUN_006f1f00(next->field_18.field_0->field_c);
+                             next->field_14 ? next->field_14 - 1 : 0, 0, next->field_18.buffer->text);
+            run_line(next->field_18.buffer->text);
         } else if (next->field_c > field_2c) {
             break;
         }
     }
     int count;
-    for (count = 0; count < field_14.field_8; count++)
-        if (field_14.field_4[count]->field_c > field_2c)
+    for (count = 0; count < field_14.count; count++)
+        if (field_14.elements[count]->field_c > field_2c)
             break;
     field_14.remove_at(0, count);
     int any = count != 0;
@@ -666,7 +666,7 @@ int Class_0073d024::FUN_006f2600(int time)
     return any;
 }
 
-int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
+int __cdecl Console::FUN_006f27b0(const char *format, ...)
 {
     if (!field_34)
         return 0;
@@ -674,14 +674,14 @@ int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
     va_list arguments;
     va_start(arguments, format);
     _vsnprintf(text, sizeof text - 1, format, arguments);
-    Type_006fe590 bytes;
+    ByteText bytes;
     bytes.make(text);
-    LSType_00715ff0 wide;
-    bytes.LS_00717dd0(&wide);
+    WideText wide;
+    bytes.to_wide(&wide);
     {
-        LSType_00715ff0 held;
+        WideText held;
         held.copy(&wide);
-        field_34(held.field_0->field_c);
+        field_34(held.buffer->text);
         held.release();
     }
     wide.destroy();
@@ -689,21 +689,21 @@ int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
     return 1;
 }
 
-int Class_0073d024::FUN_006f2830(Type_006f0090 *command)
+int Console::FUN_006f2830(ConsoleEntry *command)
 {
-    for (int i = field_8 - 1; i >= 0; i--) {
-        const char *name = command->field_0.field_0->field_c;
-        Type_006f0090 *other = field_4[i];
-        if (_stricmp(other->field_0.field_0->field_c, name) == 0)
+    for (int i = count - 1; i >= 0; i--) {
+        const char *name = command->field_0.buffer->text;
+        ConsoleEntry *other = elements[i];
+        if (_stricmp(other->field_0.buffer->text, name) == 0)
             return 0;
     }
-    int index = field_8;
+    int index = count;
     array_set_size(this, index + 1);
-    field_4[index] = command;
+    elements[index] = command;
     return 1;
 }
 
-int Class_0073d024::FUN_006f29a0(const char *name)
+int Console::FUN_006f29a0(const char *name)
 {
     return find(name);
 }
@@ -711,26 +711,26 @@ int Class_0073d024::FUN_006f29a0(const char *name)
 Class_0073d044 *Class_0073d044::FUN_006f25b0(unsigned flags)
 {
     field_18.release();
-    field_18.field_0 = 0;
-    FUN_0054f920();
+    field_18.buffer = 0;
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073d034 *Class_0073d034::FUN_006f2e60(unsigned flags)
+Class_0073d034 *Class_0073d034::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-Class_0073d024 *Class_0073d024::FUN_006f2ef0(unsigned flags)
+Console *Console::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
@@ -741,17 +741,17 @@ extern "C" void __stdcall FUN_006f29e0(const char *pattern)
     int i;
     if (pattern && *pattern) {
         int count = 0;
-        for (i = 0; i < DAT_00759fe0.field_8; i++)
-            if (FUN_006f2ab0(pattern, DAT_00759fe0.field_4[i]->field_0.field_0->field_c) == 0)
+        for (i = 0; i < g_console.count; i++)
+            if (FUN_006f2ab0(pattern, g_console.elements[i]->field_0.buffer->text) == 0)
                 count++;
         if (count > 1)
-            DAT_00759fe0.FUN_006f27b0(DAT_00756968);
-        for (i = 0; i < DAT_00759fe0.field_8; i++)
-            if (FUN_006f2ab0(pattern, DAT_00759fe0.field_4[i]->field_0.field_0->field_c) == 0)
-                DAT_00759fe0.field_4[i]->FUN_006f1a60();
+            g_console.FUN_006f27b0(DAT_00756968);
+        for (i = 0; i < g_console.count; i++)
+            if (FUN_006f2ab0(pattern, g_console.elements[i]->field_0.buffer->text) == 0)
+                g_console.elements[i]->tell_use();
     } else {
-        for (i = 0; i < DAT_00759fe0.field_8; i++)
-            DAT_00759fe0.field_4[i]->FUN_006f1a60();
+        for (i = 0; i < g_console.count; i++)
+            g_console.elements[i]->tell_use();
     }
 }
 
@@ -819,11 +819,11 @@ extern "C" int __stdcall FUN_006f2c00(const char *times)
     range[1] = INT_MAX;
     if (*FUN_006f2da0(times, 2, range) || range[0] < 0 || range[1] < range[0])
         return 0;
-    for (int i = 0; i < DAT_00759fe0.field_14.field_8; i++) {
-        Class_0073d044 *line = DAT_00759fe0.field_14.field_4[i];
+    for (int i = 0; i < g_console.field_14.count; i++) {
+        Class_0073d044 *line = g_console.field_14.elements[i];
         if (line->field_c >= (unsigned)range[0] && line->field_c <= (unsigned)range[1])
-            DAT_00759fe0.FUN_006f27b0(DAT_00756b28, line->field_c, line->field_10, line->field_14,
-                                      line->field_18.field_0->field_c);
+            g_console.FUN_006f27b0(DAT_00756b28, line->field_c, line->field_10, line->field_14,
+                                   line->field_18.buffer->text);
     }
     return 1;
 }
@@ -835,10 +835,10 @@ extern "C" int __stdcall FUN_006f2ca0(const char *times)
     range[1] = INT_MAX;
     if (*FUN_006f2da0(times, 2, range) || range[0] < 0 || range[1] < range[0])
         return 0;
-    for (int i = DAT_00759fe0.field_14.field_8 - 1; i >= 0; i--) {
-        if (DAT_00759fe0.field_14.field_4[i]->field_c >= (unsigned)range[0]
-            && DAT_00759fe0.field_14.field_4[i]->field_c <= (unsigned)range[1])
-            DAT_00759fe0.field_14.remove_at(i, 1);
+    for (int i = g_console.field_14.count - 1; i >= 0; i--) {
+        if (g_console.field_14.elements[i]->field_c >= (unsigned)range[0]
+            && g_console.field_14.elements[i]->field_c <= (unsigned)range[1])
+            g_console.field_14.remove_at(i, 1);
     }
     return 1;
 }
@@ -876,30 +876,30 @@ extern "C" const char DAT_00756ae0[];
 extern "C" int DAT_00a66d70;            // whether they were all added
 
 // One made to be added, "" standing for a missing argument
-static __forceinline int add_own(Type_006f0090 *command)
+static __forceinline int add_own(ConsoleEntry *command)
 {
-    command->field_14.field_0_text = DAT_00759e7c;
+    command->field_14.field_0_text = g_empty_text;
     command->field_8 |= COMMAND_DEFAULT;
-    if (DAT_00759fe0.FUN_006f29a0(command->field_0.field_0->field_c) >= 0)
+    if (g_console.FUN_006f29a0(command->field_0.buffer->text) >= 0)
         return 0;
-    Type_006f0090 *copy = (Type_006f0090 *)FUN_006f32e0(sizeof(Type_006f0090));
+    ConsoleEntry *copy = (ConsoleEntry *)allocate_cleared(sizeof(ConsoleEntry));
     if (copy)
         copy = copy->FUN_006f2800();
     copy->FUN_006f15d0(command);
-    return DAT_00759fe0.FUN_006f2830(copy);
+    return g_console.FUN_006f2830(copy);
 }
 
 // The help, the lines waiting and one of those deleted: a static's start
-extern "C" void __stdcall FUN_006efe20()
+extern "C" void __stdcall add_console_commands()
 {
-    Type_006f0090 help;
+    ConsoleEntry help;
     int added = add_own(help.FUN_006f0b40(DAT_00756b00, FUN_006f29e0));
     if (added) {
-        Type_006f0090 list;
+        ConsoleEntry list;
         added = add_own(list.FUN_006f1080(DAT_00756af0, FUN_006f2c00));
         list.destruct();
         if (added) {
-            Type_006f0090 remove;
+            ConsoleEntry remove;
             added = add_own(remove.FUN_006f1080(DAT_00756ae0, FUN_006f2ca0));
             remove.destruct();
         }

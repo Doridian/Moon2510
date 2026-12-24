@@ -1,4 +1,4 @@
-// A level read, written and destroyed (Class_0073a940): what isn't in its
+// A level read, written and destroyed (Level): what isn't in its
 // grid.
 #include <windows.h>
 #include "player.h"
@@ -18,21 +18,21 @@ extern "C" void __stdcall FUN_0046a0d0(int step);
 // An object that's part of another read or written through its vtable; what
 // fails makes the stream fail
 template <class T>
-static __forceinline void read_part(Class_0073d078 *stream, T &part)
+static __forceinline void read_part(Stream *stream, T &part)
 {
     if (!part.FUN_006ffb90(stream))
-        stream->field_8 = STATUS_MISUSE;
+        stream->status = STATUS_MISUSE;
 }
 
 template <class T>
-static __forceinline void write_part(Class_0073d078 *stream, T &part)
+static __forceinline void write_part(Stream *stream, T &part)
 {
     if (!part.FUN_006ffbb0(stream))
-        stream->field_8 = STATUS_MISUSE;
+        stream->status = STATUS_MISUSE;
 }
 
 // A text written: its length, then its characters
-static __forceinline void write_name(Class_0073d078 *stream, const char *text)
+static __forceinline void write_name(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);
@@ -43,35 +43,35 @@ static __forceinline void write_name(Class_0073d078 *stream, const char *text)
         write_value(stream, 0);
 }
 
-int Class_0073a940::FUN_0055d340(Class_0073d078 *stream)
+int Level::FUN_0055d340(Stream *stream)
 {
-    Type_006ffa90 *edges = (Type_006ffa90 *)&field_8;
-    if (!edges->FUN_006ffa90(stream))
-        stream->field_8 = STATUS_MISUSE;
-    if (!field_48.ReadMisHeader(stream, 0x7000000))
+    SavedRect *edges = (SavedRect *)&this->edges;
+    if (!edges->read(stream))
+        stream->status = STATUS_MISUSE;
+    if (!header.ReadMisHeader(stream, 0x7000000))
         return 0;
-    Type_006fe590 name;
+    ByteText name;
     name.init();
-    FUN_006ff0e0(stream, &name);
+    read_string(stream, &name);
     {
-        Type_006fe590 file;
-        field_48.field_4 = file_id(FUN_00462c40(&file, 0x1301, DAT_00759e7c,
-                                                name.field_0->field_c)->field_0->field_c, false);
+        ByteText file;
+        header.field_4 = file_id(resource_name(&file, 0x1301, g_empty_text,
+                                               name.buffer->text)->buffer->text, false);
         file.release();
     }
-    if (!FUN_0055d9a0(stream, name.field_0->field_c)) {
+    if (!FUN_0055d9a0(stream, name.buffer->text)) {
         name.release();
         return 0;
     }
-    int left = field_8.left, top = field_8.top;
+    int left = this->edges.left, top = this->edges.top;
     int width = edges->right - edges->left, height = edges->bottom - edges->top;
     for (int y = top >> 2; y < (height + top) >> 2; y++) {
         for (int x = left >> 2; x < (width + left) >> 2; x++) {
-            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray *&cell = g_cells[y * GRID_WIDTH + x];
             BYTE there;
             read_value(stream, there);
             if (there) {
-                Class_00733c70 *made = (Class_00733c70 *)FUN_006f32e0(sizeof(Class_00733c70));
+                CellArray *made = (CellArray *)allocate_cleared(sizeof(CellArray));
                 cell = made ? made->FUN_0056cbb0() : 0;
                 cell->FUN_004159c0(stream);
             }
@@ -86,39 +86,39 @@ int Class_0073a940::FUN_0055d340(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
+int Level::FUN_0055dde0(Stream *stream)
 {
-    Type_006fe590 name;
-    DAT_00759f58.FUN_006f7a70(&name, &field_48.field_4);
+    ByteText name;
+    g_index.name_of_id(&name, &header.field_4);
     // The path and the extension taken off
     {
-        Type_006fe590 part;
-        int length = name.field_0->field_8;
-        name.ref(name.FUN_006ff4c0(&part, length - name.FUN_006ff580('\\', -1) - 1));
+        ByteText part;
+        int length = name.buffer->length;
+        name.ref(name.right(&part, length - name.find_last('\\', -1) - 1));
         part.release();
     }
     {
-        Type_006fe590 part;
-        name.ref(name.FUN_006ff440(&part, name.FUN_006ff580('.', -1)));
+        ByteText part;
+        name.ref(name.left(&part, name.find_last('.', -1)));
         part.release();
     }
-    Type_006ffa90 *edges = (Type_006ffa90 *)&field_8;
-    if (!edges->FUN_006ffaf0(stream))
-        stream->field_8 = STATUS_MISUSE;
-    if (!field_48.WriteMisHeader(stream, 0x7000000)) {
+    SavedRect *edges = (SavedRect *)&this->edges;
+    if (!edges->write(stream))
+        stream->status = STATUS_MISUSE;
+    if (!header.WriteMisHeader(stream, 0x7000000)) {
         name.release();
         return 0;
     }
-    write_name(stream, name.field_0->field_c);
-    if (!FUN_0055e070(stream, name.field_0->field_c)) {
+    write_name(stream, name.buffer->text);
+    if (!FUN_0055e070(stream, name.buffer->text)) {
         name.release();
         return 0;
     }
-    int left = field_8.left, top = field_8.top;
+    int left = this->edges.left, top = this->edges.top;
     int width = edges->right - edges->left, height = edges->bottom - edges->top;
     for (int y = top >> 2; y < (height + top) >> 2; y++) {
         for (int x = left >> 2; x < (width + left) >> 2; x++) {
-            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+            CellArray **cell = &g_cells[y * GRID_WIDTH + x];
             BYTE there = *cell != 0;
             write_value(stream, there);
             if (*cell)
@@ -133,19 +133,19 @@ int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
+int Level::FUN_0055dc00(Stream *stream)
 {
-    FUN_006ff0e0(stream, &field_18);
-    LS_00716a40(stream, &field_1c);
-    if (field_20)
-        field_20->FUN_0046c620();
-    field_20 = 0;
-    stream->FUN_006ef240((Class_0073d150 **)&field_20);
+    read_string(stream, &field_18);
+    read_wide_string(stream, &field_1c);
+    if (mission)
+        mission->FUN_0046c620();
+    mission = 0;
+    stream->read_object((CountedObject **)&mission);
     read_value(stream, field_24);
     read_value(stream, field_28);
     read_value(stream, field_2c);
     read_value(stream, field_30);
-    read_value(stream, field_34);
+    read_value(stream, border);
     read_value(stream, field_38);
     read_value(stream, field_3c);
     read_value(stream, field_40);
@@ -157,25 +157,25 @@ int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
     read_value(stream, field_fc);
     read_value(stream, field_100);
     read_value(stream, field_104);
-    read_part(stream, (Class_0073d138 &)field_108);
-    read_part(stream, (Class_0073d138 &)field_178);
-    read_part(stream, (Class_0073d138 &)field_194);
-    read_part(stream, (Class_0073d138 &)field_1a8);
+    read_part(stream, (SavedObject &)weather);
+    read_part(stream, (SavedObject &)points);
+    read_part(stream, (SavedObject &)field_194);
+    read_part(stream, (SavedObject &)field_1a8);
     read_value(stream, field_1bc);
     read_value(stream, field_1c0);
     return 1;
 }
 
-int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
+int Level::FUN_0055e520(Stream *stream)
 {
-    write_text(stream, field_18.field_0->field_c);
-    write_length_text(stream, field_1c.field_0->field_c);
-    stream->FUN_006ef0b0((Class_0073d150 *)field_20);
+    write_text(stream, field_18.buffer->text);
+    write_length_text(stream, field_1c.buffer->text);
+    stream->write_object((CountedObject *)mission);
     write_value(stream, field_24);
     write_value(stream, field_28);
     write_value(stream, field_2c);
     write_value(stream, field_30);
-    write_value(stream, field_34);
+    write_value(stream, border);
     write_value(stream, field_38);
     write_value(stream, field_3c);
     write_value(stream, field_40);
@@ -187,10 +187,10 @@ int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
     write_value(stream, field_fc);
     write_value(stream, field_100);
     write_value(stream, field_104);
-    write_part(stream, (Class_0073d138 &)field_108);
-    write_part(stream, (Class_0073d138 &)field_178);
-    write_part(stream, (Class_0073d138 &)field_194);
-    write_part(stream, (Class_0073d138 &)field_1a8);
+    write_part(stream, (SavedObject &)weather);
+    write_part(stream, (SavedObject &)points);
+    write_part(stream, (SavedObject &)field_194);
+    write_part(stream, (SavedObject &)field_1a8);
     write_value(stream, field_1bc);
     write_value(stream, field_1c0);
     return 1;
@@ -198,7 +198,7 @@ int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
 
 // By tile, y first: bit 19 where a tunnel is dug; the tunnels' height, 0x200
 // more where there's none; and the regions by kind (src/tiles.cpp)
-extern "C" DWORD DAT_008dc8a0[256][256];
+extern "C" DWORD g_tiles[256][256];
 extern "C" WORD DAT_0097c8b8[256][256];
 extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 
@@ -206,91 +206,91 @@ extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 
 // The grid emptied: its objects, the regions its ways are found through,
 // and what is kept by tile
-void Class_0073a940::FUN_0055cdb0()
+void Level::FUN_0055cdb0()
 {
     int x, y;
-    for (y = field_8.top >> 2; y < field_8.bottom >> 2; y++) {
-        for (x = field_8.left >> 2; x < field_8.right >> 2; x++) {
-            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+    for (y = edges.top >> 2; y < edges.bottom >> 2; y++) {
+        for (x = edges.left >> 2; x < edges.right >> 2; x++) {
+            CellArray **cell = &g_cells[y * GRID_WIDTH + x];
             int i = -1;
             while (List<ByDestructor>::next_live(*cell, i)) {
-                Class_00730aec *object = (Class_00730aec *)(*cell)->field_4[i];
+                MapObject *object = (MapObject *)(*cell)->elements[i];
                 if (object)
-                    object->field_8++;
-                if ((object->FUN_00404110() & 0x80000000) == 0x80000000)
-                    object->field_4 &= ~1;
+                    object->references++;
+                if ((object->class_bits() & 0x80000000) == 0x80000000)
+                    object->flags &= ~1;
                 else
                     object->FUN_004a7da0_s14();
                 release(object);
             }
             if (*cell) {
-                ((Class_0072bcd4 *)*cell)->FUN_0056cee0(0, -1, 1);
+                ((ObjectArray *)*cell)->FUN_0056cee0(0, -1, 1);
                 if (*cell)
-                    (*cell)->FUN_004d0e60(1);
+                    (*cell)->deleting_destructor(1);
                 *cell = 0;
             }
         }
     }
     int layer;
     for (layer = 0; layer < 2; layer++)
-        for (x = field_8.left / 16; x <= (field_8.right - 1) / 16; x++)
-            for (y = field_8.top / 16; y <= (field_8.bottom - 1) / 16; y++) {
-                Class_00732c54 *regions = &DAT_0089a0a0[y + layer * 16][x];
-                for (int i = 0; i < regions->field_8; i++) {
-                    Class_0073a9c8 *region = regions->field_4[i].field_0;
-                    for (int n = region->field_28.field_8 - 1; n >= 0; n--) {
-                        Class_0073a9c8 *other = region->field_28.field_4[n].field_0;
+        for (x = edges.left / 16; x <= (edges.right - 1) / 16; x++)
+            for (y = edges.top / 16; y <= (edges.bottom - 1) / 16; y++) {
+                RegionArray *regions = &DAT_0089a0a0[y + layer * 16][x];
+                for (int i = 0; i < regions->count; i++) {
+                    MapRegion *region = regions->elements[i].region;
+                    for (int n = region->field_28.count - 1; n >= 0; n--) {
+                        MapRegion *other = region->field_28.elements[n].region;
                         int back = other->find(region);
                         if (back >= 0)
                             other->unlink(back);
                         region->unlink(n);
                     }
-                    regions->field_4[i].field_0->field_10 &= 0x7f;
+                    regions->elements[i].region->field_10 &= 0x7f;
                 }
                 regions->FUN_0063b4f0(0, -1, 1);
             }
-    for (y = field_8.top; y < field_8.bottom; y++)
-        for (x = field_8.left; x < field_8.right; x++)
-            if (DAT_008dc8a0[y][x] & 0x80000) {
-                DAT_008dc8a0[y][x] &= ~0x80000;
-                if (DAT_00767abc == DAT_009d08c4)
+    for (y = edges.top; y < edges.bottom; y++)
+        for (x = edges.left; x < edges.right; x++)
+            if (g_tiles[y][x] & 0x80000) {
+                g_tiles[y][x] &= ~0x80000;
+                if (g_current_level == g_map_level)
                     FUN_0056a730(1, x, y, 1);
-                if (DAT_00767abc == DAT_009d08c4)
+                if (g_current_level == g_map_level)
                     FUN_0056a730(1, x, y, 1);
                 DAT_0097c8b8[y][x] += 0x200;
             }
     for (layer = 0; layer < 2; layer++)
         for (int j = 0; j < 2; j++)
-            for (y = field_8.top; y < field_8.bottom; y++)
-                memset(&DAT_0089c8a0[layer][j][y][field_8.left], 0, field_8.right - field_8.left);
+            for (y = edges.top; y < edges.bottom; y++)
+                memset(&DAT_0089c8a0[layer][j][y][edges.left], 0, edges.right - edges.left);
 }
 
 // The deleting destructor: the grid emptied, then what the level holds from
 // the last to the first
-void Class_0073a940::LS_0055ee30()
+void Level::deleting_destructor()
 {
     set_vftable(this, &vftable);
-    Class_0073a940::FUN_0055cdb0();
+    Level::FUN_0055cdb0();
     destruct_array(&field_1a8, &Class_0073a9a8::vftable, (Type_00404820 *)0);
     destruct_array(&field_194, &Class_0073a998::vftable, (Type_00568470 *)0);
-    destruct_map(&field_178, &Class_0073a988::vftable, (Class_0073a978::Entry *)0);
-    field_108.FUN_0056d950();
-    field_48.field_0.release();
+    destruct_map(&points, &Class_0073a988::vftable, (Class_0073a978::Entry *)0);
+    weather.destruct();
+    header.field_0.release();
     // Cleared where the destructor does it, not dropped or put off
-    *(Type_006fe590::Buffer *volatile *)&field_48.field_0.field_0 = 0;
-    if (field_20)
-        field_20->give_up();
+    *(ByteText::Buffer *volatile *)&header.field_0.buffer = 0;
+    if (mission)
+        mission->give_up();
     field_1c.release();
-    field_1c.field_0 = 0;
+    field_1c.buffer = 0;
     field_18.release();
-    field_18.field_0 = 0;
-    set_vftable(this, &Class_0072b394::vftable);
+    field_18.buffer = 0;
+    set_vftable(this, &ArrayRoot::vftable);
 }
 
-Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
+Level *Level::FUN_0055bdd0(unsigned flags)
 {
-    LS_0055ee30();
+    deleting_destructor();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

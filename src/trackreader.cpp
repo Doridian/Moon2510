@@ -32,7 +32,7 @@ struct LSType_006861d0 {
 void Type_00670fb0::FUN_00670fb0(BYTE *block)
 {
     if (field_0) {
-        FUN_0071e2bc(field_0);
+        deallocate(field_0);
         field_0 = block;
     } else {
         field_0 = block;

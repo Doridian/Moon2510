@@ -2,7 +2,7 @@
 #include <windows.h>
 #include "editor.h"
 
-extern "C" int __stdcall FUN_006abbd0(const int *corners);
+extern "C" int __stdcall corners_kind(const int *corners);
 
 // The four corners of a cell, as 0x562620 takes them: round it, from its first
 static __forceinline void corners_of(int *corners, int x, int y)
@@ -23,7 +23,7 @@ static __forceinline void paint(int left, int top, int right, int bottom, int ki
             WORD tiles[16];
             corners_of(corners, x, y);
             for (int i = 0; i < 4; i++)
-                if (DAT_00753b60[corners[i]])
+                if (g_paint_over_kinds[corners[i]])
                     corners[i] = kind;
             FUN_00562620(corners, 0, tiles, 0);
             set_kind(x, y, corners[0]);
@@ -53,19 +53,19 @@ static __forceinline int within(int size)
 // Some tiles painted: with the left button (keys' bit 0) the kind chosen, with
 // the right one sand (3). With the state's bit 0x10 it's the second layer of a
 // point's ground, and with DAT_00a66a28 set one point alone
-void Class_0073cd9c::FUN_006a9ee0(RECT tiles, int keys)
+void MapEditor::paint_kinds(RECT tiles, int keys)
 {
-    Class_0073a940 *level = DAT_00767abc;
-    if (tiles.right >= level->field_8.right - 1)
-        tiles.right = level->field_8.right - 1;
-    if (tiles.bottom >= level->field_8.bottom - 1)
-        tiles.bottom = level->field_8.bottom - 1;
-    if (DAT_00a66a1c & 0x10) {
+    Level *level = g_current_level;
+    if (tiles.right >= level->edges.right - 1)
+        tiles.right = level->edges.right - 1;
+    if (tiles.bottom >= level->edges.bottom - 1)
+        tiles.bottom = level->edges.bottom - 1;
+    if (g_editor_bits & 0x10) {
         if (keys & 1) {
             int x = 0, y = 0;
-            if (field_8b0 > 1) {
-                x = within(field_8b0);
-                y = within(field_8b0);
+            if (kinds_brush > 1) {
+                x = within(kinds_brush);
+                y = within(kinds_brush);
             }
             x += tiles.left;
             y += tiles.top;
@@ -83,7 +83,7 @@ void Class_0073cd9c::FUN_006a9ee0(RECT tiles, int keys)
     } else {
         int before[4];                  // the corners of it all, as they were
         if (keys & 3) {
-            int kind = keys & 1 ? field_878 : 3;
+            int kind = keys & 1 ? ground_kind : 3;
             if (DAT_00a66a28) {
                 FUN_006acc90(kind, 0, tiles.left, tiles.top);
                 return;
@@ -94,46 +94,46 @@ void Class_0073cd9c::FUN_006a9ee0(RECT tiles, int keys)
             before[3] = kind_at(tiles.left, tiles.bottom);
             paint(tiles.left, tiles.top, tiles.right, tiles.bottom, kind);
         }
-        if (tiles.left > level->field_8.left && tiles.top > level->field_8.top)
+        if (tiles.left > level->edges.left && tiles.top > level->edges.top)
             mend(tiles.left - 1, tiles.top - 1, tiles.left, tiles.top, before[0]);
-        if (tiles.right + 1 < level->field_8.right && tiles.top > level->field_8.top)
+        if (tiles.right + 1 < level->edges.right && tiles.top > level->edges.top)
             mend(tiles.right, tiles.top - 1, tiles.right, tiles.top, before[1]);
-        if (tiles.right + 1 < level->field_8.right && tiles.bottom + 1 < level->field_8.bottom)
+        if (tiles.right + 1 < level->edges.right && tiles.bottom + 1 < level->edges.bottom)
             mend(tiles.right, tiles.bottom, tiles.right, tiles.bottom, before[2]);
-        if (tiles.left > level->field_8.left && tiles.bottom + 1 < level->field_8.bottom)
+        if (tiles.left > level->edges.left && tiles.bottom + 1 < level->edges.bottom)
             mend(tiles.left - 1, tiles.bottom, tiles.left, tiles.bottom, before[3]);
     }
     if (keys) {
-        level = DAT_00767abc;
+        level = g_current_level;
         RECT round;
         round.left = tiles.left - 1;
         round.top = tiles.top - 1;
         round.right = tiles.right + 1;
         round.bottom = tiles.bottom + 1;
-        if (round.left <= level->field_8.left)
-            round.left = level->field_8.left;
-        if (round.right >= level->field_8.right)
-            round.right = level->field_8.right;
-        if (round.top <= level->field_8.top)
-            round.top = level->field_8.top;
-        if (round.bottom >= level->field_8.bottom)
-            round.bottom = level->field_8.bottom;
-        FUN_006bc570(round, 1);
+        if (round.left <= level->edges.left)
+            round.left = level->edges.left;
+        if (round.right >= level->edges.right)
+            round.right = level->edges.right;
+        if (round.top <= level->edges.top)
+            round.top = level->edges.top;
+        if (round.bottom >= level->edges.bottom)
+            round.bottom = level->edges.bottom;
+        redraw_tiles(round, 1);
     }
 }
 
 // Every cell of the level painted, the kinds that are to be painted over
-void Class_0073cd9c::FUN_006b51c0()
+void MapEditor::paint_over_all()
 {
-    Class_0073a940 *level = DAT_00767abc;
-    for (int y = level->field_8.top; y < level->field_8.bottom - 1; y++)
-        for (int x = level->field_8.left; x < level->field_8.right - 1; x++) {
+    Level *level = g_current_level;
+    for (int y = level->edges.top; y < level->edges.bottom - 1; y++)
+        for (int x = level->edges.left; x < level->edges.right - 1; x++) {
             int corners[4];
             WORD tiles[16];
             corners_of(corners, x, y);
             for (int i = 0; i < 4; i++)
-                if (DAT_00753b60[corners[i]])
-                    corners[i] = field_878;
+                if (g_paint_over_kinds[corners[i]])
+                    corners[i] = ground_kind;
             int count = FUN_00562620(corners, 0, tiles, 0);
             set_kind(x, y, corners[0]);
             set_kind(x + 1, y, corners[1]);
@@ -142,8 +142,8 @@ void Class_0073cd9c::FUN_006b51c0()
             // One of the tiles that have them, at random
             DAT_0091c8b8[y][x]
                 = tiles[-(int)((land_random() - 1) * count * -3.0518509e-05f)];
-            DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~15 | FUN_006abbd0(corners);
+            g_tiles[y][x] = g_tiles[y][x] & ~15 | corners_kind(corners);
             tell_map(1, x, y, 0);
         }
-    FUN_006bc570(level->field_8, 0x29);
+    redraw_tiles(level->edges, 0x29);
 }

@@ -17,7 +17,7 @@
 extern "C" __declspec(dllimport) HRESULT WINAPI DirectInputCreateA(HINSTANCE instance, DWORD version,
                                                                    LPDIRECTINPUTA *made, LPUNKNOWN);
 
-extern "C" HINSTANCE DAT_00a6a104;      // the program
+extern "C" HINSTANCE g_instance;        // the program
 extern "C" HINSTANCE DAT_00759ee0;
 extern "C" HWND DAT_00759f34;           // the game's window
 
@@ -93,7 +93,7 @@ public:
     __forceinline void clear()
     {
         if (field_4) {
-            FUN_0071e2bc(field_4);
+            deallocate(field_4);
             field_4 = 0;
         }
         field_c = 0;
@@ -111,7 +111,7 @@ public:
 // The vtable it has as it ends
 class Class_0073cb70 {
 public:
-    Class_0073cb70 *FUN_0066f950(unsigned flags);   // the deleting destructor
+    Class_0073cb70 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -146,9 +146,9 @@ extern "C" Type_00a3d530 DAT_00a3d3c0[3];   // by button: where it was last clic
 extern "C" DWORD DAT_00a3d3e4[3];           // and when
 extern "C" Type_00a3d530 DAT_00a3d3f0[3];   // where it was pressed
 extern "C" DWORD DAT_00a3d414[3];           // and when
-extern "C" BYTE DAT_00a3d520;           // MK_ bits: the buttons down, shift, control; 0x20
+extern "C" BYTE g_mouse_buttons;        // MK_ bits: the buttons down, shift, control; 0x20
                                         // alt, 0x40 any key, 0x80 told again
-extern "C" Type_00a3d530 DAT_00a3d530;
+extern "C" Type_00a3d530 g_mouse_position;
 extern "C" int DAT_00a3d53c;            // the mouse's axes and buttons
 extern "C" LPDIRECTINPUTDEVICEA DAT_00a3d540;   // the mouse
 extern "C" LPDIRECTINPUTDEVICEA DAT_00a3d544;   // the keyboard
@@ -168,7 +168,7 @@ extern "C" const GUID DAT_0072b4d8;
 extern "C" const DIDATAFORMAT LSDAT_0075b9d8;
 extern "C" const DIDATAFORMAT LSDAT_0075b9c0;
 
-extern "C" int FUN_0066e4e0();
+extern "C" int init_direct_input();
 extern "C" int FUN_0066e960();
 extern "C" int __stdcall FUN_0066ea40(int active);
 extern "C" void __stdcall FUN_0066ef40(const DIDEVICEOBJECTDATA *event);
@@ -177,12 +177,12 @@ extern "C" int __stdcall FUN_0066f700(int key, BYTE pressed, int again);
 extern "C" int __stdcall FUN_0066f8e0(const LSType_00667b70 *a, LSType_00667b70 b);
 extern "C" void FUN_0066e470();
 
-class ResourceText : public Type_006fe590 {
+class ResourceText : public ByteText {
 public:
     __forceinline ResourceText(unsigned id)
     {
         char text[256];
-        unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
+        unsigned length = LoadStringA(g_instance, id, text, 255);
         make(text, length);
     }
     __forceinline ~ResourceText() { release(); }
@@ -219,21 +219,21 @@ extern "C" void FUN_0066e470()
         DAT_00a3d3a0 |= 1;
         set_vftable(&DAT_00a3d3a8, &Class_0073cb70::vftable);
         if (DAT_00a3d3a8.field_4) {
-            FUN_0071e2bc(DAT_00a3d3a8.field_4);
+            deallocate(DAT_00a3d3a8.field_4);
             DAT_00a3d3a8.field_4 = 0;
         }
-        set_vftable(&DAT_00a3d3a8, &Class_0072b394::vftable);
+        set_vftable(&DAT_00a3d3a8, &ArrayRoot::vftable);
     }
 }
 
 #define ADDED(command)                                                          \
-    if (!command->FUN_006f1480())                                               \
+    if (!command->add())                                                        \
         return 0;
 
 static __forceinline int add_settings()
 {
-    ADDED(Command().FUN_006f0090("interface.ReverseMouse", LSDAT_00a6038c))
-    ADDED(Command().FUN_006f0090("interface.UseWheel", LSDAT_00771768))
+    ADDED(Command().add_int("interface.ReverseMouse", LSDAT_00a6038c))
+    ADDED(Command().add_int("interface.UseWheel", LSDAT_00771768))
     return 1;
 }
 
@@ -252,7 +252,7 @@ public:
 
 Type_0066e4c0 *Type_0066e4c0::FUN_0066e4c0()
 {
-    FUN_0066e4e0();
+    init_direct_input();
     return this;
 }
 
@@ -273,7 +273,7 @@ static __forceinline void set_property(LPDIRECTINPUTDEVICEA device, REFGUID prop
 }
 
 // The devices opened; 0 if they can't be
-extern "C" int FUN_0066e4e0()
+extern "C" int init_direct_input()
 {
     Type_005f4bf0 settings(ResourceText(0x1f37).chars());
     if (DirectInputCreateA(DAT_00759ee0, 0x700, &LSDAT_00a60384, 0) < 0) {
@@ -311,10 +311,10 @@ extern "C" int FUN_0066e4e0()
     DAT_00a3d544->SetDataFormat(&LSDAT_0075b9c0);
     DAT_00a3d544->SetCooperativeLevel(DAT_00759f34, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     set_property(DAT_00a3d544, DIPROP_BUFFERSIZE, value, 256);
-    GetKeyboardState(DAT_00a3d420);
-    SET(DAT_00a3d548.num, DAT_00a3d420[VK_NUMLOCK] & 1)
-    SET(DAT_00a3d548.caps, DAT_00a3d420[VK_CAPITAL] & 1)
-    SET(DAT_00a3d548.scroll, DAT_00a3d420[VK_SCROLL] & 1)
+    GetKeyboardState(g_keyboard);
+    SET(DAT_00a3d548.num, g_keyboard[VK_NUMLOCK] & 1)
+    SET(DAT_00a3d548.caps, g_keyboard[VK_CAPITAL] & 1)
+    SET(DAT_00a3d548.scroll, g_keyboard[VK_SCROLL] & 1)
     if (DAT_00a3d548.active)
         FUN_0066ea40(1);
     return 1;
@@ -322,7 +322,7 @@ extern "C" int FUN_0066e4e0()
 
 // One of the keyboard's locks put back as it was
 #define PUT_BACK(was, key)                                                      \
-    if (was && !(DAT_00a3d420[key] & 1) || !was && DAT_00a3d420[key] & 1)       \
+    if (was && !(g_keyboard[key] & 1) || !was && g_keyboard[key] & 1)           \
         keybd_event(key, 0, 0, 0);
 
 // The devices closed, and the keyboard's locks put back
@@ -338,7 +338,7 @@ extern "C" int FUN_0066e960()
     DAT_00a3d540 = 0;
     LSDAT_00a60384->Release();
     LSDAT_00a60384 = 0;
-    GetKeyboardState(DAT_00a3d420);
+    GetKeyboardState(g_keyboard);
     PUT_BACK(DAT_00a3d548.num, VK_NUMLOCK)
     PUT_BACK(DAT_00a3d548.caps, VK_CAPITAL)
     PUT_BACK(DAT_00a3d548.scroll, VK_SCROLL)
@@ -359,36 +359,36 @@ extern "C" int __stdcall FUN_0066ea40(int active)
     if (active) {
         DAT_00a3d540->Acquire();
         DAT_00a3d544->Acquire();
-        GetKeyboardState(DAT_00a3d420);
+        GetKeyboardState(g_keyboard);
         Type_00a3d548 locks;
-        SET(locks.num, DAT_00a3d420[VK_NUMLOCK] & 1)
-        SET(locks.caps, DAT_00a3d420[VK_CAPITAL] & 1)
-        SET(locks.scroll, DAT_00a3d420[VK_SCROLL] & 1)
+        SET(locks.num, g_keyboard[VK_NUMLOCK] & 1)
+        SET(locks.caps, g_keyboard[VK_CAPITAL] & 1)
+        SET(locks.scroll, g_keyboard[VK_SCROLL] & 1)
         DAT_00a3d3a8.FUN_004bd970(0, -1, 1);
-        DAT_00a3d544->GetDeviceState(256, DAT_00a3d420);
+        DAT_00a3d544->GetDeviceState(256, g_keyboard);
         DIMOUSESTATE mouse;
         DAT_00a3d540->GetDeviceState(sizeof mouse, &mouse);
-        DAT_00a3d520 = 0;
+        g_mouse_buttons = 0;
         if (LSDAT_00a6038c) {
             BYTE left = mouse.rgbButtons[0];
             mouse.rgbButtons[0] = mouse.rgbButtons[1];
             mouse.rgbButtons[1] = left;
         }
         if (mouse.rgbButtons[0] & 0x80)
-            DAT_00a3d520 |= MK_LBUTTON;
+            g_mouse_buttons |= MK_LBUTTON;
         if (mouse.rgbButtons[1] & 0x80)
-            DAT_00a3d520 |= MK_RBUTTON;
+            g_mouse_buttons |= MK_RBUTTON;
         if (mouse.rgbButtons[2] & 0x80)
-            DAT_00a3d520 |= MK_MBUTTON;
-        if ((DAT_00a3d420[DIK_LSHIFT] | DAT_00a3d420[DIK_RSHIFT]) & 0x80)
-            DAT_00a3d520 |= MK_SHIFT;
-        if ((DAT_00a3d420[DIK_LCONTROL] | DAT_00a3d420[DIK_RCONTROL]) & 0x80)
-            DAT_00a3d520 |= MK_CONTROL;
-        if ((DAT_00a3d420[DIK_LMENU] | DAT_00a3d420[DIK_RMENU]) & 0x80)
-            DAT_00a3d520 |= 0x20;
-        DAT_00a3d420[DIK_NUMLOCK] = locked(DAT_00a3d420[DIK_NUMLOCK], locks.num);
-        DAT_00a3d420[DIK_CAPITAL] = locked(DAT_00a3d420[DIK_CAPITAL], locks.caps);
-        DAT_00a3d420[DIK_SCROLL] = locked(DAT_00a3d420[DIK_SCROLL], locks.scroll);
+            g_mouse_buttons |= MK_MBUTTON;
+        if ((g_keyboard[DIK_LSHIFT] | g_keyboard[DIK_RSHIFT]) & 0x80)
+            g_mouse_buttons |= MK_SHIFT;
+        if ((g_keyboard[DIK_LCONTROL] | g_keyboard[DIK_RCONTROL]) & 0x80)
+            g_mouse_buttons |= MK_CONTROL;
+        if ((g_keyboard[DIK_LMENU] | g_keyboard[DIK_RMENU]) & 0x80)
+            g_mouse_buttons |= 0x20;
+        g_keyboard[DIK_NUMLOCK] = locked(g_keyboard[DIK_NUMLOCK], locks.num);
+        g_keyboard[DIK_CAPITAL] = locked(g_keyboard[DIK_CAPITAL], locks.caps);
+        g_keyboard[DIK_SCROLL] = locked(g_keyboard[DIK_SCROLL], locks.scroll);
     } else {
         DAT_00a3d540->Unacquire();
         DAT_00a3d544->Unacquire();
@@ -401,7 +401,7 @@ extern "C" int __stdcall FUN_0066ea40(int active)
 
 static __forceinline void tell_button(BYTE now, int bit, int offset)
 {
-    if (now ? !(DAT_00a3d520 & bit) : DAT_00a3d520 & bit) {
+    if (now ? !(g_mouse_buttons & bit) : g_mouse_buttons & bit) {
         DIDEVICEOBJECTDATA event;
         event.dwOfs = offset;
         event.dwData = now;
@@ -459,7 +459,7 @@ extern "C" int __stdcall FUN_0066ec40(int)
         }
         int i;
         for (i = 0; i < 256; i++)
-            if ((state[i] ^ DAT_00a3d420[i]) & 0x80) {
+            if ((state[i] ^ g_keyboard[i]) & 0x80) {
                 DIDEVICEOBJECTDATA event;
                 event.dwOfs = i;
                 event.dwData = state[i];
@@ -479,12 +479,12 @@ extern "C" int __stdcall FUN_0066ec40(int)
                 } else {
                     int times = late / 150;
                     for (int count = 0; count < times; count++)
-                        FUN_006570d0(WM_KEYDOWN, &DAT_00a3d3a8.field_4[i], DAT_00a3d520 | 0x80);
+                        FUN_006570d0(WM_KEYDOWN, &DAT_00a3d3a8.field_4[i], g_mouse_buttons | 0x80);
                     DAT_00a3d3a8.field_4[i].field_8 += times * 150;
                 }
             }
         }
-        SetCursorPos(DAT_00a3d530.field_0 / 8, DAT_00a3d530.field_4 / 8);
+        SetCursorPos(g_mouse_position.field_0 / 8, g_mouse_position.field_4 / 8);
     }
     return 0;
 }
@@ -492,9 +492,9 @@ extern "C" int __stdcall FUN_0066ec40(int)
 // Whether the mouse has hardly moved since
 static __forceinline int is_near(const Type_00a3d530 &from, int least, int turned)
 {
-    return magnitude(DAT_00a3d530.field_0 - from.field_0) < least
-        && magnitude(DAT_00a3d530.field_4 - from.field_4) < least
-        && magnitude(DAT_00a3d530.field_8 - from.field_8) < turned;
+    return magnitude(g_mouse_position.field_0 - from.field_0) < least
+        && magnitude(g_mouse_position.field_4 - from.field_4) < least
+        && magnitude(g_mouse_position.field_8 - from.field_8) < turned;
 }
 
 // The mouse moved, or a button's pressed or let go of: a click if it's let go
@@ -513,64 +513,64 @@ extern "C" void __stdcall FUN_0066ef40(const DIDEVICEOBJECTDATA *event)
     int button;
     switch (event->dwOfs) {
     case DIMOFS_X:
-        DAT_00a3d530.field_0 += by_speed(event->dwData);
+        g_mouse_position.field_0 += by_speed(event->dwData);
         return;
     case DIMOFS_Y:
-        DAT_00a3d530.field_4 += by_speed(event->dwData);
+        g_mouse_position.field_4 += by_speed(event->dwData);
         return;
     case DIMOFS_Z:
-        DAT_00a3d530.field_8 += event->dwData;
+        g_mouse_position.field_8 += event->dwData;
         button = 3;
         break;
     case DIMOFS_BUTTON0:
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= MK_LBUTTON;
+            g_mouse_buttons |= MK_LBUTTON;
         else
-            DAT_00a3d520 &= ~MK_LBUTTON;
+            g_mouse_buttons &= ~MK_LBUTTON;
         button = 0;
         break;
     case DIMOFS_BUTTON1:
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= MK_RBUTTON;
+            g_mouse_buttons |= MK_RBUTTON;
         else
-            DAT_00a3d520 &= ~MK_RBUTTON;
+            g_mouse_buttons &= ~MK_RBUTTON;
         button = 1;
         break;
     case DIMOFS_BUTTON2:
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= MK_MBUTTON;
+            g_mouse_buttons |= MK_MBUTTON;
         else
-            DAT_00a3d520 &= ~MK_MBUTTON;
+            g_mouse_buttons &= ~MK_MBUTTON;
         button = 2;
         break;
     default:
         return;
     }
     LSType_00667b70 told;
-    told.field_0 = DAT_00a3d530.field_0 / 8;
-    told.field_4 = DAT_00a3d530.field_4 / 8;
+    told.field_0 = g_mouse_position.field_0 / 8;
+    told.field_4 = g_mouse_position.field_4 / 8;
     told.field_8 = event->dwData;
     if (button == 3) {
         if (LSDAT_00771768)
-            FUN_006570d0(0x20a, &told, DAT_00a3d520);
+            FUN_006570d0(0x20a, &told, g_mouse_buttons);
         return;
     }
     if (event->dwData & 0x80) {
-        FUN_006570d0(WM_LBUTTONDOWN + button * 3, &told, DAT_00a3d520);
+        FUN_006570d0(WM_LBUTTONDOWN + button * 3, &told, g_mouse_buttons);
         DAT_00a3d414[button] = event->dwTimeStamp;
-        DAT_00a3d3f0[button] = DAT_00a3d530;
+        DAT_00a3d3f0[button] = g_mouse_position;
     } else {
-        FUN_006570d0(WM_LBUTTONUP + button * 3, &told, DAT_00a3d520);
+        FUN_006570d0(WM_LBUTTONUP + button * 3, &told, g_mouse_buttons);
         if (event->dwTimeStamp - DAT_00a3d414[button] <= 200
             && is_near(DAT_00a3d3f0[button], 16, 0xfffffff)) {
-            FUN_006570d0(0x210 + button, &told, DAT_00a3d520);
+            FUN_006570d0(0x210 + button, &told, g_mouse_buttons);
             if (event->dwTimeStamp - DAT_00a3d3e4[button] <= 400
                 && is_near(DAT_00a3d3c0[button], 24, 0xfffffff)) {
-                FUN_006570d0(WM_LBUTTONDBLCLK + button * 3, &told, DAT_00a3d520);
+                FUN_006570d0(WM_LBUTTONDBLCLK + button * 3, &told, g_mouse_buttons);
                 DAT_00a3d3e4[button] = 0;
             } else {
                 DAT_00a3d3e4[button] = event->dwTimeStamp;
-                DAT_00a3d3c0[button] = DAT_00a3d530;
+                DAT_00a3d3c0[button] = g_mouse_position;
             }
         }
     }
@@ -579,58 +579,58 @@ extern "C" void __stdcall FUN_0066ef40(const DIDEVICEOBJECTDATA *event)
 // A key pressed or let go of
 extern "C" void __stdcall FUN_0066f240(const DIDEVICEOBJECTDATA *event)
 {
-    DAT_00a3d420[event->dwOfs] = DAT_00a3d420[event->dwOfs] & 0x7f | (BYTE)event->dwData & 0x80;
+    g_keyboard[event->dwOfs] = g_keyboard[event->dwOfs] & 0x7f | (BYTE)event->dwData & 0x80;
     LSType_00667b70 told;
     told.field_0 = event->dwOfs;
     told.field_4 = FUN_0066f700(told.field_0, (BYTE)event->dwData, 0);
     told.field_8 = (DAT_007525a8 ? event->dwTimeStamp : GetTickCount()) + 250;
     if (event->dwOfs == DIK_LSHIFT || event->dwOfs == DIK_RSHIFT) {
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= MK_SHIFT;
+            g_mouse_buttons |= MK_SHIFT;
         else
-            DAT_00a3d520 &= ~MK_SHIFT;
+            g_mouse_buttons &= ~MK_SHIFT;
     }
     if (event->dwOfs == DIK_LCONTROL || event->dwOfs == DIK_RCONTROL) {
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= MK_CONTROL;
+            g_mouse_buttons |= MK_CONTROL;
         else
-            DAT_00a3d520 &= ~MK_CONTROL;
+            g_mouse_buttons &= ~MK_CONTROL;
     }
     if (event->dwOfs == DIK_LMENU || event->dwOfs == DIK_RMENU) {
         if (event->dwData & 0x80)
-            DAT_00a3d520 |= 0x20;
+            g_mouse_buttons |= 0x20;
         else
-            DAT_00a3d520 &= ~0x20;
+            g_mouse_buttons &= ~0x20;
     }
     if (event->dwOfs == DIK_CAPITAL && event->dwData & 0x80)
-        DAT_00a3d420[DIK_CAPITAL] ^= 1;
+        g_keyboard[DIK_CAPITAL] ^= 1;
     if (event->dwOfs == DIK_SCROLL && event->dwData & 0x80)
-        DAT_00a3d420[DIK_SCROLL] ^= 1;
+        g_keyboard[DIK_SCROLL] ^= 1;
     if (event->dwOfs == DIK_NUMLOCK && event->dwData & 0x80)
-        DAT_00a3d420[DIK_NUMLOCK] ^= 1;
+        g_keyboard[DIK_NUMLOCK] ^= 1;
     if (event->dwData & 0x80) {
-        FUN_006570d0(WM_KEYDOWN, &told, DAT_00a3d520);
+        FUN_006570d0(WM_KEYDOWN, &told, g_mouse_buttons);
         DAT_00a3d3a8.remove(told);
         DAT_00a3d3a8.add(told);
     } else {
-        FUN_006570d0(WM_KEYUP, &told, DAT_00a3d520);
+        FUN_006570d0(WM_KEYUP, &told, g_mouse_buttons);
         DAT_00a3d3a8.remove(told);
     }
     if (DAT_00a3d3a8.field_8)
-        DAT_00a3d520 |= 0x40;
+        g_mouse_buttons |= 0x40;
     else
-        DAT_00a3d520 &= ~0x40;
+        g_mouse_buttons &= ~0x40;
 }
 
 // Whether the mouse has moved since a button was pressed that's down yet, and
 // where it was
 extern "C" int __stdcall FUN_0066f670(int bit, int *x, int *y)
 {
-    if (!(DAT_00a3d520 & (BYTE)bit))
+    if (!(g_mouse_buttons & (BYTE)bit))
         return 0;
     int button = bit & MK_MBUTTON ? 2 : bit - 1;
-    if (magnitude(DAT_00a3d530.field_0 - DAT_00a3d3f0[button].field_0) < 1
-        && magnitude(DAT_00a3d530.field_4 - DAT_00a3d3f0[button].field_4) < 1)
+    if (magnitude(g_mouse_position.field_0 - DAT_00a3d3f0[button].field_0) < 1
+        && magnitude(g_mouse_position.field_4 - DAT_00a3d3f0[button].field_4) < 1)
         return 0;
     *x = DAT_00a3d3f0[button].field_0 / 8;
     *y = DAT_00a3d3f0[button].field_4 / 8;
@@ -650,7 +650,7 @@ extern "C" int __stdcall FUN_0066f700(int key, BYTE pressed, int again)
             number = LSDAT_007717d0[i].field_4;
             goto found;
         }
-    if (DAT_00a3d548.pad && DAT_00a3d420[DIK_NUMLOCK] & 1)
+    if (DAT_00a3d548.pad && g_keyboard[DIK_NUMLOCK] & 1)
         for (i = 0; LSDAT_00771770[i].field_0; i++)
             if (LSDAT_00771770[i].field_0 == key) {
                 number = LSDAT_00771770[i].field_4;
@@ -659,7 +659,7 @@ extern "C" int __stdcall FUN_0066f700(int key, BYTE pressed, int again)
     number = MapVirtualKeyA(code, 1);
 found:
     if (number) {
-        BYTE alt = DAT_00a3d420[DIK_LMENU];
+        BYTE alt = g_keyboard[DIK_LMENU];
         MSG message;
         message.hwnd = DAT_00759f34;
         result = (alt ? 0x1000000 : 0) | number;
@@ -693,15 +693,15 @@ extern "C" int __stdcall FUN_0066f8e0(const LSType_00667b70 *a, LSType_00667b70 
     return (a->field_0 & 0xff) < (b.field_0 & 0xff);
 }
 
-Class_0073cb70 *Class_0073cb70::FUN_0066f950(unsigned flags)
+Class_0073cb70 *Class_0073cb70::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_0073cb70::vftable);
     if (field_4) {
-        FUN_0071e2bc(field_4);
+        deallocate(field_4);
         field_4 = 0;
     }
-    set_vftable(this, &Class_0072b394::vftable);
+    set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }

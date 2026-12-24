@@ -11,7 +11,7 @@
 #include "counted.h"
 #include "string.h"
 
-// What a command's argument and result can be (Type_006f0090::field_8 has
+// What a command's argument and result can be (ConsoleEntry::field_8 has
 // one in its low four bits and one in the next four)
 enum {
     KIND_NONE = 1,
@@ -21,7 +21,7 @@ enum {
     KIND_TEXT = 5
 };
 
-// The other bits of Type_006f0090::field_8
+// The other bits of ConsoleEntry::field_8
 enum {
     COMMAND_NO_ARGUMENT = 0x100,        // an argument is refused
     COMMAND_DEFAULT = 0x200,            // field_14 stands for a missing argument
@@ -68,63 +68,63 @@ struct Type_00a66d44 {
 };
 
 // A command or a variable (0x24 bytes)
-class Type_006f0090 {
+class ConsoleEntry {
 public:
     // The constructors. The name is a format (printf's), but the first
     // three take its arguments from after the variable itself, not from the
     // stack: a va_start of a reference.
-    Type_006f0090 *__cdecl FUN_006f0090(const char *name, int &variable, ...);
-    Type_006f0090 *__cdecl FUN_006f0260(const char *name, unsigned &variable, ...);
-    Type_006f0090 *__cdecl FUN_006f0430(const char *name, float &variable, ...);
+    ConsoleEntry *__cdecl add_int(const char *name, int &variable, ...);
+    ConsoleEntry *__cdecl FUN_006f0260(const char *name, unsigned &variable, ...);
+    ConsoleEntry *__cdecl add_float(const char *name, float &variable, ...);
     // Of a function giving nothing: of no argument, an int, an unsigned, a text
-    Type_006f0090 *__cdecl FUN_006f0600(const char *name, void (__stdcall *function)(), ...);
-    Type_006f0090 *__cdecl FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...);
-    Type_006f0090 *__cdecl FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...);
-    Type_006f0090 *__cdecl FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...);
+    ConsoleEntry *__cdecl FUN_006f0600(const char *name, void (__stdcall *function)(), ...);
+    ConsoleEntry *__cdecl FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...);
+    ConsoleEntry *__cdecl FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...);
+    ConsoleEntry *__cdecl FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...);
     // Of a function giving an int: of no argument, an int, a text
-    Type_006f0090 *__cdecl FUN_006f0d00(const char *name, int (__stdcall *function)(), ...);
-    Type_006f0090 *__cdecl FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...);
-    Type_006f0090 *__cdecl FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...);
+    ConsoleEntry *__cdecl add_int_function(const char *name, int (__stdcall *function)(), ...);
+    ConsoleEntry *__cdecl FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...);
+    ConsoleEntry *__cdecl FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...);
     // The same of a text, called with an object: the first argument after
     // the function, which the name's format starts at too
-    Type_006f0090 *__cdecl FUN_006f1240(const char *name, int (__stdcall *function)(Type_006f1910), ...);
+    ConsoleEntry *__cdecl add_text_function(const char *name, int (__stdcall *function)(Type_006f1910), ...);
 
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
-    Type_006f0090 *FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest);
-    Type_006f0090 *FUN_006f1430(Type_006f0080 bits);
-    Type_006f0090 *FUN_006f1460(Type_006f0080 value);
+    ConsoleEntry *limits(Type_006f0080 lowest, Type_006f0080 highest);
+    ConsoleEntry *FUN_006f1430(Type_006f0080 bits);
+    ConsoleEntry *FUN_006f1460(Type_006f0080 value);
 
     void FUN_004630c0();                // the destructor, out of line (src/setup.cpp)
 
-    int FUN_006f1480();                 // a copy added to the console's; 0 if the name is taken
+    int add();                          // a copy added to the console's; 0 if the name is taken
 
-    Type_006f0090 *FUN_006f15d0(const Type_006f0090 *other);    // the assignment
-    Type_006f0090 *FUN_006f2800();      // the constructor: no name
+    ConsoleEntry *FUN_006f15d0(const ConsoleEntry *other);      // the assignment
+    ConsoleEntry *FUN_006f2800();       // the constructor: no name
 
-    int FUN_006f1650(const char *text); // run or set with the argument in the text, and shown
+    int run(const char *text); // run or set with the argument in the text, and shown
     // The argument read from the text; given: whether there was one. 0,
     // with a message, if it's no such argument.
     int FUN_006f1790(const char *text, Type_006f1910 *argument, int *given);
     // Its result (or the variable) shown, and the argument; 0 with nowhere to write
-    int FUN_006f1910(const Type_006f1910 *result, const Type_006f1910 *argument);
-    void FUN_006f1a60();                // its kinds, name, limits and help shown
+    int tell_result(const Type_006f1910 *result, const Type_006f1910 *argument);
+    void tell_use();                    // its kinds, name, limits and help shown
 
     __forceinline void construct()
     {
-        field_0.field_0 = 0;
+        field_0.buffer = 0;
         field_0.init();
-        field_4.field_0 = 0;
+        field_4.buffer = 0;
         field_4.init();
     }
     __forceinline void destruct()
     {
         field_4.release();
-        field_4.field_0 = 0;
+        field_4.buffer = 0;
         field_0.release();
-        field_0.field_0 = 0;
+        field_0.buffer = 0;
     }
-    __forceinline void copy(const Type_006f0090 *other)
+    __forceinline void copy(const ConsoleEntry *other)
     {
         field_0.ref(&other->field_0);
         field_4.ref(&other->field_4);
@@ -137,8 +137,8 @@ public:
         field_20 = other->field_20;
     }
 
-    Type_006fe590 field_0;              // its name
-    Type_006fe590 field_4;              // its help
+    ByteText field_0;                   // its name
+    ByteText field_4;                   // its help
     int field_8;                        // bits: the kinds, COMMAND_*
     Type_006f1910 field_c;              // the lowest
     Type_006f1910 field_10;             // the highest
@@ -150,12 +150,12 @@ public:
 
 // A command that is only made to be added: a temporary, which one of the
 // constructors fills in
-struct Command : public Type_006f0090 {
+struct Command : public ConsoleEntry {
     __forceinline ~Command() { destruct(); }
 };
 
 // A line waiting for its time (0x1c bytes; made inline, 0x6f2320)
-class Class_0073d044 : public Class_0073d150 {
+class Class_0073d044 : public CountedObject {
 public:
     static const Vftable vftable;
 
@@ -164,52 +164,52 @@ public:
     unsigned field_c;                   // the time
     int field_10;                       // the time until it's run again, 0 for never
     int field_14;                       // how many times more, 0 for ever
-    Type_006fe590 field_18;             // the line
+    ByteText field_18;                  // the line
 };
 
 // The waiting lines (0x18 bytes), sorted: the shape of the arrays in
 // src/array.h, with what decides an element's place
 class Class_0073d034 {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073d034 *FUN_006f2e60(unsigned flags);  // the deleting destructor
+    virtual Class_0073d034 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    // The size (shared with src/array.h's Class_0072bcd4)
+    // The size (shared with src/array.h's ObjectArray)
     void FUN_0056cee0(int size, int grow, int release);
 
     // Elements first to first + count let go of and the rest moved down
     // (MFC's RemoveAt)
     __forceinline void remove_at(int index, int count)
     {
-        int move = field_8 - (index + count);
-        let_go(&field_4[index], count);
+        int move = this->count - (index + count);
+        let_go(&elements[index], count);
         if (move)
-            memcpy(&field_4[index], &field_4[index + count], move * sizeof *field_4);
-        field_8 -= count;
+            memcpy(&elements[index], &elements[index + count], move * sizeof *elements);
+        this->count -= count;
     }
 
     // MFC's InsertAt, with a count of 1
     __forceinline void insert_at(int index, Class_0073d044 *item, int count)
     {
-        if (index >= field_8) {
+        if (index >= this->count) {
             FUN_0056cee0(index + count, -1, 1);
         } else {
-            int size = field_8;
+            int size = this->count;
             FUN_0056cee0(size + count, -1, 1);
-            let_go(&field_4[size], count);
-            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
-            construct_elements((Reference *)&field_4[index], count);
+            let_go(&elements[size], count);
+            FUN_0071eb10(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
+            construct_elements((Reference *)&elements[index], count);
         }
         for (; count; count--) {
-            Class_0073d044 **slot = &field_4[index++];
+            Class_0073d044 **slot = &elements[index++];
             Class_0073d044 *old = *slot;
             *slot = item;
             if (item)
-                item->field_8++;
+                item->references++;
             ::release(old);
         }
     }
@@ -217,10 +217,10 @@ public:
     // The item put after the last it goes after
     __forceinline void add_sorted(Class_0073d044 *item)
     {
-        int from = 0, to = field_8;
+        int from = 0, to = count;
         while (from < to) {
             int middle = (to + from) / 2;
-            if (field_14(&field_4[middle], item))
+            if (field_14(&elements[middle], item))
                 from = middle + 1;
             else
                 to = middle;
@@ -243,18 +243,18 @@ public:
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
-        if (field_4) {
-            let_go(field_4, field_8);
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
+        if (elements) {
+            let_go(elements, count);
+            deallocate(elements);
+            elements = 0;
         }
-        set_vftable(this, &Class_0072b394::vftable);
+        set_vftable(this, &ArrayRoot::vftable);
     }
 
-    Class_0073d044 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    Class_0073d044 **elements;          // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
     // Whether the item goes after the element
     int (__stdcall *field_14)(Class_0073d044 *const *element, const Class_0073d044 *item);
 };
@@ -267,87 +267,87 @@ public:
 };
 
 // The console (0x38 bytes): the array of its commands (the shape of
-// Class_0072b6a0, whose SetSize it uses), then the rest
-class Class_0073d024 {
+// NumberArray, whose SetSize it uses), then the rest
+class Console {
 public:
-    virtual unsigned FUN_00404110();
+    virtual unsigned class_bits();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073d024 *FUN_006f2ef0(unsigned flags);  // the deleting destructor
+    virtual Console *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_0073d024 *FUN_006f1d70();     // the constructor
+    Console *construct();               // the constructor
     void FUN_006f1db0();                // the destructor
     // Where it writes, and a line to run first (or 0); 0 without the first
     int FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line);
     // A line run: a command with its argument, "@" and a file of lines, or
     // "[+[+]]time[,period[,count]]:" and a line to run then
-    int FUN_006f1f00(const char *line);
+    int run_line(const char *line);
     // A line to run at a time (from: 0 as given, 1 from now, 2 from the
     // last one's), again after each period, count times
     int FUN_006f2320(unsigned time, int period, int count, int from, const char *line);
     // The time (one more, if less than 0) and the lines due run; whether
     // any was
     int FUN_006f2600(int time);
-    int FUN_006f2830(Type_006f0090 *command);   // added, unless the name is taken
+    int FUN_006f2830(ConsoleEntry *command);    // added, unless the name is taken
     int FUN_006f29a0(const char *name); // the name's place, or -1
 
     // A text written, formatted (__cdecl: a member with ...); 0 with nowhere to write
     int __cdecl FUN_006f27b0(const char *format, ...);
 
-    void FUN_006c5cd0(int size, int grow, int release);     // the size (src/array.h's Class_0072b6a0)
+    void FUN_006c5cd0(int size, int grow, int release);     // the size (src/array.h's NumberArray)
 
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
-        if (field_4) {
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
+        if (elements) {
+            deallocate(elements);
+            elements = 0;
         }
-        set_vftable(this, &Class_0072b394::vftable);
+        set_vftable(this, &ArrayRoot::vftable);
     }
 
     // 0x6f29a0 inline
     __forceinline int find(const char *name)
     {
         int i;
-        for (i = field_8 - 1; i >= 0; i--) {
-            Type_006f0090 *command = field_4[i];
-            if (_stricmp(command->field_0.field_0->field_c, name) == 0)
+        for (i = count - 1; i >= 0; i--) {
+            ConsoleEntry *command = elements[i];
+            if (_stricmp(command->field_0.buffer->text, name) == 0)
                 break;
         }
         return i;
     }
 
     // 0x6f2830 inline, where SetSize isn't
-    __forceinline int add(Type_006f0090 *command)
+    __forceinline int add(ConsoleEntry *command)
     {
-        for (int i = field_8 - 1; i >= 0; i--) {
-            const char *name = command->field_0.field_0->field_c;
-            Type_006f0090 *other = field_4[i];
-            if (_stricmp(other->field_0.field_0->field_c, name) == 0)
+        for (int i = count - 1; i >= 0; i--) {
+            const char *name = command->field_0.buffer->text;
+            ConsoleEntry *other = elements[i];
+            if (_stricmp(other->field_0.buffer->text, name) == 0)
                 return 0;
         }
-        int index = field_8;
-        if (index >= field_8)
+        int index = count;
+        if (index >= count)
             FUN_006c5cd0(index + 1, -1, 1);
-        field_4[index] = command;
+        elements[index] = command;
         return 1;
     }
 
-    typedef Type_006f0090 *Element;
-    Type_006f0090 **field_4;            // the commands
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step
+    typedef ConsoleEntry *Element;
+    ConsoleEntry **elements;            // the commands
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step
     Class_0073d034 field_14;            // the waiting lines
     unsigned field_2c;                  // the time
     unsigned field_30;                  // the time of the last line made to wait
     void (__stdcall *field_34)(const WCHAR *text);   // where it writes
 };
 
-extern "C" Class_0073d024 DAT_00759fe0;
+extern "C" Console g_console;
 
 // The console's commands about itself: the commands a pattern fits (all,
 // without one) shown, the waiting lines of the times shown, or dropped

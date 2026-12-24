@@ -11,19 +11,19 @@
 
 extern "C" void __stdcall FUN_005725c0(int x, int y, int height, int a, int b, int tunnels, int level);
 
-extern "C" unsigned DAT_00767a50;    // the world tick counter
+extern "C" unsigned g_world_tick;    // the world tick counter
 
 static void mark(int entry, int x, int y, BYTE turn)
 {
-    Class_0072f9b0 *made = (Class_0072f9b0 *)FUN_0045ff50(sizeof(Class_0072f9b0));
+    GroundMark *made = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
     if (!made)
         return;
-    made->FUN_0045eaf0();
-    Type_004127b0 at((WORD)(x << 8 | 0x80), (WORD)(y << 8 | 0x80), DAT_0099c8b8[y & 255][x & 255]);
+    made->construct();
+    Position at((WORD)(x << 8 | 0x80), (WORD)(y << 8 | 0x80), g_ground_height[y & 255][x & 255]);
     BYTE turned[4] = { turn, 0, 0, 0 };
-    made->FUN_004768f0(entry);
-    made->FUN_0054b6f0(0xffff);         // seen by every player
-    made->FUN_00477700(&at, turned, 1);
+    made->make_from_entry(entry);
+    made->set_seen_by(0xffff);          // seen by every player
+    made->place_at(&at, turned, 1);
     made->FUN_0045ebd0();
     made->give_up();
 }
@@ -31,34 +31,34 @@ static void mark(int entry, int x, int y, BYTE turn)
 extern "C" void *__stdcall FUN_00460b30(unsigned size);    // the beams' pool
 extern "C" void *__stdcall FUN_0045fcf0(unsigned size);    // the shots'
 
-static void join(int entry, Class_00730aec *from, Class_00730aec *to)
+static void join(int entry, MapObject *from, MapObject *to)
 {
     Class_0072c21c *made = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
     if (!made)
         return;
-    made->FUN_00416b80();
-    made->FUN_004768f0(entry);
+    made->construct();
+    made->make_from_entry(entry);
     made->FUN_00416e90(from, to);
     made->give_up();
 }
 
-static Type_004127b0 above(int x, int y, int height)
+static Position above(int x, int y, int height)
 {
-    return Type_004127b0((WORD)(x << 8 | 0x80), (WORD)(y << 8 | 0x80),
-                         (WORD)(DAT_0099c8b8[y & 255][x & 255] + height));
+    return Position((WORD)(x << 8 | 0x80), (WORD)(y << 8 | 0x80),
+                    (WORD)(g_ground_height[y & 255][x & 255] + height));
 }
 
-static void shoot(int entry, Type_004127b0 from, Type_004127b0 to)
+static void shoot(int entry, Position from, Position to)
 {
-    Class_00732114 *made = (Class_00732114 *)FUN_0045fcf0(sizeof(Class_00732114));
+    Shot *made = (Shot *)FUN_0045fcf0(sizeof(Shot));
     if (!made)
         return;
     BYTE turned[4] = { 0, 0, 0, 0 };
-    made->FUN_0049ba30();
-    made->FUN_004768f0(entry);
-    made->FUN_0054b6f0(0xffff);         // seen by every player
+    made->construct();
+    made->make_from_entry(entry);
+    made->set_seen_by(0xffff);          // seen by every player
     made->FUN_0049bea0(0, 0x10, 0, 0, 0);
-    made->FUN_00477700(&from, turned, 1);
+    made->place_at(&from, turned, 1);
     made->FUN_0049ca20(&to);
     made->give_up();
 }
@@ -79,21 +79,21 @@ static void bars(WORD which)
     DAT_009db8e0 = (which & BAR_OTHERS_MARKS) != 0;
 }
 
-static void state(Class_0072b6fc *unit, int which, short value)
+static void state(CActive *unit, int which, short value)
 {
     switch (which) {
-    case STATE_HP: unit->field_3c = value; break;
+    case STATE_HP: unit->hit_points = value; break;
     case STATE_SHIELD_KIND: unit->FUN_0040d7d0(value); break;
-    case STATE_SHIELD: unit->field_ac = value; break;
-    case STATE_ELECTRONICS: unit->field_9a = value; break;
-    case STATE_TEMPERATURE: unit->field_9e = value; break;
+    case STATE_SHIELD: unit->shield = value; break;
+    case STATE_ELECTRONICS: unit->electronics = value; break;
+    case STATE_TEMPERATURE: unit->temperature = value; break;
     case STATE_RANK: unit->field_ba = (BYTE)value; break;
-    case STATE_SEEN: unit->FUN_0054b6f0((WORD)value); break;
-    case STATE_HIT_NOW: unit->field_d0 = DAT_00767a50; break;
+    case STATE_SEEN: unit->set_seen_by((WORD)value); break;
+    case STATE_HIT_NOW: unit->field_d0 = g_world_tick; break;
     }
 }
 
-static bool unit_order(WORD type, const short *p, Class_00730aec *const *objects, int count)
+static bool unit_order(WORD type, const short *p, MapObject *const *objects, int count)
 {
     int i;
     switch (type) {
@@ -101,18 +101,18 @@ static bool unit_order(WORD type, const short *p, Class_00730aec *const *objects
         bars(p[0]);
         return true;
     case SELECTED:
-        DAT_00767a68->FUN_00480330(0);
+        g_interface->FUN_00480330(0);
         for (i = 0; i < count; i++)
-            DAT_00767a68->FUN_0047fed0(static_cast<Class_0072b6fc *>(objects[i]), 0,
-                                       DAT_00767a68->field_1c);
+            g_interface->FUN_0047fed0(static_cast<CActive *>(objects[i]), 0,
+                                      g_interface->level_index);
         return true;
     case GROUPED:
         if (count) {
-            Class_0072b384 *list = (Class_0072b384 *)new_array((Class_0072b384 *)0);
+            OrderArray *list = (OrderArray *)new_array((OrderArray *)0);
             for (i = 0; i < count; i++)
                 add(list, objects[i]);
-            objects[0]->FUN_00477690()->FUN_004ca340(list);
-            ((Class_0072bcd4 *)list)->FUN_00416340(1);     // the deleting destructor
+            objects[0]->player_part()->FUN_004ca340(list);
+            ((ObjectArray *)list)->deleting_destructor(1);  // the deleting destructor
         }
         return true;
     case JOINED:
@@ -121,16 +121,16 @@ static bool unit_order(WORD type, const short *p, Class_00730aec *const *objects
         return true;
     case STATED:
         for (i = 0; i < count; i++)
-            state(static_cast<Class_0072b6fc *>(objects[i]), p[0], p[1]);
+            state(static_cast<CActive *>(objects[i]), p[0], p[1]);
         return true;
     }
     return false;
 }
 
-bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, int count)
+bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int count)
 {
     const short *p = (const short *)params;
-    Class_0073a940 *level;
+    Level *level;
     if (unit_order(type, p, objects, count))
         return true;
     switch (type) {
@@ -151,7 +151,7 @@ bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, 
         }
         return true;
     case WAITED:
-        DAT_00767a50 += *(const DWORD *)params;
+        g_world_tick += *(const DWORD *)params;
         return true;
     case MARKED:
         mark(p[0] << 16 | p[1], p[2], p[3], (BYTE)p[4]);

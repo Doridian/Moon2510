@@ -1,4 +1,4 @@
-// The units with a script (Class_0073619c, src/unit.h), beyond the action
+// The units with a script (ScriptedUnit, src/unit.h), beyond the action
 // they're asked for (src/unit.cpp) and the calls of their script
 // (src/script.cpp): made, read and written, the command their script
 // carries out, the script itself, and what the script natives ask of them
@@ -15,7 +15,7 @@
 #include "serial.h"
 
 // What's known of a command's type (src/command.cpp)
-extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);
+extern "C" CommandType *__stdcall FUN_00458a60(int type);
 
 // Whether two ids are the same
 extern "C" int __stdcall FUN_005360c0(const GUID &a, const GUID &b)
@@ -24,78 +24,78 @@ extern "C" int __stdcall FUN_005360c0(const GUID &a, const GUID &b)
 }
 
 // A held object written
-extern "C" void __stdcall FUN_006ce790(Class_0073d078 *stream, Type_00537590 *object);
+extern "C" void __stdcall FUN_006ce790(Stream *stream, Type_00537590 *object);
 
 // The resources in a tile
 extern "C" int __stdcall FUN_00536900(int x, int y)
 {
-    return DAT_009bc8b8[y][x];
+    return g_resources[y][x];
 }
 
 // The counted references out of line
 
-int Class_0073d150::FUN_00535da0()
+int CountedObject::add_reference()
 {
-    return ++field_8;
+    return ++references;
 }
 
-Type_00537590 *Type_00537590::FUN_00537590(Class_0073d150 *object)
+Type_00537590 *Type_00537590::take_over(CountedObject *object)
 {
-    if (field_0)
-        field_0->FUN_0040bb50();
-    field_0 = object;
+    if (this->object)
+        this->object->release_reference();
+    this->object = object;
     return this;
 }
 
-Type_00537590 *Type_00537590::FUN_005375c0(Class_0073d150 *object)
+Type_00537590 *Type_00537590::hold(CountedObject *object)
 {
-    Class_0073d150 *old = field_0;
-    field_0 = object;
+    CountedObject *old = this->object;
+    this->object = object;
     if (object)
-        object->FUN_00535da0();
+        object->add_reference();
     if (old)
-        old->FUN_0040bb50();
+        old->release_reference();
     return this;
 }
 
-int Type_00537590::FUN_005375f0(Class_0073d150 *object)
+int Type_00537590::FUN_005375f0(CountedObject *object)
 {
-    return field_0 != object;
+    return this->object != object;
 }
 
-Class_0073d150 **Type_00537590::FUN_00537680()
+CountedObject **Type_00537590::FUN_00537680()
 {
-    if (field_0)
-        field_0->FUN_0040bb50();
-    field_0 = 0;
-    return &field_0;
+    if (object)
+        object->release_reference();
+    object = 0;
+    return &object;
 }
 
 // A held object read (0x535da0's kind of reference)
-extern "C" Class_0073d078 *__stdcall FUN_00537610(Class_0073d078 *stream, Type_00537590 *object)
+extern "C" Stream *__stdcall FUN_00537610(Stream *stream, Type_00537590 *object)
 {
-    return stream->FUN_006ef240(object->FUN_00537680());
+    return stream->read_object(object->FUN_00537680());
 }
 
 // The same for a script's reference
 
-void Type_006ce730::FUN_00537550()
+void Type_006ce730::destruct()
 {
-    if (field_0)
-        field_0->FUN_006cef40();
+    if (loaded)
+        loaded->release_reference();
 }
 
-Type_006ce730 *Type_006ce730::FUN_00537560(Class_0073ceec *script)
+Type_006ce730 *Type_006ce730::FUN_00537560(LoadedScript *script)
 {
-    if (field_0)
-        field_0->FUN_006cef40();
-    field_0 = script;
+    if (loaded)
+        loaded->release_reference();
+    loaded = script;
     return this;
 }
 
 Type_00751cf0 *Class_00751cf0::FUN_005376a0(int index)
 {
-    return &field_4[index];
+    return &elements[index];
 }
 
 // A length's size, and the distance of two: the larger and half the smaller
@@ -111,21 +111,21 @@ extern "C" int __stdcall FUN_00537650(const int &a, const int &b)
 
 // The action asked for
 
-Type_00535210 *Type_00535210::FUN_00535210()
+UnitAction *UnitAction::construct()
 {
-    field_10.FUN_005fff60();
+    action_object.construct();
     return this;
 }
 
-void Type_00535210::FUN_00535270()
+void UnitAction::destruct()
 {
-    field_10.FUN_00497010();
+    action_object.destruct();
 }
 
 // Read and written, field by field
-extern "C" Class_0073d078 *__stdcall FUN_005353a0(Class_0073d078 *stream, Type_00535210 *action)
+extern "C" Stream *__stdcall FUN_005353a0(Stream *stream, UnitAction *action)
 {
-    read_value(stream, action->field_0);
+    read_value(stream, action->action);
     read_value(stream, action->field_2);
     read_value(stream, action->field_4);
     read_value(stream, action->field_6);
@@ -133,13 +133,13 @@ extern "C" Class_0073d078 *__stdcall FUN_005353a0(Class_0073d078 *stream, Type_0
     read_value(stream, action->field_a);
     read_value(stream, action->field_c);
     read_value(stream, action->field_e);
-    stream->FUN_006ef240(action->field_10.FUN_00537680());
+    stream->read_object(action->action_object.FUN_00537680());
     return stream;
 }
 
-extern "C" Class_0073d078 *__stdcall FUN_00535550(Class_0073d078 *stream, Type_00535210 *action)
+extern "C" Stream *__stdcall FUN_00535550(Stream *stream, UnitAction *action)
 {
-    write_value(stream, action->field_0);
+    write_value(stream, action->action);
     write_value(stream, action->field_2);
     write_value(stream, action->field_4);
     write_value(stream, action->field_6);
@@ -147,20 +147,20 @@ extern "C" Class_0073d078 *__stdcall FUN_00535550(Class_0073d078 *stream, Type_0
     write_value(stream, action->field_a);
     write_value(stream, action->field_c);
     write_value(stream, action->field_e);
-    stream->FUN_006ef0b0(action->field_10.FUN_004a5110());
+    stream->write_object(action->action_object.get());
     return stream;
 }
 
-void Class_0073619c::FUN_00535bb0(int state)
+void ScriptedUnit::set_action_state(int state)
 {
-    field_f8 = state;
+    action_state = state;
     if (FUN_00535be0())
         FUN_00535c60();
 }
 
-int Class_0073619c::FUN_00535c00()
+int ScriptedUnit::FUN_00535c00()
 {
-    switch (FUN_00535c50()) {
+    switch (get_state()) {
     case 0:
         return 1;
     case 1:
@@ -168,8 +168,8 @@ int Class_0073619c::FUN_00535c00()
             --field_114;
             return 1;
         }
-        FUN_00536610(1);
-        FUN_00535bb0(0);
+        set_done(1);
+        set_action_state(0);
         return 1;
     default:
         return 0;
@@ -177,11 +177,11 @@ int Class_0073619c::FUN_00535c00()
 }
 
 // Slot 365: action 1 taken up, in state 0 or 1
-void Class_0073619c::FUN_00535c60()
+void ScriptedUnit::FUN_00535c60()
 {
     switch (FUN_00535c90()) {
     case 1: {
-        int state = FUN_00535c50();
+        int state = get_state();
         if (state >= 0 && state <= 1)
             FUN_00535ca0();
         break;
@@ -189,61 +189,61 @@ void Class_0073619c::FUN_00535c60()
     }
 }
 
-void Class_0073619c::FUN_00535ca0()
+void ScriptedUnit::FUN_00535ca0()
 {
-    Type_00535210 action;
-    action.FUN_00535210();
+    UnitAction action;
+    action.construct();
     FUN_00535cf0(&action);
     field_114 = action.field_e;
-    FUN_00536610(0);
-    FUN_00535bf0(1);
-    action.FUN_00535270();
+    set_done(0);
+    set_state(1);
+    action.destruct();
 }
 
-void Class_0073619c::FUN_00535cf0(Type_00535210 *out)
+void ScriptedUnit::FUN_00535cf0(UnitAction *out)
 {
-    out->field_0 = field_100.field_0;
-    out->field_2 = field_100.field_2;
-    out->field_4 = field_100.field_4;
-    out->field_6 = field_100.field_6;
-    out->field_8 = field_100.field_8;
-    out->field_a = field_100.field_a;
-    out->field_c = field_100.field_c;
-    out->field_e = field_100.field_e;
-    out->field_10.assign(field_100.field_10.field_0);
-    field_100.field_0 = 0;
-    field_100.field_10.take(DAT_00736198);
+    out->action = asked_action.action;
+    out->field_2 = asked_action.field_2;
+    out->field_4 = asked_action.field_4;
+    out->field_6 = asked_action.field_6;
+    out->field_8 = asked_action.field_8;
+    out->field_a = asked_action.field_a;
+    out->field_c = asked_action.field_c;
+    out->field_e = asked_action.field_e;
+    out->action_object.assign(asked_action.action_object.object);
+    asked_action.action = 0;
+    asked_action.action_object.take(DAT_00736198);
 }
 
 // Slot 366: the action and the command let go of
-void Class_0073619c::FUN_00535dd0()
+void ScriptedUnit::FUN_00535dd0()
 {
     FUN_0040c3d0();
-    field_fc.FUN_00537590(DAT_00736198);
-    field_100.field_0 = 0;
-    field_100.field_10.FUN_00537590(DAT_00736198);
-    FUN_004157b0();
+    field_fc.take_over(DAT_00736198);
+    asked_action.action = 0;
+    asked_action.action_object.take_over(DAT_00736198);
+    set_changed();
 }
 
 // An action with an object
-void Class_0073619c::FUN_00535e80(WORD action, Class_0073d150 *object)
+void ScriptedUnit::FUN_00535e80(WORD action, CountedObject *object)
 {
-    field_100.field_0 = action;
-    field_100.field_10.FUN_005375c0(object);
+    asked_action.action = action;
+    asked_action.action_object.hold(object);
     FUN_00535db0();
 }
 
 // An action with an object and one word
-void Class_0073619c::FUN_00535eb0(WORD action, Class_0073d150 *object, WORD e)
+void ScriptedUnit::FUN_00535eb0(WORD action, CountedObject *object, WORD e)
 {
-    field_100.field_0 = action;
-    field_100.field_10.FUN_005375c0(object);
-    field_100.field_e = e;
+    asked_action.action = action;
+    asked_action.action_object.hold(object);
+    asked_action.field_e = e;
     FUN_00535db0();
 }
 
 // Slot 367: the bit that says it's waiting
-void Class_0073619c::FUN_00536610(int done)
+void ScriptedUnit::set_done(int done)
 {
     if (done)
         FUN_00536640(0x800000, 0);
@@ -251,103 +251,103 @@ void Class_0073619c::FUN_00536610(int done)
         FUN_00536640(0x800000, 1);
 }
 
-void Class_0073619c::FUN_00536640(DWORD bits, int on)
+void ScriptedUnit::FUN_00536640(DWORD bits, int on)
 {
     if (on)
-        field_4 |= bits;
+        flags |= bits;
     else
-        field_4 &= ~bits;
+        flags &= ~bits;
 }
 
 // Made and let go of
 
-Class_0073619c *Class_0073619c::FUN_00535190()
+ScriptedUnit *ScriptedUnit::construct()
 {
-    FUN_0040bb80();
-    field_fc.FUN_005fff60();
-    field_100.FUN_00535210();
-    field_118.LS_00535d50();
+    CActive::construct();
+    field_fc.construct();
+    asked_action.construct();
+    field_118.construct();
     set_vftable(this, &vftable);
-    field_f4 = 0;
-    field_f8 = 0;
+    script = 0;
+    action_state = 0;
     field_114 = 0;
-    field_100.field_0 = 0;
+    asked_action.action = 0;
     return this;
 }
 
-Class_0073619c *Class_0073619c::FUN_005351e0(unsigned flags)
+ScriptedUnit *ScriptedUnit::FUN_005351e0(unsigned flags)
 {
-    FUN_00535220();
+    destruct();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-void Class_0073619c::FUN_00535220()
+void ScriptedUnit::destruct()
 {
     set_vftable(this, &vftable);
-    if (field_f4) {
-        field_f4->FUN_00535280(1);
-        field_f4 = 0;
+    if (script) {
+        script->FUN_00535280(1);
+        script = 0;
     }
     field_118.FUN_0051a310();
-    field_100.FUN_00535270();
-    field_fc.FUN_00497010();
-    FUN_0040beb0();
+    asked_action.destruct();
+    field_fc.destruct();
+    CActive::destruct();
 }
 
-Type_006ce670 *Type_006ce670::FUN_00535280(unsigned flags)
+RunningScript *RunningScript::FUN_00535280(unsigned flags)
 {
     FUN_006ce200();
     if (flags & 1)
-        FUN_0071e2bc(this);
+        deallocate(this);
     return this;
 }
 
-int Class_0073619c::FUN_005352b0(Class_0073d078 *stream)
+int ScriptedUnit::FUN_005352b0(Stream *stream)
 {
     if (!FUN_0040c7b0(stream))
         return 0;
     Type_006ce670_0 owner;
     owner.unit = this;
-    if (!FUN_006ce550(stream, &field_f4, owner))
+    if (!FUN_006ce550(stream, &script, owner))
         return 0;
-    stream->FUN_00458b80(field_f8);
+    stream->FUN_00458b80(action_state);
     FUN_00537610(stream, &field_fc);
-    FUN_005353a0(stream, &field_100);
+    FUN_005353a0(stream, &asked_action);
     stream->FUN_00458b80(field_114);
-    LS_00716a40(stream, &field_118);
+    read_wide_string(stream, &field_118);
     return 1;
 }
 
-Type_006fe590 *Type_006fe590::FUN_00535370(const Type_006fe590 *other)
+ByteText *ByteText::FUN_00535370(const ByteText *other)
 {
     release();
-    field_0 = other->field_0;
-    field_0->field_0++;
+    buffer = other->buffer;
+    buffer->references++;
     return this;
 }
 
-int Class_0073619c::FUN_00535440(Class_0073d078 *stream)
+int ScriptedUnit::FUN_00535440(Stream *stream)
 {
     if (!FUN_0040cba0(stream))
         return 0;
-    if (!FUN_006ce5e0(stream, field_f4))
+    if (!FUN_006ce5e0(stream, script))
         return 0;
-    stream->FUN_00458bf0(field_f8);
+    stream->FUN_00458bf0(action_state);
     FUN_006ce790(stream, &field_fc);
-    FUN_00535550(stream, &field_100);
+    FUN_00535550(stream, &asked_action);
     stream->FUN_00458bf0(field_114);
     stream->FUN_005354e0(field_118.FUN_005354d0());
     return 1;
 }
 
-const WCHAR *LSType_00715ff0::FUN_005354d0()
+const WCHAR *WideText::FUN_005354d0()
 {
-    return field_0->field_c;
+    return buffer->text;
 }
 
-Class_0073d078 *Class_0073d078::FUN_005354e0(const WCHAR *text)
+Stream *Stream::FUN_005354e0(const WCHAR *text)
 {
     if (text) {
         int length = wcslen(text);
@@ -363,63 +363,63 @@ Class_0073d078 *Class_0073d078::FUN_005354e0(const WCHAR *text)
 // Slots 5, 14 and 15: its script told (handler 4) as the unit goes, and the
 // objects of a level that goes let go of
 
-void Class_0073619c::FUN_00535700()
+void ScriptedUnit::FUN_00535700()
 {
-    field_fc.FUN_00537590(DAT_00736198);
-    field_100.field_0 = 0;
-    field_100.field_10.FUN_00537590(DAT_00736198);
-    FUN_006ce230(field_f4, 4);
+    field_fc.take_over(DAT_00736198);
+    asked_action.action = 0;
+    asked_action.action_object.take_over(DAT_00736198);
+    call_script_handler(script, 4);
     FUN_0040c3d0();
 }
 
-static inline Class_00730aec *mapped(Type_00537590 &object)
+static inline MapObject *mapped(Type_00537590 &object)
 {
-    return static_cast<Class_00730aec *>(object.FUN_004a5110());
+    return static_cast<MapObject *>(object.get());
 }
 
-static inline Class_00730aec *target(Type_00537590 &command)
+static inline MapObject *target(Type_00537590 &command)
 {
-    return static_cast<Class_00730aec *>(
-        static_cast<Class_0072dd94 *>(command.FUN_004a5110())->target());
+    return static_cast<MapObject *>(
+        static_cast<UnitCommand *>(command.get())->target());
 }
 
-void Class_0073619c::FUN_00535750(Class_0073a940 *level)
+void ScriptedUnit::FUN_00535750(Level *level)
 {
     FUN_0040c510(level);
-    if (field_fc.FUN_004a5110() && target(field_fc)
-        && target(field_fc)->FUN_00477690()
-        && target(field_fc)->FUN_00477690()->FUN_004c82b0() == level)
-        field_fc.FUN_00537590(DAT_00736198);
-    if (field_100.field_10.FUN_004a5110() && mapped(field_100.field_10)->FUN_00477690()
-        && mapped(field_100.field_10)->FUN_00477690()->FUN_004c82b0() == level) {
-        field_100.field_0 = 0;
-        field_100.field_10.FUN_00537590(DAT_00736198);
+    if (field_fc.get() && target(field_fc)
+        && target(field_fc)->player_part()
+        && target(field_fc)->player_part()->get_level() == level)
+        field_fc.take_over(DAT_00736198);
+    if (asked_action.action_object.get() && mapped(asked_action.action_object)->player_part()
+        && mapped(asked_action.action_object)->player_part()->get_level() == level) {
+        asked_action.action = 0;
+        asked_action.action_object.take_over(DAT_00736198);
     }
-    FUN_006ce230(field_f4, 4);
+    call_script_handler(script, 4);
 }
 
 // Slot 360: given to another player; its script's event 7
-void Class_0073619c::FUN_00535850(Class_00733b90 *player, int b)
+void ScriptedUnit::FUN_00535850(PlayerPart *player, int b)
 {
     FUN_00410030(player, b);
     FUN_00535960(7);
 }
 
 // Slot 346: a command given
-int Class_0073619c::FUN_00535910(Class_0072dd94 *command)
+int ScriptedUnit::FUN_00535910(UnitCommand *command)
 {
     if (!FUN_00535940())
         FUN_005359e0(command);
     return 1;
 }
 
-int Class_0073619c::FUN_00535940()
+int ScriptedUnit::FUN_00535940()
 {
     return field_c3 & 0x11;
 }
 
 // Slot 347: whether it's carrying a command out
-int Class_0073619c::FUN_00535950()
+int ScriptedUnit::FUN_00535950()
 {
     return field_fc.FUN_005375f0(0);
 }
@@ -427,152 +427,152 @@ int Class_0073619c::FUN_00535950()
 // The commands of types 5 to 0x8a are the script's: its handler of the
 // type is called with the command's parameters. One it has no handler for
 // is done at once.
-void Class_0073619c::FUN_005359e0(Class_0072dd94 *command)
+void ScriptedUnit::FUN_005359e0(UnitCommand *command)
 {
-    if (!command || command->field_c < 5 || command->field_c > 0x8a)
+    if (!command || command->type < 5 || command->type > 0x8a)
         return;
-    field_fc.FUN_005375c0(command);
-    Type_004589d0 *entry = FUN_00458a60(command->field_c);
+    field_fc.hold(command);
+    CommandType *entry = FUN_00458a60(command->type);
     if (!entry)
         return;
     int taken;
     switch (entry->field_6) {
     case 0:
-        taken = FUN_006ce230(field_f4, command->field_c);
+        taken = call_script_handler(script, command->type);
         break;
     case 1:
-        taken = FUN_006ce280(field_f4, command->field_c, (signed char)command->field_10[0]);
-        FUN_004157b0();
+        taken = FUN_006ce280(script, command->type, (signed char)command->parameters[0]);
+        set_changed();
         break;
     case 2:
-        taken = FUN_006ce280(field_f4, command->field_c, command->field_10[0]);
-        FUN_004157b0();
+        taken = FUN_006ce280(script, command->type, command->parameters[0]);
+        set_changed();
         break;
     case 3:
-        taken = FUN_006ce280(field_f4, command->field_c, ADDRESS_WORD(holder(command->field_24)->FUN_004a5110()));
+        taken = FUN_006ce280(script, command->type, ADDRESS_WORD(holder(command->target_object)->get()));
         break;
     case 4:
-        taken = FUN_006ce2c0(field_f4, command->field_c, command->field_10[0],
-                             command->field_10[1], command->field_10[2]);
+        taken = FUN_006ce2c0(script, command->type, command->parameters[0],
+                             command->parameters[1], command->parameters[2]);
         break;
     case 5:
-        taken = FUN_006ce300(field_f4, command->field_c, command->field_10[0],
-                             command->field_10[1], command->field_10[2], command->field_10[3],
+        taken = FUN_006ce300(script, command->type, command->parameters[0],
+                             command->parameters[1], command->parameters[2], command->parameters[3],
                              command->field_1c);
         break;
     case 6:
-        taken = FUN_006ce350(field_f4, command->field_c, command->field_10[0],
-                             command->field_10[1], command->field_10[2], command->field_10[3],
-                             command->field_10[4], command->field_10[5]);
+        taken = FUN_006ce350(script, command->type, command->parameters[0],
+                             command->parameters[1], command->parameters[2], command->parameters[3],
+                             command->parameters[4], command->parameters[5]);
         break;
     default:
         taken = 0;
     }
     if (!taken) {
-        Class_0072b6fc::FUN_0040e4b0(static_cast<Class_0072dd94 *>(field_fc.FUN_004a5110()), 0);
-        field_fc.FUN_00537590(DAT_00736198);
+        CActive::end_command(static_cast<UnitCommand *>(field_fc.get()), 0);
+        field_fc.take_over(DAT_00736198);
     }
 }
 
 // Slot 79: the command done, and the next taken
-void Class_0073619c::FUN_005366e0(int a)
+void ScriptedUnit::FUN_005366e0(int a)
 {
-    Class_0072b6fc::FUN_0040e4b0(static_cast<Class_0072dd94 *>(field_fc.FUN_004a5110()), a);
-    field_fc.FUN_00537590(DAT_00736198);
+    CActive::end_command(static_cast<UnitCommand *>(field_fc.get()), a);
+    field_fc.take_over(DAT_00736198);
 }
 
 // The script: another, by its file's id, if it's one for the unit. The old
 // one is told (handler 4) and let go of, the new one started (handler 3).
-int Class_0073619c::FUN_00535fa0(GUID id)
+int ScriptedUnit::FUN_00535fa0(GUID id)
 {
-    if (!FUN_005360c0(id, DAT_0073ded8)) {
-        if (field_f4 && FUN_005360c0(id, field_f4->FUN_005360e0()))
+    if (!FUN_005360c0(id, g_no_guid)) {
+        if (script && FUN_005360c0(id, script->FUN_005360e0()))
             return 1;
         if (FUN_00476460(this, id)) {
-            if (field_f4) {
-                FUN_006ce230(field_f4, 4);
-                if (field_f4)
-                    field_f4->FUN_00535280(1);
+            if (script) {
+                call_script_handler(script, 4);
+                if (script)
+                    script->FUN_00535280(1);
             }
             Type_006ce730 script;
-            script.FUN_005fff60();
-            script.FUN_00537560(FUN_006cf5b0(id));
-            field_f4 = 0;
+            script.construct();
+            script.FUN_00537560(load_script_by_id(id));
+            this->script = 0;
             FUN_00410bf0(0);
             if (script.FUN_005375f0(0)) {
                 Type_006ce670_0 owner;
                 owner.unit = this;
-                field_f4 = FUN_006ce670(script.FUN_004a5110(), owner);
-                FUN_006ce230(field_f4, 3);
+                this->script = start_script_copy(script.FUN_004a5110(), owner);
+                call_script_handler(this->script, 3);
             }
             FUN_00535dd0();
-            script.FUN_00537550();
+            script.destruct();
             return 1;
         }
     }
     return 0;
 }
 
-GUID Type_006ce670::FUN_005360e0()
+GUID RunningScript::FUN_005360e0()
 {
-    return field_8.field_0->field_c8;
+    return script.loaded->field_c8;
 }
 
-void Class_0073619c::FUN_00536110(GUID *id)
+void ScriptedUnit::FUN_00536110(GUID *id)
 {
-    if (field_f4)
-        *id = field_f4->FUN_005360e0();
+    if (script)
+        *id = script->FUN_005360e0();
     else
-        *id = DAT_0073ded8;
+        *id = g_no_guid;
 }
 
 // A handler slot's texts, value and flags, none while it has no function
 
-const WCHAR *Type_006ce670::FUN_00536230(int slot)
+const WCHAR *RunningScript::FUN_00536230(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfa00(slot, variables());
-    return LSDAT_0077ae2c;
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfa00(slot, variables());
+    return g_empty_wide_text;
 }
 
-const WCHAR *Type_006ce670::FUN_00536270(int slot)
+const WCHAR *RunningScript::FUN_00536270(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfb20(slot);
-    return LSDAT_0077ae2c;
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfb20(slot);
+    return g_empty_wide_text;
 }
 
-int Type_006ce670::FUN_005362b0(int slot)
+int RunningScript::FUN_005362b0(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfba0(slot);
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfba0(slot);
     return 0;
 }
 
-int Type_006ce670::FUN_005362f0(int slot)
+int RunningScript::FUN_005362f0(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfbd0(slot) & 1;
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfbd0(slot) & 1;
     return 0;
 }
 
-int Type_006ce670::FUN_00536330(int slot)
+int RunningScript::FUN_00536330(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfbd0(slot) & 2;
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfbd0(slot) & 2;
     return 0;
 }
 
-const WCHAR *Type_006ce670::FUN_00536370(int slot)
+const WCHAR *RunningScript::FUN_00536370(int slot)
 {
-    if (field_8.field_0->has(slot))
-        return field_8.field_0->FUN_006cfb60(slot);
-    return LSDAT_0077ae2c;
+    if (script.loaded->has(slot))
+        return script.loaded->FUN_006cfb60(slot);
+    return g_empty_wide_text;
 }
 
-int Class_0073619c::FUN_00536560(int slot, LSType_00715ff0 *out)
+int ScriptedUnit::FUN_00536560(int slot, WideText *out)
 {
-    const WCHAR *text = field_f4->FUN_00536230(slot);
+    const WCHAR *text = script->FUN_00536230(slot);
     if (text && *text) {
         out->FUN_005365a0(text);
         return 1;
@@ -580,7 +580,7 @@ int Class_0073619c::FUN_00536560(int slot, LSType_00715ff0 *out)
     return 0;
 }
 
-LSType_00715ff0 *LSType_00715ff0::FUN_005365a0(const WCHAR *text)
+WideText *WideText::FUN_005365a0(const WCHAR *text)
 {
     assign(text);
     return this;
@@ -588,214 +588,214 @@ LSType_00715ff0 *LSType_00715ff0::FUN_005365a0(const WCHAR *text)
 
 // The base's slots 82 to 95
 
-int Class_00733b90::FUN_005367a0()
+int PlayerPart::FUN_005367a0()
 {
-    return field_8->field_38;
+    return player->colour;
 }
 
-int Class_0073619c::FUN_00536790()
+int ScriptedUnit::FUN_00536790()
 {
-    return FUN_00477690()->FUN_005367a0();
+    return player_part()->FUN_005367a0();
 }
 
-int Class_00733b90::FUN_00536830(int x, int y, int z)
+int PlayerPart::FUN_00536830(int x, int y, int z)
 {
-    return DAT_00767f70[z][y >> 2][x >> 2] & field_8->field_30;
+    return DAT_00767f70[z][y >> 2][x >> 2] & player->player_bit;
 }
 
-int Class_0073619c::FUN_005367e0(int x, int y, int z)
+int ScriptedUnit::FUN_005367e0(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z))
+    if (!is_in_level(x, y, z))
         return 0;
-    return FUN_00477690()->FUN_00536830(x, y, z);
+    return player_part()->FUN_00536830(x, y, z);
 }
 
-int Class_0073619c::FUN_005368a0(int x, int y, int z)
+int ScriptedUnit::FUN_005368a0(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z) || FUN_00477690()->FUN_00536830(x, y, z) || z)
+    if (!is_in_level(x, y, z) || player_part()->FUN_00536830(x, y, z) || z)
         return 0;
     return FUN_00536900(x, y) > 0;
 }
 
-int Class_0073619c::FUN_00536950(int x, int y, int z)
+int ScriptedUnit::FUN_00536950(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z) || FUN_00477690()->FUN_00536830(x, y, z) || z)
+    if (!is_in_level(x, y, z) || player_part()->FUN_00536830(x, y, z) || z)
         return 0;
     return FUN_00536900(x, y);
 }
 
-int Class_0073619c::FUN_005369e0(int x, int y, int z)
+int ScriptedUnit::FUN_005369e0(int x, int y, int z)
 {
-    if (!FUN_00414dc0(x, y, z) || FUN_00477690()->FUN_00536830(x, y, z))
+    if (!is_in_level(x, y, z) || player_part()->FUN_00536830(x, y, z))
         return 0;
     Type_00537590 object;
-    object.FUN_005fff60();
-    FUN_00549010(x, y, z, &object.field_0);
-    if (object.FUN_005375f0(0) && (object.FUN_004a5110()->FUN_00404110() & 0x201) == 0x201
-        && static_cast<Class_007372b8 *>(object.FUN_004a5110())->FUN_00536ae0()
-        && static_cast<Class_007372b8 *>(object.FUN_004a5110())
-               ->FUN_0054b6c0(FUN_00477690()->FUN_00536ad0())) {
-        object.FUN_00497010();
+    object.construct();
+    FUN_00549010(x, y, z, &object.object);
+    if (object.FUN_005375f0(0) && (object.get()->class_bits() & 0x201) == 0x201
+        && static_cast<PlacedObject *>(object.get())->FUN_00536ae0()
+        && static_cast<PlacedObject *>(object.get())
+               ->FUN_0054b6c0(player_part()->FUN_00536ad0())) {
+        object.destruct();
         return 1;
     }
-    object.FUN_00497010();
+    object.destruct();
     return 0;
 }
 
-WORD Class_00733b90::FUN_00536ad0()
+WORD PlayerPart::FUN_00536ad0()
 {
-    return field_8->field_30;
+    return player->player_bit;
 }
 
-int Class_00730aec::FUN_00536ae0()
+int MapObject::FUN_00536ae0()
 {
-    return field_10[21] & 0x20;
+    return entry_values[21] & 0x20;
 }
 
-int Class_0073619c::FUN_00536af0(Class_00730aec *object)
+int ScriptedUnit::FUN_00536af0(MapObject *object)
 {
-    if (object && object->FUN_00477690())
-        return FUN_00477690()->FUN_00536b40(object->FUN_00477690());
+    if (object && object->player_part())
+        return player_part()->FUN_00536b40(object->player_part());
     return 0;
 }
 
-int Class_00733b90::FUN_00536b40(Class_00733b90 *part)
+int PlayerPart::FUN_00536b40(PlayerPart *part)
 {
     if (!part)
         return 0;
-    return field_8->field_48 & part->field_8->field_30;
+    return player->field_48 & part->player->player_bit;
 }
 
-int Class_0073619c::FUN_00536b70(Class_00730aec *object)
+int ScriptedUnit::FUN_00536b70(MapObject *object)
 {
-    if (object && object->FUN_00477690())
-        return FUN_00477690()->FUN_00536bc0(object->FUN_00477690());
+    if (object && object->player_part())
+        return player_part()->FUN_00536bc0(object->player_part());
     return 0;
 }
 
-int Class_00733b90::FUN_00536bc0(Class_00733b90 *part)
+int PlayerPart::FUN_00536bc0(PlayerPart *part)
 {
     if (!part)
         return 0;
-    return field_8->field_46 & part->field_8->field_30;
+    return player->field_46 & part->player->player_bit;
 }
 
-int Class_0073619c::FUN_00536bf0(Class_00730aec *object)
+int ScriptedUnit::FUN_00536bf0(MapObject *object)
 {
-    if (object && object->FUN_00477690())
-        return FUN_00477690()->FUN_00536c40(object->FUN_00477690());
+    if (object && object->player_part())
+        return player_part()->FUN_00536c40(object->player_part());
     return 0;
 }
 
-int Class_00733b90::FUN_00536c40(Class_00733b90 *part)
+int PlayerPart::FUN_00536c40(PlayerPart *part)
 {
     if (!part)
         return 0;
-    return field_20 & part->field_8->field_30;
+    return friends & part->player->player_bit;
 }
 
-int Class_0073619c::FUN_00536c70(Class_007372b8 *object)
+int ScriptedUnit::FUN_00536c70(PlacedObject *object)
 {
     if (object)
-        return object->FUN_0054b6c0(FUN_00477690()->FUN_00536ad0());
+        return object->FUN_0054b6c0(player_part()->FUN_00536ad0());
     return 0;
 }
 
-int Class_0073a940::FUN_00536cf0()
+int Level::FUN_00536cf0()
 {
-    return field_8.left;
+    return edges.left;
 }
 
-int Class_0073a940::FUN_00536d50()
+int Level::FUN_00536d50()
 {
-    return field_8.top;
+    return edges.top;
 }
 
-int Class_0073a940::FUN_00536da0()
+int Level::FUN_00536da0()
 {
-    return field_8.right;
+    return edges.right;
 }
 
-int Class_0073a940::FUN_00536df0()
+int Level::FUN_00536df0()
 {
-    return field_8.bottom;
+    return edges.bottom;
 }
 
-int Class_0073a940::FUN_00536d00()
+int Level::FUN_00536d00()
 {
-    return field_34;
+    return border;
 }
 
-int Class_0073619c::FUN_00536cb0()
+int ScriptedUnit::FUN_00536cb0()
 {
-    return FUN_00477690()->FUN_004c82b0()->FUN_00536cf0()
-        + FUN_00477690()->FUN_004c82b0()->FUN_00536d00() + 1;
+    return player_part()->get_level()->FUN_00536cf0()
+        + player_part()->get_level()->FUN_00536d00() + 1;
 }
 
-int Class_0073619c::FUN_00536d10()
+int ScriptedUnit::FUN_00536d10()
 {
-    return FUN_00477690()->FUN_004c82b0()->FUN_00536d50()
-        + FUN_00477690()->FUN_004c82b0()->FUN_00536d00() + 1;
+    return player_part()->get_level()->FUN_00536d50()
+        + player_part()->get_level()->FUN_00536d00() + 1;
 }
 
-int Class_0073619c::FUN_00536d60()
+int ScriptedUnit::FUN_00536d60()
 {
-    return FUN_00477690()->FUN_004c82b0()->FUN_00536da0()
-        - FUN_00477690()->FUN_004c82b0()->FUN_00536d00() - 1;
+    return player_part()->get_level()->FUN_00536da0()
+        - player_part()->get_level()->FUN_00536d00() - 1;
 }
 
-int Class_0073619c::FUN_00536db0()
+int ScriptedUnit::FUN_00536db0()
 {
-    return FUN_00477690()->FUN_004c82b0()->FUN_00536df0()
-        - FUN_00477690()->FUN_004c82b0()->FUN_00536d00() - 1;
+    return player_part()->get_level()->FUN_00536df0()
+        - player_part()->get_level()->FUN_00536d00() - 1;
 }
 
-int Class_0073619c::FUN_00536e30(int x, int y)
+int ScriptedUnit::FUN_00536e30(int x, int y)
 {
-    return FUN_00537650(FUN_00537630((high_byte(field_24.field_0)) - x),
-                        FUN_00537630((high_byte(field_24.field_2)) - y));
+    return FUN_00537650(FUN_00537630((high_byte(position.x)) - x),
+                        FUN_00537630((high_byte(position.y)) - y));
 }
 
 // The base's small ones the natives call
 
-void Class_00730aec::FUN_00536f20(Type_004127b0 *position)
+void MapObject::FUN_00536f20(Position *position)
 {
-    position->field_0 = field_24.field_0;
-    position->field_2 = field_24.field_2;
-    position->field_4 = field_24.field_4;
+    position->x = this->position.x;
+    position->y = this->position.y;
+    position->z = this->position.z;
 }
 
-int Class_00730aec::FUN_00536f50()
+int MapObject::FUN_00536f50()
 {
-    return field_10[31] == 0x10;
+    return entry_values[31] == 0x10;
 }
 
-int Class_00730aec::FUN_00536f60()
+int MapObject::FUN_00536f60()
 {
-    return field_10[31] == 0x19;
+    return entry_values[31] == 0x19;
 }
 
-int Class_00730aec::LS_00537a50()
+int MapObject::LS_00537a50()
 {
-    return field_10[31] == 0x1e;
+    return entry_values[31] == 0x1e;
 }
 
-int Class_00733b90::FUN_005371e0()
+int PlayerPart::FUN_005371e0()
 {
-    return field_1c;
+    return player_number;
 }
 
-int Class_0072b6fc::FUN_00537280()
+int CActive::FUN_00537280()
 {
     return flies();
 }
 
-int Class_0072c744::FUN_005374f0()
+int Building::FUN_005374f0()
 {
-    return field_fc;
+    return building_kind;
 }
 
-BYTE *Class_00730aec::FUN_00537540()
+BYTE *MapObject::get_heading()
 {
-    return &field_2a;
+    return &heading;
 }

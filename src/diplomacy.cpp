@@ -1,7 +1,7 @@
 // Diplomacy between players: the commands the diplomacy natives give
 // (SetEnemy 0x11d, SetNeutral 0x11e, SetAlly 0x11f) and the answer to an
 // offer of an alliance (0x120), which FUN_004c96e0 carries out, and the
-// players' bits they keep (Class_00730a1c +0x3c to +0x44, +0x6c to +0x84).
+// players' bits they keep (Player +0x3c to +0x44, +0x6c to +0x84).
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -12,62 +12,62 @@
 
 // The players by their bits made its allies: its friends are itself and
 // them, and they're no longer its neutrals or enemies
-void Class_00730a1c::FUN_0046fce0(WORD bits)
+void Player::FUN_0046fce0(WORD bits)
 {
-    if (!(field_30 & bits)) {
+    if (!(player_bit & bits)) {
         field_3c |= bits;
-        field_42 = field_3c | field_30;
+        field_42 = field_3c | player_bit;
         field_44 = ~field_42;
         field_46 &= ~bits;
         field_48 &= ~bits;
         for (int level = 0; level < 4; level++)
-            if (field_8[level])
-                field_8[level]->field_20 = field_42;
+            if (parts[level])
+                parts[level]->friends = field_42;
     }
 }
 
 // The players by their bits made its neutrals
-void Class_00730a1c::FUN_0046fd40(WORD bits)
+void Player::FUN_0046fd40(WORD bits)
 {
-    if (!(field_30 & bits)) {
+    if (!(player_bit & bits)) {
         field_3c &= ~bits;
         field_46 |= bits;
-        field_42 = field_3c | field_30;
+        field_42 = field_3c | player_bit;
         field_44 = ~field_42;
         field_48 &= ~bits;
         for (int level = 0; level < 4; level++)
-            if (field_8[level])
-                field_8[level]->field_20 = field_42;
+            if (parts[level])
+                parts[level]->friends = field_42;
     }
 }
 
 // The players by their bits made its enemies
-void Class_00730a1c::FUN_0046fda0(WORD bits)
+void Player::FUN_0046fda0(WORD bits)
 {
-    if (!(field_30 & bits)) {
+    if (!(player_bit & bits)) {
         field_3c &= ~bits;
         field_46 &= ~bits;
-        field_42 = field_3c | field_30;
+        field_42 = field_3c | player_bit;
         field_48 |= bits;
         field_44 = ~field_42;
         for (int level = 0; level < 4; level++)
-            if (field_8[level])
-                field_8[level]->field_20 = field_42;
+            if (parts[level])
+                parts[level]->friends = field_42;
     }
 }
 
 // The player's offer of an alliance to this one made (its bit and its
 // number added) or taken back
-void Class_00730a1c::FUN_004702b0(int player, int offered)
+void Player::FUN_004702b0(int player, int offered)
 {
     if (offered)
         field_72 |= 1 << player;
     else
         field_72 &= ~(1 << player);
-    int count = field_74.field_8;
+    int count = field_74.count;
     int i;
     for (i = 0; i < count; i++)
-        if (player == field_74.field_4[i])
+        if (player == field_74.elements[i])
             break;
     if (offered) {
         if (i == count)
@@ -82,66 +82,66 @@ static __forceinline void clear(WORD &bits, int k)
     bits &= ~(1 << k);
 }
 
-static __forceinline void withdraw(Class_00730a1c *player, int number, int other)
+static __forceinline void withdraw(Player *player, int number, int other)
 {
     if ((1 << other) & player->field_70)
         clear(player->field_70, other);
-    if ((1 << number) & DAT_00767a6c[other]->field_72)
-        DAT_00767a6c[other]->FUN_004702b0(number, 0);
+    if ((1 << number) & g_players[other]->field_72)
+        g_players[other]->FUN_004702b0(number, 0);
 }
 
 // The player makes the other its enemy, and if they were allies the other
 // makes it its enemy too (SetEnemy's command, 0x11d)
 extern "C" void __stdcall FUN_0046fe00(int number, int other)
 {
-    Class_00730a1c *player = DAT_00767a6c[number];
-    if (player && DAT_00767a6c[other]) {
+    Player *player = g_players[number];
+    if (player && g_players[other]) {
         withdraw(player, number, other);
-        player = DAT_00767a6c[number];
+        player = g_players[number];
         WORD bit = (WORD)(1 << other);
-        if (!(player->field_30 & bit)) {
+        if (!(player->player_bit & bit)) {
             WORD allies = player->field_3c & bit;
             if (allies)
                 for (int k = 0; k < 16; k++)
-                    if ((allies & (1 << k)) && DAT_00767a6c[k])
-                        DAT_00767a6c[k]->FUN_0046fda0(player->field_30);
+                    if ((allies & (1 << k)) && g_players[k])
+                        g_players[k]->FUN_0046fda0(player->player_bit);
             player->FUN_0046fda0(bit);
         }
-        if (DAT_00767a68)
-            DAT_00767a68->FUN_0048f790(number, other, 2);
+        if (g_interface)
+            g_interface->FUN_0048f790(number, other, 2);
     }
 }
 
 // The same, neutral (SetNeutral's command, 0x11e)
 extern "C" void __stdcall FUN_0046ff00(int number, int other)
 {
-    Class_00730a1c *player = DAT_00767a6c[number];
-    if (player && DAT_00767a6c[other]) {
+    Player *player = g_players[number];
+    if (player && g_players[other]) {
         withdraw(player, number, other);
-        player = DAT_00767a6c[number];
+        player = g_players[number];
         WORD bit = (WORD)(1 << other);
-        if (!(player->field_30 & bit)) {
+        if (!(player->player_bit & bit)) {
             WORD allies = player->field_3c & bit;
             if (allies)
                 for (int k = 0; k < 16; k++)
-                    if ((allies & (1 << k)) && DAT_00767a6c[k])
-                        DAT_00767a6c[k]->FUN_0046fd40(player->field_30);
+                    if ((allies & (1 << k)) && g_players[k])
+                        g_players[k]->FUN_0046fd40(player->player_bit);
             player->FUN_0046fd40(bit);
         }
-        if (DAT_00767a68)
-            DAT_00767a68->FUN_0048f790(number, other, 1);
+        if (g_interface)
+            g_interface->FUN_0048f790(number, other, 1);
     }
 }
 
 // The two made allies, each the other's (inline)
 static __forceinline void ally(int number, int other)
 {
-    Class_00730a1c *player = DAT_00767a6c[number];
+    Player *player = g_players[number];
     WORD bit = (WORD)(1 << other);
-    if (!(player->field_30 & bit)) {
+    if (!(player->player_bit & bit)) {
         for (int k = 0; k < 16; k++)
-            if ((bit & (1 << k)) && DAT_00767a6c[k])
-                DAT_00767a6c[k]->FUN_0046fce0(player->field_30);
+            if ((bit & (1 << k)) && g_players[k])
+                g_players[k]->FUN_0046fce0(player->player_bit);
         player->FUN_0046fce0(bit);
         FUN_00469920();
     }
@@ -152,19 +152,19 @@ static __forceinline void ally(int number, int other)
 // other has the offer to answer (0x470130)
 extern "C" void __stdcall FUN_00470000(int number, int other)
 {
-    if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
-        if (DAT_00767a6c[other]->field_4c == 2) {
-            if (DAT_00767a6c[other]->field_5c->FUN_00576ee0(number)) {
+    if (g_players[number] && g_players[other]) {
+        if (g_players[other]->field_4c == 2) {
+            if (g_players[other]->field_5c->FUN_00576ee0(number)) {
                 ally(number, other);
-                if (DAT_00767a68)
-                    DAT_00767a68->FUN_0048f790(number, other, 0);
-            } else if (DAT_00767a68)
-                DAT_00767a68->FUN_0048f790(number, other, 4);
+                if (g_interface)
+                    g_interface->FUN_0048f790(number, other, 0);
+            } else if (g_interface)
+                g_interface->FUN_0048f790(number, other, 4);
         } else {
-            DAT_00767a6c[number]->field_70 |= 1 << other;
-            DAT_00767a6c[other]->FUN_004702b0(number, 1);
-            if (DAT_00767a68)
-                DAT_00767a68->FUN_0048f790(number, other, 3);
+            g_players[number]->field_70 |= 1 << other;
+            g_players[other]->FUN_004702b0(number, 1);
+            if (g_interface)
+                g_interface->FUN_0048f790(number, other, 3);
         }
     }
 }
@@ -173,19 +173,19 @@ extern "C" void __stdcall FUN_00470000(int number, int other)
 // up if it was made, else taken back, refused unless accepted
 extern "C" void __stdcall FUN_00470130(int number, int other, int accept)
 {
-    Class_00730a1c *player = DAT_00767a6c[number];
-    if (player && DAT_00767a6c[other]) {
+    Player *player = g_players[number];
+    if (player && g_players[other]) {
         if (accept && ((1 << other) & player->field_70)
-            && ((1 << number) & DAT_00767a6c[other]->field_72)) {
+            && ((1 << number) & g_players[other]->field_72)) {
             clear(player->field_70, other);
-            DAT_00767a6c[other]->FUN_004702b0(number, 0);
+            g_players[other]->FUN_004702b0(number, 0);
             ally(number, other);
-            if (DAT_00767a68)
-                DAT_00767a68->FUN_0048f790(number, other, 0);
+            if (g_interface)
+                g_interface->FUN_0048f790(number, other, 0);
         } else {
             withdraw(player, number, other);
-            if (!accept && DAT_00767a68)
-                DAT_00767a68->FUN_0048f790(number, other, 4);
+            if (!accept && g_interface)
+                g_interface->FUN_0048f790(number, other, 4);
         }
     }
 }

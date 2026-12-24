@@ -9,67 +9,67 @@
 #include "meshtext.h"
 #include "stream.h"
 
-extern "C" HINSTANCE DAT_00a6a104;     // the strings' module
+extern "C" HINSTANCE g_instance;       // the strings' module
 
 // The effect the line's word is, after Type: by name, the most common first as the original asks
 static __forceinline int effect_here()
 {
-    if (!_stricmp(DAT_009dc4d8 + 5, "Laser"))
+    if (!_stricmp(g_mesh_line + 5, "Laser"))
         return 6;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Lighting"))
+    if (!_stricmp(g_mesh_line + 5, "Lighting"))
         return 12;
-    if (!_stricmp(DAT_009dc4d8 + 5, "ElectricalCannon"))
+    if (!_stricmp(g_mesh_line + 5, "ElectricalCannon"))
         return 11;
-    if (!_stricmp(DAT_009dc4d8 + 5, "LaserWall"))
+    if (!_stricmp(g_mesh_line + 5, "LaserWall"))
         return 7;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Explosion"))
+    if (!_stricmp(g_mesh_line + 5, "Explosion"))
         return 1;
-    if (!_stricmp(DAT_009dc4d8 + 5, "FlatExplosion"))
+    if (!_stricmp(g_mesh_line + 5, "FlatExplosion"))
         return 5;
-    if (!_stricmp(DAT_009dc4d8 + 5, "ScaleableObject"))
+    if (!_stricmp(g_mesh_line + 5, "ScaleableObject"))
         return 3;
-    if (!_stricmp(DAT_009dc4d8 + 5, "MappedExplosion"))
+    if (!_stricmp(g_mesh_line + 5, "MappedExplosion"))
         return 4;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Shockwave"))
+    if (!_stricmp(g_mesh_line + 5, "Shockwave"))
         return 8;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Track"))
+    if (!_stricmp(g_mesh_line + 5, "Track"))
         return 2;
-    if (!_stricmp(DAT_009dc4d8 + 5, "line"))
+    if (!_stricmp(g_mesh_line + 5, "line"))
         return 9;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Sphere"))
+    if (!_stricmp(g_mesh_line + 5, "Sphere"))
         return 10;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Smoke"))
+    if (!_stricmp(g_mesh_line + 5, "Smoke"))
         return 13;
-    if (!_stricmp(DAT_009dc4d8 + 5, "Kilwater"))
+    if (!_stricmp(g_mesh_line + 5, "Kilwater"))
         return 14;
     return 0;
 }
 
 // Whether the line starts with a word, and what's after it and the space
-#define IS(word) !_strnicmp(DAT_009dc4d8, word, sizeof(word) - 1)
-#define AFTER(word) (DAT_009dc4d8 + sizeof(word))
+#define IS(word) !_strnicmp(g_mesh_line, word, sizeof(word) - 1)
+#define AFTER(word) (g_mesh_line + sizeof(word))
 
 // As it is where the source says nothing
-static __forceinline void set_defaults(Class_0073acf0 *tree)
+static __forceinline void set_defaults(TreeMesh *tree)
 {
-    tree->field_370 = 0;
-    tree->field_374 = 0;
-    tree->field_3c0 = 0;
-    tree->field_3b4 = tree->field_3b8 = 0.25f;
-    tree->field_394[1] = tree->field_394[2] = 0.25f;
-    tree->field_394[0] = tree->field_394[3] = -0.25f;
-    tree->field_3a4[0] = tree->field_394[0];
-    tree->field_3a4[1] = tree->field_394[1];
-    tree->field_3a4[2] = tree->field_394[2];
-    tree->field_3a4[3] = tree->field_394[3];
-    tree->field_3d0[0] = tree->field_3d0[1] = tree->field_3d0[2] = 1.0f;
-    tree->field_3c4[0] = tree->field_3c4[1] = tree->field_3c4[2] = 0.0f;
-    tree->field_3dc = 1.0f;
-    tree->field_3e0 = 0;
-    tree->field_3f4[0] = tree->field_3f4[1] = tree->field_3f4[2] = 0.0f;
-    tree->field_400[0] = tree->field_400[1] = tree->field_400[2] = 0.0f;
-    tree->field_3e4 = 1.0f;
-    tree->field_3e8 = 1.0f;
+    tree->effect = 0;
+    tree->light_type = 0;
+    tree->additive = 0;
+    tree->size_extra = tree->half_width = 0.25f;
+    tree->size[1] = tree->size[2] = 0.25f;
+    tree->size[0] = tree->size[3] = -0.25f;
+    tree->size2[0] = tree->size[0];
+    tree->size2[1] = tree->size[1];
+    tree->size2[2] = tree->size[2];
+    tree->size2[3] = tree->size[3];
+    tree->colour[0] = tree->colour[1] = tree->colour[2] = 1.0f;
+    tree->light[0] = tree->light[1] = tree->light[2] = 0.0f;
+    tree->colour_scale = 1.0f;
+    tree->alpha_by_ticks = 0;
+    tree->position[0] = tree->position[1] = tree->position[2] = 0.0f;
+    tree->position2[0] = tree->position2[1] = tree->position2[2] = 0.0f;
+    tree->alpha2 = 1.0f;
+    tree->alpha = 1.0f;
 }
 
 // A square that wide about the middle
@@ -81,18 +81,18 @@ static __forceinline void set_width(float *size, float half)
     size[3] = -half;
 }
 
-int Class_0073acf0::FUN_005c8610(Class_0073d078 *stream)
+int TreeMesh::FUN_005c8610(Stream *stream)
 {
-    if (_stricmp(DAT_009dc4d8, "Dynamic"))
+    if (_stricmp(g_mesh_line, "Dynamic"))
         return 0;
-    if (!FUN_005ef9a0(stream))
+    if (!read_mesh_line(stream))
         return 0;
-    if (_stricmp(DAT_009dc4d8, "{"))
+    if (_stricmp(g_mesh_line, "{"))
         return 0;
     do
-        FUN_005ef9a0(stream);
-    while (_stricmp(DAT_009dc4d8, "}"));
-    FUN_005ef9a0(stream);
+        read_mesh_line(stream);
+    while (_stricmp(g_mesh_line, "}"));
+    read_mesh_line(stream);
     if (IS("Materials"))
         return 0;
     if (IS("Object") && !FUN_005c8710(stream))
@@ -100,146 +100,146 @@ int Class_0073acf0::FUN_005c8610(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0073acf0::FUN_005c8710(Class_0073d078 *stream)
+int TreeMesh::FUN_005c8710(Stream *stream)
 {
     set_defaults(this);
     if (!IS("Object"))
         return 1;
-    field_8.assign(AFTER("Object"));
-    FUN_005ef9a0(stream);
-    if (_stricmp(DAT_009dc4d8, "{"))
+    name.assign(AFTER("Object"));
+    read_mesh_line(stream);
+    if (_stricmp(g_mesh_line, "{"))
         return 0;
     for (;;) {
-        FUN_005ef9a0(stream);
+        read_mesh_line(stream);
         if (IS("Type")) {
             int effect = effect_here();
             if (!effect)
                 return 0;
-            field_370 = effect;
+            this->effect = effect;
         } else if (IS("Mesh")) {
-            field_410.assign(AFTER("Mesh"));
+            mesh_name.assign(AFTER("Mesh"));
         } else if (IS("Alpha")) {
             int alpha = 0;
-            if (sscanf(AFTER("Alpha"), "%f,%f,%d", &field_3e8, &field_3e4, &alpha) == 3)
-                field_3e0 = alpha;
-            else if (sscanf(AFTER("Alpha"), "%f,%f", &field_3e8, &field_3e4) != 2)
+            if (sscanf(AFTER("Alpha"), "%f,%f,%d", &this->alpha, &alpha2, &alpha) == 3)
+                alpha_by_ticks = alpha;
+            else if (sscanf(AFTER("Alpha"), "%f,%f", &this->alpha, &alpha2) != 2)
                 return 0;
         } else if (IS("Scale")) {
-            if (sscanf(AFTER("Scale"), "%f,%f", &field_3f0, &field_3ec) != 2)
+            if (sscanf(AFTER("Scale"), "%f,%f", &scale, &scale2) != 2)
                 return 0;
         } else if (IS("LightType")) {
             if (!_stricmp(AFTER("LightType"), "Const"))
-                field_374 = 0;
+                light_type = 0;
             else if (!_stricmp(AFTER("LightType"), "Pyramid"))
-                field_374 = 1;
+                light_type = 1;
             else if (!_stricmp(AFTER("LightType"), "Trapezium"))
-                field_374 = 2;
+                light_type = 2;
             else if (!_stricmp(AFTER("LightType"), "Random"))
-                field_374 = 3;
+                light_type = 3;
         } else if (IS("Frames")) {
             int last;
-            if (sscanf(AFTER("Frames"), "%d,%d,%d,%d,%d", &field_378, &last, &field_388, &field_380,
-                       &field_384) != 5)
+            if (sscanf(AFTER("Frames"), "%d,%d,%d,%d,%d", &first_frame, &last, &ticks_per_frame, &columns,
+                       &rows) != 5)
                 return 0;
-            field_37c = last - field_378 + 1;
-            field_38c = 1.0f / field_380;
-            field_390 = 1.0f / field_384;
+            frame_count = last - first_frame + 1;
+            column_width = 1.0f / columns;
+            row_height = 1.0f / rows;
         } else if (IS("Width2")) {
             float width;
             if (sscanf(AFTER("Width2"), "%f", &width) != 1)
                 return 0;
-            set_width(field_3a4, width * 0.5f);
+            set_width(size2, width * 0.5f);
         } else if (IS("Width")) {
             float width;
             if (sscanf(AFTER("Width"), "%f", &width) != 1)
                 return 0;
             float half = width * 0.5f;
-            set_width(field_394, half);
-            set_width(field_3a4, half);
-            field_3b8 = half;
-            field_3b4 = half;
+            set_width(size, half);
+            set_width(size2, half);
+            half_width = half;
+            size_extra = half;
         } else if (IS("Size2")) {
             float x0, y0, x1, y1;
             if (sscanf(AFTER("Size2"), "%f,%f,%f,%f", &x0, &y0, &x1, &y1) != 4)
                 return 0;
-            field_3a4[0] = x0;
-            field_3a4[1] = y0;
-            field_3a4[2] = x1;
-            field_3a4[3] = y1;
+            size2[0] = x0;
+            size2[1] = y0;
+            size2[2] = x1;
+            size2[3] = y1;
         } else if (IS("Size")) {
             float x0, y0, x1, y1, fifth;
             if (sscanf(AFTER("Size"), "%f,%f,%f,%f,%f", &x0, &y0, &x1, &y1, &fifth) != 5)
                 return 0;
-            field_394[0] = x0;
-            field_394[1] = y0;
-            field_394[2] = x1;
-            field_394[3] = y1;
-            field_3a4[0] = field_394[0];
-            field_3a4[1] = field_394[1];
-            field_3a4[2] = field_394[2];
-            field_3a4[3] = field_394[3];
-            field_3b4 = fifth;
-            field_3b8 = (x1 - x0) * 0.5f;
+            size[0] = x0;
+            size[1] = y0;
+            size[2] = x1;
+            size[3] = y1;
+            size2[0] = size[0];
+            size2[1] = size[1];
+            size2[2] = size[2];
+            size2[3] = size[3];
+            size_extra = fifth;
+            half_width = (x1 - x0) * 0.5f;
         } else if (IS("Light")) {
             float red, green, blue, bright;
             if (sscanf(AFTER("Light"), "%f,%f,%f,%f", &red, &green, &blue, &bright) != 4)
                 return 0;
-            field_3c4[0] = red * bright;
-            field_3c4[1] = green * bright;
-            field_3c4[2] = blue * bright;
+            light[0] = red * bright;
+            light[1] = green * bright;
+            light[2] = blue * bright;
         } else if (IS("Color")) {
             float red, green, blue;
-            if (sscanf(AFTER("Color"), "%f,%f,%f,%f", &red, &green, &blue, &field_3dc) != 4)
+            if (sscanf(AFTER("Color"), "%f,%f,%f,%f", &red, &green, &blue, &colour_scale) != 4)
                 return 0;
-            field_3d0[0] = red;
-            field_3d0[1] = green;
-            field_3d0[2] = blue;
+            colour[0] = red;
+            colour[1] = green;
+            colour[2] = blue;
         } else if (IS("Additive")) {
-            field_3c0 = atoi(AFTER("Additive"));
+            additive = atoi(AFTER("Additive"));
         } else if (IS("Position2")) {
             float x, y, z;
             sscanf(AFTER("Position2"), "%f,%f,%f", &x, &y, &z);
-            field_400[0] = x;
-            field_400[1] = -y;
-            field_400[2] = z;
+            position2[0] = x;
+            position2[1] = -y;
+            position2[2] = z;
         } else if (IS("Position")) {
             float x, y, z;
             sscanf(AFTER("Position"), "%f,%f,%f", &x, &y, &z);
-            field_3f4[0] = x;
-            field_3f4[1] = -y;
-            field_3f4[2] = z;
-            field_400[0] = x;
-            field_400[1] = -y;
-            field_400[2] = z;
+            position[0] = x;
+            position[1] = -y;
+            position[2] = z;
+            position2[0] = x;
+            position2[1] = -y;
+            position2[2] = z;
         } else if (IS("Object")) {
-            Class_0073acf0 *child = (Class_0073acf0 *)FUN_006f32e0(sizeof(Class_0073acf0));
+            TreeMesh *child = (TreeMesh *)allocate_cleared(sizeof(TreeMesh));
             if (child)
-                child = child->FUN_005c28c0();
-            int index = field_418.field_8;
-            array_set_size(&field_418, index + 1);
-            field_418.field_4[index] = child;
+                child = child->construct();
+            int index = children.count;
+            array_set_size(&children, index + 1);
+            children.elements[index] = child;
             child->FUN_005c8710(stream);
         } else if (IS("Texture")) {
             char text[256];
-            unsigned length = LoadStringA(DAT_00a6a104, 0x1000, text, 255);
-            Type_006fe590 directory;
+            unsigned length = LoadStringA(g_instance, 0x1000, text, 255);
+            ByteText directory;
             directory.make(text, length);
             char name[MAX_PATH];
             sprintf(name, "%s\\%s", directory.chars(), AFTER("Texture"));
             directory.destroy();
-            Class_0073ae70 *texture = FUN_005ece90(name);
-            Class_0073ae70 *old = field_414;
-            field_414 = texture;
+            Texture *texture = FUN_005ece90(name);
+            Texture *old = this->texture;
+            this->texture = texture;
             if (texture)
-                texture->field_4++;
+                texture->references++;
             if (old)
-                old->FUN_005ed2c0();
+                old->release_reference();
             if (texture)
-                texture->FUN_005ed2c0();
+                texture->release_reference();
         } else {
-            if (_stricmp(DAT_009dc4d8, "}"))
+            if (_stricmp(g_mesh_line, "}"))
                 return 0;
-            return !_stricmp(DAT_009dc4d8, "}");
+            return !_stricmp(g_mesh_line, "}");
         }
     }
 }

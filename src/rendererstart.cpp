@@ -43,17 +43,17 @@ extern "C" BOOL CALLBACK FUN_005ffae0(int monitor, HDC context, RECT *place, LPA
     added.field_14 = info.work;
     added.field_24 = info.flags;
     strcpy(added.field_28, info.name);
-    int index = DAT_009dcf98.field_8;
-    if (index >= DAT_009dcf98.field_8)
+    int index = DAT_009dcf98.count;
+    if (index >= DAT_009dcf98.count)
         array_set_size_step(&DAT_009dcf98, index + 1, -1, 1);
-    DAT_009dcf98.field_4[index] = added;
+    DAT_009dcf98.elements[index] = added;
     return TRUE;
 }
 
 extern "C" int __stdcall FUN_005ffd30(int monitor)
 {
-    for (int i = 0; i < DAT_009dcf98.field_8; i++)
-        if (DAT_009dcf98.field_4[i].field_0 == monitor)
+    for (int i = 0; i < DAT_009dcf98.count; i++)
+        if (DAT_009dcf98.elements[i].field_0 == monitor)
             return i;
     return -1;
 }
@@ -93,9 +93,9 @@ extern "C" float DAT_009dd078;          // the gamma
 extern "C" float DAT_009dd07c;
 extern "C" float DAT_009dd080;
 extern "C" int DAT_0075124c;            // the pictures' edges aren't the settings'
-extern "C" Type_00617880 DAT_009dd028;  // the sun's light,
-extern "C" Type_00617880 DAT_009dcff8;  // the light everywhere,
-extern "C" Type_00617880 DAT_009dcfe8;  // and the two together
+extern "C" LightColour g_light_everywhere;  // the sun's light,
+extern "C" LightColour g_ambient_light;  // the light everywhere,
+extern "C" LightColour DAT_009dcfe8;    // and the two together
 
 extern "C" void __stdcall FUN_005f0960(int window);
 extern "C" void __stdcall FUN_005daba0(int window);
@@ -111,13 +111,13 @@ static __forceinline void construct_elements(Type_005fff60 *elements, int count)
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_005fff60();
+            elements->construct();
 }
 
 static __forceinline void destruct_elements(Type_005fff60 *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_005ca120(0);
+        elements->deleting_destructor(0);
 }
 
 // The backend stopped
@@ -142,8 +142,8 @@ static __forceinline void stop_backend(int window)
 // The renderer let go of, the window too if asked
 extern "C" void __stdcall FUN_005feb00(int window)
 {
-    for (int i = 0; i < DAT_009dc3a0.field_8; i++)
-        DAT_009dc3a0.field_4[i]->FUN_005ed3a0();
+    for (int i = 0; i < g_texture_table.count; i++)
+        g_texture_table.elements[i]->FUN_005ed3a0();
     stop_backend(window);
 }
 
@@ -171,10 +171,10 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
     Type_005f4bf0 processor("Processor");
     DAT_009dd08c = processor.read_or("Katmai", 1);
     DAT_009dd088 = 1;
-    DAT_009dcf28 = ((Class_0073acdc *)DAT_009dcfd0.field_4[index])->field_18;
-    DAT_009dcf40 = ((Class_0073acdc *)DAT_009dcfd0.field_4[index])->field_14->field_c;
+    DAT_009dcf28 = ((Class_0073acdc *)DAT_009dcfd0.elements[index])->field_18;
+    DAT_009dcf40 = ((Class_0073acdc *)DAT_009dcfd0.elements[index])->field_14->field_c;
     DAT_009dcfc8 = (float)DAT_009dcf40;
-    DAT_009dcf3c = ((Class_0073acdc *)DAT_009dcfd0.field_4[index])->field_14->field_10;
+    DAT_009dcf3c = ((Class_0073acdc *)DAT_009dcfd0.elements[index])->field_14->field_10;
     DAT_009dcfc4 = (float)DAT_009dcf3c;
     DAT_009dcf38 = (float)(DAT_009dcf40 >> 1);
     LSDAT_009fe104 = (float)(DAT_009dcf3c >> 1);
@@ -185,21 +185,21 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
     array_set_size_step(&DAT_009dcdc0, 50000, -1, 1);
 
     int started;
-    switch (((Class_0073acdc *)DAT_009dcfd0.field_4[index])->field_c) {
+    switch (((Class_0073acdc *)DAT_009dcfd0.elements[index])->field_c) {
     case 1:
-        started = FUN_005f4d50((Class_0073acdc *)DAT_009dcfd0.field_4[index], window);
+        started = FUN_005f4d50((Class_0073acdc *)DAT_009dcfd0.elements[index], window);
         break;
     case 2:
-        started = FUN_005e4a20((Class_0073acdc *)DAT_009dcfd0.field_4[index], window);
+        started = FUN_005e4a20((Class_0073acdc *)DAT_009dcfd0.elements[index], window);
         break;
     case 3:
-        started = FUN_005b6790((Class_0073acdc *)DAT_009dcfd0.field_4[index], window);
+        started = FUN_005b6790((Class_0073acdc *)DAT_009dcfd0.elements[index], window);
         break;
     default:
         return 0;
     }
     if (started) {
-        DAT_009dd0a8 = ((Class_0073acdc *)DAT_009dcfd0.field_4[index])->field_c;
+        DAT_009dd0a8 = ((Class_0073acdc *)DAT_009dcfd0.elements[index])->field_c;
         Type_005f4bf0 graphics("Graphics");
         if (graphics.read_or("GammaCorrection", 1))
             set_gamma(1.0f, 1.0f, 1.0f);
@@ -221,21 +221,21 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
             DAT_0075124c = 0;
         }
     }
-    DAT_00751900 = DAT_007518f8 = -1;
-    DAT_00751904 = DAT_007518fc = -2;
+    g_drawn_top = g_drawn_left = -1;
+    g_drawn_bottom = g_drawn_right = -2;
     DAT_009dd178 = DAT_009dd180;
-    DAT_009dcff8.field_0[0] = 0.25f;
-    DAT_009dcff8.field_0[1] = 0.25f;
-    DAT_009dcff8.field_0[2] = 0.25f;
-    DAT_009dcfe8.field_0[0] = 0.25f;
-    DAT_009dcfe8.field_0[1] = 0.25f;
-    DAT_009dcfe8.field_0[2] = 0.25f;
-    DAT_009dd028.field_0[0] = 0.5f;
-    DAT_009dd028.field_0[1] = 0.5f;
-    DAT_009dd028.field_0[2] = 0.5f;
-    DAT_009dd048.field_0[0] = 0.707f;
-    DAT_009dd048.field_0[1] = 0.707f;
-    DAT_009dd048.field_0[2] = 1.7f;
+    g_ambient_light.parts[0] = 0.25f;
+    g_ambient_light.parts[1] = 0.25f;
+    g_ambient_light.parts[2] = 0.25f;
+    DAT_009dcfe8.parts[0] = 0.25f;
+    DAT_009dcfe8.parts[1] = 0.25f;
+    DAT_009dcfe8.parts[2] = 0.25f;
+    g_light_everywhere.parts[0] = 0.5f;
+    g_light_everywhere.parts[1] = 0.5f;
+    g_light_everywhere.parts[2] = 0.5f;
+    g_sun_vector.direction[0] = 0.707f;
+    g_sun_vector.direction[1] = 0.707f;
+    g_sun_vector.direction[2] = 1.7f;
     return started;
 }
 
@@ -258,11 +258,11 @@ extern "C" int FUN_005fff70()
         && chosen.has(DAT_007514d4)) {
         char name[0x104] = "";
         chosen.read(DAT_007514c8, name, sizeof(name));
-        for (int i = 0; i < DAT_009dcfd0.field_8; i++) {
-            Class_0073acdc *device = (Class_0073acdc *)DAT_009dcfd0.field_4[i];
+        for (int i = 0; i < DAT_009dcfd0.count; i++) {
+            Class_0073acdc *device = (Class_0073acdc *)DAT_009dcfd0.elements[i];
             if (!device)
                 break;
-            if (_stricmp(name, device->field_8.field_0->field_c))
+            if (_stricmp(name, device->field_8.buffer->text))
                 continue;
             int width = chosen.read_or(DAT_007514cc, 640);
             int height = chosen.read_or(DAT_007514d0, 480);
@@ -274,7 +274,7 @@ extern "C" int FUN_005fff70()
                     device->field_14 = mode;
                     mode->more();
                     if (old)
-                        old->FUN_00462c20();
+                        old->release_reference();
                     device->field_18 = chosen.read_or(DAT_007514d8, 0);
                     return i;
                 }
@@ -283,7 +283,7 @@ extern "C" int FUN_005fff70()
 #ifdef PORT
     // There's no setup program that chooses: the first device, in the mode
     // it has from the start
-    if (DAT_009dcfd0.field_8 > 0 && ((Class_0073acdc *)DAT_009dcfd0.field_4[0])->field_14)
+    if (DAT_009dcfd0.count > 0 && ((Class_0073acdc *)DAT_009dcfd0.elements[0])->field_14)
         return 0;
 #endif
     return -1;
@@ -335,11 +335,11 @@ extern "C" void FUN_005fef40()
 {
     if (!DAT_0075124c)
         return;
-    Type_005f0a20 black = {0.0f, 0.0f, 0.0f, 1.0f};
+    Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
     float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
     float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};
-    Class_0073ae70 *drawn = FUN_005ecb00(32, 32, 1, 0, 0);
-    Class_0073ae70 *wanted = FUN_005ecb00(32, 32, 1, 0, 0);
+    Texture *drawn = FUN_005ecb00(32, 32, 1, 0, 0);
+    Texture *wanted = FUN_005ecb00(32, 32, 1, 0, 0);
     {
         // Let go of in the order they were taken in
         drawn->field_8++;
@@ -367,10 +367,10 @@ extern "C" void FUN_005fef40()
     }
     for (int frame = 0; frame < 2; frame++) {
         int place = 0;
-        DAT_009dd0c8++;
+        g_frame_number++;
         if (!DAT_009dd120(&black, 1)) {
-            wanted->FUN_005ed2c0();
-            drawn->FUN_005ed2c0();
+            wanted->release_reference();
+            drawn->release_reference();
             return;
         }
         DAT_009dd130(0);
@@ -385,7 +385,7 @@ extern "C" void FUN_005fef40()
                     int x = place % 16 * 40 + 2;
                     int y = place / 16 * 40 + 2;
                     place++;
-                    drawn->FUN_005ed240(0, 0x1000);
+                    drawn->use(0, 0x1000);
                     DAT_009dd064(x + on_screen[trial(i, 0)], x + (on_screen[trial(i, 1)] + 32.0f),
                                  y + on_screen[trial(i, 0)], y + (on_screen[trial(i, 1)] + 32.0f),
                                  u, v, u, v, 0xffffffff, 0.001f);
@@ -395,7 +395,7 @@ extern "C" void FUN_005fef40()
         Sleep(1000);
     }
 
-    DWORD *screen = (DWORD *)FUN_006f32e0(DAT_009dcf40 * DAT_009dcf3c * 4);
+    DWORD *screen = (DWORD *)allocate_cleared(DAT_009dcf40 * DAT_009dcf3c * 4);
     DAT_009dd084(0, 0, DAT_009dcf40 - 1, DAT_009dcf3c - 1, screen);
     int place = 0;
     for (int linear = 0; linear < 2; linear++) {
@@ -438,9 +438,9 @@ extern "C" void FUN_005fef40()
         DAT_009dd0ec[linear] = in_image[trial(best, 2)];
         DAT_009dd0f4[linear] = in_image[trial(best, 3)];
     }
-    FUN_0071e2bc(screen);
+    deallocate(screen);
     DAT_009dd150(1, 0);
     DAT_0075124c = 0;
-    wanted->FUN_005ed2c0();
-    drawn->FUN_005ed2c0();
+    wanted->release_reference();
+    drawn->release_reference();
 }

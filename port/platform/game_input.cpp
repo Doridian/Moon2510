@@ -26,7 +26,7 @@ enum {
     DIK_RMENU = 0xb8
 };
 
-extern "C" HINSTANCE DAT_00a6a104;      // the program
+extern "C" HINSTANCE g_instance;        // the program
 
 // What an event brings: for a key, its number and the characters it gives;
 // for the mouse, the place, and what the wheel turned or the button's state
@@ -54,9 +54,9 @@ extern "C" Type_00a3d530 DAT_00a3d3c0[3];   // by button: where it was last clic
 extern "C" DWORD DAT_00a3d3e4[3];           // and when
 extern "C" Type_00a3d530 DAT_00a3d3f0[3];   // where it was pressed
 extern "C" DWORD DAT_00a3d414[3];           // and when
-extern "C" BYTE DAT_00a3d520;           // MK_ bits: the buttons down, shift, control; 0x20
+extern "C" BYTE g_mouse_buttons;        // MK_ bits: the buttons down, shift, control; 0x20
                                         // alt, 0x40 any key, 0x80 told again
-extern "C" Type_00a3d530 DAT_00a3d530;
+extern "C" Type_00a3d530 g_mouse_position;
 extern "C" int LSDAT_00a601e8;          // the console has the two variables
 extern "C" int LSDAT_00a6038c;          // the mouse's buttons are the other way round
 extern "C" int LSDAT_00771768;          // the wheel counts
@@ -71,12 +71,12 @@ static bool made;                       // between the two calls of Type_0066e4c
 static bool active;                     // the mouse and the keyboard are ours
 static bool pad_numbers;                // the number pad gives numbers
 
-class ResourceText : public Type_006fe590 {
+class ResourceText : public ByteText {
 public:
     __forceinline ResourceText(unsigned id)
     {
         char text[256];
-        unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
+        unsigned length = LoadStringA(g_instance, id, text, 255);
         make(text, length);
     }
     __forceinline ~ResourceText() { release(); }
@@ -92,13 +92,13 @@ static __forceinline int magnitude(int value)
 extern "C" void FUN_0066e430() {}       // the keys held, made
 
 #define ADDED(command)                                                          \
-    if (!command->FUN_006f1480())                                               \
+    if (!command->add())                                                        \
         return 0;
 
 static __forceinline int add_settings()
 {
-    ADDED(Command().FUN_006f0090("interface.ReverseMouse", LSDAT_00a6038c))
-    ADDED(Command().FUN_006f0090("interface.UseWheel", LSDAT_00771768))
+    ADDED(Command().add_int("interface.ReverseMouse", LSDAT_00a6038c))
+    ADDED(Command().add_int("interface.UseWheel", LSDAT_00771768))
     return 1;
 }
 
@@ -136,9 +136,9 @@ void Type_0066e4c0::FUN_0066e4d0()
 static void set_bit(int bit, bool on)
 {
     if (on)
-        DAT_00a3d520 |= bit;
+        g_mouse_buttons |= bit;
     else
-        DAT_00a3d520 &= ~bit;
+        g_mouse_buttons &= ~bit;
 }
 
 // Taken, with nothing held down, or let go of
@@ -152,19 +152,19 @@ extern "C" int __stdcall FUN_0066ea40(int on)
     if (active) {
         platform::drop_input();
         for (int key = 0; key < 256; key++)
-            DAT_00a3d420[key] = platform::key_down(key) ? 0x80 : 0;
+            g_keyboard[key] = platform::key_down(key) ? 0x80 : 0;
         platform::Lights lights = platform::keyboard_lights();
-        DAT_00a3d420[DIK_NUMLOCK] |= lights.num;
-        DAT_00a3d420[DIK_CAPITAL] |= lights.caps;
-        DAT_00a3d420[DIK_SCROLL] |= lights.scroll;
+        g_keyboard[DIK_NUMLOCK] |= lights.num;
+        g_keyboard[DIK_CAPITAL] |= lights.caps;
+        g_keyboard[DIK_SCROLL] |= lights.scroll;
         bool reversed = LSDAT_00a6038c != 0;
-        DAT_00a3d520 = 0;
+        g_mouse_buttons = 0;
         set_bit(MK_LBUTTON, platform::button_down(reversed));
         set_bit(MK_RBUTTON, platform::button_down(!reversed));
         set_bit(MK_MBUTTON, platform::button_down(2));
-        set_bit(MK_SHIFT, (DAT_00a3d420[DIK_LSHIFT] | DAT_00a3d420[DIK_RSHIFT]) & 0x80);
-        set_bit(MK_CONTROL, (DAT_00a3d420[DIK_LCONTROL] | DAT_00a3d420[DIK_RCONTROL]) & 0x80);
-        set_bit(0x20, (DAT_00a3d420[DIK_LMENU] | DAT_00a3d420[DIK_RMENU]) & 0x80);
+        set_bit(MK_SHIFT, (g_keyboard[DIK_LSHIFT] | g_keyboard[DIK_RSHIFT]) & 0x80);
+        set_bit(MK_CONTROL, (g_keyboard[DIK_LCONTROL] | g_keyboard[DIK_RCONTROL]) & 0x80);
+        set_bit(0x20, (g_keyboard[DIK_LMENU] | g_keyboard[DIK_RMENU]) & 0x80);
     }
     return 1;
 }
@@ -174,9 +174,9 @@ extern "C" int __stdcall FUN_0066ea40(int on)
 // Whether the mouse has hardly moved since
 static __forceinline int is_near(const Type_00a3d530 &from, int least, int turned)
 {
-    return magnitude(DAT_00a3d530.field_0 - from.field_0) < least
-        && magnitude(DAT_00a3d530.field_4 - from.field_4) < least
-        && magnitude(DAT_00a3d530.field_8 - from.field_8) < turned;
+    return magnitude(g_mouse_position.field_0 - from.field_0) < least
+        && magnitude(g_mouse_position.field_4 - from.field_4) < least
+        && magnitude(g_mouse_position.field_8 - from.field_8) < turned;
 }
 
 // A button pressed or let go of, or the wheel turned (3): a click if it's let
@@ -184,30 +184,30 @@ static __forceinline int is_near(const Type_00a3d530 &from, int least, int turne
 static void tell_button(int button, bool down, int data, DWORD time)
 {
     LSType_00667b70 told;
-    told.field_0 = DAT_00a3d530.field_0 / 8;
-    told.field_4 = DAT_00a3d530.field_4 / 8;
+    told.field_0 = g_mouse_position.field_0 / 8;
+    told.field_4 = g_mouse_position.field_4 / 8;
     told.field_8 = data;
     if (button == 3) {
         if (LSDAT_00771768)
-            FUN_006570d0(0x20a, &told, DAT_00a3d520);
+            FUN_006570d0(0x20a, &told, g_mouse_buttons);
         return;
     }
     if (down) {
-        FUN_006570d0(WM_LBUTTONDOWN + button * 3, &told, DAT_00a3d520);
+        FUN_006570d0(WM_LBUTTONDOWN + button * 3, &told, g_mouse_buttons);
         DAT_00a3d414[button] = time;
-        DAT_00a3d3f0[button] = DAT_00a3d530;
+        DAT_00a3d3f0[button] = g_mouse_position;
     } else {
-        FUN_006570d0(WM_LBUTTONUP + button * 3, &told, DAT_00a3d520);
+        FUN_006570d0(WM_LBUTTONUP + button * 3, &told, g_mouse_buttons);
         if (time - DAT_00a3d414[button] <= 200
             && is_near(DAT_00a3d3f0[button], 16, 0xfffffff)) {
-            FUN_006570d0(0x210 + button, &told, DAT_00a3d520);
+            FUN_006570d0(0x210 + button, &told, g_mouse_buttons);
             if (time - DAT_00a3d3e4[button] <= 400
                 && is_near(DAT_00a3d3c0[button], 24, 0xfffffff)) {
-                FUN_006570d0(WM_LBUTTONDBLCLK + button * 3, &told, DAT_00a3d520);
+                FUN_006570d0(WM_LBUTTONDBLCLK + button * 3, &told, g_mouse_buttons);
                 DAT_00a3d3e4[button] = 0;
             } else {
                 DAT_00a3d3e4[button] = time;
-                DAT_00a3d3c0[button] = DAT_00a3d530;
+                DAT_00a3d3c0[button] = g_mouse_position;
             }
         }
     }
@@ -219,7 +219,7 @@ static int windows_key(const Event &event)
 {
     int key = event.key;
     unsigned number = event.windows_key;
-    if (pad_numbers && DAT_00a3d420[DIK_NUMLOCK] & 1)
+    if (pad_numbers && g_keyboard[DIK_NUMLOCK] & 1)
         for (int i = 0; LSDAT_00771770[i].field_0; i++)
             if (LSDAT_00771770[i].field_0 == key)
                 number = LSDAT_00771770[i].field_4;
@@ -228,7 +228,7 @@ static int windows_key(const Event &event)
             number = LSDAT_007717d0[i].field_4;
     if (!number)
         return 0;
-    bool alt = DAT_00a3d420[DIK_LMENU] & 0x80;
+    bool alt = g_keyboard[DIK_LMENU] & 0x80;
     int result = (alt ? 0x1000000 : 0) | number;
     if (!event.down)
         return result;
@@ -241,7 +241,7 @@ static int windows_key(const Event &event)
         }
     } else {
         // What Windows makes characters of and other systems don't
-        bool control = (DAT_00a3d420[DIK_LCONTROL] | DAT_00a3d420[DIK_RCONTROL]) & 0x80;
+        bool control = (g_keyboard[DIK_LCONTROL] | g_keyboard[DIK_RCONTROL]) & 0x80;
         bool letter = number >= 'A' && number <= 'Z';
         if (number == VK_BACK || number == '\t' || number == VK_RETURN || number == VK_ESCAPE)
             result |= number << shift;
@@ -260,42 +260,42 @@ static void tell_key(const Event &event)
 {
     int key = event.key & 0xff;
     bool down = event.down;
-    DAT_00a3d420[key] = (BYTE)((DAT_00a3d420[key] & 0x7f) | (down ? 0x80 : 0));
+    g_keyboard[key] = (BYTE)((g_keyboard[key] & 0x7f) | (down ? 0x80 : 0));
     LSType_00667b70 told;
     told.field_0 = key;
     told.field_4 = windows_key(event);
     told.field_8 = event.time + 250;
     if (key == DIK_LSHIFT || key == DIK_RSHIFT) {
         if (down)
-            DAT_00a3d520 |= MK_SHIFT;
+            g_mouse_buttons |= MK_SHIFT;
         else
-            DAT_00a3d520 &= ~MK_SHIFT;
+            g_mouse_buttons &= ~MK_SHIFT;
     }
     if (key == DIK_LCONTROL || key == DIK_RCONTROL) {
         if (down)
-            DAT_00a3d520 |= MK_CONTROL;
+            g_mouse_buttons |= MK_CONTROL;
         else
-            DAT_00a3d520 &= ~MK_CONTROL;
+            g_mouse_buttons &= ~MK_CONTROL;
     }
     if (key == DIK_LMENU || key == DIK_RMENU) {
         if (down)
-            DAT_00a3d520 |= 0x20;
+            g_mouse_buttons |= 0x20;
         else
-            DAT_00a3d520 &= ~0x20;
+            g_mouse_buttons &= ~0x20;
     }
     if (key == DIK_CAPITAL && down)
-        DAT_00a3d420[DIK_CAPITAL] ^= 1;
+        g_keyboard[DIK_CAPITAL] ^= 1;
     if (key == DIK_SCROLL && down)
-        DAT_00a3d420[DIK_SCROLL] ^= 1;
+        g_keyboard[DIK_SCROLL] ^= 1;
     if (key == DIK_NUMLOCK && down)
-        DAT_00a3d420[DIK_NUMLOCK] ^= 1;
+        g_keyboard[DIK_NUMLOCK] ^= 1;
     auto place = std::lower_bound(held_keys.begin(), held_keys.end(), told,
                                   [](const LSType_00667b70 &a, const LSType_00667b70 &b) {
                                       return a.field_0 < b.field_0;
                                   });
     size_t index = place - held_keys.begin();
     bool there = place != held_keys.end() && place->field_0 == key;
-    FUN_006570d0(down ? WM_KEYDOWN : WM_KEYUP, &told, DAT_00a3d520);
+    FUN_006570d0(down ? WM_KEYDOWN : WM_KEYUP, &told, g_mouse_buttons);
     // (what's told may have let go of the devices, and all keys with them)
     if (!there || index >= held_keys.size() || held_keys[index].field_0 != key) {
         if (down && index <= held_keys.size())
@@ -313,11 +313,11 @@ void tell_event(const Event &event)
 {
     switch (event.kind) {
     case Event::Motion:
-        DAT_00a3d530.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
-        DAT_00a3d530.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
+        g_mouse_position.field_0 += (int)(event.x * LSDAT_00771764 * LSDAT_00771760);
+        g_mouse_position.field_4 += (int)(event.y * LSDAT_00771764 * LSDAT_00771760);
         break;
     case Event::Wheel:
-        DAT_00a3d530.field_8 += event.x;
+        g_mouse_position.field_8 += event.x;
         tell_button(3, false, event.x, event.time);
         break;
     case Event::Button: {
@@ -335,7 +335,7 @@ void tell_event(const Event &event)
             int byte = platform::byte_of(*c);
             LSType_00667b70 told = {0, byte << 8, 0};
             if (byte > 0)
-                FUN_006570d0(WM_KEYDOWN, &told, DAT_00a3d520);
+                FUN_006570d0(WM_KEYDOWN, &told, g_mouse_buttons);
         }
         break;
     default:
@@ -357,7 +357,7 @@ extern "C" int __stdcall FUN_0066ec40(int)
         int late = now - held_keys[i].field_8;
         for (int count = 0; late >= 0 && count < late / 150; count++) {
             LSType_00667b70 told = held_keys[i];
-            FUN_006570d0(WM_KEYDOWN, &told, DAT_00a3d520 | 0x80);
+            FUN_006570d0(WM_KEYDOWN, &told, g_mouse_buttons | 0x80);
             if (i >= (int)held_keys.size())     // let go of meanwhile
                 return 0;
         }
@@ -371,11 +371,11 @@ extern "C" int __stdcall FUN_0066ec40(int)
 // where it was
 extern "C" int __stdcall FUN_0066f670(int bit, int *x, int *y)
 {
-    if (!(DAT_00a3d520 & (BYTE)bit))
+    if (!(g_mouse_buttons & (BYTE)bit))
         return 0;
     int button = bit & MK_MBUTTON ? 2 : bit - 1;
-    if (magnitude(DAT_00a3d530.field_0 - DAT_00a3d3f0[button].field_0) < 1
-        && magnitude(DAT_00a3d530.field_4 - DAT_00a3d3f0[button].field_4) < 1)
+    if (magnitude(g_mouse_position.field_0 - DAT_00a3d3f0[button].field_0) < 1
+        && magnitude(g_mouse_position.field_4 - DAT_00a3d3f0[button].field_4) < 1)
         return 0;
     *x = DAT_00a3d3f0[button].field_0 / 8;
     *y = DAT_00a3d3f0[button].field_4 / 8;

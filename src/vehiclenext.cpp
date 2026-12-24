@@ -1,4 +1,4 @@
-// How a vehicle goes on (Class_00732688, src/vehicle.h): the next step chosen
+// How a vehicle goes on (Vehicle, src/vehicle.h): the next step chosen
 // once one is done, on the ground (0x4a96c0) and in the air (0x4ad420,
 // 0x4b1b70). The steps are in src/vehiclemove.cpp.
 #include <windows.h>
@@ -10,7 +10,7 @@
 #include "unitbase.h"
 
 // The ways back, by way
-extern "C" const BYTE DAT_0073a888[8];
+extern "C" const BYTE g_opposite_ways[8];
 
 // Where in a tile, in 1/256ths, a step comes in or ends: by the way it goes
 // back, and in the middle
@@ -62,32 +62,32 @@ static __forceinline int occupied(DWORD cell, int layer)
     return (BYTE)(cell >> (layer * 3 + 12) & 7);
 }
 
-int Class_00732688::FUN_004a96c0()
+int Vehicle::begin_next_step()
 {
     int turn = 0x80000000;
     int time = 0x80000000;
     int next = 0xff;
-    int x = high_byte(field_24.field_0);
-    int y = high_byte(field_24.field_2);
-    int layer = field_24.field_4 >> 13;
-    DWORD *cell = &DAT_008dc8a0[y][x];
+    int x = high_byte(position.x);
+    int y = high_byte(position.y);
+    int layer = position.z >> 13;
+    DWORD *cell = &g_tiles[y][x];
     int here = ground(*cell, layer);
-    int way = (int)field_128 & 7;
+    int way = (int)this->way & 7;
     int from;
     for (from = 0; from < 9; from++)
-        if ((field_24.field_0 & 0xff) == DAT_00745cf4[from].field_0
-            && (BYTE)field_24.field_2 == DAT_00745cf4[from].field_1)
+        if ((position.x & 0xff) == DAT_00745cf4[from].field_0
+            && (BYTE)position.y == DAT_00745cf4[from].field_1)
             break;
     int facing;
     for (facing = 0; facing < 8; facing++)
-        if (field_2a == DAT_0073a8b8[facing].field_2)
+        if (heading == g_tile_ways[facing].angle)
             break;
     int now;
     if (from < 8)
         now = CROSS;
-    else if ((field_10[38] & 7) == 1 && field_16b == DAT_00745dc0[0][5].field_1)
+    else if ((entry_values[38] & 7) == 1 && field_16b == DAT_00745dc0[0][5].field_1)
         now = START;
-    else if ((field_10[38] & 7) == 1 && field_16b == DAT_00745dc0[1][4].field_1)
+    else if ((entry_values[38] & 7) == 1 && field_16b == DAT_00745dc0[1][4].field_1)
         now = ENTER;
     else if (!field_16c && !field_16e && field_172)
         now = TURN;
@@ -96,37 +96,37 @@ int Class_00732688::FUN_004a96c0()
     switch (now) {
     case TURN:
     case STOP:
-        way = FUN_004aab10(x, y, layer, 0);
+        way = next_way(x, y, layer, 0);
         if (way >= 0) {
-            turn = (signed char)(DAT_0073a8b8[way].field_2 - field_2a);
+            turn = (signed char)(g_tile_ways[way].angle - heading);
             field_168 = -1;
             if (turn)
                 next = TURN;
             else
-                next = (BYTE)(field_10[38] & 7) == 1 ? START : LEAVE;
+                next = (BYTE)(entry_values[38] & 7) == 1 ? START : LEAVE;
         } else if (way == 0x80000001) {
             next = STOP;
         } else if (way == 0x80000000) {
             if (!(field_11e & 0x10)
-                && (turn = (signed char)((BYTE)(field_11e & 0xe0) - field_2a)) != 0) {
+                && (turn = (signed char)((BYTE)(field_11e & 0xe0) - heading)) != 0) {
                 int i;
-                for (i = 0; DAT_0073a8b8[i].field_2 != (BYTE)(field_11e & 0xe0); i++)
+                for (i = 0; g_tile_ways[i].angle != (BYTE)(field_11e & 0xe0); i++)
                     ;
-                field_128 = i | (__int64)0x4000000 << 32;
+                this->way = i | (__int64)0x4000000 << 32;
                 next = TURN;
             } else {
                 if (!(field_11e & 0x100))
-                    FUN_00536610(0);
+                    set_done(0);
                 next = STOP;
             }
-        } else if (field_4 & 0x400000 && !(field_4 & 0x3c000)
-                   && !(field_128 & (__int64)0xf8000000 << 32)
+        } else if (flags & 0x400000 && !(flags & 0x3c000)
+                   && !(this->way & (__int64)0xf8000000 << 32)
                    && (unsigned __int64)field_130 >> 59 >= 1 && (field_130 & 7) != facing) {
-            turn = (signed char)(DAT_0073a8b8[(int)field_130 & 7].field_2 - field_2a);
+            turn = (signed char)(g_tile_ways[(int)field_130 & 7].angle - heading);
             next = TURN;
-        } else if (!(field_4 & 0x400000) && !(field_4 & 0x3c000)
-                   && !(field_128 & (__int64)0xf8000000 << 32) && (field_128 & 7) != facing) {
-            turn = (signed char)(DAT_0073a8b8[(int)field_128 & 7].field_2 - field_2a);
+        } else if (!(flags & 0x400000) && !(flags & 0x3c000)
+                   && !(this->way & (__int64)0xf8000000 << 32) && (this->way & 7) != facing) {
+            turn = (signed char)(g_tile_ways[(int)this->way & 7].angle - heading);
             next = TURN;
         } else {
             next = WAIT;
@@ -134,23 +134,23 @@ int Class_00732688::FUN_004a96c0()
         break;
     case CROSS: {
         int last_x = x, last_y = y;
-        step(last_x, last_y, DAT_0073a888[way]);
-        DWORD *last = &DAT_008dc8a0[last_y][last_x];
+        step(last_x, last_y, g_opposite_ways[way]);
+        DWORD *last = &g_tiles[last_y][last_x];
         if (occupied(*last, layer) == 1)
             FUN_00547380(0, last_x, last_y, layer, 1);
-        if (!(field_4 & 0x20000) || occupied(*cell, layer) != 4)
+        if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
             FUN_00547380(1, x, y, layer, 1);
-        field_4 &= ~0x2000;
+        flags &= ~0x2000;
         if (FUN_0056aec0(last_x, last_y, x, y)) {
             FUN_00547ad0(0x10, last_x, last_y, layer, 0);
             FUN_00547ad0(0x10, x, y, layer, 1);
         }
         FUN_004b37c0(here, x, y, layer);
         int made;
-        if (1 << here & DAT_0073a894 && (made = field_10[44]) != -1) {
+        if (1 << here & DAT_0073a894 && (made = entry_values[44]) != -1) {
             if (!(1 << ground(*last, layer) & DAT_0073a894))
                 FUN_004b34c0(field_184, made, 0x2a, 0x2b, 0, 1);
-        } else if ((here == 1 || here == 3) && (made = field_10[42]) != -1) {
+        } else if ((here == 1 || here == 3) && (made = entry_values[42]) != -1) {
             if (!(!layer && (*last & 15) == 1) && !(!layer && (*last & 15) == 3))
                 FUN_004b34c0(field_184, made, 0x26, 0x27, 1, 1);
         } else {
@@ -160,11 +160,11 @@ int Class_00732688::FUN_004a96c0()
         last_y >>= 2;
         if (x >> 2 != last_x || y >> 2 != last_y) {
             FUN_00561850(this, x >> 2, y >> 2);
-            count_in(x >> 2, y >> 2, FUN_00477690()->field_1c);
+            count_in(x >> 2, y >> 2, player_part()->player_number);
             FUN_00561ad0(this, last_x, last_y);
-            count_out(last_x, last_y, FUN_00477690()->field_1c);
+            count_out(last_x, last_y, player_part()->player_number);
         }
-        way = FUN_004aab10(x, y, layer, 1);
+        way = next_way(x, y, layer, 1);
         if (way >= 0) {
             field_168 = DAT_00745d18[from][way];
             next = (BYTE)field_168 != 0xff ? CROSS : ENTER;
@@ -184,21 +184,21 @@ int Class_00732688::FUN_004a96c0()
     case STOP:
         field_168 = -1;
         time = 0;
-        if (field_4 & 0x1000) {
-            field_4 &= ~0x1000;
-            if (!(field_4 & 0x20000) || occupied(*cell, layer) != 4)
+        if (flags & 0x1000) {
+            flags &= ~0x1000;
+            if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
                 *cell = *cell & ~(7 << (layer * 3 + 12))
-                    | (((field_4 & 0x1800000) != 0) + 2) << (layer * 3 + 12);
-            FUN_00477880(0x10);
-            if (field_4 & 0x20)
-                field_4 |= 0x10;
+                    | (((flags & 0x1800000) != 0) + 2) << (layer * 3 + 12);
+            clear_flags(0x10);
+            if (flags & 0x20)
+                flags |= 0x10;
             FUN_004b34c0(field_17c, -1, 0x31, 0x31, 1, 1);
-            if (field_10[46] != -1 && 1 << here & DAT_0073a894)
-                FUN_004b34c0(field_184, field_10[46], 0x31, 0x31, 0, 1);
+            if (entry_values[46] != -1 && 1 << here & DAT_0073a894)
+                FUN_004b34c0(field_184, entry_values[46], 0x31, 0x31, 0, 1);
             else
                 FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
         }
-        if (!(field_4 & 0x20000)) {
+        if (!(flags & 0x20000)) {
             field_11c = field_154 = x;
             field_11d = field_155 = y;
             if (layer)
@@ -206,9 +206,9 @@ int Class_00732688::FUN_004a96c0()
             else
                 field_11e &= ~3;
         }
-        if (field_4 & 0x400000 && !(field_4 & 0x20000) && field_6c)
-            field_6c->FUN_004c5af0(this);
-        field_140.FUN_0063b4f0(0, -1, 1);
+        if (flags & 0x400000 && !(flags & 0x20000) && leader)
+            leader->FUN_004c5af0(this);
+        route_regions.FUN_0063b4f0(0, -1, 1);
         field_173 = 0;
         field_16a = 0;
         break;
@@ -227,57 +227,57 @@ int Class_00732688::FUN_004a96c0()
                 field_173 = 0xd0;
             }
         }
-        field_162 = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_0;
-        field_164 = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_1;
-        field_169 = DAT_0073a8b8[way].field_2;
-        field_34[1] = DAT_00745dc0[field_10[38] & 7][3].field_0;
-        field_16b = DAT_00745dc0[field_10[38] & 7][3].field_1;
+        field_162 = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_0;
+        field_164 = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_1;
+        field_169 = g_tile_ways[way].angle;
+        animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][3].field_0;
+        field_16b = DAT_00745dc0[entry_values[38] & 7][3].field_1;
         break;
     case LEAVE:
-        field_162 = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_0;
-        field_164 = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_1;
-        field_169 = DAT_0073a8b8[way].field_2;
+        field_162 = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_0;
+        field_164 = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_1;
+        field_169 = g_tile_ways[way].angle;
         field_16a = field_173 = 0x30;
-        field_34[1] = DAT_00745dc0[field_10[38] & 7][2].field_0;
-        field_16b = DAT_00745dc0[field_10[38] & 7][2].field_1;
-        if ((BYTE)(field_10[38] & 7) == 1)
+        animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][2].field_0;
+        field_16b = DAT_00745dc0[entry_values[38] & 7][2].field_1;
+        if ((BYTE)(entry_values[38] & 7) == 1)
             field_168 = -1;
         break;
     case ENTER:
-        field_162 = field_24.field_0 & 0xff80 | 0x80;
-        field_164 = field_24.field_2 & 0xff80 | 0x80;
+        field_162 = position.x & 0xff80 | 0x80;
+        field_164 = position.y & 0xff80 | 0x80;
         field_16a = 0;
         field_173 = 0xd0;
-        field_168 = DAT_00745d18[8 + DAT_0073a888[facing]][DAT_0073a888[facing]] | 0x80;
-        field_34[1] = DAT_00745dc0[field_10[38] & 7][4].field_0;
-        field_16b = DAT_00745dc0[field_10[38] & 7][4].field_1;
-        if ((BYTE)(field_10[38] & 7) == 1)
+        field_168 = DAT_00745d18[8 + g_opposite_ways[facing]][g_opposite_ways[facing]] | 0x80;
+        animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][4].field_0;
+        field_16b = DAT_00745dc0[entry_values[38] & 7][4].field_1;
+        if ((BYTE)(entry_values[38] & 7) == 1)
             field_168 = -1;
         break;
     case START:
-        field_34[1] = DAT_00745dc0[0][5].field_0;
+        animation_frames[1] = DAT_00745dc0[0][5].field_0;
         field_16b = DAT_00745dc0[0][5].field_1;
         field_168 = -1;
         break;
     case END:
-        field_34[1] = DAT_00745dc0[0][6].field_0;
+        animation_frames[1] = DAT_00745dc0[0][6].field_0;
         field_16b = DAT_00745dc0[0][6].field_1;
         field_168 = -1;
         break;
     case TURN:
         field_168 = -1;
         if (turn > 0) {
-            field_169 = field_2a + 0x20;
-            field_34[1] = DAT_00745dc0[field_10[38] & 7][0].field_0;
-            field_16b = DAT_00745dc0[field_10[38] & 7][0].field_1;
+            field_169 = heading + 0x20;
+            animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][0].field_0;
+            field_16b = DAT_00745dc0[entry_values[38] & 7][0].field_1;
         } else {
-            field_169 = field_2a - 0x20;
-            field_34[1] = DAT_00745dc0[field_10[38] & 7][1].field_0;
-            field_16b = DAT_00745dc0[field_10[38] & 7][1].field_1;
+            field_169 = heading - 0x20;
+            animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][1].field_0;
+            field_16b = DAT_00745dc0[entry_values[38] & 7][1].field_1;
         }
         break;
     default:
@@ -288,24 +288,24 @@ int Class_00732688::FUN_004a96c0()
         break;
     }
     if (next != STOP && now == STOP) {
-        field_4 |= 0x1000;
-        if (!(field_4 & 0x20000) || occupied(*cell, layer) != 4)
+        flags |= 0x1000;
+        if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
             *cell = *cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
-        FUN_00477830(0x10);
-        field_4 &= ~0x10;
-        if (field_10[40] != -1)
-            FUN_004b34c0(field_17c, field_10[40], 0x28, 0x29, 1, 1);
-        if (1 << ground(*cell, layer) & DAT_0073a894 && field_10[44] != -1)
-            FUN_004b34c0(field_184, field_10[44], 0x2a, 0x2b, 0, 1);
-        else if (field_10[42] != -1 && (here == 1 || here == 3))
-            FUN_004b34c0(field_184, field_10[42], 0x26, 0x27, 1, 1);
+        set_flags(0x10);
+        flags &= ~0x10;
+        if (entry_values[40] != -1)
+            FUN_004b34c0(field_17c, entry_values[40], 0x28, 0x29, 1, 1);
+        if (1 << ground(*cell, layer) & DAT_0073a894 && entry_values[44] != -1)
+            FUN_004b34c0(field_184, entry_values[44], 0x2a, 0x2b, 0, 1);
+        else if (entry_values[42] != -1 && (here == 1 || here == 3))
+            FUN_004b34c0(field_184, entry_values[42], 0x26, 0x27, 1, 1);
         else
             FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
     }
     if (next <= CROSS) {
         BYTE kind = DAT_00745d08[ground(*cell, layer)];
         WORD speed = kind == 0xff ? 1 : FUN_004b50c0(kind, x, y, layer);
-        time = DAT_00745d98[field_10[38] & 7][next] * speed;
+        time = DAT_00745d98[entry_values[38] & 7][next] * speed;
         if (field_60 > 0) {
             if (field_60 > 10)
                 field_60 -= 10;
@@ -325,13 +325,13 @@ int Class_00732688::FUN_004a96c0()
     } else {
         time *= 8;
     }
-    field_16c = field_162 - field_24.field_0;
-    field_16e = field_164 - field_24.field_2;
-    field_172 = field_169 - field_2a;
-    field_174 = field_16b - field_34[1];
-    field_160 = field_15e = time / 64;
-    FUN_00547e30(&field_24, &field_2a, 1, 0);
-    return field_160 != 0;
+    field_16c = field_162 - position.x;
+    field_16e = field_164 - position.y;
+    field_172 = field_169 - heading;
+    field_174 = field_16b - animation_frames[1];
+    can_start = field_15e = time / 64;
+    settle_on_ground(&position, &heading, 1, 0);
+    return can_start != 0;
 }
 
 // The heights free above the ground over a tile, up to the first taken one,
@@ -372,55 +372,55 @@ enum {
     UNFOLD = 10                         // the kind 2's frames before it leaves the ground
 };
 
-#define FOLDED (field_178 < DAT_00745e02 && (BYTE)(field_10[38] & 7) == 2)
+#define FOLDED (field_178 < DAT_00745e02 && (BYTE)(entry_values[38] & 7) == 2)
 
-int Class_00732688::FUN_004ad420()
+int Vehicle::FUN_004ad420()
 {
-    int way = (int)field_128 & 7;
+    int way = (int)this->way & 7;
     int time = 0x80000000;
-    int x = high_byte(field_24.field_0);
-    int y = high_byte(field_24.field_2);
-    int layer = field_24.field_4 >> 13;
+    int x = high_byte(position.x);
+    int y = high_byte(position.y);
+    int layer = position.z >> 13;
     BYTE tilt[3] = { 0, 0, 0 };
     FUN_00547c50(x, y, layer);
     BYTE facing_there[3];
-    facing_there[0] = field_2a;
+    facing_there[0] = heading;
     facing_there[1] = 0;
     facing_there[2] = 0;
-    Type_004127b0 middle(x * 256 + 0x7f, y * 256 + 0x7f, 0);
-    int ground_height = FUN_00547e30(&middle, facing_there, 1, 0);
+    Position middle(x * 256 + 0x7f, y * 256 + 0x7f, 0);
+    int ground_height = settle_on_ground(&middle, facing_there, 1, 0);
     int from;
     for (from = 0; from < 9; from++)
-        if ((field_24.field_0 & 0xff) == DAT_00745cf4[from].field_0
-            && (BYTE)field_24.field_2 == DAT_00745cf4[from].field_1)
+        if ((position.x & 0xff) == DAT_00745cf4[from].field_0
+            && (BYTE)position.y == DAT_00745cf4[from].field_1)
             break;
-    int kind = field_10[38] & 7;
+    int kind = entry_values[38] & 7;
     int facing;
     if (kind != 3) {
         for (facing = 0; facing < 8; facing++)
-            if (field_2a == DAT_0073a8b8[facing].field_2)
+            if (heading == g_tile_ways[facing].angle)
                 break;
     } else if (from != 8) {
-        facing = DAT_0073a888[from];
+        facing = g_opposite_ways[from];
     } else {
         int before;
         for (before = 0; before < 9; before++)
-            if (((field_24.field_0 - field_16c) & 0xff) == DAT_00745cf4[before].field_0
-                && (BYTE)(field_24.field_2 - field_16e) == DAT_00745cf4[before].field_1)
+            if (((position.x - field_16c) & 0xff) == DAT_00745cf4[before].field_0
+                && (BYTE)(position.y - field_16e) == DAT_00745cf4[before].field_1)
                 break;
-        facing = before != 8 ? DAT_0073a888[before] : 0;
+        facing = before != 8 ? g_opposite_ways[before] : 0;
     }
     int now;
-    if ((unsigned __int64)field_138 > 0 && (unsigned __int64)field_138 <= 15)
+    if ((unsigned __int64)route > 0 && (unsigned __int64)route <= 15)
         now = HOVERING;
     else if (from < 8)
         now = FLY_THROUGH;
-    else if (field_4 & 0x80000)
+    else if (flags & 0x80000)
         now = LANDING;
     else if (!field_16c && !field_16e && field_172 && kind != 3)
         now = TURN;
     else
-        now = field_4 & 0x40000 ? ON_GROUND : IN_AIR;
+        now = flags & 0x40000 ? ON_GROUND : IN_AIR;
     int height, height_after;
     int turn;
     int next;
@@ -428,75 +428,75 @@ int Class_00732688::FUN_004ad420()
     case TURN:
     case IN_AIR:
     case ON_GROUND:
-        if (!(field_4 & 0x2000)) {
-            if (field_4 & 0x40000) {
-                if (field_4 & 0x100000) {
+        if (!(flags & 0x2000)) {
+            if (flags & 0x40000) {
+                if (flags & 0x100000) {
                     FUN_00547380(0, x, y, 0, 1);
                     now = IN_AIR;
-                    field_4 &= ~0x140000;
+                    flags &= ~0x140000;
                 } else {
-                    if (field_138)
-                        FUN_004b22f0(0, x, y, ((int)field_138 & 15) - 1,
-                                     ((int)(field_138 >> 4) & 15) - 1, 1);
+                    if (route)
+                        FUN_004b22f0(0, x, y, ((int)route & 15) - 1,
+                                     ((int)(route >> 4) & 15) - 1, 1);
                     now = ON_GROUND;
-                    field_138 = 0;
+                    route = 0;
                 }
             } else {
-                FUN_004b22f0(0, x, y, ((int)field_138 & 15) - 1, ((int)(field_138 >> 4) & 15) - 1,
+                FUN_004b22f0(0, x, y, ((int)route & 15) - 1, ((int)(route >> 4) & 15) - 1,
                              1);
-                field_138 = field_138 & ~(unsigned __int64)15 | (int)(field_138 >> 4) & 15;
-                FUN_004b22f0(1, x, y, ((int)field_138 & 15) - 1, ((int)(field_138 >> 4) & 15) - 1,
+                route = route & ~(unsigned __int64)15 | (int)(route >> 4) & 15;
+                FUN_004b22f0(1, x, y, ((int)route & 15) - 1, ((int)(route >> 4) & 15) - 1,
                              1);
             }
         }
-        way = FUN_004ae810(x, y, &height, &height_after, 0);
+        way = next_way_in_air(x, y, &height, &height_after, 0);
         if (way >= 0) {
-            turn = (signed char)(DAT_0073a8b8[way].field_2 - field_2a);
+            turn = (signed char)(g_tile_ways[way].angle - heading);
             if (((turn && now == TURN)
                  || ((BYTE)(field_168 = DAT_00745d18[8 + facing][way]) == 0xff
                      && now != ON_GROUND))
-                && (BYTE)(field_10[38] & 7) != 3)
+                && (BYTE)(entry_values[38] & 7) != 3)
                 next = TURN;
-            else if (abs(height - (field_24.field_4 & 0x1fff)) > 32)
+            else if (abs(height - (position.z & 0x1fff)) > 32)
                 next = FOLDED ? UNFOLD : CLIMB;
             else
                 next = FLY_OUT;
         } else if (way == 0x80000001) {
-            if (height >= 0 && abs(height - (field_24.field_4 & 0x1fff)) > 32)
+            if (height >= 0 && abs(height - (position.z & 0x1fff)) > 32)
                 next = FOLDED ? UNFOLD : CLIMB;
             else
                 next = REST;
         } else if (way == 0x80000000) {
             int fixed;
-            if (field_4 & 0x10000) {
+            if (flags & 0x10000) {
                 BYTE asked = field_15a & 15;
                 if (asked >= 9 && asked <= 11) {
-                    if (field_4 & 0x40000 && field_4 & 0x100000 && FOLDED) {
+                    if (flags & 0x40000 && flags & 0x100000 && FOLDED) {
                         next = UNFOLD;
                     } else {
-                        field_4 &= ~0x2000;
+                        flags &= ~0x2000;
                         next = CLIMB;
                     }
                 } else if (asked == 8) {
-                    field_4 &= ~0x2000;
+                    flags &= ~0x2000;
                     next = LAND;
                 } else {
                     next = ground_height;   // the original leaves the two unset: this is what's
                                             // in next's slot. Lost Souls never wrote turn's, so
                     turn = from;            // from is ours; it's asked only if next is 0 (TURN)
                 }
-            } else if ((fixed = field_4 & 0x200000) != 0
-                       && height != (field_24.field_4 & 0x1fff)) {
-                turn = field_11e & 0x10 ? 0 : (signed char)((BYTE)(field_11e & 0xe0) - field_2a);
+            } else if ((fixed = flags & 0x200000) != 0
+                       && height != (position.z & 0x1fff)) {
+                turn = field_11e & 0x10 ? 0 : (signed char)((BYTE)(field_11e & 0xe0) - heading);
                 next = TURN;
             } else if (!(field_11e & 0x10)
-                       && (turn = (signed char)((BYTE)(field_11e & 0xe0) - field_2a)) != 0
-                       && (field_10[38] & 7) != 3) {
+                       && (turn = (signed char)((BYTE)(field_11e & 0xe0) - heading)) != 0
+                       && (entry_values[38] & 7) != 3) {
                 if (now != ON_GROUND) {
                     int i;
-                    for (i = 0; DAT_0073a8b8[i].field_2 != (BYTE)(field_11e & 0xe0); i++)
+                    for (i = 0; g_tile_ways[i].angle != (BYTE)(field_11e & 0xe0); i++)
                         ;
-                    field_128 = i;
+                    this->way = i;
                     next = TURN;
                 } else {
                     next = FOLDED ? UNFOLD : LIFT;
@@ -508,7 +508,7 @@ int Class_00732688::FUN_004ad420()
                         next = UNFOLD;
                     } else {
                         FUN_004b22f0(1, x, y, 0, 0, 1);
-                        field_138 = 0x11;
+                        route = 0x11;
                         next = CLIMB;
                         height = (DAT_007c00a0[y][x] & 0xfff) << 1;
                     }
@@ -517,7 +517,7 @@ int Class_00732688::FUN_004ad420()
                     way = FUN_004b38f0(x, y, top, 9, 0, 0);
                 }
             } else if (now != ON_GROUND && (BYTE)(field_11e & 3) == 1
-                       && 1 << (DAT_008dc8a0[y][x] & 15) & (WORD)DAT_0073a890 && !fixed) {
+                       && 1 << (g_tiles[y][x] & 15) & (WORD)DAT_0073a890 && !fixed) {
                 if (now == LANDING) {
                     next = LAND;
                 } else {
@@ -530,14 +530,14 @@ int Class_00732688::FUN_004ad420()
                         next = LAND;
                     } else {
                         turn = field_11e & 0x10
-                            ? 0 : (signed char)((BYTE)(field_11e & 0xe0) - field_2a);
+                            ? 0 : (signed char)((BYTE)(field_11e & 0xe0) - heading);
                         next = TURN;
                     }
                 }
             } else {
                 next = REST;
                 if (!(field_11e & 0x100))
-                    FUN_00536610(0);
+                    set_done(0);
             }
         } else if (way == 11) {
             next = CLIMB;
@@ -545,43 +545,43 @@ int Class_00732688::FUN_004ad420()
             next = HOLD;
         }
         if ((next == CLIMB || next == LIFT || next == UNFOLD) && now == ON_GROUND) {
-            if (!(field_4 & 0x20000))
+            if (!(flags & 0x20000))
                 set_occupant(x, y, layer, 1);
-            FUN_00477830(0x10);
+            set_flags(0x10);
             field_175 = field_2c;
         }
         if (next != 9 && next != REST && (now == IN_AIR || now == ON_GROUND)) {
-            field_4 = field_4 & ~0x10 | 0x1000;
-            if ((BYTE)(field_10[38] & 7) == 4)
-                field_34[1] = 0x20;
+            flags = flags & ~0x10 | 0x1000;
+            if ((BYTE)(entry_values[38] & 7) == 4)
+                animation_frames[1] = 0x20;
         }
         break;
     case LANDING:
         height = ground_height + 0x40;
         if (!(field_11e & 0x10)
-            && (turn = (signed char)((BYTE)(field_11e & 0xe0) - field_2a)) != 0
-            && (BYTE)(field_10[38] & 7) != 3) {
+            && (turn = (signed char)((BYTE)(field_11e & 0xe0) - heading)) != 0
+            && (BYTE)(entry_values[38] & 7) != 3) {
             int i;
-            for (i = 0; DAT_0073a8b8[i].field_2 != (BYTE)(field_11e & 0xe0); i++)
+            for (i = 0; g_tile_ways[i].angle != (BYTE)(field_11e & 0xe0); i++)
                 ;
-            field_128 = i;
+            this->way = i;
             next = TURN;
         } else {
             next = LAND;
-            field_4 &= ~0x80000;
+            flags &= ~0x80000;
         }
         break;
     case FLY_THROUGH: {
         int last_x = x, last_y = y;
-        step(last_x, last_y, DAT_0073a888[way]);
-        field_4 &= ~0x2000;
-        if (!(field_4 & 0x20000)) {
-            FUN_004b22f0(0, last_x, last_y, ((int)field_138 & 15) - 1,
-                         ((int)(field_138 >> 4) & 15) - 1, 1);
+        step(last_x, last_y, g_opposite_ways[way]);
+        flags &= ~0x2000;
+        if (!(flags & 0x20000)) {
+            FUN_004b22f0(0, last_x, last_y, ((int)route & 15) - 1,
+                         ((int)(route >> 4) & 15) - 1, 1);
         } else {
-            if ((DAT_008dc8a0[last_y][last_x] & 0x7000) != 0x4000)
+            if ((g_tiles[last_y][last_x] & 0x7000) != 0x4000)
                 FUN_00547380(0, last_x, last_y, 0, 1);
-            if (!(DAT_008dc8a0[y][x] & 0x7000))
+            if (!(g_tiles[y][x] & 0x7000))
                 FUN_00547380(1, x, y, 0, 1);
         }
         if (FUN_0056aec0(last_x, last_y, x, y)) {
@@ -592,20 +592,20 @@ int Class_00732688::FUN_004ad420()
         last_y >>= 2;
         if (x >> 2 != last_x || y >> 2 != last_y) {
             FUN_00561850(this, x >> 2, y >> 2);
-            count_in(x >> 2, y >> 2, FUN_00477690()->field_1c);
+            count_in(x >> 2, y >> 2, player_part()->player_number);
             FUN_00561ad0(this, last_x, last_y);
-            count_out(last_x, last_y, FUN_00477690()->field_1c);
+            count_out(last_x, last_y, player_part()->player_number);
         }
-        way = FUN_004ae810(x, y, &height, &height_after, 1);
+        way = next_way_in_air(x, y, &height, &height_after, 1);
         if (way < 0 || (BYTE)(field_168 = DAT_00745d18[from][way]) == 0xff)
             next = FLY_IN;
         else
-            next = (abs((field_24.field_4 & 0x1fff) + (short)field_170 / 2 - height) < 32)
+            next = (abs((position.z & 0x1fff) + (short)field_170 / 2 - height) < 32)
                 + FLY_IN;
         break;
     }
     case HOVERING:
-        way = FUN_004ae810(x, y, &height, &height_after, 0);
+        way = next_way_in_air(x, y, &height, &height_after, 0);
         if (way == 0x80000000)
             next = REST;
         else if (way == 0x80000001)
@@ -619,29 +619,29 @@ int Class_00732688::FUN_004ad420()
     case REST:
         field_168 = -1;
         time = 0;
-        if (field_4 & 0x1000
-            && (!(field_4 & 0x200000) || ((unsigned __int64)field_138 > 0
-                                          && (unsigned __int64)field_138 < 15))) {
-            field_4 &= ~0x1000;
-            if (field_4 & 0x20)
-                field_4 |= 0x10;
+        if (flags & 0x1000
+            && (!(flags & 0x200000) || ((unsigned __int64)route > 0
+                                        && (unsigned __int64)route < 15))) {
+            flags &= ~0x1000;
+            if (flags & 0x20)
+                flags |= 0x10;
             if (now == ON_GROUND) {
-                FUN_00477880(0x10);
-                FUN_00547e30(&field_24, &field_2a, 1, 0);
-                if ((BYTE)(field_10[38] & 7) == 4)
-                    field_34[1] = 0;
-                DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~0x7000
-                    | (((field_4 & 0x1800000) != 0) + 2) << 12;
+                clear_flags(0x10);
+                settle_on_ground(&position, &heading, 1, 0);
+                if ((BYTE)(entry_values[38] & 7) == 4)
+                    animation_frames[1] = 0;
+                g_tiles[y][x] = g_tiles[y][x] & ~0x7000
+                    | (((flags & 0x1800000) != 0) + 2) << 12;
             }
         }
         field_176 = field_2b;
-        field_166 = field_24.field_4;
+        field_166 = position.z;
         field_16b = DAT_00745e00[now == ON_GROUND];
         field_16a = 0;
         field_173 = 0;
         break;
     case HOLD:
-        if (now == ON_GROUND && occupied(DAT_008dc8a0[y][x], layer) != 4)
+        if (now == ON_GROUND && occupied(g_tiles[y][x], layer) != 4)
             set_occupant(x, y, layer, 1);
         field_168 = -1;
         field_176 = field_2b;
@@ -659,78 +659,78 @@ int Class_00732688::FUN_004ad420()
                 field_173 = 0xd0;
             }
         }
-        field_162 = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_0;
-        field_164 = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_1;
-        field_169 = DAT_0073a8b8[way].field_2;
-        field_166 = (height_after - (field_24.field_4 & 0x1fff)) * 2 / 3
-            + (field_24.field_4 & 0x1fff);
-        field_176 = (BYTE)(field_10[38] & 7) == 3 ? 0 : 0xf0;
+        field_162 = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_0;
+        field_164 = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_1;
+        field_169 = g_tile_ways[way].angle;
+        field_166 = (height_after - (position.z & 0x1fff)) * 2 / 3
+            + (position.z & 0x1fff);
+        field_176 = (BYTE)(entry_values[38] & 7) == 3 ? 0 : 0xf0;
         break;
     case FLY_OUT:
-        field_162 = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_0;
-        field_164 = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-            | DAT_00745cf4[DAT_0073a888[way]].field_1;
+        field_162 = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_0;
+        field_164 = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+            | DAT_00745cf4[g_opposite_ways[way]].field_1;
         field_166 = (height + height_after) / 2;
-        field_169 = DAT_0073a8b8[way].field_2;
-        field_176 = (BYTE)(field_10[38] & 7) == 3 ? 0 : 0xf8;
-        if ((BYTE)(field_10[38] & 7) == 3)
+        field_169 = g_tile_ways[way].angle;
+        field_176 = (BYTE)(entry_values[38] & 7) == 3 ? 0 : 0xf8;
+        if ((BYTE)(entry_values[38] & 7) == 3)
             field_168 = -2;
         field_16a = field_173 = 0x30;
         break;
     case FLY_IN:
-        field_162 = field_24.field_0 & 0xff00 | 0x80;
-        field_164 = field_24.field_2 & 0xff00 | 0x80;
+        field_162 = position.x & 0xff00 | 0x80;
+        field_164 = position.y & 0xff00 | 0x80;
         field_166 += (short)field_170 / 2;
-        if ((BYTE)(field_10[38] & 7) == 3)
+        if ((BYTE)(entry_values[38] & 7) == 3)
             field_168 = -2;
         else
-            field_168 = DAT_00745d18[8 + DAT_0073a888[facing]][DAT_0073a888[facing]] | 0x80;
+            field_168 = DAT_00745d18[8 + g_opposite_ways[facing]][g_opposite_ways[facing]] | 0x80;
         field_16a = 0;
         field_176 = 0;
         field_173 = 0xd0;
         break;
     case CLIMB:
         if (now == ON_GROUND)
-            field_4 |= 0x100000;
-        field_4 |= 0x1000;
+            flags |= 0x100000;
+        flags |= 0x1000;
         field_166 = height;
         field_176 = 0;
         field_168 = -1;
-        if ((BYTE)(field_10[38] & 7) == 3)
+        if ((BYTE)(entry_values[38] & 7) == 3)
             field_2c = 0;
-        field_4 &= ~0x2000;
+        flags &= ~0x2000;
         break;
     case LAND: {
-        tilt[0] = field_2a;
+        tilt[0] = heading;
         tilt[1] = 0;
         tilt[2] = 0;
-        Type_004127b0 corner(x << 8, y << 8, 0);
-        field_166 = FUN_00547e30(&corner, tilt, 1, 0);
+        Position corner(x << 8, y << 8, 0);
+        field_166 = settle_on_ground(&corner, tilt, 1, 0);
         field_176 = tilt[1];
         field_168 = -1;
-        field_4 = field_4 & ~0x100000 | 0x40000;
+        flags = flags & ~0x100000 | 0x40000;
         break;
     }
     case LIFT:
-        field_4 = field_4 & ~0x40000 | 0x81000;
+        flags = flags & ~0x40000 | 0x81000;
         field_176 = 0;
         field_166 = ground_height + 0x40;
         field_168 = -1;
-        if ((BYTE)(field_10[38] & 7) == 3)
+        if ((BYTE)(entry_values[38] & 7) == 3)
             field_2c = 0;
         break;
     case TURN:
         field_168 = -1;
         if (turn > 0) {
-            field_169 = field_2a + 0x20;
+            field_169 = heading + 0x20;
         } else if (turn < 0) {
-            field_169 = field_2a - 0x20;
+            field_169 = heading - 0x20;
         } else {
             next = LAND;
-            field_169 = field_2a;
+            field_169 = heading;
         }
         field_176 = 0;
         field_166 = height;
@@ -777,40 +777,40 @@ int Class_00732688::FUN_004ad420()
             length = DAT_00745db2[field_168 & 15];
         else
             length = way / 4 ? DAT_00745db0[1] : DAT_00745db0[0];
-        time *= length * ((abs(field_166 - field_24.field_4) + 0x3f) / 128 + 1);
+        time *= length * ((abs(field_166 - position.z) + 0x3f) / 128 + 1);
     } else {
-        time *= (abs(field_166 - field_24.field_4) * 8 + 0x1f8) / 64 + 1;
+        time *= (abs(field_166 - position.z) * 8 + 0x1f8) / 64 + 1;
     }
-    field_16c = field_162 - field_24.field_0;
-    field_16e = field_164 - field_24.field_2;
-    field_172 = field_169 - field_2a;
+    field_16c = field_162 - position.x;
+    field_16e = field_164 - position.y;
+    field_172 = field_169 - heading;
     field_177 = field_176 - field_2b;
-    field_170 = field_166 - field_24.field_4;
+    field_170 = field_166 - position.z;
     field_174 = field_16b - field_178;
-    field_160 = field_15e = time / 64;
-    return field_160 != 0;
+    can_start = field_15e = time / 64;
+    return can_start != 0;
 }
 
 // Flying on the spot over a tile, its height kept in the route's low bits:
 // up or down as there's room. 8 if it stays, 0x80000001 if it can't
-int Class_00732688::FUN_004b1b70(int x, int y, int *height)
+int Vehicle::FUN_004b1b70(int x, int y, int *height)
 {
     int lowest = top_half(x, y);
     if (lowest)
         lowest++;
-    int at = (int)(field_138 & 15) - 1;
-    if (lowest == at && !(((int)(field_138 >> 4) ^ (int)field_138) & 15)) {
-        *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)field_138 & 15) * 32) * 2 - 64;
-        if (field_4 & 0x10000) {
+    int at = (int)(route & 15) - 1;
+    if (lowest == at && !(((int)(route >> 4) ^ (int)route) & 15)) {
+        *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)route & 15) * 32) * 2 - 64;
+        if (flags & 0x10000) {
             int angle = field_15a & ~15;
             if (angle < 0x80)
-                field_4 |= 0x8000;
+                flags |= 0x8000;
             if (angle == 0x80)
-                field_4 |= 0x8000;
-            field_4 &= ~0x12000;
+                flags |= 0x8000;
+            flags &= ~0x12000;
             return 8;
         }
-        DWORD what = DAT_008dc8a0[y][x] & 0x7000;
+        DWORD what = g_tiles[y][x] & 0x7000;
         if (!what) {
             FUN_00547380(1, x, y, 0, 1);
             return 8;
@@ -820,30 +820,30 @@ int Class_00732688::FUN_004b1b70(int x, int y, int *height)
         return FUN_004b38f0(x, y, 0, 8, 0, 0);
     }
     FUN_004b22f0(0, x, y, at, at, 1);
-    int now = (int)field_138 & 15;
+    int now = (int)route & 15;
     BYTE flags;
-    if (!(FUN_004b23e0(1 << (int)((field_138 & 15) - 1),
+    if (!(FUN_004b23e0(1 << (int)((route & 15) - 1),
                        (1 << top_half(x, y)) - 1 | DAT_007e80a0[y][x] & 0x7fff, &flags, 1)
           & (__int64)1 << (now - 2))) {
         FUN_004b22f0(1, x, y, now - 1, now - 1, 1);
-        *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)field_138 & 15) * 32) * 2 - 64;
+        *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)route & 15) * 32) * 2 - 64;
         return -20;
     }
-    field_138 -= 17;
-    FUN_004b22f0(1, x, y, ((int)field_138 & 15) - 1, ((int)field_138 & 15) - 1, 1);
-    *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)field_138 & 15) * 32) * 2 - 64;
+    route -= 17;
+    FUN_004b22f0(1, x, y, ((int)route & 15) - 1, ((int)route & 15) - 1, 1);
+    *height = ((DAT_007c00a0[y][x] & 0xfff) + ((int)route & 15) * 32) * 2 - 64;
     return 0;
 }
 
 // The same steps gone through without taking them, first the one it's in and
 // then one for each of the ways given: the ticks till they're done
-int Class_00732688::FUN_004aa490(int count, int *ways)
+int Vehicle::FUN_004aa490(int count, int *ways)
 {
     int turn = 0x80000000;
     int time = 0x80000000;
-    int ticks = field_160;
+    int ticks = can_start;
     int curve = (BYTE)field_168;
-    __int64 going = field_128;
+    __int64 going = way;
     BYTE angle = field_169;
     WORD moved_x = field_16c;
     WORD moved_y = field_16e;
@@ -852,8 +852,8 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
     WORD to_x = field_162;
     WORD to_y = field_164;
     int next = 0xff;
-    int on_way = field_4 & 0x2000;
-    int moving = field_4 & 0x1000;
+    int on_way = flags & 0x2000;
+    int moving = flags & 0x1000;
     int used = 0;
     for (;;) {
         int x = high_byte(to_x);
@@ -869,14 +869,14 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
                 break;
         int facing;
         for (facing = 0; facing < 8; facing++)
-            if (angle == DAT_0073a8b8[facing].field_2)
+            if (angle == g_tile_ways[facing].angle)
                 break;
         int now;
         if (from < 8)
             now = CROSS;
-        else if ((field_10[38] & 7) == 1 && frame == DAT_00745dc0[0][5].field_1)
+        else if ((entry_values[38] & 7) == 1 && frame == DAT_00745dc0[0][5].field_1)
             now = START;
-        else if ((field_10[38] & 7) == 1 && frame == DAT_00745dc0[1][4].field_1)
+        else if ((entry_values[38] & 7) == 1 && frame == DAT_00745dc0[1][4].field_1)
             now = ENTER;
         else if (!moved_x && !moved_y && turned)
             now = TURN;
@@ -893,12 +893,12 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
                 going = way;
             }
             if (way >= 0) {
-                turn = (signed char)(DAT_0073a8b8[way].field_2 - angle);
+                turn = (signed char)(g_tile_ways[way].angle - angle);
                 curve = 0xff;
                 if (turn)
                     next = TURN;
                 else
-                    next = (BYTE)(field_10[38] & 7) == 1 ? START : LEAVE;
+                    next = (BYTE)(entry_values[38] & 7) == 1 ? START : LEAVE;
             } else {
                 next = way == 0x80000001 ? STOP : WAIT;
             }
@@ -935,29 +935,29 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
             time = -way;
             break;
         case CROSS:
-            to_x = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-                | DAT_00745cf4[DAT_0073a888[way]].field_0;
-            to_y = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-                | DAT_00745cf4[DAT_0073a888[way]].field_1;
-            angle = DAT_0073a8b8[way].field_2;
-            frame = DAT_00745dc0[field_10[38] & 7][3].field_1;
+            to_x = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+                | DAT_00745cf4[g_opposite_ways[way]].field_0;
+            to_y = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+                | DAT_00745cf4[g_opposite_ways[way]].field_1;
+            angle = g_tile_ways[way].angle;
+            frame = DAT_00745dc0[entry_values[38] & 7][3].field_1;
             break;
         case LEAVE:
-            to_x = (field_24.field_0 & 0xff00) + (DAT_0073a8b8[way].field_0 << 8)
-                | DAT_00745cf4[DAT_0073a888[way]].field_0;
-            to_y = (field_24.field_2 & 0xff00) + (DAT_0073a8b8[way].field_1 << 8)
-                | DAT_00745cf4[DAT_0073a888[way]].field_1;
-            angle = DAT_0073a8b8[way].field_2;
-            frame = DAT_00745dc0[field_10[38] & 7][2].field_1;
-            if ((field_10[38] & 7) == 1)
+            to_x = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+                | DAT_00745cf4[g_opposite_ways[way]].field_0;
+            to_y = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+                | DAT_00745cf4[g_opposite_ways[way]].field_1;
+            angle = g_tile_ways[way].angle;
+            frame = DAT_00745dc0[entry_values[38] & 7][2].field_1;
+            if ((entry_values[38] & 7) == 1)
                 curve = 0xff;
             break;
         case ENTER:
             to_x = to_x & 0xff80 | 0x80;
             to_y = to_y & 0xff80 | 0x80;
-            curve = DAT_00745d18[8 + DAT_0073a888[facing]][DAT_0073a888[facing]] | 0x80;
-            frame = DAT_00745dc0[field_10[38] & 7][4].field_1;
-            if ((field_10[38] & 7) == 1)
+            curve = DAT_00745d18[8 + g_opposite_ways[facing]][g_opposite_ways[facing]] | 0x80;
+            frame = DAT_00745dc0[entry_values[38] & 7][4].field_1;
+            if ((entry_values[38] & 7) == 1)
                 curve = 0xff;
             break;
         case START:
@@ -972,10 +972,10 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
             curve = 0xff;
             if (turn > 0) {
                 angle += 0x20;
-                frame = DAT_00745dc0[field_10[38] & 7][0].field_1;
+                frame = DAT_00745dc0[entry_values[38] & 7][0].field_1;
             } else {
                 angle -= 0x20;
-                frame = DAT_00745dc0[field_10[38] & 7][1].field_1;
+                frame = DAT_00745dc0[entry_values[38] & 7][1].field_1;
             }
             break;
         default:
@@ -986,9 +986,9 @@ int Class_00732688::FUN_004aa490(int count, int *ways)
         if (next != STOP && now == STOP)
             moving = 1;
         if (next <= CROSS) {
-            BYTE kind = DAT_00745d08[DAT_008dc8a0[y][x] & 15];
+            BYTE kind = DAT_00745d08[g_tiles[y][x] & 15];
             int speed = kind == 0xff ? 1 : FUN_004b50c0(kind, x, y, 0);
-            time = DAT_00745d98[field_10[38] & 7][next] * (WORD)speed;
+            time = DAT_00745d98[entry_values[38] & 7][next] * (WORD)speed;
         } else {
             time *= 8;
         }
