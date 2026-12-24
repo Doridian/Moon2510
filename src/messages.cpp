@@ -63,10 +63,11 @@ __forceinline void Class_0073c738::size(int size)
     }
 }
 
-void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
+// MFC's InsertAt: in line in Lost Souls
+__forceinline void Class_0073c738::insert(int index, const Type_0065b360 &line, int count)
 {
     if (index >= this->count) {
-        size(index + count);
+        FUN_0063b4f0(index + count, -1, 1);
     } else {
         int old = this->count;
         FUN_0063b4f0(this->count + count, -1, 1);
@@ -76,6 +77,12 @@ void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
     }
     for (; count; count--)
         assign_window(elements[index++], line.field_0);
+}
+
+// The first game's own: Lost Souls has none
+void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
+{
+    insert(index, line, count);
 }
 
 Class_0073c738 *Class_0073c738::deleting_destructor(unsigned flags)
@@ -142,7 +149,7 @@ extern "C" int __stdcall show_message_line(const WideText *text)
     line->make_text(text->buffer->text, 0x9080000c, &rect, DAT_00a3d224, 0xffff,
                     g_looks[50]);
     line->control_flags |= 0x800000;
-    DAT_00a3d1f0.FUN_0065b5a0(DAT_0075207c - 1, line, 1);
+    DAT_00a3d1f0.insert(DAT_0075207c - 1, line, 1);
     unused.release();
     return 1;
 }
