@@ -8,6 +8,7 @@
 #include "weapon.h"
 #include "state.h"
 #include "mesh.h"
+#include "buildingkind.h"
 
 // The slot's own, for what no class of units knows: 0
 extern "C" int __stdcall FUN_005463a0(UnitCommand *command);
@@ -88,7 +89,8 @@ int Building::FUN_00424100(UnitCommand *command)
         set_changed();
         return 1;
     case 0x120:
-        if (building_kind == 0xe || building_kind == 0xf || building_kind == 0x14 || building_kind == 0x15)
+        if (building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL
+            || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON)
             FUN_0042f0c0(command->parameters[0], command->parameters[1], command->parameters[2]);
         return 1;
     case 0x121:
@@ -98,14 +100,14 @@ int Building::FUN_00424100(UnitCommand *command)
         set_changed();
         return 1;
     case 0x122: {
-        if (building_kind != 0x10)
+        if (building_kind != BUILDING_TELEPORT)
             return 1;
         if (!command->target_object || command->target_object == this)
             return 1;
         if (!has_kind(command->target_object, 0x10101))
             return 1;
         Building *other = (Building *)command->target_object;
-        if (other->building_kind != 0x10)
+        if (other->building_kind != BUILDING_TELEPORT)
             return 1;
         if (!((Building *)command->target_object)->player_part())
             return 1;
@@ -115,8 +117,11 @@ int Building::FUN_00424100(UnitCommand *command)
         return 1;
     }
     case 0x123:
-        if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7 || building_kind == 8
-            || building_kind == 0x1d || building_kind == 0x19 || building_kind == 0x10) {
+        if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+            || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
+            || building_kind == BUILDING_SUPPLY_CENTER
+            || building_kind == BUILDING_TRANSPORT_CENTER
+            || building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT) {
             BYTE y = command->parameters[1];
             BYTE layer = command->parameters[2];
             field_1d8.x = command->parameters[0];
@@ -125,7 +130,7 @@ int Building::FUN_00424100(UnitCommand *command)
         }
         return 1;
     case 0x124:
-        if (building_kind == 8) {
+        if (building_kind == BUILDING_SUPPLY_CENTER) {
             if (command->parameters[0] == 0xff)
                 field_2a0 = (field_2a0 + 1) % 3;
             else
@@ -134,13 +139,15 @@ int Building::FUN_00424100(UnitCommand *command)
         set_changed();
         return 1;
     case 0x125:
-        if (building_kind == 0x1d && player_part()->FUN_004cf3e0(this, field_2e8 == 0))
+        if (building_kind == BUILDING_TRANSPORT_CENTER
+            && player_part()->FUN_004cf3e0(this, field_2e8 == 0))
             field_2e8 = field_2e8 == 0;
         set_changed();
         return 1;
     case 0x126: {
         // Money put by to be sent to the base
-        if (building_kind != 0xb && building_kind != 0x20)
+        if (building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
+            && building_kind != BUILDING_MINE_TRANSPORT_LC)
             return 1;
         if (!player_part()->field_124)
             return 1;
@@ -163,7 +170,7 @@ int Building::FUN_00424100(UnitCommand *command)
         return 1;
     }
     case 0x127: {
-        if (building_kind != 0x1c)
+        if (building_kind != BUILDING_SPACE_STATION)
             return 1;
         int amount;
         if (player_part()->money < 5000) {
@@ -178,7 +185,7 @@ int Building::FUN_00424100(UnitCommand *command)
         return 1;
     }
     case 0x128: {
-        if (building_kind != 0x1c)
+        if (building_kind != BUILDING_SPACE_STATION)
             return 1;
         int amount = money_to_go - field_28c;
         if (amount < 1)
@@ -236,7 +243,8 @@ int Building::FUN_00424100(UnitCommand *command)
         set_changed();
         return 1;
     case 0x12d:
-        if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7) {
+        if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+            || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) {
             if (command->parameters[0] == 0xff)
                 field_1cc = field_1cc == 0;
             else
@@ -245,11 +253,12 @@ int Building::FUN_00424100(UnitCommand *command)
         set_changed();
         return 1;
     case 0x12e:
-        if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7)
+        if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+            || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE)
             FUN_0042ea30(command->field_18, command->parameters[0]);
         return 1;
     case 0x12f:
-        if (building_kind != 0x18 || !level_of(this)->FUN_00568160())
+        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568160())
             return 1;
         if (state != 0x25 && state != 0x26)
             return 1;
@@ -258,7 +267,7 @@ int Building::FUN_00424100(UnitCommand *command)
         send_weather(this, command->parameters[0], command->parameters[1], 0);
         return 1;
     case 0x130:
-        if (building_kind != 0x18 || !level_of(this)->FUN_00568150())
+        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568150())
             return 1;
         if (state != 0x25 && state != 0x26)
             return 1;
@@ -267,7 +276,7 @@ int Building::FUN_00424100(UnitCommand *command)
         send_weather(this, command->parameters[0], command->parameters[1], 1);
         return 1;
     case 0x131:
-        if (building_kind != 0x18 || !level_of(this)->FUN_00568160())
+        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568160())
             return 1;
         if (!level_of(this)->FUN_00568160())
             return 1;
@@ -276,14 +285,14 @@ int Building::FUN_00424100(UnitCommand *command)
         send_weather(this, command->parameters[0], command->parameters[1], 2);
         return 1;
     case 0x132:
-        if (building_kind != 0x18 || !level_of(this)->FUN_00568180())
+        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568180())
             return 1;
         if (state != 0x26)
             return 1;
         send_weather(this, command->parameters[0], command->parameters[1], 3);
         return 1;
     case 0x133:
-        if (building_kind != 0x18 || !level_of(this)->FUN_005681a0())
+        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_005681a0())
             return 1;
         if (state != 0x25 && state != 0x26)
             return 1;
@@ -292,7 +301,7 @@ int Building::FUN_00424100(UnitCommand *command)
         send_weather(this, command->parameters[0], command->parameters[1], 4);
         return 1;
     case 0x134: {
-        if (building_kind != 0x18)
+        if (building_kind != BUILDING_WEATHER_CONTROL)
             return 1;
         if (!level_of(this)->FUN_00568160() && !level_of(this)->FUN_00568150())
             return 1;
@@ -308,14 +317,14 @@ int Building::FUN_00424100(UnitCommand *command)
         return 1;
     }
     case 0x135: {
-        if (building_kind != 0x1b)
+        if (building_kind != BUILDING_LASER_WALL)
             return 1;
         if (!command->target_object || command->target_object == this)
             return 1;
         if (!has_kind(command->target_object, 0x10101))
             return 1;
         Building *other = (Building *)command->target_object;
-        if (other->building_kind != 0x1b)
+        if (other->building_kind != BUILDING_LASER_WALL)
             return 1;
         if (!shares_with((Building *)command->target_object))
             return 1;
@@ -325,27 +334,28 @@ int Building::FUN_00424100(UnitCommand *command)
         return 1;
     }
     case 0x136:
-        if (building_kind != 0x1d)
+        if (building_kind != BUILDING_TRANSPORT_CENTER)
             return 1;
         if (field_2e8 && player_part()->player->FUN_00472f60(this))
             player_part()->player->FUN_00472ff0(this);
         set_changed();
         return 1;
     case 0x137:
-        if (building_kind != 0xb && building_kind != 0x20)
+        if (building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
+            && building_kind != BUILDING_MINE_TRANSPORT_LC)
             return 1;
         if (money + money_to_go > 0 && player_part()->field_124)
             player_part()->FUN_004ce220(this);
         set_changed();
         return 1;
     case 0x138:
-        if (building_kind != 0xd)
+        if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
         FUN_00434a60(command->parameters[0]);
         set_changed();
         return 1;
     case 0x139:
-        if (building_kind != 0xd)
+        if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
         if (field_2ef != -1) {
             player_part()->FUN_004cfa80((BYTE)field_2ef, 0);
@@ -369,7 +379,7 @@ int Building::FUN_00424100(UnitCommand *command)
     case 0x147:
     case 0x148:
     case 0x149:
-        if (building_kind != 0xd)
+        if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
         player_part()->LS_004cff70(command->type - 0x13a);
         set_changed();

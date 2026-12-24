@@ -24,6 +24,7 @@
 #include "transport.h"
 #include "views.h"
 #include "angles.h"
+#include "buildingkind.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -182,7 +183,7 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
     position.field_4 = 0;
     int result = can_stand(building, (Position *)&position, 0);
     DAT_009da990 = 0;
-    if (building->building_kind == 7 && !result) {
+    if (building->building_kind == BUILDING_WATER_BASE && !result) {
         DAT_009da990 = 1;
         result = can_stand(building, (Position *)&position, 1);
         if (!result) {
@@ -199,7 +200,7 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
             for (int dy = -3; dy <= 3; dy++)
                 if (building->FUN_00548850(dx, dy) && is_taken((*y + dy) * 256 + *x + dx))
                     return 0;
-    if (result == 1 && building->building_kind == 3)
+    if (result == 1 && building->building_kind == BUILDING_ENERGY_TRANSMITTER)
         result = 0;
     return result;
 }
@@ -1017,7 +1018,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
                 for (j = -2; j <= 2; j++)
                     TAKE_TILE(x + dx, y + dy + j)
             } else if (is_8) {
-                if (building->building_kind == 0x1f) {
+                if (building->building_kind == BUILDING_MINE_LC) {
                     set_taken((y + dy) * 256 + x + dx);
                 } else
                     for (j = -2; j <= 2; j++)
@@ -1927,7 +1928,8 @@ int PartAi::carry_out_plans()
             take_all(this, plan->field_8 >> 16);
             if (field_220[plan->field_4] == 0) {
                 Right right;
-                if (made->building_kind == 9 || made->building_kind == 0x1f || made->building_kind == 0x20)
+                if (made->building_kind == BUILDING_MINE || made->building_kind == BUILDING_MINE_LC
+                    || made->building_kind == BUILDING_MINE_TRANSPORT_LC)
                     right = (Right)FUN_0057e3b0;
                 else
                     right = (Right)FUN_0057e240;
@@ -2585,7 +2587,9 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         int i = -1;
         while (list->next(&i)) {
             Building *building = building_at(&list->array, i);
-            if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
+            if ((building->building_kind == BUILDING_MINE
+                || building->building_kind == BUILDING_MINE_LC
+                || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
                 && building->FUN_00423600()) {
                 mine = building;
                 break;

@@ -15,6 +15,7 @@
 #include "arrays.h"
 #include "params.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const DAT_00733b8c = 0;
@@ -287,7 +288,8 @@ int PlayerPart::FUN_004c9280()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if (building->building_kind == 0xb || building->building_kind == 0x20)
+        if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
             held += building->money;
     }
     return money + held;
@@ -581,7 +583,7 @@ int PlayerPart::FUN_004cf2d0()
     int count = 0;
     int i = -1;
     while (List<Inline>::next_live(buildings, i))
-        if (building_at(buildings, i)->building_kind == 0x1d)
+        if (building_at(buildings, i)->building_kind == BUILDING_TRANSPORT_CENTER)
             count++;
     return count;
 }
@@ -622,8 +624,10 @@ int PlayerPart::FUN_004d03f0()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
-            && building->is_to_be_on && building->is_on)
+        if ((building->building_kind == BUILDING_MINE
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && building->is_to_be_on
+            && building->is_on)
             count++;
     }
     return count;
@@ -635,8 +639,9 @@ int PlayerPart::FUN_004d0520()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if ((building->building_kind == 0xb || building->building_kind == 0x20)
-            && building->is_to_be_on && building->is_on)
+        if ((building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && building->is_to_be_on
+            && building->is_on)
             count++;
     }
     return count;
@@ -649,7 +654,8 @@ static __forceinline bool works(const Building *building)
 
 static __forceinline bool is_refinery(const Building *building)
 {
-    return (building->building_kind == 0xb || building->building_kind == 0x20) && works(building);
+    return (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+        || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && works(building);
 }
 
 // How many of its buildings are refineries that work
@@ -669,8 +675,9 @@ static __forceinline int mines(PlayerPart *part)
     int i = -1;
     while (((ListSlot *)&part->buildings)->next(&i)) {
         Building *building = building_at(part->buildings, i);
-        if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
-            && works(building))
+        if ((building->building_kind == BUILDING_MINE
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && works(building))
             count++;
     }
     return count;
@@ -946,9 +953,9 @@ void PlayerPart::FUN_004cbae0(Building *building)
     add(buildings, building);
     if (game_interface)
         game_interface->FUN_004892c0(building);
-    if (building->building_kind == 0x1c)
+    if (building->building_kind == BUILDING_SPACE_STATION)
         player->FUN_00470360(building);
-    if (building->building_kind == 8 && field_f4.count > 0) {
+    if (building->building_kind == BUILDING_SUPPLY_CENTER && field_f4.count > 0) {
         int count = field_f4.count;
         for (int i = 0; i < count; i++) {
             CountedObject *object = field_f4.elements[i];
@@ -957,7 +964,7 @@ void PlayerPart::FUN_004cbae0(Building *building)
         }
         field_f4.FUN_0056cee0(0, -1, 1);
     }
-    if (building->building_kind == 0x1d) {
+    if (building->building_kind == BUILDING_TRANSPORT_CENTER) {
         if (!field_120) {
             hold(field_120, building);
             field_120->FUN_004346c0(1);
@@ -987,13 +994,13 @@ void PlayerPart::FUN_004cbca0(Building *building)
     }
     if (game_interface)
         game_interface->FUN_00489310(building);
-    if (building->building_kind == 0x1c)
+    if (building->building_kind == BUILDING_SPACE_STATION)
         player->FUN_004703b0(building);
-    if (building->building_kind == 0x1d && field_120 == building) {
+    if (building->building_kind == BUILDING_TRANSPORT_CENTER && field_120 == building) {
         clear(field_120, DAT_00733b8c);
         int j = -1;
         while (List<ByDestructor>::next_live(buildings, j))
-            if (building_at(buildings, j)->building_kind == 0x1d) {
+            if (building_at(buildings, j)->building_kind == BUILDING_TRANSPORT_CENTER) {
                 hold(field_120, building_at(buildings, j));
                 field_120->FUN_004346c0(1);
                 break;
@@ -1161,7 +1168,8 @@ int PlayerPart::FUN_004cf3e0(Building *building, int chosen)
     }
     int i = -1;
     while (List<Inline>::next_live(buildings, i))
-        if (building_at(buildings, i) != building && building_at(buildings, i)->building_kind == 0x1d) {
+        if (building_at(buildings, i) != building
+            && building_at(buildings, i)->building_kind == BUILDING_TRANSPORT_CENTER) {
             hold(field_120, building_at(buildings, i));
             field_120->FUN_004346c0(1);
             return 1;
@@ -1642,7 +1650,7 @@ void PlayerPart::FUN_004ce360(CountedObject *object, int a)
     int i = -1;
     while (List<ByDeleting>::next_live(buildings, i)) {
         Building *found = building_at(buildings, i);
-        if (found->building_kind == 8 && found->FUN_004315d0(object)) {
+        if (found->building_kind == BUILDING_SUPPLY_CENTER && found->FUN_004315d0(object)) {
             building = found;
             break;
         }
@@ -1705,7 +1713,7 @@ Building *PlayerPart::FUN_004ce6f0(CountedObject *object, Building *but)
     while (List<ByDeleting>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
         int all, idle;
-        if (building->building_kind != 8 || building == but)
+        if (building->building_kind != BUILDING_SUPPLY_CENTER || building == but)
             continue;
         building->FUN_00433000(&all, &idle);
         if (!best) {

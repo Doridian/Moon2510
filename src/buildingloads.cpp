@@ -10,6 +10,7 @@
 #include "player.h"
 #include "research.h"
 #include "weapon.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -114,7 +115,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
         what->field_c.count = 0;
     CActive *object = what->supplied_unit;
     if ((object->class_bits() & 0x10101) == 0x10101
-        && ((Building *)object)->building_kind == 0x14) {
+        && ((Building *)object)->building_kind == BUILDING_SILO) {
         Building *silo = (Building *)object;
         if (silo->state != 0xd || !silo->is_on)
             return 1;
@@ -233,7 +234,7 @@ int Building::FUN_00433270()
         }
         if (object->position.layer() != 1) {
             if ((object->class_bits() & 0x10101) == 0x10101
-                && ((Building *)object)->building_kind == 0x14) {
+                && ((Building *)object)->building_kind == BUILDING_SILO) {
                 Building *silo = (Building *)object;
                 if (silo->state == 0xd && silo->is_on) {
                     int id = ammunition(silo->field_224);

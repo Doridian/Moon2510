@@ -13,6 +13,7 @@
 #include "unit.h"
 #include "weapon.h"
 #include "port.h"
+#include "buildingkind.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const DAT_00733cb0 = 0;
@@ -247,7 +248,8 @@ void SelectionPage::FUN_004d9ad0(CountedObject *object)
     if (DAT_00746570) {
         if ((shown->class_bits() & 0x20101) == 0x20101)
             look = FUN_004e4970(shown, meshes, 1);
-        else if ((shown->class_bits() & 0x10101) == 0x10101 && shown->building_kind == 0x1a) {
+        else if ((shown->class_bits() & 0x10101) == 0x10101
+            && shown->building_kind == BUILDING_COPULA) {
             if (shown->field_238 && shown->field_238->entry_id != -1)
                 look = FUN_004e4bd0(shown->field_238->entry_id, meshes, 1);
             else

@@ -8,6 +8,7 @@
 #include "lists.h"
 #include "mission.h"
 #include "transport.h"
+#include "buildingkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -37,12 +38,12 @@ static __forceinline void round_direction(int *direction)
 
 int Building::FUN_0041d0b0()
 {
-    return building_kind == 0x24;
+    return building_kind == BUILDING_WALL;
 }
 
 void Building::FUN_0041d0c0(int a, Position *point)
 {
-    if (building_kind == 0x24) {
+    if (building_kind == BUILDING_WALL) {
         point->copy(position);
         return;
     }
@@ -54,7 +55,7 @@ void Building::FUN_0041d0c0(int a, Position *point)
 
 void Building::FUN_0041d150(Position *point)
 {
-    if (building_kind == 0x24) {
+    if (building_kind == BUILDING_WALL) {
         point->x = position.x;
         point->y = position.y;
         point->z = mesh->footprint_heights[0] + position.z;
@@ -65,7 +66,7 @@ void Building::FUN_0041d150(Position *point)
 
 int Building::FUN_0041d1b0()
 {
-    if (building_kind == 0x24)
+    if (building_kind == BUILDING_WALL)
         return (WORD)mesh->footprint_heights[0] + position.z;
     return (WORD)mesh->footprint_heights[0] + field_104.z;
 }
@@ -140,7 +141,7 @@ void Building::FUN_00434600(Position *point, int *direction)
 
 int Building::FUN_0041a3f0()
 {
-    if (building_kind == 0x24)
+    if (building_kind == BUILDING_WALL)
         return 8;
     return values()->field_8;
 }
@@ -199,15 +200,17 @@ void Building::FUN_0041b990(int a)
     PlayerPart *part = player_part();
     if (part->player->race != entry_side(entry_id))
         return;
-    if (building_kind == 0x14 || building_kind == 0x15 || building_kind == 0x16 || building_kind == 0x17) {
+    if (building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON
+        || building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY) {
         Building *carrier = this->carrier;
         player_part()->FUN_004cbf60(carrier, this, !a);
-    } else if (building_kind != 0x1a && building_kind != 0x24 && building_kind != 0x23 && building_kind != 0x1b
-               && (building_kind != 0x19 || (position.z & 0xe000) != 0x2000)) {
+    } else if (building_kind != BUILDING_COPULA && building_kind != BUILDING_WALL
+        && building_kind != BUILDING_UNDER_COPULA && building_kind != BUILDING_LASER_WALL
+        && (building_kind != BUILDING_TUNNEL_ENTRANCE || (position.z & 0xe000) != 0x2000)) {
         if (number == -1)
             number = player_part()->FUN_004cdc20(this);
         player_part()->FUN_004cbae0(this);
-    } else if (building_kind == 0x1b) {
+    } else if (building_kind == BUILDING_LASER_WALL) {
         player_part()->FUN_004cc640(this);
     }
 }
@@ -217,23 +220,24 @@ void Building::FUN_0041baa0(int a)
     PlayerPart *part = player_part();
     if (part->player->race != entry_side(entry_id))
         return;
-    if (building_kind == 0x14 || building_kind == 0x15 || building_kind == 0x16 || building_kind == 0x17
-        || (building_kind == 0x24 && (building_flags & 0x10)
-            && (values()->kind == 0x14 || values()->kind == 0x15
-                || values()->kind == 0x16 || values()->kind == 0x17))) {
+    if (building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON
+        || building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || (building_kind == BUILDING_WALL && (building_flags & 0x10)
+        && (values()->kind == 0x14 || values()->kind == 0x15 || values()->kind == 0x16
+        || values()->kind == 0x17))) {
         Building *carrier = this->carrier;
         player_part()->FUN_004cc020(carrier, this);
-    } else if (building_kind != 0x1a
-               && (building_kind != 0x24 || ((building_flags & 0x10) && values()->kind != 0x1b))
-               && building_kind != 0x23 && building_kind != 0x1b
-               && (building_kind != 0x19 || (position.z & 0xe000) != 0x2000)) {
+    } else if (building_kind != BUILDING_COPULA
+        && (building_kind != BUILDING_WALL || ((building_flags & 0x10) && values()->kind != 0x1b))
+        && building_kind != BUILDING_UNDER_COPULA && building_kind != BUILDING_LASER_WALL
+        && (building_kind != BUILDING_TUNNEL_ENTRANCE || (position.z & 0xe000) != 0x2000)) {
         if (number != -1) {
             player_part()->FUN_004ce070(this, number);
             number = -1;
         }
         player_part()->FUN_004cbca0(this);
-    } else if (building_kind == 0x1b
-               || (building_kind == 0x24 && (building_flags & 0x10) && values()->kind == 0x1b)) {
+    } else if (building_kind == BUILDING_LASER_WALL
+        || (building_kind == BUILDING_WALL && (building_flags & 0x10) && values()->kind == 0x1b)) {
         player_part()->FUN_004cc6f0(this);
     }
 }
@@ -264,7 +268,7 @@ int Building::FUN_0041ea40()
     if (carried.count >= values()->field_e0)
         return 0;
     if (field_134) {
-        if (field_134->building_kind == 0x1a) {
+        if (field_134->building_kind == BUILDING_COPULA) {
             if (field_134->flags & 2)
                 return 0;
             clear(field_134, DAT_0072c740);
@@ -294,7 +298,7 @@ int Building::FUN_004203c0()
 {
     if (electronics == 0x400 && !(flags & 0x40))
         return 0;
-    if (building_kind != 2 && building_kind != 0x17)
+    if (building_kind != BUILDING_SOLAR_POWER_PLANT && building_kind != BUILDING_SOLAR_BATTERY)
         return supply_given;
     int amount = values()->field_e4;
     if (carried.count > 0)
@@ -340,7 +344,7 @@ void Building::FUN_00425590()
         field_118 = 0;
         return;
     }
-    if (building_kind == 3) {
+    if (building_kind == BUILDING_ENERGY_TRANSMITTER) {
         field_11c = 30;
         return;
     }
@@ -350,14 +354,14 @@ void Building::FUN_00425590()
 
 MapObject *Building::FUN_004225f0(int a, int b)
 {
-    if (building_kind == 0x24)
+    if (building_kind == BUILDING_WALL)
         return 0;
     return FUN_0040d780(a, b);
 }
 
 int Building::FUN_0042aff0()
 {
-    return building_kind == 0x1a;
+    return building_kind == BUILDING_COPULA;
 }
 
 // What loads of resources are worth
@@ -495,7 +499,8 @@ int Building::FUN_00423a00(int a)
 {
     if (!is_on)
         return 0;
-    if ((building_kind == 0xb || building_kind == 0x20) && !player_part()->field_124)
+    if ((building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+        || building_kind == BUILDING_MINE_TRANSPORT_LC) && !player_part()->field_124)
         return 0;
     if (!(values()->field_f4 & 0x20))
         return 1;
@@ -537,17 +542,18 @@ void Building::FUN_00423730()
 
 void Building::FUN_00423d00(int enabled)
 {
-    if (building_kind != 0xb && building_kind != 0x20)
+    if (building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
+        && building_kind != BUILDING_MINE_TRANSPORT_LC)
         return;
     if (!enabled) {
-        if (building_kind == 0x20)
+        if (building_kind == BUILDING_MINE_TRANSPORT_LC)
             state = 2;
         if (is_to_be_on) {
             switch_off();
             set_changed();
         }
     } else {
-        if (building_kind == 0x20 && state == 2 && FUN_00423470(&mined_tile))
+        if (building_kind == BUILDING_MINE_TRANSPORT_LC && state == 2 && FUN_00423470(&mined_tile))
             state = 1;
         if (!is_to_be_on) {
             FUN_0041d550();
@@ -589,19 +595,20 @@ int Building::FUN_004240e0()
 
 int Building::FUN_0042ea00()
 {
-    return building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7;
+    return building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE;
 }
 
 ProductionRecord *Building::FUN_0042ec60(int id)
 {
     ProductionRecord *record = 0;
-    if (building_kind == 5 || building_kind == 0x21) {
+    if (building_kind == BUILDING_BASE || building_kind == BUILDING_FACTORY_LC) {
         record = player_part()->player->research->FUN_0052d300(id);
         if (!record) {
-            if (building_kind == 6 || building_kind == 0x21)
+            if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC)
                 record = player_part()->player->research->FUN_0052d2b0(id);
         }
-    } else if (building_kind == 6)
+    } else if (building_kind == BUILDING_FACTORY)
         record = player_part()->player->research->FUN_0052d2b0(id);
     else
         record = player_part()->player->research->FUN_0052d350(id);
@@ -736,7 +743,7 @@ int Building::FUN_004346d0()
 
 __forceinline int Building::has_parts()
 {
-    if (building_kind != 0x1a && building_kind != 0x24) {
+    if (building_kind != BUILDING_COPULA && building_kind != BUILDING_WALL) {
         for (int i = 0; i < 4; i++)
             if (values()->field_6c[i] && !(values()->field_6c[i] & 0x40000000))
                 return 1;
@@ -753,7 +760,7 @@ int Building::FUN_00434710()
 
 void Building::FUN_0042f5e0(int a)
 {
-    if (building_kind == 8)
+    if (building_kind == BUILDING_SUPPLY_CENTER)
         FUN_00431a80();
     if (has_parts() || FUN_00411280())
         set_changed();
@@ -948,7 +955,7 @@ int Building::FUN_0041d360(const Position *from, Position *point)
 
 int Building::FUN_0042f060()
 {
-    if (building_kind != 0x14 && building_kind != 0x15)
+    if (building_kind != BUILDING_SILO && building_kind != BUILDING_PLASMA_CANNON)
         return CActive::FUN_004151b0();
     ParameterValue *shot = ::entry_values(field_224);
     return FUN_00410b80(5) + values()->field_11c + shot[0x74 / 4].word;
@@ -956,7 +963,7 @@ int Building::FUN_0042f060()
 
 int Building::FUN_0042eff0()
 {
-    if (building_kind != 0x14 && building_kind != 0x15)
+    if (building_kind != BUILDING_SILO && building_kind != BUILDING_PLASMA_CANNON)
         return CActive::FUN_00415120();
     unsigned base = ::entry_values(field_224)[0x84 / 4].word;
     return FUN_00410b80(2) * base / 100 + base;
@@ -1031,10 +1038,12 @@ void Building::FUN_0041ee30(Building *building)
         if (carried.elements[i] == building) {
             building->switch_power(0);
             List<Inline>::remove_at(&carried, i);
-            if (building->building_kind == 0x16 || building->building_kind == 0x17) {
+            if (building->building_kind == BUILDING_GENERATOR
+                || building->building_kind == BUILDING_SOLAR_BATTERY) {
                 supply_given -= building->supply_given;
                 Building *source = is_source ? this : supplier;
-                if (source && (source->building_kind == 1 || source->building_kind == 2)) {
+                if (source && (source->building_kind == BUILDING_POWER_PLANT
+                    || source->building_kind == BUILDING_SOLAR_POWER_PLANT)) {
                     source->field_180 -= building->supply_given;
                     source->FUN_0041f170();
                 }
@@ -1052,7 +1061,8 @@ void Building::FUN_0041b8b0()
     if (is_on)
         switch_power(0);
     FUN_0041b990(0);
-    if (building_kind == 9 || building_kind == 0x1f || building_kind == 0x20) {
+    if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
+        || building_kind == BUILDING_MINE_TRANSPORT_LC) {
         if (FUN_00423470(&mined_tile)) {
             state = 1;
             state_ticks = values()->field_f8;
@@ -1063,7 +1073,7 @@ void Building::FUN_0041b8b0()
             return;
         }
     }
-    if (building_kind != 0x16 && building_kind != 0x17) {
+    if (building_kind != BUILDING_GENERATOR && building_kind != BUILDING_SOLAR_BATTERY) {
         if (building_kind != 0x22) {
             if (find_power_source(1))
                 field_118 = 0;
@@ -1080,17 +1090,19 @@ void Building::FUN_0041b8b0()
 void Building::switch_off()
 {
     is_to_be_on = 0;
-    if (building_kind == 0x1a) {
+    if (building_kind == BUILDING_COPULA) {
         switch_power(0);
         return;
     }
     if (is_source) {
         FUN_004229e0(1, 1);
     } else {
-        if (building_kind == 1 || building_kind == 2 || building_kind == 3 || building_kind == 4) {
+        if (building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+            || building_kind == BUILDING_ENERGY_TRANSMITTER
+            || building_kind == BUILDING_ENERGY_BATTERY) {
             if (supplier)
                 supplier->FUN_004229e0(0, 1);
-        } else if (building_kind == 0x16 || building_kind == 0x17) {
+        } else if (building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY) {
             if (carrier)
                 carrier->FUN_0041ee30(this);
         } else if (supplier) {
@@ -1098,17 +1110,17 @@ void Building::switch_off()
         }
         hold(supplier, (Building *)0);
     }
-    if (building_kind != 0x24 && building_kind != 0x23)
+    if (building_kind != BUILDING_WALL && building_kind != BUILDING_UNDER_COPULA)
         switch_power(0);
 }
 
 void Building::FUN_0041d550()
 {
     is_to_be_on = 1;
-    if (building_kind == 0x1a) {
+    if (building_kind == BUILDING_COPULA) {
         if (!(flags & 8))
             switch_power(1);
-    } else if (building_kind == 0x16 || building_kind == 0x17) {
+    } else if (building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY) {
         if (carrier) {
             PlayerPart *part = carrier->player_part();
             if (player_part() == part && !(flags & 8)
@@ -1125,7 +1137,8 @@ void Building::FUN_0041d550()
                 field_118 = 0;
             }
         }
-    } else if (!(flags & 8) && building_kind != 0x24 && building_kind != 0x23 && find_power_source(1)) {
+    } else if (!(flags & 8) && building_kind != BUILDING_WALL
+        && building_kind != BUILDING_UNDER_COPULA && find_power_source(1)) {
         field_118 = 0;
     }
 }
@@ -1133,9 +1146,12 @@ void Building::FUN_0041d550()
 void Building::FUN_00421990()
 {
     if (!is_source) {
-        if (supplier && building_kind != 0x16 && building_kind != 0x17)
+        if (supplier && building_kind != BUILDING_GENERATOR
+            && building_kind != BUILDING_SOLAR_BATTERY)
             supplier->FUN_00422620(this);
-        if ((building_kind == 1 || building_kind == 2 || building_kind == 3 || building_kind == 4) && supplier)
+        if ((building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+            || building_kind == BUILDING_ENERGY_TRANSMITTER
+            || building_kind == BUILDING_ENERGY_BATTERY) && supplier)
             supplier->FUN_004229e0(0, 1);
         hold(supplier, (Building *)0);
         field_118 = 0;
@@ -1175,8 +1191,8 @@ int Building::FUN_0041f9e0(int amount)
     int i = -1;
     while (List<ByDestructor>::next_live(supplied, i)) {
         Held<Building> building((Building *)supplied->elements[i]);
-        if (building.object->building_kind == 4 && building.object->is_to_be_on
-            && building.object->has_stock())
+        if (building.object->building_kind == BUILDING_ENERGY_BATTERY
+            && building.object->is_to_be_on && building.object->has_stock())
             return 1;
     }
     return 0;
@@ -1208,9 +1224,9 @@ int Building::FUN_004204b0(const Position *position)
         int i = -1;
         while (List<ByDestructor>::next_live(supplied, i)) {
             Held<Building> building((Building *)supplied->elements[i]);
-            if (building.object != this
-                && (building.object->building_kind == 1 || building.object->building_kind == 2
-                    || building.object->building_kind == 3)
+            if (building.object != this && (building.object->building_kind == BUILDING_POWER_PLANT
+                || building.object->building_kind == BUILDING_SOLAR_POWER_PLANT
+                || building.object->building_kind == BUILDING_ENERGY_TRANSMITTER)
                 && building.object->FUN_004204b0(position))
                 return 1;
         }
@@ -1228,7 +1244,9 @@ int Building::FUN_00420680(const Position *position)
         int i = -1;
         while (List<ByDestructor>::next_live(supplied, i)) {
             Held<Building> building((Building *)supplied->elements[i]);
-            if (building.object != this && (building_kind == 1 || building_kind == 2 || building_kind == 3)
+            if (building.object != this && (building_kind == BUILDING_POWER_PLANT
+                || building_kind == BUILDING_SOLAR_POWER_PLANT
+                || building_kind == BUILDING_ENERGY_TRANSMITTER)
                 && building.object->FUN_00420680(position))
                 return 1;
         }
@@ -1245,11 +1263,11 @@ void Building::FUN_00423250(int angle, int a)
         while (List<Inline>::next_live_at(supplied, i))
             ((Building *)supplied->elements[i])->FUN_00423250(angle, 1);
     }
-    if (building_kind == 2) {
+    if (building_kind == BUILDING_SOLAR_POWER_PLANT) {
         int count = carried.count;
         for (int i = 0; i < count; i++)
             ((Building *)carried.elements[i])->FUN_00423250(angle, 1);
-    } else if (building_kind == 0x17) {
+    } else if (building_kind == BUILDING_SOLAR_BATTERY) {
         FUN_004233c0(angle);
     }
 }
@@ -1309,7 +1327,7 @@ void Building::FUN_00423850(int loads)
         state_ticks = mesh->frames(1);
         set_frame(1, 0);
         state = 3;
-    } else if (building_kind == 0xa || building_kind == 0x1f) {
+    } else if (building_kind == BUILDING_REFINERY || building_kind == BUILDING_MINE_LC) {
         field_20c += loads;
         if (!field_208) {
             field_208 = 1;
@@ -1454,19 +1472,23 @@ void Building::FUN_0042fab0()
     BYTE kept = timed_flags;
     CActive::FUN_00411e70();
     timed_flags = kept;
-    if (building_kind == 1 || building_kind == 2 || building_kind == 3 || building_kind == 4) {
+    if (building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building_kind == BUILDING_ENERGY_TRANSMITTER
+        || building_kind == BUILDING_ENERGY_BATTERY) {
         if (is_to_be_on && find_power_source(1))
             field_118 = 0;
-    } else if (building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15) {
+    } else if (building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) {
         if (is_to_be_on && carrier) {
             PlayerPart *part = carrier->player_part();
             if (player_part() == part
                 && carrier->carried.count < carrier->values()->field_e0)
                 carrier->FUN_0041ec10(this);
         }
-        if ((building_kind == 0x14 || building_kind == 0x15) && is_to_be_on && find_power_source(1))
+        if ((building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON)
+            && is_to_be_on && find_power_source(1))
             field_118 = 0;
-    } else if (building_kind == 0x1a) {
+    } else if (building_kind == BUILDING_COPULA) {
         if (is_to_be_on)
             switch_power(1);
     } else if (is_to_be_on && find_power_source(1)) {
@@ -1478,7 +1500,8 @@ void Building::FUN_00430400(CActive *vehicle)
 {
     clear(leaving_vehicle, DAT_0072c740);
     FUN_00430770();
-    if (building_kind == 5 || building_kind == 0x21 || building_kind == 6 || building_kind == 7) {
+    if (building_kind == BUILDING_BASE || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_FACTORY || building_kind == BUILDING_WATER_BASE) {
         int count = mesh->field_14 >> 16 & 0xff;
         if (count && count > 1) {
             state = 8;
@@ -1494,7 +1517,8 @@ void Building::FUN_00430400(CActive *vehicle)
             field_298 = 0;
         }
         int count = mesh->field_14 >> 16 & 0xff;
-        if (count && count > 1 && state != 8 && (building_kind != 0x1e || state != 0x1d)) {
+        if (count && count > 1 && state != 8
+            && (building_kind != BUILDING_RECYCLE_CENTER || state != 0x1d)) {
             state = 8;
             set_frame(1, mesh->frames(1) - 1);
         } else {
@@ -1550,7 +1574,7 @@ void Building::FUN_00430ba0(Building *building)
 
 void Building::FUN_0042f0c0(int x, int y, int a)
 {
-    if (building_kind == 0xe || building_kind == 0xf) {
+    if (building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL) {
         if (!carried.count)
             return;
         Building *turret = (Building *)carried.elements[0];
@@ -1717,10 +1741,11 @@ void Building::FUN_004313d0(CountedObject *object, unsigned tick, int a)
 
 void Building::FUN_0042f650(int id, int other, BYTE change)
 {
-    if (building_kind != 6 && building_kind != 0x21 && building_kind != 5 && building_kind != 7)
+    if (building_kind != BUILDING_FACTORY && building_kind != BUILDING_FACTORY_LC
+        && building_kind != BUILDING_BASE && building_kind != BUILDING_WATER_BASE)
         return;
     if (change) {
-        if (change == 2 && building_kind != 0x21) {
+        if (change == 2 && building_kind != BUILDING_FACTORY_LC) {
             FUN_0042f650(id, other, 0);
         } else if (change == 2 || change == 1) {
             if (state == 1 && id == field_1bc) {
@@ -1777,12 +1802,14 @@ void Building::FUN_0042f650(int id, int other, BYTE change)
 
 int Building::find_power_source(int unless_on)
 {
-    if (building_kind != 0x16 && building_kind != 0x17) {
+    if (building_kind != BUILDING_GENERATOR && building_kind != BUILDING_SOLAR_BATTERY) {
         if (!field_68)
             return 0;
         if (!unless_on || !is_on) {
-            if (building_kind != 1 && building_kind != 2 && building_kind != 3 && building_kind != 4
-                && !values()->field_d4) {
+            if (building_kind != BUILDING_POWER_PLANT
+                && building_kind != BUILDING_SOLAR_POWER_PLANT
+                && building_kind != BUILDING_ENERGY_TRANSMITTER
+                && building_kind != BUILDING_ENERGY_BATTERY && !values()->field_d4) {
                 switch_power(1);
                 return 1;
             }
@@ -1794,10 +1821,13 @@ int Building::find_power_source(int unless_on)
                 source = found;
             }
             if (source.object) {
-                if (building_kind != 4 && !source.object->FUN_0041f9e0(values()->field_d4))
+                if (building_kind != BUILDING_ENERGY_BATTERY
+                    && !source.object->FUN_0041f9e0(values()->field_d4))
                     goto next;
                 source.object->FUN_0041fef0(this);
-                if (building_kind == 1 || building_kind == 2 || building_kind == 3) {
+                if (building_kind == BUILDING_POWER_PLANT
+                    || building_kind == BUILDING_SOLAR_POWER_PLANT
+                    || building_kind == BUILDING_ENERGY_TRANSMITTER) {
                     for (;;) {
                         Held<Building> other(FUN_0041efa0(&index, &position));
                         if (!other.object)
@@ -1811,9 +1841,10 @@ int Building::find_power_source(int unless_on)
                     }
                 }
             } else {
-                if (building_kind != 1 && building_kind != 2) {
+                if (building_kind != BUILDING_POWER_PLANT
+                    && building_kind != BUILDING_SOLAR_POWER_PLANT) {
                     field_118 = 1;
-                    if (building_kind == 3)
+                    if (building_kind == BUILDING_ENERGY_TRANSMITTER)
                         field_11c = 30;
                     else
                         field_11c = 80;
@@ -1838,13 +1869,16 @@ int Building::find_power_source(int unless_on)
 void Building::FUN_0041fef0(Building *building)
 {
     hold(building->supplier, this);
-    if (building->building_kind == 1 || building->building_kind == 2 || building->building_kind == 3
-        || building->building_kind == 4) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building->building_kind == BUILDING_ENERGY_TRANSMITTER
+        || building->building_kind == BUILDING_ENERGY_BATTERY) {
         if (!supplied)
             supplied = new_array(supplied);
         add(supplied, building);
         building->switch_power(1);
-        if (building->building_kind == 1 || building->building_kind == 2)
+        if (building->building_kind == BUILDING_POWER_PLANT
+            || building->building_kind == BUILDING_SOLAR_POWER_PLANT)
             field_180 += building->supply_given;
     } else {
         if (!field_17c)
@@ -1884,7 +1918,7 @@ void Building::FUN_0041ec10(Building *building)
 {
     if (field_134
         && (field_134 == building
-            || (field_134->building_kind == 0x1a
+            || (field_134->building_kind == BUILDING_COPULA
                 && field_134->position.tile_x() == building->position.tile_x()
                 && field_134->position.tile_y() == building->position.tile_y())))
         clear(field_134, DAT_0072c740);
@@ -1892,11 +1926,13 @@ void Building::FUN_0041ec10(Building *building)
         if (carried.elements[i] == building)
             return;
     insert_at(&carried, 0, building);
-    if (building->building_kind == 0x16 || building->building_kind == 0x17) {
+    if (building->building_kind == BUILDING_GENERATOR
+        || building->building_kind == BUILDING_SOLAR_BATTERY) {
         building->switch_power(1);
         supply_given += building->supply_given;
         Building *source = is_source ? this : supplier;
-        if (source && (source->building_kind == 1 || source->building_kind == 2)) {
+        if (source && (source->building_kind == BUILDING_POWER_PLANT
+            || source->building_kind == BUILDING_SOLAR_POWER_PLANT)) {
             source->field_180 += building->supply_given;
             source->FUN_0041f170();
         }
@@ -1906,13 +1942,15 @@ void Building::FUN_0041ec10(Building *building)
 
 void Building::FUN_00422620(Building *building)
 {
-    if (building->building_kind == 1 || building->building_kind == 2 || building->building_kind == 3
-        || building->building_kind == 4) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building->building_kind == BUILDING_ENERGY_TRANSMITTER
+        || building->building_kind == BUILDING_ENERGY_BATTERY) {
         int i = -1;
         while (List<Inline>::next_live_at(supplied, i)) {
             if (supplied->elements[i] == building) {
                 List<ByDestructor>::remove(supplied, i);
-                if (building->is_on && building->building_kind == 4) {
+                if (building->is_on && building->building_kind == BUILDING_ENERGY_BATTERY) {
                     if (building->state == 0x28)
                         field_18c -= building->field_198;
                     else if (building->state == 0x29)
@@ -1946,7 +1984,7 @@ __forceinline void Building::lose_source()
 {
     switch_power(0);
     field_118 = 1;
-    if (building_kind == 1 || building_kind == 2)
+    if (building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT)
         field_11c = 0;
     else
         field_11c = 1;
@@ -1986,7 +2024,8 @@ void Building::FUN_004229e0(int a, int b)
     i = -1;
     while (List<ByDeleting>::next_live(sources, i)) {
         Held<Building> building((Building *)sources->elements[i]);
-        if (building.object->building_kind == 1 || building.object->building_kind == 2) {
+        if (building.object->building_kind == BUILDING_POWER_PLANT
+            || building.object->building_kind == BUILDING_SOLAR_POWER_PLANT) {
             hold(building.object->supplier, (Building *)0);
             if (!building.object->find_source())
                 building.object->lose_source();
@@ -2020,12 +2059,12 @@ void Building::FUN_004229e0(int a, int b)
 
 void Building::FUN_00423020(int percent, int inner)
 {
-    if (building_kind == 2 || building_kind == 0x17) {
+    if (building_kind == BUILDING_SOLAR_POWER_PLANT || building_kind == BUILDING_SOLAR_BATTERY) {
         field_170 = percent;
         supply_given = (unsigned)(((0xff - DAT_0078b09c[position.y >> 10][position.x >> 10])
                                    * 60 / 0xff + 40) * values()->field_e4 * percent) / 10000;
     }
-    if (building_kind == 2) {
+    if (building_kind == BUILDING_SOLAR_POWER_PLANT) {
         int count = carried.count;
         int i;
         for (i = 0; i < count; i++) {
@@ -2039,7 +2078,8 @@ void Building::FUN_00423020(int percent, int inner)
             while (List<ByDestructor>::next_live(supplied, i)) {
                 Held<Building> building((Building *)supplied->elements[i]);
                 building.object->FUN_00423020(percent, 1);
-                if (building.object->building_kind == 1 || building.object->building_kind == 2)
+                if (building.object->building_kind == BUILDING_POWER_PLANT
+                    || building.object->building_kind == BUILDING_SOLAR_POWER_PLANT)
                     field_180 += building.object->supply_given;
             }
             if (field_180 != before)
@@ -2058,8 +2098,8 @@ void Building::FUN_0041f170()
         i = -1;
         while (List<ByDeleting>::next_live(supplied, i)) {
             Held<Building> building((Building *)supplied->elements[i]);
-            if (building.object->building_kind == 4 && building.object->is_to_be_on
-                && !(building.object->flags & 8)
+            if (building.object->building_kind == BUILDING_ENERGY_BATTERY
+                && building.object->is_to_be_on && !(building.object->flags & 8)
                 && building.object->field_19c < building.object->field_190)
                 count++;
         }
@@ -2073,8 +2113,8 @@ void Building::FUN_0041f170()
             i = -1;
             while (List<ByDeleting>::next_live(supplied, i)) {
                 Held<Building> building((Building *)supplied->elements[i]);
-                if (building.object->building_kind == 4 && building.object->is_to_be_on
-                    && !(building.object->flags & 8)) {
+                if (building.object->building_kind == BUILDING_ENERGY_BATTERY
+                    && building.object->is_to_be_on && !(building.object->flags & 8)) {
                     if (building.object->field_19c < building.object->field_190) {
                         building.object->switch_power(1);
                         building.object->state = 0x28;
@@ -2093,8 +2133,9 @@ void Building::FUN_0041f170()
         i = -1;
         while (List<ByDeleting>::next_live(supplied, i)) {
             Held<Building> building((Building *)supplied->elements[i]);
-            if (building.object->building_kind == 4 && building.object->is_to_be_on
-                && !(building.object->flags & 8) && building.object->field_19c > 0
+            if (building.object->building_kind == BUILDING_ENERGY_BATTERY
+                && building.object->is_to_be_on && !(building.object->flags & 8)
+                && building.object->field_19c > 0
                 && (building.object->has_charge() || building.object->state == 0x29))
                 count++;
         }
@@ -2127,8 +2168,8 @@ void Building::FUN_0041f170()
             i = -1;
             while (List<ByDeleting>::next_live(supplied, i)) {
                 Held<Building> building((Building *)supplied->elements[i]);
-                if (building.object->building_kind == 4 && building.object->is_to_be_on
-                    && !(building.object->flags & 8)) {
+                if (building.object->building_kind == BUILDING_ENERGY_BATTERY
+                    && building.object->is_to_be_on && !(building.object->flags & 8)) {
                     if (building.object->field_19c > 0
                         && (building.object->has_charge()
                             || building.object->state == 0x29)) {
@@ -2151,7 +2192,7 @@ void Building::FUN_0041f170()
 
 void Building::FUN_00422480(int a, int b)
 {
-    if (building_kind == 0x24 && position.z > field_260 + 0x1e) {
+    if (building_kind == BUILDING_WALL && position.z > field_260 + 0x1e) {
         state = 0x23;
         state_ticks = 0;
         is_on = 1;
@@ -2173,7 +2214,7 @@ void Building::FUN_00422480(int a, int b)
                 field_122 = blast[0x3c / 4].word + blast[0x40 / 4].word;
                 field_25c = blast[0x40 / 4].word;
                 field_264 = b << 16 | (WORD)a;
-                if (building_kind == 0x24) {
+                if (building_kind == BUILDING_WALL) {
                     WORD x = position.x;
                     WORD y = position.y;
                     field_104.x = x;
@@ -2389,7 +2430,8 @@ void Building::FUN_0042d920(int x, int y, int other_x, int other_y)
         FUN_00549010(x, y, 0, (CountedObject **)&found.object);
         if (found.object) {
             if ((found.object->class_bits() & 0x10101) == 0x10101
-                && found.object->building_kind == 0x1b && shares_with(found.object)) {
+                && found.object->building_kind == BUILDING_LASER_WALL
+                && shares_with(found.object)) {
                 if (!is_joined(found.object))
                     FUN_0042d6a0(found.object);
             }
@@ -2400,7 +2442,7 @@ void Building::FUN_0042d920(int x, int y, int other_x, int other_y)
         FUN_00549010(other_x, other_y, 0, (CountedObject **)&found.object);
         if (found.object) {
             if ((found.object->class_bits() & 0x10101) == 0x10101
-                && found.object->building_kind == 0x1b && shares_with(found.object))
+                && found.object->building_kind == BUILDING_LASER_WALL && shares_with(found.object))
                 FUN_0042d6a0(found.object);
         }
     }
@@ -2509,7 +2551,7 @@ void Building::FUN_00433ad0(const Position *position)
     Position point(0, 0, 0);
     int length;
     int direction;
-    if (building_kind == 8) {
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
         Position offset(0, 0, 0);
         mesh->point_of_slot(0x30, heading, &offset);
         point.copy(this->position);
@@ -2522,7 +2564,7 @@ void Building::FUN_00433ad0(const Position *position)
             length = 4;
         else
             length = 3;
-        if (building_kind == 0x1d) {
+        if (building_kind == BUILDING_TRANSPORT_CENTER) {
             int turned = heading;
             Position offset;
             mesh->point_of_slot(0x30, turned, &offset);
@@ -2531,7 +2573,7 @@ void Building::FUN_00433ad0(const Position *position)
             direction = heading;
         } else
             FUN_005e4480_s331(&point, &direction);
-        if (building_kind == 0x19 && (this->position.z & 0xe000) == 0x2000) {
+        if (building_kind == BUILDING_TUNNEL_ENTRANCE && (this->position.z & 0xe000) == 0x2000) {
             int x = point.tile_x();
             int y = point.tile_y();
             const RECT *edges = &player_part()->get_level()->edges;
@@ -2542,7 +2584,8 @@ void Building::FUN_00433ad0(const Position *position)
     int x = point.tile_x();
     int y = point.tile_y();
     const RECT *edges = &player_part()->get_level()->edges;
-    FUN_00433cb0(x, y, this->position.layer(), direction, length, building_kind == 7, edges, position);
+    FUN_00433cb0(x, y, this->position.layer(), direction, length,
+        building_kind == BUILDING_WATER_BASE, edges, position);
 }
 
 // --- the vehicle it lets out ------------------------------------------------
@@ -2565,7 +2608,7 @@ void Building::FUN_00430150(CActive *vehicle)
         UnitCommand *command = send_away(vehicle);
         leaving_vehicle->FUN_005e4480_s329(this, 1);
         release(command);
-    } else if (building_kind == 0x19 || building_kind == 0x10) {
+    } else if (building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT) {
         if (field_1d4) {
             field_1d4 = 0;
             BYTE holds = g_tiles[field_1d8.y][field_1d8.x]
@@ -2580,9 +2623,10 @@ void Building::FUN_00430150(CActive *vehicle)
     if (mesh->frames(1) > 1) {
         state = 8;
         set_frame(1, mesh->frames(1) - 1);
-        if (building_kind != 0x10 && building_kind != 0x19)
+        if (building_kind != BUILDING_TELEPORT && building_kind != BUILDING_TUNNEL_ENTRANCE)
             set_timed_flags(4);
-    } else if (building_kind != 5 && building_kind != 0x21 && building_kind != 6 && building_kind != 7) {
+    } else if (building_kind != BUILDING_BASE && building_kind != BUILDING_FACTORY_LC
+        && building_kind != BUILDING_FACTORY && building_kind != BUILDING_WATER_BASE) {
         field_298 = 0;
         state = 0;
     } else
@@ -2683,7 +2727,7 @@ void Building::switch_power(int on)
     if (on) {
         if (!is_on) {
             set_flags(0x10);
-            if (building_kind == 0x1a && state == 0x14)
+            if (building_kind == BUILDING_COPULA && state == 0x14)
                 set_flags(0x20);
             if (field_c6 == 1)
                 FUN_00477de0(0xff);
@@ -2692,19 +2736,19 @@ void Building::switch_power(int on)
                     if (field_124[i])
                         field_124[i]->FUN_00546170();
             }
-            if (building_kind == 0x1b) {
+            if (building_kind == BUILDING_LASER_WALL) {
                 for (int i = 0; i < 2; i++)
                     if (field_270[i] && field_270[i]->is_on)
                         FUN_0042c0d0(field_270[i], 1, 0);
             }
-            if (building_kind == 0x10) {
+            if (building_kind == BUILDING_TELEPORT) {
                 if (field_294 && field_294->is_on)
                     mark_door(1);
                 ObjectArray **list = player_part()->buildings_slot();
                 int i = -1;
                 while (List<ByDestructor>::next_live(*list, i)) {
                     Building *building = (Building *)(*list)->elements[i];
-                    if (building != this && building->building_kind == 0x10
+                    if (building != this && building->building_kind == BUILDING_TELEPORT
                         && building->field_294 == this && building->is_on) {
                         Position point(0, 0, 0);
                         int direction;
@@ -2719,7 +2763,7 @@ void Building::switch_power(int on)
                     }
                 }
             }
-            if (building_kind == 0x19) {
+            if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
                 Position point(0, 0, 0);
                 int direction;
                 FUN_00410c40(&point, &direction);
@@ -2733,40 +2777,43 @@ void Building::switch_power(int on)
                     player_part()->get_level()->ground_changed(&tiles, layer);
                 }
             }
-            if (building_kind == 0xc)
+            if (building_kind == BUILDING_RESEARCH_CENTER)
                 player_part()->FUN_004c9660(this);
-            if (building_kind == 0xd && (BYTE)field_2ef != 0xff)
+            if (building_kind == BUILDING_HEADQUARTERS && (BYTE)field_2ef != 0xff)
                 player_part()->FUN_004cfb30(field_2ef, 1);
-            if (building_kind == 1 || building_kind == 2 || building_kind == 4 || building_kind == 3)
+            if (building_kind == BUILDING_POWER_PLANT
+                || building_kind == BUILDING_SOLAR_POWER_PLANT
+                || building_kind == BUILDING_ENERGY_BATTERY
+                || building_kind == BUILDING_ENERGY_TRANSMITTER)
                 player_part()->FUN_004cc910(this, 1);
         }
     } else if (is_on) {
         clear_flags(0x10);
-        if (building_kind == 0x1a && state == 0x14)
+        if (building_kind == BUILDING_COPULA && state == 0x14)
             clear_flags(0x20);
         {
             for (int i = 0; i < 2; i++)
                 if (field_124[i])
                     field_124[i]->FUN_00546130();
         }
-        if (building_kind == 0x1b) {
+        if (building_kind == BUILDING_LASER_WALL) {
             for (int i = 0; i < 2; i++)
                 if (field_270[i] && field_270[i]->is_on)
                     FUN_0042c0d0(field_270[i], 0, 0);
         }
-        if (building_kind == 0x10) {
+        if (building_kind == BUILDING_TELEPORT) {
             if (field_294 && field_294->is_on)
                 mark_door(0);
             ObjectArray **list = player_part()->buildings_slot();
             int i = -1;
             while (List<Inline>::next_live(*list, i)) {
                 Building *building = (Building *)(*list)->elements[i];
-                if (building != this && building->building_kind == 0x10
+                if (building != this && building->building_kind == BUILDING_TELEPORT
                     && building->field_294 == this && building->is_on)
                     building->mark_door(0);
             }
         }
-        if (building_kind == 0x19) {
+        if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
             Position point(0, 0, 0);
             int direction;
             FUN_00410c40(&point, &direction);
@@ -2779,11 +2826,13 @@ void Building::switch_power(int on)
                 player_part()->get_level()->ground_changed(&tiles, layer);
             }
         }
-        if (building_kind == 0xc)
+        if (building_kind == BUILDING_RESEARCH_CENTER)
             player_part()->FUN_004c9680(this);
-        if (building_kind == 0xd && (BYTE)field_2ef != 0xff)
+        if (building_kind == BUILDING_HEADQUARTERS && (BYTE)field_2ef != 0xff)
             player_part()->FUN_004cfb30(field_2ef, 0);
-        if (building_kind == 1 || building_kind == 2 || building_kind == 4 || building_kind == 3)
+        if (building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+            || building_kind == BUILDING_ENERGY_BATTERY
+            || building_kind == BUILDING_ENERGY_TRANSMITTER)
             player_part()->FUN_004cc910(this, 0);
     }
     is_on = on;
@@ -2821,7 +2870,7 @@ void Building::FUN_0041a410(int on, int x, int y, int direction)
 
 void Building::FUN_0041b2a0(int a)
 {
-    if (building_kind == 0x24)
+    if (building_kind == BUILDING_WALL)
         return;
     int x = position.tile_x();
     int y = position.tile_y();
@@ -2866,7 +2915,7 @@ void Building::FUN_0041ce60()
     if (FUN_00468ec0())
         FUN_0041b8b0();
     int i;
-    if (building_kind == 0x24) {
+    if (building_kind == BUILDING_WALL) {
         int x = position.tile_x();
         int y = position.tile_y();
         FUN_0041a410(1, x, y, heading);
@@ -2884,14 +2933,14 @@ void Building::FUN_0041ce60()
                     cell >>= 1;
                 }
         }
-    } else if ((flags & 4) && building_kind != 0x23)
+    } else if ((flags & 4) && building_kind != BUILDING_UNDER_COPULA)
         FUN_00547380(4, -1, -1, -1, -1);
-    if (building_kind == 0x1b && (flags & 4)) {
+    if (building_kind == BUILDING_LASER_WALL && (flags & 4)) {
         for (i = 0; i < 2; i++)
             if (field_270[i] && field_278[i])
                 FUN_0042c0d0(field_270[i], 1, 1);
     }
-    if (building_kind == 0x19) {
+    if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
         Position point(0, 0, 0);
         int direction;
         FUN_00410c40(&point, &direction);
@@ -2899,7 +2948,7 @@ void Building::FUN_0041ce60()
         if (!(*tile & 0x40000) && is_on && field_294 && field_294->is_on)
             *tile |= 0x40000;
     }
-    if (building_kind == 0x10 && is_on && field_294 && field_294->is_on) {
+    if (building_kind == BUILDING_TELEPORT && is_on && field_294 && field_294->is_on) {
         Position point(0, 0, 0);
         int direction;
         FUN_00410c40(&point, &direction);
@@ -2918,8 +2967,9 @@ __forceinline void Building::destroy_wall(PlayerPart *part)
         part->statistics.field_ac[player]++;
     } else if ((class_bits() & 0x10101) == 0x10101) {
         int kind = values()->kind;
-        if (kind != 0x1b && (building_kind != 0x19 || (position.z & 0xe000) != 0x2000)
-            && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
+        if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
+            || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14
+            && kind != 0x15) {
             int player = player_part()->player_number;
             part->statistics.field_6c[player]++;
         }
@@ -2941,7 +2991,9 @@ void Building::FUN_0042f870()
     BYTE bits = timed_flags;
     CActive::FUN_00411e50();
     timed_flags = bits;
-    if (building_kind == 1 || building_kind == 2 || building_kind == 3 || building_kind == 4) {
+    if (building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building_kind == BUILDING_ENERGY_TRANSMITTER
+        || building_kind == BUILDING_ENERGY_BATTERY) {
         if (is_source) {
             FUN_004229e0(1, 1);
             switch_power(0);
@@ -2950,21 +3002,22 @@ void Building::FUN_0042f870()
         if (supplier)
             supplier->FUN_004229e0(0, 1);
         drop_source();
-    } else if (building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15) {
+    } else if (building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) {
         if (carrier)
             carrier->FUN_0041ee30(this);
-        if (building_kind != 0x14 && building_kind != 0x15)
+        if (building_kind != BUILDING_SILO && building_kind != BUILDING_PLASMA_CANNON)
             return;
         if (supplier)
             supplier->FUN_00422620(this);
         drop_source();
-    } else if (building_kind == 0x24) {
+    } else if (building_kind == BUILDING_WALL) {
         ++references;
         FUN_0054a1c0(&position, 0, 0x7fff, 3);
         destroy_wall(player_part());
         give_up();
         return;
-    } else if (building_kind != 0x1a) {
+    } else if (building_kind != BUILDING_COPULA) {
         if (supplier)
             supplier->FUN_00422620(this);
         drop_source();
@@ -3051,7 +3104,7 @@ int Building::FUN_00425db0()
         if (!List<ByDestructor>::next_live(*list, k))
             return 0;
         Building *building = (Building *)(*list)->elements[k];
-        if (building->building_kind != 8)
+        if (building->building_kind != BUILDING_SUPPLY_CENTER)
             continue;
         units = (ListSlot *)&building->field_2a4;
         i = -1;
@@ -3103,9 +3156,10 @@ void Building::FUN_0041b520()
             }
         }
     }
-    if ((position.z & 0xe000) == 0x2000 && building_kind == 0x19)
+    if ((position.z & 0xe000) == 0x2000 && building_kind == BUILDING_TUNNEL_ENTRANCE)
         FUN_00410bf0(1);
-    if (building_kind == 9 || building_kind == 0x1f || building_kind == 0x20) {
+    if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
+        || building_kind == BUILDING_MINE_TRANSPORT_LC) {
         if (FUN_00423470(&mined_tile)) {
             state = 1;
             state_ticks = values()->field_f8;
@@ -3116,13 +3170,15 @@ void Building::FUN_0041b520()
             can_run = 0;
         }
     }
-    if (building_kind != 0x16 && building_kind != 0x17 && can_run) {
+    if (building_kind != BUILDING_GENERATOR && building_kind != BUILDING_SOLAR_BATTERY && can_run) {
         if (own) {
             if (!find_power_source(1))
                 goto on;
         } else {
-            if (building_kind == 1 || building_kind == 2 || building_kind == 3 || building_kind == 4
-                || values()->field_d4 != 0)
+            if (building_kind == BUILDING_POWER_PLANT
+                || building_kind == BUILDING_SOLAR_POWER_PLANT
+                || building_kind == BUILDING_ENERGY_TRANSMITTER
+                || building_kind == BUILDING_ENERGY_BATTERY || values()->field_d4 != 0)
                 switch_power(0);
             else
                 switch_power(1);
@@ -3130,21 +3186,23 @@ void Building::FUN_0041b520()
         field_118 = 0;
     }
 on:
-    if ((building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15)
-        && carrier) {
+    if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) && carrier) {
         Building *carrier = this->carrier;
         part = player_part();
         if (part == carrier->player_part()
             && this->carrier->carried.count < this->carrier->values()->field_e0)
             this->carrier->FUN_0041ec10(this);
     }
-    if (building_kind == 0x14 && state == 0xd)
+    if (building_kind == BUILDING_SILO && state == 0xd)
         player_part()->FUN_004ce360(this, 0);
-    if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7 || building_kind == 8
-        || building_kind == 0x19 || building_kind == 0x10 || building_kind == 0x1d)
+    if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
+        || building_kind == BUILDING_SUPPLY_CENTER || building_kind == BUILDING_TUNNEL_ENTRANCE
+        || building_kind == BUILDING_TELEPORT || building_kind == BUILDING_TRANSPORT_CENTER)
         FUN_00433ad0(&field_1d8);
     FUN_0041b990(0);
-    if (building_kind == 0x1d && player_part()->player->transport)
+    if (building_kind == BUILDING_TRANSPORT_CENTER && player_part()->player->transport)
         player_part()->player->transport->set_changed();
     if (!own) {
         field_100 = building_kind;
@@ -3157,7 +3215,7 @@ on:
 void Building::FUN_0042e010(PlayerPart *player, int b)
 {
     int i;
-    if (building_kind == 0x24) {
+    if (building_kind == BUILDING_WALL) {
         ++references;
         FUN_0054a1c0(&position, 0, 0x7fff, 3);
         destroy_wall(player);
@@ -3165,8 +3223,8 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
         return;
     }
     FUN_00421990();
-    if ((building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15)
-        && carrier)
+    if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) && carrier)
         carrier->FUN_0041ee30(this);
     int count = carried.count;
     for (i = 0; i < count; i++)
@@ -3180,7 +3238,7 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
         production_queue.FUN_006c5cd0(0, -1, 1);
         set_frame(1, 0);
     }
-    if (building_kind == 0x1b) {
+    if (building_kind == BUILDING_LASER_WALL) {
         for (i = 0; i < 2; i++) {
             if (field_270[i]) {
                 if (field_278[i])
@@ -3190,12 +3248,12 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
             }
         }
     }
-    if (building_kind == 0xd && field_2ef != -1) {
+    if (building_kind == BUILDING_HEADQUARTERS && field_2ef != -1) {
         player_part()->FUN_004cfa80(field_2ef, 0);
         field_2ef = -1;
     }
     FUN_0041baa0(1);
-    if (building_kind == 8) {
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
         int k = -1;
         while (List<ByDeleting>::next_live(field_2a4, k))
             ((SupplyVehicle *)field_2a4->elements[k])->FUN_0054dd60(this);
@@ -3205,7 +3263,7 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
         waiting_orders.FUN_00438ab0(0, -1, 1);
         field_2c0.FUN_00438ab0(0, -1, 1);
     }
-    if (building_kind == 0x1a)
+    if (building_kind == BUILDING_COPULA)
         player_part()->FUN_004cc440(this);
     FUN_00410030(player, b);
     ai_number = 0;
@@ -3217,31 +3275,34 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
         if (!(held->flags & 4))
             held->set_player_part(player_part());
     }
-    if (side == own || values()->kind == 0x1a || building_kind == 0x24) {
+    if (side == own || values()->kind == 0x1a || building_kind == BUILDING_WALL) {
         if (building_kind == 0x22) {
             FUN_004180b0();
             building_kind = field_100;
             FUN_004180b0();
             set_changed();
         }
-        if ((building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15)
+        if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+            || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON)
             && carrier) {
             PlayerPart *carrier = this->carrier->player_part();
             if (player_part() == carrier && is_to_be_on && !(flags & 8)
                 && this->carrier->carried.count < this->carrier->values()->field_e0)
                 this->carrier->FUN_0041ec10(this);
         }
-        if (building_kind != 0x16 && building_kind != 0x17) {
-            if (building_kind == 0x1a) {
+        if (building_kind != BUILDING_GENERATOR && building_kind != BUILDING_SOLAR_BATTERY) {
+            if (building_kind == BUILDING_COPULA) {
                 switch_power(1);
                 field_118 = 0;
-            } else if (is_to_be_on && building_kind != 0x23 && building_kind != 0x24 && find_power_source(1))
+            } else if (is_to_be_on && building_kind != BUILDING_UNDER_COPULA
+                && building_kind != BUILDING_WALL && find_power_source(1))
                 field_118 = 0;
         }
         count = carried.count;
         for (i = 0; i < count; i++) {
             Building *building = (Building *)carried.elements[i];
-            if (building->building_kind != 0x16 && building->building_kind != 0x17 && building->is_to_be_on
+            if (building->building_kind != BUILDING_GENERATOR
+                && building->building_kind != BUILDING_SOLAR_BATTERY && building->is_to_be_on
                 && building->find_power_source(1))
                 ((Building *)carried.elements[i])->field_118 = 0;
         }
@@ -3286,7 +3347,7 @@ __forceinline int Building::ammunition(int id)
 int Building::FUN_00431940(CountedObject *object)
 {
     if ((object->class_bits() & 0x10101) == 0x10101
-        && ((Building *)object)->building_kind == 0x14)
+        && ((Building *)object)->building_kind == BUILDING_SILO)
         return ammunition(((Building *)object)->field_224) != -1;
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = ((Building *)object)->child(i);
@@ -3329,7 +3390,7 @@ __forceinline void Building::fill(Weapon *weapon)
 // none the base's 0x414ea0 is told
 void Building::FUN_0042fe60(Weapon *weapon)
 {
-    if (building_kind != 8) {
+    if (building_kind != BUILDING_SUPPLY_CENTER) {
         CActive::FUN_00414ea0(weapon);
         return;
     }
@@ -3367,7 +3428,7 @@ __forceinline void Building::refill(Weapon *weapon)
 // The same for each it has
 void Building::FUN_0042fbc0()
 {
-    if (building_kind == 8) {
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
         for (int i = 0; i < 4; i++) {
             MapObject *weapon = child(i);
             if (!weapon)

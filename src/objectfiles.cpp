@@ -28,6 +28,7 @@
 #include "building.h"
 #include "effects.h"
 #include "script.h"
+#include "buildingkind.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" const GUID DAT_00730960;                 // the null one
@@ -926,7 +927,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
                 release(old);
             }
         }
-        if (building->building_kind == 4)
+        if (building->building_kind == BUILDING_ENERGY_BATTERY)
             building->FUN_00420420(100);
     }
     made->set_seen_by(0xffff);
@@ -1041,7 +1042,7 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         if (building->entry_values[0x7c / 4] == 0x19)
             AT_TILE(x, y, layer == 0, 0x19,
                     building->FUN_0042ff80(other); other->FUN_0042ff80(building))
-        if (building->building_kind == 4)
+        if (building->building_kind == BUILDING_ENERGY_BATTERY)
             building->FUN_00420420(100);
     }
     made->FUN_0049bd80(x, y, layer, angle, 1);

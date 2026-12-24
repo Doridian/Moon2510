@@ -11,6 +11,7 @@
 #include "params.h"
 #include "mission.h"
 #include "vehicle.h"
+#include "buildingkind.h"
 
 static __forceinline void destruct_elements(FoundUnit *elements, int count)
 {
@@ -160,8 +161,8 @@ static __forceinline int is_aimed_at(CActive *object, unsigned kinds, WORD playe
 static __forceinline int passed_over(CActive *object, unsigned kinds)
 {
     return (object->class_bits() & 0x10101) == 0x10101 && (kinds & 0x40)
-        && (((Building *)object)->building_kind == 0x19
-            || ((Building *)object)->building_kind == 0x10);
+        && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
+            || ((Building *)object)->building_kind == BUILDING_TELEPORT);
 }
 
 // What to fire at within so many cells: the nearest that its player sees of
@@ -278,8 +279,8 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
                     if (!(kinds & 8))
                         continue;
                     if ((kinds & 0x40)
-                        && (((Building *)object)->building_kind == 0x19
-                            || ((Building *)object)->building_kind == 0x10))
+                        && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
+                            || ((Building *)object)->building_kind == BUILDING_TELEPORT))
                         continue;
                 }
                 int on = object->FUN_00546c40_s294();
@@ -401,8 +402,8 @@ void CActive::FUN_004136b0(int kinds, int players, int layers,
                 if ((object->class_bits() & 0x10101) == 0x10101
                     && (!(kinds & 8)
                         || ((kinds & 0x40)
-                            && (((Building *)object)->building_kind == 0x19
-                                || ((Building *)object)->building_kind == 0x10))))
+                            && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
+                                || ((Building *)object)->building_kind == BUILDING_TELEPORT))))
                     continue;
                 int on = object->FUN_00546c40_s294();
                 if (on & 1 ? !(layers & 2) : on & 2 ? !(layers & 4)

@@ -6,6 +6,7 @@
 #include "mapfind.h"
 #include "player.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_0072de04 = 0;
@@ -585,9 +586,10 @@ int CarrierVehicle::FUN_0045b280(Building *building)
     int direction;
     if (field_1a4 != building) {
         if ((building->class_bits() & 0x10101) == 0x10101
-            && (building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
-            && has_dock(building) && building->player_part()
-            && player_part()->is_friend(building->player_part())) {
+            && (building->building_kind == BUILDING_MINE
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && has_dock(building)
+            && building->player_part() && player_part()->is_friend(building->player_part())) {
             hold(field_1a4, building);
             field_1a4->FUN_0042e850(&field_1a8, &direction, flies() ? 2 : -1);
             if (action_state == 0x19) {
@@ -609,10 +611,11 @@ int CarrierVehicle::FUN_0045b450(Building *building)
     int direction;
     if (field_1b0 != building) {
         if ((building->class_bits() & 0x10101) == 0x10101
-            && (building->building_kind == 10 || building->building_kind == 0x1f || building->building_kind == 11
-                || building->building_kind == 0x20)
-            && has_dock(building) && building->player_part()
-            && player_part()->is_friend(building->player_part())) {
+            && (building->building_kind == BUILDING_REFINERY
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && has_dock(building)
+            && building->player_part() && player_part()->is_friend(building->player_part())) {
             hold(field_1b0, building);
             field_1b0->FUN_0042e850(&field_1b4, &direction, flies() ? 2 : -1);
             if (action_state == 0x21) {

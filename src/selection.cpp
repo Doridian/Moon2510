@@ -18,6 +18,7 @@
 #include "dialog.h"
 #include "spans.h"
 #include "transport.h"
+#include "buildingkind.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -740,7 +741,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
     int index;
     if (is_kind(object, 0x10101)) {
         Building *building = (Building *)object;
-        if (building->building_kind == 0x10
+        if (building->building_kind == BUILDING_TELEPORT
             && (building->FUN_00430d00() || its_friend(part, object))) {
             if (building->FUN_00430d00()) {
                 if (!its_friend(part, object))
@@ -755,7 +756,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
                 else
                     EITHER(0x1f, 0x1d)
             }
-        } else if (building->building_kind == 0x19) {
+        } else if (building->building_kind == BUILDING_TUNNEL_ENTRANCE) {
             if (!its_friend(part, object))
                 index = 0x21;
             else
@@ -769,7 +770,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
             index = object->flags & 8 ? 0x19 : 0x18;
         } else if (building->building_kind == 0x22) {
             EITHER(0x17, 0x16)
-        } else if (building->building_kind == 8) {
+        } else if (building->building_kind == BUILDING_SUPPLY_CENTER) {
             if (bit_of(part) == bit_of(object->player_part()))
                 EITHER(0x34, 0x33)
             else
@@ -788,17 +789,17 @@ int GameInterface::FUN_00481e10(MapObject *over)
                 EITHER(0x32, 0x31)
             else
                 EITHER(0x2e, 0x2d)
-        } else if (building->building_kind == 9) {
+        } else if (building->building_kind == BUILDING_MINE) {
             if (building->values()->field_f4 & 0x11)
                 EITHER(0x26, 0x25)
             else
                 EITHER(0x28, 0x27)
-        } else if (building->building_kind == 0x1b) {
+        } else if (building->building_kind == BUILDING_LASER_WALL) {
             if (only() == object)
                 EITHER(0x17, 0x16)
             else
                 EITHER(0x36, 0x35)
-        } else if (building->building_kind == 0x1e) {
+        } else if (building->building_kind == BUILDING_RECYCLE_CENTER) {
             EITHER(0x24, 0x23)
         } else {
             EITHER(0x17, 0x16)
@@ -1041,7 +1042,7 @@ int GameInterface::FUN_00482ac0(MapObject *object)
                     START_STATIC(DAT_0076c15c, DAT_0076c160, 1, FUN_004833d0)
                     Class_007310a8 *tip = make_tip();
                     Building *building = (Building *)object;
-                    if (building->building_kind == 0x1a && building->field_238
+                    if (building->building_kind == BUILDING_COPULA && building->field_238
                         && building->field_238->entry_id != -1)
                         name_of(building->field_238->entry_id, DAT_0076c15c);
                     else
@@ -1049,7 +1050,7 @@ int GameInterface::FUN_00482ac0(MapObject *object)
                     wrap_text(&DAT_0076c15c, (int)(g_screen_scale * 80.0f), g_looks[19], -1,
                               0);
                     tip->FUN_00494ab0(DAT_0076c15c.buffer->text,
-                                      building->building_kind == 0x1a && building->field_25c != -1);
+                        building->building_kind == BUILDING_COPULA && building->field_25c != -1);
                     Class_007310a8 *old = field_388;
                     field_388 = tip;
                     if (tip)

@@ -14,6 +14,7 @@
 #include "shot.h"
 #include "vehicle.h"
 #include "weapon.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -829,7 +830,8 @@ void Shot::FUN_004a1030()
             while (List<ByDestructor>::next_live(*cell, i)) {
                 Building *building =
                     (Building *)((MapObject *)(*cell)->elements[i])->vehicle();
-                if ((building->class_bits() & 0x10101) == 0x10101 && building->building_kind == 0x11) {
+                if ((building->class_bits() & 0x10101) == 0x10101
+                    && building->building_kind == BUILDING_SDI_DEFENCE) {
                     if (field_b8) {
                         WORD own = field_b8->player_part()->player->player_bit;
                         if (own == building->player_part()->player->player_bit)

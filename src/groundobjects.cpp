@@ -9,6 +9,7 @@
 #include "params.h"
 #include "player.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -269,7 +270,7 @@ static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
     } else if ((other->class_bits() & 0x10101) == 0x10101) {
         int kind = other->entry_values[0x7c / 4];
         if (kind != 0x1b
-            && !(((Building *)other)->building_kind == 0x19
+            && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
                  && (other->position.z & 0xe000) == 0x2000)
             && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
             int player = other->player_part()->player_number;

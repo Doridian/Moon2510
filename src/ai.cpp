@@ -15,6 +15,7 @@
 #include "transport.h"
 #include "weapon.h"
 #include "port.h"
+#include "buildingkind.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -2183,48 +2184,48 @@ void PartAi::FUN_005857b0(unsigned x, unsigned y, Building *building)
     }
     int kind = -1;
     switch (building->building_kind) {
-    case 0:
+    case BUILDING_DEFENCE:
         kind = 0x11;
         break;
-    case 1:
-    case 2:
+    case BUILDING_POWER_PLANT:
+    case BUILDING_SOLAR_POWER_PLANT:
         kind = 1;
         break;
-    case 3:
+    case BUILDING_ENERGY_TRANSMITTER:
         kind = 4;
         break;
-    case 4:
+    case BUILDING_ENERGY_BATTERY:
         kind = 5;
         break;
-    case 5:
+    case BUILDING_BASE:
         kind = 0xb;
         break;
-    case 6:
+    case BUILDING_FACTORY:
         kind = 0xc;
         break;
-    case 7:
+    case BUILDING_WATER_BASE:
         kind = 0xe;
         break;
-    case 8:
+    case BUILDING_SUPPLY_CENTER:
         kind = 0x10;
         break;
-    case 9:
+    case BUILDING_MINE:
         kind = 6;
         break;
-    case 10:
+    case BUILDING_REFINERY:
         kind = 7;
         break;
-    case 0xc:
+    case BUILDING_RESEARCH_CENTER:
         kind = 0xf;
         break;
-    case 0xe:
-    case 0xf:
+    case BUILDING_BALLISTIC_CONTROL:
+    case BUILDING_PLASMA_CONTROL:
         kind = 0x17;
         break;
-    case 0x1f:
+    case BUILDING_MINE_LC:
         kind = 8;
         break;
-    case 0x21:
+    case BUILDING_FACTORY_LC:
         kind = 0xd;
         break;
     }

@@ -7,6 +7,7 @@
 #include "player.h"
 #include "vehicle.h"
 #include "mesh.h"
+#include "buildingkind.h"
 
 extern "C" BYTE DAT_007b00a0[256][256];     // by tile the tunnels' look; 'A' where none
 
@@ -62,7 +63,7 @@ static __forceinline int is_uneven(int x, int y, int height, Held<Building> &fou
     FUN_00549010(x, y, 0, (CountedObject **)&found.object);
     if (!found.object || (found.object->class_bits() & 0x10101) != 0x10101)
         return 0;
-    int at = found.object->building_kind == 0x24 ? found.object->field_260
+    int at = found.object->building_kind == BUILDING_WALL ? found.object->field_260
                                              : found.object->position.z;
     return abs(at - height) > 0x30;
 }

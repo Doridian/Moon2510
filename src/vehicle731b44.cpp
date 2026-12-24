@@ -13,6 +13,7 @@
 #include "player.h"
 #include "script.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -567,9 +568,12 @@ void Class_00731b44::FUN_0049a4e0()
 int Class_00731b44::FUN_0049a530(Building *building)
 {
     if (building != this->building) {
-        if ((building->class_bits() & 0x10101) == 0x10101 && building->entry_values[0xf4 / 4] & 0x20
-            && (building->building_kind == 10 || building->building_kind == 31 || building->building_kind == 11
-                || building->building_kind == 32)
+        if ((building->class_bits() & 0x10101) == 0x10101
+            && building->entry_values[0xf4 / 4] & 0x20
+            && (building->building_kind == BUILDING_REFINERY
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
             && is_friend_of(player_part(), building->player_part())) {
             Building *old;
             start(old, this->building);

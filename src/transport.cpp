@@ -12,6 +12,7 @@
 #include "mapfind.h"
 #include "interface.h"
 #include "port.h"
+#include "buildingkind.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_00738d78 = 0;
@@ -499,8 +500,8 @@ void Class_0073933c::FUN_00556bb0(Building *building)
     }
     FUN_00554250(&position, angles);
     switch (field_110->building_kind) {
-    case 0xb:
-    case 0x20:
+    case BUILDING_RESOURCE_TRANSPORT_BASE:
+    case BUILDING_MINE_TRANSPORT_LC:
         field_108 = 1;
         break;
     default:
@@ -785,7 +786,7 @@ int BuildingTransport::FUN_00555100(int a)
             }
         } else {
             building_to_place->FUN_0041ad80(field_130, field_134, field_138);
-            if (building_to_place->building_kind == 0x1b)
+            if (building_to_place->building_kind == BUILDING_LASER_WALL)
                 building_to_place->FUN_0042d920(field_13c, field_140, field_144, field_148);
             clear(building_to_place, DAT_00738d78);
             clear(transported_building, DAT_00738d78);
@@ -887,7 +888,7 @@ int BuildingTransport::FUN_00555a50()
 {
     if (transported_building)
         return transported_building->FUN_0041e4c0(building_to_place, field_130, field_134, 0, 1, 0) != 0;
-    if (building_to_place->building_kind != 0x1b)
+    if (building_to_place->building_kind != BUILDING_LASER_WALL)
         return entrance_fits(building_to_place, Position(field_130, field_134, 0), field_138 >> 6);
     return tile_fits(field_130, field_134, Position(0, 0, 0),
                      &player_part()->get_level()->edges)
@@ -930,7 +931,8 @@ int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Buil
             if (from) {
                 from->FUN_0041eae0(field_130, field_134);
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, from);
-            } else if (building_to_place->building_kind != 0x1b && building_to_place->entry_values[0x7c / 4] != 0x1b) {
+            } else if (building_to_place->building_kind != BUILDING_LASER_WALL
+                && building_to_place->entry_values[0x7c / 4] != 0x1b) {
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
             }
             return 0;
@@ -1989,9 +1991,9 @@ void Transport::FUN_0055ac10()
             break;
         for (int x = left; x <= left + 2; x++) {
             FUN_00549010(x, y, 0, (CountedObject **)&building);
-            if (building && building->player_part() &&
-                same_part(building) &&
-                (building->class_bits() & 0x10101) == 0x10101 && building->building_kind == 0x1d) {
+            if (building && building->player_part() && same_part(building)
+                && (building->class_bits() & 0x10101) == 0x10101
+                && building->building_kind == BUILDING_TRANSPORT_CENTER) {
                 building->FUN_00434600(&place, &direction);
                 if (place.x == position.x && place.y == position.y) {
                     building->FUN_004346e0(&field_144);

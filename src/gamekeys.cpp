@@ -394,8 +394,10 @@ void GameInterface::FUN_00485a20()
 {
     Building *building = (Building *)only_selected(this);
     if (building && is_kind(building, 0x10101) && is_own(this, building)
-        && (building->FUN_0042ea00() || building->building_kind == 8 || building->building_kind == 0x1d
-            || building->building_kind == 0x10 || building->building_kind == 0x19)) {
+        && (building->FUN_0042ea00() || building->building_kind == BUILDING_SUPPLY_CENTER
+        || building->building_kind == BUILDING_TRANSPORT_CENTER
+        || building->building_kind == BUILDING_TELEPORT
+        || building->building_kind == BUILDING_TUNNEL_ENTRANCE)) {
         Position place(0, 0, 0);
         building->FUN_004346e0(&place);
         show_tile(place.x, place.y, place.z);

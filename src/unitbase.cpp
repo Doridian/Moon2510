@@ -17,6 +17,7 @@
 #include "lists.h"
 #include "shot.h"
 #include "port.h"
+#include "buildingkind.h"
 
 // The game's debug output's texts, by address
 extern "C" const char DAT_00740ff8[];
@@ -605,7 +606,7 @@ int CActive::FUN_0040d880(Shot *shot, const Position *position, int b,
             Building *building = (Building *)this;
             if (building->FUN_0042ea00())
                 player_part()->say_at(0, &this->position, 0);
-            else if (building->building_kind == 0x1c)
+            else if (building->building_kind == BUILDING_SPACE_STATION)
                 player_part()->say_at(2, &this->position, 0);
             else
                 player_part()->say_at(1, &this->position, 0);
@@ -1318,7 +1319,7 @@ void CActive::FUN_004109a0(CActive *other)
     if ((other->class_bits() & 0x10101) == 0x10101) {
         int kind = other->entry_values[0x7c / 4];
         if (kind != 0x1b
-            && !(((Building *)other)->building_kind == 0x19
+            && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
                  && (other->position.z & 0xe000) == 0x2000)
             && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15)
         {
@@ -1962,7 +1963,7 @@ int CActive::FUN_004153b0()
     FILL_WEAPONS(&& 1)
     if ((class_bits() & 0x10101) == 0x10101) {
         Building *building = (Building *)this;
-        if (building->building_kind == 0x14) {
+        if (building->building_kind == BUILDING_SILO) {
             int id = player_part()->player->research->FUN_0052bff0(building->field_224);
             if (id != -1 && building->state == 0xd)
                 building->FUN_0042f5b0(id);

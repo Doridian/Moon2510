@@ -12,6 +12,7 @@
 #include "command.h"
 #include "keys.h"
 #include "port.h"
+#include "buildingkind.h"
 
 extern "C" CountedObject *g_selected_object;  // the one shown, counted
 extern "C" int DAT_00781454;            // 1 while the statistics are open
@@ -40,7 +41,8 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
     int id;
     if ((object->class_bits() & 0x10101) == 0x10101) {
         Building *building = (Building *)object;
-        if (building->building_kind == 0x1a && building->field_238 && building->field_238->entry_id != -1) {
+        if (building->building_kind == BUILDING_COPULA && building->field_238
+            && building->field_238->entry_id != -1) {
             name_of(building->field_238->entry_id, *name);
             return;
         }

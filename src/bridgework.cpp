@@ -11,6 +11,7 @@
 #include "effects.h"
 #include "player.h"
 #include "site.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -458,7 +459,7 @@ int BuilderVehicle::FUN_0043e0b0()
         if (field_1a0->flags & 2) {
             if ((field_1a0->class_bits() & 0x10101) == 0x10101) {
                 Building *building = (Building *)field_1a0;
-                if (building->building_kind == 0x1a && building->state == 0x13
+                if (building->building_kind == BUILDING_COPULA && building->state == 0x13
                     && !(building->building_flags & 7))
                     return 1;
             } else if (((PlacedObject *)field_1a0)->FUN_0049bd90_s323()) {

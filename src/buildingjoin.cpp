@@ -11,6 +11,7 @@
 #include "mapfind.h"
 #include "player.h"
 #include "points.h"
+#include "buildingkind.h"
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int g_ticks_a_second;            // ticks a second (20)
@@ -310,7 +311,7 @@ int Building::FUN_0042d020(int index)
         FUN_00548d30(TILE(i), layer, (CountedObject **)&object.object);
         if (object.object) {
             if ((object.object->class_bits() & 0x10101) == 0x10101
-                && ((Building *)object.object)->building_kind == 0x1b
+                && ((Building *)object.object)->building_kind == BUILDING_LASER_WALL
                 && shares_with(object.object))
                 continue;
             if (object.object->flags & 2) {
@@ -337,8 +338,8 @@ int Building::FUN_0042d020(int index)
 __forceinline int Building::keeps_apart(CActive *object)
 {
     if ((object->class_bits() & 0x10101) == 0x10101
-        && ((Building *)object)->building_kind != 0x24
-        && (((Building *)object)->building_kind != 0x1b || !shares_with(object)))
+        && ((Building *)object)->building_kind != BUILDING_WALL
+        && (((Building *)object)->building_kind != BUILDING_LASER_WALL || !shares_with(object)))
         return 1;
     return (object->class_bits() & 0x201) == 0x201
         && ((object->entry_values[0x54 / 4] & 6)
@@ -420,7 +421,7 @@ void Building::FUN_0042c0d0(Building *other, int on, int a)
                         if (keeps_apart(object.object))
                             goto changed;
                         if ((object.object->class_bits() & 0x10101) != 0x10101
-                            || ((Building *)object.object)->building_kind != 0x1b
+                            || ((Building *)object.object)->building_kind != BUILDING_LASER_WALL
                             || !shares_with(object.object))
                             held_up = 1;
                     } else if (standing(layer, TILE(i)) == 1) {
@@ -573,7 +574,7 @@ int Building::FUN_0042a640(int x, int y, int layer)
         return 0;
     if (has_doors(values()))
         return FUN_0042a790(x, y, layer, &position, heading);
-    if (building_kind == 0x1a && field_238 && !(field_238->flags & 4)
+    if (building_kind == BUILDING_COPULA && field_238 && !(field_238->flags & 4)
         && (field_238->class_bits() & 0x10101) == 0x10101) {
         Building *building = (Building *)field_238;
         if (has_doors(building->values()))
@@ -740,11 +741,11 @@ int Building::FUN_00422db0()
 // or being sold
 int Building::FUN_0042eed0()
 {
-    if (building_kind == 0x11) {
+    if (building_kind == BUILDING_SDI_DEFENCE) {
         if (ammunition_objects[0]) {
             return ticks_to_load((Weapon *)ammunition_objects[0]) < 1;
         }
-    } else if (state == 10 || building_kind == 0x14 && state == 0x2a)
+    } else if (state == 10 || building_kind == BUILDING_SILO && state == 0x2a)
         return 1;
     return 0;
 }
@@ -752,7 +753,7 @@ int Building::FUN_0042eed0()
 // The seconds until that
 int Building::FUN_0042ef50()
 {
-    if (building_kind != 0x11) {
+    if (building_kind != BUILDING_SDI_DEFENCE) {
         if (state == 12)
             return state_ticks / g_ticks_a_second;
         return values()->field_128 / g_ticks_a_second;
@@ -791,13 +792,13 @@ void Building::FUN_0041eb80(Class_0072eaac *values)
         value[27] = 16;
         value[59] = 16;
     }
-    if (building_kind == 0x10) {
+    if (building_kind == BUILDING_TELEPORT) {
         value[28] = 31;
         value[29] = 31;
         value[30] = 31;
         value[31] = 31;
     }
-    if (building_kind == 0x1b) {
+    if (building_kind == BUILDING_LASER_WALL) {
         value[53] = 41;
         value[54] = 41;
     }

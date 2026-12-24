@@ -15,6 +15,7 @@
 #include "player.h"
 #include "serial.h"
 #include "weapon.h"
+#include "buildingkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_007377e0 = 0;
@@ -747,7 +748,7 @@ int SupplyVehicle::FUN_0054db40(Building *building)
 {
     if (loading_building != building) {
         if (!building || (building->class_bits() & 0x10101) != 0x10101 ||
-            building->building_kind != 8 || !building->player_part())
+            building->building_kind != BUILDING_SUPPLY_CENTER || !building->player_part())
             return 0;
         WORD players = player_part()->player->player_bit;
         if (players != building->player_part()->player->player_bit)
@@ -911,7 +912,7 @@ void SupplyVehicle::FUN_0054e490()
         Type_0054f070 *item = &to->field_c.elements[i];
         if (item->field_0 == -1) {
             if ((to->supplied_unit->class_bits() & 0x10101) == 0x10101 &&
-                ((Building *)to->supplied_unit)->building_kind == 0x14) {
+                ((Building *)to->supplied_unit)->building_kind == BUILDING_SILO) {
                 ((Building *)to->supplied_unit)->FUN_0042f5b0(item->field_4);
                 remove_at(&to->field_c, i);
                 count--;

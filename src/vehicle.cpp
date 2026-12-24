@@ -13,6 +13,7 @@
 #include "weapon.h"
 #include "resize.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const DAT_00732684 = 0;
@@ -347,7 +348,8 @@ void Vehicle::FUN_004a8a40()
             CountedObject *object = 0;
             FUN_00549010(tile_x(), tile_y(), layer(), &object);
             if (object) {
-                if (is_building(object) && ((Building *)object)->building_kind == 8) {
+                if (is_building(object)
+                    && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     Position position(0, 0, 0);
                     int angle;
                     ((Building *)object)->FUN_004310b0(&position, &angle);
@@ -1376,7 +1378,8 @@ int Vehicle::FUN_004b7810()
 {
     CountedObject *object = 0;
     FUN_00549010(tile_x(), tile_y(), layer(), &object);
-    if (object && is_building(object) && ((Building *)object)->building_kind == 8) {
+    if (object && is_building(object)
+        && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
         // Its words as they are, not in tiles
         Position position(0, 0, 0);
         ((Building *)object)->FUN_004346e0(&position);
@@ -1410,7 +1413,7 @@ int Vehicle::FUN_004b79a0()
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }
@@ -1427,7 +1430,7 @@ int Vehicle::FUN_004b7ab0(int x, int y, int z)
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
-            if (building->building_kind == 8 && building->is_on) {
+            if (building->building_kind == BUILDING_SUPPLY_CENTER && building->is_on) {
                 let_go(building);
                 return 1;
             }

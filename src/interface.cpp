@@ -19,6 +19,7 @@
 #include "pages.h"
 #include "dialog.h"
 #include "spans.h"
+#include "buildingkind.h"
 
 extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
@@ -287,7 +288,8 @@ void GameInterface::FUN_004894d0(CountedObject *object)
 
 void GameInterface::FUN_00489510(Building *building, int a)
 {
-    if (building->building_kind == 1 || building->building_kind == 3) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_ENERGY_TRANSMITTER) {
         if (field_32c >= 0) {
             if (!a)
                 field_330 = 0;

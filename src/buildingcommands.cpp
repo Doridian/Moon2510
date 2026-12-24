@@ -8,6 +8,7 @@
 #include "interface.h"
 #include "player.h"
 #include "state.h"
+#include "buildingkind.h"
 
 #pragma inline_depth(255)
 
@@ -82,9 +83,9 @@ static __forceinline void add_shown(SelectionCommandArray *commands, int command
 
 void Building::list_commands(SelectionCommandArray *commands)
 {
-    if (building_kind == 0x24 || building_kind == 0x23)
+    if (building_kind == BUILDING_WALL || building_kind == BUILDING_UNDER_COPULA)
         return;
-    if (building_kind == 0x1a && field_25c == -1)
+    if (building_kind == BUILDING_COPULA && field_25c == -1)
         return;
     if (building_flags & 0x10)
         return;
@@ -124,7 +125,7 @@ void Building::list_commands(SelectionCommandArray *commands)
     }
     const char *name;
     const char *description;
-    if (building_kind != 0x1d) {
+    if (building_kind != BUILDING_TRANSPORT_CENTER) {
         if (is_to_be_on) {
             name = "translateCommandPowerOn";
             description = "translateCommandPowerOnDescription";
@@ -134,7 +135,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         }
         ADD(0x12a, name, description, 0)
     }
-    if (building_kind == 0x1a)
+    if (building_kind == BUILDING_COPULA)
         return;
     switch (field_c6) {
     case 0:
@@ -186,7 +187,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         }
         add_shown(commands, 0x39, text.chars(), about.chars());
     }
-    if (building_kind != 0x1a && building_kind != 0x24) {
+    if (building_kind != BUILDING_COPULA && building_kind != BUILDING_WALL) {
         int armed = 0;
         for (int i = 0; i < 4; i++)
             if (entry_values[0x6c / 4 + i] && !(entry_values[0x6c / 4 + i] & 0x40000000)) {
@@ -202,13 +203,14 @@ void Building::list_commands(SelectionCommandArray *commands)
     if (FUN_00414fe0())
         ADD(0x1e, "translateCommandSendSupplyRequest",
             "translateCommandSendSupplyRequestDescription", 0)
-    if (building_kind == 0xc) {
+    if (building_kind == BUILDING_RESEARCH_CENTER) {
         if (!(LSDAT_009f1b1c & 2))
             ADD(0x98, "translateCommandConstruction", "translateCommandConstructionDescription", 0)
         if (!(LSDAT_009f1b1c & 1))
             ADD(0x99, "translateCommandResearch", "translateCommandResearchDescription", 0)
     }
-    if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7) {
+    if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) {
         switch (field_1cc) {
         case 0:
         default:
@@ -226,29 +228,32 @@ void Building::list_commands(SelectionCommandArray *commands)
         ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
             0)
     }
-    if ((building_kind == 0xe || building_kind == 0xf) && carried.count > 0
-        || (building_kind == 0x14 || building_kind == 0x15) && carrier)
+    if ((building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL)
+        && carried.count > 0 || (building_kind == BUILDING_SILO
+        || building_kind == BUILDING_PLASMA_CANNON) && carrier)
         ADD(0x120, "translateCommandAttack", "translateCommandAttackDescription", 0)
-    if ((building_kind == 1 || building_kind == 2 || building_kind == 0xe || building_kind == 0xf)
-        && entry_values[0xdc / 4] != -1 && carried.count < (int)entry_values[0xe0 / 4] && FUN_0041ea40()) {
+    if ((building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL)
+        && entry_values[0xdc / 4] != -1 && carried.count < (int)entry_values[0xe0 / 4]
+        && FUN_0041ea40()) {
         switch (building_kind) {
-        case 1:
+        case BUILDING_POWER_PLANT:
             ADD(0x121, "translateCommandAddGenerator", "translateCommandAddGeneratorDescription", 0)
             break;
-        case 2:
+        case BUILDING_SOLAR_POWER_PLANT:
             ADD(0x121, "translateCommandAddSolarBattery",
                 "translateCommandAddSolarBatteryDescription", 0)
             break;
-        case 0xe:
+        case BUILDING_BALLISTIC_CONTROL:
             ADD(0x121, "translateCommandAddSilos", "translateCommandAddSilosDescription", 0)
             break;
-        case 0xf:
+        case BUILDING_PLASMA_CONTROL:
             ADD(0x121, "translateCommandAddPlasmaCannon",
                 "translateCommandAddPlasmaCannonDescription", 0)
             break;
         }
     }
-    if (building_kind == 0x10) {
+    if (building_kind == BUILDING_TELEPORT) {
         ADD(0x122, "translateCommandSetTeleportDestination",
             "translateCommandSetTeleportDestinationDescription", 0)
         if (field_294)
@@ -259,13 +264,13 @@ void Building::list_commands(SelectionCommandArray *commands)
         ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
             0)
     }
-    if (building_kind == 0x19) {
+    if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
         ADD(0x123, "translateCommandSetDestination", "translateCommandSetDestinationDescription",
             0)
         ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
             0)
     }
-    if (building_kind == 8) {
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
         ADD(0x123, "translateCommandSetSuppliersLandingZone",
             "translateCommandSetSuppliersLandingZoneDescription", 0)
         ADD(0x9e, "translateCommandShowSuppliersLandingZone",
@@ -287,7 +292,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         }
         ADD(0x124, name, description, 0)
     }
-    if (building_kind == 0x1d) {
+    if (building_kind == BUILDING_TRANSPORT_CENTER) {
         if (player_part()->FUN_004cf2d0() > 1) {
             if (field_2e8)
                 ADD(0x125, "translateCommandTransportCenterActive",
@@ -304,7 +309,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
             0)
     }
-    if (building_kind == 0xa || building_kind == 0x1f) {
+    if (building_kind == BUILDING_REFINERY || building_kind == BUILDING_MINE_LC) {
         if (player_part()->FUN_004c9000()) {
             int levels = 0;
             for (int i = 0; i < 4; i++)
@@ -314,20 +319,21 @@ void Building::list_commands(SelectionCommandArray *commands)
                 ADD(0x9d, "translateCommandGiveMoney", "translateCommandGiveMoneyDescription", 0)
         }
     }
-    if (building_kind == 0xb || building_kind == 0x20) {
+    if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+        || building_kind == BUILDING_MINE_TRANSPORT_LC) {
         if (money + money_to_go > 0)
             ADD(0x137, "translateCommandCallResourceTransporter",
                 "translateCommandCallResourceTransporterDescription", 0)
         ADD(0x126, "translateCommandGetMoneyToResourceTransportBase",
             "translateCommandGetMoneyToResourceTransportBaseDescription", 0)
     }
-    if (building_kind == 0x1c) {
+    if (building_kind == BUILDING_SPACE_STATION) {
         ADD(0x127, "translateCommandGetMoneyToSpaceStation",
             "translateCommandGetMoneyToSpaceStationDescription", 0)
         ADD(0x128, "translateCommandPutMoneyFromSpaceStation",
             "translateCommandPutMoneyFromSpaceStationDescription", 0)
     }
-    if (building_kind == 0xd) {
+    if (building_kind == BUILDING_HEADQUARTERS) {
         if (field_2ef == -1) {
             // What it can leave to the computer, and whose view it can have
             if (!player_part()->FUN_004cfa60(1))
@@ -370,7 +376,7 @@ void Building::list_commands(SelectionCommandArray *commands)
                 "translateCommandHeadquatersAIStopDescription", 0)
         }
     }
-    if (building_kind == 0x18) {
+    if (building_kind == BUILDING_WEATHER_CONTROL) {
 #define ITS_LEVEL() player_part()->get_level()
         if (state == 0x26) {
             if (ITS_LEVEL()->FUN_00568160() && ITS_LEVEL()->FUN_00568160())

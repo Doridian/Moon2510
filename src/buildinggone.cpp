@@ -10,6 +10,7 @@
 #include "vehicle.h"
 #include "command.h"
 #include "weapon.h"
+#include "buildingkind.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -180,7 +181,7 @@ __forceinline void Building::both_go(Building *next)
 void Building::FUN_00421a60()
 {
     int i;
-    if (building_kind == 0x24)
+    if (building_kind == BUILDING_WALL)
         is_on = 0;
     FUN_00421990();
     int kind = values()->kind;
@@ -197,14 +198,15 @@ void Building::FUN_00421a60()
     }
     if (leaving_vehicle)
         leaving_vehicle->FUN_004778d0(0, 0);
-    if ((building_kind == 0x19 || building_kind == 0x10) && field_294 && field_298)
+    if ((building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT)
+        && field_294 && field_298)
         field_294->state = 0;
-    if ((values()->kind == 0x19 || building_kind == 0x1a) && field_294 && !(building_flags & 0x10)
-        && !(field_294->building_flags & 0x10)) {
+    if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && field_294
+        && !(building_flags & 0x10) && !(field_294->building_flags & 0x10)) {
         field_294->go_with(building_flags);
         Held<Building> other(field_294);
         clear(field_294, DAT_0072c740);
-        if (building_kind == 0x1a) {
+        if (building_kind == BUILDING_COPULA) {
             if (field_238) {
                 Held<Building> next((Building *)field_238);
                 both_go(next.object);
@@ -214,26 +216,27 @@ void Building::FUN_00421a60()
             }
         }
     }
-    if (building_kind == 0x10) {
+    if (building_kind == BUILDING_TELEPORT) {
         ObjectArray **buildings = player_part()->buildings_slot();
         i = -1;
         while (List<ByDestructor>::next_live(*buildings, i)) {
             Building *building = (Building *)(*buildings)->elements[i];
-            if (building != this && building->building_kind == 0x10 && building->field_294 == this)
+            if (building != this && building->building_kind == BUILDING_TELEPORT
+                && building->field_294 == this)
                 building->FUN_00430ba0(0);
         }
     }
-    if (building_kind == 0x1a) {
+    if (building_kind == BUILDING_COPULA) {
         if (field_238) {
             if ((field_238->class_bits() & 0x10101) == 0x10101 && !(field_238->flags & 4)
-                && (building_kind != 0x1a || field_25c != -1))
+                && (building_kind != BUILDING_COPULA || field_25c != -1))
                 player_part()->FUN_004cc8e0(field_23c.x, field_23c.y, position.layer(),
                                             field_244, field_238->entry_id,
                                             ((Building *)field_238)->carrier);
             if (field_238->flags & 4)
                 field_238->FUN_004778d0(0, 0);
         }
-    } else if (building_kind == 0x23) {
+    } else if (building_kind == BUILDING_UNDER_COPULA) {
         player_part()->FUN_004cc8e0(position.tile_x(), position.tile_y(), position.layer(),
                                     heading, entry_id, carrier);
     }
@@ -286,7 +289,7 @@ int Building::FUN_00424f10(int a)
             if (field_11c <= 0) {
                 if (find_power_source(1))
                     field_118 = 0;
-                else if (building_kind == 3)
+                else if (building_kind == BUILDING_ENERGY_TRANSMITTER)
                     field_11c = 0x1e;
                 else {
                     FUN_00410840();
@@ -360,8 +363,9 @@ int Building::FUN_00424f10(int a)
             part->statistics.field_ac[player_part()->player_number]++;
         else if ((class_bits() & 0x10101) == 0x10101) {
             int kind = values()->kind;
-            if (kind != 0x1b && (building_kind != 0x19 || (position.z & 0xe000) != 0x2000) && kind != 0x16
-                && kind != 0x17 && kind != 0x14 && kind != 0x15)
+            if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
+                || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14
+                && kind != 0x15)
                 part->statistics.field_6c[player_part()->player_number]++;
         }
         if (flags & 2)

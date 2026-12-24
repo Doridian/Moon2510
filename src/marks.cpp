@@ -25,6 +25,7 @@
 #include "mesh.h"
 #include "points.h"
 #include "serial.h"
+#include "buildingkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0073675c = 0;
@@ -1443,7 +1444,7 @@ void OrderMarks::FUN_00543cf0(int a)
     if (a) {
         if (!fits(field_9, marked_tile.z))
             return;
-        if (marked_tile.z == 0 || ((Building *)object)->building_kind == 25)
+        if (marked_tile.z == 0 || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)
             mark_building(1);
     }
 }
@@ -1454,11 +1455,11 @@ static __forceinline void gather_point(CActive *&unit, Position *point)
 {
     if (((Building *)unit)->FUN_0042ea00())
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 8)
+    else if (((Building *)unit)->building_kind == BUILDING_SUPPLY_CENTER)
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 0x1d)
+    else if (((Building *)unit)->building_kind == BUILDING_TRANSPORT_CENTER)
         ((Building *)unit)->FUN_004346e0(point);
-    else if (((Building *)unit)->building_kind == 0x19)
+    else if (((Building *)unit)->building_kind == BUILDING_TUNNEL_ENTRANCE)
         ((Building *)unit)->FUN_004346e0(point);
     else
         ((Building *)unit)->FUN_004346e0(point);
@@ -1474,13 +1475,13 @@ BYTE OrderMarks::FUN_00543110(OrderedUnitMarks *orders)
         Position *last = &orders->marks.elements[0].last_tile;
         if (building->FUN_0042ea00())
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 8)
+        else if (building->building_kind == BUILDING_SUPPLY_CENTER)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x1d)
+        else if (building->building_kind == BUILDING_TRANSPORT_CENTER)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x19)
+        else if (building->building_kind == BUILDING_TUNNEL_ENTRANCE)
             building->FUN_004346e0(&now);
-        else if (building->building_kind == 0x10)
+        else if (building->building_kind == BUILDING_TELEPORT)
             building->FUN_004346e0(&now);
         else {
             if (last->x) {
@@ -1811,7 +1812,7 @@ void OrderMarks::FUN_0053f480(OrderMark *mark, const OrderedVehicle *ordered, in
                                  ->FUN_0041e4c0((Building *)mark->field_10, mark->field_14,
                                                 mark->field_18, mark->field_1c, 1, own);
         mark->field_4 = 1;
-    } else if (((Building *)mark->field_10)->building_kind == 0x1b) {
+    } else if (((Building *)mark->field_10)->building_kind == BUILDING_LASER_WALL) {
         if (own)
             mark->field_24 = 1;
         else {
@@ -2820,7 +2821,7 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             FUN_00543cf0(0);
         if (!fits(field_9, layer))
             return 0;
-        if (layer == 1 && ((Building *)object)->building_kind != 0x19)
+        if (layer == 1 && ((Building *)object)->building_kind != BUILDING_TUNNEL_ENTRANCE)
             return 0;
         mark_building(1);
         return field_48 != 0;
@@ -3014,10 +3015,10 @@ void OrderMarks::FUN_0053ea40()
               || field_90 && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
               || is_of_kind(object, 0x10101)
                  && (((Building *)object)->FUN_0042ea00()
-                     || ((Building *)object)->building_kind == 8
-                     || ((Building *)object)->building_kind == 0x1d
-                     || ((Building *)object)->building_kind == 0x10
-                     || ((Building *)object)->building_kind == 0x19)))
+                     || ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER
+                     || ((Building *)object)->building_kind == BUILDING_TRANSPORT_CENTER
+                     || ((Building *)object)->building_kind == BUILDING_TELEPORT
+                     || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)))
             continue;
         int known = units.count;
         int k;
