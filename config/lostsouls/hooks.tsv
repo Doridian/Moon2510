@@ -811,9 +811,9 @@
 004508c0	Class_0072d8d4::FUN_0044ed30	equiv	the same work, registers or inlining; agrees: 219 of 230 runs, 100%
 00450a70	Class_0072d8d4::FUN_0044ef20	equiv	the same work in other instructions (only ...; agrees: 1063 of 1112 runs, 94%
 00450dc0	Class_0072d8d4::FUN_0044f290	equiv	read block by block beside the original, the ...; agrees: 5516 of 5704 runs, 100%
-00451060	Class_0072d8d4::FUN_0044f560	equiv	read block by block beside the original, the ...; agrees, but: 2376 of 2547 runs, 78%
+00451060	Class_0072d8d4::FUN_0044f560	equiv	read block by block beside the original, the ...; agrees, but: 2376 of 2547 runs, 78%; since then the same by samecheck
 00452740	Class_0072d8d4::FUN_00450b40	equiv	agrees: 518 of 544 runs, 100%
-00452da0	Class_0072d8d4::FUN_004511b0	equiv	read block by block beside the original, the ...; agrees, but: 4120 of 5000 runs, 74%
+00452da0	Class_0072d8d4::FUN_004511b0	equiv	read block by block beside the original, the ...; agrees, but: 4120 of 5000 runs, 74%; since then the same by samecheck
 00454210	Class_0072d8d4::FUN_004526f0	equiv	the same work in other instructions (only ...; agrees: 1199 of 1273 runs, 100%
 00454460	Class_0072d8d4::FUN_00452990	equiv	the same work in other instructions (only ...; agrees: 1290 of 1296 runs, 100%
 00454640	Class_0072d8d4::FUN_00452b90	match
@@ -3056,7 +3056,7 @@
 004db520	FUN_004da6d0	match
 004db550	FUN_004da700	match
 004db580	Class_00733ce4::FUN_004da730	match
-004db5d0	Class_00733ce4::FUN_004da780	equiv	read: shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers
+004db5d0	Class_00733ce4::FUN_004da780	equiv	read: shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers; since then the same by samecheck
 004df300	FUN_004df980	match
 004df330	FUN_004df9b0	match
 004df360	FUN_004df9e0	match
