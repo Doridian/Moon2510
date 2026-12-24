@@ -1734,7 +1734,7 @@
 0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
 0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 006300f0	00630980>out arg0	950100,950140	the line made
-006300f0	returns	00630980	the line made
+006300f0	returns	00630980,00716de0,00716c10	the texts' functions give back the text they were told to make
 00630980	arg2	0,2	from
 00630980	arg3	10,20	to
 00630980	arg4	40,60	how wide it is
@@ -3781,3 +3781,5 @@
 00714320	00735dfc>arg11+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
 00714320	00735dfc>arg12+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
 00714320	00735dfc()	b,b,b,a,0	how many numbers are there
+00658250	returns	0070f610	gives back the text it was told to make
+006745b0	returns	[[ecx+0]+a4]	the window's place

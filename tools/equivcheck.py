@@ -45,7 +45,7 @@ from emu import (  # noqa: E402
     COMPUTED,
     TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
-from emu import REGISTERS  # noqa: E402
+from emu import MADE, REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
 
 ROOT = fcompare.ROOT
@@ -72,9 +72,10 @@ COUNTED = (("FUN_004aa490", 1, 0),)
 # there first
 FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "FindFirstFileA": {1: 320},
          "FindNextFileA": {1: 320}, "GetFileTime": {1: 8, 2: 8, 3: 8}, "GetLocalTime": {0: 16}, "GetStartupInfoA": {0: 68},
-         "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
+         "GetModuleFileNameA": {1: 260}, "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
          "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
-         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
+         "RegCreateKeyExA": {7: 4, 8: 4}, "RegOpenKeyExA": {4: 4}, "RegQueryValueExA": {3: 4},
+         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}, "WideCharToMultiByte": {7: 4}}
 CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
 
@@ -150,6 +151,8 @@ def variables(code: bytes, data: bytes, base: int, text: int, starts: list[int])
         zero = not any(data[lo - base:hi - base])
         if lo in written or zero and not (hi - lo <= 4 and lo in scanned):
             ends_text = lo not in written and lo > base and 32 <= data[lo - base - 1] < 127
+            # nor the zeros after a short text, read by themselves (a line's end copied by its word and its byte)
+            ends_text |= lo not in written and any(data[(lo & ~3) - base:lo - base])
             out.update(range((lo & ~3) + (4 if ends_text else 0), hi, 4))
     return out
 
@@ -494,12 +497,20 @@ class Original:
         t = self.through(target, arg)
         return t.known and t.full and not t.writes
 
+    def out_only(self, target: int) -> range:
+        """The arguments through which one of the library's functions, too long
+        to be run by itself, only gives something back: a dword."""
+        return range(2, 12) if target == self.named.get("sscanf") else \
+            range(1, 2) if target in (self.named.get("strtol"), self.named.get("strtoul")) else range(0)
+
     def writes(self, target: int, arg: int) -> dict[int, bool]:
         """{offset it writes: whether it always does}"""
         if name := self.image.stub_names.get(target):
             return dict.fromkeys(range(0, {**FILLS, **CHANGES}.get(name, {}).get(arg, 0), 4), True)
         if not self.text[0] <= target < self.text[1]:
             return {}
+        if arg in self.out_only(target):
+            return {0: True}
         t = self.through(target, arg)
         return {o: o in t.always for o in sorted(t.writes)}
 
@@ -816,6 +827,11 @@ def rounded(a: int, b: int) -> bool:
     return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= last_bits()
 
 
+def near(a: int, b: int) -> bool:
+    """Whether two dwords are numbers with other last bits (rounded(), without what's no number)."""
+    return a != b and rounded(a, b) and a & 0x7FFFFFFF < 0x7F800000
+
+
 def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
     """{dword: the bits that count} up to the first argument of unknown size."""
     out: dict[int, int] = {}
@@ -995,6 +1011,7 @@ class Difference:
     call: int = -1      # by then
     only: tuple[int, ...] = ()      # targets only one side calls, to run rather than stand in for
     soft: bool = False
+    rounding: bool = False          # two numbers but for their last bits: always soft
     uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
@@ -1441,6 +1458,9 @@ class Case(Runner):
             if name in FILLS:
                 self.layout.unread.setdefault(stub, set()).update((arg, off) for arg, size in FILLS[name].items()
                                                                   for off in range(0, size, 4))
+        for name in ("sscanf", "strtol", "strtoul"):
+            if a := o.named.get(name):
+                self.layout.unread.setdefault(a, set()).update((arg, 0) for arg in o.out_only(a))
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         x, y = x86dead.Dead(f1), x86dead.Dead(f2)
@@ -1545,7 +1565,8 @@ class Case(Runner):
 
     def compare(self, o: Trace, u: Trace, junk: list[Trace]) -> Difference | None:
         """The first thing the traces differ in, in the order they happened;
-        one that may be nothing (soft) only if there's no other.
+        one that may be nothing (soft) only if there's no other, numbers that
+        differ in their last bits before the rest of those.
         junk: the original again, with other values where it reads what
         nothing wrote; what varies among those doesn't count."""
         maybe: Difference | None = None
@@ -1570,10 +1591,11 @@ class Case(Runner):
                             else "at the end"
                         found = Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original,"
                                            f" {self.shown(y, True)} in ours, {when}", k,
-                                           soft=rounded(x, y) and a not in o.parts | u.parts)
+                                           soft=(maybe_so := rounded(x, y) and a not in o.parts | u.parts),
+                                           rounding=maybe_so and near(x, y))
                         if not found.soft:
                             return found
-                        maybe = maybe or found
+                        maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
             if k >= len(o.calls) and k >= len(u.calls):
                 break
             if k >= len(o.calls) or k >= len(u.calls):
@@ -1619,10 +1641,11 @@ class Case(Runner):
                             or x is not None and k < len(x.calls) and j < len(x.calls[k].args) \
                             and (x.calls[k].args[j] ^ b) >> 16 != 0
                     found = Difference("argument", f"{c.target:x}:{j}", f"{n}: argument {j} is {self.shown(a)} in the"
-                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b))
+                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b),
+                                       rounding=not narrow and near(a, b))
                     if not found.soft:
                         return found
-                    maybe = maybe or found
+                    maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
                 reads = info.reads.get(j, 0) & ~mask if info.reads is not None else 0
                 if reads and maybe is None and differs(a, b, [x.calls[k].args[j] for x in junk], reads):
                     maybe = Difference("argument", f"{c.target:x}:{j}:wide", f"{n}: argument {j} is {a:08x} in the"
@@ -1664,10 +1687,11 @@ class Case(Runner):
                                            soft=rounded(a, b) or through.known and not unread
                                            and not differs(a, b, others, am & bm & bits_of(through.bytes.get(4 * m, 15)))
                                            or unread and (m > 0 or through.known and
-                                                           (through.full or 4 * m in through.always)))
+                                                           (through.full or 4 * m in through.always)),
+                                           rounding=near(a, b) and not (unread and m > 0))
                         if not found.soft:
                             return found
-                        maybe = maybe or found
+                        maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
         for r in ("ebx", "esi", "edi", "ebp", "fs:[0]"):
             if o.regs[r] != u.regs[r]:
                 return Difference("registers", r, f"{r} at the end is {o.regs[r]:08x} in the original,"
@@ -1982,11 +2006,14 @@ class Search:
         if got == "junk":
             self.junk += 1
             return False
+        shown = True
         if d and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
             plain = self.case.check(inp.but(change=False, clobber=self.always))
             if plain[0] == "differs":
                 got, o, u, d, inp = plain
+            elif not d.soft and u is not None and not self.calls_doing(inp, o, u, d, plain[1:3]):
+                shown = False
         new = False
         for side, t in ((0, o), (1, u)):
             if t is None:
@@ -2006,10 +2033,10 @@ class Search:
         if new:
             self.corpus.append(inp)
         if d:
-            key = (self.kind_of_run(inp), d.what, d.where)
+            key = (self.kind_of_run(inp) if shown else "", d.what, d.where)
             old = self.found.get(key)
             size = len(o.reads) + len(o.calls)
-            if old is None or size < self.sizes[key]:
+            if old is None or size < self.sizes.get(key, M32):
                 self.sizes[key] = size
                 if u is not None:
                     n1, n2 = (Counter(c.target for c in x.calls) for x in (o, u))
@@ -2018,6 +2045,88 @@ class Search:
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
         return new
+
+    def calls_doing(self, inp: Input, o: Trace, u: Trace, d: Difference,
+                    plain: tuple[Trace, Trace | None] | None = None) -> bool:
+        """Whether two values passed to a call differ by what the made-up
+        calls before it did (they wrote where their arguments point, or
+        changed memory), and not by what each side loads: without that both
+        (or with memory as the calls left it from the start) both come to the
+        call and pass the same; or, by giving each thing they
+        loaded another value, only one side's rests on what a call left in the
+        frame, or both rest on the same fields and one loaded a field again
+        after a call. Only arguments are looked at: anything else is taken for
+        the calls' doing."""
+        if d.what not in ("argument", "this") or d.call >= min(len(o.calls), len(u.calls)):
+            return True
+        n = d.call
+        j = int(d.where.split(":")[1]) if d.what == "argument" else -1
+
+        def passed(a: Trace, b: Trace) -> tuple[int, int] | None:
+            """What both pass there, if they come to it by the same calls."""
+            for t in (a, b):
+                if len(t.calls) <= n or [c.target for c in t.calls[:n + 1]] != [c.target for c in o.calls[:n + 1]]:
+                    return None
+            x, y = a.calls[n], b.calls[n]
+            if j >= min(len(x.args), len(y.args)):
+                return None
+            return (x.ecx, y.ecx) if j < 0 else (x.args[j], y.args[j])
+
+        case = self.case
+        assert isinstance(case, Case)
+        info = case.callee(o.calls[n].target)
+        mask = M32 if j < 0 else 0xFFFF if info.masks is None else info.masks.get(j, M32)
+
+        def alike(x: int, y: int) -> bool:
+            """As compare() has it: the upper half may be the register's as it was."""
+            return case.same(x, y) or (x ^ y) & mask == 0
+
+        there = passed(o, u)
+        got = passed(plain[0], plain[1]) if plain is not None and plain[1] is not None else None
+        if there is None or got is not None and alike(*got):
+            return True
+        if inp.change:
+            # memory that's from the start what the calls made of it, first or last, and stays so
+            w = self.case.world(inp)
+            self.case._go(self.case.one, w)
+            self.case._go(self.case.two, w)
+            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: k[2])
+            for order in (cells[::-1], cells):
+                still = {(CELL, k[1], 0): w.values[k] for k in order}
+                w2 = self.case.world(inp.but(change=False, set={**inp.set, **still}))
+                try:
+                    got = passed(self.case._go(self.case.one, w2), self.case._go(self.case.two, w2))
+                except (Limit, Wild):
+                    continue
+                if got is not None:
+                    return alike(*got)
+        paths = {**u.paths, **o.paths}
+        # (the nearest before the call; what was left in the frame first)
+        left = [k for t in (o, u) for k in sorted((k for k in t.reads[:t.calls[n].read + 2][::-1] if k[0] in (CELL, MADE)),
+                                                  key=lambda k: k[0] != MADE)[:64]]
+        rests: tuple[set[Key], set[Key]] = set(), set()         # what each side's value rests on
+        for key in dict.fromkeys(left):
+            old = self.case.world(inp).value(key, paths[key])
+            for v in (old + 1 & M32, mix(inp.seed, 17, *key) & 0xF):
+                w = self.case.world(inp.but(set={**inp.set, key: v}))
+                try:
+                    now = passed(self.case._go(self.case.one, w), self.case._go(self.case.two, w))
+                except (Limit, Wild):
+                    continue
+                for side in (0, 1):
+                    if now and now[side] != there[side]:
+                        rests[side].add(key)
+        made = [{k for k in r if k[0] == MADE} for r in rests]
+        if made[0] or made[1]:
+            # one kept what was there before; two that both load something a call left differ in what they load
+            return not made[0] & made[1] and not all(any(k[2] == 0 for k in m) for m in made)
+        # one still has what it stored in a field, the other loads that field after a call
+        for side, t in ((0, o), (1, u)):
+            if any(k[0] == CELL and k[2] and st.get(k[1]) == there[side] for k in rests[1 - side] - rests[side]
+                   for st in t.stores[:n + 1]):
+                return True
+        # the same things, one of them loaded again after a call
+        return rests[0] != rests[1] and {paths[k] for k in rests[0]} == {paths[k] for k in rests[1]}
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""
@@ -2033,7 +2142,10 @@ class Search:
                 self.stopped[side].update(blocks[side])
                 self.stopped_ways[side].update(ways[side])
         elif blocks[0] - self.reached[0] - self.stopped[0] or ways[0] - self.ways[0] - self.stopped_ways[0]:
-            key = ("runs that stop", d.what, d.where)
+            # what's passed to a call before they stop differs as in any run, unless nothing set it
+            w = case.world(inp)
+            shown = self.calls_doing(inp, case._go(case.one, w), case._go(case.two, w), d)
+            key = ("runs that stop" if shown else "", d.what, d.where)
             old = self.found.get(key)
             self.found[key] = (old[0], old[1] + 1, old[2]) if old else (d, 1, inp)
 
@@ -2459,7 +2571,9 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.verdict = "agrees, but"
         elif 100 * sum(res.reached) < 90 * sum(res.total):
             res.verdict = "agrees, part"        # of its code: the rest wasn't reached
-        res.found = [(k[0] or ("soft" if v[0].soft else ""), v[0], v[1],
+        if rough := sum(v[1] for v in s.found.values() if v[0].rounding):
+            res.notes.append(f"a number differs in its last bits, in {rough} of the runs")
+        res.found = [(k[0] or ("rounding" if v[0].rounding else "soft" if v[0].soft else ""), v[0], v[1],
                       story(case, v[2], v[0]))
                      # only the first few are shown: what makes the verdict before the hints
                      for k, v in sorted(s.found.items(), key=lambda kv: (bool(kv[0][0]) or kv[1][0].soft, kv[0]))]
@@ -2606,7 +2720,9 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                     if all(case.takes[side].get(k) == v for k, v in alt.items()):
                         continue
                     if not confirmed(side, alt):
-                        notes.append("other numbers of bytes that virtual calls may take weren't tried: no method there takes them")
+                        if (note := "other numbers of bytes that virtual calls may take weren't tried: no method there"
+                                    " takes them") not in notes:
+                            notes.append(note)
                         continue
                     t = (dict(alt), case.takes[1]) if side == 0 else (case.takes[0], dict(alt))
                     other = again(case.run_real, case.results, t)
@@ -2943,6 +3059,8 @@ def main() -> int:
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
     ap.add_argument("--time", type=float, metavar="N", help="N times the time for a function, on a slower machine")
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
+    ap.add_argument("--numbers", action="store_true",
+                    help="no made-up value that isn't a number as a float (nor -1): whether a difference is only there")
     ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
@@ -2951,6 +3069,8 @@ def main() -> int:
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.numbers:
+        os.environ["E2150_EQUIV_NUMBERS"] = "1"
     if args.exact:
         os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
