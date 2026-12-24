@@ -73,6 +73,8 @@
 00688fa0	slot	[0x14]	a dead unit let go of (slot 0x14 if it has the flag, then slot 0xc): 0x4048d0 does just that, called in ours, in place there
 00688fa0	slot	[0xc]	a dead unit let go of (slot 0x14 if it has the flag, then slot 0xc): 0x4048d0 does just that, called in ours, in place there
 0068cf90	slot	[0x0]	a reference's release inline in ours, a call there
+006c9a70	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+006d8540	jump	arg0xc	equivcheck agrees: a control's id, never below 0
 006e6470	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006e66e0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 0070aa70	lost	00735fc0	the clock's rate: a fix of ours (docs/HOOK.md)

@@ -144,6 +144,7 @@
 00683b00	00735ca0	the linker's jump to DirectInputCreateA; ours calls through the import's slot. Twice in both
 0068e370	0070cf90	the film's file object's constructor in line in ours: the same fields; the hand-check video runs it
 0068e370	007160c0	a text's room, by our text's own function at one of the two
+006cfce0	006785d0	equivcheck agrees: a text measured in one place in ours, for a name and for a number there
 006e5170	00735d24	the arrays' destructors in line on both sides, two more in ours
 00705e60	00706270	the first level of the sort is in line there; the slot is its compare function, in the frame
 00705e60	00735d24	the first level of the sort is in line there; the slot is its compare function, in the frame
