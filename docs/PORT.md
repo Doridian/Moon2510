@@ -662,6 +662,15 @@ same. The menus and the panel are then the original Direct3D's to a few levels
 of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
 to compare with it; `--frames` sets it.
 
+**The fog is Direct3D's too.** The game works out each cell's fog whatever
+draws, but the original's OpenGL doesn't draw it and says so, and the game then
+makes the fog of war black, without any haze. The port draws it by
+OpenGL 1.4's `glFogCoordf` and says that it can, so a new player gets the
+game's own default, "Environmental". Options that a player saved stay what they
+are: whoever has "Black" from before finds the other on the options' page
+Graphics. It's only in the picture: nothing that's played reads it.
+`MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
+
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
 bits on the x87 even when it's cast to `float`.

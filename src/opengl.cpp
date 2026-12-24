@@ -109,8 +109,24 @@ extern "C" int __stdcall FUN_005f0ad0(int show)
     return 1;
 }
 
+// The fog. The game works out how much of it each cell in sight has
+// (0x617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
+// vertex's in its specular colour's alpha. The original's OpenGL ignores it, and
+// says it can't draw any: the fog of war is black then, not fog, and the distance
+// has none (src/terrain.cpp). The port gives a vertex its fog by OpenGL 1.4's
+// coordinate, unless original_pixels() says otherwise.
+#ifdef PORT
+#define NO_FOG 255.0f
+static void APIENTRY without_fog(GLfloat) {}
+static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
+#define FOG(amount) g_fog_coordinate(amount)
+#else
+#define FOG(amount)
+#endif
+
 // A vertex of DAT_009dcf68's or DAT_009dcf50's
 #define SEND(v) \
+    FOG((v).fog); \
     g_glTexCoord2fv((v).field_20); \
     g_glColor3f((v).field_c.red(), (v).field_c.green(), (v).field_c.blue()); \
     g_glVertex3fv((v).field_0.parts)
@@ -321,6 +337,7 @@ extern "C" void __stdcall FUN_005f12e0(
     DAT_009dd0ac++;
     if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
         DAT_009dd0b0++;
+        FOG(NO_FOG);
         g_glBegin(GL_TRIANGLES);
         g_glColor3fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
@@ -346,12 +363,15 @@ extern "C" void __stdcall FUN_005f1540(
         g_glBegin(GL_TRIANGLES);
         g_glColor3fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
+        FOG(a_fog);
         VERTEX(a);
         g_glColor3fv(b_color->parts);
         g_glTexCoord2f(b_u, b_v);
+        FOG(b_fog);
         VERTEX(b);
         g_glColor3fv(c_color->parts);
         g_glTexCoord2f(c_u, c_v);
+        FOG(c_fog);
         VERTEX(c);
         g_glEnd();
     }
@@ -368,12 +388,15 @@ extern "C" void __stdcall FUN_005f17a0(
         g_glBegin(GL_TRIANGLES);
         g_glColor4f(a_color->red(), a_color->green(), a_color->blue(), alpha);
         g_glTexCoord2f(a_u, a_v);
+        FOG(a_fog);
         VERTEX(a);
         g_glColor4f(b_color->red(), b_color->green(), b_color->blue(), alpha);
         g_glTexCoord2f(b_u, b_v);
+        FOG(b_fog);
         VERTEX(b);
         g_glColor4f(c_color->red(), c_color->green(), c_color->blue(), alpha);
         g_glTexCoord2f(c_u, c_v);
+        FOG(c_fog);
         VERTEX(c);
         g_glEnd();
     }
@@ -390,12 +413,15 @@ extern "C" void __stdcall FUN_005f1a40(
         g_glBegin(GL_TRIANGLES);
         g_glColor3fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
+        FOG(a_fog);
         VERTEX(a);
         g_glColor3fv(b_color->parts);
         g_glTexCoord2f(b_u, b_v);
+        FOG(b_fog);
         VERTEX(b);
         g_glColor3fv(c_color->parts);
         g_glTexCoord2f(c_u, c_v);
+        FOG(c_fog);
         VERTEX(c);
         g_glEnd();
     }
@@ -407,6 +433,7 @@ extern "C" void __stdcall FUN_005f1cc0(
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v)
 {
     if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        FOG(NO_FOG);
         g_glBegin(GL_TRIANGLES);
         g_glColor4fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
@@ -430,12 +457,15 @@ extern "C" void __stdcall FUN_005f1f00(
         g_glBegin(GL_TRIANGLES);
         g_glColor4fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
+        FOG(a_fog);
         VERTEX(a);
         g_glColor4fv(b_color->parts);
         g_glTexCoord2f(b_u, b_v);
+        FOG(b_fog);
         VERTEX(b);
         g_glColor4fv(c_color->parts);
         g_glTexCoord2f(c_u, c_v);
+        FOG(c_fog);
         VERTEX(c);
         g_glEnd();
     }
@@ -450,12 +480,15 @@ extern "C" void __stdcall FUN_005f2140(
         g_glBegin(GL_TRIANGLES);
         g_glColor4fv(a_color->parts);
         g_glTexCoord2f(a_u, a_v);
+        FOG(a_fog);
         VERTEX(a);
         g_glColor4fv(b_color->parts);
         g_glTexCoord2f(b_u, b_v);
+        FOG(b_fog);
         VERTEX(b);
         g_glColor4fv(c_color->parts);
         g_glTexCoord2f(c_u, c_v);
+        FOG(c_fog);
         VERTEX(c);
         g_glEnd();
     }
@@ -562,6 +595,7 @@ extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float
     DAT_009dd0b0 += 2;
     top = DAT_009dd03c * 2 - top - ROWS_LOWER;
     bottom = DAT_009dd03c * 2 - bottom - ROWS_LOWER;
+    FOG(NO_FOG);
     g_glBegin(GL_TRIANGLE_FAN);
     float a = (color >> 24) * (1 / 256.0f);
     float b = (color >> 16 & 0xff) * (1 / 256.0f);
@@ -700,6 +734,10 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
                                        float left, float top, float right, float bottom,
                                        float alpha, int fogged);
 extern "C" int __stdcall FUN_0049bd90();
+#ifdef PORT
+static void start_fog();
+extern "C" int __stdcall can_draw_fog();
+#endif
 extern "C" void __stdcall FUN_00547ac0(TextureImage *texture);
 
 extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int fullscreen, unsigned width,
@@ -802,7 +840,12 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
                 DAT_009dd054 = FUN_005f50d0;
                 DAT_009dd084 = FUN_005f6e30;
                 DAT_009dcfb8 = FUN_005f6fa0;
+#ifdef PORT
+                start_fog();
+                DAT_009dd06c = can_draw_fog;
+#else
                 DAT_009dd06c = FUN_0049bd90;
+#endif
                 DAT_009dd074 = FUN_005f6fd0;
                 DAT_009dcfb4 = FUN_005f7130;
                 g_draw_ground_rectangle = FUN_005f7770;
@@ -898,9 +941,15 @@ extern "C" void __stdcall FUN_005f5080(const Colour *color)
     g_glFogfv(GL_FOG_COLOR, rgba);
 }
 
-// The fog isn't drawn, whatever it's asked
+// The original's fog isn't drawn, whatever it's asked
 extern "C" void __stdcall FUN_005f50c0(int on)
 {
+#ifdef PORT
+    if (on && g_fog_coordinate != without_fog) {
+        g_glEnable(GL_FOG);
+        return;
+    }
+#endif
     g_glDisable(GL_FOG);
 }
 
@@ -921,6 +970,31 @@ extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom,
         }
     }
 }
+
+#ifdef PORT
+// The fog by a coordinate that is how much of a vertex isn't fog, if OpenGL has it
+static void start_fog()
+{
+    g_fog_coordinate = without_fog;
+    if (original_pixels())
+        return;
+    FARPROC function = GetProcAddress(g_hOpenGL, "glFogCoordf");
+    if (!function)
+        return;
+    g_fog_coordinate = (void (APIENTRY *)(GLfloat))function;
+    const GLfloat linear = GL_LINEAR, source = GL_FOG_COORDINATE, all = 0.0f, none = NO_FOG;
+    g_glFogfv(GL_FOG_MODE, &linear);
+    g_glFogfv(GL_FOG_COORDINATE_SOURCE, &source);
+    g_glFogfv(GL_FOG_START, &none);
+    g_glFogfv(GL_FOG_END, &all);
+}
+
+// Whether a vertex's fog can be drawn, for DAT_009dd06c
+extern "C" int __stdcall can_draw_fog()
+{
+    return g_fog_coordinate != without_fog;
+}
+#endif
 
 // The game's console: a line at a row and column
 extern "C" void __cdecl print_console_at(int column, int row, const char *format, ...);
@@ -1307,6 +1381,36 @@ __forceinline int nearest(float value)
     return whole;
 }
 
+// How much fog there is at a place on the map, from the cells it's between, taken
+// as the lights' transform takes their brightness
+#ifdef PORT
+static float map_fog(float x, float y)
+{
+    int column = nearest(x - 0.5f);
+    int row = nearest(y - 0.5f);
+    int at = (row - DAT_009dcf88) * DAT_009dcf7c - DAT_009dcf90 + column;
+    if (at >= DAT_009dcf80->count)
+        at = DAT_009dcf80->count - 1;
+    if (at < 0)
+        at = 0;
+    const CellLook *cells = DAT_009dcf80->elements;
+    float across = x - column, down = y - row;
+    switch (cells[at].field_10) {
+    case 1:
+        return (1.0f - down) * cells[at].fog + down * cells[at + DAT_009dcf7c].fog;
+    case 2:
+        return (1.0f - across) * cells[at].fog + across * cells[at + 1].fog;
+    case 3:
+        return cells[at].fog;
+    }
+    return (1.0f - down) * ((1.0f - across) * cells[at].fog + across * cells[at + 1].fog)
+        + down * ((1.0f - across) * cells[at + DAT_009dcf7c].fog + across * cells[at + DAT_009dcf7c + 1].fog);
+}
+#define SET_FOG(v, amount) (v)->fog = amount
+#else
+#define SET_FOG(v, amount)
+#endif
+
 extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
 {
     int count = node->field_14;
@@ -1317,6 +1421,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
         TO_MAP(v, x, y, z, double);
         PROJECT_UP(v, x, y, z, float, rounded);
         CLIP(v, 0.001f);
+        SET_FOG(v, NO_FOG);
         v->field_38 = g_colour_scale;
     }
     for (i = 0; i < count; i++) {
@@ -1354,7 +1459,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color, float unused)
+extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color, float fog)
 {
     int count = node->field_14;
     MOVE_U;
@@ -1404,6 +1509,7 @@ extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color,
             break;
         }
         }
+        SET_FOG(v, fog > 0.0f ? fog : map_fog(x, y));
         CLIP(v, 0.0f);
     }
     for (i = 0; i < count; i++) {
@@ -1647,6 +1753,7 @@ extern "C" int __stdcall FUN_005f24d0(const MeshNode *node)
             break;
         }
         }
+        SET_FOG(v, map_fog(x, y));
         CLIP(v, 0.001f);
         if (left > v->field_0.parts[0])
             left = v->field_0.parts[0];
@@ -2010,7 +2117,11 @@ extern "C" int DAT_00a30470[4];
 struct Type_005f8c60 {
     ScreenPoint field_0;
     Colour field_c;
+#ifdef PORT
+    float fog;                          // 255 none, 0 nothing else
+#else
     BYTE unknown_1c[4];
+#endif
     float field_20[2];
 };
 
@@ -2373,6 +2484,10 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 DAT_00a20388->use(FUN_0056c310(x, y, 0), 0x1000 - less - DAT_00a30880);
             else
                 DAT_00a20398->use(image, 0x1000 - less - DAT_00a30880);
+            SET_FOG(&corners[0], g_cell_looks.elements[at].fog);
+            SET_FOG(&corners[1], g_cell_looks.elements[below].fog);
+            SET_FOG(&corners[2], g_cell_looks.elements[beside].fog);
+            SET_FOG(&corners[3], g_cell_looks.elements[opposite].fog);
             if (a) {
                 corners[0].field_c.set(g_cell_lights.elements[at].red(), g_cell_lights.elements[at].green(),
                                        g_cell_lights.elements[at].blue());
@@ -2453,7 +2568,17 @@ __forceinline void corner(Type_005f8c60 *v, int at)
     v->field_0.parts[0] = DAT_00a202c4[at].x();
     v->field_0.parts[1] = DAT_00a202c4[at].y();
     v->field_0.parts[2] = DAT_00a202c4[at].z() * DAT_00750f78 + DAT_009dc570;
+    SET_FOG(v, g_cell_looks.elements[at].fog);
 }
+
+// A cell's corners without the terrain's fog, if they aren't to have it
+#ifdef PORT
+#define CLEAR_FOG(corners, fogged) \
+    for (int k = 0; k < 4 && !(fogged); k++) \
+        corners[k].fog = NO_FOG
+#else
+#define CLEAR_FOG(corners, fogged)
+#endif
 
 // The part of the cells asked for that's in sight
 #define IN_SIGHT(x1, y1, x2, y2) \
@@ -2574,6 +2699,7 @@ extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[1], at + g_corner_row);
                 corner(&corners[2], at + 1);
                 corner(&corners[3], at + g_corner_row + 1);
+                CLEAR_FOG(corners, fogged);
                 TURNED_UV(MIRRORED, rounded, rounded);
                 CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
             }
@@ -2599,6 +2725,7 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[1], at + g_corner_row);
                 corner(&corners[2], at + 1);
                 corner(&corners[3], at + g_corner_row + 1);
+                CLEAR_FOG(corners, fogged);
                 TURNED_UV(MIRRORED, (double), rounded);
                 LIT(corners[0], at);
                 LIT(corners[1], at + g_corner_row);
