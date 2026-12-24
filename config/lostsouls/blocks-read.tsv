@@ -510,13 +510,13 @@
 00591de0	Class_0073ab60::FUN_00438510	00ab77d741dad719	a0-bc,14e,17c,1a8|a0-bc,14e,17c,1a8	rc	the same
 005920c0	Class_0073aba0::FUN_0058edd0	460e278a4a7ad39b	c4>d5,102>147,12d>13e,15b>14a,23d>24e|c4>d6,103>149,12e>140,15d>14c,23f>251	rc	the same
 00592700	Class_0073ab80::FUN_0058f470	890d4eff90b2b7d1	c2>c9,f3>128,11b>122,13c>12e,224>22b|c3>ce,f8>132,121>12c,146>138,22f>23a	rc	the same
-005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
-005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
+005cfe70	Class_0073acf0::FUN_005c48d0	82d160af4e12681c	-|-	scene	the same: every block run
+005d0890	Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	2b1|31b	scene	the same: a colour over 1 is 1
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
 005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
 005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
 005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
-005db930	FUN_005d0600	da79f8f0bf294a2d	-|-	scene	the same: a mesh with no shadow made yet has one made
+005db930	FUN_005d0600	6dcaea6aabf50344	db3>1187,10c5>1187|e98>1269,11af>1269	scene	the same: no texture to give back at either end
 005dcac0	FUN_005d17b0	8a79b9eaaaa7c40b	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
 005e2760	FUN_005d7010	cdd5e262faaca8af	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
 005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one

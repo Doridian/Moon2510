@@ -29,8 +29,9 @@ Class_0073679c::FUN_00544110	ecfbec67a888c435	read by table, 23 Dec, every block
 Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
 Class_0073aa64::FUN_00576f50	8abb320c08750261	read by table, 23 Dec, every block the same; what the second argument points at before the call is a leftover, which 00578700 sets to 0 first
+Class_0073acf0::FUN_005c3870	a44c5c5bd3a0d87c	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
+Class_0073acf0::FUN_005c3c90	772a7135c742cbba	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
-Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
 Class_0073af5c::FUN_00605700	c336a57bba07d3c0	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
@@ -38,7 +39,6 @@ Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same;
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
-Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
@@ -59,18 +59,21 @@ FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends 
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
 FUN_0056af50	99f284bc943ef424	read, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+FUN_005d17b0	8a79b9eaaaa7c40b	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005d1c90	ff273e7dfa6c7148	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 937 runs with the same arguments
 FUN_005d2df0	df8065c9eacfdad6	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 2,100 runs with the same arguments
+FUN_005d8ba0	84cc056e8d489cf9	what lies past the point's three floats, of which [9fe30c] reads three; every block run
 FUN_005f12e0	5dfd99a79f29f226	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1540	97361a9fa54980b0	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1a40	e27c34249f480d88	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1cc0	30d26c25330ff4d6	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1f00	a2fb88a34327e972	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
-FUN_005f24d0	b011445275f8cbb2	read by wr7, every block the same; NaNs and last bits of floats
-FUN_005f30e0	c465eb4f7702b510	equivcheck run with small exact floats: 100% of the blocks, all agree; with others the last bits of sums that nearly cancel
+FUN_005f24d0	67e4da1f5dc511e2	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
+FUN_005f30e0	de2cb9c975e4e762	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 FUN_005f3510	c1b96a5d70ae71e1	read by wr7, every block the same; NaNs and last bits of floats
 FUN_00601830	22f56aca23b4df14	read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
+FUN_0060cab0	a407d3fd6edb38cd	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_00617cc0	0a36e280831ce466	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
