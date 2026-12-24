@@ -35,6 +35,11 @@ rounding an integer, some 256ths or their sums (a float has them exactly, up to
 known (`?`): two sums that may be the same by it aren't listed. So nothing said
 proves little, and hand-check or equivcheck to the last bit is the proof.
 
+Read the `only` lines too (they need --all): most are a value one side has under
+another name or in a function it calls, but a rounding that's really missing can
+end up there, when its terms aren't known to be the same (the camera's angle in
+Lost Souls' 0x6057c0, which only `equivcheck.py --exact` showed).
+
 What was read and is right goes into config/floatcheck.tsv (Lost Souls':
 config/lostsouls/floatcheck.tsv): address, `*`, why.
 """
@@ -63,6 +68,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import constcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names as ours  # noqa: E402
 import tellcheck  # noqa: E402
 
 KNOWN = game.THIS.config / "floatcheck.tsv"
@@ -776,7 +782,7 @@ def known() -> set[int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("names", nargs="*")
+    ap.add_argument("names", nargs="*", type=ours.old)
     ap.add_argument("--out", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("-j", type=int, default=8)

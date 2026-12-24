@@ -32,6 +32,7 @@ typedef const WCHAR *LPCWSTR;
 typedef WCHAR *LPWSTR;
 typedef DWORD *LPDWORD;
 typedef uintptr_t UINT_PTR;
+typedef intptr_t INT_PTR;
 
 typedef void *HANDLE;
 #define MOON_HANDLE(name) typedef struct name##_opaque *name
@@ -452,6 +453,12 @@ LONG RegCreateKeyExA(HKEY, LPCSTR name, DWORD, LPSTR, DWORD options, DWORD acces
     *made, DWORD *how);
 LONG RegSetValueExA(HKEY, LPCSTR name, DWORD, DWORD type, const BYTE *data, DWORD size);
 DWORD SetFilePointer(HANDLE, LONG by, LONG *high, DWORD from);
+inline DWORD GetFileSize(HANDLE file, DWORD *)
+{
+    DWORD size = SetFilePointer(file, 0, 0, FILE_END);
+    SetFilePointer(file, 0, 0, FILE_BEGIN);
+    return size;
+}
 HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *);
 BOOL FindNextFileA(HANDLE, WIN32_FIND_DATAA *);
 UINT SetErrorMode(UINT);

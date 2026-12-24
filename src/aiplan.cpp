@@ -247,7 +247,7 @@ void Class_0073ab3c::FUN_005881b0()
         if (owner && !DAT_00767a68->field_334) {
             LSType_00715ff0 text;
             text.init();
-            FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
+            FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), LAST_TEXT);
             // the cast goes when the dialogs take UTF-16
             FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
             text.release();

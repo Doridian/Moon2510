@@ -254,8 +254,8 @@ int Type_006f0090::FUN_006f1650(const char *text)
             result.field_0 = (field_1c.variable->field_0 & field_18) != 0;
         } else {
             if (given)
-                *field_1c.variable = argument;
-            result = *field_1c.variable;
+                field_1c.variable->field_0 = argument.field_0;
+            result.field_0 = field_1c.variable->field_0;
         }
     } else if (!field_20) {
         switch (field_8 >> 4 & 0xf) {
@@ -383,6 +383,10 @@ int Type_006f0090::FUN_006f1910(const Type_006f1910 *result, const Type_006f1910
     }
     _snprintf(format, sizeof format, function ? DAT_0075695c : DAT_00756958,
               field_0.field_0->field_c, DAT_0075698c[argument_kind], DAT_0075698c[result_kind]);
+#ifdef PORT                             // (a text's address is no int at 64 bits; no command gives a float for one)
+    if (argument_kind == KIND_TEXT)
+        return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_text, result->field_0);
+#endif
     if (argument_kind == KIND_FLOAT) {
         if (result_kind == KIND_FLOAT)
             return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_float, result->field_0_float);

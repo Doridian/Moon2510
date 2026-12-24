@@ -490,7 +490,7 @@ public:
     int FUN_0054ef00();
     int FUN_0054ef30();                 // 282: whether it's there
     void FUN_0054ef70();                // 283: that one made to wait for it
-    void FUN_0054f060();                // 284
+    Class_0073d150 *FUN_0054f060();     // 284
 
     // Its other functions
     void FUN_0054d430();                // actions 0x17 and 0x18 taken up
@@ -1054,7 +1054,7 @@ __forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
     return shared;
 }
 
-extern "C" const int DAT_00757140[];         // arctangents
+extern "C" const int DAT_00757140[257];         // arctangents
 
 // The direction of a line, 256 a turn: 0 up the map, 0x40 along it
 static __forceinline int direction_of(int x, int y)

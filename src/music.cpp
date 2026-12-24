@@ -3,6 +3,7 @@
 // game's Class_00732ca4 (src/game.h) goes from one to the next; around it
 // 0x4b8d40 and 0x4b8f50 play one track again and again.
 #include <windows.h>
+#include "address.h"
 #include "game.h"
 #include "params.h"
 #include "serial.h"
@@ -12,13 +13,13 @@
 // A music entry's values (0x4c bytes). The group's first is the menus', one
 // for each race follows. Tracks are named by their file.
 struct Type_004b8880 {
-    const char *field_0;                // the menus'; the rest is for a race:
-    const char *field_4;                // the one 0x4b8d40 plays
-    const char *field_8;                // the two 0x4b8f50 chooses from
-    const char *field_c;
-    const char *field_10[5];            // kind 1: by day
-    const char *field_24[5];            // kind 2: by night
-    const char *field_38[5];            // kind 3: once asked for
+    ADDRESS_FIELD(const char) field_0;  // the menus'; the rest is for a race:
+    ADDRESS_FIELD(const char) field_4;  // the one 0x4b8d40 plays
+    ADDRESS_FIELD(const char) field_8;  // the two 0x4b8f50 chooses from
+    ADDRESS_FIELD(const char) field_c;
+    ADDRESS_FIELD(const char) field_10[5];  // kind 1: by day
+    ADDRESS_FIELD(const char) field_24[5];  // kind 2: by night
+    ADDRESS_FIELD(const char) field_38[5];  // kind 3: once asked for
 };
 
 extern "C" int DAT_00745420;            // the game's state: 3 and up, no game is shown
@@ -222,7 +223,8 @@ void Class_00732ca4::FUN_004b89c0()
     {                                                                           \
         Type_006fe590 file, made, empty;                                        \
         empty.init();                                                           \
-        Type_006fe590 *named = FUN_00462c40(&made, 0x1901, DAT_00759e7c, name); \
+        Type_006fe590 *named = FUN_00462c40(&made, 0x1901, DAT_00759e7c,        \
+                                            (const char *)(name));              \
         empty.release();                                                        \
         file.copy(named);                                                       \
         made.release();                                                         \

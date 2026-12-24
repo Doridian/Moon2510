@@ -44,8 +44,12 @@ inline T *address_of_temporary(T &&value) { return &value; }
 #ifdef PORT
 inline float in_memory(float value)
 {
+#if __FLT_EVAL_METHOD__ == 0            // (it rounds each step to its type by itself)
+    return value;
+#else
     volatile float kept = value;
     return kept;
+#endif
 }
 #define STORED(value) in_memory(value)
 #else

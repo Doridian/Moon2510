@@ -127,7 +127,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751cc0 *FUN_0061b4c0(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b4c0(unsigned flags);  // the deleting destructor
 
     typedef BYTE Element;
 
@@ -186,7 +186,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751d00 *FUN_0061b540(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b540(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -206,7 +206,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751cf0 *FUN_0061b580(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b580(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -228,7 +228,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751ce0 *FUN_0061b5c0(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b5c0(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -250,7 +250,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751cd0 *FUN_0061b600(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b600(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 

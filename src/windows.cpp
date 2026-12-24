@@ -49,7 +49,7 @@ Class_0073b1bc *Class_0073b1bc::FUN_00626db0(const char *name, Class_0073c898 *l
 {
     construct_window();
     set_vftable(this, &vftable);
-    FUN_00627070((int)(size_t)name, look);
+    FUN_00627070(name, look);
     return this;
 }
 

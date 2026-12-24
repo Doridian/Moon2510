@@ -290,7 +290,7 @@ public:
     {
         return index < field_8 ? field_4[index] : 0;
     }
-    __forceinline int count() const { return field_8; }
+    __forceinline int size() const { return field_8; }
     __forceinline T *at(int index) const { return field_4[index]; }
 
     // MFC's RemoveAt with a count of one, inline; the first with the
@@ -799,7 +799,7 @@ public:
     int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x78, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
-    int FUN_00627070(int resource, Class_0073c898 *look);   // from a dialog's resource, its
+    int FUN_00627070(const char *resource, Class_0073c898 *look);   // from a dialog's resource, its
                                         // controls too
     // A control of a class made in it: Windows' number for the class (0x80 a
     // button, 0x81 a text to edit, 0x82 a text, 0x83 a list, 0x84 a scroll bar,

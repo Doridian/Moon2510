@@ -97,7 +97,10 @@ def named(name: str) -> int | None:
     """The address in a plain name of src/'s, in the game the tools work on:
     FUN_x, DAT_x, Class_x::FUN_y, Class_x::vftable, FUN_x_s12 (one function in
     several of a class's slots) carry the first game's, LS_x, LSDAT_x and
-    LSClass_x Lost Souls' own. None if there's none in it, or no pair."""
+    LSClass_x Lost Souls' own. A name of ours (config/lostsouls/names.tsv) is
+    what it stands for. None if there's none in it, or no pair."""
+    import names
+    name = names.old(name)
     m = re.search(r"(\w*)_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", name)
     if m is None:
         return None

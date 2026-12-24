@@ -14,14 +14,14 @@ end give them again.
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
 - It's drawn by the original's OpenGL backend, on a window of X11's: the same
-  calls as the original's but for the last bits of some colours
-  ("The pictures"). What isn't written is a stub that says its name and stops.
+  calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
 - **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
   pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
   with.
-- The x86-64 program links as well and crashes in the start-up functions.
-- The 32-bit build is the first to bring up: what's wrong there is the port's,
-  what's wrong only in the other is 64 bits'.
+- **Built by gcc for x86-64** it plays the skirmish, the mission, the tutorial
+  and the two saved games tick for tick too ("64 bits").
+- What's wrong in the 32-bit build is the port's, what's wrong only in the
+  other is 64 bits'.
 
 ## The build
 
@@ -101,9 +101,11 @@ zlib and FreeType, and the player's own Lost Souls (`make import`):
 
 ```
 export MOON_GAME=lostsouls
-make port-x11
-build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls
+make port-play          # builds it (make port-x11) and starts it, in a window
 ```
+
+The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
+names the install (`orig-lostsouls` with `make port-play`).
 
 - Settings (`moon2510.ini`), players and saved games go to
   `~/.local/share/moon2510`, or to the directory `MOON_USER` names. The
@@ -216,6 +218,28 @@ with one would run the base's function.
    body the linker kept for several (119 such functions in 359 slots). There
    the generator has to make a function for the slot's own class: the layouts
    differ at 64 bits. It refuses a mismatch.
+   `port.py slots --bits 64` lists what doesn't fit. A shared body is compared
+   by the fields the original's code looks at: the same places in both classes
+   at 64 bits, and the same behind an address (`alike`, tools/port_slots.py).
+   That settles 274 of 279; a function that only gives a field is made anew for
+   its class. The five left are fine as they are: three of `Class_00731178`,
+   which only ever is a local of `Found`'s and is neither saved nor deleted by
+   its table; a base's deleting destructor (0x476970) that is its derived
+   class's; and 0x46c890, which only gives the elements' block back.
+   Results too: 202 functions give nothing back in a slot declared with a
+   result, and where a caller reads it, it gets what the compiler left in the
+   register. In the original that was another function's answer. Four such
+   slots were read, one of them each time a weapon found a target (0x4b8bc0,
+   what the unit's script says to it), and `battle2` was another game with each
+   compiler. They give it back now. That the other 198 aren't read rests on
+   this check alone (`port_width.py --kind result`: the virtual calls whose
+   result is looked at, by the class that declares the slot), which can't see:
+   - a slot called by another declaration of it than the one the check
+     compares: the one the vtable's own class inherits or makes. A cast to a
+     class that isn't among its bases calls by that one's;
+   - a call through a stored pointer to a member or a function;
+   - slots filled by a C function: their names have no types;
+   - a result handed on by a function that is itself declared to give nothing.
 3. **Later, real overrides.** Derived functions renamed to the slot they fill
    and `set_vftable` replaced by constructors. That touches most of `src/`,
    VC6 would write its own vtable stores, and matches would move. It buys
@@ -269,7 +293,8 @@ move, and what wrote an address is done:
   its events and states 4, as in the file (`src/script.h`);
 - an object's number in a save is its `ADDRESS_WORD` (next section);
 - lists that write each link only to say that there's one more write 1
-  (`SAVED_LINK`), and read a number. The meshes' nodes (`src/mesh.cpp`) still
+  (`SAVED_LINK`), and read a number. The 1 is an `int`: as a `bool` it was one
+  byte where four are read, and no save with such a list loaded. The meshes' nodes (`src/mesh.cpp`) still
   read 4 bytes into the link itself, which its constructor cleared.
 
 `read_value` and `write_value` refuse addresses with a `static_assert`, so it
@@ -277,6 +302,35 @@ stays so. Still to read: blocks given as `void *` with a size, 8 calls outside
 `src/serial.h`, and its helpers' callers. The goal is the original's saves,
 byte for byte but for those numbers, both ways: it makes the replay harness's
 saved games usable as tests.
+
+### 64 bits
+
+What counts on an address having 4 bytes mostly compiles without a word.
+`make port-width` (`tools/port_width.py`) lists it from clang's syntax trees,
+templates as they're used among them. Every line is a question; the kinds that
+found mistakes:
+
+| Kind | What was wrong |
+| --- | --- |
+| `cut` | a dialog's name through an `int`, by a cast to `size_t` in between |
+| `field` | an array's vtable declared as a `DWORD`; the music's file names in a parameter record |
+| `size` | arrays of addresses made and moved with the size of an `int` |
+| `zero` | the 0 after the last text of a `...`; a word that is an address (`AddressWord`) given for `...` |
+| `abi` | a C function declared otherwise than where it is: four numbers for a `RECT`, a class by its bytes for one with a copying of its own, a number for an address |
+| `union` | a console variable of 4 bytes read and written as one of 8 |
+
+The table of the keys' names came from the linker's notes ("addresses that
+start as a number"). What's left in the list has been read once and is one of
+these: room on the stack of the class's own size, objects of which only the
+vtable is used, unions whose parts are read as they were written, and results
+nobody reads.
+
+`port.py link --bits 64 --sanitize address` builds the program with gcc's
+checker, and `port_replay.py --bits 64 --program` plays with it. Two things of
+the original's are let through: a `strcpy` of a text onto itself
+(`src/gamesetup.cpp`; `suppressions=` with `interceptor_name:strcpy`), and a
+key's character given to `MultiByteToWideChar` without an end, which ours
+doesn't read past.
 
 ### Addresses in 32-bit words
 
@@ -325,13 +379,42 @@ different game (docs/PLATFORM.md, "Numbers").
 
 - The 32-bit build uses the x87 (`-mno-sse`), with the control word set to
   0x027f in each thread: Linux starts at 64 bits. It's the reference.
-- For x86-64, gcc can do the same (`-mfpmath=387`; tried on one file, it
-  compiles to x87 code). clang can't, and other processors don't have it.
-  The lasting way is `double` intermediates in the source of what a tick
-  reaches, checked by the replay hashes. Start with gcc's x87 and move file
-  by file.
+- The x86-64 build by gcc uses the x87 too, for `src/`:
+  `-mfpmath=387 -fexcess-precision=standard`. The first alone isn't enough: a
+  `float` expression made a whole number went through a `float` in memory, for
+  SSE's conversion. With SSE the skirmish, the saved game and the tutorial were
+  the original's all the same, and the campaign's mission wasn't: a point on a
+  vehicle, `(int)(sine * a + cosine * b)`, came out a hair under a whole number
+  on the x87 and on it in `float`s (`FUN_005f0030`).
+- clang has no x87 for that, but `-ffp-eval-method=double`: every operation
+  on `float`s is done on `double`s, and only what's stored, given or returned
+  is a `float`. By its description that's the x87 at 53 bits but for the
+  exponent's range, on processors that have no x87 too, with `src/` as it is.
+  Not proven yet: no game has been played to its end with it.
+- `port_width.py --kind float` lists the 825 places where it matters: 56
+  compare the result of an operation on `float`s, 220 make a whole number of
+  it, 179 a `double`, and 370 store, give or return the result of several.
+  Nearly all are the drawing's and the interface's. gcc has no such switch for
+  SSE.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
   32-bit reference uses those, and x86-64 can too.
+
+### Where a global ends
+
+The original's globals are separate names here, each with the size its largest
+declaration gives it; one that lies in another's range is a place in that one.
+A name declared small in `src/` and large in `port/` (`DAT_00a3d530`, the
+mouse's place) was cut in two, and only worked while the two halves happened to
+lie next to each other. The linker's generator asks all files now. Globals of
+16 bytes or more are at a multiple of 16 on x86-64: the compilers count on it
+(clang's SSE code stopped on one that wasn't).
+
+An array declared without its size (27 of them, in the linker's notes) ends
+where the next name begins, and is one with it only as long as nothing lies
+between. The arctangents (`DAT_00757140`) were cut like that by a name inside
+them, and once that one was at a multiple of 16 their last 22 were read four
+bytes off: `battle2`'s shots turned otherwise. It has its 257 now. The other
+26 haven't been read.
 
 ### Faults caught
 
@@ -486,10 +569,15 @@ keeps widths in files (`FontsCache`); the port turns that off
 native build and compares its traces with the original's, tick for tick:
 
 ```
-make replay-check                       # once, with Wine: the original's traces
-make port-replay                        # skirmish, save, lc, savelc and tutorial
+make port-originals                     # once, with Wine: the original's traces, by OpenGL
+make port-replay                        # all the games
 make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
 ```
+
+The original is played with its OpenGL renderer, which is the port's. What's
+under the mouse is the renderer's answer, and the original's Direct3D and
+OpenGL don't always give the same one. Both sides play at the same `--speed`,
+too: the pinned clock's step follows it, and seeds the shaking of the view.
 
 The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
@@ -501,12 +589,19 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
-| skirmish | 2429 | the same: every object, player and random state |
-| lc | 2403 | the same |
-| tutorial | 2402 | the same |
-| save | 2400 | the same, before the save and after it's loaded |
-| savelc | 2409 | the same, before and after |
-| battle, battle2 | | not yet: see below |
+| skirmish | 2423 | the same: every object, player and random state, and what the interface shows |
+| lc | 2402 | the same |
+| tutorial | 2406 | the same |
+| save | 2405 | the same, before the save and after it's loaded |
+| savelc | 2423 | the same, before and after |
+| ui | 7301 | the same |
+| ui2 | 5007 | the same |
+| battle | 5001 | the same |
+| battle2 | 3902 | the same |
+| battle3 | 4402 | the same |
+| mission | 2810 | the same |
+
+The first five are the same with `--bits 64`, and so is the recording below.
 
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
@@ -520,7 +615,11 @@ tables already had (each was a difference or a crash in one of these games):
   4 larger, and ran over what's behind them. `ROOM_OF` (`src/address.h`).
 - **A list's link in a save** was a `bool`, one byte for four (`SAVED_LINK`).
 - **A static member in a slot** got the object as its first argument. The
-  generator reads which are static from the source.
+  generator reads which are static from the source, and gives them their
+  arguments without it. At 64 bits it was a crash far from its cause: each
+  line of a building page's tip (slot 44 of `Class_00733ed4`) counted itself
+  up in the page's vtable, taken for its text, and the page's destructor was
+  then called five bytes in, as the windows closed for a load.
 - **A vtable named by its address** (`const Vftable DAT_...`) was a global of
   zeros.
 - **Classes handed over by value**: the compiler passes one with a copy
@@ -544,17 +643,16 @@ tables already had (each was a difference or a crash in one of these games):
 records frames as `tools/frames.py capture` does, with the same code
 (`hook/frames.cpp`), and `tools/frames.py diff` compares the two: every OpenGL
 call with its arguments, the vertices, colours and textures, and the picture.
-Of five frames of the skirmish, all 6,400 to 6,900 records are in the same
-order with the same textures. What differs:
+Five frames of the skirmish are the original's: all 6,400 to 6,900 records of
+each, and every pixel. The window has 8 samples a pixel for that
+(`MOON_SAMPLES=8`): Wine gives the original such a format, though the game
+asks for none. Without it 0.4% of the pixels differ, most in two rows where
+the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
+says so.
 
-- The mouse cursor's place, one pixel off. A test's, not the game's.
-- The last bits of the colours of some lit triangles of the meshes. Open:
-  `FUN_005f24d0` isn't exact in its last bits by VC6 either.
-- About 0.5% of the pixels, most by less than 16 of 255, and two rows of them
-  whole, though the terrain's calls are the same to the bit. Mesa is another
-  build in each (64 bits under Wine, 32 here), and two such builds do differ
-  over a test's triangles, but only by 1 of 255: so that isn't the whole
-  cause. Open.
+The colours of some lit triangles differed, until `rounded()`
+(`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
+bits on the x87 even when it's cast to `float`.
 
 VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
 53 bits. Where that shows, `STORED` (`src/port.h`) keeps them so too.
@@ -615,6 +713,8 @@ make port-check      # every file of src/ compiled, both widths, against port/bl
 make port-x11        # the native game with a window, to play ("Playing it")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
+make port BITS=64    # the program for x86-64 (32 without)
+make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

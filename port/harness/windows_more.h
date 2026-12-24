@@ -28,12 +28,6 @@ BOOL KillTimer(HWND window, UINT id);
 inline LONG InterlockedIncrement(LONG *number) { return __sync_add_and_fetch(number, 1); }
 #define wsprintfA sprintf
 
-inline DWORD GetFileSize(HANDLE file, DWORD *)
-{
-    DWORD size = SetFilePointer(file, 0, 0, FILE_END);
-    SetFilePointer(file, 0, 0, FILE_BEGIN);
-    return size;
-}
 #define FILE_SHARE_WRITE 2
 #define VK_SHIFT 0x10
 // Whoever tells a key here says what it gives (port/harness/input.cpp)

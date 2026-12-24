@@ -59,10 +59,11 @@ ATOM RegisterClassA(const WNDCLASSA *made)
     return 1;
 }
 
-HWND CreateWindowExA(DWORD, LPCSTR, LPCSTR title, DWORD style, int, int, int width, int height,
+// (its name is the port's own, not the title the game gives)
+HWND CreateWindowExA(DWORD, LPCSTR, LPCSTR, DWORD style, int, int, int width, int height,
                      HWND, HMENU, HINSTANCE, void *)
 {
-    if (!open_window(title, width, height))
+    if (!open_window("Moon2510", width, height))
         return 0;
     window_style = style;
     quitting = false;

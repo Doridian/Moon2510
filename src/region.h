@@ -104,7 +104,7 @@ public:
     static const Vftable vftable;
 
     Class_0073a9c8 *FUN_00562b30(unsigned flags);   // the deleting destructor (slot 0)
-    short *FUN_00562d50(int index, int closed);     // the way to a neighbour closed, or opened
+    void FUN_00562d50(int index, int closed);       // the way to a neighbour closed, or opened
     int FUN_00562d90(const Class_0073a9c8 *region); // which neighbour it is; 0 too if none
 
     // They come from a pool of theirs

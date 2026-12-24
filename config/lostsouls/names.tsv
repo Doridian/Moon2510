@@ -1,0 +1,8 @@
+# Our own names for what the original's strings don't name (docs/NAMING.md): the
+# developers' are in symbols.tsv and classes.tsv, with their evidence.
+# Columns: address name	name	kind	where	what in the code it rests on
+# address name: what the tables and tools go by, with the first game's address (FUN_,
+# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); a member's has its
+# class before it, "Class::", or "*::" where it's one function in many classes. where: Lost
+# Souls' address, or a field's offset. Sorted; written by tools/names.py take, read by all
+# through names.py.

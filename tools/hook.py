@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,7 +147,8 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
-    it or than any header in src/ or hook/ (hook/ includes src/'s)."""
+    it or than any header in src/ or hook/ (hook/ includes src/'s). Its symbols
+    have the address names, whatever src/ calls things (tools/names.py)."""
     outdir.mkdir(parents=True, exist_ok=True)
     headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
                    for h in d.glob("*.h")), default=0)
@@ -154,6 +156,8 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     def compile_one(cpp: Path) -> Path:
         obj = outdir / (cpp.stem + ".obj")
         if obj.exists() and obj.stat().st_mtime > max(cpp.stat().st_mtime, headers):
+            if names.TABLE.exists() and names.TABLE.stat().st_mtime > obj.stat().st_mtime:
+                names.restore(obj)
             return obj
         rel = os.path.relpath(obj, srcdir)
         r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
@@ -164,6 +168,7 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
         if r.returncode or not obj.exists():
             obj.unlink(missing_ok=True)
             raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
+        names.restore(obj)
         return obj
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:

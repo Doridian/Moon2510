@@ -377,9 +377,9 @@ void Class_0073619c::FUN_00535980(int event, int a)
     FUN_006ce4b0(field_f4, event, a);
 }
 
-void Class_0073619c::FUN_005359a0(int event, int a, int b)
+int Class_0073619c::FUN_005359a0(int event, int a, int b)
 {
-    FUN_006ce470(field_f4, event, a, b);
+    return FUN_006ce470(field_f4, event, a, b);
 }
 
 void Class_0073619c::FUN_005359c0(int event, int a, int b)

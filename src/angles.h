@@ -8,7 +8,7 @@
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
-extern "C" const int DAT_00757140[];
+extern "C" const int DAT_00757140[257];
 
 // The nearest whole number, by the FPU
 static __forceinline void nearest(float value, int *at)

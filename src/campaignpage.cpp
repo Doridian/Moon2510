@@ -85,7 +85,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *files, LSClass
             break;
         }
     }
-    dialog->FUN_00627070(described ? 0x3cae : 0xa5, 0);
+    dialog->FUN_00627070((const char *)(size_t)(described ? 0x3cae : 0xa5), 0);
     dialog->FUN_00629420(FUN_00524370, 0, 1, 0);
     return dialog;
 }

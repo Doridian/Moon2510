@@ -42,7 +42,7 @@ extern "C" Type_006ffe20 *__stdcall FUN_006ffe20(Type_006ffe20 **chain, unsigned
 {
     // The original's link takes eight bytes: a pointer and what aligns the
     // entries (MFC's CPlex has the same)
-    Type_006ffe20 *block = (Type_006ffe20 *)FUN_006f32e0(count * size + 8);
+    Type_006ffe20 *block = (Type_006ffe20 *)FUN_006f32e0(count * size + sizeof(Type_006ffe20));
     block->field_0 = *chain;
     *chain = block;
     return block;

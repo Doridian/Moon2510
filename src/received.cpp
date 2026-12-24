@@ -164,7 +164,7 @@ static __forceinline void add_command(Class_00731148 *array, const Type_00497490
     copy_array(&to->field_4, &command.field_4);
 }
 
-__forceinline int Type_00491cb0::FUN_00491cb0(Type_00491cb0_a given)
+__forceinline int Type_00491cb0::same_command(Type_00491cb0_a given)
 {
     Class_0072dd94 *const &command = given.field_0;
     if (field_0) {
@@ -217,7 +217,7 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
         int j;
         for (j = 0; j < DAT_0076c018.field_8; j++)
             if (((Type_00491cb0 *)DAT_0076c018.FUN_00496c40(j))
-                    ->FUN_00491cb0(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
+                    ->same_command(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
                 break;
         // Through a pointer: only then does VC6 compare again here
         int *made = &DAT_0076c018.field_8;
@@ -713,11 +713,9 @@ void Class_00730f90::FUN_00493d70(const BYTE *bytes, int size, int player)
     field_86c = 1;
 }
 
-// The size read and put nowhere, in the parameter's own place
+// Nothing: the first game read the size and put it nowhere
 void Class_00730f90::FUN_00494000(Class_007309d0 *ids, LSClass_0074facc *names)
 {
-    if (DAT_00a3ea10 & 4)
-        *(volatile int *)&ids = ids->field_8;
 }
 
 void Class_00730f90::FUN_00494020(Class_007309d0 *ids, Class_007309e0 *names, Class_0072b6a0 *kinds)

@@ -19,6 +19,8 @@ where the original's own runs didn't, it says "agrees". The kinds:
   bits    bits of a field, a global or something else that are tested, set or
           cleared, by the dword they're in: `test byte [x + 4dh], 10h` and
           `mov eax, [x + 4ch]; shr eax, 8; and al, 10h` are the same
+  tested  bits of a known place that one side looks at and the other only sets
+          or clears (a mask that lost one of its bits)
   told    a field or a global compared with a number
   global  a variable that's used
   float   a floating-point constant, by its value
@@ -32,7 +34,8 @@ the compiler may do by itself is set aside, by these rules:
           often) has it, or what that calls so
   near    x < 5 is x <= 4; a number negated, inverted, halved or doubled
   moved   an offset from a pointer that the other side moves (lea, add) first
-  joined  bits that the other side tests or sets together with others
+  joined  bits that the other side tests or sets together with others (`--all`
+          lists a mask that the other side has only in parts)
   switch  a number among the cases of the other side's jump tables
 
 It's a list to read, not a verdict, and nothing said isn't one either: a test
@@ -64,6 +67,7 @@ from capstone import x86
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import tellcheck  # noqa: E402
 
 KNOWN = game.THIS.config / "constcheck.tsv"
@@ -100,6 +104,7 @@ class Side:
     """What one side's code has."""
     items: Counter[str] = field(default_factory=Counter)
     bits: dict[str, int] = field(default_factory=dict)      # by place: every bit that's told apart from others there
+    kept: dict[str, int] = field(default_factory=dict)      # and those of them that are looked at, not only set or cleared
     numbers: set[int] = field(default_factory=set)          # every one in it, offsets and masks too
     moves: set[int] = field(default_factory=set)            # those a pointer may be moved by
     tables: list[tuple[int, int]] = field(default_factory=list)
@@ -108,8 +113,10 @@ class Side:
     told: dict[str, set[int]] = field(default_factory=dict)     # by place: what it's compared with
     arrays: set[int] = field(default_factory=set)               # the variables used with an index
 
-    def bit(self, place: str, mask: int) -> None:
+    def bit(self, place: str, mask: int, looked_at: bool = True) -> None:
         self.bits[place] = self.bits.get(place, 0) | mask
+        if looked_at:
+            self.kept[place] = self.kept.get(place, 0) | mask
 
 
 def full(ins: capstone.CsInsn, reg: int) -> tuple[str, int]:
@@ -128,6 +135,8 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
     frame: dict[int, Value] = {}
     flags: tuple[Value, int | None, int] = NOTHING, None, 32        # what was compared, with what, how wide
     code_list = list(md.disasm(code, base))
+    arriving: dict[int, tuple[dict[str, Value], dict[int, Value]]] = {}     # the registers and the frame where jumps go
+    ended = False                                   # the instruction before was a jmp or a ret
 
     def memory(ins: capstone.CsInsn, op: x86.X86Op) -> tuple[Value, int | None]:
         """(the value there, its offset in the frame if it's there)"""
@@ -166,7 +175,7 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
             return frame.get(at, v) if at is not None else v
         return NOTHING
 
-    def touch(v: Value, mask: int, how: str) -> None:
+    def touch(v: Value, mask: int, how: str, looked_at: bool = True) -> None:
         """Bits of a value told apart from its others (as wide as it is: all of it)."""
         mask &= WIDE.get(v.wide, (1 << v.wide) - 1)
         here = mask << v.shift & M32
@@ -180,7 +189,7 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
         if place == "?" and (mask.bit_count() < 2 or not (mask & 0x7FFFFFFF) + 1 & mask & 0x7FFFFFFF
                              or not (~mask & M32) + 1 & ~mask or not (~mask & 0xFFFF) + 1 & ~mask & 0xFFFF):
             how = "weak"
-        out.bit(place, here)
+        out.bit(place, here, looked_at)
         out.items[f"{how}:{place}&{here:x}"] += 1
 
     def immediate(ins: capstone.CsInsn, op: x86.X86Op) -> int | None:
@@ -199,6 +208,15 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
         name: str = ins.mnemonic
         ops = ins.operands
         off = ins.address - base
+        if ended and off in arriving:               # only jumps get here: not what the code before it had
+            regs = {r: v for r, v in regs.items() if arriving[off][0].get(r) == v}
+            frame = {k: v for k, v in frame.items() if arriving[off][1].get(k) == v}
+        ended = name == "jmp" or name.startswith("ret")
+        if name.startswith("j") and ops[0].type == x86.X86_OP_IMM and ops[0].imm - base > off:
+            to_ = ops[0].imm - base
+            was = arriving.get(to_, (regs, frame))
+            arriving[to_] = ({r: v for r, v in was[0].items() if regs.get(r) == v},
+                             {k: v for k, v in was[1].items() if frame.get(k) == v})
         if ins.group(x86.X86_GRP_BRANCH_RELATIVE) or name in ("call", "jmp"):
             pass
         else:
@@ -288,13 +306,13 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
             if name == "and":
                 gone = ~n & WIDE[ops[0].size * 8]
                 if gone.bit_count() < n.bit_count() and n.bit_count() > 4 * ops[0].size:
-                    touch(replace(v, wide=ops[0].size * 8), gone, "bits")
+                    touch(replace(v, wide=ops[0].size * 8), gone, "bits", False)
                 else:
                     touch(v, n, "bits")
                     if n & n + 1 == 0:
                         v = replace(v, wide=min(v.wide, n.bit_length()))
             else:
-                touch(replace(v, wide=ops[0].size * 8), n, "bits")
+                touch(replace(v, wide=ops[0].size * 8), n, "bits", False)
             if ops[0].type == x86.X86_OP_REG:
                 reg, up = full(ins, ops[0].reg)
                 if ops[0].size == 4:
@@ -579,6 +597,10 @@ def compared(addr: int, name: str, where: str, a: Side, b: Side,
         for item, n in sorted(one.items.items()):
             kind = item.partition(":")[0]
             if n < 1 or has(item, two) or any(has(item, s) for s in within):
+                # the bits are all there, but not tested, set or cleared by one mask: the compiler's or a bit less
+                if n > 0 and kind == "bits" and "?" not in item and item not in two.items and (int(item.partition("&")[2], 16)).bit_count() > 1 \
+                        and not any(item in s.items for s in within):
+                    out.append(Difference(addr, name, where, way, item, a.items[item], b.items[item], "in parts"))
                 continue
             if kind == "field" and any(f"field:+{int(item[7:], 16) + by & ~3:x}" in two.items for by in one.moves if by > 0):
                 continue                # (the pointer moved on this side)
@@ -588,6 +610,18 @@ def compared(addr: int, name: str, where: str, a: Side, b: Side,
             if not weak and any(item in s.items for s in mine):
                 weak = "called too"
             out.append(Difference(addr, name, where, way, item, a.items[item], b.items[item], weak))
+        for place, mask in sorted(one.kept.items()):
+            # looked at on one side, only set or cleared on the other
+            gone = mask & two.bits.get(place, 0) & ~two.kept.get(place, 0)
+            for s in within:
+                gone &= ~s.kept.get(place, 0)
+            unknown = two.kept.get("?", 0)         # (weak ones too)
+            if place == "?" or not gone or gone & unknown == gone or two.told.get(place) or any(
+                    p == place and m & gone and not m & two.kept.get(place, 0) for p, m in two.parts):
+                continue
+            item = f"tested:{place}&{gone:x}"
+            # (a mask that was put in a register before a join isn't followed: ours may only seem to look)
+            out.append(Difference(addr, name, where, way, item, int(one is a), int(one is b), "" if one is a else "extra"))
     for item, n in sorted(a.items.items()):
         # (a compiler repeats and joins ends, and reads a field again: only what's told apart counts)
         if item.startswith(("bits:", "told:")) and "?" not in item and 0 < b.items[item] < n:
@@ -679,7 +713,7 @@ def known() -> dict[tuple[int, str], str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("names", nargs="*")
+    ap.add_argument("names", nargs="*", type=names.old)
     ap.add_argument("--out", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--plant", type=int, default=0, metavar="N")
