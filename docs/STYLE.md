@@ -54,6 +54,9 @@ So a header of constants is included by the `.cpp` files that use it, not by
 other headers, and the hashes of all functions are looked at, not only those of
 the file that was changed.
 
+New helpers count as declarations too: in src/statisticspages.cpp seven cuts of
+one function kept its code and each changed another's, further down.
+
 ## The check
 
     make hook-objects, then every function's hash (tools/hooktable.py, hashes())
@@ -109,7 +112,9 @@ files use it.
 
 - `CommandNumber` (src/commandnumbers.h): what's told to units, buildings and
   the interface, by the natives' and the language table's names.
-- `BuildingKind` (src/buildingkind.h).
+- `ObjectKind` (src/objectkind.h), with `IS_A(object, OBJECT_VEHICLE)`; `BuildingKind`
+  (src/buildingkind.h); `Race` (src/race.h).
+- The game's state (src/gamestate.h) and the bits of its turns (src/turnflags.h).
 - Windows' own names for window messages, keys and styles; `sizeof` for sizes.
 
 Constants the developers named get their name in our spelling; one we know only
