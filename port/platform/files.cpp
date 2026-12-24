@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <mutex>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -46,8 +47,37 @@ struct Written {
     std::string place, beside;
 };
 
+// What the player hasn't been told of yet
+static std::mutex notes_lock;
+static std::vector<GivenUp> notes;
+
+// One for all that belong together
+static void leave_note(const std::vector<Written> &files, bool half)
+{
+    const std::string &path = files.back().named;
+    GivenUp note = {path.substr(path.rfind('/') + 1), GivenUp::NoneBefore};
+    for (const Written &file : files)
+        if (!access(file.place.c_str(), F_OK))
+            note.left = GivenUp::OldOne;
+    if (half)
+        note.left = GivenUp::Half;
+    std::lock_guard<std::mutex> held(notes_lock);
+    notes.push_back(note);
+}
+
+bool take_given_up(GivenUp *note)
+{
+    std::lock_guard<std::mutex> held(notes_lock);
+    if (notes.empty())
+        return false;
+    *note = notes.front();
+    notes.erase(notes.begin());
+    return true;
+}
+
 static thread_local bool together, one_failed;
-static thread_local std::vector<Written> waiting;      // what files_together holds back
+static thread_local std::vector<Written> waiting;      // what files_together holds back,
+static thread_local std::vector<Written> gone;         // and what of it failed already
 
 static std::string as_it_is_now(const std::string &path)
 {
@@ -353,6 +383,12 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
     }
     if (!good && placed)
         log_line("half saved: %s is the new one, what belongs to it isn't", placed->place.c_str());
+    if (!good && !files.empty()) {
+        if (together)
+            gone.insert(gone.end(), files.begin(), files.end());    // (told of once, at the end)
+        else
+            leave_note(files, placed != nullptr);
+    }
     return good;
 }
 
@@ -360,6 +396,7 @@ void files_together()
 {
     together = true;
     one_failed = false;
+    gone.clear();
 }
 
 bool files_placed()
@@ -367,6 +404,8 @@ bool files_placed()
     std::vector<Written> files;
     files.swap(waiting);
     together = false;
+    if (files.empty() && !gone.empty())
+        leave_note(gone, false);
     return put_in_place(files, !one_failed);
 }
 

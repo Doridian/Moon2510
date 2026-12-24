@@ -1,0 +1,51 @@
+// The player told of what couldn't be saved: the game itself only says that it
+// saves, and never that it failed.
+#include <stdlib.h>
+#include "../platform/files.h"
+#include "../../src/messages.h"
+#include "../../src/views.h"
+#include "../../src/window.h"
+#include "runtime.h"
+
+// A line where it's played, a box where there is no place for lines
+static void tell(const std::string &bytes)
+{
+    std::vector<WCHAR> text;            // (not a wstring: the library's characters have 32 bits)
+    for (unsigned char c : bytes)
+        text.push_back(c);
+    text.push_back(0);
+    if (!show_message(text.data()))
+        show_message_box(text.data(), 0, 0, 0, g_looks[58], 0, 0);
+}
+
+// With the turn held, as the game shows its own. All that failed since the last
+// frame: a saved game is two files, by its number and by 100000 more (the game as
+// it was started, src/saved.cpp), and is told of once
+void moon_tell_given_up()
+{
+    platform::GivenUp note;
+    bool game = false, start = false, kept = false;
+    while (platform::take_given_up(&note)) {
+        size_t dot = note.name.rfind('.');
+        std::string name = note.name.substr(0, dot), kind = dot == std::string::npos ? "" : note.name.substr(dot);
+        if (kind == ".sav") {
+            if (atoi(name.c_str()) >= 100000) {
+                start = true;
+            } else {
+                game = true;
+                kept = note.left == platform::GivenUp::OldOne;
+            }
+            continue;
+        }
+        static const char *const LEFT[] = {
+            "The one from before is still there.", "There is none from before.",
+            "Only a part of it is new: save it again under another name."
+        };
+        tell("\"" + name + "\" couldn't be saved. " + LEFT[note.left] + " moon2510.log says why.");
+    }
+    if (game)
+        tell(std::string("The game couldn't be saved.") + (kept ? " The one saved there before is kept." : "")
+             + " moon2510.log says why.");
+    else if (start)
+        tell("The game was saved, but not all that belongs to it. moon2510.log says why.");
+}
