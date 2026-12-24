@@ -37,6 +37,8 @@ void moon_watch_faults();
 int moon_draw_between(int left);
 extern int moon_frames;                 // how many a second there are to be with them
 extern int moon_frames_between;         // how many there have been
+// A line of how many there are, every few seconds (pace.cpp)
+void moon_tell_pace(int mouse_x, int mouse_y);
 // The same chances as in the original's last frame, for one that's drawn again (crt.cpp)
 void moon_random_again(bool on);
 // The pointer where the mouse is by what hasn't been told yet, and back (game_input.cpp)
