@@ -356,7 +356,9 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
         stream->write(&field_2c, sizeof field_2c);
         for (y = top; y < height + top; y++)
             for (x = left; x < width + left; x++)
-                stream->write(&g_water_height[y][x], sizeof(WORD));
+                // The row's first tile each time, as the original has it, and as
+                // it's read back
+                stream->write(&g_water_height[y][left], sizeof(WORD));
         if (!stream->good()) {
             name.release();
             name.buffer = 0;

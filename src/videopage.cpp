@@ -736,10 +736,11 @@ static __forceinline void go_to(Dialog *window, unsigned place)
     int text = before;
     if (text >= count)
         text = count - 1;
-    if (DAT_00a3e250.at(text).field_4 < at) {
-        while (text + 1 < DAT_00a3e250.count && DAT_00a3e250.at(text + 1).field_4 < at)
+    if (at > DAT_00a3e250.at(text).field_4) {
+        while (text + 1 < DAT_00a3e250.count && at > DAT_00a3e250.at(text + 1).field_4)
             text++;
     } else {
+        // (This way round a NaN ends it, as in the original: 8168's own `at <` doesn't)
         while (DAT_00a3e250.at(text).field_4 > at) {
             if (--text < 0) {
                 text = 0;
@@ -807,7 +808,7 @@ extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, 
         if (DAT_007529a4 >= 0 && DAT_00a3e46c & RUNNING) {
             float at = movie_of(window).FUN_00678770();
             if (DAT_007529a8 >= 0 && DAT_007529a8 < DAT_00a3e250.count
-                && DAT_00a3e250.at(DAT_007529a8).field_4 <= at) {
+                && at >= DAT_00a3e250.at(DAT_007529a8).field_4) {
                 if (DAT_00a3e46c & WITH_TEXT)
                     show_subtitle(window, DAT_007529a8);
                 DAT_007529a8++;

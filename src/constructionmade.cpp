@@ -708,12 +708,20 @@ void ConstructionDialog::FUN_004f9040()
                     int hp = ((MapObject *)g_models_shown.elements[i])->GetHP();
                     if (hp != field_40c.elements[i]) {
                         field_40c.elements[i] = hp;
-                        MODEL_CONTROL(field_3c0, i)->set_value(
-                            hp * 100
-                            / ((MapObject *)g_models_shown.elements[i])->max_hp());
-                        MODEL_CONTROL(field_3d4, i)->set_value(
-                            hp * 100
-                            / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        if (model_shown(i) && i - first_model < field_3c0.count) {
+                            // (Its place first: the building's method comes after)
+                            ProgressBar **bar = &field_3c0.elements[i - first_model];
+                            (*bar)->set_value(
+                                hp * 100
+                                / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        }
+                        if (model_shown(i) && i - first_model < field_3d4.count) {
+                            // (Its place first: the building's method comes after)
+                            ProgressBar **bar = &field_3d4.elements[i - first_model];
+                            (*bar)->set_value(
+                                hp * 100
+                                / ((MapObject *)g_models_shown.elements[i])->max_hp());
+                        }
                     }
                 }
                 if (field_25c) {
@@ -731,7 +739,8 @@ void ConstructionDialog::FUN_004f9040()
                                         field_3ac.elements[i - first_model]->move_by(
                                             0, -(g_looks[68]->height + scaled(2.0f)));
                                 }
-                                field_3e8.elements[i - first_model]->set_value(
+                                ProgressBar **shown_bar = &field_3e8.elements[i - first_model];
+                                (*shown_bar)->set_value(
                                     shield * 100
                                     / ((MapObject *)g_models_shown.elements[i])->FUN_005463b0_s51());
                             } else {

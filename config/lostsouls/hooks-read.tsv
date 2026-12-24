@@ -18,8 +18,7 @@ Class_0072d2e4::FUN_0043afb0	b55572803ba4a692	the byte angle handed to 004a9070 
 Class_0072d2e4::FUN_0043cbb0	b9f199e8210d9cba	arguments read before two getters or after them, seen only where a call changes memory
 Class_0072d2e4::FUN_0043e0b0	c12dbffd1ce6fd40	a tile read again after 0056ce70 there, seen only where that call changes memory: it only draws the map
 Class_0072d2e4::FUN_00447450	b330f3d831ccf302	its count read again after an allocation there, seen only where a stood-in call changes memory
-Class_0072d2e4::FUN_00449280	9c58ecfbc93e19d1	seen in both listings: the level, field_228, is read again before a pair's second corner in the original, kept in ours; between them is only 0044e290, which makes room. In 1 of 1,928 runs that gave 4 corners and 3: with field_228 kept still over the calls, that very run agrees
-Class_0072d2e4::FUN_0044aa20	2f69d2ffa813aa30	seen in both listings: 0054aed0 masks its fourth argument with 0xff; the byte pushed is the same
+Class_0072d2e4::FUN_0044aa20	ae7c13f80bb5d4f4	seen in both listings: 0054aed0 masks its fourth argument with 0xff; the byte pushed is the same, the register's other bytes aren't. Read whole again after ours was changed to share the ends that store the tile: the same
 Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	the padding after a six-byte point given by value, of which 00445d60 and 00446090 use the six; every block run or read
 Class_0072d8d4::FUN_0044f560	0210bedc89dc4fe6	the padding after a six-byte point and after three angles, which 0049e6c0's reading leaves alone; every block run or read
 Class_0072d8d4::FUN_00450e20	9c64543f87e97454	the owner at +0x50, which ours keeps over its own getter's call; the third word past a six-byte point; every block run or read
@@ -53,7 +52,6 @@ Class_007343b0::FUN_004f35f0	347dbd1ed5e1f045	seen in both listings: the list is
 Class_00734448::FUN_004f5480	029f062e3d9c0068	seen in both listings: the text passed to 004eba10 is given up from a register in the original, from the place passed in ours; that place is only read there
 Class_00734550::FUN_004f6600	4e9ac7bd7593d26e	seen in both listings: the texts passed to 004e4d40 are given up from registers in the original, from the places passed in ours; those are only read there
 Class_00734550::FUN_004f6c50	cc6c0600be22c4a0	seen in both listings: the texts passed to 004e9930 are given up from registers in the original, from the places passed in ours; nothing is written through them there
-Class_00734658::FUN_004f9040	33716a7985e2bebd	seen in both listings: a bar's place, by field_3ec and field_260, is worked out before slot 0xd4 in the original (the checker's agent), after it in ours; the units' methods there, 004101a0 and 005468f0, only read
 Class_00734658::FUN_004fa240	b0d035f2630577f6	seen in both listings: field_168 is read after 0047ef60 in the original, before it in ours; it's a getter
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
 Class_00734658::FUN_00500ce0	d209756ba53182f2	seen in both listings: the static text, the cost and the look's numbers are read after operator new, 00638730 and 0047ef60 in the original, before them in ours; they fill the new object or only read
@@ -76,7 +74,7 @@ Class_007377f4::FUN_0054ce00	8676029c72581cfd	seen in both listings: the argumen
 Class_00737df8::FUN_0054fbd0	544d6d2b50cca968	seen in both listings: the argument that differs is 00547e80's BYTE, a match with it declared so: only what's above it differs, what the register held
 Class_00738d7c::FUN_00555100	f4318d658925ae82	seen in both listings: field_114 is read again after slot 0x5fc in the original, kept in ours; the units' methods there only read
 Class_007398f0::FUN_0055ac10	f04196817fe2330f	seen in both listings: the tile, field_24's, is read after slot 0x98 and 004c8bc0 in the original, before them in ours; both are getters
-Class_0073a940::WriteMisBody	7845f6ac96c64948	A MISTAKE OF OURS, not mended yet: of the water (0x839280) the original writes each row's first word as often as the row is wide, ours each word of the row (+610, call 49 of 60 runs). The rest that differs is what a local number holds before 0070c020 reads into it, which nobody sets on either side; and the call after a list's walk, by what the calls did to it
+Class_0073a940::WriteMisBody	e97bd5b4585a9dde	what differs is what a local number holds before 0070c020 reads into it, which nobody sets on either side; and the call after a list's walk, by what the calls did to it
 Class_0073aa64::FUN_00576f50	8abb320c08750261	read by table, 23 Dec, every block the same; what the second argument points at before the call is a leftover, which 00578700 sets to 0 first
 Class_0073ab3c::FUN_0057c160	aac091ba2bd6293c	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
 Class_0073ab3c::FUN_0057d390	bbc24e84f00fde33	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up

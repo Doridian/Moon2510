@@ -3267,6 +3267,16 @@
 006d1590	[[00788c30]+c]	10	top
 006d1590	[[00788c30]+10]	14,18	right
 006d1590	[[00788c30]+14]	14,18	bottom
+006d2e00	arg4	5,5,4,3,2,1,0	the square's size: a level's is 5
+006d2e00	arg0	8	a few tiles: ours looks at each one's square anew, which takes more steps than a run has for many
+006d2e00	arg1	8	
+006d2e00	arg2	8,9,7,4	
+006d2e00	arg3	9,8,7,4	
+006d2e00	[[00788c30]+8]	0,5	the level's edges
+006d2e00	[[00788c30]+c]	0,5	
+006d2e00	[[00788c30]+10]	40,c	
+006d2e00	[[00788c30]+14]	40,c	
+006d2e00	[[00788c30]+34]	0,1,2,4	and border
 006d65b0	arg0	1,0	with the message, or not
 006d65b0	[[00788c30]+8]	0	left
 006d65b0	[[00788c30]+c]	0	top

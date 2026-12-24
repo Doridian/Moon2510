@@ -734,7 +734,7 @@
 00448d20	Class_0072d2e4::FUN_00446fe0	equiv	the same work in other instructions (only ...; agrees: 2639 of 2691 runs, 100%
 00449100	Class_0072d2e4::FUN_004473e0	equiv	equivcheck disagrees only by faults of ours ...; agrees: 84 of 84 runs, 100%
 00449170	Class_0072d2e4::FUN_00447450	equiv	8168 has the inline arrays and the corners' ...; agrees, part: 2433 of 2465 runs, 81%
-0044ad80	Class_0072d2e4::FUN_00449280	equiv	8168 has the inline arrays and the corners' ...; agrees, but: 1907 of 1928 runs, 91%
+0044ad80	Class_0072d2e4::FUN_00449280	equiv	8168 has the inline arrays and the corners' ...; agrees: 6335 of 6432 runs, 96%
 0044ba20	Class_0072d2e4::FUN_00449f50	equiv	9044 loads the flags' low byte, 8168 all of ...; agrees: 68 of 68 runs, 100%
 0044ba50	Class_0072d2e4::FUN_00449f80	equiv	8168 copies the points' words through other ...; agrees: 1598 of 1624 runs, 91%
 0044bd50	Class_0072d2e4::FUN_0044a2c0	match
@@ -3442,7 +3442,7 @@
 004f8c70	Class_0073b520::FUN_004f8f20	match
 004f8c90	Class_00734658::FUN_004f8f40	match
 004f8d60	FUN_004f9010	match
-004f8d90	Class_00734658::FUN_004f9040	equiv	agrees, but: 1516 of 1560 runs, 80%
+004f8d90	Class_00734658::FUN_004f9040	equiv	agrees: 5758 of 6218 runs, 100%
 004f9720	LS_004f9720	match
 004f9750	LS_004f9750	match
 004f9780	LS_004f9780	match
