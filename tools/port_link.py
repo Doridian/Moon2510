@@ -39,6 +39,14 @@ import port_layout
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
 
+# Pairs (one global, another kept apart from it that it reaches into) that do no harm
+OVERLAPS_READ = {
+    # of the ids only the last is read, and it lies behind all three
+    ("g_archive_ids", "DAT_00757544"),
+    ("g_archive_ids", "LSDAT_00776328"),
+    ("g_archive_ids", "DAT_0075759c"),
+}
+
 
 class LinkError(Exception):
     pass
@@ -563,7 +571,10 @@ class Linker:
                 continue
             owner = e
             if e.address < across_end:
-                # Ours has two things where the original has one
+                # Ours has two things where the original has one: what's written to one isn't in the other
+                if (across, e.symbol) not in OVERLAPS_READ:
+                    raise LinkError(f"{across} reaches into {e.symbol}, which is kept apart from it: "
+                                    f"use {e.symbol} for that part, or add the pair to OVERLAPS_READ")
                 self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
             aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))

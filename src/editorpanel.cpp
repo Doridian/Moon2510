@@ -43,7 +43,7 @@ static __forceinline TabControl *panel_tabs()
 }
 
 // A slider's range, and what a step and a page of it are
-static __forceinline void set_range(Dialog *page, int id, int low, int high, int step)
+static __forceinline void set_range(Dialog *const &page, int id, int low, int high, int step)
 {
     slider(page, id)->set_range(low, high, 0);
     slider(page, id)->field_88 = step;

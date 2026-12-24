@@ -132,7 +132,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, the
-  main menu's network and editor answer with a message, and a function that
+  main menu's network answers with a message, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
 - A crash writes where it was and the last hundred things done (keys, buttons,
@@ -619,6 +619,9 @@ The original is played with its OpenGL renderer, which is the port's. What's
 under the mouse is the renderer's answer, and the original's Direct3D and
 OpenGL don't always give the same one. Both sides play at the same `--speed`,
 too: the pinned clock's step follows it, and seeds the shaking of the view.
+The speed of each trace is in a file beside it (`G.original.trace.speed`), and
+the native build plays at the original's. A trace without that file, or of
+another speed, is refused.
 
 The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.

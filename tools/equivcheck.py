@@ -673,7 +673,7 @@ def mangled_type(s: str, at: int, seen: list[str]) -> tuple[str, int, int]:
 def plain_structs() -> dict[str, tuple[int, ...]]:
     """The structs of src/ made of numbers only, by name: which bits of each
     dword are theirs. One passed by value leaves the rest as it was."""
-    widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4}
+    widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4, "KeptFloat": 4}
     out: dict[str, tuple[int, ...]] = {}
     for p in sorted(SRC.glob("*.h")):
         for m in re.finditer(r"^(?:struct|class) (\w+) \{\n(.*?)^\};", names.source(p), re.M | re.S):
@@ -856,7 +856,7 @@ def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
 
 
 C_TYPES = {"void": "X", "bool": "_N", "BYTE": "E", "char": "D", "WORD": "G", "short": "F", "float": "M",
-           "double": "N", "__int64": "_K", "SIZE": "_K", "POINT": "_K"}      # two dwords by value: edx has the second
+           "double": "N", "KeptFloat": "M", "__int64": "_K", "SIZE": "_K", "POINT": "_K"}      # two dwords by value: edx has the second
 
 
 @functools.cache
@@ -878,7 +878,7 @@ def source_results() -> dict[str, str]:
 def source_args() -> dict[str, list[Width]]:
     """The arguments src/ gives its extern "C" functions, by name."""
     widths: dict[str, Width] = {"BYTE": 1, "char": 1, "bool": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4,
-                                "DWORD": 4, "float": 4, "double": 8, **plain_structs()}
+                                "DWORD": 4, "float": 4, "KeptFloat": 4, "double": 8, **plain_structs()}
     out: dict[str, list[Width]] = {}
     for p in sorted(SRC.glob("*.*")):
         if p.suffix not in (".cpp", ".h"):
@@ -3074,6 +3074,7 @@ def block_line(r: Result) -> str:
 
 
 def main() -> int:
+    global LONGEST
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("function", nargs="*", type=names.old)
     ap.add_argument("--obj", help="every function of one object, by its name")
@@ -3098,6 +3099,7 @@ def main() -> int:
         os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
         os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
+        LONGEST = 240 * float(args.time)        # and this process, which checks a single function itself
     if args.real:
         os.environ["E2150_EQUIV_REAL"] = args.real
     if not fcompare.EXE.exists():

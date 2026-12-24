@@ -7738,43 +7738,119 @@
 006b8a10	FUN_006a1530	match
 006b8a80	FUN_006a15a0	match
 006b8ab0	FUN_006a15d0	match
+006b8b00	LS_006b8b00	match
+006b8b20	LS_006b8b20	match
+006b8b60	LS_006b8b60	match
+006b8b80	LS_006b8b80	match
 006b8bc0	FUN_006a16e0	match
+006b8be0	FUN_006a1700	match
+006b8c00	FUN_006a1720	equiv	agrees: 634 of 656 runs, 100%
+006b8c30	FUN_006a1760	equiv	agrees: 1036 of 1040 runs, 100%
+006b8d80	Class_0073cd9c::FUN_006a18d0	equiv	agrees: 1044 of 1048 runs, 91%
 006b9090	Class_0073cd9c::FUN_006a1bf0	match
+006b90a0	Class_0073cd9c::FUN_006a1c00	match
+006b90d0	Class_0073cd9c::FUN_006a1c30	equiv	agrees: 1601 of 1624 runs, 98%
+006b93f0	Class_0073cd9c::FUN_006a1f80	equiv	read: read whole (editor3): the line's first four bytes are 0 before it's read in the original, its first in ours; read_line sets the first itself and nothing reads the others
 006baf30	Class_0073cd9c::FUN_006a3b80	equiv	other instructions; agrees 329/332, 100%
+006bafd0	Class_0073cd9c::FUN_006a3c20	equiv	agrees, but: 3738 of 3960 runs, 89%
+006bc9e0	Class_0073cd9c::FUN_006a56b0	equiv	agrees, part: 1489 of 1502 runs, 88%
 006bd1e0	Class_0073cd9c::FUN_006a5eb0	equiv	only ours test 0x80; agrees 179/189, 100%
+006bd310	Class_0073cd9c::FUN_006a5fe0	equiv	agrees, but: 589 of 600 runs, 100%
+006bd980	Class_0073cd9c::FUN_006a6680	equiv	agrees, but: 1015 of 1064 runs, 91%
+006be0a0	Class_0073cd9c::FUN_006a6e30	equiv	agrees: 715 of 723 runs, 100%
+006be380	Class_0073cd9c::FUN_006a7110	equiv	agrees: 1201 of 1208 runs, 100%
 006be910	Class_0073cd9c::FUN_006a76b0	equiv	other instructions; agrees 152/152, 100%
+006bea20	Class_0073cd9c::FUN_006a77c0	match
 006beaf0	Class_0073cd9c::FUN_006a7890	match
+006bebd0	Class_0073cd9c::FUN_006a7970	equiv	agrees: 1037 of 1048 runs, 100%
+006bef50	FUN_006a7d10	equiv	read by editor3: whole, beside the original
+006bf3c0	Class_0073cd9c::FUN_006a8180	equiv	agrees: 1531 of 1544 runs, 100%
+006bfa60	Class_0073cd9c::FUN_006a8820	equiv	agrees: 2829 of 2929 runs, 96%
+006c1140	Class_0073cd9c::FUN_006a9ee0	equiv	agrees, but: 575 of 600 runs, 100%
+006c19c0	Class_0073cd9c::FUN_006aa750	equiv	agrees, but: 2067 of 2244 runs, 93%
+006c2810	Class_0073cd9c::FUN_006ab5f0	equiv	agrees: 1297 of 1329 runs, 91%
+006c2db0	FUN_006abbd0	equiv	hand-check: tiles: 27 of 27 blocks, 200 runs of the group the same (115 of them until the original divides by 0)
 006c2ee0	FUN_006abd00	equiv	other instructions; hand-check
 006c3e30	FUN_006acc90	equiv	other instructions; hand-check
+006c47b0	Class_0073cd9c::FUN_006ad5f0	equiv	agrees, but: 1469 of 1644 runs, 95%
+006c5320	FUN_006ae180	equiv	agrees: 1228 of 1392 runs, 100%
+006c57d0	Class_0073cd9c::FUN_006ae700	equiv	agrees: 1667 of 1744 runs, 98%
 006c5d30	FUN_006aec60	equiv	other instructions; agrees 1563/1568, 96%
 006c62b0	FUN_006af180	equiv	other instructions; agrees 1300/1300, 100%
+006c6440	Class_0073cd9c::FUN_006af330	equiv	agrees, but: 542 of 600 runs, 100%
+006c6bb0	Class_0073cd9c::FUN_006afac0	equiv	read: read (editor3): InterlockedIncrement takes one argument, the others are what lay on the stack
 006c7460	Class_0073cd9c::FUN_006b0480	equiv	other instructions; agrees, but 596/600, 100%
 006c7610	FUN_006b0630	equiv	other instructions; agrees 519/519, 100%
+006c76f0	Class_0073cd9c::FUN_006b0710	equiv	read: read (editor3): ours has the brush's rectangle in one of its own and copies it, the original has the callee write it where it goes: the same rectangle
+006c7860	FUN_006b08a0	equiv	agrees, but: 1168 of 1176 runs, 97%
+006c7bf0	FUN_006b0cd0	equiv	agrees: 1100 of 1128 runs, 100%
 006c7fd0	FUN_006b1160	equiv	other instructions; agrees 183/183, 100%
+006c80d0	FUN_006b1260	equiv	agrees: 949 of 1136 runs, 97%
 006c8340	FUN_006b1500	equiv	other instructions; agrees 829/1048, 95%
+006c8490	Class_0073cd9c::FUN_006b1670	equiv	agrees: 1720 of 1873 runs, 98%
 006c8db0	FUN_006b1f60	equiv	other instructions; agrees 1240/1240, 100%
+006c9110	Class_0073cd9c::FUN_006b22c0	equiv	agrees: 1715 of 1720 runs, 100%
 006c95b0	Class_0073cd9c::FUN_006b2760	match
 006c95c0	Class_0073cd9c::FUN_006b2770	equiv	only ours mov 0x1; ret 0x8; agrees 84/84, 100%
+006c9620	Class_0073cd9c::FUN_006b27e0	equiv	agrees, part: 1392 of 1424 runs, 77%
+006c9a70	Class_0073cd9c::FUN_006b2c40	equiv	agrees, but: 691 of 904 runs, 96%
+006ca0e0	FUN_006b32f0	equiv	agrees: 1176 of 1296 runs, 90%
+006ca600	FUN_006b37e0	equiv	read by editor3: whole, beside the original; played natively
 006cb9b0	FUN_006b4a10	match
 006cba00	FUN_006b4a60	match
+006cba50	FUN_006b4ab0	equiv	agrees: 1527 of 1632 runs, 96%
+006cc100	FUN_006b5040	equiv	agrees, but: 511 of 600 runs, 71%
+006cc2f0	Class_0073cd9c::FUN_006b51c0	equiv	agrees, but: 577 of 600 runs, 100%
 006cc5a0	Class_0073cd9c::FUN_006b5470	equiv	other instructions; agrees 292/296, 100%
+006cc710	Class_0073cd9c::FUN_006b5610	equiv	agrees, but: 552 of 600 runs, 76%
 006ccd70	FUN_00547ac0	match
+006ccd80	Class_0073cd9c::FUN_006b5ca0	equiv	agrees: 1093 of 1112 runs, 100%
+006cd0d0	FUN_006b5ff0	equiv	agrees: 212 of 212 runs, 100%
 006cd210	FUN_006b6130	equiv	other instructions; agrees, part 1605/1605, 88%
 006cd350	FUN_006b6280	equiv	other instructions; agrees 320/328, 100%
+006cd4b0	FUN_006b63e0	equiv	read: read (editor3): fourier_transform reads two sizes (dimensions is 2), what differs lies behind them
+006cdaa0	FUN_006b69d0	equiv	agrees: 918 of 1120 runs, 100%
+006cdd80	Class_0073cd9c::FUN_006b6ca0	equiv	hand-check: panel: 291 of 394 blocks (left: strings shared, no memory), 200 runs of the group the same; one look changed for another is seen
+006cfce0	Class_0073cd9c::FUN_006b8bf0	equiv	read: read (editor3): ceil takes two words, the third is what lay on the stack; the rest is where a made-up callee writes over its arguments; hand-check panel: the same controls
+006d0530	Class_0073cd9c::FUN_006b9480	equiv	agrees: 1392 of 1520 runs, 97%
 006d0a80	FUN_006b99b0	match
 006d0b90	FUN_006b9ac0	equiv	other instructions; agrees 308/308, 100%
+006d0ca0	FUN_006b9be0	equiv	read: read (editor3): a height that is no number (only made-up values of the console's command give one) stays out in the original and not in ours: VC6 takes > for not <=
+006d1590	Class_0073cd9c::FUN_006ba4c0	equiv	agrees: 1086 of 1104 runs, 100%
+006d1990	Class_0073cd9c::FUN_006ba8f0	equiv	agrees: 33 of 35 runs, 97%
 006d1fc0	FUN_006baf00	equiv	other instructions; agrees 930/944, 100%
 006d20e0	FUN_006bb010	equiv	other instructions; agrees, but 1543/1616, 93%
+006d26c0	Class_0073cd9c::FUN_006bb600	equiv	agrees: 1317 of 1448 runs, 98%
 006d2e00	FUN_006bbd40	equiv	other instructions; agrees, part 904/904, 81%
 006d4580	FUN_006bd520	equiv	other instructions; agrees 102/109, 100%
+006d46b0	Class_0073cd9c::FUN_006bd650	equiv	agrees, but: 538 of 600 runs, 87%
 006d56d0	Class_0073cd9c::FUN_006be6f0	equiv	other instructions; agrees 113/124, 100%
 006d57d0	FUN_006be830	equiv	other instructions; agrees 4928/5712, 97%
+006d5a50	FUN_006beaa0	equiv	agrees: 1723 of 1880 runs, 94%
 006d64e0	FUN_006bf560	equiv	only ours shl 0x1; agrees 258/308, 100%
+006d65b0	Class_0073cd9c::FUN_006bf630	equiv	agrees, but: 1273 of 1508 runs, 78%
+006d6b80	Class_0073cd9c::FUN_006bfc50	equiv	agrees: 1307 of 1368 runs, 100%
+006d6de0	Class_0073cd9c::FUN_006bfee0	equiv	agrees, part: 1263 of 1368 runs, 79%
+006d70c0	FUN_006c01d0	match
 006d7140	Class_0073cd9c::FUN_006c0250	equiv	agrees 826, 96%
+006d72c0	FUN_006c0430	equiv	agrees: 271 of 284 runs, 95%
 006d7470	LS_006d7470	equiv	other instructions; agrees 5349/5488, 100%
+006d7590	Class_0073cd9c::FUN_006c0620	equiv	agrees: 1684 of 1754 runs, 99%
+006d7dc0	Class_0073cd9c::FUN_006c0e80	equiv	agrees: 1020 of 1024 runs, 98%
+006d8060	Class_0073cd9c::FUN_006c1190	equiv	agrees: 1628 of 1680 runs, 100%
+006d8540	Class_0073cd9c::FUN_006c16e0	equiv	agrees: 1889 of 2024 runs, 97%
+006d9090	Class_0073cd9c::FUN_006c2270	equiv	agrees: 1842 of 1893 runs, 100%
+006da210	Class_0073cd9c::FUN_006c33d0	equiv	agrees, but: 922 of 1000 runs, 78%
+006daa70	Class_0073cd9c::FUN_006c3c90	equiv	agrees: 815 of 882 runs, 100%
+006dab40	Class_0073cd9c::FUN_006c3d80	equiv	agrees: 581 of 647 runs, 95%
 006db740	FUN_006c4a80	match
+006db7e0	Class_0073cd9c::FUN_006c4b20	equiv	agrees: 435 of 465 runs, 100%
+006db950	Class_0073cd9c::FUN_006c4cb0	equiv	agrees, but: 996 of 1152 runs, 100%
+006dbca0	Class_0073cd9c::FUN_006c5070	equiv	agrees: 1281 of 1448 runs, 96%
+006dbf80	Class_0073cd9c::FUN_006c5360	equiv	agrees: 1801 of 1848 runs, 96%
 006dc4e0	Class_00730f90::FUN_006c58d0	equiv	other instructions; agrees 1008/1016, 100%
 006dc570	Class_0073cd9c::FUN_006c5970	equiv	agrees 285/285, 100%
+006dc600	FUN_006c5a00	equiv	agrees: 492 of 608 runs, 100%
 006e41b0	Class_0073cecc::FUN_006cdba0	equiv	other instructions; agrees, but 1530/1568, 70%
 006e4490	Class_0073cecc::LS_006e4490	match
 006e44c0	ReportScriptError_IS	match

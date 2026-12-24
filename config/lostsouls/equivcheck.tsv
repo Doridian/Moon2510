@@ -3932,6 +3932,7 @@
 006d26c0	arg4	100	
 006d26c0	arg5	80,ff	
 006d26c0	[ecx+b54]	5,0	how many entries each has
+006da210	run	005653a0,00565430,0047ef60,0070aca0	called on one side, inline on the other
 006d26c0	[ecx+b58]	5,0	
 006d26c0	[ecx+b60]	5,0	
 006d26c0	[[[00a60130]+c]+8]	10,fffffffa	the look's size
@@ -4204,6 +4205,7 @@
 006c47b0	[[00788c30]+c]	0	
 006c47b0	[[00788c30]+10]	8	
 006c47b0	[[00788c30]+14]	8	
+006c76f0	returns	006c7860,006c7bf0	the tiles' rectangle, given back where it's told to be made
 006ca600	arg1	0,1,0,2,203,0,1	the message
 006ca600	arg2	572,571,46a,1,2,572	the button
 006ca600	[00a632a4]	3,2,1	the lists' lengths
@@ -4222,6 +4224,7 @@
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
 006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
+006cdd80	run	006cfce0	a control made: its size comes back where it was told to write it
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
@@ -4287,6 +4290,6 @@
 006dab40	[[00788c30]+c]	0	
 006dab40	[[00788c30]+10]	10,8	
 006dab40	[[00788c30]+14]	10,c	
-006dab40	run	006dbca0,00409790,006dc830	a height kept near its neighbours, and the lists of triangles made and made larger
+006dab40	run	006dbca0,00409790,006dc830,006db740	a height kept near its neighbours, and the lists of triangles made and made larger
 006dab40	longer	40	rounds over some tiles
 006dab40	[009f1aa4]	@[00788c30],0	the map shows this level, or none
