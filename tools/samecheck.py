@@ -1088,7 +1088,8 @@ def changed_files(commit: str) -> list[str]:
 
 
 def base_objects(commit: str, stems: Iterable[str]) -> dict[str, Path]:
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    base_src(commit)  # once, before the pool's threads all want it
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
         some = list(stems)
         return {n: p for n, p in zip(some, pool.map(lambda n: base_object(commit, n), some)) if p}
 
