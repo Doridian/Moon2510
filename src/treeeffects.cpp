@@ -121,12 +121,12 @@ unsigned __stdcall Class_0073acf0::FUN_005c4f00(Class_00730aec *object)
         double z = child->field_400[2] * done + child->field_3f4[2] * rest;
         double y = child->field_400[1] * done + child->field_3f4[1] * rest;
         double x = child->field_400[0] * done + child->field_3f4[0] * rest;
-        DAT_009dccd0.field_0[3][0] = (float)(z * DAT_009dccd0.field_0[2][0] + y * DAT_009dccd0.field_0[1][0]
-                                             + x * DAT_009dccd0.field_0[0][0] + DAT_009dccd0.field_0[3][0]);
-        DAT_009dccd0.field_0[3][1] = (float)(z * DAT_009dccd0.field_0[2][1] + y * DAT_009dccd0.field_0[1][1]
-                                             + x * DAT_009dccd0.field_0[0][1] + DAT_009dccd0.field_0[3][1]);
-        DAT_009dccd0.field_0[3][2] = (float)(DAT_009dccd0.field_0[1][2] * y + DAT_009dccd0.field_0[2][2] * z
-                                             + x * DAT_009dccd0.field_0[0][2] + DAT_009dccd0.field_0[3][2]);
+        DAT_009dccd0.field_0[3][0] = (float)added(z * DAT_009dccd0.field_0[2][0], y * DAT_009dccd0.field_0[1][0],
+                                                  x * DAT_009dccd0.field_0[0][0], DAT_009dccd0.field_0[3][0]);
+        DAT_009dccd0.field_0[3][1] = (float)added(z * DAT_009dccd0.field_0[2][1], y * DAT_009dccd0.field_0[1][1],
+                                                  x * DAT_009dccd0.field_0[0][1], DAT_009dccd0.field_0[3][1]);
+        DAT_009dccd0.field_0[3][2] = (float)added(z * DAT_009dccd0.field_0[2][2], y * DAT_009dccd0.field_0[1][2],
+                                                  x * DAT_009dccd0.field_0[0][2], DAT_009dccd0.field_0[3][2]);
         ((Class_0073ae94 *)child)->FUN_00604410(object);
         pop_matrix();
     }

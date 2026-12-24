@@ -86,7 +86,6 @@
 00404ad0	FUN_00404960	equiv	register choice (options in EBX); agrees: 585 of 591 runs, 100%
 00404f40	FUN_00404db0	equiv	float compares by test ah, order of the gamma's stores; agrees: 1128 of 1128 runs, 91%
 004055e0	FUN_004054b0	equiv	null tests ours has and the original leaves out; agrees: 325 of 351 runs, 91%
-00405650	FUN_00405520	equiv	switch layout, registers, inlined strings; agrees, but: 2215 of 2463 runs, 75%
 00408250	FUN_00407fa0	match
 004082b0	Class_0073a940::FUN_00536d00	match
 004082c0	Class_0073c8d0::FUN_00408000	match
@@ -509,6 +508,7 @@
 0042c590	Class_0072c744::FUN_0042bc20	equiv	the same work in other instructions (only there: lea ...; agrees, part: 992 of 992 runs, 74%
 0042c760	Class_0072c744::FUN_0042be60	equiv	the same work in other instructions (only there: none; ...; agrees, part: 909 of 976 runs, 68%
 0042d320	Type_004127b0::FUN_0042cb30	match
+0042d350	FUN_0042cb60	match
 0042d390	Class_0072c744::FUN_0042cba0	equiv	the same work in other instructions (only there: add ...; agrees: 1006 of 1032 runs, 94%
 0042ddd0	Class_0072c744::FUN_0042d630	equiv	registers and order; agrees: 212 of 212 runs, 100%
 0042de40	Class_0072c744::FUN_0042d6a0	match
@@ -6464,7 +6464,7 @@
 00614fd0	FUN_0060a2b0	equiv	other stack slots, what it rounds copied as an integer; agrees: 523 runs, 100%
 00615300	FUN_0060a5f0	match
 00615330	FUN_0060a620	match
-00615340	FUN_0060a630	equiv	read whole against the original, equal; read by mvui: whole, beside the original
+00615340	FUN_0060a630	equiv	read by mvui: the same operations; some sums of its light rounded or ordered otherwise (last bits), being mended
 00616840	FUN_0060bb70	equiv	loads and products in another order, the same roundings; agrees, part: 989 runs, 88%
 00616ed0	Type_0073b090_flake::FUN_0060c270	match
 00616ee0	FUN_0060c280	equiv	registers and order; the same roundings, by the frames; agrees, but: 856 runs, 86%
