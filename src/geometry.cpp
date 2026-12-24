@@ -10,8 +10,8 @@
 
 // The sine and cosine of a direction, 256 a turn (0x604410's and the
 // renderers' too)
-inline float sine(int direction) { return g_cosines[direction]; }
-inline float cosine(int direction) { return g_sines[direction]; }
+inline float cosine(int direction) { return g_cosines[direction]; }
+inline float sine(int direction) { return g_sines[direction]; }
 
 // The spot lights' strength on the terrain, and the omni lights'
 extern "C" float DAT_00750e4c;
@@ -297,8 +297,8 @@ void GeometryMesh::FUN_00605f50(Type_00605f50 *place, int spot, int direction)
                 Type_00605f50 turned;
                 float x = place->field_0;
                 float z = place->field_4;
-                turned.field_0 = (short)(int)(sine(direction) * x - cosine(direction) * z);
-                turned.field_4 = (short)(int)(sine(direction) * z + cosine(direction) * x);
+                turned.field_0 = (short)(int)(cosine(direction) * x - sine(direction) * z);
+                turned.field_4 = (short)(int)(cosine(direction) * z + sine(direction) * x);
                 place->field_4 = (short)(int)(turned.field_4 + node->field_84[2] * 256.0f);
                 place->field_0 = (short)(int)(node->field_84[0] * 256.0f + turned.field_0);
                 place->field_2 += (short)(int)(node->field_84[1] * 256.0f);
@@ -367,10 +367,10 @@ void GeometryMesh::add_spot_lights(const MapObject *object)
         if (tunnels)
             reach *= 0.5f;
         int beam = (direction - field_4c[i].field_1c - 0x40) & 0xff;
-        int at_x = (int)(sine(beam) * reach)
+        int at_x = (int)(cosine(beam) * reach)
             + (int)(field_4c[i].field_0[1] * g_cosines[direction] * 256.0f)
             + (int)(field_4c[i].field_0[0] * g_sines[direction] * 256.0f);
-        int at_y = (int)(cosine(beam) * reach)
+        int at_y = (int)(sine(beam) * reach)
             + (int)(field_4c[i].field_0[1] * g_sines[direction] * 256.0f)
             - (int)(field_4c[i].field_0[0] * g_cosines[direction] * 256.0f);
         if (tunnels)
@@ -393,10 +393,10 @@ void GeometryMesh::add_omni_lights(const MapObject *object)
         if (!(on & 0x10 << i) || mesh_slots[i + 16].point[0] == NO_PLACE)
             continue;
         float bright = DAT_00750e54 * field_10c[i].field_18;
-        add_ground_light((int)(sine(direction) * field_10c[i].field_0[1] * 256.0f)
+        add_ground_light((int)(cosine(direction) * field_10c[i].field_0[1] * 256.0f)
                          + (int)(field_10c[i].field_0[0] * g_sines[direction] * 256.0f) + x,
                          (int)(field_10c[i].field_0[1] * g_sines[direction] * 256.0f)
-                         - (int)(sine(direction) * field_10c[i].field_0[0] * 256.0f) + y,
+                         - (int)(cosine(direction) * field_10c[i].field_0[0] * 256.0f) + y,
                          &field_10c[i].field_c, bright);
     }
 }

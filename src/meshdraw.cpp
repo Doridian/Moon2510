@@ -90,13 +90,13 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     move_from_x(node->field_84);
                 }
                 if (node->node_flags & 0x400) {
-                    float cosine = g_sines[DAT_009dcd9c];
-                    float sine = g_cosines[DAT_009dcd9c];
+                    float sine = g_sines[DAT_009dcd9c];
+                    float cosine = g_cosines[DAT_009dcd9c];
                     for (int axis = 0; axis < 3; axis++) {
                         double x = g_node_to_map.rows[0][axis];
                         double y = g_node_to_map.rows[1][axis];
-                        g_node_to_map.rows[0][axis] = x * cosine - y * sine;
-                        g_node_to_map.rows[1][axis] = x * sine + y * cosine;
+                        g_node_to_map.rows[0][axis] = x * sine - y * cosine;
+                        g_node_to_map.rows[1][axis] = x * cosine + y * sine;
                     }
                 }
                 if (node->field_6c.count)

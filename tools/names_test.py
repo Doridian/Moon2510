@@ -73,7 +73,7 @@ def main() -> None:
     one = Edit(at, at + 12, "pay")
     cases.append(("a call's second line", Moved(text, [one, *aligned(text, [one])]).text.splitlines()[1][:9], "        b"))
     bad = [Row("Class_00000010", "building", "class", "-", "x"), Row("FUN_00000050", "Pay", "function", "-", "x"),
-           Row("FUN_00000051", "strlen", "function", "-", "x"), Row("FUN_00000052", "right", "function", "-", "")]
+           Row("FUN_00000051", "delete", "function", "-", "x"), Row("FUN_00000052", "right", "function", "-", "")]
     cases.append(("a table's faults", len(problems(bad)), 4))
     wrong = [f"{what}: {got!r}, not {want!r}" for what, got, want in cases if got != want]
     print("\n".join([*wrong, f"names-test: {len(cases) - len(wrong)} of {len(cases)} right"]))
