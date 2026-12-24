@@ -57,7 +57,7 @@ void SessionsArray::FUN_0064cee0(int size, int grow, int release)
     array_set_size_step(this, size, grow, release);
 }
 
-void Type_0064d910::FUN_0064d910(int size, int grow, int release)
+void TurnOrdersArray::FUN_0064d910(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }

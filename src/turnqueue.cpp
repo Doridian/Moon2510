@@ -62,8 +62,8 @@ extern "C" int DAT_00a3e848;            // the next order's number
 // The next order's number of each machine, INT_MIN for one not heard yet; of
 // one that follows the first is the turn at which the others wait
 extern "C" int DAT_00a3e854[16];
-extern "C" Class_0064d910 g_sent_orders;    // the orders
-extern "C" Class_0064d910 g_turns;          // the turns
+extern "C" TurnOrdersArray g_sent_orders;    // the orders
+extern "C" TurnOrdersArray g_turns;          // the turns
 extern "C" int DAT_00a3e7cc;            // the ticks after which the lobby is told that it goes on
 extern "C" int __stdcall FUN_006954b0(int a);
 
@@ -271,21 +271,21 @@ static __forceinline bool goes_on() { return WaitForSingleObject(DAT_00759f24.fi
 static __forceinline void go_on() { SetEvent(DAT_00759f24.field_0); }
 
 // MFC's RemoveAt and InsertAt
-static __forceinline void remove_at(Class_0064d910 *array, int index, int count)
+static __forceinline void remove_at(TurnOrdersArray *array, int index, int count)
 {
     int moved = array->count - (index + count);
     if (moved)
-        memcpy(&array->elements[index], &array->elements[index + count], moved * sizeof(Type_0064d910));
+        memcpy(&array->elements[index], &array->elements[index + count], moved * sizeof(TurnOrders));
     array->count -= count;
 }
-static __forceinline void insert_at(Class_0064d910 *array, int index, const Type_0064d910 &one)
+static __forceinline void insert_at(TurnOrdersArray *array, int index, const TurnOrders &one)
 {
     if (index < array->count) {
         int size = array->count;
         array->FUN_0064d910(size + 1, -1, 1);
         FUN_0071eb10(&array->elements[index + 1], &array->elements[index],
-                (size - index) * sizeof(Type_0064d910));
-        memset(&array->elements[index], 0, sizeof(Type_0064d910));
+                (size - index) * sizeof(TurnOrders));
+        memset(&array->elements[index], 0, sizeof(TurnOrders));
     } else {
         array->FUN_0064d910(index + 1, -1, 1);
     }
@@ -324,7 +324,7 @@ static __forceinline int last_missing()
 {
     int i;
     for (i = g_turns.count - 1; i >= 0; i--)
-        if (g_turns.elements[i].field_a != 0xffff)
+        if (g_turns.elements[i].reached != 0xffff)
             break;
     return i;
 }
@@ -357,21 +357,21 @@ static __forceinline int make_room(BYTE **message, int *size, int *room, int mor
 
 // Orders and turns are sent in groups with one number: their sizes, less 0
 // for those that were sent before
-static __forceinline void group_sizes(Class_0064d910 *array, int each, NumberArray *sizes,
+static __forceinline void group_sizes(TurnOrdersArray *array, int each, NumberArray *sizes,
                                       unsigned *total)
 {
     int size = 0;
     int number = INT_MAX;
     for (int i = 0; i < array->count; i++) {
-        if (array->elements[i].field_0 != number) {
+        if (array->elements[i].turn != number) {
             if (size)
                 sizes->add_sized(number < 0 ? size : -size);
             if (number < 0)
                 *total += size;
-            number = array->elements[i].field_0;
+            number = array->elements[i].turn;
             size = 8;
         }
-        size += each + array->elements[i].grow_by;
+        size += each + array->elements[i].size;
     }
     if (size) {
         sizes->add_sized(number < 0 ? size : -size);
@@ -381,17 +381,17 @@ static __forceinline void group_sizes(Class_0064d910 *array, int each, NumberArr
 }
 
 // While a message is small, the last of them are sent again with it
-static __forceinline void send_again(Class_0064d910 *array, NumberArray *sizes, unsigned *total)
+static __forceinline void send_again(TurnOrdersArray *array, NumberArray *sizes, unsigned *total)
 {
     int group;
     if (*total > 8 && (int)*total < 0x200) {
         int i = array->count - 1;
         for (group = sizes->count - 1; group >= 0; group--) {
             int again = sizes->elements[group] < 0 && (int)(*total - sizes->elements[group]) < 0x200;
-            int number = array->elements[i].field_0;
-            for (; i >= 0 && number == array->elements[i].field_0; i--)
+            int number = array->elements[i].turn;
+            for (; i >= 0 && number == array->elements[i].turn; i--)
                 if (again)
-                    array->elements[i].field_0 = -1 - array->elements[i].field_0;
+                    array->elements[i].turn = -1 - array->elements[i].turn;
             if (again) {
                 sizes->elements[group] = -sizes->elements[group];
                 *total += sizes->elements[group];
@@ -489,40 +489,40 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
         // A turn's orders
         int i;
         for (i = 0; i < g_turns.count; i++)
-            if (code <= g_turns.elements[i].field_0)
+            if (code <= g_turns.elements[i].turn)
                 break;
         if ((i == g_turns.count && code >= DAT_00a3e84c
-             || i < g_turns.count && code < g_turns.elements[i].field_0)
+             || i < g_turns.count && code < g_turns.elements[i].turn)
             && size > 0) {
-            Type_0064d910 orders;
-            orders.field_0 = code;
+            TurnOrders orders;
+            orders.turn = code;
             for (int at = 0; at < size; i++) {
-                orders.grow_by = read_int(message + at) - 9;
-                orders.elements = read_int(message + at + 4);
-                orders.count = message[at + 8];
+                orders.size = read_int(message + at) - 9;
+                orders.order = read_int(message + at + 4);
+                orders.machine = message[at + 8];
                 if (!(g_turn_flags & (TURNS_PAUSED | TURNS_WAITING)))
                     ticks_late();
-                orders.count &= 0xf;
-                orders.room = orders.grow_by
-                                     ? copy_of(message + at + 9, orders.grow_by) : 0;
+                orders.machine &= 0xf;
+                orders.bytes = orders.size
+                                     ? copy_of(message + at + 9, orders.size) : 0;
                 insert_at(&g_turns, i, orders);
-                at += 9 + orders.grow_by;
-                if (orders.count == own_number()) {
+                at += 9 + orders.size;
+                if (orders.machine == own_number()) {
                     // Its own have come back
                     int own;
                     for (own = 0; own < g_sent_orders.count; own++)
-                        if (number_of(g_sent_orders.elements[own].field_0) == orders.elements)
+                        if (number_of(g_sent_orders.elements[own].turn) == orders.order)
                             break;
                     if (own < g_sent_orders.count) {
-                        if (g_sent_orders.elements[own].grow_by)
-                            deallocate(g_sent_orders.elements[own].room);
+                        if (g_sent_orders.elements[own].size)
+                            deallocate(g_sent_orders.elements[own].bytes);
                         remove_at(&g_sent_orders, own, 1);
                     }
                 }
             }
         }
         if (!goes_on() && DAT_00a3e850 < g_turns.count
-            && g_turns.elements[DAT_00a3e850].field_0 == DAT_00a3e84c) {
+            && g_turns.elements[DAT_00a3e850].turn == DAT_00a3e84c) {
             go_on();
             ticks_late();
             FUN_0040b3a0(DAT_00752e5c, DAT_00752e64);
@@ -531,10 +531,10 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
         // The turns before one aren't needed any more
         int count;
         for (count = 0; count < g_turns.count; count++) {
-            if (read_int(message) < g_turns.elements[count].field_0)
+            if (read_int(message) < g_turns.elements[count].turn)
                 break;
-            if (g_turns.elements[count].grow_by)
-                deallocate(g_turns.elements[count].room);
+            if (g_turns.elements[count].size)
+                deallocate(g_turns.elements[count].bytes);
         }
         DAT_00a3e850 -= count;
         remove_at(&g_turns, 0, count);
@@ -571,10 +571,10 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
             const BYTE *wanted = message + 1;
             for (unsigned count = (unsigned)size >> 2; count; count--, wanted += 4) {
                 for (int i = 0; i < g_sent_orders.count; i++) {
-                    if (read_int(wanted) <= g_sent_orders.elements[i].field_0) {
-                        if (g_sent_orders.elements[i].field_0 != read_int(wanted))
+                    if (read_int(wanted) <= g_sent_orders.elements[i].turn) {
+                        if (g_sent_orders.elements[i].turn != read_int(wanted))
                             break;
-                        g_sent_orders.elements[i].field_0 = -1 - g_sent_orders.elements[i].field_0;
+                        g_sent_orders.elements[i].turn = -1 - g_sent_orders.elements[i].turn;
                         SEND_WITHIN(DAT_00a3e768)
                     }
                 }
@@ -621,7 +621,7 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     int turn = DAT_00a3e84c;
     int i;
     for (i = DAT_00a3e850; turn < ahead / DAT_00a3e9d4 && i < g_turns.count; turn++, i++) {
-        if (g_turns.elements[i].field_0 != turn) {
+        if (g_turns.elements[i].turn != turn) {
             missing++;
             i--;
         }
@@ -639,21 +639,21 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     int at = make_room(message, size, room, more);
     int number = 0;
     for (i = 0; i < g_sent_orders.count; i++) {
-        if (g_sent_orders.elements[i].field_0 < 0) {
-            if (g_sent_orders.elements[i].field_0 != number) {
+        if (g_sent_orders.elements[i].turn < 0) {
+            if (g_sent_orders.elements[i].turn != number) {
                 write_int(*message + at, sizes.elements[0]);
                 write_int(*message + at + 4,
-                          g_sent_orders.elements[i].field_0 == INT_MIN
-                              ? DAT_00a3e848++ : -1 - g_sent_orders.elements[i].field_0);
+                          g_sent_orders.elements[i].turn == INT_MIN
+                              ? DAT_00a3e848++ : -1 - g_sent_orders.elements[i].turn);
                 at += 8;
                 sizes.remove_at(0);
-                number = g_sent_orders.elements[i].field_0;
+                number = g_sent_orders.elements[i].turn;
             }
-            write_int(*message + at, g_sent_orders.elements[i].grow_by + 4);
-            memcpy(*message + at + 4, g_sent_orders.elements[i].room, g_sent_orders.elements[i].grow_by);
-            at += 4 + g_sent_orders.elements[i].grow_by;
-            g_sent_orders.elements[i].field_0 = g_sent_orders.elements[i].field_0 == INT_MIN
-                                              ? DAT_00a3e848 - 1 : -1 - g_sent_orders.elements[i].field_0;
+            write_int(*message + at, g_sent_orders.elements[i].size + 4);
+            memcpy(*message + at + 4, g_sent_orders.elements[i].bytes, g_sent_orders.elements[i].size);
+            at += 4 + g_sent_orders.elements[i].size;
+            g_sent_orders.elements[i].turn = g_sent_orders.elements[i].turn == INT_MIN
+                                              ? DAT_00a3e848 - 1 : -1 - g_sent_orders.elements[i].turn;
         }
     }
     if (g_turn_flags & TURNS_WAITED_FOR) {
@@ -685,7 +685,7 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
         at += 8;
         turn = DAT_00a3e84c;
         for (i = DAT_00a3e850; turn < ahead / DAT_00a3e9d4 && i < g_turns.count; turn++, i++) {
-            if (g_turns.elements[i].field_0 != turn) {
+            if (g_turns.elements[i].turn != turn) {
                 write_int(*message + at, turn);
                 at += 4;
                 i--;
@@ -723,11 +723,11 @@ extern "C" int __stdcall FUN_0069b030()
         show_waiting_for();
     }
     for (; DAT_00a3e850 < g_turns.count; DAT_00a3e850++) {
-        Type_0064d910 *orders = &g_turns.elements[DAT_00a3e850];
-        if (orders->field_0 != DAT_00a3e84c)
+        TurnOrders *orders = &g_turns.elements[DAT_00a3e850];
+        if (orders->turn != DAT_00a3e84c)
             break;
-        if (orders->grow_by && g_interface)
-            g_interface->FUN_004925a0(orders->room, orders->grow_by, orders->count & 0xf);
+        if (orders->size && g_interface)
+            g_interface->FUN_004925a0(orders->bytes, orders->size, orders->machine & 0xf);
     }
     if (g_turn_flags & TURNS_WAITING && DAT_00a3e84c == DAT_00a3e854[0] - 1) {
         if (DAT_00a3e838 > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
@@ -748,9 +748,9 @@ extern "C" int __stdcall FUN_0069b280()
     int turn = DAT_00a3e84c;
     int i;
     for (i = DAT_00a3e850; i < g_turns.count; i++) {
-        if (g_turns.elements[i].field_0 == turn)
+        if (g_turns.elements[i].turn == turn)
             turn++;
-        else if (g_turns.elements[i].field_0 >= turn)
+        else if (g_turns.elements[i].turn >= turn)
             break;
     }
     if (turn > DAT_00a3e84c
@@ -764,11 +764,11 @@ extern "C" int __stdcall FUN_0069b280()
         ahead = (DAT_00a3e854[0] + 1) * DAT_00a3e9d4;
     for (turn = DAT_00a3e84c, i = DAT_00a3e850;
          turn < ahead / DAT_00a3e9d4 && i < g_turns.count; turn++, i++)
-        if (g_turns.elements[i].field_0 != turn)
+        if (g_turns.elements[i].turn != turn)
             i--;
     if (DAT_00a3e844 == 2
         && (DAT_00a3e850 >= g_turns.count
-            || g_turns.elements[DAT_00a3e850].field_0 != DAT_00a3e84c)) {
+            || g_turns.elements[DAT_00a3e850].turn != DAT_00a3e84c)) {
         ResetEvent(DAT_00759f24.field_0);
         heard_now();
         DAT_00a3e840 = 0;
@@ -978,8 +978,8 @@ static __forceinline int all_heard()
 // A turn that all machines have thrown away; the game may go on after the last
 static __forceinline void turn_done(int index)
 {
-    if (g_turns.elements[index].room)
-        deallocate(g_turns.elements[index].room);
+    if (g_turns.elements[index].bytes)
+        deallocate(g_turns.elements[index].bytes);
     remove_at(&g_turns, index, 1);
     if (g_turn_flags & TURNS_WAITING) {
         int last = last_missing();
@@ -997,7 +997,7 @@ static __forceinline void turn_done(int index)
 // turns it has, and its orders
 extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machine)
 {
-    Type_0064d910 orders;
+    TurnOrders orders;
     int part = read_int(message);
     int number = read_int(message + 4);
     size -= part;
@@ -1006,32 +1006,32 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
     while (number != -1) {
         int i;
         for (i = 0; i < g_turns.count; i++)
-            if (number <= g_turns.elements[i].field_0)
+            if (number <= g_turns.elements[i].turn)
                 break;
         if ((i == g_turns.count && number >= DAT_00a3e84c
-             || i < g_turns.count && number < g_turns.elements[i].field_0)
+             || i < g_turns.count && number < g_turns.elements[i].turn)
             && part > 0) {
-            Type_0064d910 turn;
-            turn.field_0 = number;
+            TurnOrders turn;
+            turn.turn = number;
             for (int at = 0; at < part;) {
-                turn.grow_by = read_int(message + at) - 9;
-                turn.elements = read_int(message + at + 4);
-                turn.count = message[at + 8] & 0xf;
-                turn.room = turn.grow_by ? copy_of(message + at + 9, turn.grow_by) : 0;
+                turn.size = read_int(message + at) - 9;
+                turn.order = read_int(message + at + 4);
+                turn.machine = message[at + 8] & 0xf;
+                turn.bytes = turn.size ? copy_of(message + at + 9, turn.size) : 0;
                 insert_at(&g_turns, i, turn);
                 i++;
-                int *next = &DAT_00a3e854[turn.count];
+                int *next = &DAT_00a3e854[turn.machine];
                 if (*next != INT_MIN && *next != 0) {
                     int j;
                     for (j = 0; j < g_sent_orders.count; j++)
-                        if (g_sent_orders.elements[j].count == turn.count)
+                        if (g_sent_orders.elements[j].machine == turn.machine)
                             break;
-                    if (g_sent_orders.elements[j].room)
-                        deallocate(g_sent_orders.elements[j].room);
+                    if (g_sent_orders.elements[j].bytes)
+                        deallocate(g_sent_orders.elements[j].bytes);
                     remove_at(&g_sent_orders, j, 1);
                     (*next)++;
                 }
-                at += 9 + turn.grow_by;
+                at += 9 + turn.size;
                 DAT_00a3e84c = number + 1;
             }
         }
@@ -1046,19 +1046,19 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
     size -= 4;
     int at = 4;
     DAT_00a3e854[machine] = number;
-    orders.count = machine;
+    orders.machine = machine;
     while (size) {
-        orders.field_0 = number++;
-        orders.grow_by = read_int(message + at) - 4;
-        if (orders.grow_by)
-            orders.room = copy_of(message + at + 4, orders.grow_by);
+        orders.turn = number++;
+        orders.size = read_int(message + at) - 4;
+        if (orders.size)
+            orders.bytes = copy_of(message + at + 4, orders.size);
 #ifdef PORT
         else
-            orders.room = 0;            // the original leaves it unset, or the last one's, and frees that later
+            orders.bytes = 0;            // the original leaves it unset, or the last one's, and frees that later
 #endif
         g_sent_orders.add(orders);
-        size -= 4 + orders.grow_by;
-        at += 4 + orders.grow_by;
+        size -= 4 + orders.size;
+        at += 4 + orders.size;
     }
     if (all_heard()) {
         g_turn_flags &= ~(TURNS_STOPPED | TURNS_NEW);
@@ -1075,12 +1075,12 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
 // A message, or a part of one, received from a machine
 extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
 {
-    Type_0064d910 orders;
+    TurnOrders orders;
     int code = read_int(message);
     BYTE machine = machine_number(from);
     if (machine == 0xff)
         return 0;
-    orders.count = machine;
+    orders.machine = machine;
     message += 4;
     size -= 4;
     if (code >= 0) {
@@ -1089,50 +1089,50 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
             int i;
             int at = 0;
             for (i = 0; i < g_sent_orders.count; i++)
-                if (code <= g_sent_orders.elements[i].field_0 && g_sent_orders.elements[i].count == machine)
+                if (code <= g_sent_orders.elements[i].turn && g_sent_orders.elements[i].machine == machine)
                     break;
-            orders.field_0 = code;
-            if (i != g_sent_orders.count && code >= g_sent_orders.elements[i].field_0) {
+            orders.turn = code;
+            if (i != g_sent_orders.count && code >= g_sent_orders.elements[i].turn) {
                 // Known to be missing
-                if (i >= g_sent_orders.count || code != g_sent_orders.elements[i].field_0
-                    || g_sent_orders.elements[i].grow_by)
+                if (i >= g_sent_orders.count || code != g_sent_orders.elements[i].turn
+                    || g_sent_orders.elements[i].size)
                     return 1;
-                g_sent_orders.elements[i].grow_by = read_int(message) - 4;
-                g_sent_orders.elements[i].room = (BYTE *)allocate_cleared(g_sent_orders.elements[i].grow_by);
-                memcpy(g_sent_orders.elements[i].room, message + 4, g_sent_orders.elements[i].grow_by);
-                at = g_sent_orders.elements[i].grow_by + 4;
+                g_sent_orders.elements[i].size = read_int(message) - 4;
+                g_sent_orders.elements[i].bytes = (BYTE *)allocate_cleared(g_sent_orders.elements[i].size);
+                memcpy(g_sent_orders.elements[i].bytes, message + 4, g_sent_orders.elements[i].size);
+                at = g_sent_orders.elements[i].size + 4;
                 i++;
             }
             for (; at < size; i++) {
-                orders.grow_by = read_int(message + at) - 4;
-                orders.room = copy_of(message + at + 4, orders.grow_by);
+                orders.size = read_int(message + at) - 4;
+                orders.bytes = copy_of(message + at + 4, orders.size);
                 insert_at(&g_sent_orders, i, orders);
-                at += 4 + orders.grow_by;
+                at += 4 + orders.size;
             }
         }
     } else if (code == PART_HAVE) {
         // The turns it has, and the orders it has sent
         for (int i = 0; i < g_turns.count; i++) {
-            if (read_int(message) < number_of(g_turns.elements[i].field_0))
+            if (read_int(message) < number_of(g_turns.elements[i].turn))
                 break;
-            g_turns.elements[i].field_a |= 1 << machine;
-            if (g_turns.elements[i].field_a == 0xffff) {
+            g_turns.elements[i].reached |= 1 << machine;
+            if (g_turns.elements[i].reached == 0xffff) {
                 turn_done(i);
                 i--;
             }
         }
         if (!g_turns.count && !(g_turn_flags & TURNS_PAUSED) && !goes_on())
             go_on();
-        orders.field_0 = read_int(message + 4);
-        if (orders.field_0 >= DAT_00a3e854[machine]) {
+        orders.turn = read_int(message + 4);
+        if (orders.turn >= DAT_00a3e854[machine]) {
             int j;
             for (j = 0; j < g_sent_orders.count; j++)
-                if (g_sent_orders.elements[j].count == machine
-                    && orders.field_0 <= g_sent_orders.elements[j].field_0)
+                if (g_sent_orders.elements[j].machine == machine
+                    && orders.turn <= g_sent_orders.elements[j].turn)
                     break;
             if (j == g_sent_orders.count) {
-                orders.grow_by = 0;
-                orders.room = 0;
+                orders.size = 0;
+                orders.bytes = 0;
                 g_sent_orders.FUN_0064d910(j + 1, -1, 1);
                 g_sent_orders.elements[j] = orders;
                 SEND_WITHIN(DAT_00a3e768)
@@ -1173,11 +1173,11 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
         int i = 0;
         for (unsigned count = (unsigned)size >> 2; count; count--, message += 4) {
             for (; i < g_turns.count; i++) {
-                if (number_of(g_turns.elements[i].field_0) >= read_int(message)) {
-                    if (number_of(g_turns.elements[i].field_0) != read_int(message))
+                if (number_of(g_turns.elements[i].turn) >= read_int(message)) {
+                    if (number_of(g_turns.elements[i].turn) != read_int(message))
                         break;
-                    if (g_turns.elements[i].field_0 >= 0)
-                        g_turns.elements[i].field_0 = -1 - g_turns.elements[i].field_0;
+                    if (g_turns.elements[i].turn >= 0)
+                        g_turns.elements[i].turn = -1 - g_turns.elements[i].turn;
                     SEND_WITHIN(DAT_00a3e760)
                 }
             }
@@ -1210,15 +1210,15 @@ extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *ro
     memcpy(next, DAT_00a3e854, sizeof(next));
     int i;
     for (i = 0; i < g_sent_orders.count; i++) {
-        int machine = g_sent_orders.elements[i].count & 0xf;
-        if (number_of(g_sent_orders.elements[i].field_0) > next[machine]) {
+        int machine = g_sent_orders.elements[i].machine & 0xf;
+        if (number_of(g_sent_orders.elements[i].turn) > next[machine]) {
             i--;
             missing[machine]++;
             next[machine]++;
         } else {
-            if (!g_sent_orders.elements[i].grow_by)
+            if (!g_sent_orders.elements[i].size)
                 missing[machine]++;
-            next[machine] = number_of(g_sent_orders.elements[i].field_0) + 1;
+            next[machine] = number_of(g_sent_orders.elements[i].turn) + 1;
         }
     }
     for (i = 0; i < 16; i++)
@@ -1226,26 +1226,26 @@ extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *ro
             more += 9 + missing[i] * 4;
     send_again(&g_turns, &sizes, &more);
     if (more > 8
-        && (g_turns.count ? number_of(g_turns.elements[0].field_0) : DAT_00a3e84c) != 0)
+        && (g_turns.count ? number_of(g_turns.elements[0].turn) : DAT_00a3e84c) != 0)
         more += 13;
     int at = make_room(message, size, room, more);
     int number = 0;
     for (i = 0; i < g_turns.count; i++) {
-        if (g_turns.elements[i].field_0 < 0) {
-            if (g_turns.elements[i].field_0 != number) {
+        if (g_turns.elements[i].turn < 0) {
+            if (g_turns.elements[i].turn != number) {
                 write_int(*message + at, sizes.elements[0]);
-                write_int(*message + at + 4, number_of(g_turns.elements[i].field_0));
+                write_int(*message + at + 4, number_of(g_turns.elements[i].turn));
                 at += 8;
                 sizes.remove_at(0);
-                number = g_turns.elements[i].field_0;
+                number = g_turns.elements[i].turn;
             }
-            write_int(*message + at, g_turns.elements[i].grow_by + 9);
-            write_int(*message + at + 4, g_turns.elements[i].elements);
-            (*message)[at + 8] = g_turns.elements[i].count;
-            memcpy(*message + at + 9, g_turns.elements[i].room, g_turns.elements[i].grow_by);
-            g_turns.elements[i].field_0 = number_of(g_turns.elements[i].field_0);
-            g_turns.elements[i].count += 0x10;
-            at += 9 + g_turns.elements[i].grow_by;
+            write_int(*message + at, g_turns.elements[i].size + 9);
+            write_int(*message + at + 4, g_turns.elements[i].order);
+            (*message)[at + 8] = g_turns.elements[i].machine;
+            memcpy(*message + at + 9, g_turns.elements[i].bytes, g_turns.elements[i].size);
+            g_turns.elements[i].turn = number_of(g_turns.elements[i].turn);
+            g_turns.elements[i].machine += 0x10;
+            at += 9 + g_turns.elements[i].size;
         }
     }
     if (g_turn_flags & TURNS_WAITING) {
@@ -1263,32 +1263,32 @@ extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *ro
             next[machine] = DAT_00a3e854[machine];
             at += 9;
             for (i = 0; i < g_sent_orders.count; i++) {
-                if ((g_sent_orders.elements[i].count & 0xf) == machine) {
-                    if (number_of(g_sent_orders.elements[i].field_0)
-                        > next[g_sent_orders.elements[i].count & 0xf]) {
-                        write_int(*message + at, next[g_sent_orders.elements[i].count & 0xf]);
-                        next[g_sent_orders.elements[i].count & 0xf]++;
+                if ((g_sent_orders.elements[i].machine & 0xf) == machine) {
+                    if (number_of(g_sent_orders.elements[i].turn)
+                        > next[g_sent_orders.elements[i].machine & 0xf]) {
+                        write_int(*message + at, next[g_sent_orders.elements[i].machine & 0xf]);
+                        next[g_sent_orders.elements[i].machine & 0xf]++;
                         i--;
                         at += 4;
-                    } else if (!g_sent_orders.elements[i].grow_by) {
-                        write_int(*message + at, number_of(g_sent_orders.elements[i].field_0));
-                        next[g_sent_orders.elements[i].count & 0xf]
-                            = number_of(g_sent_orders.elements[i].field_0) + 1;
+                    } else if (!g_sent_orders.elements[i].size) {
+                        write_int(*message + at, number_of(g_sent_orders.elements[i].turn));
+                        next[g_sent_orders.elements[i].machine & 0xf]
+                            = number_of(g_sent_orders.elements[i].turn) + 1;
                         at += 4;
                     } else {
-                        next[g_sent_orders.elements[i].count & 0xf]
-                            = number_of(g_sent_orders.elements[i].field_0) + 1;
+                        next[g_sent_orders.elements[i].machine & 0xf]
+                            = number_of(g_sent_orders.elements[i].turn) + 1;
                     }
                 }
             }
         }
     }
     if ((unsigned)at > 8
-        && (g_turns.count ? number_of(g_turns.elements[0].field_0) : DAT_00a3e84c) - 1 != -1) {
+        && (g_turns.count ? number_of(g_turns.elements[0].turn) : DAT_00a3e84c) - 1 != -1) {
         write_int(*message + at, 13);
         write_int(*message + at + 4, PART_HAVE);
         write_int(*message + at + 8,
-                  (g_turns.count ? number_of(g_turns.elements[0].field_0) : DAT_00a3e84c) - 1);
+                  (g_turns.count ? number_of(g_turns.elements[0].turn) : DAT_00a3e84c) - 1);
         (*message)[at + 12] = DAT_00a3e99c;
     }
     if (g_turn_flags & (TURNS_PAUSED | TURNS_PAUSE_ASKED) && time_now() - DAT_00a3e830 > DAT_00a3e778) {
@@ -1304,40 +1304,40 @@ extern "C" int __stdcall FUN_0069cff0()
 {
     int i;
     for (i = 0; i < g_turns.count; i++) {
-        if (number_of(g_turns.elements[i].field_0) == DAT_00a3e84c) {
+        if (number_of(g_turns.elements[i].turn) == DAT_00a3e84c) {
             DAT_00a3e84c++;
             return 1;
         }
     }
     int before = g_turns.count;
-    Type_0064d910 orders;
+    TurnOrders orders;
     for (i = 0; i < g_sent_orders.count; i++) {
-        if (g_sent_orders.elements[i].field_0 <= DAT_00a3e854[g_sent_orders.elements[i].count & 0xf]
-            && g_sent_orders.elements[i].grow_by) {
+        if (g_sent_orders.elements[i].turn <= DAT_00a3e854[g_sent_orders.elements[i].machine & 0xf]
+            && g_sent_orders.elements[i].size) {
             orders = g_sent_orders.elements[i];
-            orders.elements = orders.field_0;
-            orders.count &= 0xf;
-            orders.field_a = DAT_00a3ea1c;
-            orders.field_0 = -1 - DAT_00a3e84c;
+            orders.order = orders.turn;
+            orders.machine &= 0xf;
+            orders.reached = DAT_00a3ea1c;
+            orders.turn = -1 - DAT_00a3e84c;
             g_turns.add(orders);
-            DAT_00a3e854[g_sent_orders.elements[i].count] = orders.elements + 1;
+            DAT_00a3e854[g_sent_orders.elements[i].machine] = orders.order + 1;
             remove_at(&g_sent_orders, i, 1);
             i--;
         }
     }
     if (g_turns.count == before) {
         // None: an empty one of its own
-        orders.field_0 = -1 - DAT_00a3e84c;
-        orders.field_a = DAT_00a3ea1c;
-        orders.elements = DAT_00a3e854[own_number()]++;
-        orders.count = own_number();
-        orders.grow_by = 0;
-        orders.room = 0;
+        orders.turn = -1 - DAT_00a3e84c;
+        orders.reached = DAT_00a3ea1c;
+        orders.order = DAT_00a3e854[own_number()]++;
+        orders.machine = own_number();
+        orders.size = 0;
+        orders.bytes = 0;
         g_turns.add(orders);
         DAT_00a3e848++;
     }
     if (g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_WAITED_FOR)
-        && number_of(g_turns.elements[0].field_0) >= DAT_00a3e84c - DAT_00a3e754) {
+        && number_of(g_turns.elements[0].turn) >= DAT_00a3e84c - DAT_00a3e754) {
         g_turn_flags &= ~TURNS_WAITING;
         DAT_00759f20 = 1;
     }
@@ -1363,17 +1363,17 @@ extern "C" int __stdcall FUN_0069d320()
     }
     int i;
     for (i = 0; i < g_turns.count; i++)
-        if (number_of(g_turns.elements[i].field_0) >= DAT_00a3e850)
+        if (number_of(g_turns.elements[i].turn) >= DAT_00a3e850)
             break;
     for (; i < g_turns.count; i++) {
-        if (number_of(g_turns.elements[i].field_0) != DAT_00a3e850)
+        if (number_of(g_turns.elements[i].turn) != DAT_00a3e850)
             break;
-        if (g_turns.elements[i].grow_by && g_interface)
-            g_interface->FUN_004925a0(g_turns.elements[i].room,
-                                      g_turns.elements[i].grow_by,
-                                      g_turns.elements[i].count);
-        g_turns.elements[i].field_a |= 1 << own_number();
-        if (g_turns.elements[i].field_a == 0xffff) {
+        if (g_turns.elements[i].size && g_interface)
+            g_interface->FUN_004925a0(g_turns.elements[i].bytes,
+                                      g_turns.elements[i].size,
+                                      g_turns.elements[i].machine);
+        g_turns.elements[i].reached |= 1 << own_number();
+        if (g_turns.elements[i].reached == 0xffff) {
             turn_done(i);
             i--;
         }
@@ -1395,11 +1395,11 @@ extern "C" int __stdcall FUN_0069d590()
     if (DAT_00a3e844 <= 1
         && (g_turn_flags & TURNS_WAITED_FOR
             || g_turns.count
-                   && number_of(g_turns.elements[0].field_0) < DAT_00a3e84c - DAT_00a3e754)) {
+                   && number_of(g_turns.elements[0].turn) < DAT_00a3e84c - DAT_00a3e754)) {
         if (!(g_turn_flags & TURNS_WAITING)) {
             if (!(g_turn_flags & TURNS_WAITED_FOR)) {
                 for (i = 0; i < 16; i++) {
-                    if (!(1 << i & g_turns.elements[0].field_a)) {
+                    if (!(1 << i & g_turns.elements[0].reached)) {
                         DAT_00a3e99c = i;
                         show_waiting_for();
                     }
@@ -1426,7 +1426,7 @@ extern "C" int __stdcall FUN_0069d590()
         if (DAT_00a3e844 == 2 && g_turn_flags & TURNS_STOPPED && goes_on()) {
             for (i = 0; i < g_turns.count; i++) {
                 // Less the number, not -1 less it, as everywhere else
-                int number = g_turns.elements[i].field_0;
+                int number = g_turns.elements[i].turn;
                 if ((number < 0 ? -number : number) == DAT_00a3e84c)
                     break;
             }
@@ -1461,7 +1461,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
             } else {
                 if (g_turns.count) {
                     for (i = 0; i < 16; i++) {
-                        if (!(g_turns.elements[0].field_a & 1 << i)) {
+                        if (!(g_turns.elements[0].reached & 1 << i)) {
                             gone = i;
                             if (DAT_00a3e84c != 1 && g_turn_flags & TURNS_WAITING)
                                 DAT_00a3e99c = i;
@@ -1482,10 +1482,10 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         if (gone == 0xff)
             break;
         for (i = 0; i < g_turns.count; i++) {
-            g_turns.elements[i].field_a |= 1 << gone;
-            if (g_turns.elements[i].field_a == 0xffff) {
-                if (g_turns.elements[i].room)
-                    deallocate(g_turns.elements[i].room);
+            g_turns.elements[i].reached |= 1 << gone;
+            if (g_turns.elements[i].reached == 0xffff) {
+                if (g_turns.elements[i].bytes)
+                    deallocate(g_turns.elements[i].bytes);
                 remove_at(&g_turns, i, 1);
                 i--;
             }
@@ -1536,7 +1536,7 @@ static __forceinline void first_turn(int *turn, int *place)
     if (DAT_00a3e844 <= 1 && goes_on()) {
         *turn = DAT_00a3e84c + 1;
         for (*place = DAT_00a3e850; *place < g_turns.count; (*place)++)
-            if (number_of(g_turns.elements[*place].field_0) != *turn)
+            if (number_of(g_turns.elements[*place].turn) != *turn)
                 break;
     } else {
         *turn = DAT_00a3e84c;
@@ -1547,13 +1547,13 @@ static __forceinline void first_turn(int *turn, int *place)
 // An order of its own taken back from a turn; its place among them
 static __forceinline int take_back(int turn)
 {
-    Type_0064d910 orders;           // whose it is isn't set
-    orders.field_0 = g_turns.elements[turn].elements;
-    orders.room = g_turns.elements[turn].room;
-    orders.grow_by = g_turns.elements[turn].grow_by;
+    TurnOrders orders;           // whose it is isn't set
+    orders.turn = g_turns.elements[turn].order;
+    orders.bytes = g_turns.elements[turn].bytes;
+    orders.size = g_turns.elements[turn].size;
     int i;
     for (i = 0; i < g_sent_orders.count; i++)
-        if (g_sent_orders.elements[i].field_0 > orders.field_0)
+        if (g_sent_orders.elements[i].turn > orders.turn)
             break;
     insert_at(&g_sent_orders, i, orders);
     return i;
@@ -1582,22 +1582,22 @@ extern "C" int __stdcall FUN_0069dca0()
     first_turn(&turn, &i);
     int own = 0;
     for (; i < g_turns.count; i++) {
-        if (number_of(g_turns.elements[i].field_0) >= turn) {
-            if (g_turns.elements[i].count == own_number())
+        if (number_of(g_turns.elements[i].turn) >= turn) {
+            if (g_turns.elements[i].machine == own_number())
                 own = take_back(i);
-            else if (g_turns.elements[i].room)
-                deallocate(g_turns.elements[i].room);
+            else if (g_turns.elements[i].bytes)
+                deallocate(g_turns.elements[i].bytes);
             remove_at(&g_turns, i, 1);
             i--;
         }
     }
     for (i = 0; i < g_turns.count; i++)
-        g_turns.elements[i].field_a = 1 << own_number() | DAT_00a3ea1c;
+        g_turns.elements[i].reached = 1 << own_number() | DAT_00a3ea1c;
     for (; own < g_sent_orders.count; own++)
-        g_sent_orders.elements[own].field_0 = DAT_00a3e848++;
+        g_sent_orders.elements[own].turn = DAT_00a3e848++;
     for (i = 0; i < 16; i++)
         DAT_00a3e854[i] = 1 << i & DAT_00a3ea1c ? 0 : INT_MIN;
-    DAT_00a3e854[own_number()] = g_sent_orders.count ? g_sent_orders.elements[0].field_0 : DAT_00a3e848;
+    DAT_00a3e854[own_number()] = g_sent_orders.count ? g_sent_orders.elements[0].turn : DAT_00a3e848;
     DAT_00a3e850 = DAT_00a3e84c;
     if ((1 << own_number() | DAT_00a3ea1c) != 0xffff) {
         g_turn_flags |= TURNS_NEW;
@@ -1624,39 +1624,39 @@ extern "C" int __stdcall write_following_state(int from)
     first_turn(&turn, &place);
     int i;
     for (i = place; i < g_turns.count;) {
-        if (g_turns.elements[i].count == own_number())
+        if (g_turns.elements[i].machine == own_number())
             take_back(i);
-        else if (g_turns.elements[i].grow_by)
-            deallocate(g_turns.elements[i].room);
+        else if (g_turns.elements[i].size)
+            deallocate(g_turns.elements[i].bytes);
         remove_at(&g_turns, i, 1);
     }
     for (i = 0; i < g_sent_orders.count; i++) {
-        if (g_sent_orders.elements[i].field_0 == INT_MIN) {
+        if (g_sent_orders.elements[i].turn == INT_MIN) {
             for (; i < g_sent_orders.count; i++)
-                g_sent_orders.elements[i].field_0 = DAT_00a3e848++;
+                g_sent_orders.elements[i].turn = DAT_00a3e848++;
             break;
         }
-        g_sent_orders.elements[i].field_0 = number_of(g_sent_orders.elements[i].field_0);
+        g_sent_orders.elements[i].turn = number_of(g_sent_orders.elements[i].turn);
     }
     int size = 12;
     for (i = 0; i < g_sent_orders.count; i++)
-        size += 4 + g_sent_orders.elements[i].grow_by;
+        size += 4 + g_sent_orders.elements[i].size;
     int number;
     if (from < turn) {
         for (i = 0; i < g_turns.count; i++)
-            if (g_turns.elements[i].field_0 == from)
+            if (g_turns.elements[i].turn == from)
                 break;
         int group = 0;
         number = -1;
         for (; i < place; i++) {
-            if (g_turns.elements[i].field_0 != number) {
+            if (g_turns.elements[i].turn != number) {
                 if (group)
                     sizes.add_sized(group);
-                number = g_turns.elements[i].field_0;
+                number = g_turns.elements[i].turn;
                 size += group;
                 group = 8;
             }
-            group += 9 + g_turns.elements[i].grow_by;
+            group += 9 + g_turns.elements[i].size;
         }
         if (group) {
             sizes.add_sized(group);
@@ -1671,32 +1671,32 @@ extern "C" int __stdcall write_following_state(int from)
     int at = 12;
     if (from < turn) {
         for (i = 0; i < g_turns.count; i++)
-            if (g_turns.elements[i].field_0 == from)
+            if (g_turns.elements[i].turn == from)
                 break;
         number = -1;
         for (; i < DAT_00a3e850; i++) {
-            if (g_turns.elements[i].field_0 != number) {
+            if (g_turns.elements[i].turn != number) {
                 write_int(message + at, sizes.elements[0]);
-                write_int(message + at + 4, g_turns.elements[i].field_0);
+                write_int(message + at + 4, g_turns.elements[i].turn);
                 at += 8;
                 sizes.remove_at(0);
-                number = g_turns.elements[i].field_0;
+                number = g_turns.elements[i].turn;
             }
-            write_int(message + at, g_turns.elements[i].grow_by + 9);
-            write_int(message + at + 4, g_turns.elements[i].elements);
-            message[at + 8] = g_turns.elements[i].count & 0xf;
-            memcpy(message + at + 9, g_turns.elements[i].room, g_turns.elements[i].grow_by);
-            at += 9 + g_turns.elements[i].grow_by;
+            write_int(message + at, g_turns.elements[i].size + 9);
+            write_int(message + at + 4, g_turns.elements[i].order);
+            message[at + 8] = g_turns.elements[i].machine & 0xf;
+            memcpy(message + at + 9, g_turns.elements[i].bytes, g_turns.elements[i].size);
+            at += 9 + g_turns.elements[i].size;
         }
     }
     write_int(message + at, 8);
     write_int(message + at + 4, -1);
-    write_int(message + at + 8, g_sent_orders.count ? g_sent_orders.elements[0].field_0 : DAT_00a3e848);
+    write_int(message + at + 8, g_sent_orders.count ? g_sent_orders.elements[0].turn : DAT_00a3e848);
     at += 12;
     for (i = 0; i < g_sent_orders.count; i++) {
-        write_int(message + at, g_sent_orders.elements[i].grow_by + 4);
-        memcpy(message + at + 4, g_sent_orders.elements[i].room, g_sent_orders.elements[i].grow_by);
-        at += 4 + g_sent_orders.elements[i].grow_by;
+        write_int(message + at, g_sent_orders.elements[i].size + 4);
+        memcpy(message + at + 4, g_sent_orders.elements[i].bytes, g_sent_orders.elements[i].size);
+        at += 4 + g_sent_orders.elements[i].size;
     }
     DAT_00a3ea00->Send(g_own_player, DAT_00a3ea18, 1, message, at);
     deallocate(message);

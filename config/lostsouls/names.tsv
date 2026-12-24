@@ -164,6 +164,7 @@ Type_00617880	LightColour	class	006221b0	red, green and blue, three floats
 Type_0061a5b0	TextureImage	class	00624fb0	one image of a texture as the renderer gets it
 Type_00644e90	GameSetup	class	006556c0	the setup of a game of several machines: who's in which place, the files under way
 Type_0064d4c0	FileTransfer	class	0065d320	a file under way between two machines: number and state
+Type_0064d910	TurnOrdersArray	class	0065d750	MFC's CArray of a turn's orders, by its SetSize
 Type_0064db90	PlayerFiles	class	0065da00	the files a player lacks, or has
 Type_0065de70	GameFont	class	0066f400	characters' places in the fonts' textures
 Type_006cde90	HeldReference	class	00526200	a reference held by a local, of any counted class: counted when stored, given up by FUN_006cde90
@@ -1264,18 +1265,14 @@ DAT_00a6a104	g_instance	global	00a8d140	the program's HINSTANCE
 LSDAT_00776274	g_archive_ids	global	00776274	the ids that the installation's archives are compared with
 LSDAT_0077ae2c	g_empty_wide_text	global	0077ae2c	the same in UTF-16
 Channel::field_1c	buffer	field	+1c	its own buffer, in the hardware
-Class_0064d910::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
-Class_0064d910::field_4	elements	field	+4	the elements, as MFC's CArray has them
-Class_0064d910::field_8	count	field	+8	how many elements
-Class_0064d910::field_c	room	field	+c	for how many elements there is memory
 Class_0068fbf0::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 Class_0068fbf0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0068fbf0::field_8	count	field	+8	how many elements
 Class_0068fbf0::field_c	room	field	+c	for how many elements there is memory
 Class_006a0cc0::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
-Class_006a0cc0::field_4	elements	field	+4	a template or macro uses it as Class_0064d910's
-Class_006a0cc0::field_8	count	field	+8	a template or macro uses it as Class_0064d910's
-Class_006a0cc0::field_c	room	field	+c	a template or macro uses it as Class_0064d910's
+Class_006a0cc0::field_4	elements	field	+4	a template or macro uses it as Type_0064d910's
+Class_006a0cc0::field_8	count	field	+8	a template or macro uses it as Type_0064d910's
+Class_006a0cc0::field_c	room	field	+c	a template or macro uses it as Type_0064d910's
 Class_0072b384::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0072b384::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0072b384::field_8	count	field	+8	how many elements
@@ -2040,9 +2037,9 @@ Class_0073c974::field_c	room	field	+c	a template or macro uses it as Class_0072b
 Class_0073c9f8::field_58	item_flags	field	+58	bits: chosen, can be turned on, on, hidden, open
 Class_0073ca8c::field_68	items	field	+68	the menu's
 Class_0073cc3c::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
-Class_0073cc3c::field_4	elements	field	+4	a template or macro uses it as Class_0064d910's
-Class_0073cc3c::field_8	count	field	+8	a template or macro uses it as Class_0064d910's
-Class_0073cc3c::field_c	room	field	+c	a template or macro uses it as Class_0064d910's
+Class_0073cc3c::field_4	elements	field	+4	a template or macro uses it as Type_0064d910's
+Class_0073cc3c::field_8	count	field	+8	a template or macro uses it as Type_0064d910's
+Class_0073cc3c::field_c	room	field	+c	a template or macro uses it as Type_0064d910's
 Class_0073cc7c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_0073cc7c::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_0073cc7c::field_8	count	field	+8	how many elements

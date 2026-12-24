@@ -16,6 +16,7 @@
 #include "dialog.h"
 #include "collection.h"
 #include "gamestart.h"
+#include "turnorders.h"
 
 struct BlockLink;
 struct Type_0063b7f0;
@@ -283,21 +284,6 @@ struct SessionsArray {
 
     const Vftable *field_0;             // its vtable
     Type_0064cee0 *elements;            // the elements
-    int count;                          // how many
-    int room;                           // room for how many
-    int grow_by;                        // the step it grows by
-};
-
-// And one of 0x14 bytes an element, plain
-struct Type_0064d910 {
-    struct Element {
-        int field_0[5];
-    };
-
-    void FUN_0064d910(int size, int grow, int release);     // MFC's SetSize
-
-    const Vftable *field_0;             // its vtable
-    Element *elements;                  // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by

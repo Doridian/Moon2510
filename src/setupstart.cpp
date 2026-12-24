@@ -36,17 +36,8 @@ struct Type_00a3e838 {
     int field_14;
     int field_18;
     int field_1c[16];                   // by place
-    Type_0064d910 field_5c;             // the orders awaited,
-    Type_0064d910 field_70;             // and those of the ticks to come
-};
-
-struct Step {                           // field_70's elements
-    int field_0;
-    int field_4;
-    BYTE field_8;
-    WORD field_a;                       // the places that have answered, in bits
-    int field_c;
-    int field_10;
+    TurnOrdersArray field_5c;             // the orders awaited,
+    TurnOrdersArray field_70;             // and those of the ticks to come
 };
 
 extern "C" Type_00a3e838 DAT_00a3e838;
@@ -186,15 +177,15 @@ extern "C" int __stdcall FUN_0063cc90(Type_0046a2b0 *start, int host)
     }
     DAT_00a3e838.field_5c.FUN_0064d910(0, -1, 1);
     DAT_00a3e838.field_70.FUN_0064d910(0, -1, 1);
-    Step step;
-    step.field_0 = 0;
-    step.field_10 = 0;
-    step.field_c = 0;
-    step.field_8 = 0;
-    step.field_a = (WORD)(1 << place_of(g_own_player)) | DAT_00a3ea1c;
+    TurnOrders first;
+    first.turn = 0;
+    first.size = 0;
+    first.bytes = 0;
+    first.machine = 0;
+    first.reached = (WORD)(1 << place_of(g_own_player)) | DAT_00a3ea1c;
     int index = DAT_00a3e838.field_70.count;
     array_set_size(&DAT_00a3e838.field_70, index + 1);
-    *(Step *)&DAT_00a3e838.field_70.elements[index] = step;
+    DAT_00a3e838.field_70.elements[index] = first;
     FUN_00464530(start);
     return 1;
 }
