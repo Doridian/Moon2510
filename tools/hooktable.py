@@ -13,18 +13,18 @@
               the table: every function that matches the original's, those
               equivcheck agrees on (equiv, with the verdict; first why its code
               differs, by a --notes line: address or name, ..., equiv, reason,
-              or else as the table has it), and the fixes already in it. A
-              reason is never cut off: that a function differs in registers and
-              the order of instructions only is left out, as the table's head
-              says, if its instructions are the same ones; the compilers' ways that come again and again have a short
-              form (reason), and where one is still too long, or the table has
-              it cut off, nothing is written and the functions are listed:
-              shorter words in --notes, or "see src" where src/ says it. Left
-              out: what
-              config/lostsouls/hooks-out.tsv names, with why, what uses a name
-              without a pair, what equivcheck reached little of, and the rest of a
-              group of config/lostsouls/hooks-together.tsv that lacks one of
-              them. Prints how many of each
+              or else as the table has it), and the fixes already in it. Where
+              only registers and the order of instructions differ, that isn't
+              said, by the table's head, if the instructions are the same ones;
+              the compilers' ways that come again and again have a short form
+              (reason). No reason is cut off: where one is too long, or the
+              table has it cut off, nothing is written and the functions are
+              listed: shorter words in --notes, or "see src" where src/ says
+              it. Left out: what config/lostsouls/hooks-out.tsv names, with
+              why, what uses a name without a pair, what equivcheck reached
+              little of, and the rest of a group of
+              config/lostsouls/hooks-together.tsv that lacks one of them.
+              Prints how many of each
   hooktable.py read NAME WHY
               a function equivcheck disagrees on, read by somebody who didn't
               write it, against the original block by block, and the same: what
