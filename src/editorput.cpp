@@ -373,8 +373,8 @@ int Class_0073cd9c::FUN_006afac0()
             name.release();
             return 0;
         }
-        int length = first_word_length(lines, field_8c4);
-        if (length < 0) {
+        int length;
+        if (!first_word(lines, field_8c4, length)) {
             name.release();
             return 0;
         }

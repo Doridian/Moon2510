@@ -32,24 +32,24 @@ static __forceinline void show_nothing(Class_0073bd58 *view)
     meshes.drop();
 }
 
-// How long the first word of a list's line is: -1 if there's no such line
-static __forceinline int first_word_length(const Class_0073d17c *lines, const int &line)
+// How long the first word of a list's line is: 0 if there's no such line
+static __forceinline int first_word(const Class_0073d17c *lines, const int &line, int &length)
 {
     if (line >= lines->field_8)
-        return -1;
+        return 0;
     Type_006fe590 text;
     text.copy(&lines->field_4[line]);
-    int length = text.FUN_006ff540(' ', -1);
+    length = text.FUN_006ff540(' ', -1);
     text.release();
     if (length < 0) {
         if (line >= lines->field_8)
-            return -1;
+            return 0;
         Type_006fe590 whole;
         whole.copy(&lines->field_4[line]);
         length = whole.field_0->field_8;
         whole.release();
     }
-    return line >= lines->field_8 ? -1 : length;
+    return line < lines->field_8;
 }
 
 // How an entry is shown: the values of the one its value 3 says, five numbers

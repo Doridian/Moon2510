@@ -955,8 +955,8 @@ void Class_0073cd9c::FUN_006ae700()
         case 3: names = &field_1048; break;
         default: return;
         }
-        int length = first_word_length(names, field_8c4);
-        if (length < 0)
+        int length;
+        if (!first_word(names, field_8c4, length))
             return;
         Type_006fe590 name, word;
         name.copy(&names->field_4[field_8c4]);
