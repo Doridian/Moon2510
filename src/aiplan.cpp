@@ -27,6 +27,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
+#include "objectkind.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -758,7 +759,7 @@ void PartAi::FUN_0057be70(Building *building)
                     show_tile(x, y);
                     CountedObject *object = 0;
                     FUN_005488c0(x, y, 0, &object);
-                    if (object && (object->class_bits() & 0x101) == 0x101) {
+                    if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
                         PlayerPart *part = ((MapObject *)object)->player_part();
                         if (this->part->is_enemy(part)) {
                             add_enemy(this, object);
@@ -1314,7 +1315,7 @@ static __forceinline CountedObject *aim_of(CountedObject *unit)
 
 static __forceinline int is_unit_101(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
 }
 
 // The best shield the part's player has for a building
@@ -2541,14 +2542,14 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
     if (features & 4)
         make_groups(this);
     int index;
-    if ((vehicle->class_bits() & 0x2c00101) == 0x2c00101)
+    if ((vehicle->class_bits() & OBJECT_BUILDER) == OBJECT_BUILDER)
         add_held(&field_48, vehicle);
-    else if ((vehicle->class_bits() & 0x20c00101) == 0x20c00101) {
+    else if ((vehicle->class_bits() & OBJECT_REPAIR_VEHICLE) == OBJECT_REPAIR_VEHICLE) {
         if (vehicle->LS_00557310_s245() || vehicle->LS_00557310_s244())
             LS_00586400(vehicle, &field_14c, &field_188);
         else
             add_held(&field_c0, vehicle);
-    } else if ((vehicle->class_bits() & 0x8c00101) == 0x8c00101)
+    } else if ((vehicle->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER)
         add_held(&field_70, vehicle);
     else if ((vehicle->class_bits() & 0x4c00101) == 0x4c00101) {
         add_held(&field_5c, vehicle);
@@ -2571,7 +2572,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         Building *building = numbered_by_call(part, field_30.elements[index].field_14);
         if (building)
             send_to(vehicle, 0x1c, building);
-    } else if ((vehicle->class_bits() & 0x1c00101) == 0x1c00101) {
+    } else if ((vehicle->class_bits() & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE) {
         add_held(&field_84, vehicle);
         index = order_of(this, maker);
         if (index == -1)
@@ -2579,7 +2580,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         Building *building = numbered_by_call(part, field_30.elements[index].field_14);
         if (building)
             send_to(vehicle, 0x2d, building);
-    } else if ((vehicle->class_bits() & 0x10c00101) == 0x10c00101) {
+    } else if ((vehicle->class_bits() & OBJECT_CARRIER) == OBJECT_CARRIER) {
         add_held(&field_5c, vehicle);
         index = order_of(this, maker);
         if (index == -1)
@@ -2602,7 +2603,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
             send_to(vehicle, 0x1c, building);
         if (mine)
             send_to(vehicle, 0x1a, mine);
-    } else if ((vehicle->class_bits() & 0x40c00101) == 0x40c00101)
+    } else if ((vehicle->class_bits() & OBJECT_TRANSPORTER) == OBJECT_TRANSPORTER)
         add_held(&field_98, vehicle);
     else {
         MapObject *mount = vehicle->child(0);

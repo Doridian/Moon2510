@@ -11,6 +11,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "gamestate.h"
+#include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -633,7 +634,7 @@ void Building::FUN_0042ed20()
 CountedObject *Building::FUN_0042ed70()
 {
     if ((state == 5 || state == 6 || state == 7) && leaving_vehicle
-        && (leaving_vehicle->class_bits() & 0xc00101) == 0xc00101)
+        && (leaving_vehicle->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE)
         return leaving_vehicle;
     return 0;
 }
@@ -2431,7 +2432,7 @@ void Building::FUN_0042d920(int x, int y, int other_x, int other_y)
         Held<Building> found(0, 0);
         FUN_00549010(x, y, 0, (CountedObject **)&found.object);
         if (found.object) {
-            if ((found.object->class_bits() & 0x10101) == 0x10101
+            if ((found.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && found.object->building_kind == BUILDING_LASER_WALL
                 && shares_with(found.object)) {
                 if (!is_joined(found.object))
@@ -2443,7 +2444,7 @@ void Building::FUN_0042d920(int x, int y, int other_x, int other_y)
         Held<Building> found(0, 0);
         FUN_00549010(other_x, other_y, 0, (CountedObject **)&found.object);
         if (found.object) {
-            if ((found.object->class_bits() & 0x10101) == 0x10101
+            if ((found.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && found.object->building_kind == BUILDING_LASER_WALL && shares_with(found.object))
                 FUN_0042d6a0(found.object);
         }
@@ -2487,7 +2488,7 @@ extern "C" Building *__stdcall find_carrier_beside(Building *building, int x, in
         FUN_00549010(at_x, at_y, layer, (CountedObject **)&found.object);
         if (!found.object)
             goto next;
-        if ((found.object->class_bits() & 0x10101) != 0x10101)
+        if ((found.object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
             goto next;
         party = building->player_part();
         if (found.object->player_part() != party)
@@ -2964,10 +2965,10 @@ void Building::FUN_0041ce60()
 // it, and gone
 __forceinline void Building::destroy_wall(PlayerPart *part)
 {
-    if ((class_bits() & 0xc00101) == 0xc00101) {
+    if ((class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         int player = player_part()->player_number;
         part->statistics.field_ac[player]++;
-    } else if ((class_bits() & 0x10101) == 0x10101) {
+    } else if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         int kind = values()->kind;
         if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
             || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14
@@ -3058,7 +3059,8 @@ void Building::FUN_00422170()
     k = -1;
     while (List<ByDestructor>::next_live(*list, k)) {
         Building *made = (Building *)((Building *)(*list)->elements[k])->field_238;
-        if (made && (made->class_bits() & 0x10101) == 0x10101 && made->carrier == this) {
+        if (made && (made->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+            && made->carrier == this) {
             if (made->flags & 4)
                 made->doom(random(0xf0));
             else
@@ -3272,7 +3274,7 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
     int side = player_part()->player->race;
     int own = entry_side(entry_id);
     if (values()->kind == 0x1a && field_238
-        && (field_238->class_bits() & 0x10101) == 0x10101) {
+        && (field_238->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         MapObject *held = field_238;
         if (!(held->flags & 4))
             held->set_player_part(player_part());
@@ -3332,7 +3334,7 @@ void Building::FUN_0042e010(PlayerPart *player, int b)
 // Whether an object is a weapon that isn't full
 static __forceinline int lacks(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
         && (((Weapon *)object)->weapon_flags & 1)
         && object->entry_values[0x88 / 4] - ((Weapon *)object)->ammunition;
 }
@@ -3348,7 +3350,7 @@ __forceinline int Building::ammunition(int id)
 // 0x14 its player knows no ammunition for
 int Building::FUN_00431940(CountedObject *object)
 {
-    if ((object->class_bits() & 0x10101) == 0x10101
+    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
         && ((Building *)object)->building_kind == BUILDING_SILO)
         return ammunition(((Building *)object)->field_224) != -1;
     for (int i = 0; i < 4; i++) {
@@ -3448,7 +3450,7 @@ void Building::FUN_0042fbc0()
 // And a unit's, by a building that supplies it (0x4a7ef0)
 void Building::FUN_00433760(CActive *unit)
 {
-    if ((unit->class_bits() & 0x8c00101) == 0x8c00101) {
+    if ((unit->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER) {
         MineLayer *flyer = (MineLayer *)unit;
         int count = flyer->entry_values[0xd0 / 4] - flyer->field_198;
         if (count) {

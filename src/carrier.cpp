@@ -7,6 +7,7 @@
 #include "player.h"
 #include "serial.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_0072de04 = 0;
@@ -17,7 +18,7 @@ extern "C" Position DAT_0075f368;
 // Whether a thing on the ground is one that can be taken: its values' bit 5
 static __forceinline int is_load(CountedObject *const &object)
 {
-    return (object->class_bits() & 0x201) == 0x201
+    return (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
         && ((MapObject *)object)->entry_values[0x54 / 4] & 0x20;
 }
 
@@ -585,7 +586,7 @@ int CarrierVehicle::FUN_0045b280(Building *building)
 {
     int direction;
     if (field_1a4 != building) {
-        if ((building->class_bits() & 0x10101) == 0x10101
+        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
             && (building->building_kind == BUILDING_MINE
             || building->building_kind == BUILDING_MINE_LC
             || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && has_dock(building)
@@ -610,7 +611,7 @@ int CarrierVehicle::FUN_0045b450(Building *building)
 {
     int direction;
     if (field_1b0 != building) {
-        if ((building->class_bits() & 0x10101) == 0x10101
+        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
             && (building->building_kind == BUILDING_REFINERY
             || building->building_kind == BUILDING_MINE_LC
             || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE

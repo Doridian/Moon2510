@@ -9,6 +9,7 @@
 #include "game.h"
 #include "serial.h"
 #include "vehicle.h"
+#include "objectkind.h"
 
 // What 0x56c310 looks up, by tile
 extern "C" int DAT_009d08b8;
@@ -249,7 +250,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         CountedObject *object = DAT_0073a874;
         FUN_00549750(x, y, layer, &object);
         if (object) {
-            if ((object->class_bits() & 0xc00101) == 0xc00101) {
+            if ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
                 if (object->flags & 0x4000)
                     result = 1;
                 if (object->flags & 0x8000)
@@ -266,7 +267,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         CountedObject *object = DAT_0073a874;
         FUN_00549750(x, y, layer, &object);
         if (object) {
-            if ((object->class_bits() & 0xc00101) == 0xc00101) {
+            if ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
                 if (object->flags & 0x800000)
                     result = 1;
                 if (object->flags & 0x1000000)

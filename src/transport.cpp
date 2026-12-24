@@ -14,6 +14,7 @@
 #include "port.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "objectkind.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_00738d78 = 0;
@@ -1880,7 +1881,7 @@ int Transport::FUN_0055a4a0(CountedObject **object)
     int i = -1;
     while (List<Inline>::next_live(cell, i)) {
         Vehicle *vehicle = (Vehicle *)cell->elements[i];
-        if ((vehicle->class_bits() & 0xc00101) == 0xc00101 && vehicle->tile_x() == x &&
+        if ((vehicle->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE && vehicle->tile_x() == x &&
             vehicle->tile_y() == y && vehicle->layer() == layer && !vehicle->IsMoving() &&
             same_players(vehicle) && landed(vehicle)) {
             hold(*object, (CountedObject *)vehicle);
@@ -1921,7 +1922,7 @@ void Transport::FUN_0055a720()
     int i = -1;
     while (List<Inline>::next_live(cell, i)) {
         Vehicle *vehicle = (Vehicle *)cell->elements[i];
-        if ((vehicle->class_bits() & 0xc00101) != 0xc00101 || vehicle->tile_x() != x ||
+        if ((vehicle->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE || vehicle->tile_x() != x ||
             vehicle->tile_y() != y || vehicle->layer() != layer ||
             !same_players(vehicle))
             continue;
@@ -1993,7 +1994,7 @@ void Transport::FUN_0055ac10()
         for (int x = left; x <= left + 2; x++) {
             FUN_00549010(x, y, 0, (CountedObject **)&building);
             if (building && building->player_part() && same_part(building)
-                && (building->class_bits() & 0x10101) == 0x10101
+                && (building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && building->building_kind == BUILDING_TRANSPORT_CENTER) {
                 building->FUN_00434600(&place, &direction);
                 if (place.x == position.x && place.y == position.y) {

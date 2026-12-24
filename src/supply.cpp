@@ -16,6 +16,7 @@
 #include "serial.h"
 #include "weapon.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_007377e0 = 0;
@@ -747,7 +748,7 @@ int SupplyVehicle::FUN_0054da20(WORD *height)
 int SupplyVehicle::FUN_0054db40(Building *building)
 {
     if (loading_building != building) {
-        if (!building || (building->class_bits() & 0x10101) != 0x10101 ||
+        if (!building || (building->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING ||
             building->building_kind != BUILDING_SUPPLY_CENTER || !building->player_part())
             return 0;
         WORD players = player_part()->player->player_bit;
@@ -911,14 +912,14 @@ void SupplyVehicle::FUN_0054e490()
     while (i < count) {
         Type_0054f070 *item = &to->field_c.elements[i];
         if (item->field_0 == -1) {
-            if ((to->supplied_unit->class_bits() & 0x10101) == 0x10101 &&
+            if ((to->supplied_unit->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING &&
                 ((Building *)to->supplied_unit)->building_kind == BUILDING_SILO) {
                 ((Building *)to->supplied_unit)->FUN_0042f5b0(item->field_4);
                 remove_at(&to->field_c, i);
                 count--;
                 continue;
             }
-            if ((to->supplied_unit->class_bits() & 0x8c00101) == 0x8c00101) {
+            if ((to->supplied_unit->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER) {
                 MineLayer *layer = (MineLayer *)to->supplied_unit;
                 int room = layer->entry_values[0xd0 / 4] - layer->field_198;
                 if (item->field_8 <= room) {
@@ -937,7 +938,7 @@ void SupplyVehicle::FUN_0054e490()
             MapObject *object = to->supplied_unit->child(item->field_0 / 2);
             if (object && item->field_0 % 2 != 0)
                 object = object->child(0);
-            if (object && (object->class_bits() & 0x102) == 0x102) {
+            if (object && (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 Weapon *weapon = (Weapon *)object;
                 int room = weapon->entry_values[0x88 / 4] - weapon->ammunition;
                 if (item->field_8 <= room) {

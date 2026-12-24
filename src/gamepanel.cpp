@@ -23,6 +23,7 @@
 #include "commandnumbers.h"
 #include "turnflags.h"
 #include "race.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -123,7 +124,7 @@ static __forceinline void show_tile(int x, int y, int layer)
 // The object, or the one that holds the unit
 static __forceinline CountedObject *outermost(CountedObject *object)
 {
-    if (is_kind(object, 0x20101))
+    if (is_kind(object, OBJECT_UNIT_LIST))
         return ((UnitList *)object)->FUN_004c2f70();
     return object;
 }
@@ -507,7 +508,7 @@ void GameInterface::FUN_0048c620(int order)
     CActive *unit = (CActive *)selected[level_index].array->elements[0];
     if (!unit || !unit->player_part()
         || unit->player_part()->player->player_bit != part->player->player_bit
-        || (!is_kind(unit, 0xc00101) && !is_kind(unit, 0x20101)))
+        || (!is_kind(unit, OBJECT_VEHICLE) && !is_kind(unit, OBJECT_UNIT_LIST)))
         return;
     UnitList *vehicle = (UnitList *)unit;
     if (order < 0 || order >= vehicle->commands.count)
@@ -599,7 +600,7 @@ void GameInterface::FUN_0048c900(MenuCommand *command, int index)
     case 6: {
         // a builder's: for one alone that can carry more
         CActive *builder = (CActive *)only_selected(this);
-        if (builder && is_kind(builder, 0x10101)
+        if (builder && is_kind(builder, OBJECT_BUILDING)
             && !((Building *)builder)->FUN_0041ef80()
             && ((Building *)builder)->FUN_0041ea40()) {
             BEGIN(8);

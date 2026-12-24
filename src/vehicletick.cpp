@@ -8,6 +8,7 @@
 #include "mapview.h"
 #include "player.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The kind 2's frames, eight of its parameters +0x178 each: the most of it
 // that each but the last goes with
@@ -33,7 +34,7 @@ __forceinline int Vehicle::shares_air()
         Vehicle *other = (Vehicle *)(*cell)->elements[i];
         if (other)
             ++other->references;
-        if ((other->class_bits() & 0xc00101) == 0xc00101 && other->flies()
+        if ((other->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE && other->flies()
             && !((other->position.x ^ position.x) & ~0xff)
             && !((other->position.y ^ position.y) & ~0xff)
             && !((other->position.z ^ position.z) & 0xe000)
@@ -175,7 +176,7 @@ int Vehicle::FUN_004a7ef0()
             } else {
                 CountedObject *object = 0;
                 FUN_00549010(tile_x(), tile_y(), layer(), &object);
-                if (object && (object->class_bits() & 0x10101) == 0x10101
+                if (object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                     && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     if (((Building *)object)->is_on) {
                         ((Building *)object)->FUN_00433760(this);

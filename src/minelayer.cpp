@@ -14,6 +14,7 @@
 #include "player.h"
 #include "serial.h"
 #include "unitbase.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_00735bc0 = 0;
@@ -378,7 +379,7 @@ void MineLayer::FUN_00532ca0()
             while (List<Inline>::next_live(*cell, i)) {
                 MapObject *found =
                     static_cast<MapObject *>((*cell)->elements[i])->vehicle();
-                if ((found->class_bits() & 0x801) == 0x801
+                if ((found->class_bits() & OBJECT_MINE) == OBJECT_MINE
                     && ((Mine *)found)->FUN_00498130()->player->player_bit & (WORD)~players
                     && found->position.layer() == z)
                     ((Mine *)found)->FUN_00547ac0_s309(players);

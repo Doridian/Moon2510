@@ -10,6 +10,7 @@
 #include "scripterror.h"
 #include "names.h"
 #include "port.h"
+#include "objectkind.h"
 
 extern "C" void __stdcall FUN_0044a5c0(MapObject *unit)
 {
@@ -1461,7 +1462,7 @@ extern "C" int __stdcall FUN_004b5f30(MapObject *unit)
 
 extern "C" int __stdcall FUN_004b5f50(MapObject *unit)
 {
-    if (unit && (unit->class_bits() & 0x101) == 0x101)
+    if (unit && (unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE)
         return unit->flags & 8;
     return 0;
 }
@@ -1494,7 +1495,7 @@ extern "C" const char DAT_00749d3c[];   // ChangePlayer
 extern "C" int __stdcall IsInWorld(MapObject *unit, int level)
 {
     if (unit) {
-        if ((unit->class_bits() & 0x101) == 0x101 && unit->player_part())
+        if ((unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && unit->player_part())
             return level_index(unit->player_part()->get_level()) == level;
     } else {
         ReportScriptError_V(DAT_00749d18, 0);
@@ -1527,7 +1528,7 @@ extern "C" CountedObject *__stdcall FUN_004b74b0(MapObject *unit, int a)
     extern "C" int __stdcall name(CActive *unit)                            \
     {                                                                       \
         if (unit) {                                                         \
-            if ((unit->class_bits() & 0x10101) == 0x10101                   \
+            if ((unit->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING                   \
                 && (unit->FUN_00536f50() || unit->FUN_00536f60()         \
                     || unit->LS_00537a50())) {                              \
                 Position position;                                          \
@@ -1550,7 +1551,7 @@ POSITION_NATIVE(GetPositionZ_2, position.z >> 13)
 // The unit's player's number, or -1
 extern "C" int __stdcall GetUnitPlayerNumber(CActive *unit)
 {
-    if (unit && (unit->class_bits() & 0x101) == 0x101)
+    if (unit && (unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE)
         return unit->player_part()->FUN_005371e0();
     return -1;
 }
@@ -1558,7 +1559,7 @@ extern "C" int __stdcall GetUnitPlayerNumber(CActive *unit)
 // Whether the unit's +0x74 is set
 extern "C" int __stdcall FUN_00537480(CActive *unit)
 {
-    if (unit && (unit->class_bits() & 0x101) == 0x101 && unit->FUN_0040def0())
+    if (unit && (unit->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && unit->FUN_0040def0())
         return 1;
     return 0;
 }
@@ -1709,7 +1710,7 @@ extern "C" int __stdcall IsMoving_306(UnitList *unit)
 
 extern "C" void __stdcall FUN_004c6220(UnitList *unit, int a, int b, int c)
 {
-    if (unit && (unit->class_bits() & 0x20101) == 0x20101)
+    if (unit && (unit->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
         unit->FUN_004c3840(a, b, c);
 }
 
@@ -1745,7 +1746,7 @@ extern "C" CActive *__stdcall FUN_004b7330(MapObject *unit, int a, int b, int c,
 
 extern "C" int __stdcall FUN_005372f0(CActive *unit)
 {
-    if (unit && (unit->class_bits() & 0xc00101) == 0xc00101 && unit->FUN_00537280())
+    if (unit && (unit->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE && unit->FUN_00537280())
         return 1;
     return 0;
 }
@@ -1756,7 +1757,7 @@ extern "C" const char LSDAT_007695c8[]; // SelectUnit
 // the script's object)
 extern "C" void __stdcall FUN_005b55a0(CountedObject *object, int set)
 {
-    if ((!object || (object->class_bits() & 0x101) == 0x101) && g_interface) {
+    if ((!object || (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) && g_interface) {
         if (object && set)
             g_interface->FUN_0047fe50(object);
         else
@@ -1870,7 +1871,7 @@ extern "C" int __stdcall FUN_004c5fd0(UnitList *unit, int index, int a, int b, i
 // A unit of the kind 0xc00101 that's the holder's own put in its list
 extern "C" void __stdcall FUN_004c61d0(UnitList *unit, CountedObject *object)
 {
-    if (unit && object && (object->class_bits() & 0xc00101) == 0xc00101
+    if (unit && object && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
         && static_cast<CActive *>(object)->FUN_0040def0() == unit)
         unit->FUN_004c25a0(object, 0, 0, 0);
 }
@@ -1879,7 +1880,7 @@ extern "C" void __stdcall FUN_004c61d0(UnitList *unit, CountedObject *object)
 // 0x20101 only)
 extern "C" int __stdcall FUN_004c6380(UnitList *unit)
 {
-    if (unit && (unit->class_bits() & 0x20101) == 0x20101) {
+    if (unit && (unit->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST) {
         for (int i = 0; i < unit->units.count; i++)
             if (unit->units.elements[i].listed_unit->IsWaiting())
                 return 1;
@@ -1945,7 +1946,7 @@ extern "C" CountedObject *__stdcall FUN_004c63f0(UnitList *unit, int index)
 // the holder says slot 295, and the game shows that player
 extern "C" void __stdcall FUN_004c6130(UnitList *unit, CountedObject *object)
 {
-    if (unit && object && (object->class_bits() & 0xc00101) == 0xc00101) {
+    if (unit && object && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         CActive *other = static_cast<CActive *>(object);
         if (other->player_part() == unit->player_part()
             && other->set_leader(unit, 1)
@@ -1977,19 +1978,19 @@ extern "C" int __stdcall GetHeading(MapObject *unit)
         return 0;                                                           \
     }
 
-KIND_NATIVE(FUN_00537450, 0x201)
-KIND_NATIVE(FUN_00537420, 0x1c00101)
-KIND_NATIVE(FUN_005373f0, 0x8c00101)
-KIND_NATIVE(FUN_005373c0, 0x20c00101)
+KIND_NATIVE(FUN_00537450, OBJECT_SCENERY)
+KIND_NATIVE(FUN_00537420, OBJECT_SUPPLY_VEHICLE)
+KIND_NATIVE(FUN_005373f0, OBJECT_MINELAYER)
+KIND_NATIVE(FUN_005373c0, OBJECT_REPAIR_VEHICLE)
 KIND_NATIVE(FUN_00537390, 0x4c00101)
-KIND_NATIVE(FUN_00537360, 0x10c00101)
-KIND_NATIVE(FUN_00537330, 0x2c00101)
-KIND_NATIVE(IsBuilding, 0x10101)
+KIND_NATIVE(FUN_00537360, OBJECT_CARRIER)
+KIND_NATIVE(FUN_00537330, OBJECT_BUILDER)
+KIND_NATIVE(IsBuilding, OBJECT_BUILDING)
 
 // A unit (0xc00101) for which 0x537280 says no
 extern "C" int __stdcall FUN_005372b0(CountedObject *object)
 {
-    if (object && (object->class_bits() & 0xc00101) == 0xc00101
+    if (object && (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
         && !static_cast<CActive *>(object)->FUN_00537280())
         return 1;
     return 0;
@@ -1998,7 +1999,7 @@ extern "C" int __stdcall FUN_005372b0(CountedObject *object)
 // A building's kind (+0xfc), or 0
 extern "C" int __stdcall GetBuildingKind(CountedObject *object)
 {
-    if (object && (object->class_bits() & 0x10101) == 0x10101)
+    if (object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
         return static_cast<Building *>(object)->FUN_005374f0();
     return 0;
 }
@@ -2031,7 +2032,7 @@ GET_WORD_NATIVE(GetMaxTemperature, GetTemperature, DAT_00749d04)
     extern "C" const char text[];                                           \
     extern "C" void __stdcall name(CountedObject *object)                   \
     {                                                                       \
-        if (object && (object->class_bits() & 0x101) == 0x101) {            \
+        if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {            \
             static_cast<CActive *>(object)->method();                       \
             return;                                                         \
         }                                                                   \
@@ -2110,7 +2111,7 @@ LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
 // The word 0x536ad0 gives for the object's player's part
 extern "C" int __stdcall FUN_00537160(CountedObject *object)
 {
-    if (object && (object->class_bits() & 0x101) == 0x101)
+    if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE)
         return static_cast<MapObject *>(object)->player_part()->FUN_00536ad0();
     return 0;
 }
@@ -2120,7 +2121,7 @@ extern "C" const char DAT_00749d4c[];   // Repaint
 // A unit or building painted in a player's colours (its number)
 extern "C" void __stdcall Repaint(CountedObject *object, PlayerPart *player)
 {
-    if (object && player && (object->class_bits() & 0x101) == 0x101) {
+    if (object && player && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
         static_cast<CActive *>(object)->FUN_0040deb0(player->player_number);
         return;
     }
@@ -2187,10 +2188,10 @@ extern "C" void __stdcall FUN_004c4f30(UnitList *unit, int index, int a, int b, 
 extern "C" int __stdcall FUN_00537220(CountedObject *object)
 {
     if (object
-        && ((object->class_bits() & 0xc00101) == 0xc00101
+        && ((object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
                 && !static_cast<CActive *>(object)->FUN_00537280()
-            || (object->class_bits() & 0x10101) == 0x10101
-            || (object->class_bits() & 0x201) == 0x201))
+            || (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+            || (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY))
         return 1;
     return 0;
 }
@@ -2362,7 +2363,7 @@ extern "C" int __stdcall LS_00531d90(MapObject *unit)
 // Whether its kind has the bits 0x40c00101
 extern "C" int __stdcall LS_00537f60(MapObject *unit)
 {
-    if (unit && (unit->class_bits() & 0x40c00101) == 0x40c00101)
+    if (unit && (unit->class_bits() & OBJECT_TRANSPORTER) == OBJECT_TRANSPORTER)
         return 1;
     return 0;
 }
@@ -2511,7 +2512,7 @@ extern "C" const char LSDAT_00768ad4[]; // GetObjectRecyclePercent
 
 extern "C" void __stdcall SetObjectRecyclePercent(CountedObject *object, int percent)
 {
-    if (object && (object->class_bits() & 0x101) == 0x101) {
+    if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE) {
         static_cast<CActive *>(object)->LS_00415d10(percent);
         return;
     }
@@ -2520,7 +2521,7 @@ extern "C" void __stdcall SetObjectRecyclePercent(CountedObject *object, int per
 
 extern "C" int __stdcall GetObjectRecyclePercent(CountedObject *object)
 {
-    if (object && (object->class_bits() & 0x101) == 0x101)
+    if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE)
         return static_cast<CActive *>(object)->LS_00415d20();
     ReportScriptError_V(LSDAT_00768ad4, object);
     return 0;
@@ -2529,7 +2530,7 @@ extern "C" int __stdcall GetObjectRecyclePercent(CountedObject *object)
 // The script in the index under a name given to a vehicle
 extern "C" void __stdcall LS_005912d0(CountedObject *unit, const char *name)
 {
-    if (unit && (unit->class_bits() & 0xc00101) == 0xc00101) {
+    if (unit && (unit->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         const GUID &id = file_id(name, true);
         GUID copy = id;
         if (memcmp(&copy, &g_no_guid, sizeof copy))

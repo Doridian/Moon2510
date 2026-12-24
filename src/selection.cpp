@@ -22,6 +22,7 @@
 #include "commandnumbers.h"
 #include "turnflags.h"
 #include "race.h"
+#include "objectkind.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -160,7 +161,7 @@ static __forceinline void add(ListSlot *slot, CountedObject *object)
 
 int GameInterface::FUN_0047fed0(CActive *unit, int told, int level)
 {
-    if (!(unit->flags & 4) && !is_kind(unit, 0x20101))
+    if (!(unit->flags & 4) && !is_kind(unit, OBJECT_UNIT_LIST))
         return 1;
     if (unit->player_part()->get_level_index() != level_index)
         return 1;
@@ -175,17 +176,18 @@ int GameInterface::FUN_0047fed0(CActive *unit, int told, int level)
     }
     if (any(&selected[level]) && bit_of(unit->player_part()) != bit_of(part))
         return 1;
-    if (any(&selected[level]) && (is_kind(unit, 0x10101) || is_kind(unit, 0x4040101)))
+    if (any(&selected[level]) && (is_kind(unit, OBJECT_BUILDING)
+        || is_kind(unit, OBJECT_TRANSPORT)))
         return 1;
-    if (is_kind(unit, 0x40101) && !is_kind(unit, 0x4040101))
+    if (is_kind(unit, 0x40101) && !is_kind(unit, OBJECT_TRANSPORT))
         return 1;
     tidy(&selected[level]);
     if (selected[level].array) {
         int first = -1;
         List<ByDestructor>::next_live(selected[level].array, first);
         MapObject *selected = (MapObject *)this->selected[level].array->elements[first];
-        if ((!is_kind(unit, 0x10101) && !is_kind(unit, 0x4040101)
-             && (is_kind(selected, 0x10101) || is_kind(selected, 0x4040101)))
+        if ((!is_kind(unit, OBJECT_BUILDING) && !is_kind(unit, OBJECT_TRANSPORT)
+             && (is_kind(selected, OBJECT_BUILDING) || is_kind(selected, OBJECT_TRANSPORT)))
             || (selected->player_part()
                 && bit_of(selected->player_part()) != bit_of(part)))
             FUN_00480330(0);
@@ -245,7 +247,7 @@ int GameInterface::FUN_0048d520()
         MapObject *object = (MapObject *)selected[level_index].array->elements[i];
         if (object && object->player_part()
             && bit_of(object->player_part()) == bit_of(part)
-            && is_kind(object, 0x20c00101) && object->FUN_0049bd90_s232())
+            && is_kind(object, OBJECT_REPAIR_VEHICLE) && object->FUN_0049bd90_s232())
             return 1;
     }
     return 0;
@@ -260,9 +262,9 @@ int GameInterface::FUN_0047f7c0()
         List<ByDestructor>::next_live(selected[level_index].array, i);
         MapObject *first = (MapObject *)selected[level_index].array->elements[i];
         if (first->player_part() && bit_of(first->player_part()) == bit_of(part)
-            && is_kind(first, 0xc00101)) {
+            && is_kind(first, OBJECT_VEHICLE)) {
             while (List<Inline>::next_live(selected[level_index].array, i))
-                if (is_kind(selected[level_index].array->elements[i], 0x20101))
+                if (is_kind(selected[level_index].array->elements[i], OBJECT_UNIT_LIST))
                     return 0;
             return 1;
         }
@@ -404,7 +406,7 @@ void GameInterface::FUN_0048dcc0()
         if (!object->player_part() || bit_of(object->player_part()) != bit_of(part))
             return;
         if (object->flags & 0x100) {
-            is_kind(object, 0x10101) || is_kind(object, 0x4040101);     // not used
+            is_kind(object, OBJECT_BUILDING) || is_kind(object, OBJECT_TRANSPORT);     // not used
             int count = field_240.count;
             FUN_0048d690();
             if (field_240.count != count) {
@@ -436,7 +438,7 @@ void GameInterface::FUN_0047f3e0()
         for (int i = 0; i < count;) {
             MapObject *object =
                 (MapObject *)this->groups.elements[group].objects.elements[i];
-            if (is_kind(object, 0x4040101)) {
+            if (is_kind(object, OBJECT_TRANSPORT)) {
                 if (!(object->flags & 2)) {
                     List<Inline>::remove_at(&this->groups.elements[group].objects, i);
                     count--;
@@ -525,7 +527,7 @@ int GameInterface::FUN_00480550(int x1, int y1, int x2, int y2, int layer, BYTE 
             while (List<ByDestructor>::next_live(cell, i)) {
                 CActive *object =
                     static_cast<MapObject *>(cell->elements[i])->vehicle();
-                if (is_kind(object, 0x101) && !(object->entry_values[0x4c / 4] & 0x10)) {
+                if (is_kind(object, OBJECT_ACTIVE) && !(object->entry_values[0x4c / 4] & 0x10)) {
                     CActive *held;
                     start(held, object);
                     Position at(&object->position);
@@ -561,7 +563,8 @@ int GameInterface::FUN_00480930(int x1, int y1, int x2, int y2, int layer, int c
                 while (List<ByDestructor>::next_live(cell, i)) {
                     CActive *object =
                         static_cast<MapObject *>(cell->elements[i])->vehicle();
-                    if (is_kind(object, 0x101) && !(object->entry_values[0x4c / 4] & 0x10)) {
+                    if (is_kind(object, OBJECT_ACTIVE)
+                        && !(object->entry_values[0x4c / 4] & 0x10)) {
                         CActive *held;
                         start(held, object);
                         Position at(&object->position);
@@ -662,7 +665,7 @@ extern "C" int LSDAT_00764050;
 __forceinline CActive *GameInterface::own_building()
 {
     CActive *building = (CActive *)only();
-    if (building && is_kind(building, 0x10101) && building->player_part() == part)
+    if (building && is_kind(building, OBJECT_BUILDING) && building->player_part() == part)
         return building;
     return 0;
 }
@@ -743,7 +746,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
         }
     }
     int index;
-    if (is_kind(object, 0x10101)) {
+    if (is_kind(object, OBJECT_BUILDING)) {
         Building *building = (Building *)object;
         if (building->building_kind == BUILDING_TELEPORT
             && (building->FUN_00430d00() || its_friend(part, object))) {
@@ -808,7 +811,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
         } else {
             EITHER(0x17, 0x16)
         }
-    } else if (is_kind(object, 0xc00101) && object->FUN_0049bd90_s45()
+    } else if (is_kind(object, OBJECT_VEHICLE) && object->FUN_0049bd90_s45()
                && !object->FUN_0049bd90_s46()) {
         if (its_enemy(part, object))
             index = (object->entry_values[0x4c / 4] & 8 || !reaches ? 0xc : 0x10) | plain(object);
@@ -816,7 +819,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
             index = 0xc | plain(object);
         else
             index = 6 | plain(object);
-    } else if (is_kind(object, 0xc00101)) {
+    } else if (is_kind(object, OBJECT_VEHICLE)) {
         if (its_enemy(part, object)) {
             if (object->entry_values[0x4c / 4] & 8 || !reaches)
                 index = (object->flags & 8 ? 0xe : 0xc) | plain(object);
@@ -832,12 +835,12 @@ int GameInterface::FUN_00481e10(MapObject *over)
             else
                 index = 6 | plain(object);
         }
-    } else if (is_kind(object, 0x201)) {
+    } else if (is_kind(object, OBJECT_SCENERY)) {
         if (object->entry_values[0x54 / 4] & 0x20)
             index = 0x3c;
         else
             index = object->entry_values[0x54 / 4] & 0x100 ? 0x3e : 0x3d;
-    } else if (is_kind(object, 0x4040101)) {
+    } else if (is_kind(object, OBJECT_TRANSPORT)) {
         if (its_enemy(part, object))
             index = !(object->entry_values[0x4c / 4] & 8) && reaches ? 0x3b : 0x3a;
         else if (bit_of(object->player_part()) != bit_of(part))
@@ -900,9 +903,9 @@ static __forceinline void clear_called(Class_007310a8 *&slot)
         if (!selected) {                                                        \
             if (live(&this->selected[level_index]))                             \
                 number = number + (0x1e << shift);                              \
-        } else if (is_kind(selected, 0x20101))                                  \
+        } else if (is_kind(selected, OBJECT_UNIT_LIST))                                  \
             number = number + (0x1f << shift);                                  \
-        else if (is_kind(selected, 0x10101))                                    \
+        else if (is_kind(selected, OBJECT_BUILDING))                                    \
             number = number + (0x1d << shift);                                  \
     }
 static __forceinline int has(PlayerPart *part, MapObject *object)
@@ -1033,7 +1036,7 @@ int GameInterface::FUN_00482ac0(MapObject *object)
     }
     ADD_SELECTED(live, only_one(this), number, shift)
     if (DAT_00745708) {
-        if (object && is_kind(object, 0x10101) && has(part, object)) {
+        if (object && is_kind(object, OBJECT_BUILDING) && has(part, object)) {
             if (!DAT_0076cbb8)
                 DAT_0076cbb8 = (int)(g_screen_scale * 10.0f);
             if (object != field_320) {
@@ -1198,7 +1201,7 @@ int GameInterface::FUN_004814f0(BYTE by, BYTE how, MapObject *like)
                 while (List<ByDestructor>::next_live(cell, i)) {
                     CActive *object =
                         static_cast<MapObject *>(cell->elements[i])->vehicle();
-                    if (is_kind(object, 0xc00101) && is_of(object, part)
+                    if (is_kind(object, OBJECT_VEHICLE) && is_of(object, part)
                         && !(object->entry_values[0x4c / 4] & 0x10)
                         && fits(object, by, chassis, first)) {
                         CActive *held;
@@ -1487,7 +1490,7 @@ void GameInterface::FUN_00488d60(Held<MapObject> object)
         break;
     }
     case 2:
-        if (is_kind(object.object, 0x101)) {
+        if (is_kind(object.object, OBJECT_ACTIVE)) {
             CActive *unit = (CActive *)object.object;
             FUN_00489e10(0);
             if (CONTROL()) {
@@ -1815,7 +1818,7 @@ int GameInterface::FUN_004882c0(const Position *position, int b)
     if (stopped())
         return 1;
     MapObject *object = DAT_009dcd10;
-    if (object && is_kind(object, 0xc00101) && is_of(object, part)
+    if (object && is_kind(object, OBJECT_VEHICLE) && is_of(object, part)
         && FUN_00481e10(object) == 2) {
         BYTE keys = held_keys();
         FUN_00489e10(0);
@@ -1863,7 +1866,7 @@ struct MadeEntry {
 int GameInterface::FUN_00490300(int group)
 {
     CountedObject *building = only_one(this);
-    if (!building || !is_kind(building, 0x10101) || !has(part, (MapObject *)building)
+    if (!building || !is_kind(building, OBJECT_BUILDING) || !has(part, (MapObject *)building)
         || !((Building *)building)->FUN_0042ea00())
         return 0;
     int kind = -1;
@@ -1941,7 +1944,7 @@ static __forceinline int selected_alone(GameInterface *game, CountedObject *obje
 void GameInterface::FUN_0048bc80(CountedObject *pressed, int a, int ctrl, int shift, int anothers)
 {
     CActive *object = (CActive *)pressed;
-    if (!(object->flags & 4) && !is_kind(object, 0x20101))
+    if (!(object->flags & 4) && !is_kind(object, OBJECT_UNIT_LIST))
         return;
     if (object->entry_values[0x13] & 0x10)
         return;
@@ -1979,7 +1982,7 @@ void GameInterface::FUN_0048bc80(CountedObject *pressed, int a, int ctrl, int sh
 // The view moved to an object, or to the unit of a list; its other side
 // shown first if it's there
 #define TO_ITS_PLACE(object, camera)                                            \
-    if (is_kind(object, 0x20101))                                               \
+    if (is_kind(object, OBJECT_UNIT_LIST))                                               \
         object = ((UnitList *)object)->FUN_004c2f70();                          \
     if (!object)                                                                \
         return;                                                                 \

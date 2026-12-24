@@ -10,6 +10,7 @@
 #include "player.h"
 #include "serial.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -264,10 +265,10 @@ int Mine::FUN_00498140(const Position *from, Position *out)
 // building but for the kinds left out (as 0x4109a0 counts them)
 static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
 {
-    if ((other->class_bits() & 0xc00101) == 0xc00101) {
+    if ((other->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         int player = other->player_part()->player_number;
         part->statistics.field_ac[player]++;
-    } else if ((other->class_bits() & 0x10101) == 0x10101) {
+    } else if ((other->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         int kind = other->entry_values[0x7c / 4];
         if (kind != 0x1b
             && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
@@ -323,7 +324,7 @@ int Mine::FUN_00498170(int a)
                     && object->player_part() && field_68->is_enemy(object->player_part())
                     && is_on(object, x, y, layer)) {
                     int way = object->entry_values[0x50 / 4];
-                    if ((object->class_bits() & 0x10101) == 0x10101) {
+                    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
                         go_off(this, object);
                         release(object);
                         return 0;

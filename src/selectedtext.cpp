@@ -13,6 +13,7 @@
 #include "keys.h"
 #include "port.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 extern "C" CountedObject *g_selected_object;  // the one shown, counted
 extern "C" int DAT_00781454;            // 1 while the statistics are open
@@ -34,12 +35,12 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
         empty_text(*name);
         return;
     }
-    if ((object->class_bits() & 0x20101) == 0x20101) {
+    if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST) {
         ((UnitList *)object)->FUN_004c15a0(name);
         return;
     }
     int id;
-    if ((object->class_bits() & 0x10101) == 0x10101) {
+    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         Building *building = (Building *)object;
         if (building->building_kind == BUILDING_COPULA && building->field_238
             && building->field_238->entry_id != -1) {
@@ -272,8 +273,8 @@ void SelectionPage::FUN_004d7990(CountedObject *object)
             wrap_text(&DAT_007813d0, field_c0, g_looks[52], -1, 0);
             field_98->set_text(&DAT_007813d0);
         }
-        if ((object->class_bits() & 0x10101) == 0x10101 && ((Building *)object)->number != -1
-            && field_1dc && DAT_00746590) {
+        if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+            && ((Building *)object)->number != -1 && field_1dc && DAT_00746590) {
             if (g_interface->get_part()->is_base == 1) {
                 FORMAT(DAT_007813cc, DAT_007813d4, 2, FUN_004d7e90, "translateInterfaceOurBasePrefix")
                 format_wide(&DAT_007813d0, L"%s%d", DAT_007813cc.buffer->text,

@@ -12,6 +12,7 @@
 #include "mission.h"
 #include "resize.h"
 #include "race.h"
+#include "objectkind.h"
 
 extern "C" BYTE DAT_00780a2c, DAT_00780a3c, DAT_00780a4c, DAT_00780a60, DAT_00780a68;
 extern "C" BYTE DAT_00780a7c, DAT_00780a14, DAT_00780a8c, DAT_00780ab0, DAT_00780ac4;
@@ -147,7 +148,7 @@ void Class_00734abc::FUN_00516f10()
     int found = 0;
     while (List<ByDeleting>::next_live(*selected, i)) {
         RepairVehicle *unit = (RepairVehicle *)(*selected)->elements[i];
-        if (!unit || (unit->class_bits() & 0x20c00101) != 0x20c00101
+        if (!unit || (unit->class_bits() & OBJECT_REPAIR_VEHICLE) != OBJECT_REPAIR_VEHICLE
             || !unit->FUN_0049bd90_s232())
             continue;
         if (!found) {
@@ -1119,7 +1120,7 @@ void Class_00734fbc::FUN_005236f0()
                 GUID script;
                 if ((object->class_bits() & 0x400101) == 0x400101)
                     ((ScriptedUnit *)object)->FUN_00536110(&script);
-                else if ((object->class_bits() & 0x20101) == 0x20101)
+                else if ((object->class_bits() & OBJECT_UNIT_LIST) == OBJECT_UNIT_LIST)
                     ((UnitList *)object)->FUN_004c19a0(&script);
                 else
                     continue;

@@ -18,6 +18,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
+#include "objectkind.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -857,13 +858,13 @@ void Class_0073aa64::FUN_00574ea0(ParameterGroup *group, unsigned id)
             places = 1;
             break;
         }
-    if ((values->word & 0x8c00101) == 0x8c00101)
+    if ((values->word & OBJECT_MINELAYER) == OBJECT_MINELAYER)
         entry.field_c |= 0x100;
-    else if ((values->word & 0x2c00101) == 0x2c00101)
+    else if ((values->word & OBJECT_BUILDER) == OBJECT_BUILDER)
         entry.field_c |= 0x200;
     else if ((values->word & 0x4c00101) == 0x4c00101)
         entry.field_c |= 0x400;
-    else if ((values->word & 0x1c00101) == 0x1c00101)
+    else if ((values->word & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE)
         entry.field_c |= 0x800;
     else if (!places)
         entry.field_c |= 0x1000;
@@ -1109,7 +1110,7 @@ int Class_0073aa64::FUN_00575b40(int id)
     record.construct();
     SortedNumberArray *made = &player->get_research()->best_entries[0];
     for (int i = made->count - 1; i >= 0; i--) {
-        if ((values_of(made->elements[i])->word & 0x2c00101) == 0x2c00101) {
+        if ((values_of(made->elements[i])->word & OBJECT_BUILDER) == OBJECT_BUILDER) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -1152,7 +1153,7 @@ int Class_0073aa64::FUN_00575e10(int id)
     SortedNumberArray *made = &player->get_research()->best_entries[0];
     int count = made->count;
     for (int i = 0; i < count; i++) {
-        if ((values_of(made->elements[i])->word & 0x8c00101) == 0x8c00101) {
+        if ((values_of(made->elements[i])->word & OBJECT_MINELAYER) == OBJECT_MINELAYER) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -1172,7 +1173,7 @@ int Class_0073aa64::FUN_00575f80(int id)
     record.construct();
     SortedNumberArray *made = &player->get_research()->best_entries[2];
     for (int i = made->count - 1; i >= 0; i--) {
-        if ((values_of(made->elements[i])->word & 0x1c00101) == 0x1c00101) {
+        if ((values_of(made->elements[i])->word & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -2642,9 +2643,10 @@ int Class_0073aa64::FUN_00576920(int id, int role)
             continue;
         }
         unsigned kind = value(values, 0);
-        if ((kind & 0x8c00101) == 0x8c00101 || (kind & 0x2c00101) == 0x2c00101
-            || (kind & 0x4c00101) == 0x4c00101 || (kind & 0x1c00101) == 0x1c00101
-            || role == 8 && !value(values, 0x1f)) {
+        if ((kind & OBJECT_MINELAYER) == OBJECT_MINELAYER
+            || (kind & OBJECT_BUILDER) == OBJECT_BUILDER || (kind & 0x4c00101) == 0x4c00101
+            || (kind & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE || role == 8
+            && !value(values, 0x1f)) {
             tried.FUN_004b9460();
             continue;
         }

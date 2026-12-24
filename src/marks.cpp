@@ -28,6 +28,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
+#include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0073675c = 0;
@@ -568,7 +569,7 @@ void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *
             int index = -1;
             while (List<Inline>::next_live(list->array, index)) {
                 MapObject *unit = (MapObject *)list->array->elements[index];
-                if ((unit->class_bits() & 0x8c00101) == 0x8c00101 && unit->player_part() &&
+                if ((unit->class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER && unit->player_part() &&
                     g_interface->get_part()->player->player_bit ==
                         unit->player_part()->player->player_bit)
                     *kinds |= ground_kinds(unit);
@@ -1643,7 +1644,7 @@ int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
     if (mark->field_8)
         return 1;
     Position at(Position::unset);
-    if ((unit->class_bits() & 0x10c00101) == 0x10c00101) {
+    if ((unit->class_bits() & OBJECT_CARRIER) == OBJECT_CARRIER) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
         if (mark->field_4 == 10) {
             if (!carrier->FUN_0045b620())
@@ -1669,7 +1670,7 @@ int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
             at.clear();
             carrier->FUN_0049b0f0(&at);
         }
-    } else if ((unit->class_bits() & 0x40c00101) == 0x40c00101) {
+    } else if ((unit->class_bits() & OBJECT_TRANSPORTER) == OBJECT_TRANSPORTER) {
         Transporter *carrier = (Transporter *)unit;
         if (mark->field_4 == 10) {
             if (!carrier->LS_005522c0())
@@ -2795,7 +2796,7 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
                 int i = -1;
                 while (List<Inline>::next_live(*selected, i)) {
                     MapObject *object = (MapObject *)(*selected)->elements[i];
-                    if ((object->class_bits() & 0x2c00101) == 0x2c00101
+                    if ((object->class_bits() & OBJECT_BUILDER) == OBJECT_BUILDER
                         && object->player_part()
                         && g_interface->get_part()->player->player_bit
                                == object->player_part()->player->player_bit) {

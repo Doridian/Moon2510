@@ -10,6 +10,7 @@
 #include "string.h"
 #include "editorshown.h"
 #include "race.h"
+#include "objectkind.h"
 
 extern "C" int __stdcall FUN_00561e90(Position *position);          // the ground's height there
 
@@ -44,7 +45,8 @@ void MapEditor::settle_objects(RECT *tiles)
             int index = -1;
             while (List<ByDestructor>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
-                if (!is_kind(object, 0x101) && !(is_kind(object, 0x201) && !(object->entry_values[21] & 0x100)))
+                if (!is_kind(object, OBJECT_ACTIVE)
+                    && !(is_kind(object, OBJECT_SCENERY) && !(object->entry_values[21] & 0x100)))
                     continue;
                 position = object->position;
                 if (position.z & 0xe000)            // in a tunnel
@@ -52,7 +54,7 @@ void MapEditor::settle_objects(RECT *tiles)
                 directions[0] = object->heading;
                 directions[1] = object->field_2b;
                 directions[2] = object->field_2c;
-                if (is_kind(object, 0x10101)) {
+                if (is_kind(object, OBJECT_BUILDING)) {
                     // A building: the corners of all its tiles at their mean
                     int cells = object->mesh->turned_footprints[directions[0] >> 6];
                     int left = (position.x >> 8) - (cells >> 30 & 3);
@@ -85,7 +87,8 @@ void MapEditor::settle_objects(RECT *tiles)
                                 set_ground(x + 1, y + 1, height);
                             }
                     position.z = height;
-                } else if (is_kind(object, 0x201) || is_kind(object, 0x80101))
+                } else if (is_kind(object, OBJECT_SCENERY)
+                    || is_kind(object, OBJECT_STARTING_POINT))
                     FUN_00561e90(&position);
                 else {
                     switch (object->entry_values[38] >> 3 & 7) {
@@ -183,13 +186,13 @@ void MapEditor::sow_things(RECT tiles)
                     int index = -1, taken = 0;
                     while (List<Inline>::next_live(cell, index)) {
                         MapObject *object = (MapObject *)cell->elements[index];
-                        if (is_kind(object, 0x201)) {
+                        if (is_kind(object, OBJECT_SCENERY)) {
                             Position at = object->position;
                             if (at.x >> 8 == x && at.y >> 8 == y) {
                                 object->FUN_00476a20(0);
                                 break;
                             }
-                        } else if (is_kind(object, 0x80101)) {
+                        } else if (is_kind(object, OBJECT_STARTING_POINT)) {
                             Position at = object->position;
                             if (at.x >> 8 == x && at.y >> 8 == y) {
                                 taken = 1;
@@ -441,7 +444,7 @@ int MapEditor::make_chosen()
     }
     int own[5];                         // the entry's own parts, from the second on
     own[0] = 0;
-    if ((values[0].word & 0x10101) == 0x10101 && parts == 1) {
+    if ((values[0].word & OBJECT_BUILDING) == OBJECT_BUILDING && parts == 1) {
         own[1] = values[35].word;
         own[2] = values[37].word;
         own[3] = values[39].word;

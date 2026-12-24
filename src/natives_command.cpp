@@ -7,10 +7,11 @@
 #include "scripterror.h"
 #include "port.h"
 #include "commandnumbers.h"
+#include "objectkind.h"
 
 static inline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
 }
 
 static inline void give(CountedObject *unit, UnitCommand *command)

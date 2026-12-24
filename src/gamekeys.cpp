@@ -29,6 +29,7 @@
 #include "turnflags.h"
 #include "race.h"
 #include "gamestate.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -163,7 +164,7 @@ static __forceinline void show_object(CountedObject *object)
 {
     if (!object)
         return;
-    if (is_kind(object, 0x20101))
+    if (is_kind(object, OBJECT_UNIT_LIST))
         object = ((UnitList *)object)->FUN_004c2f70();
     if (!object)
         return;
@@ -343,7 +344,7 @@ void GameInterface::FUN_00485360()
     if (dialog_open(this))
         return;
     Building *building = (Building *)only_selected(this);
-    if (!(building && is_kind(building, 0x10101) && is_own(this, building)
+    if (!(building && is_kind(building, OBJECT_BUILDING) && is_own(this, building)
           && building->building_kind != 0x22 && building->FUN_00434710()))
         building = 0;
     close_tip(this);
@@ -396,7 +397,7 @@ void GameInterface::FUN_004858a0()
 void GameInterface::FUN_00485a20()
 {
     Building *building = (Building *)only_selected(this);
-    if (building && is_kind(building, 0x10101) && is_own(this, building)
+    if (building && is_kind(building, OBJECT_BUILDING) && is_own(this, building)
         && (building->FUN_0042ea00() || building->building_kind == BUILDING_SUPPLY_CENTER
         || building->building_kind == BUILDING_TRANSPORT_CENTER
         || building->building_kind == BUILDING_TELEPORT
@@ -466,7 +467,7 @@ void GameInterface::FUN_00485f70()
     int index = -1;
     if (List<Inline>::next_live(selected[level_index].array, index)) {
         CountedObject *object = selected[level_index].array->elements[0];
-        if (!is_kind(object, 0x10101) && !is_kind(object, 0x4040101)) {
+        if (!is_kind(object, OBJECT_BUILDING) && !is_kind(object, OBJECT_TRANSPORT)) {
             view = current_view();
             FUN_005fc100(view->cameras[view->camera_index]->record_index, object);
         }
@@ -548,7 +549,7 @@ void GameInterface::LS_004891d0()
     int index = -1;
     while (List<Inline>::next_live(selected[level_index].array, index)) {
         CountedObject *object = selected[level_index].array->elements[index];
-        if (is_kind(object, 0x40c00101)) {
+        if (is_kind(object, OBJECT_TRANSPORTER)) {
             Transporter *transporter = (Transporter *)object;
             if (transporter->LS_005522c0()) {
                 Position place(0, 0, 0);
@@ -565,7 +566,7 @@ void GameInterface::LS_00489400()
     int index = -1;
     while (List<Inline>::next_live(selected[level_index].array, index)) {
         CountedObject *object = selected[level_index].array->elements[index];
-        if (is_kind(object, 0x40c00101)) {
+        if (is_kind(object, OBJECT_TRANSPORTER)) {
             Transporter *transporter = (Transporter *)object;
             if (transporter->LS_00552300()) {
                 Position place(0, 0, 0);
@@ -643,7 +644,7 @@ void GameInterface::FUN_00486b40(int group)
     if (groups.elements[group].field_0 == -1 || groups.elements[group].objects.count == 0)
         return;
     // a flying one alone may have gone to another level
-    if (is_kind(groups.elements[group].objects.elements[0], 0x4040101)) {
+    if (is_kind(groups.elements[group].objects.elements[0], OBJECT_TRANSPORT)) {
         MapObject *first = (MapObject *)groups.elements[group].objects.elements[0];
         if (!(first->flags & 4))
             return;
@@ -897,8 +898,8 @@ static __forceinline void save_quickly()
 static __forceinline void show_teleport_destination(GameInterface *game)
 {
     Building *building = (Building *)game->FUN_0047edd0();
-    if (building && is_kind(building, 0x10101) && building->building_kind == BUILDING_TELEPORT
-        && building->FUN_00430d00()) {
+    if (building && is_kind(building, OBJECT_BUILDING)
+        && building->building_kind == BUILDING_TELEPORT && building->FUN_00430d00()) {
         Position place(0, 0, 0);
         Building *other = building->FUN_00430d00();
         if (other) {

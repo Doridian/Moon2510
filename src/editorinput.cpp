@@ -11,6 +11,7 @@
 #include "keys.h"
 #include "window.h"
 #include "commandnumbers.h"
+#include "objectkind.h"
 
 extern "C" const char DAT_00740cb0[];    // %d
 extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down
@@ -68,7 +69,7 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
     int time;
     switch (number) {
     case COMMAND_ROTATE_BUILDING:                          // what's chosen turned a quarter
-        if (held_object && is_kind(held_object, 0xc00101)) {
+        if (held_object && is_kind(held_object, OBJECT_VEHICLE)) {
             MapObject *object = (MapObject *)held_object;
             Position at = object->position;
             int angle = ((object->heading >> 6) + 1 & 3) << 6;
@@ -213,7 +214,7 @@ void MapEditor::tile_clicked(int x, int y)
     if (can_put && g_editor_bits & 0x3400) {
         unsigned put = g_editor_bits & 0x400;
         Position tile(x, y, !shown_surface());
-        if (put && race > 0 && chosen && is_kind(chosen, 0x10101)) {
+        if (put && race > 0 && chosen && is_kind(chosen, OBJECT_BUILDING)) {
             order_marks.FUN_0053ae20(x, y, !shown_surface());
             int entry;
             order_marks.FUN_0053b9d0(&entry, &tile, &facing);
@@ -341,7 +342,7 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
                     camera(view)->FUN_0065b060(x, y, 1);
                 }
             } else {
-                if (object_line >= 0 && race > 0 && chosen && is_kind(chosen, 0x10101))
+                if (object_line >= 0 && race > 0 && chosen && is_kind(chosen, OBJECT_BUILDING))
                     order_marks.FUN_0053b500();
                 object_line = param;
                 make_chosen();

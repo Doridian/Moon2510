@@ -11,6 +11,7 @@
 #include "controls.h"
 #include "widgets.h"
 #include "marks.h"
+#include "objectkind.h"
 
 extern "C" int DAT_0074119c;
 extern "C" int DAT_007411a0;
@@ -130,7 +131,7 @@ void MapEditor::set_mode(int mode)
         break;
     case MODE_OBJECTS:
         if (!(g_editor_bits & 13) && race > 0 && object_line >= 0 && chosen
-            && is_kind(chosen, 0x10101))
+            && is_kind(chosen, OBJECT_BUILDING))
             order_marks.FUN_0053b500();
         break;
     case MODE_LAID:

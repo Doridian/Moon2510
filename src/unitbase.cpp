@@ -18,6 +18,7 @@
 #include "shot.h"
 #include "port.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The game's debug output's texts, by address
 extern "C" const char DAT_00740ff8[];
@@ -373,7 +374,7 @@ int CActive::FUN_0040d0b0(MapObject *weapon, int index, int b)
         hold(ammunition_objects[index], weapon);
         ammunition_objects[index]->set_owner(this);
     }
-    if ((weapon->class_bits() & 0x102) == 0x102)
+    if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON)
         field_c2 |= 1;
     return 1;
 }
@@ -515,7 +516,7 @@ void CActive::FUN_0040d6e0()
         if (ammunition_objects[i])
             ammunition_objects[i]->FUN_004a7da0_s61();
     if (!leader || leader->units.count > 1)
-        if ((class_bits() & 0x10101) == 0x10101) {
+        if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
             if (!(((Building *)this)->building_flags & 0x10))
                 player_part()->say_at(0x17, &position, 0);
         } else
@@ -602,7 +603,7 @@ int CActive::FUN_0040d880(Shot *shot, const Position *position, int b,
 {
     *held = 0;
     if (now) {
-        if ((class_bits() & 0x10101) == 0x10101) {
+        if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
             Building *building = (Building *)this;
             if (building->FUN_0042ea00())
                 player_part()->say_at(0, &this->position, 0);
@@ -1311,12 +1312,12 @@ void CActive::FUN_004109a0(CActive *other)
         }
     }
     part = player_part();
-    if ((other->class_bits() & 0xc00101) == 0xc00101) {
+    if ((other->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
         int player = other->player_part()->player_number;
         part->statistics.field_ac[player]++;
         return;
     }
-    if ((other->class_bits() & 0x10101) == 0x10101) {
+    if ((other->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         int kind = other->entry_values[0x7c / 4];
         if (kind != 0x1b
             && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
@@ -1485,7 +1486,7 @@ void CActive::FUN_00411b30(int shield)
                 player_part()->say(4, 0);
             player_part()->FUN_004cdbb0(this, 0);
         } else {
-            if ((class_bits() & 0x10101) == 0x10101)
+            if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
                 player_part()->pay(cost, 10);
             else
                 player_part()->pay(cost, 11);
@@ -1621,16 +1622,16 @@ int CActive::FUN_00414fe0()
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (weapon) {
-            if ((weapon->class_bits() & 0x102) == 0x102
+            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
                 && (((Weapon *)weapon)->weapon_flags & 1))
                 return 1;
             weapon = weapon->child(0);
-            if (weapon && (weapon->class_bits() & 0x102) == 0x102
+            if (weapon && (weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
                 && (((Weapon *)weapon)->weapon_flags & 1))
                 return 1;
         }
     }
-    return (class_bits() & 0x8c00101) == 0x8c00101;
+    return (class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER;
 }
 
 int CActive::FUN_00415120()
@@ -1639,7 +1640,7 @@ int CActive::FUN_00415120()
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (weapon) {
-            if ((weapon->class_bits() & 0x102) == 0x102) {
+            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_00455580();
                 if (one != -1) {
                     if (sum == -1)
@@ -1649,7 +1650,7 @@ int CActive::FUN_00415120()
                 }
             }
             weapon = weapon->child(0);
-            if (weapon && (weapon->class_bits() & 0x102) == 0x102) {
+            if (weapon && (weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_00455580();
                 if (one != -1) {
                     if (sum == -1)
@@ -1669,14 +1670,14 @@ int CActive::FUN_004151b0()
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (weapon) {
-            if ((weapon->class_bits() & 0x102) == 0x102) {
+            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_004554c0();
                 if (one > most)
                     most = one;
             }
             // The unit's own first weapon, not the weapon's
             weapon = child(0);
-            if (weapon && (weapon->class_bits() & 0x102) == 0x102) {
+            if (weapon && (weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_004554c0();
                 if (one > most)
                     most = one;
@@ -1691,7 +1692,7 @@ int CActive::FUN_00415240()
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (weapon) {
-            if ((weapon->class_bits() & 0x102) == 0x102) {
+            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_00455670();
                 switch (one) {
                 case 1:
@@ -1702,7 +1703,7 @@ int CActive::FUN_00415240()
                 }
             }
             weapon = weapon->child(0);
-            if (weapon && (weapon->class_bits() & 0x102) == 0x102) {
+            if (weapon && (weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {
                 int one = ((Weapon *)weapon)->FUN_00455670();
                 switch (one) {
                 case 1:
@@ -1907,17 +1908,18 @@ int CActive::FUN_00415060()
     for (int i = 0; i < 4; i++) {
         Weapon *weapon = (Weapon *)child(i);
         if (weapon) {
-            if ((weapon->class_bits() & 0x102) == 0x102 && (weapon->weapon_flags & 1)
+            if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
+                && (weapon->weapon_flags & 1)
                 && weapon->entry_values[0x88 / 4] - weapon->ammunition != 0)
                 return 1;
             weapon = (Weapon *)weapon->child(0);
-            if (weapon && (weapon->class_bits() & 0x102) == 0x102
+            if (weapon && (weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
                 && (weapon->weapon_flags & 1)
                 && weapon->entry_values[0x88 / 4] - weapon->ammunition != 0)
                 return 1;
         }
     }
-    if ((class_bits() & 0x8c00101) == 0x8c00101
+    if ((class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER
         && entry_values[0xd0 / 4] - ((MineLayer *)this)->field_198 != 0)
         return 1;
     return 0;
@@ -1926,7 +1928,7 @@ int CActive::FUN_00415060()
 // A weapon's ammunition filled up, of the best its player has: whether any
 // went in
 #define FILL_UP(test)                                                                         \
-    if ((weapon->class_bits() & 0x102) == 0x102) {                                            \
+    if ((weapon->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON) {                                            \
         int id = player_part()->player->research->better_ammunition(weapon->entry_values);    \
         if (id != -1 test) {                                                                  \
             int count = weapon->entry_values[0x88 / 4] - weapon->ammunition;                  \
@@ -1949,7 +1951,7 @@ int CActive::FUN_00415060()
         }                                                                                     \
     }
 #define FILL_VEHICLE                                                                          \
-    if ((class_bits() & 0x8c00101) == 0x8c00101) {                                            \
+    if ((class_bits() & OBJECT_MINELAYER) == OBJECT_MINELAYER) {                                            \
         DWORD *values = entry_values;                                                         \
         int count = values[0xd0 / 4] - ((MineLayer *)this)->field_198;                        \
         if (count) {                                                                          \
@@ -1961,7 +1963,7 @@ int CActive::FUN_00415060()
 int CActive::FUN_004153b0()
 {
     FILL_WEAPONS(&& 1)
-    if ((class_bits() & 0x10101) == 0x10101) {
+    if ((class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         Building *building = (Building *)this;
         if (building->building_kind == BUILDING_SILO) {
             int id = player_part()->player->research->FUN_0052bff0(building->field_224);

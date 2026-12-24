@@ -16,6 +16,7 @@
 #include "names.h"
 #include "commandnumbers.h"
 #include "turnflags.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -403,7 +404,7 @@ void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
 // Whether an object is a unit
 static __forceinline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE;
 }
 
 // A list emptied, its array kept

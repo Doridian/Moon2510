@@ -15,6 +15,7 @@
 #include "vehicle.h"
 #include "weapon.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -123,7 +124,7 @@ static __forceinline int is_taken(int x, int y, int layer)
 #define HOLD_FIRST(out, object)                                                 \
     if (!*(out))                                                                \
         take(*(out), object);                                                   \
-    else if (((*(out))->class_bits() & 0x201) == 0x201                          \
+    else if (((*(out))->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY                          \
              && ((MapObject *)*(out))->entry_values[0x54 / 4] & 0x300)          \
         take(*(out), object);
 
@@ -249,7 +250,7 @@ extern "C" int __stdcall FUN_00498770(int x, int y, int layer, Mine **out)
     while (List<Inline>::next_live(cell, i)) {
         Mine *object =
             (Mine *)(CountedObject *)((MapObject *)cell->elements[i])->vehicle();
-        if ((object->class_bits() & 0x801) == 0x801) {
+        if ((object->class_bits() & OBJECT_MINE) == OBJECT_MINE) {
             Position position(&object->position);
             if (position.tile_x() == x && position.tile_y() == y && position.layer() == layer) {
                 take(*out, object);
@@ -273,7 +274,7 @@ extern "C" int __stdcall FUN_004989d0(int x, int y, int layer, WORD players, Min
     while (List<Inline>::next_live(cell, i)) {
         Mine *object =
             (Mine *)(CountedObject *)((MapObject *)cell->elements[i])->vehicle();
-        if ((object->class_bits() & 0x801) == 0x801
+        if ((object->class_bits() & OBJECT_MINE) == OBJECT_MINE
             && object->field_68->player->player_bit & players) {
             Position position(&object->position);
             if (position.tile_x() == x && position.tile_y() == y && position.layer() == layer) {
@@ -433,7 +434,8 @@ int Shot::FUN_0049cfe0(CountedObject *object, const Position *position, BYTE par
     take(target, object);
     on_map(object)->FUN_00477770(field_b4, &at);
     int there = 1;
-    if ((target->class_bits() & 0x10101) == 0x10101 && way_between(at, *position) > 0x100) {
+    if ((target->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
+        && way_between(at, *position) > 0x100) {
         there = 0;
         target_position.copy(*position);
     } else
@@ -668,7 +670,8 @@ void Shot::put_hit_mark(CountedObject *object, Position *position,
         facing[0] = angles[0] + 0x80;
     facing[1] = angles[1] - 0x40;
     if (shot_kind != 1 && shot_kind != 3 && shot_kind != 15) {
-        float out = object && (object->class_bits() & 0x10101) == 0x10101 ? 48.0f : 32.0f;
+        float out = object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING ? 48.0f
+            : 32.0f;
         int x, y;
         nearest(g_sines[facing[0]] * out, &x);
         nearest(g_cosines[facing[0]] * out, &y);
@@ -830,7 +833,7 @@ void Shot::FUN_004a1030()
             while (List<ByDestructor>::next_live(*cell, i)) {
                 Building *building =
                     (Building *)((MapObject *)(*cell)->elements[i])->vehicle();
-                if ((building->class_bits() & 0x10101) == 0x10101
+                if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                     && building->building_kind == BUILDING_SDI_DEFENCE) {
                     if (field_b8) {
                         WORD own = field_b8->player_part()->player->player_bit;
@@ -1272,7 +1275,7 @@ static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
                 break;                                                          \
             case 3:                                                             \
                 if (met && field_b8 && met != target) {                         \
-                    if ((met->class_bits() & 0xc00101) == 0xc00101              \
+                    if ((met->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE              \
                         && in_one_part(FIRST, SECOND))                          \
                         break;                                                  \
                     if (met == field_b8)                                        \
@@ -1799,14 +1802,15 @@ int Shot::hit_in_reach(const Position *position)
                         continue;
                 }
                 if (shot_kind == 0x11) {
-                    if ((object->class_bits() & 0x10101) != 0x10101)
+                    if ((object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
                         continue;
                     if (part && part->player->player_bit & own->friends)
                         continue;
                 }
                 if (shot_kind == 0xb && is_away(object))
                     continue;
-                if (!object->FUN_00546c50_s302() && (object->class_bits() & 0x801) != 0x801)
+                if (!object->FUN_00546c50_s302()
+                    && (object->class_bits() & OBJECT_MINE) != OBJECT_MINE)
                     continue;
                 if (object->position.z >> 13 != layer && shot_kind != 0x11)
                     continue;

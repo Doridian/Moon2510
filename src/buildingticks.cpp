@@ -16,6 +16,7 @@
 #include "mapfind.h"
 #include "state.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -1079,7 +1080,7 @@ void Building::FUN_0042ad00(CountedObject *object, const Position *position,
         state = 0x14;
     }
     set_money(building->values()->cost);
-    if (!second && (building->class_bits() & 0x10101) == 0x10101
+    if (!second && (building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
         && building->building_kind == BUILDING_TUNNEL_ENTRANCE) {
         // the other end of a way under ground, on the other layer
         field_29c = 1;
@@ -1127,7 +1128,7 @@ __forceinline void Building::level_ground()
     int layer = position.layer();
     for (int y = field_24c.top; y <= field_24c.bottom; y++)
         for (int x = field_24c.left; x <= field_24c.right; x++) {
-            if (field_238 && (field_238->class_bits() & 0x10101) == 0x10101
+            if (field_238 && (field_238->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && ((Building *)field_238)->building_kind == BUILDING_WATER_BASE
                 && DAT_0073a894 & 1 << ground_kind(g_tiles[y][x], layer))
                 continue;
@@ -1148,7 +1149,7 @@ int Building::FUN_0042b470()
     if (field_1e0-- <= 0) {
         int reason;
         Building *building = (Building *)field_238;
-        if ((building->class_bits() & 0x10101) != 0x10101)
+        if ((building->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING)
             reason = 7;
         else if (building->building_kind == BUILDING_GENERATOR
             || building->building_kind == BUILDING_SOLAR_BATTERY
@@ -1190,7 +1191,7 @@ int Building::FUN_0042b470()
     if (values()->field_134.bits_0) {
         state = 0x16;
         FUN_00547380(0, -1, -1, -1, -1);
-        if ((field_238->class_bits() & 0x10101) == 0x10101) {
+        if ((field_238->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
             Building *building = (Building *)field_238;
             building->building_kind = 0x23;
             building->FUN_004180b0();
@@ -1217,7 +1218,7 @@ int Building::FUN_0042b470()
         Held<Building> built((Building *)field_238);
         FUN_00476a20(0);
         built.object->set_seen_by(FUN_00477df0());
-        if ((built.object->class_bits() & 0x10101) == 0x10101)
+        if ((built.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING)
             built.object->field_260 = position.z;
         built.object->FUN_0049bd80(field_23c.x, field_23c.y, position.layer(),
                                    field_244, 1);
@@ -1310,7 +1311,7 @@ int Building::FUN_00427d80()
             Held<Building> built((Building *)field_238);
             FUN_00476a20(0);
             if (built.object && built.object->flags & 2
-                && (built.object->class_bits() & 0x10101) == 0x10101) {
+                && (built.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
                 built.object->building_kind = built.object->values()->kind;
                 built.object->FUN_004180b0();
                 built.object->set_changed();
@@ -1401,7 +1402,7 @@ int Building::FUN_00428190()
 // recycled
 static __forceinline int is_to_recycle(CountedObject *object)
 {
-    if (!object || (object->class_bits() & 0xc00101) != 0xc00101)
+    if (!object || (object->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE)
         return 0;
     Vehicle *vehicle = (Vehicle *)object;
     return vehicle->FUN_0049bd90_s45() && vehicle->is_down()

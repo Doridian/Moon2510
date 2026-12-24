@@ -10,6 +10,7 @@
 #include "terrain.h"
 #include "unit.h"
 #include "vehicle.h"
+#include "objectkind.h"
 
 extern "C" int g_shadows_on;            // the shadows are drawn (Graph.Mesh.Shadows)
 extern "C" int g_moving_shadows_on;     // and those of what moves
@@ -351,7 +352,7 @@ extern "C" void draw_shadows()
         }
 
         // What it carries
-        if ((object->class_bits() & 0x40c00101) != 0x40c00101)
+        if ((object->class_bits() & OBJECT_TRANSPORTER) != OBJECT_TRANSPORTER)
             continue;
         MapObject *carrier = object->child(0);
         if (!carrier)

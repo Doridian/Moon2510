@@ -8,6 +8,7 @@
 #include "player.h"
 #include "production.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_007355dc = 0;
@@ -25,18 +26,18 @@ static __forceinline void show_frame(RepairPart *part, int frame)
 // A unit or a building that's there: bits 1 and 2 of +4
 static __forceinline int is_there(CActive *object)
 {
-    return (object->class_bits() & 0x101) == 0x101 && object->flags & 2
+    return (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && object->flags & 2
         && object->flags & 4;
 }
 
 static __forceinline int is_building(CountedObject *object)
 {
-    return (object->class_bits() & 0x10101) == 0x10101;
+    return (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING;
 }
 
 static __forceinline int is_vehicle(CountedObject *object)
 {
-    return (object->class_bits() & 0xc00101) == 0xc00101;
+    return (object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE;
 }
 
 static __forceinline void hold(RepairPart *&slot, MapObject *object)
@@ -861,7 +862,7 @@ void RepairVehicle::FUN_0052fef0()
     BYTE what = 0;
     switch (action.action) {
     case 19:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && object != this
             && player_part()->is_friend(object->player_part())
             && needs_repair(object)
             && (is_building(object) && repair_part->FUN_0049bd90_s229()
@@ -870,7 +871,7 @@ void RepairVehicle::FUN_0052fef0()
             what = 1;
         break;
     case 20:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && object != this
             && (player_part()->is_enemy(object->player_part())
                 || player_part()->is_neutral(object->player_part()))
             && captures(object)
@@ -878,7 +879,7 @@ void RepairVehicle::FUN_0052fef0()
             what = 2;
         break;
     case 21:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && (object->class_bits() & OBJECT_ACTIVE) == OBJECT_ACTIVE && object != this
             && player_part()->is_friend(object->player_part())
             && repair_part->FUN_0049bd90_s232() && action.field_e < player_count()
             && reaches(object))

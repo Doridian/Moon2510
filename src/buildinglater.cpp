@@ -11,6 +11,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
+#include "objectkind.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
@@ -292,7 +293,7 @@ void Building::LS_004353b0()
 
 static __forceinline int looks_itself(MapObject *object)
 {
-    return (object->class_bits() & 0x102) == 0x102
+    return (object->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
         && ((Weapon *)object)->FUN_00455670() == 10;
 }
 

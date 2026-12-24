@@ -15,6 +15,7 @@
 #include "dialog.h"
 #include "playerdir.h"
 #include "turnflags.h"
+#include "objectkind.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
@@ -407,22 +408,22 @@ void GameInterface::FUN_0047efc0()
             CActive *object;
             start(object, at(&selected[level], i));
             if (!(object->flags & 2)
-                    && !(is_kind(object, 0x20101)
+                    && !(is_kind(object, OBJECT_UNIT_LIST)
                          && ((UnitList *)object)->FUN_004c2f70())
-                || !(object->flags & 4) && !is_kind(object, 0x20101)
-                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, 0x20101)
+                || !(object->flags & 4) && !is_kind(object, OBJECT_UNIT_LIST)
+                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, OBJECT_UNIT_LIST)
                 || object->player_part()->get_level_index() != level) {
                 object->FUN_00410640(0, 1);
                 selected[level].FUN_0056cbf0(i);
                 i--;
                 if (level == level_index)
                     changed = 1;
-                if (is_kind(object, 0x10101) && object->entry_values[0x7c / 4] == 0x1a
+                if (is_kind(object, OBJECT_BUILDING) && object->entry_values[0x7c / 4] == 0x1a
                     && object->FUN_0054b6c0(bit_of(part))) {
                     Position place(&object->position);
                     FUN_00549010(place.x >> 8, place.y >> 8, place.z >> 13,
                                  &instead);
-                    if (!instead || !is_kind(instead, 0x10101))
+                    if (!instead || !is_kind(instead, OBJECT_BUILDING))
                         clear(instead, DAT_00730f8c);
                 }
             }

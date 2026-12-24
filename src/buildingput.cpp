@@ -10,6 +10,7 @@
 #include "vehicle.h"
 #include "mesh.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 extern "C" WORD DAT_0097c8b8[256][256];     // the tunnels' ground, 0x200 more where there's none
 extern "C" BYTE DAT_007b00a0[256][256];     // by tile the tunnels' look; 'A' where none
@@ -34,7 +35,7 @@ static __forceinline int is_wet(int x, int y, int layer)
 // Whether it's a building of a kind
 static __forceinline int is_a(MapObject *object, int kind)
 {
-    return object && (object->class_bits() & 0x10101) == 0x10101
+    return object && (object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
         && ((Building *)object)->values()->kind == kind;
 }
 

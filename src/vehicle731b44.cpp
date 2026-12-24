@@ -14,6 +14,7 @@
 #include "script.h"
 #include "serial.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -568,7 +569,7 @@ void Class_00731b44::FUN_0049a4e0()
 int Class_00731b44::FUN_0049a530(Building *building)
 {
     if (building != this->building) {
-        if ((building->class_bits() & 0x10101) == 0x10101
+        if ((building->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
             && building->entry_values[0xf4 / 4] & 0x20
             && (building->building_kind == BUILDING_REFINERY
             || building->building_kind == BUILDING_MINE_LC

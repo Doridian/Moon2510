@@ -10,6 +10,7 @@
 #include "params.h"
 #include "player.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // Of the entry's value 0x54; the rest of it says what it's shown as
 enum {
@@ -326,7 +327,7 @@ void Scenery::FUN_004bdda0(int a)
                     break;
                 for (int column = x - 1; column <= x + 1; column++) {
                     FUN_005499b0(column, row, layer, (CountedObject **)&other);
-                    if (other && (other->class_bits() & 0xc00101) == 0xc00101
+                    if (other && (other->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
                         && ((Vehicle *)other)->FUN_004b2c10(x, y, layer)) {
                         hold(found, other);
                         break;
@@ -336,7 +337,7 @@ void Scenery::FUN_004bdda0(int a)
             let_go(other);
         }
         if (found) {
-            if ((found->class_bits() & 0xc00101) == 0xc00101
+            if ((found->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
                 && !((found->entry_values[0x98 / 4] >> 3 & 7) == 1
                      && (DAT_0073a894 & 1 << ground_at(x, y, layer))))
                 found->FUN_0054a1c0(&position, 0, 0x7fff, 3);
@@ -535,7 +536,7 @@ MapObject *Scenery::FUN_004bf000(int amount, int kinds)
     if (values[0x34 / 4] != -1) {
         MapObject *left = make_map_object(values[0x34 / 4], player_part(), 1);
         ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
-        if ((left->class_bits() & 0x201) == 0x201) {
+        if ((left->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY) {
             Scenery *broken = (Scenery *)left;
             int height = position.z;
             int facing = heading;
@@ -669,7 +670,7 @@ extern "C" BYTE __stdcall FUN_004bf360(int x, int y)
                 if (object)
                     object->references++;
                 let_go(last);
-                if ((object->class_bits() & 0x201) == 0x201
+                if ((object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
                     && (object->entry_values[0x54 / 4] & WALL)) {
                     Tile tile(object->position);
                     int across = x - tile.x;
@@ -774,7 +775,7 @@ void Scenery::FUN_004bf850()
                 if (object)
                     object->references++;
                 let_go(last);
-                if ((object->class_bits() & 0x201) == 0x201
+                if ((object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
                     && object != this && (object->entry_values[0x54 / 4] & WALL)) {
                     Tile tile(object->position);
                     int across = x - tile.x;

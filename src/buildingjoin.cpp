@@ -12,6 +12,7 @@
 #include "player.h"
 #include "points.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int g_ticks_a_second;            // ticks a second (20)
@@ -282,7 +283,7 @@ static __forceinline void find_coming(Held<CountedObject> &found, Held<Vehicle> 
     for (int y = tile->y - 1; y <= bottom && !coming.object; y++)
         for (int x = left; x <= right; x++) {
             FUN_005499b0(x, y, layer, &found.object);
-            if (found.object && (found.object->class_bits() & 0xc00101) == 0xc00101
+            if (found.object && (found.object->class_bits() & OBJECT_VEHICLE) == OBJECT_VEHICLE
                 && ((Vehicle *)found.object)->FUN_004b2c10(TILE(i), layer)) {
                 start(coming.object, found.object);
                 break;
@@ -310,7 +311,7 @@ int Building::FUN_0042d020(int index)
     for (int i = 1; i < last; i++) {
         FUN_00548d30(TILE(i), layer, (CountedObject **)&object.object);
         if (object.object) {
-            if ((object.object->class_bits() & 0x10101) == 0x10101
+            if ((object.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && ((Building *)object.object)->building_kind == BUILDING_LASER_WALL
                 && shares_with(object.object))
                 continue;
@@ -337,11 +338,11 @@ int Building::FUN_0042d020(int index)
 // Whether an object on the line between two keeps them from being joined
 __forceinline int Building::keeps_apart(CActive *object)
 {
-    if ((object->class_bits() & 0x10101) == 0x10101
+    if ((object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
         && ((Building *)object)->building_kind != BUILDING_WALL
         && (((Building *)object)->building_kind != BUILDING_LASER_WALL || !shares_with(object)))
         return 1;
-    return (object->class_bits() & 0x201) == 0x201
+    return (object->class_bits() & OBJECT_SCENERY) == OBJECT_SCENERY
         && ((object->entry_values[0x54 / 4] & 6)
             || ((object->entry_values[0x54 / 4] & 0x80)
                 && (object->class_bits() & 0x20201) != 0x20201));
@@ -420,7 +421,7 @@ void Building::FUN_0042c0d0(Building *other, int on, int a)
                     if (object.object) {
                         if (keeps_apart(object.object))
                             goto changed;
-                        if ((object.object->class_bits() & 0x10101) != 0x10101
+                        if ((object.object->class_bits() & OBJECT_BUILDING) != OBJECT_BUILDING
                             || ((Building *)object.object)->building_kind != BUILDING_LASER_WALL
                             || !shares_with(object.object))
                             held_up = 1;
@@ -530,7 +531,7 @@ extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges
         while (List<ByDestructor>::next_live(objects, n)) {
             hold(object.object,
                  (MapObject *)((MapObject *)objects->elements[n])->vehicle());
-            if ((object.object->class_bits() & 0x10101) == 0x10101
+            if ((object.object->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING
                 && ((Building *)object.object)->FUN_0042a640(x, y, layer)) {
                 cells.empty();
                 return 1;
@@ -575,7 +576,7 @@ int Building::FUN_0042a640(int x, int y, int layer)
     if (has_doors(values()))
         return FUN_0042a790(x, y, layer, &position, heading);
     if (building_kind == BUILDING_COPULA && field_238 && !(field_238->flags & 4)
-        && (field_238->class_bits() & 0x10101) == 0x10101) {
+        && (field_238->class_bits() & OBJECT_BUILDING) == OBJECT_BUILDING) {
         Building *building = (Building *)field_238;
         if (has_doors(building->values()))
             return building->FUN_0042a790(x, y, layer, &position, heading);
@@ -767,7 +768,8 @@ int Building::FUN_0042ef50()
 void Building::FUN_004285a0(Shot *shot)
 {
     for (int i = 0; i < 4; i++) {
-        if (ammunition_objects[i] && (ammunition_objects[i]->class_bits() & 0x102) == 0x102
+        if (ammunition_objects[i]
+            && (ammunition_objects[i]->class_bits() & OBJECT_WEAPON) == OBJECT_WEAPON
             && ((Weapon *)ammunition_objects[i])->FUN_0044dc30()) {
             ((Weapon *)ammunition_objects[i])->FUN_00455490((CountedObject *)shot);
             return;
