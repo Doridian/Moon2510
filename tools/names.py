@@ -37,11 +37,12 @@ import hashlib
 import os
 import pickle
 import re
+import shutil
 import struct
 import subprocess
 import sys
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
@@ -53,6 +54,7 @@ ROOT = game.ROOT
 TABLE = game.GAMES["lostsouls"].config / "names.tsv"
 HELPER = ROOT / "tools" / "names_refs.cpp"
 OUT = ROOT / "build" / "names"
+TRIED = OUT / "tried"          # the text apply gave up on
 # "none" is a member of a template's parameter that no instantiation places
 KINDS = ("class", "function", "global", "field", "none")
 
@@ -98,8 +100,8 @@ HEADER = """\
 # developers' are in symbols.tsv and classes.tsv, with their evidence.
 # Columns: address name	name	kind	where	what in the code it rests on
 # address name: what the tables and tools go by, with the first game's address (FUN_,
-# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); "Class::" before
-# it says the name is for that class's member only. where: Lost Souls' address, or a
+# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); a member's has its
+# class before it, "Class::", or "*::" where it's one function in many classes. where: Lost Souls' address, or a
 # field's offset. Sorted; written by tools/names.py take, read by all through names.py.
 """
 
@@ -141,10 +143,15 @@ class Names:
         self.new_classes = {r.old: r.name for r in rows if r.kind == "class"}
         self.flat = {r.name: r.old for r in rows if r.kind in ("function", "global") and not r.owner}
         self.members = {(r.owner, r.name): r.token for r in rows if r.kind in ("function", "global") and r.owner}
+        self.folded = {r.name: r.token for r in rows if r.owner == "*"}
         self.new = {r.old: r.name for r in rows}
         # a class's name after the letter that says class, struct, union, enum
         # or template in a symbol
         self.any = {*self.classes, *self.flat, *(name for _, name in self.members)}
+
+    def member(self, owner: str, name: str) -> str | None:
+        """The address name of a class's function by ours, if there's one."""
+        return self.members.get((owner, name)) or self.folded.get(name)
 
     def old(self, name: str) -> str:
         """The address name of a plain name (A::B::f, f, A::vftable), whole or
@@ -152,10 +159,10 @@ class Names:
         parts = name.split("::")
         owner = "::".join(self.old_class(p) for p in parts[:-1])
         last = parts[-1]
-        if (owner, last) in self.members:
-            last = self.members[owner, last]
-        elif last in self.flat:
-            last = self.flat[last]
+        if owner and (token := self.member(owner, last)):
+            last = token
+        elif not owner and (token := self.flat.get(last) or self.folded.get(last)):
+            last = token
         elif last.startswith("~"):
             last = "~" + self.old_class(last[1:])
         else:
@@ -168,7 +175,7 @@ class Names:
     def shown(self, name: str) -> str:
         """Our name of an address name; any other as it is."""
         owner, _, last = name.rpartition("::")
-        last = self.new.get(name) or self.new.get(last, last)
+        last = self.new.get(name) or self.new.get(f"*::{last}") or last
         return "::".join([*(self.new_classes.get(p, p) for p in owner.split("::")), last]) if owner else last
 
     def old_text(self, text: str) -> str:
@@ -182,6 +189,10 @@ class Names:
         """A symbol of VC6's with address names, as if src/ had them."""
         if not self.any or symbol.startswith(("??_C", "__real@", "$", ".")):
             return symbol
+        # a static of a function's, and the bit that says it's made: ?x@?1? and
+        # then the function's own, a _ before it all
+        if m := re.fullmatch(r"(_?\?\$?\w+@\?\w+\?)(\?.*)", symbol):
+            return m[1] + self.old_symbol(m[2])
         if not symbol.startswith("?"):          # _f, _f@8, @f@8, __imp__f
             m = re.fullmatch(r"([_@])(\w+?)((?:@\d+)?)", symbol)
             return m[1] + self.flat.get(m[2], m[2]) + m[3] if m else symbol
@@ -194,8 +205,8 @@ class Names:
         first = out[0][len(mark):]
         owner = "::".join(reversed(classes))
         plain = mark in ("?", "??$")
-        if plain and (owner, first) in self.members:
-            out[0] = mark + self.members[owner, first]
+        if plain and owner and (token := self.member(owner, first)):
+            out[0] = mark + token
         elif plain and not owner and first in self.flat:
             out[0] = mark + self.flat[first]
         else:
@@ -207,6 +218,8 @@ class Names:
     @staticmethod
     def _outer(pieces: list[str]) -> list[str]:
         """The classes around the name a symbol begins with."""
+        if pieces and (m := re.fullmatch(r"\?\$(\w+)", pieces[0])):       # one of a template's
+            return [m[1]]
         out: list[str] = []
         for p in pieces:
             if not re.fullmatch(r"[A-Za-z_]\w*", p):
@@ -392,8 +405,8 @@ def problems(rows: list[Row]) -> list[str]:
                 out.append(f"names.tsv:{r.line}: {r.old}: a class goes by its address name here")
         # an address name with two names is one function in several classes
         # that the linker folded: each class's name is said by itself
-        if r.owner and r.token in seen:
-            out.append(f"names.tsv:{r.line}: {r.old}: line {seen[r.token].line} names it for every class")
+        if r.owner not in ("", "*") and (every := seen.get(f"*::{r.token}")):
+            out.append(f"names.tsv:{r.line}: {r.old}: line {every.line} names it for every class")
         # VUnit after a V in a symbol would be read as Unit, with a V before it
         if r.kind == "class" and r.name[0] in "UVT" and r.name[1:] in classes:
             out.append(f"names.tsv:{r.line}: {r.name} and {r.name[1:]} can't be told apart in a symbol")
@@ -430,7 +443,7 @@ def helper() -> Path:
 
 def readings() -> list[tuple[list[str], list[str]]]:
     """(files, flags) of the two programs src/ is part of: VC6's, with its own
-    headers, and the port's."""
+    headers, and the port's, with 32 bits and with 64."""
     import port
     if not (vc6() / "include").exists():
         raise NamesError(f"VC6's headers aren't in {vc6()} (tools/get_vc6.sh)")
@@ -442,7 +455,8 @@ def readings() -> list[tuple[list[str], list[str]]]:
     native = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").glob("*.cpp"))]
     native += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
     freetype = port.freetype_flags(ROOT / "port" / "platform" / "x.cpp")
-    return [(ours, original + resource), (native, port.flags("clang++", 32) + freetype + resource)]
+    return [(ours, original + resource),
+            *((native, port.flags("clang++", bits) + freetype + resource) for bits in (32, 64))]
 
 
 def sources() -> list[Path]:
@@ -454,7 +468,7 @@ def sources() -> list[Path]:
 def references() -> set[Ref]:
     """Every use and declaration of something declared in src/, hook/ or port/
     (about a minute; kept in build/names/ for the same files)."""
-    h = hashlib.sha256(HELPER.read_bytes())
+    h = hashlib.sha256(HELPER.read_bytes() + repr(readings()).encode())
     for p in sources():
         h.update(str(p.relative_to(ROOT)).encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())
     kept = OUT / f"refs-{h.hexdigest()[:16]}.pickle"
@@ -509,6 +523,9 @@ class Code:
                 self.types.add(known.old(r.name))
             if r.owner == "-":
                 self.outside[known.old(r.name)] = r.kind
+                continue
+            if r.kind == "constant":        # a platform's enum may have a Player too
+                self.members[known.old(r.owner)][r.name] = r.kind
                 continue
             owner, name = known.old(f"{r.owner}::{r.name}").rsplit("::", 1)
             self.members[owner][name] = r.kind
@@ -571,11 +588,16 @@ def clashes(rows: list[Row], code: Code) -> dict[Row, str]:
     for name in code.outside:
         by_name[known.shown(name)].add(name)
     for r in rows:
-        if r.kind == "class" or not r.owner and r.token in code.outside:
+        if r.kind == "class" or not r.owner:
             if others := by_name[r.name] - {r.old}:
                 out[r] = min(others)
             continue
-        for c in [r.owner] if r.owner else sorted(code.declaring[r.token]):
+        if r.owner == "*":      # its name alone says which it is
+            if other := next((f"{d}::{m}" for d, here in sorted(code.members.items()) for m in here if m != r.token
+                              and known.shown(f"{d}::{m}").rpartition("::")[2] == r.name), None):
+                out[r] = other
+            continue
+        for c in [r.owner]:
             for d in {c, *code.related(c)}:
                 other = next((m for m in code.members.get(d, {}) if m != r.token
                               and known.shown(f"{d}::{m}").rpartition("::")[2] == r.name), None)
@@ -613,6 +635,7 @@ def take(paths: list[Path], code: Code) -> list[str]:
                 continue
             present, name, basis = known.old(c[0]), c[1].rpartition("::")[2], " ".join(c[2:])
             owner, _, token = present.rpartition("::")
+            owner = owner if owner != "*" else ""
             kinds = {"type": "class", "method": "function", "function": "function", "global": "global",
                      "field": "field"}
             if not ADDRESS.fullmatch(token) and not (owner and MEMBER.fullmatch(token)):
@@ -636,14 +659,14 @@ def take(paths: list[Path], code: Code) -> list[str]:
                 every = code.declaring[token]
                 some = min(every)
                 kind = kinds.get(code.members[some][token], "")
-                owners = every if code.chain(some, token) == every else {""}    # "": folded, one name for all
+                owners = every if code.chain(some, token) == every else {"*"}
             else:
                 said.append(f"{at}: src/ has no {token}")
                 continue
             if not kind:
                 said.append(f"{at}: not a kind that's named here")
                 continue
-            if token in rows and rows[token].name == name:      # named for every class
+            if (every_ := rows.get(f"*::{token}")) and every_.name == name:
                 continue
             for o in sorted(owners):
                 key = f"{o}::{token}" if o else token
@@ -661,7 +684,7 @@ def take(paths: list[Path], code: Code) -> list[str]:
         spreading = False
         for token, owners in sorted(code.together, key=lambda t: (t[0], sorted(t[1]))):
             here = {o: rows[f"{o}::{token}"] for o in sorted(owners) if f"{o}::{token}" in rows}
-            if token in rows or not here or len({r.name for r in here.values()}) > 1:
+            if f"*::{token}" in rows or not here or len({r.name for r in here.values()}) > 1:
                 continue        # two names: apply says where
             like = next(iter(here.values()))
             for o in sorted(owners - here.keys()):
@@ -673,7 +696,7 @@ def take(paths: list[Path], code: Code) -> list[str]:
     for r in rows.values():
         if r.kind == "function" and r.token in code.declaring:
             by_name[r.name].add(r.token)
-    for r in [r for r in rows.values() if not r.owner and len(by_name.get(r.name, ())) > 1 and r.token in code.declaring]:
+    for r in [r for r in rows.values() if r.owner == "*" and len(by_name.get(r.name, ())) > 1]:
         del rows[r.old]
         rows.update({f"{c}::{r.token}": r._replace(old=f"{c}::{r.token}") for c in code.declaring[r.token]})
     # of several that clash, the later ones give way
@@ -805,7 +828,8 @@ def textual(known: Names, code: Code) -> dict[str, str]:
             found[r.token].add(r.name)
             owners[r.token].add(r.owner)
     return {token: min(ours) for token, ours in found.items()
-            if len(ours) == 1 and ("" in owners[token] or code.declaring[token] <= owners[token])}
+            if len(ours) == 1 and (token not in code.outside or "" in owners[token])
+            and ("*" in owners[token] or code.declaring.get(token, set()) <= owners[token])}
 
 
 def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, str], str]) -> dict[str, list[Edit]]:
@@ -817,6 +841,10 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
         + sorted((ROOT / "docs").glob("*.md"))
     qualified = {f"{r.owner}::{r.token}": r.name for r in known.rows if r.owner and r.token not in everywhere}
     several = {old.rpartition("::")[2] for old in qualified}
+
+    def member(owner: str, token: str) -> str | None:
+        return qualified.get(f"{owner}::{token}") or qualified.get(f"*::{token}")
+
     for path in texts:
         name, text = str(path.relative_to(ROOT)), path.read_text(encoding="utf-8")
         if name in ("docs/NAMING.md", "port/include/windows.h"):
@@ -826,7 +854,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
                 edits[name].add(Edit(m.start(2), m.end(2), ours))
             elif m[2] in several and text[:m.start()].endswith("::"):   # Class_x::field_4, in a comment too
                 before = re.search(r"([\w:]+)::$", text[max(0, m.start() - 200):m.start()])
-                if before and (ours := qualified.get(f"{known.old(before[1])}::{m[2]}")):
+                if before and (ours := member(known.old(before[1]), m[2])):
                     edits[name].add(Edit(m.start(2), m.end(2), ours))
     # members, by whose they are: a function that some classes share and others
     # name otherwise too
@@ -841,7 +869,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
                 at[r.file, r.offset][r.owner] = ours
         elif r.name in several and r.kind in ("field", "method", "global") and r.owner != "-":
             owner = known.old(r.owner)
-            after = qualified.get(f"{owner}::{r.name}", r.name)
+            after = member(owner, r.name) or r.name
             if r.what == "pasted":
                 if after != r.name:
                     raise NamesError(f"{r.file}: {owner}::{r.name} is put together by a macro's ##: write it out")
@@ -865,7 +893,26 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
     if wrong:
         raise NamesError("a macro or a template says one name for all the classes it's used with:\n  "
                          + "\n  ".join(f"{said} ({', '.join(places[:3])})" for said, places in wrong.items()))
+    for file, e in edits.items():
+        if file.endswith((".h", ".cpp")) and (ROOT / file).exists():
+            e |= parameters(_text(file), e)
     return {f: sorted(e) for f, e in edits.items() if e}
+
+
+MACRO = re.compile(r"^[ \t]*#[ \t]*define[ \t]+\w+\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)", re.M)
+
+
+def parameters(text: str, edits: set[Edit]) -> set[Edit]:
+    """The macros' parameters that a member is now named like (`text.field_c`
+    of a macro's `text`): with a _ behind."""
+    out: set[Edit] = set()
+    for m in MACRO.finditer(text):
+        of = {p.strip() for p in m[1].replace("\\\n", "").split(",")}
+        inside = {(e.start, e.end): e.text for e in edits if m.start(2) <= e.start < m.end(2)}
+        for p in of & set(inside.values()):
+            out |= {Edit(w.start() + m.start(1), w.end() + m.start(1), p + "_")
+                    for w in re.finditer(rf"\b{p}\b", text[m.start(1):m.end(2)])}
+    return out
 
 
 @functools.cache
@@ -873,13 +920,14 @@ def _text(file: str) -> str:
     return (ROOT / file).read_text(encoding="utf-8")
 
 
-def expected(refs: set[Ref], moved: dict[str, Moved], known: Names) -> set[Ref]:
+def expected(refs: set[Ref], moved: dict[str, Moved], known: Names, others: dict[tuple[str, str], str]) -> set[Ref]:
     """The references as they have to be after the edits."""
     out: set[Ref] = set()
+    classes = {**known.new_classes, **{name: ours for (owner, name), ours in others.items() if owner == "-"}}
     for r in refs:
         if r.what == "pasted":
             continue
-        owner = "::".join(known.new_classes.get(p, p) for p in r.owner.split("::"))
+        owner = "::".join(classes.get(p, p) for p in r.owner.split("::"))
         offset, name = r.offset, r.name
         if (m := moved.get(r.file)) is not None:
             offset = m.to(r.offset)
@@ -889,6 +937,52 @@ def expected(refs: set[Ref], moved: dict[str, Moved], known: Names) -> set[Ref]:
                 name = word[0]
         out.add(Ref(r.file, offset, name, r.kind, owner, r.what, r.at))
     return out
+
+
+FOR = re.compile(r"\bfor\s*\(\s*(?:const\s+)?[A-Za-z_][\w:]*(?:\s+|\s*[*&]+\s*)(\w+)\s*=")
+
+
+def outlived(refs: set[Ref], edits: dict[str, list[Edit]]) -> dict[str, dict[int, str]]:
+    """What has to say this-> or :: because a for's variable has its new name:
+    VC6's lives on to the end of the block around the for, clang's doesn't."""
+    out: dict[str, dict[int, str]] = defaultdict(dict)
+    used = {(r.file, r.offset): r for r in refs if r.what == "used" and r.kind in ("field", "method", "global", "function")}
+    for file, all_ in edits.items():
+        if not file.endswith((".cpp", ".h")):
+            continue
+        text = _text(file)
+        blank = re.sub(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", lambda m: " " * len(m[0]), text, flags=re.S)
+        news: dict[str, list[Edit]] = defaultdict(list)
+        for e in all_:
+            news[e.text].append(e)
+        for m in FOR.finditer(blank):
+            if m[1] not in news:
+                continue
+            depth, end = 0, m.start()
+            while end < len(blank) and depth >= 0:
+                depth += {"{": 1, "}": -1}.get(blank[end], 0)
+                end += 1
+            for e in news[m[1]]:
+                r = used.get((file, e.start))
+                if r and m.start() < e.start < end and not re.search(r"(->|\.|::)\s*$", blank[max(0, e.start - 8):e.start]):
+                    out[file][e.start] = "::" if r.owner == "-" else "this->"
+    return out
+
+
+def _line(moved: dict[str, Moved], r: Ref) -> int:
+    text = moved[r.file].text if r.file in moved else _text(r.file)
+    return text.count("\n", 0, r.offset) + 1
+
+
+def _errors(root: Path, file: str) -> list[str]:
+    """What clang says about a file of the tree in root: most often a macro or
+    a name that's nearer, and all that's lost follows from it."""
+    files, flags = readings()[0]
+    if file not in files:
+        return []
+    r = subprocess.run(["clang++", "-fsyntax-only", *flags, file],
+                       cwd=root, capture_output=True, text=True, check=False)
+    return [line for line in r.stderr.splitlines() if " error: " in line][:8]
 
 
 def apply(others: dict[tuple[str, str], str] | None = None) -> None:
@@ -902,16 +996,21 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
         print("names: nothing to rename")
         return
     originals = {f: _text(f) for f in edits}
-    clear: dict[str, set[Edit]] = defaultdict(set)      # this-> and ::, where another name is nearer
+    # this-> and ::, where another name is nearer: at a place of a file
+    clear: dict[str, dict[int, str]] = defaultdict(dict)
+    for file, places in outlived(refs, edits).items():
+        clear[file].update(places)
     for turn in range(4):
-        moved = {f: Moved(_text(f), [*edits.get(f, ()), *clear[f],
-                                     *aligned(_text(f), sorted([*edits.get(f, ()), *clear[f]]))])
-                 for f in {*edits, *clear}}
+        every = {f: sorted([*edits.get(f, ()), *(Edit(o, o, how) for o, how in clear[f].items())]) for f in {*edits, *clear}}
+        moved = {f: Moved(_text(f), [*e, *aligned(_text(f), e)]) for f, e in every.items()}
         for f, m in moved.items():
             (ROOT / f).write_text(m.text, encoding="utf-8")
-        want = expected(refs, moved, known)
+        want = expected(refs, moved, known, others or {})
         have = {r for r in references() if r.what != "pasted"}
         lost, new = want - have, have - want
+        # the class that says which member is meant is a name more
+        said = {(f, m.to(o) - len(how)) for f, m in moved.items() for o, how in clear[f].items()}
+        new = {r for r in new if (r.file, r.offset) not in said}
         if not lost and not new:
             break
         now: dict[tuple[str, int], list[Ref]] = defaultdict(list)
@@ -929,15 +1028,26 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
             hidden = r.at != "virtual" and any(h.owner not in ("-", r.owner) for h in now[r.file, r.offset])
             if led and (led[1] == "::" or not hidden):
                 continue
-            how = f"{r.owner}::" if hidden else "this->" if r.owner != "-" else "::"
-            if (e := Edit(before.offset, before.offset, how)) not in clear[r.file]:
-                clear[r.file].add(e)
+            how = "::" if r.owner == "-" else f"{r.owner}::" if hidden else "this->"
+            if clear[r.file].get(before.offset) in (None, "this->") and clear[r.file].get(before.offset) != how:
+                clear[r.file][before.offset] = how
                 added += 1
         if not added:
+            tried = TRIED / "wrong.txt"
+            shutil.rmtree(TRIED, ignore_errors=True)
+            for f in {str(p.relative_to(ROOT)) for p in sources()} | originals.keys() | moved.keys():
+                (TRIED / f).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / f, TRIED / f)
             for f, text in originals.items():
                 (ROOT / f).write_text(text, encoding="utf-8")
-            some = [f"{'lost' if r in lost else 'new'}: {r}" for r in sorted(lost | new)][:40]
-            raise NamesError("\n  ".join(["the names would mean other things (nothing is renamed):", *some]))
+            some = [f"{'lost' if r in lost else 'new'}: {r.file}:{_line(moved, r)}: {r.owner}::{r.name}, {r.kind}, {r.at}"
+                    for r in sorted(lost | new)]
+            tried.write_text("\n".join(some) + "\n", encoding="utf-8")
+            worst = Counter(r.file for r in lost if r.file.endswith(".cpp")).most_common(1)
+            some = _errors(TRIED, worst[0][0]) + some if worst else some
+            raise NamesError("\n  ".join(["the names would mean other things (nothing is renamed; "
+                                          f"the text tried is in {TRIED.relative_to(ROOT)}/, all of these in wrong.txt):",
+                                          *some[:40]]))
     else:
         raise NamesError("the names still mean other things after four turns")
     count = sum(len(e) for e in edits.values())
@@ -953,13 +1063,14 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
 
 def old_elf(known: Names, symbol: str) -> str:
     """A symbol of clang's or gcc's with address names."""
-    found = re.match(r"((?:\.(?:text|data|rodata|bss|rel|group|data\.rel\.ro)[\w.]*?\.)|)(_Z.*)$", symbol)
+    found = re.match(r"((?:\.(?:text|data|rodata|bss|rel|group|data\.rel\.ro|Lswitch\.table|L__const)[\w.]*?\.)|)(_Z.*)$", symbol)
     if found is None:
         head, _, last = symbol.rpartition(".") if symbol.startswith(".") else ("", "", symbol)
         return f"{head}.{known.flat.get(last, last)}" if head else known.flat.get(last, last)
     s = found[2]
     out = ""
     owner: list[str] = []
+    around: list[list[str]] = []
     at = 0
     while at < len(s):
         # numbers that are no name's length: a literal, an array's size, a
@@ -969,13 +1080,19 @@ def old_elf(known: Names, symbol: str) -> str:
             continue
         m = re.compile(r"\d+").match(s, at)
         if m is None:
-            if s[at] not in "KNVrL":
+            if s[at] == "I":            # a template's arguments: the class goes on after them
+                around.append(owner)
+            elif s[at] == "N":
+                around.append([])
+            if s[at] == "E" and around:
+                owner = around.pop()
+            elif s[at] not in "KVrL":
                 owner = []
             out, at = out + s[at], at + 1
             continue
         name = s[m.end():m.end() + int(m[0])]
         inside = "::".join(owner)
-        was = known.members.get((inside, name)) if owner else known.flat.get(name)
+        was = known.member(inside, name) if owner else known.flat.get(name)
         was = was or known.old_class(name)
         owner.append(was)
         out, at = f"{out}{len(was)}{was}", m.end() + int(m[0])
@@ -993,9 +1110,14 @@ class Piece(NamedTuple):
 def coff_pieces(path: Path, known: Names) -> list[Piece]:
     import fcompare
     c = fcompare.Coff(path)
-    label = {i: known.old_symbol(s.name) for i, s in c.symbols.items()}
-    return [Piece(sec.name, sec.data,
-                  tuple(sorted((s.value, label[i]) for i, s in c.symbols.items() if s.sec == n)),
+    # VC6 counts its labels, strings and guards through the file: by their order here
+    count = re.compile(r"(?<=\$[LSET])\d+|(?<=\$SG)\d+")
+    turn = {n: str(i) for i, n in enumerate(sorted({n for s in c.symbols.values() for n in count.findall(s.name)}, key=int))}
+    label = {i: known.old_symbol(count.sub(lambda m: turn[m[0]], s.name)) for i, s in c.symbols.items()}
+    return [Piece(sec.name, b"" if sec.name == ".bss" else sec.data,
+                  # it orders a function's statics by their names
+                  tuple(sorted((0 if sec.name == ".bss" else s.value, label[i])
+                               for i, s in c.symbols.items() if s.sec == n)),
                   tuple((o, typ, label[si]) for o, (si, typ) in sorted(sec.relocs.items())))
             for n, sec in enumerate(c.sections, 1)]
 
@@ -1025,6 +1147,8 @@ def elf_pieces(path: Path, known: Names) -> list[Piece]:
     out: list[Piece] = []
     for i, h in enumerate(heads):
         if h[1] in (0, 2, 3, 4, 9, 17) or h[1] >= 0x6FFF0000:     # symbols, strings, relocations, groups, addresses
+            continue
+        if text(names_at, h[0]).startswith(".debug"):       # which hold the names
             continue
         relocations: list[tuple[int, int, str]] = []
         for k, r in enumerate(heads):

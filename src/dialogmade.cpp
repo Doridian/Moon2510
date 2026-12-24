@@ -269,8 +269,8 @@ __forceinline void to_text(const WCHAR *from, char *to)
 }
 
 // Bytes as UTF-16, in the one buffer for that
-struct WideText {
-    __forceinline WideText(const char *text)
+struct CopiedText {
+    __forceinline CopiedText(const char *text)
     {
         field_0 = LS_006711e0(strlen(text) + 1);
         MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, strlen(text) + 1);
@@ -439,7 +439,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             // What follows of its own
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)aligned(at) + more);
-            WideText wide(text);
+            CopiedText wide(text);
             LSType_00632a80 *control = new_control();
             control->field_0 = kind;
             control->field_4 = place;
@@ -527,7 +527,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             }
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)at + more);
-            FUN_00628b20(kind, &place, style, 0, id, image, WideText(text).field_0);
+            FUN_00628b20(kind, &place, style, 0, id, image, CopiedText(text).field_0);
         }
     }
     field_6c |= (field_5c & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;

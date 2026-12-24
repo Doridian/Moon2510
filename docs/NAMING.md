@@ -69,9 +69,9 @@ it, which native returns it.
 | `Class_00733b90` | `PlayerPart` | not `LevelPlayer`: it's a player's part in one level, as every comment says |
 | `Type_004127b0` | `Position` | three words, x, y and z; not `Vector`: nothing adds two |
 | `Class_00730aec::field_2a` | `heading` | the native `GetHeading` returns it |
-| `Class_0072c744::field_fc` | `building_kind` | not `type` (a command's), nor `kind`, which every counted object answers about its class |
+| `Class_0072c744::field_fc` | `building_kind` | not `type` (a command's), nor `kind`, which other classes use for other things |
 | `Class_00733b90::FUN_004c9110` | `pay` | it takes money and adds it up by reason; `sub_money` would hide the second |
 | `Class_00733b90::FUN_004c82b0` | `get_level` | returns the field `level` and nothing else |
-| `FUN_006f32e0` | `allocate` | malloc, cleared; its line says that nothing checks the result |
+| `FUN_006f32e0` | `allocate_cleared` | malloc, then zeros; the table says that nothing checks the result |
 | `DAT_00767a50` | `g_world_tick` | counts the world's ticks, not the frames |
 | `Class_0072c744::field_19c` | (stays) | set and compared in eleven places, and nobody knows yet what for |

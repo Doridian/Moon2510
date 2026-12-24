@@ -290,7 +290,8 @@ typecheck:
 
 # our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:
-	python3 -I tools/names.py check
+	python3 -I tools/names_test.py
+	MOON_GAME=lostsouls python3 -I tools/names.py check
 
 # every tracked file passes tools/guard.py
 guard:
