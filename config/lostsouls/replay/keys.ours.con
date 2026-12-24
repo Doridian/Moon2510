@@ -1,0 +1,14 @@
+MoneyForNothing 60000
+Limit_up 300000
+ScienceForNothing
+UltraScience
+NewOne 16, 84, 0 EDBPP
+NewOne 16, 90, 0 UCSBPP
+NewOne 24, 86, 0 EDBMI
+NewOne 32, 84, 0 EDBRE
+NewOne 40, 84, 0 UCSBTE
+NewOne 40, 92, 0 UCSBTE
+NewOne 48, 84, 0 UCSBPP
+NewOne 48, 92, 0 EDBWB
+NewOne 30, 104, 0 UCSUBU1
+NewOne 33, 104, 0 LCUCR3 # LCWHS1

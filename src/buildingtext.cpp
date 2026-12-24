@@ -7,6 +7,7 @@
 #include "window.h"
 #include "widgets.h"
 #include "building.h"
+#include "buildingkind.h"
 #include "part.h"
 #include "pagestrings.h"
 
@@ -104,7 +105,8 @@ STATIC_TEXT(DAT_0078130c, FUN_004e0700)
 // What it gives: a generator, or one that others carry, while it's on
 static __forceinline int given_by(Building *building)
 {
-    if ((building->building_kind == 2 || building->building_kind == 1 || building->carrier)
+    if ((building->building_kind == BUILDING_SOLAR_POWER_PLANT
+         || building->building_kind == BUILDING_POWER_PLANT || building->carrier)
         && building->is_to_be_on && !(building->flags & 8))
         return building->supply_given;
     return 0;
@@ -152,11 +154,14 @@ void SelectionPage::FUN_004da780()
 {
     int changed = 0;
     Building *building = (Building *)g_selected_object;
-    if (!building || building->building_kind == 0x24)
+    if (!building || building->building_kind == BUILDING_WALL)
         return;
-    if (building->building_kind == 1 || building->building_kind == 2 || building->building_kind == 0x17
-        || building->building_kind == 0x16) {
-        if (building->building_kind == 1 || building->building_kind == 2) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_BATTERY
+        || building->building_kind == BUILDING_GENERATOR) {
+        if (building->building_kind == BUILDING_POWER_PLANT
+            || building->building_kind == BUILDING_SOLAR_POWER_PLANT) {
             int power = given_by(building);
             KEEP(3, power)
             int most = building->entry_values[0xe0 / 4];
@@ -174,43 +179,48 @@ void SelectionPage::FUN_004da780()
     } else {
         if (building->is_on != shown_values[0]) {
             shown_values[0] = building->is_on;
-            if (building->building_kind != 1 && building->building_kind != 2 && building->building_kind != 0x17
-                && building->building_kind != 0x16 && takes_power(building) && building->building_kind != 0x1a
-                && building->building_kind != 0x24 && building->building_kind != 0x23)
+            if (building->building_kind != BUILDING_POWER_PLANT
+                && building->building_kind != BUILDING_SOLAR_POWER_PLANT
+                && building->building_kind != BUILDING_SOLAR_BATTERY
+                && building->building_kind != BUILDING_GENERATOR && takes_power(building)
+                && building->building_kind != BUILDING_COPULA
+                && building->building_kind != BUILDING_WALL
+                && building->building_kind != BUILDING_UNDER_COPULA)
                 changed = 1;
         }
         switch (building->building_kind) {
-        case 6:
-        case 7:
-        case 0x21: {
+        case BUILDING_FACTORY:
+        case BUILDING_WATER_BASE:
+        case BUILDING_FACTORY_LC: {
             int limited = building->player_part()->player->LS_0054c0a0();
             int left = building->player_part()->player->FUN_004734c0();
             KEEP_BOTH(1, limited, 3, left)
             break;
         }
-        case 4: {
+        case BUILDING_ENERGY_BATTERY: {
             int charging = building->state == 0x28;
             int energy = (unsigned)(building->field_19c * 100) / (unsigned)building->field_190;
             KEEP_BOTH(1, charging, 3, energy)
             break;
         }
-        case 9:
-        case 0x1f:
-        case 0x20: {
+        case BUILDING_MINE:
+        case BUILDING_MINE_LC:
+        case BUILDING_MINE_TRANSPORT_LC: {
             int left = building->FUN_00423620();
             KEEP(3, left)
-            if (building->building_kind == 0xb || building->building_kind == 0x20) {
+            if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+                || building->building_kind == BUILDING_MINE_TRANSPORT_LC) {
                 int money = building->money + building->money_to_go;
                 KEEP(4, money)
             }
             break;
         }
-        case 0xb: {
+        case BUILDING_RESOURCE_TRANSPORT_BASE: {
             int money = building->money + building->money_to_go;
             KEEP(3, money)
             break;
         }
-        case 0x1c: {
+        case BUILDING_SPACE_STATION: {
             int money = building->money + building->money_to_go;
             KEEP(3, money)
             int needed = building->FUN_004240e0();
@@ -219,43 +229,43 @@ void SelectionPage::FUN_004da780()
             KEEP(5, sent)
             break;
         }
-        case 0xa: {
+        case BUILDING_REFINERY: {
             int resources = building->field_20c;
             KEEP(3, resources)
             break;
         }
-        case 0xe: {
+        case BUILDING_BALLISTIC_CONTROL: {
             int count = building->FUN_0042efe0();
             int most = building->entry_values[0xe0 / 4];
             KEEP_BOTH(3, count, 4, most)
             break;
         }
-        case 0xf: {
+        case BUILDING_PLASMA_CONTROL: {
             int count = building->FUN_0042efe0();
             int most = building->entry_values[0xe0 / 4];
             KEEP_BOTH(3, count, 4, most)
             break;
         }
-        case 0x14: {
+        case BUILDING_SILO: {
             int carried = building->carrier != 0;
             int ready = building->FUN_0042eed0();
             KEEP_BOTH(1, carried, 2, ready)
             break;
         }
-        case 0x15: {
+        case BUILDING_PLASMA_CANNON: {
             int carried = building->carrier != 0;
             int ready = building->FUN_0042eed0();
             int charge = building->FUN_0042ef50();
             KEEP_THREE(1, carried, 2, ready, 3, charge)
             break;
         }
-        case 0x11: {
+        case BUILDING_SDI_DEFENCE: {
             int ready = building->FUN_0042eed0();
             int charge = building->FUN_0042ef50();
             KEEP_BOTH(1, ready, 3, charge)
             break;
         }
-        case 0x10: {
+        case BUILDING_TELEPORT: {
             Building *other = building->FUN_00430d00();
             unsigned x = 0, y = 0;
             if (other) {
@@ -268,14 +278,14 @@ void SelectionPage::FUN_004da780()
             KEEP_THREE(1, connected, 3, x, 4, y)
             break;
         }
-        case 8: {
+        case BUILDING_SUPPLY_CENTER: {
             int all, idle;
             building->FUN_00433000(&all, &idle);
             KEEP(3, all)
             KEEP(4, building->waiting_orders.count)
             break;
         }
-        case 0x18: {
+        case BUILDING_WEATHER_CONTROL: {
             int state = building->FUN_00434a20();
             KEEP(1, state)
             if (shown_values[1] == 0x25) {
@@ -284,12 +294,12 @@ void SelectionPage::FUN_004da780()
             }
             break;
         }
-        case 0x1a: {
+        case BUILDING_COPULA: {
             int money = building->field_1f0 - building->field_1ec;
             KEEP(3, money)
             break;
         }
-        case 0x1d: {
+        case BUILDING_TRANSPORT_CENTER: {
             int landing = building->FUN_00434680();
             KEEP(1, landing)
             if (landing) {
@@ -298,7 +308,7 @@ void SelectionPage::FUN_004da780()
             }
             break;
         }
-        case 0xd: {
+        case BUILDING_HEADQUARTERS: {
             int state = building->FUN_00434b00();
             KEEP(3, state)
             break;
@@ -312,15 +322,18 @@ void SelectionPage::FUN_004da780()
     START_STATIC(LSDAT_007a2524, DAT_00781348, 2, FUN_004e0940)
     START_STATIC(LSDAT_007a2520, DAT_00781348, 4, LS_004e02c0)
     LSDAT_007a2520.assign(g_empty_wide_text);
-    if (building->building_kind == 1 || building->building_kind == 2 || building->building_kind == 0x17
-        || building->building_kind == 0x16) {
-        if (building->building_kind == 1 || building->building_kind == 2) {
+    if (building->building_kind == BUILDING_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building->building_kind == BUILDING_SOLAR_BATTERY
+        || building->building_kind == BUILDING_GENERATOR) {
+        if (building->building_kind == BUILDING_POWER_PLANT
+            || building->building_kind == BUILDING_SOLAR_POWER_PLANT) {
             LONG_OR_SHORT(LSDAT_007a2528, DAT_0078133c, 8, FUN_004e0910,
                           "translateBuildingPowerPlantPowerLong", DAT_00781338, DAT_00781348, 0x10,
                           FUN_004e08e0, "translateBuildingPowerPlantPowerShort", DAT_00781348)
             ADD_NUMBER(shown_values[3])
             if (shown_values[5] > 0) {
-                if (building->building_kind == 1) {
+                if (building->building_kind == BUILDING_POWER_PLANT) {
                     LONG_OR_SHORT(LSDAT_007a2528, DAT_00781334, 0x20, FUN_004e08b0,
                                   "translateBuildingPowerPlantGeneratorLong", DAT_00781330, DAT_00781348, 0x40,
                                   FUN_004e0880, "translateBuildingPowerPlantGeneratorShort", DAT_00781348)
@@ -350,7 +363,8 @@ void SelectionPage::FUN_004da780()
             ADD_NUMBER(shown_values[3])
         }
     } else {
-        if (takes_power(building) && building->building_kind != 0x24 && building->building_kind != 0x23) {
+        if (takes_power(building) && building->building_kind != BUILDING_WALL
+            && building->building_kind != BUILDING_UNDER_COPULA) {
             if (shown_values[0]) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007812fc, 2, FUN_004e0670,
                               "translateBuildingPowerOnLong", DAT_007812f8, LSDAT_007a24e4, 4,
@@ -363,9 +377,9 @@ void SelectionPage::FUN_004da780()
             ADD_LINE(LSDAT_007a2528)
         }
         switch (building->building_kind) {
-        case 6:
-        case 7:
-        case 0x21:
+        case BUILDING_FACTORY:
+        case BUILDING_WATER_BASE:
+        case BUILDING_FACTORY_LC:
             if (shown_values[1]) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007812ec, 0x20, FUN_004e05b0,
                               "translateBuildingUnitsLimitLeftLong", DAT_007812e8, LSDAT_007a24e4, 0x40,
@@ -373,7 +387,7 @@ void SelectionPage::FUN_004da780()
                 ADD_NUMBER(shown_values[3])
             }
             break;
-        case 4:
+        case BUILDING_ENERGY_BATTERY:
             if (shown_values[0]) {
                 if (shown_values[1]) {
                     LONG_OR_SHORT(LSDAT_007a2528, DAT_007812e4, 0x80, FUN_004e0550,
@@ -391,9 +405,9 @@ void SelectionPage::FUN_004da780()
                           FUN_004e0460, "translateBuildingAccumulatorEnergyShort", LSDAT_007a24c0)
             ADD_NUMBER(shown_values[3])
             break;
-        case 9:
-        case 0x1f:
-        case 0x20:
+        case BUILDING_MINE:
+        case BUILDING_MINE_LC:
+        case BUILDING_MINE_TRANSPORT_LC:
             if (shown_values[3] > 0) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007812c8, 0x20, FUN_004e0430,
                               "translateBuildingMineMoneyLeftLong", DAT_007812c4, LSDAT_007a24c0, 0x40,
@@ -405,20 +419,21 @@ void SelectionPage::FUN_004da780()
                               FUN_004e03a0, "translateBuildingMineExploitedShort", LSDAT_007a24c0)
                 ADD_LINE(LSDAT_007a2528)
             }
-            if (building->building_kind == 0xb || building->building_kind == 0x20) {
+            if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+                || building->building_kind == BUILDING_MINE_TRANSPORT_LC) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007812b4, 2, FUN_004e0370,
                               "translateBuildingTransportBaseResourcesLong", DAT_007812b0, LSDAT_007a249c, 4,
                               FUN_004e0340, "translateBuildingTransportBaseResourcesShort", LSDAT_007a249c)
                 ADD_NUMBER(shown_values[4])
             }
             break;
-        case 0xb:
+        case BUILDING_RESOURCE_TRANSPORT_BASE:
             LONG_OR_SHORT(LSDAT_007a2528, DAT_007812ac, 8, FUN_004e0310,
                           "translateBuildingTransportBaseResourcesLong", DAT_007812a8, LSDAT_007a249c, 0x10,
                           FUN_004e02e0, "translateBuildingTransportBaseResourcesShort", LSDAT_007a249c)
             ADD_NUMBER(shown_values[3])
             break;
-        case 0x1c:
+        case BUILDING_SPACE_STATION:
             LONG_OR_SHORT(LSDAT_007a2528, DAT_007812a4, 0x20, FUN_004e02b0,
                           "translateBuildingTransportBaseResourcesLong", DAT_007812a0, LSDAT_007a249c, 0x40,
                           FUN_004e0280, "translateBuildingTransportBaseResourcesShort", LSDAT_007a249c)
@@ -434,7 +449,7 @@ void SelectionPage::FUN_004da780()
                 ADD_NUMBER(shown_values[5])
             }
             break;
-        case 0xa:
+        case BUILDING_REFINERY:
             if (building->entry_values[0xf4 / 4] & 0x11) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_00781288, 8, FUN_004e0190,
                               "translateBuildingRafineryContainersLong", DAT_00781284, LSDAT_007a2478, 0x10,
@@ -446,19 +461,19 @@ void SelectionPage::FUN_004da780()
             }
             ADD_NUMBER(shown_values[3])
             break;
-        case 0xe:
+        case BUILDING_BALLISTIC_CONTROL:
             LONG_OR_SHORT(LSDAT_007a2528, DAT_00781278, 0x80, FUN_004e00d0,
                           "translateBuildingBalisticControlLong", DAT_00781274, LSDAT_007a2454, 1,
                           FUN_004e00a0, "translateBuildingBalisticControlShort", LSDAT_007a2478)
             ADD_NUMBERS(shown_values[3], shown_values[4])
             break;
-        case 0xf:
+        case BUILDING_PLASMA_CONTROL:
             LONG_OR_SHORT(LSDAT_007a2528, DAT_0078126c, 2, FUN_004e0070,
                           "translateBuildingPlasmaControlLong", DAT_00781268, LSDAT_007a2454, 4,
                           FUN_004e0040, "translateBuildingPlasmaControlShort", LSDAT_007a2454)
             ADD_NUMBERS(shown_values[3], shown_values[4])
             break;
-        case 0x14:
+        case BUILDING_SILO:
             if (shown_values[1]) {
                 if (shown_values[2]) {
                     LONG_OR_SHORT(LSDAT_007a2528, DAT_00781264, 8, FUN_004e0010,
@@ -472,7 +487,7 @@ void SelectionPage::FUN_004da780()
                 ADD_LINE(LSDAT_007a2528)
             }
             break;
-        case 0x15:
+        case BUILDING_PLASMA_CANNON:
             if (shown_values[1]) {
                 if (shown_values[2]) {
                     LONG_OR_SHORT(LSDAT_007a2528, DAT_00781254, 0x80, FUN_004dff50,
@@ -487,7 +502,7 @@ void SelectionPage::FUN_004da780()
                 }
             }
             break;
-        case 0x11:
+        case BUILDING_SDI_DEFENCE:
             if (shown_values[1]) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_00781240, 8, FUN_004dfe90,
                               "translateBuildingPlasmaReadyLong", DAT_0078123c, LSDAT_007a2430, 0x10,
@@ -500,7 +515,7 @@ void SelectionPage::FUN_004da780()
                 ADD_NUMBER(shown_values[3])
             }
             break;
-        case 0x10:
+        case BUILDING_TELEPORT:
             if (shown_values[1]) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_00781230, 0x80, FUN_004dfdd0,
                               "translateBuildingTeleportConnectedLong", DAT_0078122c, LSDAT_007a240c, 1,
@@ -513,7 +528,7 @@ void SelectionPage::FUN_004da780()
                 ADD_NUMBER(shown_values[3])
             }
             break;
-        case 8:
+        case BUILDING_SUPPLY_CENTER:
             LONG_OR_SHORT(LSDAT_007a2528, DAT_0078121c, 8, FUN_004dfd10,
                           "translateBuildingSupplyCentersSuppliersLong", DAT_00781218, LSDAT_007a240c, 0x10,
                           FUN_004dfce0, "translateBuildingSupplyCentersSuppliersShort", LSDAT_007a240c)
@@ -525,7 +540,7 @@ void SelectionPage::FUN_004da780()
                 ADD_NUMBER(shown_values[4])
             }
             break;
-        case 0x18:
+        case BUILDING_WEATHER_CONTROL:
             if (shown_values[1] == 0x25) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_0078120c, 0x80, FUN_004dfc50,
                               "translateBuildingWetherControlChargingLong", DAT_00781208, LSDAT_007a23e8, 1,
@@ -538,15 +553,15 @@ void SelectionPage::FUN_004da780()
                 ADD_LINE(LSDAT_007a2528)
             }
             break;
-        case 0x1a:
-            if (!(building->building_kind == 0x1a && building->field_25c == -1)) {
+        case BUILDING_COPULA:
+            if (!(building->building_kind == BUILDING_COPULA && building->field_25c == -1)) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007811f8, 8, FUN_004dfb90,
                               "translateBuildingCopulaMoneyLong", DAT_007811f4, LSDAT_007a23e8, 0x10,
                               FUN_004dfb60, "translateBuildingCopulaMoneyShort", LSDAT_007a23e8)
                 ADD_NUMBER(shown_values[3])
             }
             break;
-        case 0x1d:
+        case BUILDING_TRANSPORT_CENTER:
             if (shown_values[1]) {
                 LONG_OR_SHORT(LSDAT_007a2528, DAT_007811f0, 0x20, FUN_004dfb30,
                               "translateBuildingLandingTimeLong", DAT_007811ec, LSDAT_007a23e8, 0x40,
@@ -572,7 +587,7 @@ void SelectionPage::FUN_004da780()
                 time.release();
             }
             break;
-        case 0xd:
+        case BUILDING_HEADQUARTERS:
             switch (shown_values[3]) {
             case 1:
                 FORMAT(DAT_007811d8, LSDAT_007a23c4, 4, FUN_004dfa40,

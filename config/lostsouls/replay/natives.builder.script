@@ -1,0 +1,15 @@
+# The game `natives` (natives.script): a builder asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Builder.ecomp
+wait 10
+n = 1
+n = unit.#287()
+n = unit.#288()
+n = unit.#289()
+n = unit.#290()
+unit.#291()
+n = unit.#292(30, 100, 0)
+n = unit.#293(30, 100, 0)
+n = unit.#298(30, 100, 0)
+n = unit.#300()
+stir

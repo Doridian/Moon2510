@@ -15,6 +15,10 @@
 #include "transport.h"
 #include "weapon.h"
 #include "port.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -854,13 +858,13 @@ void Class_0073aa64::FUN_00574ea0(ParameterGroup *group, unsigned id)
             places = 1;
             break;
         }
-    if ((values->word & 0x8c00101) == 0x8c00101)
+    if (MAKES_A(values, OBJECT_MINELAYER))
         entry.field_c |= 0x100;
-    else if ((values->word & 0x2c00101) == 0x2c00101)
+    else if (MAKES_A(values, OBJECT_BUILDER))
         entry.field_c |= 0x200;
     else if ((values->word & 0x4c00101) == 0x4c00101)
         entry.field_c |= 0x400;
-    else if ((values->word & 0x1c00101) == 0x1c00101)
+    else if (MAKES_A(values, OBJECT_SUPPLY_VEHICLE))
         entry.field_c |= 0x800;
     else if (!places)
         entry.field_c |= 0x1000;
@@ -1106,7 +1110,7 @@ int Class_0073aa64::FUN_00575b40(int id)
     record.construct();
     SortedNumberArray *made = &player->get_research()->best_entries[0];
     for (int i = made->count - 1; i >= 0; i--) {
-        if ((values_of(made->elements[i])->word & 0x2c00101) == 0x2c00101) {
+        if (MAKES_A(values_of(made->elements[i]), OBJECT_BUILDER)) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -1149,7 +1153,7 @@ int Class_0073aa64::FUN_00575e10(int id)
     SortedNumberArray *made = &player->get_research()->best_entries[0];
     int count = made->count;
     for (int i = 0; i < count; i++) {
-        if ((values_of(made->elements[i])->word & 0x8c00101) == 0x8c00101) {
+        if (MAKES_A(values_of(made->elements[i]), OBJECT_MINELAYER)) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -1169,7 +1173,7 @@ int Class_0073aa64::FUN_00575f80(int id)
     record.construct();
     SortedNumberArray *made = &player->get_research()->best_entries[2];
     for (int i = made->count - 1; i >= 0; i--) {
-        if ((values_of(made->elements[i])->word & 0x1c00101) == 0x1c00101) {
+        if (MAKES_A(values_of(made->elements[i]), OBJECT_SUPPLY_VEHICLE)) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->field_4c == 2)
@@ -1925,7 +1929,7 @@ const char *PartAi::building_name(int kind)
 
 void PartAi::FUN_0057adf0(CActive *unit, int x, int y, int entry, int number)
 {
-    UnitCommand *command = make_command(0x20);
+    UnitCommand *command = make_command(COMMAND_BUILD);
     command->parameters[0] = x;
     command->parameters[1] = y;
     command->parameters[2] = 0;
@@ -1938,8 +1942,8 @@ void PartAi::FUN_0057adf0(CActive *unit, int x, int y, int entry, int number)
 
 void PartAi::FUN_0057b1c0(int x, int y, int entry, int number)
 {
-    if (part->player->race == 3) {
-        UnitCommand *command = make_command(0x160);
+    if (part->player->race == RACE_LC) {
+        UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
         command->parameters[0] = x;
         command->parameters[1] = y;
         command->parameters[2] = 0;
@@ -1982,7 +1986,7 @@ static __forceinline Building *numbered(PlayerPart *part, int number)
 
 void PartAi::FUN_0057ae90(int number, WORD x, WORD y)
 {
-    UnitCommand *command = make_command(0x121);
+    UnitCommand *command = make_command(COMMAND_BUILDING_ADD_PART);
     command->parameters[0] = (BYTE)x;
     command->parameters[1] = (BYTE)y;
     command->parameters[2] = 0;
@@ -1990,7 +1994,7 @@ void PartAi::FUN_0057ae90(int number, WORD x, WORD y)
     Building *building = numbered(part, number);
     command->field_1c = building->entry_values[0xdc / 4];
     building->give_command(command);
-    if (part->player->race == 3)
+    if (part->player->race == RACE_LC)
         field_e8++;
     add_order(&field_1c, 0, x, y, number);
     release(command);
@@ -2061,7 +2065,7 @@ int PartAi::FUN_0057b690(int unused, int a, int role)
     }
     if (!building)
         return 0;
-    UnitCommand *command = make_command(0x12e);
+    UnitCommand *command = make_command(COMMAND_PRODUCE);
     command->parameters[0] = 1;
     command->field_18 = id;
     command->parameters[1] = 1;
@@ -2080,7 +2084,7 @@ int PartAi::FUN_0057b690(int unused, int a, int role)
 
 void PartAi::FUN_005855a0(CountedObject *unit, WORD x, WORD y, int entry, int number)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         PlacedObject *building = static_cast<PlacedObject *>(
                 make_map_object(entry, part, 1));
         if (building->field_54)
@@ -2102,7 +2106,7 @@ void PartAi::FUN_005856a0(unsigned x, unsigned y)
             if (field_8.elements[i].field_4.field_0 == x
                 && field_8.elements[i].field_4.field_2 == y) {
                 remove_at(&field_8, i);
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8 -= 3;
                 return;
             }
@@ -2118,7 +2122,7 @@ void PartAi::FUN_00586120(Building *a, Building *building)
         for (int i = 0; i < field_1c.count; i++)
             if (field_1c.elements[i].field_4.field_0 == x
                 && field_1c.elements[i].field_4.field_2 == y) {
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8--;
                 remove_at(&field_1c, i);
                 return;
@@ -2176,55 +2180,55 @@ void PartAi::FUN_005857b0(unsigned x, unsigned y, Building *building)
                 && field_8.elements[i].field_4.field_2 == y) {
                 building->ai_number = field_8.elements[i].field_c;
                 remove_at(&field_8, i);
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8 -= 3;
                 return;
             }
     }
     int kind = -1;
     switch (building->building_kind) {
-    case 0:
+    case BUILDING_DEFENCE:
         kind = 0x11;
         break;
-    case 1:
-    case 2:
+    case BUILDING_POWER_PLANT:
+    case BUILDING_SOLAR_POWER_PLANT:
         kind = 1;
         break;
-    case 3:
+    case BUILDING_ENERGY_TRANSMITTER:
         kind = 4;
         break;
-    case 4:
+    case BUILDING_ENERGY_BATTERY:
         kind = 5;
         break;
-    case 5:
+    case BUILDING_BASE:
         kind = 0xb;
         break;
-    case 6:
+    case BUILDING_FACTORY:
         kind = 0xc;
         break;
-    case 7:
+    case BUILDING_WATER_BASE:
         kind = 0xe;
         break;
-    case 8:
+    case BUILDING_SUPPLY_CENTER:
         kind = 0x10;
         break;
-    case 9:
+    case BUILDING_MINE:
         kind = 6;
         break;
-    case 10:
+    case BUILDING_REFINERY:
         kind = 7;
         break;
-    case 0xc:
+    case BUILDING_RESEARCH_CENTER:
         kind = 0xf;
         break;
-    case 0xe:
-    case 0xf:
+    case BUILDING_BALLISTIC_CONTROL:
+    case BUILDING_PLASMA_CONTROL:
         kind = 0x17;
         break;
-    case 0x1f:
+    case BUILDING_MINE_LC:
         kind = 8;
         break;
-    case 0x21:
+    case BUILDING_FACTORY_LC:
         kind = 0xd;
         break;
     }
@@ -2371,7 +2375,7 @@ void PartAi::FUN_00580070()
     }
     for (i = 0; i < field_70.count; i++) {
         if (patroller(this, i)->field_fc.object == 0 && patroller(this, i)->command == 0) {
-            UnitCommand *command = make_command(0x5e);
+            UnitCommand *command = make_command(COMMAND_USER_POINT_0);
             {
                 int most = patroller(this, i)->FUN_0049bd90_s93();
                 int least = patroller(this, i)->FUN_0049bd90_s91();
@@ -2497,7 +2501,7 @@ void PartAi::FUN_00583b40(UnitList *group, CActive *vehicle, int index)
     vehicle->set_leader(group, 1);
     group->FUN_004c5160();
     if (index >= 0 && index < field_f0.count) {
-        UnitCommand *command = make_command(7);
+        UnitCommand *command = make_command(COMMAND_MOVE);
         command->parameters[0] = (BYTE)field_f0.elements[index].x;
         command->parameters[1] = (BYTE)field_f0.elements[index].y;
         command->parameters[2] = (BYTE)field_f0.elements[index].z;
@@ -2639,9 +2643,10 @@ int Class_0073aa64::FUN_00576920(int id, int role)
             continue;
         }
         unsigned kind = value(values, 0);
-        if ((kind & 0x8c00101) == 0x8c00101 || (kind & 0x2c00101) == 0x2c00101
-            || (kind & 0x4c00101) == 0x4c00101 || (kind & 0x1c00101) == 0x1c00101
-            || role == 8 && !value(values, 0x1f)) {
+        if ((kind & OBJECT_MINELAYER) == OBJECT_MINELAYER
+            || (kind & OBJECT_BUILDER) == OBJECT_BUILDER || (kind & 0x4c00101) == 0x4c00101
+            || (kind & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE || role == 8
+            && !value(values, 0x1f)) {
             tried.FUN_004b9460();
             continue;
         }

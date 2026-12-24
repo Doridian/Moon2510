@@ -16,6 +16,7 @@
 #include "player.h"
 #include "unit.h"
 #include "building.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -485,7 +486,7 @@ void GameInterface::FUN_004907c0(CActive *vehicle, Building *building)
             field_38 = -1;
     }
     if (groups.elements[group].objects.count > 0
-        && (is_kind(groups.elements[group].objects.elements[0], 0x10101)
+        && (is_kind(groups.elements[group].objects.elements[0], OBJECT_BUILDING)
             || is_kind(groups.elements[group].objects.elements[0], 0x40101))) {
         forget(&groups.elements[group].objects, (ByDestructor *)0);
         if ((field_38 & 0xffff) == group)

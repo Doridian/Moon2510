@@ -18,6 +18,7 @@
 #include "production.h"
 #include "serial.h"
 #include "stream.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -171,7 +172,7 @@ static __forceinline MenuWindow *game_menu()
 {
     if (levels_open() >= 2 || other_levels())
         return make_menu(MENU_LEVELS);
-    if (g_turn_flags & 4)
+    if (g_turn_flags & TURNS_NETWORK)
         return make_menu(MENU_MACHINES);
     if (DAT_009d0944)
         return make_menu(MENU_CAMPAIGN);
@@ -394,7 +395,7 @@ void GameInterface::FUN_0047c130()
         field_340 = game_menu();
     if (levels_open() < 2)
         FUN_00490f90();
-    if (g_turn_flags & 4) {
+    if (g_turn_flags & TURNS_NETWORK) {
         for (int i = 0; i < PLAYERS; i++) {
             forget_files(&field_4ac[i]);
             if (g_players[i] && g_players[i]->field_4c == 1)

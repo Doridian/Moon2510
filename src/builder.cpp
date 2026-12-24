@@ -11,6 +11,7 @@
 #include "player.h"
 #include "serial.h"
 #include "transport.h"
+#include "objectkind.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
 static CountedObject *const DAT_0072d2e0 = 0;
@@ -184,7 +185,7 @@ int BuilderVehicle::FUN_0043a340(int entry)
     if (!FUN_004a5ca0(entry))
         return 0;
     if (values()->field_c8 != -1
-        && (values_of(values()->field_c8)[0].word & 0x10101) == 0x10101)
+        && (values_of(values()->field_c8)[0].word & OBJECT_BUILDING) == OBJECT_BUILDING)
         field_1b8 = 1;
     else
         field_1b8 = 0;

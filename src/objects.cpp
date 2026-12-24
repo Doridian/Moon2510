@@ -10,6 +10,7 @@
 #include "params.h"
 #include "stream.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const DAT_0072f508 = 0;
@@ -86,7 +87,7 @@ int Class_0072f50c::FUN_0045dc30(int entry)
 void Class_0072f50c::FUN_0045dcc0(int a)
 {
     for (MapObject *object = parent; object; object = object->parent)
-        if ((object->class_bits() & 0x101) == 0x101) {
+        if (IS_A(object, OBJECT_ACTIVE)) {
             mounted_on = object;
             break;
         }

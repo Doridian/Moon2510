@@ -9,6 +9,7 @@
 #include "params.h"
 #include "player.h"
 #include "unitbase.h"
+#include "turnflags.h"
 
 #pragma inline_depth(255)
 
@@ -114,7 +115,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
              paused_id, stop_font, text_font)                                             \
     RECT area = {0, 0, 0, 0};                                                             \
     if (!paused) {                                                                        \
-        if (!(g_turn_flags & 4) && !is_paused() && FUN_004913c0()) {                      \
+        if (!(g_turn_flags & TURNS_NETWORK) && !is_paused() && FUN_004913c0()) {                      \
             pause_game(1);                                                                \
             paused_field = 1;                                                             \
         } else                                                                            \

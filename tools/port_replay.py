@@ -119,7 +119,8 @@ class Native:
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig)],
+            self.program = subprocess.Popen(["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
+                                             "--size", "1024x768", "--window"],
                                             env=e, stdout=log, stderr=log)
 
     def alive(self) -> None:

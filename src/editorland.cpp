@@ -8,6 +8,7 @@
 #include "lists.h"
 #include "string.h"
 #include "view.h"
+#include "objectkind.h"
 
 // --- the kinds of the ground ------------------------------------------------
 
@@ -383,7 +384,7 @@ int MapEditor::bound_heights(int how)
                 directions[2] = object->field_2c;
                 // One that floats or stands in the water is at its height
                 unsigned stands;
-                if (is_kind(object, 0xc00101)
+                if (is_kind(object, OBJECT_VEHICLE)
                     && ((stands = object->entry_values[38] >> 3 & 7) == 2 || stands == 1))
                     position.z
                         = g_water_height[position.tile_y()][position.tile_x()] & 0x1fff;
@@ -658,7 +659,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
     while (List<Inline>::next_live(cell, index)) {
         MapObject *object = (MapObject *)cell->elements[index];
         if ((object->class_bits() & 0x1020201) == 0x1020201
-            || (object->class_bits() & 0x201) == 0x201) {
+            || IS_A(object, OBJECT_SCENERY)) {
             Position position = object->position;
             if (position.tile_x() == x && position.tile_y() == y) {
                 object->FUN_00476a20(0);

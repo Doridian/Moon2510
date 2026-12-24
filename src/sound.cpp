@@ -24,6 +24,7 @@
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
+#include "gamestate.h"
 
 // The libraries' functions, by the jumps the original has to them
 extern "C" HRESULT WINAPI FUN_0071e286(LPGUID, LPDIRECTSOUND *made, LPUNKNOWN);  // DirectSoundCreate
@@ -1123,7 +1124,7 @@ extern "C" void __stdcall FUN_00674190(int start)
         }
     }
     unlock_channels();
-    if (g_game_state < 4 && g_view_index >= 0) {
+    if (g_game_state < GAME_NONE && g_view_index >= 0) {
         const RECT &edges = g_current_level->edges;
         int x = (int)g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].look_at[0];
         unsigned from_x = max(x - 20, edges.left) >> 2;

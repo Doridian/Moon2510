@@ -10,6 +10,7 @@
 #include "points.h"
 #include "params.h"
 #include "widgets.h"
+#include "objectkind.h"
 
 extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down
 extern "C" int DAT_009dcd8c;            // the tile the mouse is over
@@ -39,7 +40,7 @@ __forceinline void MapEditor::mark_at(int x, int y)
     DAT_00a66a24 = 0;
     if (is_marking
         || g_editor_bits & 0x400 && race > 0 && object_line >= 0 && chosen
-           && is_kind(chosen, 0x10101)) {
+           && is_kind(chosen, OBJECT_BUILDING)) {
         can_put = !DAT_00a66a24;
         if (can_put)
             can_put = order_marks.FUN_00539a20(x, y, !shown_surface(), 0, 1, player);
@@ -64,7 +65,7 @@ extern "C" void FUN_006c01d0()
 
 void MapEditor::remove_building(Building *building)
 {
-    if (!building || !is_kind(building, 0x10101))
+    if (!building || !is_kind(building, OBJECT_BUILDING))
         return;
     ++building->references;
     building->FUN_00421990();
@@ -111,7 +112,7 @@ void MapEditor::remove_player(int player)
             int index = -1;
             while (List<ByDestructor>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
-                if (is_kind(object, 0x101) && object->FUN_0049bd90_s81() == player) {
+                if (is_kind(object, OBJECT_ACTIVE) && object->FUN_0049bd90_s81() == player) {
                     object->FUN_00476a20(0);
                     index = -1;
                 }
@@ -170,7 +171,7 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
 {
     MapObject *object = clicked.object;
     if (DAT_00a3d44a & 0x80 && g_editor_bits & 0x3c00) {
-        if (is_kind(object, 0x80101)) {
+        if (is_kind(object, OBJECT_STARTING_POINT)) {
             if (point_objects[object->FUN_0049bd90_s81()] == object)
                 return;
             Level *level = g_current_level;
@@ -198,37 +199,37 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
             if (held_object == field_e04)
                 clear(field_e04, DAT_0073cd98);
             building = (Building *)held_object;
-            if (is_kind(building, 0x10101) && building_type(building) == 0x19
+            if (is_kind(building, OBJECT_BUILDING) && building_type(building) == 0x19
                 && building->FUN_00430d00())
                 building->FUN_00430d00()->FUN_00476a20(0);
-            if (is_kind(building, 0x10101))
+            if (is_kind(building, OBJECT_BUILDING))
                 remove_building(building);
             else
                 building->FUN_00476a20(0);
             clear(held_object, DAT_0073cd98);
         } else {
-            if (is_kind(building, 0x10101) && building_type(building) == 0x19
+            if (is_kind(building, OBJECT_BUILDING) && building_type(building) == 0x19
                 && building->FUN_00430d00())
                 building->FUN_00430d00()->FUN_00476a20(0);
-            if (is_kind(building, 0x10101))
+            if (is_kind(building, OBJECT_BUILDING))
                 remove_building(building);
             else
                 building->FUN_00476a20(0);
         }
         return;
     }
-    if (is_kind(object, 0x101)) {
+    if (is_kind(object, OBJECT_ACTIVE)) {
         if (held_object != object) {
             Building *building = (Building *)object;
             Building *held = (Building *)held_object;
-            if (is_kind(object, 0x10101)) {
+            if (is_kind(object, OBJECT_BUILDING)) {
                 // Two of the player's that belong together, one after the other
-                if (building_type(building) == 0x1b && held && is_kind(held, 0x10101)
+                if (building_type(building) == 0x1b && held && is_kind(held, OBJECT_BUILDING)
                     && building_type(held) == 0x1b
                     && same_part(held, building)) {
                     building->FUN_0042d6a0(held);
                     hold(field_e04, (CountedObject *)building);
-                } else if (building_type(building) == 0x10 && held && is_kind(held, 0x10101)
+                } else if (building_type(building) == 0x10 && held && is_kind(held, OBJECT_BUILDING)
                            && building_type(held) == 0x10
                            && same_part(held, building))
                     held->FUN_00430ba0(building);
@@ -284,7 +285,7 @@ extern "C" void __stdcall clear_things(int left, int top, int right, int bottom)
                     int index = -1;
                     while (List<Inline>::next_live(cell, index)) {
                         MapObject *object = (MapObject *)cell->elements[index];
-                        if (is_kind(object, 0x201)) {
+                        if (is_kind(object, OBJECT_SCENERY)) {
                             WORD at_x = object->position.x, at_y = object->position.y;
                             if (at_x >> 8 == x && at_y >> 8 == y) {
                                 object->FUN_00476a20(0);
@@ -320,13 +321,13 @@ extern "C" int __stdcall FUN_006c5a00(const RECT *tiles, int layer)
                 if (position.layer() != layer || x < tiles->left || x >= tiles->right
                     || y < tiles->top || y >= tiles->bottom)
                     continue;
-                if (is_kind(object, 0x201))
+                if (is_kind(object, OBJECT_SCENERY))
                     found |= 1;
-                else if (is_kind(object, 0xc00101))
+                else if (is_kind(object, OBJECT_VEHICLE))
                     found |= 2;
                 else if (is_kind(object, 0x1020201))
                     found |= 4;
-                else if (is_kind(object, 0x10101))
+                else if (is_kind(object, OBJECT_BUILDING))
                     found |= 8;
             }
         }

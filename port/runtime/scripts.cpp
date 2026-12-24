@@ -1,5 +1,6 @@
 // The scripts run (src/script.h): their code by eco_machine.h, their natives
 // by the table that their registration fills (src/scriptregister.cpp).
+#include "../platform/error.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <vector>
@@ -52,7 +53,7 @@ void complain(const LoadedScript *script, const EcoMachine &machine)
         if (said[i].id == script->field_c8.Data1 && said[i].at == machine.error_at)
             return;
     said.push_back({script->field_c8.Data1, machine.error_at});
-    fprintf(stderr, "moon2510: the script %08x stops at %#x: %s\n", (unsigned)script->field_c8.Data1,
+    platform::log_line("the script %08x stops at %#x: %s", (unsigned)script->field_c8.Data1,
             (unsigned)machine.error_at, machine.error);
 }
 
@@ -93,7 +94,7 @@ const char *cell_text(const ScriptCells &cells, int cell)
     if (!cell)
         return 0;
     if (offset >= cells.strings_size) {
-        fprintf(stderr, "moon2510: a native got %#x for a text\n", (unsigned)cell);
+        platform::log_line("a native got %#x for a text", (unsigned)cell);
         return "";
     }
     return cells.strings + offset;
@@ -104,7 +105,7 @@ void *cell_variable(const ScriptCells &cells, int cell)
     unsigned offset = (unsigned)cell - cells.variables_at;
     static int none[2];
     if (offset >= cells.variables_size) {
-        fprintf(stderr, "moon2510: a native got %#x for a variable's address\n", (unsigned)cell);
+        platform::log_line("a native got %#x for a variable's address", (unsigned)cell);
         return none;
     }
     return (char *)cells.variables + offset;

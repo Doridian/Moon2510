@@ -176,9 +176,12 @@ extern "C" int __wrap_FUN_00469610(unsigned flags)
 
 // Before WinMain. E2150_SPEED: the game's time so many times as fast
 // (hook/hook.cpp)
+extern bool moon_mouse_counts;          // port/platform/game_input.cpp
+
 extern "C" void moon_harness_start()
 {
     install();
+    moon_mouse_counts = true;           // tools/replay.py's motions are the original's
     log_file();                         // there from the start: tools/replay.py reads it
     const char *text = getenv("E2150_SPEED");
     int times = text ? atoi(text) : 1;

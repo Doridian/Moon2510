@@ -1,0 +1,15 @@
+# The game `natives` (natives.script): a minelayer asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Sapper.ecomp
+wait 10
+n = 1
+n = unit.#156()
+n = unit.#157()
+n = unit.#158()
+n = unit.#159()
+n = unit.#165()
+n = unit.#169(30, 100, 0, 30, 100, 0)
+n = unit.#170(30, 100, 0, 30, 100, 0)
+n = unit.#172(30, 100, 0)
+n = unit.#173()
+stir

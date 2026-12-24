@@ -12,6 +12,8 @@
 #include "transport.h"
 #include "shot.h"
 #include "effects.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
 
 extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
@@ -46,7 +48,7 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
 {
     if (!what
         && ((building_flags & 0x10 && values()->field_ac != -1)
-            || (building_kind == 0x1a && state == 0x17 && field_25c != -1)))
+            || (building_kind == BUILDING_COPULA && state == 0x17 && field_25c != -1)))
         return;
     if (layer == -1 || y == -1 || x == -1) {
         x = position.tile_x();
@@ -124,7 +126,7 @@ __forceinline void drive_off(Building *building, int x, int y, int height,
         Vehicle *vehicle = (Vehicle *)found;
         if (!vehicle->IsMoving()
             || building->FUN_005487b0(vehicle->field_11c, vehicle->field_11d, 0)) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[1] = (BYTE)y;
             command->parameters[0] = (BYTE)(x + 5);
             command->parameters[2] = 0;
@@ -267,7 +269,7 @@ __forceinline void Building::forget(Building *other)
 void Building::FUN_00420860(int a)
 {
     int i;
-    if (building_kind == 0x1b)
+    if (building_kind == BUILDING_LASER_WALL)
         for (i = 0; i < 2; i++)
             if (field_270[i]) {
                 if (field_278[i])
@@ -286,7 +288,7 @@ void Building::FUN_00420860(int a)
             clear(field_124[i], DAT_0072c740);
         }
     FUN_0041baa0(0);
-    if (building_kind == 8) {
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
         int index = -1;
         while (List<ByDestructor>::next_live(field_2a4, index))
             ((SupplyVehicle *)field_2a4->elements[index])->FUN_0054dd60(this);
@@ -296,25 +298,26 @@ void Building::FUN_00420860(int a)
         waiting_orders.FUN_00438ab0(0, -1, 1);
         field_2c0.FUN_00438ab0(0, -1, 1);
     }
-    if ((building_kind == 0x16 || building_kind == 0x17 || building_kind == 0x14 || building_kind == 0x15) && carrier) {
+    if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
+        || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) && carrier) {
         carrier->FUN_0041ee30(this);
         hold(carrier, (Building *)0);
     }
-    if (building_kind == 0xd && field_2ef != -1) {
+    if (building_kind == BUILDING_HEADQUARTERS && field_2ef != -1) {
         player_part()->FUN_004cfa80((BYTE)field_2ef, 0);
         field_2ef = -1;
     }
-    if (building_kind == 0x14) {
+    if (building_kind == BUILDING_SILO) {
         if (field_228 && field_228->flags & 2)
             shot()->FUN_004a1010();
         clear(field_228, DAT_0072c740);
     }
-    if (building_kind == 0x1c) {
+    if (building_kind == BUILDING_SPACE_STATION) {
         if (money_transport)
             money_transport->FUN_00476a20(0);
         clear(money_transport, DAT_0072c740);
     }
-    if (building_kind == 0x10) {
+    if (building_kind == BUILDING_TELEPORT) {
         Position position(0, 0, 0);
         int facing;
         FUN_00410c40(&position, &facing);
@@ -324,7 +327,7 @@ void Building::FUN_00420860(int a)
         if (field_294 && field_294->is_on)
             close_tile(this, x, y, layer);
     }
-    if (building_kind == 0x19) {
+    if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
         Position position(0, 0, 0);
         int facing;
         FUN_00410c40(&position, &facing);
@@ -332,18 +335,19 @@ void Building::FUN_00420860(int a)
         int y = position.tile_y();
         close_tile(this, x, y, position.layer());
     }
-    if ((building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7) && state == 1
+    if ((building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) && state == 1
         && field_1bc != -1 && field_1c0 && field_1c4 > 0) {
         player_part()->FUN_004c91c0(field_1c4);
         field_1c4 = 0;
     }
-    if (building_kind == 0x1a) {
+    if (building_kind == BUILDING_COPULA) {
         player_part()->FUN_004cc440(this);
         if (state_ticks > 0 && field_238)
             show_around(this, (PlacedObject *)field_238, position.layer());
     }
     ++references;
-    if (building_kind == 0x24) {
+    if (building_kind == BUILDING_WALL) {
         FUN_0040d610(a);
         FUN_0041a410(0, position.tile_x(), position.tile_y(), heading);
         int x = position.tile_x();

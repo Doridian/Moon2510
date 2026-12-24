@@ -13,6 +13,9 @@
 #include "unit.h"
 #include "weapon.h"
 #include "port.h"
+#include "buildingkind.h"
+#include "gamestate.h"
+#include "objectkind.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const DAT_00733cb0 = 0;
@@ -245,9 +248,10 @@ void SelectionPage::FUN_004d9ad0(CountedObject *object)
     memset(meshes, 0, sizeof meshes);
     const Type_004e4970 *look = 0;
     if (DAT_00746570) {
-        if ((shown->class_bits() & 0x20101) == 0x20101)
+        if (IS_A(shown, OBJECT_UNIT_LIST))
             look = FUN_004e4970(shown, meshes, 1);
-        else if ((shown->class_bits() & 0x10101) == 0x10101 && shown->building_kind == 0x1a) {
+        else if (IS_A(shown, OBJECT_BUILDING)
+            && shown->building_kind == BUILDING_COPULA) {
             if (shown->field_238 && shown->field_238->entry_id != -1)
                 look = FUN_004e4bd0(shown->field_238->entry_id, meshes, 1);
             else
@@ -267,9 +271,8 @@ void SelectionPage::FUN_004d9ad0(CountedObject *object)
     if (DAT_0078143c)
         field_94->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
     else
-        field_94->FUN_0062ed00((shown->class_bits() & 0x20101) == 0x20101 ? DAT_00733cb8
-                                                                           : DAT_00733cb4,
-                               0.0f, 0.0f);
+        field_94->FUN_0062ed00(IS_A(shown, OBJECT_UNIT_LIST)
+            ? DAT_00733cb8 : DAT_00733cb4, 0.0f, 0.0f);
     Mesh **mesh = &meshes[9];
     for (int i = 9; i; i--)
         if (*--mesh)
@@ -431,7 +434,7 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4970(MapObject *object,
 {
     const Type_004e4970 *look = look_of(object->entry_values[3], page);
     share_mesh(meshes[0], object->mesh);
-    if ((object->class_bits() & 0x101) == 0x101) {
+    if (IS_A(object, OBJECT_ACTIVE)) {
         for (int i = 0; i < 4; i++) {
             MapObject *part = (MapObject *)object->child(i);
             if (part) {
@@ -517,7 +520,7 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Mesh **meshes, in
     if (!mesh)
         return look;
     set_mesh(meshes[0], mesh);
-    if ((values[0].word & 0x10101) == 0x10101) {
+    if ((values[0].word & OBJECT_BUILDING) == OBJECT_BUILDING) {
         if (values[35].word != -1) {
             part = load_mesh(values_of(newest(values[35].word))[1].text);
             if (!part)
@@ -1944,7 +1947,7 @@ float Class_007341ec::FUN_004f2300(int item)
     // Those of the last sort that are lists, not vehicles
     if (field_284 == 13 && item < g_vehicles_by_sort[13].count) {
         CountedObject *object = g_vehicles_by_sort[13].elements[item];
-        if (object && (object->class_bits() & 0x20101) == 0x20101)
+        if (object && IS_A(object, OBJECT_UNIT_LIST))
             return DAT_00733cb8;
     }
     return DAT_00733cb4;
@@ -2055,7 +2058,7 @@ static __forceinline void look_at(MapObject *mount, unsigned &abilities, unsigne
 {
     if ((mount->class_bits() & 0x802) == 0x802)
         abilities |= ((Class_0073118c *)mount)->field_6c;
-    else if ((mount->class_bits() & 0x102) == 0x102 &&
+    else if (IS_A(mount, OBJECT_WEAPON) &&
              ((Weapon *)mount)->FUN_00455670() == 7)
         sorts |= 0x1000;
 }
@@ -2063,19 +2066,19 @@ unsigned Class_007341ec::FUN_004f1730(MapObject *vehicle)
 {
     unsigned sorts = 0;
     unsigned abilities = 0;
-    if ((vehicle->class_bits() & 0x2c00101) == 0x2c00101)
+    if (IS_A(vehicle, OBJECT_BUILDER))
         sorts = 1;
     else if ((vehicle->class_bits() & 0x4c00101) == 0x4c00101)
         sorts = 2;
-    else if ((vehicle->class_bits() & 0x10c00101) == 0x10c00101)
+    else if (IS_A(vehicle, OBJECT_CARRIER))
         sorts = 4;
-    else if ((vehicle->class_bits() & 0x20c00101) == 0x20c00101)
+    else if (IS_A(vehicle, OBJECT_REPAIR_VEHICLE))
         sorts = 8;
-    else if ((vehicle->class_bits() & 0x8c00101) == 0x8c00101)
+    else if (IS_A(vehicle, OBJECT_MINELAYER))
         sorts = 0x10;
-    else if ((vehicle->class_bits() & 0x1c00101) == 0x1c00101)
+    else if (IS_A(vehicle, OBJECT_SUPPLY_VEHICLE))
         sorts = 0x20;
-    else if ((vehicle->class_bits() & 0x40c00101) == 0x40c00101)
+    else if (IS_A(vehicle, OBJECT_TRANSPORTER))
         sorts = 0x40;
     for (int i = 0; i < 4; i++) {
         MapObject *mount = vehicle->child(i);
@@ -2352,10 +2355,10 @@ static __forceinline int shown_for(MapObject *&object)
     int i = -1;
     while (List<ByDestructor>::next_live(*selected, i)) {
         object = (MapObject *)(*selected)->elements[i];
-        if ((object->class_bits() & 0x2c00101) == 0x2c00101 && own(object)) {
+        if (IS_A(object, OBJECT_BUILDER) && own(object)) {
             return 1;
         }
-        if ((object->class_bits() & 0x10101) == 0x10101 &&
+        if (IS_A(object, OBJECT_BUILDING) &&
             ((Building *)object)->FUN_0042ea00() && own(object)) {
             return 2;
         }
@@ -2368,7 +2371,7 @@ int ProductionPanel::FUN_004f3040()
 {
     MapObject *object = 0;
     int change;
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         return 0;
     if (!g_interface)
         return 0;
@@ -2402,8 +2405,8 @@ int ProductionPanel::FUN_004f3350()
         int i = -1;
         while (List<Inline>::next_live(*selected, i)) {
             Building *building = (Building *)(*selected)->elements[i];
-            if ((building->class_bits() & 0x10101) == 0x10101 && building->FUN_0042ea00() &&
-                building->player_part()) {
+            if (IS_A(building, OBJECT_BUILDING)
+                && building->FUN_0042ea00() && building->player_part()) {
                 WORD bit = g_interface->get_part()->player->player_bit;
                 if (bit == building->player_part()->player->player_bit)
                     return FUN_004f3040();

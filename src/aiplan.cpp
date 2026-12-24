@@ -24,6 +24,10 @@
 #include "transport.h"
 #include "views.h"
 #include "angles.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -182,7 +186,7 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
     position.field_4 = 0;
     int result = can_stand(building, (Position *)&position, 0);
     DAT_009da990 = 0;
-    if (building->building_kind == 7 && !result) {
+    if (building->building_kind == BUILDING_WATER_BASE && !result) {
         DAT_009da990 = 1;
         result = can_stand(building, (Position *)&position, 1);
         if (!result) {
@@ -199,7 +203,7 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
             for (int dy = -3; dy <= 3; dy++)
                 if (building->FUN_00548850(dx, dy) && is_taken((*y + dy) * 256 + *x + dx))
                     return 0;
-    if (result == 1 && building->building_kind == 3)
+    if (result == 1 && building->building_kind == BUILDING_ENERGY_TRANSMITTER)
         result = 0;
     return result;
 }
@@ -271,7 +275,7 @@ static __forceinline unsigned movement_of(MapObject *unit)
 
 CountedObject *PartAi::FUN_0057afd0(const PlacedObject *building)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         // Not a builder: only whether there's room, for as many as it takes
         if (building->field_54) {
             if (field_e8 + 1 <= 6)
@@ -671,7 +675,7 @@ void PartAi::FUN_00580830()
 {
     if (!(features & 0x80000))
         return;
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         if (may_build(this, 0x17) && buildings_of_kind(part, 0x17) < 4)
             want_building(0x17, -1, 0xff, -1, 0);
     } else if (may_build(this, 0x17)) {
@@ -755,7 +759,7 @@ void PartAi::FUN_0057be70(Building *building)
                     show_tile(x, y);
                     CountedObject *object = 0;
                     FUN_005488c0(x, y, 0, &object);
-                    if (object && (object->class_bits() & 0x101) == 0x101) {
+                    if (object && IS_A(object, OBJECT_ACTIVE)) {
                         PlayerPart *part = ((MapObject *)object)->player_part();
                         if (this->part->is_enemy(part)) {
                             add_enemy(this, object);
@@ -999,7 +1003,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
     int is_4 = a == 4;
     int is_6 = a == 6;
     int is_8 = a == 8;
-    int wide = (is_6 || is_8) && part->player->race == 1;
+    int wide = (is_6 || is_8) && part->player->race == RACE_UCS;
     for (dx = -3; dx < 3; dx++)
         for (dy = -3; dy < 3; dy++) {
             if (!building->FUN_00548850(dx, dy))
@@ -1017,7 +1021,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
                 for (j = -2; j <= 2; j++)
                     TAKE_TILE(x + dx, y + dy + j)
             } else if (is_8) {
-                if (building->building_kind == 0x1f) {
+                if (building->building_kind == BUILDING_MINE_LC) {
                     set_taken((y + dy) * 256 + x + dx);
                 } else
                     for (j = -2; j <= 2; j++)
@@ -1311,7 +1315,7 @@ static __forceinline CountedObject *aim_of(CountedObject *unit)
 
 static __forceinline int is_unit_101(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 // The best shield the part's player has for a building
@@ -1358,7 +1362,7 @@ void PartAi::FUN_0057c510(int a)
     }
     if (field_ac.count > 0) {
         // The first attacked by its groups
-        UnitCommand *command = make_command(8);
+        UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
@@ -1381,7 +1385,7 @@ void PartAi::FUN_0057c510(int a)
     }
     for (i = 0; i < field_104.count; i++)
         if (field_188.count > i + 1) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[0] = (BYTE)field_104.elements[i].x;
             command->parameters[1] = (BYTE)field_104.elements[i].y;
             command->parameters[2] = (BYTE)field_104.elements[i].z;
@@ -1524,7 +1528,7 @@ int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
                 continue;
             if (right(object, &x, &y)) {
                 int comes = 0;
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     comes = 1;
                 for (int i = 0; i < field_48.count; i++) {
                     if (!(field_48.elements[i]->flags & 2))
@@ -1672,11 +1676,11 @@ int PartAi::LS_00580e60(int player)
             if (((CActive *)field_98.elements[i])->LS_00557310_s310()) {
                 int x, y;
                 LS_00580870(&x, &y);
-                command = make_command(0x33);
+                command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
             } else {
-                command = make_command(0x2f);
+                command = make_command(COMMAND_TRANSPORTER_GET_UNIT);
                 hold(command->target_object, hero);
             }
             ((CActive *)field_98.elements[i])->give_command(command);
@@ -1722,7 +1726,7 @@ void PartAi::LS_00583d10()
             }
         number = (number + 1) % count;
         if (building && ((CActive *)field_84.elements[n])->FUN_0049bd90_s253() != building) {
-            UnitCommand *command = make_command(0x2d);
+            UnitCommand *command = make_command(COMMAND_SET_TRANSPORTER_SUPPLY_CENTER);
             command->parameters[0] = 0;
             command->parameters[1] = 0;
             command->parameters[2] = 0;
@@ -1880,7 +1884,7 @@ int PartAi::carry_out_plans()
                 point.field_0 = plan->field_10;
                 point.field_2 = plan->field_14;
                 // The second race's kind 1 stands on its tile either way
-                if (plan->field_4 == 1 && part->player->race == 2) {
+                if (plan->field_4 == 1 && part->player->race == RACE_ED) {
                     point.field_0--;
                     point.field_4 = 0;
                     DAT_009da990 = 0;
@@ -1927,7 +1931,8 @@ int PartAi::carry_out_plans()
             take_all(this, plan->field_8 >> 16);
             if (field_220[plan->field_4] == 0) {
                 Right right;
-                if (made->building_kind == 9 || made->building_kind == 0x1f || made->building_kind == 0x20)
+                if (made->building_kind == BUILDING_MINE || made->building_kind == BUILDING_MINE_LC
+                    || made->building_kind == BUILDING_MINE_TRANSPORT_LC)
                     right = (Right)FUN_0057e3b0;
                 else
                     right = (Right)FUN_0057e240;
@@ -1987,9 +1992,9 @@ static __forceinline int wanted_mines(PartAi *ai)
         if (wanted < 2)
             wanted = 2;
     }
-    if (wanted < 3 && ai->part->player->race == 3)
+    if (wanted < 3 && ai->part->player->race == RACE_LC)
         wanted = 3;
-    if (ai->part->player->race != 3 && ai->field_5c.count == 0)
+    if (ai->part->player->race != RACE_LC && ai->field_5c.count == 0)
         wanted = 1;
     return wanted;
 }
@@ -2233,7 +2238,7 @@ void PartAi::FUN_0057f040()
             }
         }
         if (target) {
-            UnitCommand *command = make_command(7);
+            UnitCommand *command = make_command(COMMAND_MOVE);
             to_tile(command, target);
             field_2a8.x = command->parameters[0];
             field_2a8.y = command->parameters[1];
@@ -2242,7 +2247,7 @@ void PartAi::FUN_0057f040()
             send_groups(&field_174, command);
             send_groups(&field_160, command);
             if (features & 0x10000000) {
-                UnitCommand *second = make_command(7);
+                UnitCommand *second = make_command(COMMAND_MOVE);
                 to_tile(second, target);
                 send_groups(&field_188, second);
                 send_groups(&field_1b0, second);
@@ -2393,10 +2398,10 @@ void PartAi::FUN_00582160()
             UnitCommand *current = (UnitCommand *)((ScriptedUnit *)field_98.elements[i])->field_fc.object;
             if (current)
                 current->references++;
-            if (!current || current->type != 0x33) {
+            if (!current || current->type != COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT) {
                 int x, y;
                 LS_00580870(&x, &y);
-                UnitCommand *command = make_command(0x33);
+                UnitCommand *command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
                 ((CActive *)field_98.elements[i])->give_command(command);
@@ -2537,21 +2542,21 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
     if (features & 4)
         make_groups(this);
     int index;
-    if ((vehicle->class_bits() & 0x2c00101) == 0x2c00101)
+    if (IS_A(vehicle, OBJECT_BUILDER))
         add_held(&field_48, vehicle);
-    else if ((vehicle->class_bits() & 0x20c00101) == 0x20c00101) {
+    else if (IS_A(vehicle, OBJECT_REPAIR_VEHICLE)) {
         if (vehicle->LS_00557310_s245() || vehicle->LS_00557310_s244())
             LS_00586400(vehicle, &field_14c, &field_188);
         else
             add_held(&field_c0, vehicle);
-    } else if ((vehicle->class_bits() & 0x8c00101) == 0x8c00101)
+    } else if (IS_A(vehicle, OBJECT_MINELAYER))
         add_held(&field_70, vehicle);
     else if ((vehicle->class_bits() & 0x4c00101) == 0x4c00101) {
         add_held(&field_5c, vehicle);
         int x, y;
         if (FUN_00582f30(0, high_byte(vehicle->position.x),
                          high_byte(vehicle->position.y), &x, &y, (Right)FUN_005850f0, 0)) {
-            UnitCommand *command = make_command(0xd);
+            UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = 0;
@@ -2567,7 +2572,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         Building *building = numbered_by_call(part, field_30.elements[index].field_14);
         if (building)
             send_to(vehicle, 0x1c, building);
-    } else if ((vehicle->class_bits() & 0x1c00101) == 0x1c00101) {
+    } else if (IS_A(vehicle, OBJECT_SUPPLY_VEHICLE)) {
         add_held(&field_84, vehicle);
         index = order_of(this, maker);
         if (index == -1)
@@ -2575,7 +2580,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         Building *building = numbered_by_call(part, field_30.elements[index].field_14);
         if (building)
             send_to(vehicle, 0x2d, building);
-    } else if ((vehicle->class_bits() & 0x10c00101) == 0x10c00101) {
+    } else if (IS_A(vehicle, OBJECT_CARRIER)) {
         add_held(&field_5c, vehicle);
         index = order_of(this, maker);
         if (index == -1)
@@ -2585,7 +2590,9 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         int i = -1;
         while (list->next(&i)) {
             Building *building = building_at(&list->array, i);
-            if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
+            if ((building->building_kind == BUILDING_MINE
+                || building->building_kind == BUILDING_MINE_LC
+                || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
                 && building->FUN_00423600()) {
                 mine = building;
                 break;
@@ -2596,7 +2603,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
             send_to(vehicle, 0x1c, building);
         if (mine)
             send_to(vehicle, 0x1a, mine);
-    } else if ((vehicle->class_bits() & 0x40c00101) == 0x40c00101)
+    } else if (IS_A(vehicle, OBJECT_TRANSPORTER))
         add_held(&field_98, vehicle);
     else {
         MapObject *mount = vehicle->child(0);

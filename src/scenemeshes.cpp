@@ -11,6 +11,7 @@
 #include "player.h"
 #include "scene.h"
 #include "spans.h"
+#include "objectkind.h"
 
 extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
@@ -364,7 +365,7 @@ extern "C" void __stdcall draw_objects(MapObject **under)
             put_mark(object);
             DAT_009db86c->draw(0);
         }
-        if (IS(object, 0x101)) {
+        if (IS(object, OBJECT_ACTIVE)) {
             CActive *unit = (CActive *)object;
             if (unit->field_c3 & 0x11) {
                 put_mark(unit);
@@ -372,12 +373,12 @@ extern "C" void __stdcall draw_objects(MapObject **under)
             }
             if (unit->flags & 8) {
                 put_mark(unit);
-                if (IS(unit, 0x10101))
+                if (IS(unit, OBJECT_BUILDING))
                     LSDAT_009fca30->draw(0);
                 else
                     DAT_009db864->draw(0);
             }
-            if (IS(unit, 0x10101)
+            if (IS(unit, OBJECT_BUILDING)
                 && short_of_power((Building *)unit, player, part_of_player)) {
                 put_mark(unit);
                 LSDAT_009fca2c->draw(0);

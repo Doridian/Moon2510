@@ -1052,6 +1052,10 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
         orders.grow_by = read_int(message + at) - 4;
         if (orders.grow_by)
             orders.room = copy_of(message + at + 4, orders.grow_by);
+#ifdef PORT
+        else
+            orders.room = 0;            // the original leaves it unset, or the last one's, and frees that later
+#endif
         g_sent_orders.add(orders);
         size -= 4 + orders.grow_by;
         at += 4 + orders.grow_by;

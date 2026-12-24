@@ -15,6 +15,10 @@
 #include "arrays.h"
 #include "params.h"
 #include "serial.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
+#include "objectkind.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const DAT_00733b8c = 0;
@@ -170,13 +174,13 @@ void PlayerPart::FUN_004c8150(Player *player)
         if (player->field_54) {
             int entry = -1;
             switch (player->race) {
-            case 1:
+            case RACE_UCS:
                 entry = g_parameters.FUN_004ba710(0xb);
                 break;
-            case 2:
+            case RACE_ED:
                 entry = g_parameters.FUN_004ba710(0xa);
                 break;
-            case 3:
+            case RACE_LC:
                 entry = g_parameters.FUN_004ba710(0xc);
                 break;
             }
@@ -287,7 +291,8 @@ int PlayerPart::FUN_004c9280()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if (building->building_kind == 0xb || building->building_kind == 0x20)
+        if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
             held += building->money;
     }
     return money + held;
@@ -352,7 +357,7 @@ int PlayerPart::FUN_004c96c0(int time)
 int PlayerPart::FUN_004c96e0(UnitCommand *command)
 {
     switch (command->type) {
-    case 0x152:
+    case COMMAND_RESEARCH_ITEM:
         player->FUN_0046e880(command->field_18);
         return 1;
     case 0x153:
@@ -371,17 +376,17 @@ int PlayerPart::FUN_004c96e0(UnitCommand *command)
         return 1;
     case 0x157:
         if (command->target_object && (command->target_object->flags & 2)
-            && (command->target_object->class_bits() & 0x10101) == 0x10101)
+            && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00410d60(
                 command->parameters[0], command->parameters[1], command->field_1c,
                 command->field_20);
         return 1;
     case 0x158:
         if (command->target_object && (command->target_object->flags & 2)
-            && (command->target_object->class_bits() & 0x10101) == 0x10101)
+            && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00411b30(command->field_18);
         return 1;
-    case 0x160:
+    case COMMAND_BUILD_FROM_ORBIT:
     case 0x161:
         player->FUN_00471870(command, this);
         return 1;
@@ -581,7 +586,7 @@ int PlayerPart::FUN_004cf2d0()
     int count = 0;
     int i = -1;
     while (List<Inline>::next_live(buildings, i))
-        if (building_at(buildings, i)->building_kind == 0x1d)
+        if (building_at(buildings, i)->building_kind == BUILDING_TRANSPORT_CENTER)
             count++;
     return count;
 }
@@ -610,7 +615,7 @@ int PlayerPart::FUN_004d02c0()
     int count = 0;
     int i = -1;
     while (List<Inline>::next_live(vehicles, i))
-        if ((vehicles->elements[i]->class_bits() & 0x10c00101) == 0x10c00101
+        if (IS_A(vehicles->elements[i], OBJECT_CARRIER)
             && static_cast<CActive *>(vehicles->elements[i])->electronics != 0x400)
             count++;
     return count;
@@ -622,8 +627,10 @@ int PlayerPart::FUN_004d03f0()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
-            && building->is_to_be_on && building->is_on)
+        if ((building->building_kind == BUILDING_MINE
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && building->is_to_be_on
+            && building->is_on)
             count++;
     }
     return count;
@@ -635,8 +642,9 @@ int PlayerPart::FUN_004d0520()
     int i = -1;
     while (List<Inline>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
-        if ((building->building_kind == 0xb || building->building_kind == 0x20)
-            && building->is_to_be_on && building->is_on)
+        if ((building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && building->is_to_be_on
+            && building->is_on)
             count++;
     }
     return count;
@@ -649,7 +657,8 @@ static __forceinline bool works(const Building *building)
 
 static __forceinline bool is_refinery(const Building *building)
 {
-    return (building->building_kind == 0xb || building->building_kind == 0x20) && works(building);
+    return (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+        || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && works(building);
 }
 
 // How many of its buildings are refineries that work
@@ -669,8 +678,9 @@ static __forceinline int mines(PlayerPart *part)
     int i = -1;
     while (((ListSlot *)&part->buildings)->next(&i)) {
         Building *building = building_at(part->buildings, i);
-        if ((building->building_kind == 9 || building->building_kind == 0x1f || building->building_kind == 0x20)
-            && works(building))
+        if ((building->building_kind == BUILDING_MINE
+            || building->building_kind == BUILDING_MINE_LC
+            || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && works(building))
             count++;
     }
     return count;
@@ -851,7 +861,8 @@ extern "C" int __stdcall FUN_004cba20(CActive *unit)
 // The same for a unit that counts as military, 0 for another
 static __forceinline int military_cost(CActive *unit)
 {
-    if ((unit->FUN_00546c40_s294() & 1) || (unit->class_bits() & 0x8c00101) == 0x8c00101)
+    if ((unit->FUN_00546c40_s294() & 1)
+        || IS_A(unit, OBJECT_MINELAYER))
         return FUN_004cba20(unit);
     return 0;
 }
@@ -946,9 +957,9 @@ void PlayerPart::FUN_004cbae0(Building *building)
     add(buildings, building);
     if (game_interface)
         game_interface->FUN_004892c0(building);
-    if (building->building_kind == 0x1c)
+    if (building->building_kind == BUILDING_SPACE_STATION)
         player->FUN_00470360(building);
-    if (building->building_kind == 8 && field_f4.count > 0) {
+    if (building->building_kind == BUILDING_SUPPLY_CENTER && field_f4.count > 0) {
         int count = field_f4.count;
         for (int i = 0; i < count; i++) {
             CountedObject *object = field_f4.elements[i];
@@ -957,7 +968,7 @@ void PlayerPart::FUN_004cbae0(Building *building)
         }
         field_f4.FUN_0056cee0(0, -1, 1);
     }
-    if (building->building_kind == 0x1d) {
+    if (building->building_kind == BUILDING_TRANSPORT_CENTER) {
         if (!field_120) {
             hold(field_120, building);
             field_120->FUN_004346c0(1);
@@ -987,13 +998,13 @@ void PlayerPart::FUN_004cbca0(Building *building)
     }
     if (game_interface)
         game_interface->FUN_00489310(building);
-    if (building->building_kind == 0x1c)
+    if (building->building_kind == BUILDING_SPACE_STATION)
         player->FUN_004703b0(building);
-    if (building->building_kind == 0x1d && field_120 == building) {
+    if (building->building_kind == BUILDING_TRANSPORT_CENTER && field_120 == building) {
         clear(field_120, DAT_00733b8c);
         int j = -1;
         while (List<ByDestructor>::next_live(buildings, j))
-            if (building_at(buildings, j)->building_kind == 0x1d) {
+            if (building_at(buildings, j)->building_kind == BUILDING_TRANSPORT_CENTER) {
                 hold(field_120, building_at(buildings, j));
                 field_120->FUN_004346c0(1);
                 break;
@@ -1161,7 +1172,8 @@ int PlayerPart::FUN_004cf3e0(Building *building, int chosen)
     }
     int i = -1;
     while (List<Inline>::next_live(buildings, i))
-        if (building_at(buildings, i) != building && building_at(buildings, i)->building_kind == 0x1d) {
+        if (building_at(buildings, i) != building
+            && building_at(buildings, i)->building_kind == BUILDING_TRANSPORT_CENTER) {
             hold(field_120, building_at(buildings, i));
             field_120->FUN_004346c0(1);
             return 1;
@@ -1264,12 +1276,12 @@ int PlayerPart::FUN_004cfcc0(int *mines)
     *mines = 0;
     int kind;
     switch (player->race) {
-    case 1:
+    case RACE_UCS:
         return 0;
-    case 2:
+    case RACE_ED:
         kind = 9;
         break;
-    case 3:
+    case RACE_LC:
         kind = 0x20;
         break;
     default:
@@ -1386,7 +1398,7 @@ void PlayerPart::FUN_004ca940()
 int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
 {
     switch (command->type) {
-    case 0x151:
+    case COMMAND_CREATE_PLATOON:
         FUN_004ca340(objects);
         return 1;
     case 0x15d:
@@ -1395,7 +1407,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
     case 0x15f:
         FUN_004ca820(*(GUID *)command->parameters, objects);
         return 1;
-    case 0x166: {
+    case COMMAND_ADD_UNIT_TO_SPECIAL_TAB: {
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];
@@ -1404,7 +1416,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
         }
         break;
     }
-    case 0x167: {
+    case COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB: {
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];
@@ -1428,7 +1440,7 @@ void PlayerPart::FUN_004ca660(int player, OrderArray *objects)
         for (int i = 0; i < count; i++) {
             CActive *unit = static_cast<CActive *>(objects->elements[i]);
             if (unit->player_part() == this && (unit->flags & 2) && (unit->flags & 4)
-                && (unit->class_bits() & 0xc00101) == 0xc00101) {
+                && IS_A(unit, OBJECT_VEHICLE)) {
                 if (part->player->LS_0054c0a0()) {
                     int amount = military_cost(unit);
                     if (amount > part->player->FUN_004734c0())
@@ -1502,10 +1514,10 @@ void PlayerPart::FUN_004ca820(GUID script, OrderArray *objects)
         CountedObject *object = objects->elements[i];
         UnitList *unit = static_cast<UnitList *>(object);
         if (unit->player_part() == this && (unit->flags & 2)
-            && ((unit->flags & 4) || (unit->class_bits() & 0x20101) == 0x20101)) {
+            && ((unit->flags & 4) || IS_A(unit, OBJECT_UNIT_LIST))) {
             if ((unit->class_bits() & 0x400101) == 0x400101)
                 unit->FUN_00535fa0(script);
-            else if ((unit->class_bits() & 0x20101) == 0x20101)
+            else if (IS_A(unit, OBJECT_UNIT_LIST))
                 unit->FUN_004c1880(script);
         }
     }
@@ -1642,7 +1654,7 @@ void PlayerPart::FUN_004ce360(CountedObject *object, int a)
     int i = -1;
     while (List<ByDeleting>::next_live(buildings, i)) {
         Building *found = building_at(buildings, i);
-        if (found->building_kind == 8 && found->FUN_004315d0(object)) {
+        if (found->building_kind == BUILDING_SUPPLY_CENTER && found->FUN_004315d0(object)) {
             building = found;
             break;
         }
@@ -1705,7 +1717,7 @@ Building *PlayerPart::FUN_004ce6f0(CountedObject *object, Building *but)
     while (List<ByDeleting>::next_live(buildings, i)) {
         Building *building = building_at(buildings, i);
         int all, idle;
-        if (building->building_kind != 8 || building == but)
+        if (building->building_kind != BUILDING_SUPPLY_CENTER || building == but)
             continue;
         building->FUN_00433000(&all, &idle);
         if (!best) {
