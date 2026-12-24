@@ -342,7 +342,8 @@ def same(a: list[trace.Tick], b: list[trace.Tick], names: str) -> int | None:
         return t._replace(cells=b"")
 
     if not a or not b:
-        raise replay.ReplayError(f"{names}: no ticks")
+        raise replay.ReplayError(f"{names}: not one tick in {' and '.join(n for n, t in zip(names.split(' / '), (a, b)) if not t)}:"
+                                 " nothing was compared")
     for x, y in zip(a, b):
         if seen(x) != seen(y):
             print(f"recording: {names}: differ at tick {x.world}")
@@ -363,6 +364,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     about = json.loads((recording / "about.json").read_text())
     if (of := about.get("game", "e2150")) != game.NAME:
         raise replay.ReplayError(f"{recording.name} is a game of the other one: MOON_GAME={of}")
+    if old := game.old_hook():
+        raise replay.ReplayError(old)
     recorded = read_trace(recording / "trace.gz")
     if args.detail:
         near = [t for t in recorded if abs(t.world - args.detail) <= NEAR]

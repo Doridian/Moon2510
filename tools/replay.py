@@ -93,7 +93,7 @@ import os
 import shutil
 import subprocess
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 import time
 import struct
@@ -839,9 +839,15 @@ def cmd_check(args: argparse.Namespace) -> int:
         if any(o.type == SAVE_ORDER for o in orders):
             keep_saves(game, ours)
 
+    # one that fails ends the check: those not started yet aren't played
     with ThreadPoolExecutor(max_workers=args.jobs or len(runs)) as pool:
-        for f in [pool.submit(one, job) for job in runs]:
-            f.result()
+        try:
+            for f in as_completed([pool.submit(one, job) for job in runs]):
+                f.result()
+        except ReplayError as e:
+            print(f"replay: {e}; what still plays is waited for", file=sys.stderr, flush=True)
+            pool.shutdown(cancel_futures=True)
+            raise
     ran: set[str] = set()
     counted: dict[str, int] = {}
     for game in games:
@@ -907,8 +913,9 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     orders = game_orders(game)
     calls = OUT / f"{game}.calls.tsv"
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
-    if not a or not b:
-        raise ReplayError("no game in a trace")
+    for path, some in ((ours, a), (orig, b)):
+        if not some:
+            raise ReplayError(f"{game}: not one tick in {path}: nothing was compared")
     # a load sets the counter back: a game of its own to trace.games
     parts = PLAYED.get(game, 1) + sum(1 for o in orders if o.type == LOAD_ORDER)
     if len(a) < parts or len(b) < parts:
@@ -973,6 +980,8 @@ def main() -> int:
     if getattr(args, "window", False):
         START_ARGS.append("--window")
     try:
+        if args.cmd in ("play", "check", "crossed", "record") and (old := which.old_hook()):
+            raise ReplayError(old)
         return {"play": cmd_play, "check": cmd_check, "crossed": cmd_crossed, "record": cmd_record,
                 "orders": cmd_orders}[args.cmd](args)
     except ReplayError as e:

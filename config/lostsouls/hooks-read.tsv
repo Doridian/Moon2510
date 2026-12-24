@@ -30,6 +30,7 @@ Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's thr
 Class_00732688::FUN_004a6000	026bb7d9963c0731	past the pointer 00549ba0 and 00549df0 write what they found to
 Class_00732688::FUN_004ae810	5e15d1efac81635b	whether it has searched is never set to 0 in the original, only asked from the fourth try on: the slot holds a height of the ground there, 0 only at a few water tiles' edges, over a bridge not known; ours begins it at 1. Played: called 93,167 times in the user's recording, the game the same, but no game is known to have taken that very way
 Class_00733594::FUN_004c15a0	90c2d3a6f9f2650a	seen in both listings: the unit's kind and its name's place are read before the first string's allocation in the original, after it in ours
+Class_00733b90::FUN_004cf5e0	c4b0ec19a644809f	read by rb, the whole function the same; in 422 of 579 runs what 00429250's first argument points at differs from +8 on: that's a position of six bytes, and behind it lies another local than in the original
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
 Class_00733ce4::FUN_004da780	62dfdf3a8b0ff35d	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
@@ -54,9 +55,11 @@ Class_0073acf0::FUN_005c3870	a44c5c5bd3a0d87c	what a number that isn't one does:
 Class_0073acf0::FUN_005c3c90	772a7135c742cbba	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 Class_0073acf0::FUN_005c4070	baa8e0a51dfb047b	what lies past what [9fe31c] reads: three floats of each point, four of each colour; ecx at the renderer's calls, which take theirs on the stack
 Class_0073acf0::FUN_005c48d0	82d160af4e12681c	what lies past what [9fe31c] reads: three floats of each point, four of each colour; ecx at the renderer's calls, which take theirs on the stack
+Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	a cell of the node's matrix that isn't a number ([9fdea0]), which the original multiplies by 0 and adds; our compiler leaves that product out, nothing for numbers (2 of 3,208 runs, traced); ecx at the renderer's calls, which take theirs on the stack
 Class_0073acf0::FUN_005c5b70	a9cdd8c6563cc23f	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, the same arguments
 Class_0073acf0::FUN_005c6160	fee8a02e617c7584	what lies past what [9fe31c] reads: three floats of each point, four of each colour
 Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; the same arguments
+Class_0073acf0::FUN_005c7a70	7852db7ef299d885	leftover ecx at [9fe2ac] and [9fe2bc], which take theirs on the stack; in one run [9fe2ac] holds the same made-up address as the object's slot [580] and is called by its name (5d3436, traced)
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 1,338 of 1,364 runs ended and all agree
@@ -91,8 +94,10 @@ FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends 
 FUN_00551ec0	c0f8f832de1ce279	the verdict hangs on what the check runs itself: 11 inputs that differ with only 00706a70 run agree with 007149d0 run too, or stop the original itself (4). Three older differences were of the same kind; that they were the same inputs isn't shown
 FUN_005522d0	518d4b5b6f8a812c	read by table, 23 Dec, every block run: what lies behind a pointed-to string of four bytes
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
+FUN_00562fb0	14b95af5ea45d2c5	seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes only the count at +4, and both write the vtable last
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
-FUN_0056af50	99f284bc943ef424	read, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+FUN_00565a50	95b421adaff1e6ef	seen in both listings: the one run that differs has a count of regions below 0, which our compiler's count - 1 turns into a large one; an array's count never is
+FUN_0056af50	99f284bc943ef424	read, every block the same; of 61 runs that differ (23 Dec) 60 have a scale of 0, where FUN_0056bf40 leaves two of its results unset, other old stack in each, and in one the made-up FUN_006676d0 doesn't fill the rectangle FUN_0056bdb0 asks for
 FUN_005be4d0	fb7a6227e4e5e385	what a number that isn't one does: the original takes it as unequal, 8168's test as equal; with none among the made-up values all runs agree (the checker's agent)
 FUN_005be520	b827c8278323b4c5	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests as the original's, and a <= b likewise, every difference gone (1,087 runs)
 FUN_005d17b0	8a79b9eaaaa7c40b	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
@@ -100,6 +105,7 @@ FUN_005d1c90	ff273e7dfa6c7148	a leftover ecx where the renderer's functions are 
 FUN_005d1f70	ce9036a558514fde	what lies past what [9fe318] reads: three floats of each point, four of each colour (compared: argument 1, a colour, from +14 on)
 FUN_005d2df0	df8065c9eacfdad6	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; every block run, 2,100 runs with the same arguments
 FUN_005d38d0	3abfb62f37e96644	ecx at the texture's slot 18, a COM method: it takes its object on the stack, both push it
+FUN_005d41e0	e8666d7fcf7b4dbc	with fifteen matrices kept already (a made-up count, [9fdf48]) the last one kept is the node itself, at the array's end: the original copies it after its last cell is stored, ours before. With the count at 0 no run of 639 differs to the last bit, at 14 59 of 68 do; the game keeps a few. And an argument's upper half, of which [544] takes 16 bits
 FUN_005d6480	4f620e8a12468067	the original's camera is destroyed at the end and would give up its reference to an object, which is always 0 here: 005e22c0 only reads the camera
 FUN_005d85a0	904019ba420e70fa	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; the same arguments
 FUN_005d8ba0	84cc056e8d489cf9	what lies past the point's three floats, of which [9fe30c] reads three; every block run
