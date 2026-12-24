@@ -3,9 +3,10 @@
 // themselves (GameInterface::FUN_00483e00, src/gamekeys.cpp). The names are the
 // developers': the script natives that give the command, and the language
 // table's keys in the list of what can be given a key (DAT_007422a8,
-// src/keys.h)
-// and in the buildings' lists of commands (src/buildingcommands.cpp). Of ten in a
-// row the first and the last have one. A number that's missing isn't known.
+// src/keys.h) and in the buildings' lists of commands
+// (src/buildingcommands.cpp). Of ten in a row the first and the last have one.
+// Those without a source for their name have one of ours: BUILD, PRODUCE,
+// RESEARCH_ITEM, BUILD_FROM_ORBIT. A number that's missing isn't known.
 #ifndef E2150_COMMANDNUMBERS_H
 #define E2150_COMMANDNUMBERS_H
 
