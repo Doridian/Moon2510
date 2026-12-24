@@ -363,6 +363,13 @@ public:
                                         // slot 24: its windows' procedure
     int mouse_over_tile(const Position *position, BYTE keys);      // slot 15: the mouse over a tile
     int make_panel_pages(Dialog **windows);        // the panel's pages made
+    __forceinline int make_kinds_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_heights_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_objects_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_special_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_tunnels_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_generator_page(const RECT &area, int is_wide, WideText &text);
+    __forceinline int make_view_page(const RECT &area, int is_wide, WideText &text);
     SIZE FUN_006b8bf0(Window *window, RECT area, int count, unsigned flags, int own_ids,
                       int first_id, int named, int first, int by_rows, int fewer,
                       const WCHAR *caption, const WCHAR *format, int gap);     // rows of buttons made

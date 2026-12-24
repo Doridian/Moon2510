@@ -32,8 +32,18 @@ struct Page_entries {
 
 const int NONE_SELECTED = -1;
 
-// The players with a starting point listed, one of them selected if it's asked
-// for
+// The players with a starting point listed, each after the text
+template <class LIST>
+static __forceinline void add_starts(LIST list, WideText &line, const WideText &text)
+{
+    for (int i = 0; i < 16; i++)
+        if (starting_x(g_current_level, i) >= 0) {
+            format_wide(&line, LSDAT_007735cc, text.buffer->text, i);
+            list->add_last(line.buffer->text);
+        }
+}
+
+// The list made of them, one of them selected if it's asked for
 template <class LIST>
 static __forceinline void list_starts(LIST list, WideText &line, const int &selected)
 {
@@ -41,11 +51,7 @@ static __forceinline void list_starts(LIST list, WideText &line, const int &sele
     list->clear();
     text.init();
     look_up_text(&text, DAT_007543f8);
-    for (int i = 0; i < 16; i++)
-        if (starting_x(g_current_level, i) >= 0) {
-            format_wide(&line, LSDAT_007735cc, text.buffer->text, i);
-            list->add_last(line.buffer->text);
-        }
+    add_starts(list, line, text);
     if (selected >= 0)
         list->select_line(points_up_to(g_current_level, selected));
     text.release();

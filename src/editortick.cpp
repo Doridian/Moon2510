@@ -14,6 +14,7 @@
 #include "editorcontrols.h"
 #include "editorlists.h"
 #include "editorplayers.h"
+#include "editorwater.h"
 
 extern "C" BYTE g_mouse_buttons;            // bits: the mouse's buttons down
 extern "C" BYTE DAT_00a3d44a;               // shift's state
@@ -44,37 +45,6 @@ static __forceinline void tell_whole_map(Level *level)
 {
     if (g_map_level == level)
         FUN_0056b430(-1, -1, -1, -1, -1, 1);
-}
-
-static __forceinline void name_button(Dialog *page, int id, const char *key)
-{
-    Control *button = (Control *)page->control(id);
-    WideText text;
-    text.buffer = 0;
-    look_up_text(&text, key);
-    button->set_text(&text);
-    text.release();
-}
-
-// The page of the water has its buttons' names by what the level has: water
-// or lava
-static __forceinline void name_water_buttons(Dialog *page)
-{
-    if (!page)
-        return;
-    switch (g_current_level->header.field_14) {
-    case 0:
-    case 1:
-        name_button(page, BUTTON_WATER, "translateEditorWater");
-        name_button(page, BUTTON_WATER_BACK, "translateEditorUndoWater");
-        name_button(page, BUTTON_NO_WATER, "translateEditorRemoveWater");
-        break;
-    case 2:
-        name_button(page, BUTTON_WATER, "translateEditorLava");
-        name_button(page, BUTTON_WATER_BACK, "translateEditorUndoLava");
-        name_button(page, BUTTON_NO_WATER, "translateEditorRemoveLava");
-        break;
-    }
 }
 
 // Both layers of the level hidden no longer from the player it's edited as
@@ -258,9 +228,13 @@ __forceinline void MapEditor::remove_players(int removed)
         left--;
     }
     if (g_editor_bits & PUT_POINTS) {
-        WideText line;
+        WideText line, text;
         line.init();
-        list_starts(Page_entries(pages[2]), line, NONE_SELECTED);
+        text.init();
+        look_up_text(&text, DAT_007543f8);
+        entries(pages[2])->clear();
+        add_starts(Page_entries(pages[2]), line, text);
+        text.release();
         line.release();
     }
 }
@@ -367,8 +341,10 @@ int MapEditor::FUN_006a3c20(int a)
             || g_editor_bits & MODE_OBJECTS && race > 0 && object_line >= 0 && chosen
                && is_kind(chosen, 0x10101)) {
             can_put = !DAT_00a66a24;
-            if (can_put)
-                can_put = order_marks.FUN_00539a20(x, y, !FUN_00404130(-1), 0, 0, player);
+            if (can_put) {
+                int layer = !FUN_00404130(-1);
+                can_put = order_marks.FUN_00539a20(x, y, layer, 0, 0, player);
+            }
         }
         field_870 = 1;
     }
