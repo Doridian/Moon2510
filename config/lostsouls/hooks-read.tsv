@@ -2,14 +2,21 @@
 # the original, or shown by other runs, as each says. Good for the code with this hash only
 # (tools/hooktable.py read).
 # Columns: name	code	why
+Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	whether an array follows is read into a byte that nothing set where the stream is in error, and it lies elsewhere in ours: with the original's stale byte there every run agrees (wr1, 1,515 runs)
+Class_0072c744::FUN_0041d6a0	a4fc09c56b50721b	the way it stands, unset before slot 0x5a4, whose methods for a building (00430660) always write it; the rest past three-byte angles; every block run or read
 Class_0072c744::FUN_004324b0	f0b8058575f42272	ecx at the array's own comparison, a function that takes its two on the stack; every block run or read
 Class_0072cd00::FUN_00438ab0	6bd88b63ba06ab1d	read by mvunit: every block the same but that the original calls the constructor and destructor of the element's array for some elements, where ours has them in line; read again by calls, the same
 Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	the byte angle handed to 004a9070 (LS 004a9c70) has other upper bytes, which only that byte is used of; every block run or read
+Class_0072d2e4::FUN_0043cbb0	d233744064c8fa3a	arguments read before two getters or after them, seen only where a call changes memory
+Class_0072d2e4::FUN_0043e0b0	523cefcd0b671fa5	a tile read again after 0056ce70 there, seen only where that call changes memory: it only draws the map
+Class_0072d2e4::FUN_00447450	d4039e14d6bbe787	its count read again after an allocation there, seen only where a stood-in call changes memory
 Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	the padding after a six-byte point given by value, of which 00445d60 and 00446090 use the six; every block run or read
 Class_0072d8d4::FUN_0044f560	7c12fc7d48e7085c	the padding after a six-byte point and after three angles, which 0049e6c0's reading leaves alone; every block run or read
 Class_0072d8d4::FUN_00450e20	9c64543f87e97454	the owner at +0x50, which ours keeps over its own getter's call; the third word past a six-byte point; every block run or read
+Class_0072d8d4::FUN_00452c80	ad6a88845717ec30	the byte its slot 0x5bc's methods always write (004157c0, 004b33b0) is unset where they are stood in for: with the vehicle's vtable given 457 of 478 runs agree
 Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
 Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run or read
+Class_00732688::FUN_004a6000	7f0e16e06f1628e4	past the pointer 00549ba0 and 00549df0 write what they found to
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
 Class_00733ce4::FUN_004da780	1b1ed1ccc2803808	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks. The differences: the empty text counted once more by the original where it takes its own place, which nothing but its count shows; writes past made-up lengths; a made-up pointer both read
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
@@ -19,16 +26,16 @@ Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
-Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
+Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
 Class_0073af5c::FUN_00605700	8ba76737beed8e89	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
-Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
+Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
 Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
@@ -39,6 +46,10 @@ Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what
 Class_00751ce0::FUN_0061b5c0	7f4168643fbfedce	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751cf0::FUN_0061b580	46a2c5a2817dc7fa	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751d00::FUN_0061b540	8c26f2ef4dde2874	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+FUN_00440820	722fdb4566ae8040	past the pointer 00549760 writes; every block run or read
+FUN_004421a0	3961692776dbb224	past the pointer 004c0a60 writes a facing to
+FUN_00443e00	1abbdf34c4a3f42b	the padding after a six-byte point given by value: 00445d60 uses its six
+FUN_00444140	f6f3574eb5b0bf0e	the padding after a six-byte point given by value: 00446090 uses its six
 FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
 FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
 FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early
@@ -59,6 +70,7 @@ FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; a NaN goes the 
 FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_00617cc0	2e12abd1674c8d8b	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 FUN_006279d0	744500e2c8d97497	read by wr7, every block the same; the original is still at work when a run's time is up
+FUN_0064dc30	44a6d7e6782511a2	read by high, 23 Dec: the same nine commands in the same order; what differs is +14 and +18 of a command (its limits), which no constructor of these kinds writes (00708aa0, 007088e0, 007081e0 read), so what the stack held is copied
 FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
 FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
 FUN_006abd00	1d71ddc6bad87a78	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't

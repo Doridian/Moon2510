@@ -160,8 +160,8 @@ int Class_0073c0b0::LS_0063e270(Class_0073c8bc *made, const Class_0073c8bc *of)
         piece.bottom = (int)((piece.bottom - piece.top) * field_5c + piece.top);
     float part[4];
     part[0] = (DAT_009dd0f0 * 32.0f + piece.left) / (int)texture->field_1c.field_4[number].field_c;
-    part[2] = (DAT_009dd0f0 * 32.0f + piece.top)
-              / (int)texture->field_1c.field_4[texture->FUN_00569a10(number)].field_10;
+    int tall = texture->field_1c.field_4[texture->FUN_00569a10(number)].field_10;
+    part[2] = (DAT_009dd0f0 * 32.0f + piece.top) / tall;
     int across = place.right - place.left;
     int step = 0;
     if (across > 1)

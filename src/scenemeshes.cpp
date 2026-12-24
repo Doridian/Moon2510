@@ -162,9 +162,9 @@ extern "C" int FUN_005d36d0(const void *a, const void *b)
 
 // A place in the node, on the map
 #define ALONG(axis)                                                              \
-    (float)((double)DAT_009dccd0.field_0[0][axis] * x                            \
-            + (double)DAT_009dccd0.field_0[1][axis] * y                          \
-            + (double)DAT_009dccd0.field_0[2][axis] * z + DAT_009dccd0.field_0[3][axis])
+    (float)added((double)DAT_009dccd0.field_0[0][axis] * x,                      \
+                 (double)DAT_009dccd0.field_0[1][axis] * y,                      \
+                 (double)DAT_009dccd0.field_0[2][axis] * z, DAT_009dccd0.field_0[3][axis])
 
 // The node at an object's slot for the marks, turned as the object is
 static __forceinline void put_mark(const Class_00730aec *object)
@@ -195,14 +195,21 @@ static __forceinline void found(Class_00730aec **under, Class_00730aec *object)
         old->give_up();
 }
 
-// The depth of the node's origin, as the renderer has it. (The original adds
-// the matrix's rows times 0, the origin's coordinates, which VC6 leaves out
-// here: that's something only where the matrix isn't of numbers.)
+// The depth of the node's origin, as the renderer has it: the origin is turned
+// too, which is nothing unless the matrix isn't of numbers
+static __forceinline double turned_origin(int axis)
+{
+    float origin = rounded(0.0);        // or VC6 leaves it all out
+    double along = added(DAT_009dccd0.field_0[0][axis], DAT_009dccd0.field_0[1][axis],
+                         DAT_009dccd0.field_0[2][axis]);
+    return along * origin + DAT_009dccd0.field_0[3][axis];
+}
+
 static __forceinline double node_depth()
 {
-    double x = (double)DAT_009dccd0.field_0[3][0] + DAT_009dc840.field_0[0];
-    double y = (double)DAT_009dccd0.field_0[3][1] + DAT_009dc840.field_0[1];
-    double z = DAT_009dccd0.field_0[3][2];
+    double x = turned_origin(0) + DAT_009dc840.field_0[0];
+    double y = turned_origin(1) + DAT_009dc840.field_0[1];
+    double z = turned_origin(2);
     return (DAT_009dc840.field_0[2]
             - ((x * DAT_009dc840.field_64[0] + y * DAT_009dc840.field_64[1])
                    * DAT_009dc840.field_6c[1]

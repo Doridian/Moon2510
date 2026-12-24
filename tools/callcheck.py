@@ -41,7 +41,8 @@ arguments and conditions aren't compared, a call dropped from one of two
 branches that go on alike is taken for a shared end, and a wrong call beside
 a function that the rules lay open can be explained by it. What was read and
 is right goes into config/callcheck.tsv (Lost Souls':
-config/lostsouls/callcheck.tsv): address, callee, why.
+config/lostsouls/callcheck.tsv): address, callee, why ("unread" for the callee:
+one that can't be followed, read by hand).
 """
 from __future__ import annotations
 
@@ -602,6 +603,7 @@ def main() -> int:
         return 0
     read = known()
     left = [f for f in found if (f.addr, f.callee) not in read]
+    lost = [s for s in lost if (int(s.split()[0], 16), "unread") not in read]
     kinds = (*KINDS, "likeness")
     exe = the_exe()
     for f in sorted(left, key=lambda f: (kinds.index(f.kind), f.addr, f.callee)):

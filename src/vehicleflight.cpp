@@ -109,7 +109,10 @@ int Class_00732688::FUN_004ae810(int x, int y, int *height, int *after, int next
     Held<Class_0072c744> building((Class_0073d150 *)0, 0);
     Held<Class_00732688> found((Class_0073d150 *)0, 0);
     int ended = 0;
-    int searched = 0;
+    // The original reads it unset: its slot has the height its caller found at a corner of the
+    // vehicle (the ground's, 768 or more on every map, or the water's), or 0 where a route's
+    // rest was given up on arriving. With 1 it waits 40, not 20
+    int searched = 1;
     if (field_4 & 0x2000) {
         int to_x = x, to_y = y;
         step(to_x, to_y, (int)field_128 & 7);
@@ -305,6 +308,8 @@ int Class_00732688::FUN_004ae810(int x, int y, int *height, int *after, int next
     }
     if (x == field_11c && y == field_11d) {
         int near_x = x, near_y = y;
+        if (field_138 >> 8)
+            searched = 0;
         leave_route(x, y, 1);
         int moved = 0;
         if (field_138 && !next && (field_16c || field_16e)) {

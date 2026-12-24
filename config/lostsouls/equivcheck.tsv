@@ -284,7 +284,11 @@
 004442a0	arg2	10,11,e,14	to where
 004442a0	arg3	10,11,e,14	to where
 004442a0	run	0042d320	a point handed over by its copy constructor
+004442a0	004c0a60>out arg4	0,1,2,5	the piece it chooses, else what the stack held
+004442a0	004c0a60>out arg5	0,1,2,3	the way the piece faces, else what the stack held
 00445340	run	0042d320	a point handed over by its copy constructor
+00445340	004c0a60>out arg4	0,1,2,5	the piece it chooses, else what the stack held
+00445340	004c0a60>out arg5	0,1,2,3	the way the piece faces, else what the stack held
 00445e20	00445d60()	1,1,1,0	whether there is a way
 00445e20	00445d60>out arg4+4	a70000	its tiles, over statics
 00445e20	00445d60>out arg4+8	1,3,4,5	how many
@@ -1747,6 +1751,10 @@
 005f9d10	[009fd6bc]	0,1,2	how many are held
 005f9d10	[009fd6c0]	2,3,4	room for how many
 005f9d10	[[009fd6b8]+*]	0	none is where the next goes
+00608ca0	00735dfc()	3,3,2	how many numbers the text has
+00608ca0	00735dfc>out arg2+0	3f000000,3f800000	the light's red,
+00608ca0	00735dfc>out arg3+0	3e800000,0	green
+00608ca0	00735dfc>out arg4+0	3f400000,40000000	and blue
 00609b20	[009fdfac]	0,5,13	the last frame
 00609b20	[009fdfb0]	0,1,5,6,13	and the first
 00609ed0	[007701d4]	1	the test is on
@@ -1819,6 +1827,7 @@
 006259e0	[ecx+c]	2,2,4,1	their room
 006259e0	[ecx+10]	0,1,2	how it grows
 006259e0	run	00625cd0,005f8c50	the elements let go of, inline on one side
+0062f890	returns	[[[[arg0+0]+bc]()+0]+a4]	the text's place
 0062f890	00716da0()	ffffffff,ffffffff,3,3,0	where the line ends
 0062f890	[[00716c10().out0+0]+8]	0,0,5	the rest of the text gets shorter
 0062f890	[[00716ca0().out0+0]+8]	0,3,5	the line's length
@@ -1890,6 +1899,8 @@
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+0063bef0	returns	[[ecx+0]+a4]	the window's place
+0063bf40	returns	[[ecx+0]+a4]	the window's place
 0063f040	[[[ecx+0]+a4]()+0]	0	
 0063f040	[[[ecx+0]+a4]()+4]	0	its place
 0063f040	[[[ecx+0]+a4]()+8]	50	
@@ -1927,6 +1938,11 @@
 0063f040	[ecx+6c]	0,0,990000	a button, made up
 0063f040	arg0	0,5,9,9	the first
 0063f040	arg1	6,9,5,9	the last
+00641a50	00641ec0>arg0+0	64,0	the place, which it only reads (const): the same values for both
+00641a50	00641ec0>arg0+4	32,0	its top
+00641a50	00641ec0>arg0+8	c8,40	its right
+00641a50	00641ec0>arg0+c	96,60	its bottom
+00641a50	returns	[[ecx+0]+a4]	the list's place
 00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
 00644ce0	[00a60128]	3f800000,40000000	the interface's scale
 00644ce0	[ecx+90]	00040000,000c0000,0	whether it is dragged
@@ -2001,9 +2017,66 @@
 00647850	[00980708]	20006	six looks
 00647850	[0098071c]	0,1	
 00647850	[00980720]	0,1	
+0064b740	SystemTimeToFileTime>out arg1+0	d53e8000,1,0	the time,
+0064b740	SystemTimeToFileTime>out arg1+4	1a0e3c2,2,0	its upper half written too
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
+0064c760	returns	00717dd0,00717940,007178c0,00717cd0,00464420,0070f610,00408250	the texts' functions give back the text they were told to make
+0064c760	[00717dd0().out0+0]	920000	a text made wide
+0064c760	[00717940().out0+0]	930000	the end of a text
+0064c760	[007178c0().out0+0]	930000	the start of a text
+0064c760	[00717cd0().out0+0]	930000,940000	a text of bytes
+0064c760	[00464420().out0+0]	930000	where files are looked for
+0064c760	[0070f610().out0+0]	930000	a file's name
+0064c760	[00714460().out1+0]	930000,940000	the first file found
+0064c760	[007147c0().out1+0]	930000,940000	the next one
+0064c760	[00930000]	2000	held by many
+0064c760	[00930004]	10	its room
+0064c760	[00930008]	3	its length
+0064c760	[0093000c]	63625c	its characters
+0064c760	[00940000]	2000	held by many
+0064c760	[00940004]	10	its room
+0064c760	[00940008]	0,2	its length
+0064c760	[0094000c]	615c,215c	its characters
+0064c760	[ecx+234]	0	the lists grow by themselves
+0064c760	[ecx+148]	0	the lists grow by themselves
+0064c760	[ecx+10c]	0	the lists grow by themselves
+0064c760	[ecx+f8]	0	the lists grow by themselves
+0064c760	[00715f20().out0+0]	920000	a text looked up
+0064c760	[00920000]	2000	held by many
+0064c760	[00920004]	10	its room
+0064c760	[00920008]	3	its length
+0064c760	[0092000c]	410041	its characters
+0064c760	[00920010]	41	and its end
+0064c760	[0077add0]	900000	the empty text
+0064c760	[0077ade0]	910000	the empty text, wide
+0064c760	[00900000]	2000	held by many
+0064c760	[00900004]	0	no room
+0064c760	[00900008]	0	no length
+0064c760	[0090000c]	0	its end
+0064c760	[00910000]	2000	held by many
+0064c760	[00910004]	0	no room
+0064c760	[00910008]	0	no length
+0064c760	[0091000c]	0	its end
+0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0	the lists grow, the texts take their room
+0064c760	[ecx+228]	0	the players' lines, none yet
+0064c760	[ecx+22c]	0	none
+0064c760	[ecx+230]	0	and no room
+0064c760	[ecx+13c]	0	the players' files, none yet
+0064c760	[ecx+140]	0	none
+0064c760	[ecx+144]	0	and no room
+0064c760	[ecx+100]	0	the kinds, none yet
+0064c760	[ecx+104]	0	none
+0064c760	[ecx+108]	0	and no room
+0064c760	[ecx+ec]	0	the maps, none yet
+0064c760	[ecx+f0]	0	none
+0064c760	[ecx+f4]	0	and no room
+0064c760	[ecx+118]	0,1,2	the known kinds
+0064c760	00714460()	1,1,1,1,ffffffff	the files looked for
+0064c760	007147c0()	1,1,0	the last of them
+0064c760	00562ff0()	1,1,0	a map's header read
+0064c760	00568b50()	2,4,1	for so many players
 0064e4c0	arg2	71,72,73,70,60,0,1,31	what changed and which files there are
 0064e4c0	[ecx+0]	0,10	the setup's bits
 0064e4c0	[ecx+118]	0,1	the kinds known
@@ -2446,12 +2519,32 @@
 0065acb0	[ecx+2c8]	0,1,2,5,ffffffff,ffffffff	who has the place
 0065acb0	[ecx+304]	0	and its player
 0065acb0	00650270()	1,1,0	the game's made
+0065b290	[[arg1+0]+bc]()	950000	a control: there always is one
+0065b290	[0095006c]	951000	its list
+0065b290	[00951064]	0,0,100000	with a choice
+0065b290	[009510c8]	0,1,ffffffff	the line chosen
+0065b290	[ecx+100]	958000	the kinds' files
+0065b290	[ecx+ec]	959000	the maps' files
+0065b290	[[ecx+280]+c]	960000,960000,960010	a player's files, the first two the same
+0065b290	[[ecx+280]+28]	960010,960000	the next player's
+0065b290	[00960000]	11111111	the first file
+0065b290	[00960004]	22222222	
+0065b290	[00960008]	33333333	
+0065b290	[0096000c]	44444444	
+0065b290	[00960010]	11111111	the second, the same
+0065b290	[00960014]	22222222	
+0065b290	[00960018]	33333333	
+0065b290	[0096001c]	44444444	
+0065b290	[00960020]	11111111,55555555	and another
+0065b290	[00960024]	66666666	
+0065b290	[00960028]	77777777	
+0065b290	[0096002c]	88888888	
 0065b290	0063a630()	0,8	whether a box is ticked
 0065b290	[[[ecx+e4]+8]+c0]	0,4,9	the variables' bytes
 0065b290	[ecx+140]	0,1,2	how many scripts
 0065b290	[ecx+284]	0,1,2	how many players' files are known
 0065b290	[[ecx+280]+4]	1,1,0	whether they are
-0065b290	[[ecx+280]+10]	0,1,2	and how many
+0065b290	[[ecx+280]+10]	2,1,3,0	and how many
 0065b290	[[ecx+280]+20]	1,1,0	
 0065b290	[[ecx+280]+2c]	0,1	
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
@@ -2906,6 +2999,9 @@
 006745b0	lstrlenW()	3,8	
 006745b0	[arg1+78]	1,2	its characters
 006745b0	[arg1+34]	0,1,2	and lines
+00674fb0	[arg1+40]	@[[ecx+0]+34](),@[[ecx+0]+34](),0	what the caret and the selection were: the same again
+00674fb0	[[ecx+0]+34]()	3ff,0,100401,3ff00000	the caret, the first and the last selected
+00674fb0	returns	[[ecx+0]+a4]	the window's place
 00674fb0	[arg0+34]	1,2,3	the lines
 00674fb0	[arg1+4c]	0,1,2	the pieces of the other image
 00674fb0	[[arg0+30]+*]	00500005,40a01405,ffe00005	what each shows
@@ -3152,6 +3248,34 @@
 0067d3a0	[ecx+8]	200,300,40	
 0067d3a0	[ecx+4]	0,10	
 0067d3a0	[ecx+c]	0,20	
+00681910	run	00409920,00718670,00715ff0,007160c0	the lists of texts grow, the texts take their room
+00681910	returns	00717dd0,00717940,007178c0,00717cd0,00464420,0070f610,00408250	the texts' functions give back the text they were told to make
+00681910	[0077add0]	900000	the empty text
+00681910	[0077ade0]	910000	the empty text, wide
+00681910	[00900000]	2000	held by many
+00681910	[00900004]	0	no room
+00681910	[00900008]	0	no length
+00681910	[0090000c]	0	its end
+00681910	[00910000]	2000	held by many
+00681910	[00910004]	0	no room
+00681910	[00910008]	0	no length
+00681910	[0091000c]	0	its end
+00681910	[00715f20().out0+0]	920000	a text looked up
+00681910	[00717dd0().out0+0]	920000	a text made wide
+00681910	[00920000]	2000	held by many
+00681910	[00920004]	10	its room
+00681910	[00920008]	3	its length
+00681910	[0092000c]	410041	its characters
+00681910	[00920010]	41	and its end
+00681910	[00930000]	2000	held by many
+00681910	[00930004]	10	its room
+00681910	[00930008]	3	its length
+00681910	[0093000c]	63625c	its characters
+00681910	[00717940().out0+0]	930000	a text of bytes
+00681910	[007178c0().out0+0]	930000	a text of bytes
+00681910	[00717cd0().out0+0]	930000	a text of bytes
+00681910	[00464420().out0+0]	930000	a text of bytes
+00681910	[0070f610().out0+0]	930000	a text of bytes
 006b0230	arg2	2,4,5,7	which marks are looked for
 006b0230	00716da0()	0,1,2,ffffffff,ffffffff	a mark is found, or no more
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in

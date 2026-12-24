@@ -20,8 +20,8 @@ extern "C" float DAT_00751248;          // how bright textures that aren't lit a
 
 // A place in a node, on the map
 #define TO_MAP(axis, x, y, z)                                                   \
-    ((z) * DAT_009dccd0.field_0[2][axis] + (y) * DAT_009dccd0.field_0[1][axis]  \
-     + (x) * DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[3][axis])
+    added((double)(z) * DAT_009dccd0.field_0[2][axis], (double)(y) * DAT_009dccd0.field_0[1][axis], \
+          (double)(x) * DAT_009dccd0.field_0[0][axis], DAT_009dccd0.field_0[3][axis])
 
 // The node moved, in its own axes
 static __forceinline void move(float x, float y, float z)
@@ -29,6 +29,19 @@ static __forceinline void move(float x, float y, float z)
     DAT_009dccd0.field_0[3][0] = TO_MAP(0, x, y, z);
     DAT_009dccd0.field_0[3][1] = TO_MAP(1, x, y, z);
     DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
+}
+
+// The same, added up from x: the last bit differs
+static __forceinline void move_from_x(const float *by)
+{
+    float x = by[0], y = by[1], z = by[2];
+#define FROM_ITS_X(axis)                                                         \
+    (float)added((double)y * DAT_009dccd0.field_0[1][axis], (double)x * DAT_009dccd0.field_0[0][axis], \
+                 (double)z * DAT_009dccd0.field_0[2][axis], DAT_009dccd0.field_0[3][axis])
+    DAT_009dccd0.field_0[3][0] = FROM_ITS_X(0);
+    DAT_009dccd0.field_0[3][1] = FROM_ITS_X(1);
+    DAT_009dccd0.field_0[3][2] = FROM_ITS_X(2);
+#undef FROM_ITS_X
 }
 
 // An animation's current frame
@@ -72,9 +85,9 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
                 if (node->field_58.field_8) {
                     const Type_0073afb4 &moved =
                         node->field_58.field_4[frame_of(this, node->field_80)];
-                    move(moved.field_0[0], moved.field_0[1], moved.field_0[2]);
+                    move_from_x(moved.field_0);
                 } else {
-                    move(node->field_84[0], node->field_84[1], node->field_84[2]);
+                    move_from_x(node->field_84);
                 }
                 if (node->field_28 & 0x400) {
                     float cosine = DAT_00a69d00[DAT_009dcd9c];
@@ -206,28 +219,26 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
 // A place on the map, on the screen: added up from z down, or from x up
 #define PROJECT(point, map_x, map_y, map_z, SUM)                                \
     {                                                                           \
-        float up = rounded(SUM(1, map_x, map_y, map_z)                          \
-                           + DAT_009dc800.field_0[3][1]);                       \
-        point.field_0[2] = (float)(SUM(2, map_x, map_y, map_z)                  \
-                                   + DAT_009dc800.field_0[3][2]);               \
-        float scale = DAT_009dcd88 / point.field_0[2];                          \
+        float up = rounded(SUM(1, map_x, map_y, map_z));                        \
+        point.field_0[2] = rounded(SUM(2, map_x, map_y, map_z));                \
+        float scale = rounded((double)DAT_009dcd88 / point.field_0[2]);         \
         point.field_0[0] = (float)((DAT_009dc800.field_0[1][0] * map_y          \
                                     + DAT_009dc800.field_0[0][0] * map_x        \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
+                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c);\
         point.field_0[1] = scale * up + DAT_009dcd20;                           \
     }
 #define FROM_Z(axis, x, y, z)                                                   \
-    (DAT_009dc800.field_0[2][axis] * z + DAT_009dc800.field_0[1][axis] * y      \
-     + DAT_009dc800.field_0[0][axis] * x)
+    added(DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[1][axis] * y, \
+          DAT_009dc800.field_0[0][axis] * x, DAT_009dc800.field_0[3][axis])
 #define FROM_X(axis, x, y, z)                                                   \
-    (DAT_009dc800.field_0[1][axis] * y + DAT_009dc800.field_0[0][axis] * x      \
-     + DAT_009dc800.field_0[2][axis] * z)
+    added(DAT_009dc800.field_0[1][axis] * y, DAT_009dc800.field_0[0][axis] * x, \
+          DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[3][axis])
 
-static __forceinline void to_screen(Type_005f12e0 &point)
+static __forceinline void to_screen(Type_005f12e0 &point, double height)
 {
-    double x = TO_MAP(0, point.field_0[0], point.field_0[1], point.field_0[2]);
-    double y = TO_MAP(1, point.field_0[0], point.field_0[1], point.field_0[2]);
-    double z = TO_MAP(2, point.field_0[0], point.field_0[1], point.field_0[2]);
+    double x = TO_MAP(0, point.field_0[0], point.field_0[1], height);
+    double y = TO_MAP(1, point.field_0[0], point.field_0[1], height);
+    double z = TO_MAP(2, point.field_0[0], point.field_0[1], height);
     PROJECT(point, x, y, z, FROM_Z);
 }
 
@@ -258,9 +269,9 @@ static __forceinline void put_corners(Type_005f12e0 *corners)
         PROJECT(corners[2], x, y, z, FROM_X);
     }
     {
-        double x = UP(0) + MIDDLE(0) + ACROSS(0);
-        double y = UP(1) + MIDDLE(1) + ACROSS(1);
-        double z = ACROSS(2) + MIDDLE(2) + UP(2);
+        double x = added(UP(0), MIDDLE(0), ACROSS(0));
+        double y = added(UP(1), MIDDLE(1), ACROSS(1));
+        double z = added(ACROSS(2), MIDDLE(2), UP(2));
         PROJECT(corners[3], x, y, z, FROM_X);
     }
 }
@@ -309,11 +320,10 @@ void Class_0073af5c::FUN_00606290(const Class_00730aec *object)
         left.field_0[1] = (float)(left.field_0[1] + wide_y + y);
         right.field_0[0] = (float)(x - wide_x + right.field_0[0]);
         right.field_0[1] = (float)(y - wide_y + right.field_0[1]);
-        left.field_0[2] = (float)(left.field_0[2] + rise);
-        right.field_0[2] = (float)(right.field_0[2] + rise);
-        to_screen(from);
-        to_screen(left);
-        to_screen(right);
+        left.field_0[2] = rounded(left.field_0[2] + rise);
+        to_screen(from, from.field_0[2]);
+        to_screen(left, left.field_0[2]);
+        to_screen(right, right.field_0[2] + rise);          // (not rounded)
         Type_00617880 color = spot.field_c;
         scale_color(color, DAT_00750e50);
         scale_color(color, DAT_009dd0bc);
