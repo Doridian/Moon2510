@@ -110,7 +110,6 @@ class Layout:
         self.shapes: dict[Kind, int] = {}
         self.names: list[str] = ["", "arg", "", "ret"]
         self.kinds: dict[Kind, int] = {}
-        self.loaded: set[Kind] = set()      # read as a float at least once, whatever it was read as first
         self.objects: dict[Key, int] = {}
         self.slots: list[int] = []            # shape by heap slot
         self.firsts: list[int] = []           # and the first slot of the object it's in
@@ -256,7 +255,6 @@ class Input:
     change: bool = False    # the calls change memory
     clobber: bool = False   # the calls write where their arguments point into the frame
     junk: int = 1
-    numbers: bool = False   # what the function takes for a float is a number (no NaN; -1 only as an integer)
 
     def but(self, **changes: object) -> Input:
         d: dict[str, object] = {**self.__dict__, "set": dict(self.set), **changes}
@@ -299,16 +297,10 @@ class World:
                 v = self.not_code(v)
             if self.numbers and v & 0x7FFFFFFF > 0x7F800000:
                 v = FLOATS[mix(self.inp.seed, 13, *key) % len(FLOATS)]      # -1 too: it can't be told from a NaN
-            elif self.inp.numbers and self.no_number(v, path):
-                v = FLOATS[mix(self.inp.seed, 13, *key) % len(FLOATS)]
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
         return v
-
-    def no_number(self, v: int, path: Kind) -> bool:
-        """Whether v would be a NaN as a float; a -1, only if it's one that the function loads."""
-        return v & 0x7FFFFFFF > 0x7F800000 and (v != M32 or path in self.layout.loaded)
 
     def advised(self, key: Key, path: Kind, v: int) -> int:
         """v, or what a hint says instead, but for one seed in five
@@ -504,8 +496,13 @@ class Side:
         self.args_at: dict[int, int] = {}   # return address: bytes a caller takes off after it
         self.sites: dict[int, Site] = {}
         self.floats: set[int] = set()
+        self.doubles: set[int] = set()
+        self.watch = False                  # whether to note what the x87 loads that's no number:
+        self.no_numbers: set[Key] = set()   # the cells it loads itself,
+        self.copied: set[int] = set()       # and the dwords it loads from where the function put them
         for f in flows:
             self.floats |= f.float_reads()
+            self.doubles |= f.float_reads(8)
             self.pushes.update(f.pushed)
             for i in f.ins.values():
                 if i.name == "call":
@@ -637,11 +634,10 @@ class Side:
 
     def _input(self, key: Key, kind: Kind, log: bool) -> int:
         if log:
-            if self.floats and kind not in self.layout.loaded \
-                    and self.uc.reg_read(ux.UC_X86_REG_EIP) in self.floats:
-                self.layout.loaded.add(kind)
-                if kind not in self.layout.seen:
-                    self.layout.kinds.setdefault(kind, FLOAT)
+            if kind in self.layout.seen:
+                pass
+            elif self.uc.reg_read(ux.UC_X86_REG_EIP) in self.floats:
+                self.layout.kinds.setdefault(kind, FLOAT)
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind
@@ -682,8 +678,22 @@ class Side:
                 lo, hi = max(addr, a) - a, min(addr + size, a + 4) - a
                 self.trace.bytes[a] = self.trace.bytes.get(a, 0) | (1 << hi) - (1 << lo)
                 a += 4
+            if self.watch and size in (4, 8):
+                self._load(addr, size)
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
+
+    def _load(self, addr: int, size: int) -> None:
+        """Notes a float or a double that's no number, by its dword with the exponent."""
+        if self.uc.reg_read(ux.UC_X86_REG_EIP) not in (self.floats if size == 4 else self.doubles):
+            return
+        a = addr + size - 4
+        v = int.from_bytes(self.uc.mem_read(a, 4), "little")
+        if v & 0x7FFFFFFF > 0x7F800000 or size == 8 and v & 0x7FFFFFFF > 0x7FF00000:
+            cells = [k for k in self.synced.get(a, []) if self.world.values.get(k) == v]
+            self.no_numbers.update(cells)
+            if not cells:
+                self.copied.add(v)
 
     def _on_write(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> None:
         try:

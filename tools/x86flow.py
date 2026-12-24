@@ -569,11 +569,11 @@ class Flow:
             a = i.end
         return False
 
-    def float_reads(self) -> set[int]:
-        """The instructions that read a 4-byte float from memory."""
+    def float_reads(self, size: int = 4) -> set[int]:
+        """The instructions that read a float of 4 bytes, or a double, from memory."""
         return {i.addr for i in self.ins.values()
                 if i.name in ("fld", "fadd", "fsub", "fsubr", "fmul", "fdiv", "fdivr", "fcom", "fcomp")
-                and i.ops and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].size == 4}
+                and i.ops and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].size == size}
 
     def constants(self) -> set[int]:
         """The numbers the code compares or combines values with."""

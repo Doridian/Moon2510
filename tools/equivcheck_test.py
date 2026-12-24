@@ -640,6 +640,96 @@ def taken_under_another() -> int:
     return f.takes[14]
 
 
+# int bits = *(int *)&x (x the argument), so that x isn't known for a float when it's first read; bits pushed
+BITS = b"\x8B\x44\x24\x04\x50"
+OVER = b"\xD9\xE8\xD8\x1C\x24\xDF\xE0"           # fld1; fcomp [esp]; fnstsw ax: C0 (100h) if 1 < x or x is no number
+NOT_UNDER = b"\x25" + d(0x100)                     # and eax, 100h: !(x <= 1)
+IS_OVER = b"\x25" + d(0x4500) + b"\x3D" + d(0x100) + b"\x0F\x94\xC0\x0F\xB6\xC0\xC1\xE0\x08"     # x > 1, as 100h
+
+
+def is_int(offset: int, n: int) -> bytes:
+    """eax = *(int *)(arg1 + offset) == n, once BITS is pushed"""
+    return b"\x8B\x4C\x24\x0C\x33\xC0\x83\x79" + bytes([offset, n & 0xFF]) + b"\x0F\x94\xC0"
+
+
+def no_number() -> list[tuple[str, bool]]:
+    """What a value that is no number excuses, and what it mustn't: planted
+    differences that come with one, and aren't its doing."""
+    def v(a: bytes, b: bytes) -> str:
+        return verdict([a + POP, RET], [b + POP, RET])[0]
+    keep = b"\xA3" + d(COUNT)                       # what's in eax into a variable
+    fld = b"\x8B\x4C\x24\x0C\x8B\x41\x04\xD9\x41\x04\xD9\x59\x08"      # arg1->b = arg1->a, as floats, after a look at it
+    # fld [esp]; fldz; fcompp; fnstsw ax; and eax, 100h: x > 0, or no number
+    sign = b"\xD9\x04\x24\xD9\xEE\xDE\xD9\xDF\xE0\x25"
+    double = b"\x8B\x4C\x24\x08\x8B\x41\x04\x50\x8B\x01\x50\xD9\xE8\xDC\x1C\x24\xDF\xE0"     # 1 against a double copied
+    return [
+        ("two comparisons that differ only for what is no number", v(BITS + OVER + NOT_UNDER, BITS + OVER + IS_OVER)
+         == "agrees, but"),
+        ("so for a double's", verdict([BITS + double + NOT_UNDER + b"\x83\xC4\x0C", RET],
+                                      [BITS + double + IS_OVER + b"\x83\xC4\x0C", RET])[0] == "agrees, but"),
+        ("a small negative integer looks like one, and isn't", v(BITS + is_int(4, -5), BITS + is_int(4, -6))
+         == "disagrees"),
+        ("nor where a float beside it is one", v(BITS + OVER + NOT_UNDER + keep + is_int(4, -5),
+                                                 BITS + OVER + IS_OVER + keep + is_int(4, -6)) == "disagrees"),
+        ("nor where it's copied as a float too", v(BITS + fld + is_int(4, -5), BITS + fld + is_int(4, -6))
+         == "disagrees"),
+        ("another number compared after it", v(BITS + OVER + NOT_UNDER + keep + is_int(4, 5),
+                                               BITS + OVER + IS_OVER + keep + is_int(4, 6)) == "disagrees"),
+        # !(x <= 0) against x is no number: the same for that, and not for numbers over 0
+        ("one that's wrong for some numbers besides", v(BITS + sign + d(0x100), BITS + sign + d(0x400)) == "disagrees"),
+        ("a call left out where one is", v(BITS + OVER + NOT_UNDER + b"\x74\x05" + call(FUNCTION + 0x13, STORE),
+                                           BITS + OVER + NOT_UNDER + b"\x74\x05" + b"\x90" * 5) == "disagrees"),
+    ]
+
+
+def quiet_ones() -> bool:
+    """Which callees are taken to store nothing, those of the made-up program
+    and some that store in another way."""
+    made = MadeUp(RET)
+    stores = [b"\xFF\x00",                         # inc [eax]
+              b"\x8F\x00", b"\x87\x08", b"\xAB",     # pop [eax]; xchg [eax], ecx; stosd
+              b"\xF3\xA5", b"\xD9\x18",              # rep movsd; fstp [eax]
+              b"\x0F\x94\x00", b"\xFF\x10",          # sete [eax]; call [eax]
+              b"\x55\x8B\xEC\x8B\x6D\x08\x89\x45\x04\x5D",    # push ebp; mov ebp, esp; mov ebp, [ebp+8]; mov [ebp+4], eax; pop ebp
+              b"\x89\x44\x8C\x04"]                   # mov [esp+ecx*4+4], eax
+    reads = [b"\x3B\x00", b"\xFF\x30\x59", b"\xD8\x00", b"\x55\x8B\xEC\x51\x89\x45\xFC\xC9"]
+    return all(made.quiet(a) for a in (READS, TAKES, PASSES, IDLE, WORDS, EACH, GIVES)) \
+        and not any(made.quiet(a) for a in (STORE, SETS, HALF, CHECKS, SOMETIMES, KEPT, AGAIN, LOADS, 0)) \
+        and not any(MadeUp(x + RET).quiet(FUNCTION) for x in stores) and all(MadeUp(x + RET).quiet(FUNCTION) for x in reads)
+
+
+def loaded_late(callee: int) -> str:
+    """The verdict on a field that ours loads after a call, not before it."""
+    load = b"\x8B\x4C\x24\x04\x8B\x59\x04"             # mov ecx, [esp+4]; mov ebx, [ecx+4]
+    return verdict([load + b"\x6A\x01", callee, POP + b"\x8B\xC3", RET], [b"\x6A\x01", callee, POP + load + b"\x8B\xC3", RET])[0]
+
+
+def always(ours: int) -> str:
+    """The verdict on arg0 == 7, where a hint says it's never another, and
+    ours compares with something else."""
+    def code(n: int) -> bytes:
+        return b"\x33\xC0\x83\x7C\x24\x04" + bytes([n]) + b"\x0F\x94\xC0" + RET
+    with told("load_hints", {FUNCTION: Hints([Hint(re.compile("arg0"), ["7"], True)])}):
+        return verdict([code(7)], [code(ours)])[0]
+
+
+def never_other() -> bool:
+    """A cell that never has another value isn't steered to one, nor is it
+    one seed in five that doesn't follow the hint."""
+    layout = emu.Layout()
+    layout.hints = [Hint(re.compile("arg0"), ["7"], True), Hint(re.compile("arg1"), ["7"])]
+    image, key = MadeUp(RET).image, (emu.CELL, emu.TOP + 4, 0)
+    got = [{emu.World(layout, image, Input(k, set={key: 9} if k % 2 else {})).value(key, (emu.ARGS, a)) for k in range(50)} for a in (0, 1)]
+    return got[0] == {7} and len(got[1]) > 2
+
+
+def sized_hint(callee: int, bytes_: int) -> str:
+    """The verdict on a local's upper half, where a hint says how many bytes
+    the callee is given there."""
+    with told("load_hints", {FUNCTION: Hints(sizes={callee: {0: bytes_}})}):
+        return verdict(local(callee, 0x1000003), local(callee, 0x2000003))[0]
+
+
 def main() -> int:
     bad = 0
     for what, original, ours, agree, literal in CASES:
@@ -798,7 +888,16 @@ def main() -> int:
              verdict(past_stop(3, b"\x50\x90"), past_stop(3, b"\x40\x50"))[0] == "disagrees"),
             ("what gives back the place it was told has made something there",
              (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
-            ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees")]
+            ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees"),
+            ("a callee that stores nothing is told from its code", quiet_ones()),
+            ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
+            ("but it may across another's", loaded_late(STORE) == "agrees, but"),
+            ("a hint that a cell never has another value", never_other()),
+            ("hides nothing at that value", (always(7), always(8)) == ("agrees", "disagrees")),
+            ("a hint of what size a callee is given", sized_hint(HALF, 2) == "agrees"),
+            ("counts what lies within it", sized_hint(HALF, 4) != "agrees"),
+            ("and isn't believed where the callee reads on", sized_hint(SELDOM, 2) == "disagrees"),
+            *no_number()]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

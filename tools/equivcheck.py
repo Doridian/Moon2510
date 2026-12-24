@@ -43,7 +43,7 @@ import x86dead  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
     ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
-    COMPUTED,
+    COMPUTED, FLOATS,
     TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import MADE, REGISTERS  # noqa: E402
@@ -2040,6 +2040,8 @@ def reading() -> float:
 
 
 Way = tuple[int, int]       # from a block to the next
+Checked = tuple[str, Trace, Trace | None, Difference | None, Input]     # what Case.check() gives
+NO_NUMBER = 0x7FFC2345      # neither as a float nor as a double's upper half
 
 
 class Search:
@@ -2099,10 +2101,9 @@ class Search:
         nan = False
         if d and not d.soft and isinstance(self.case, Case):
             # a comparison with what's no number: the two compilers' differ there (docs/HOOK.md)
-            w = self.case.world(inp)
-            nan = any(w.no_number(w.value(k, p), p) for t in (o, u) if t is not None for k, p in t.paths.items()) \
-                and ((num := self.case.check(inp.but(numbers=True)))[0] == "ok"
-                     or num[0] == "differs" and num[3] is not None and num[3].soft)
+            nan, besides = self.no_number(self.case, inp)
+            if besides is not None:         # it isn't that: the same with a number there
+                got, o, u, d, inp = besides
         if d and not nan and (inp.change or inp.clobber and not self.always):
             # does it take the calls' doings to make them differ?
             plain = self.case.check(inp.but(change=False, clobber=self.always))
@@ -2141,6 +2142,51 @@ class Search:
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
         return new
+
+    def no_number(self, case: Case, inp: Input, deep: int = 0) -> tuple[bool, Checked | None]:
+        """Whether a difference is there only because the x87 is given what's
+        no number: one side loads such a value; with another that's none in
+        its place they still differ (or it's the value's bits that matter:
+        -5 is no number as a float); and with none of ten numbers there, but
+        for another such value they come to then. Else, a run with a number
+        there that differs, if there's one."""
+        cells = self.not_numbers(case, inp)
+        if not cells or deep > 3:
+            return False, None
+        other = case.check(inp.but(set={**inp.set, **dict.fromkeys(cells, NO_NUMBER)}))[3]
+        if other is None or other.soft:
+            return False, None
+        ended = 0
+        for k in range(3 if deep else len(FLOATS)):
+            there = {c: FLOATS[(k + mix(inp.seed, 13, *c)) % len(FLOATS)] for c in cells}
+            now = case.check(inp.but(set={**inp.set, **there}))
+            if now[3] is not None and not now[3].soft:
+                if not self.not_numbers(case, now[4]):
+                    return False, now
+                again, besides = self.no_number(case, now[4], deep + 1)
+                if not again:
+                    return False, besides
+            ended += now[0] in ("ok", "differs")
+        return ended > 1, None
+
+    def not_numbers(self, case: Case, inp: Input) -> set[Key]:
+        """The cells whose value the x87 is given and that are no number,
+        when both are run again: those it loads, and those that the function
+        copies first (told by their value)."""
+        w = case.world(inp)
+        cells: set[Key] = set()
+        copied: set[int] = set()
+        traces: list[Trace] = []
+        for side in (case.one, case.two):
+            side.no_numbers, side.copied, side.watch = set(), set(), True
+            try:
+                traces.append(case._go(side, w))
+            finally:
+                side.watch = False
+            cells |= side.no_numbers
+            copied |= side.copied
+        copied -= {w.values[c] for c in cells}
+        return cells.union(*({k for k in t.paths if w.values.get(k) in copied} for t in traces))
 
     def calls_doing(self, inp: Input, o: Trace, u: Trace, d: Difference,
                     plain: tuple[Trace, Trace | None] | None = None) -> bool:
