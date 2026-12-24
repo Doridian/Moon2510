@@ -4,11 +4,11 @@ beside Scripts\Units\AI\Platoon.ecomp
 wait 10
 n = 1
 &one = unit.GetListUnit#338(0)
-unit.SwapListUnits#330(0, 30)
+unit.SwapListUnits#330(0, 1)
 n = unit.IsInList#333(&one)
 n = unit.#335(0)
 n = unit.#336(0)
-unit.#337(0, 30, 100)
+unit.#337(0, 1, 2)
 n = unit.#340(0, 30, 100, 0, 30)
 n = unit.#341(0, 30, &one)
 n = unit.#344()
@@ -17,7 +17,6 @@ n = unit.GetPositionY#346()
 n = unit.GetPositionX#347()
 unit.#352(&one)
 stir
-wait 3
 unit.#353(&one)
 n = unit.#356(0)
 unit.#358(0)
@@ -31,7 +30,6 @@ n = unit.#366(0, 30)
 n = unit.#368(0)
 unit.#370(0)
 stir
-wait 3
 &one = unit.#371(0, 30)
 &one = unit.#372(0)
 unit.#373(0)
@@ -45,7 +43,6 @@ n = unit.#381()
 n = unit.#382()
 n = unit.#383()
 stir
-wait 3
 n = unit.#385()
 n = unit.#386()
 n = unit.#387()
