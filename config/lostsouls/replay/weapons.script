@@ -1,0 +1,16 @@
+# The game `weapons` (tools/replay.py; tools/scriptmake.py has the words): the
+# superweapons and the weather, out of buildings the console makes
+# (weapons.ours.con), and buildings built by those that carry others: a
+# launcher at its centre.
+over Scripts\GameTypes\Single\_UncleSamMP.ecomp
+@me = mission.GetPlayer#1110(0)
+@foe = mission.GetPlayer#1110(1)
+@me.SetMoney#557(90000)
+@foe.SetMoney#557(90000)
+x = @me.GetStartingPointX#533()
+y = @me.GetStartingPointY#532()
+fx = @foe.GetStartingPointX#533()
+fy = @foe.GetStartingPointY#532()
+LookAt#416(x, y, 20, 0, 0, 0, 0)
+@me.CreateDefaultUnit#495(x, y, 0)
+@foe.CreateDefaultUnit#495(fx, fy, 0)

@@ -101,11 +101,11 @@ show @me
 &repairer = @me.#497(28, 104, 0, "Repairer", "UCSUSL3", "UCSREPAIR1", 0, 0, 0)
 &builder = @me.#497(31, 104, 0, "Builder", "UCSUBU1", 0, 0, 0, 0)
 &harvester = @me.#497(34, 104, 0, "Harvester", "UCSUOH1", 0, 0, 0, 0)
-&sapper = @me.#497(37, 104, 0, "Sapper", "UCSUMI1", 0, 0, 0, 0)
+&sapper = @me.#497(25, 104, 0, "Sapper", "UCSUMI1", 0, 0, 0, 0)
 &supplier = @me.#497(28, 108, 0, "Supplier", "UCSUAS1", 0, 0, 0, 0)
 &copter = @me.#497(31, 108, 0, "Helicopter", "UCSUA13", "UCSWAP2", 0, 0, 0)
 &fighter = @me.#463(34, 108, 0, "Helicopter", "EDUA11", "EDWAC1", 0, 0, 0)
-&carrier = @me.#497(37, 108, 0, "Carrier", "EDUTA1", 0, 0, 0, 0)
+&carrier = @me.#497(25, 108, 0, "Transporter", "UCSUUT", "UCSSUT", 0, 0, 0)
 &double = @me.#497(40, 104, 0, "Tank", "EDUBT2", "EDWHL3", "EDWHC2", "EDWSR3", "EDWMR3")
 &wrong = @me.#497(37, 112, 0, "Tank", "NOTHING", 0, 0, 0, 0)
 &mine1 = @foe.#497(60, 100, 0, "Tank", "EDUHT3", "EDWEQ1", 0, 0, 0)
@@ -127,6 +127,8 @@ n = &tank.#38(40, 10)
 &found = @me.GetScriptUnit#548(4)
 wait 5
 @me.AddUnitToSpecialTab#498(&tank, 0, 2)
+# (added or not, then the place, which only counts for one that's added: the tank before the repairer)
+@me.AddUnitToSpecialTab#498(&tank, 1, 0)
 show @me
 wait 140
 # The buildings, which natives.ours.con makes meanwhile
