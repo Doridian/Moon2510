@@ -104,6 +104,78 @@ static __forceinline void drop_all(RegionArray &regions)
     regions.count = regions.room = 0;
 }
 
+// It stays, its route forgotten but for where it is
+static __forceinline void stay_where_it_is(Vehicle *vehicle, int *height, int *after)
+{
+    *height = *after = vehicle->position.z;
+    vehicle->way &= ROUTE_REGIONS | 7;
+    vehicle->route = ((int)vehicle->route & 15) << 4 | (int)vehicle->route & 15;
+}
+
+// The heights chosen for the steps from the one planned on, in its route (as
+// many as it has room for) and taken
+static __forceinline void take_heights(Vehicle *vehicle, int planned, int last)
+{
+    int bits = planned * 8;
+    for (int i = planned; i <= last; i++, bits += 8) {
+        if (bits >= 0x38)
+            break;
+        int heights = DAT_0076cc24[i];
+        int least, most;
+        for (least = 0; least < 15; least++)
+            if (heights & 1 << least)
+                break;
+        for (most = 14; most >= 0; most--)
+            if (heights & 1 << most)
+                break;
+        int goes_up = DAT_0076cc10[i] & TILE_UP;
+        int in = goes_up ? least : most;
+        int out = goes_up ? most : least;
+        vehicle->route &= ~((unsigned __int64)0xff << bits);
+        vehicle->route |= (__int64)((out + 1) << 4 | (in + 1)) << bits;
+        vehicle->FUN_004b22f0(1, DAT_0076cbe8[i].x, DAT_0076cbe8[i].y, in, out, 1);
+    }
+}
+
+// The heights it can go up to where it starts, till the first that's taken
+static __forceinline void heights_from_ground(Vehicle *vehicle, int x, int y)
+{
+    int heights = 0;
+    int up;
+    for (up = 0; up < 15; up++) {
+        if (TAKEN(x, y) & 1 << up)
+            break;
+        if (up > 0) {
+            heights |= 1 << (up - 1);
+            DAT_0076cc10[0] |= TILE_CHANGES;
+        }
+    }
+    if (up == 15)
+        heights |= 0x4000;
+    DAT_0076cc24[0] = heights;
+}
+
+// The height it's to be at in the end: the ground's or the highest if it's told to, or 4
+static __forceinline int wanted_height(Vehicle *vehicle)
+{
+    int wanted;
+    if (vehicle->way & ROUTE_ENDS && vehicle->field_11e & 3)
+        wanted = (vehicle->field_11e & 3) > 2 ? 14 : 0;
+    else
+        wanted = 4;
+    return wanted;
+}
+
+// Its route forgotten, to be looked for again to where it's going now
+static __forceinline void begin_route(Vehicle *vehicle, int x, int y)
+{
+    drop_all(vehicle->route_regions);
+    vehicle->field_155 = vehicle->field_11d;
+    vehicle->field_154 = vehicle->field_11c;
+    vehicle->leave_route(x, y, 1);
+    vehicle->way = 0;
+}
+
 int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
 {
     Held<Building> building((CountedObject *)0, 0);
@@ -362,19 +434,7 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
                                                               ((int)(route >> 4) & 15) - 1,
                                                               DAT_0076cc10[0]);
                         } else if (!route) {
-                            int heights = 0;
-                            int up;
-                            for (up = 0; up < 15; up++) {
-                                if (TAKEN(x, y) & 1 << up)
-                                    break;
-                                if (up > 0) {
-                                    heights |= 1 << (up - 1);
-                                    DAT_0076cc10[0] |= TILE_CHANGES;
-                                }
-                            }
-                            if (up == 15)
-                                heights |= 0x4000;
-                            DAT_0076cc24[0] = heights;
+                            heights_from_ground(this, x, y);
                         } else {
                             int at = ((int)route & 15) - 1;
                             FUN_004b22f0(0, x, y, at, at, 1);
@@ -474,26 +534,20 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
                                 way &= ROUTE_REGIONS | 7;
                                 return FUN_004b38f0(x, y, 0, 9, 0, 0);
                             }
-                            *height = *after = position.z;
-                            way &= ROUTE_REGIONS | 7;
-                            route = ((int)route & 15) << 4 | (int)route & 15;
+                            stay_where_it_is(this, height, after);
                             return -40;
                         }
                         if (tries < 2) {
                             ended = 1;
                         } else {
                             if (tries != 2 && searched) {
-                                *height = *after = position.z;
-                                way &= ROUTE_REGIONS | 7;
-                                route = ((int)route & 15) << 4 | (int)route & 15;
+                                stay_where_it_is(this, height, after);
                                 return -40;
                             }
                             if (tries != 2
                                 || (int)DAT_0076cc98[1].field_c.elements[0] >= DAT_0076cc98[1].field_0
                                 || DAT_0076cc98[1].field_20 >= DAT_0076cc98[1].field_4) {
-                                *height = *after = position.z;
-                                way &= ROUTE_REGIONS | 7;
-                                route = ((int)route & 15) << 4 | (int)route & 15;
+                                stay_where_it_is(this, height, after);
                                 return -20;
                             }
                             DAT_0076cc98[1].field_20++;
@@ -504,11 +558,7 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
                     } else {
                         // One height for each: at the last the one nearest to what's
                         // wanted there, and in between towards it
-                        int wanted;
-                        if (way & ROUTE_ENDS && field_11e & 3)
-                            wanted = (field_11e & 3) > 2 ? 14 : 0;
-                        else
-                            wanted = 4;
+                        int wanted = wanted_height(this);
                         int to = nearest(DAT_0076cc24[last], wanted);
                         int from;
                         if (!DAT_0076cc10[planned - 1]) {
@@ -577,25 +627,7 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
                                 DAT_0076cc10[first] |= TILE_CHANGES | TILE_UP;
                         }
                         // And those up to the seventh taken
-                        int bits = planned * 8;
-                        for (i = planned; i <= last; i++, bits += 8) {
-                            if (bits >= 0x38)
-                                break;
-                            int heights = DAT_0076cc24[i];
-                            int least, most;
-                            for (least = 0; least < 15; least++)
-                                if (heights & 1 << least)
-                                    break;
-                            for (most = 14; most >= 0; most--)
-                                if (heights & 1 << most)
-                                    break;
-                            int goes_up = DAT_0076cc10[i] & TILE_UP;
-                            int in = goes_up ? least : most;
-                            int out = goes_up ? most : least;
-                            route &= ~((unsigned __int64)0xff << bits);
-                            route |= (__int64)((out + 1) << 4 | (in + 1)) << bits;
-                            FUN_004b22f0(1, DAT_0076cbe8[i].x, DAT_0076cbe8[i].y, in, out, 1);
-                        }
+                        take_heights(this, planned, last);
                     }
                     if (STEPS(way) && route & 0xff00) {
                         flags |= 0x2000;
@@ -613,11 +645,7 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
         }
         if (ended || route_regions.count == 0) {
             // From the start
-            drop_all(route_regions);
-            field_155 = field_11d;
-            field_154 = field_11c;
-            leave_route(x, y, 1);
-            way = 0;
+            begin_route(this, x, y);
             ended = 0;
         }
         // On from the route's last tile
