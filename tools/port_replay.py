@@ -54,7 +54,7 @@ PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harn
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
-         "mission"]
+         "mission", "goals", "natives", "keys", "ed"]
 RUN = os.environ.get("E2150_RUN", "native")
 
 
@@ -83,12 +83,17 @@ class Native:
         directory = replay.run_dir()
         # the lines for the game's console, which replay.input_args has put there
         lines = {f.name: f.read_bytes() for f in directory.glob("*.con")} if "--input" in given else {}
+        # and the scripts of ours, which replay.put_scripts has
+        scripts = {f: (directory / f).read_bytes() for f in replay.scripts_put()}
         shutil.rmtree(directory, ignore_errors=True)
         user = directory / "out"
         user.mkdir(parents=True)
         (directory / "hook.log").touch()        # only made here once there's a line for it
         for name, text in lines.items():
             (user / name).write_bytes(text)
+        for name, data in scripts.items():
+            (user / name).parent.mkdir(parents=True, exist_ok=True)
+            (user / name).write_bytes(data)
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
                                         "1024x768x24", "-nolisten", "tcp"], pass_fds=(w,),
@@ -267,6 +272,11 @@ def play_recording(native: Native, directory: Path, ticks: int, bits: int) -> in
     return 0 if recording.same(recorded, ours, f"{directory.name}, recorded / native") is None else 1
 
 
+def native_log() -> Path:
+    """The interface's log of the native run (E2150_INPUT_LOG)."""
+    return replay.run_dir() / "out" / "input.log"
+
+
 def play_originals(games: list[str], directory: Path, ticks: int) -> int:
     """The original's traces, by the renderer the native build has: what's under
     the mouse is the renderer's to say, and Direct3D's says otherwise at times."""
@@ -280,6 +290,9 @@ def play_originals(games: list[str], directory: Path, ticks: int) -> int:
         except replay.ReplayError as e:
             print(f"port_replay: {name}, the original's: {e}")
             bad = 1
+            continue
+        if replay.input_log().exists():
+            shutil.copyfile(replay.input_log(), directory / f"{name}.original.input.log")
     return bad
 
 
@@ -318,6 +331,7 @@ def main() -> int:
 
     setattr(replay, "records", counted)
     setattr(replay, "check_hook_log", lambda hooks_off: None)
+    setattr(replay, "input_log", native_log)
     if args.recording:
         return play_recording(native, args.recording.resolve(), args.ticks, args.bits)
     bad = 0
@@ -330,7 +344,12 @@ def main() -> int:
             print(f"port_replay: {name}: {e}")
         if not args.compare:
             unwritten()
+        log = traced(name, args.bits).with_suffix(".input.log")
+        if not args.compare and native_log().exists():
+            shutil.copyfile(native_log(), log)
         bad += compare(name, args.original, ticks, args.bits)
+        if replay.plays_input(name):
+            bad += replay.compare_shown(name, log, args.original / f"{name}.original.input.log")
     return 1 if bad else 0
 
 
