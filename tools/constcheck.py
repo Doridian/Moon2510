@@ -67,6 +67,7 @@ from capstone import x86
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import tellcheck  # noqa: E402
 
 KNOWN = game.THIS.config / "constcheck.tsv"
@@ -712,7 +713,7 @@ def known() -> dict[tuple[int, str], str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("names", nargs="*")
+    ap.add_argument("names", nargs="*", type=names.old)
     ap.add_argument("--out", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--plant", type=int, default=0, metavar="N")

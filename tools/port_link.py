@@ -32,6 +32,7 @@ import capstone
 import fcompare
 import game
 import hook
+import names
 
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
@@ -70,8 +71,9 @@ class Start(NamedTuple):
 
 
 def demangled(symbols: list[str]) -> dict[str, str]:
+    """{a symbol: what it names, by address names}"""
     lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
-    return dict(zip(symbols, lines.splitlines()))
+    return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
 def bare(name: str) -> str:
@@ -285,7 +287,7 @@ def static_members() -> set[str]:
             if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
                 within = m[1]
             elif within and (m := re.match(r"\s+static [^=(]*?\b(\w+)\(", line)):
-                found.add(f"{within}::{m[1]}")
+                found.add(names.old(f"{within}::{m[1]}"))
     return found
 
 
@@ -299,7 +301,8 @@ class Linker:
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
         self.statics = static_members()
-        self.tables = {name for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")    # by their addresses
+        # by their addresses
+        self.tables = {names.old(name) for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                        for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.numbers = numbers          # and those that hold no address

@@ -233,8 +233,8 @@ int Class_0073c9f8::FUN_0066a100(RECT *rect, unsigned where, Class_0073c898 *loo
         return 0;
     if (!Class_0073c8d0::FUN_0065f100(rect, look))
         return 0;
-    int index = DAT_00a3d2b0.count();
-    if (index >= DAT_00a3d2b0.count())
+    int index = DAT_00a3d2b0.size();
+    if (index >= DAT_00a3d2b0.size())
         DAT_00a3d2b0.set_size(index + 1);
     assign_window(DAT_00a3d2b0.field_4[index], this);
     field_58 |= 0x8000;

@@ -47,6 +47,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import names  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
@@ -212,8 +213,9 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "siz
 
 
 def demangled(symbols: list[str]) -> dict[str, str]:
+    """{a symbol: what it names, by address names}"""
     lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
-    return dict(zip(symbols, lines.splitlines()))
+    return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
 def text_size(data: bytes) -> int | None:
@@ -254,7 +256,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
     ours = {address for name in demangled(sorted(defined)).values()
             if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
     left_out = {address for file in blocked(args.bits)
-                for name in re.findall(r"^\S[^;{}]*?([\w:]+)\([^;{}]*\)\n\{", (ROOT / "src" / file).read_text(), re.M)
+                for name in re.findall(r"^\S[^;{}]*?([\w:]+)\([^;{}]*\)\n\{", names.source(ROOT / "src" / file), re.M)
                 if (address := hook.resolve("_" + name, {}, named)) is not None}
     windows = {re.sub(r"^_imp__", "", n) for n in imports}
     kinds: dict[str, list[str]] = {}
@@ -344,7 +346,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     for obj in objs:
         for kind, name in nm(obj):
             if kind == "U":
-                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", name) and source_of[obj].parent.name == "src":
+                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", names.old(name)) and source_of[obj].parent.name == "src":
                     users.setdefault(name, []).append(obj.stem)
             elif kind != "w":
                 defined.add(name)
@@ -359,23 +361,23 @@ def cmd_link(args: argparse.Namespace) -> int:
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
     fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
-                for name in re.findall(r"__fastcall (\w+)\(", f.read_text())}
+                for name in re.findall(r"__fastcall (\w+)\(", names.source(f))}
     # The globals declared as pointers: what's in one is an address, even
     # where its bytes could be a short text
     pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
-                for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+                for name in re.findall(r"^extern .*\*(?:const )?(\w+)[;\[]", f.read_text(), re.M)}
     # No address is in one whose fields are all bytes and halves, or that is
     # declared as numbers, whatever its bytes look like
     numbers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                for name in re.findall(r'^extern (?:"C" )?(?:const )?(?:int|unsigned|DWORD|float|double|__int64|unsigned __int64|GUID)'
-                                      r" ((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+                                      r" (\w+)[;\[]", f.read_text(), re.M)}
     with ThreadPoolExecutor(16) as pool:
         for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1], "__alignof__"),
                               wanted.items()):
             numbers |= {name for name, alignment in found.items() if alignment < 4}
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers, numbers)
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in PROBED] if args.harness else []
+    wrapped = [f"-Wl,--wrap={name}" for name in map(names.shown, PROBED)] if args.harness else []
     try:
         linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)

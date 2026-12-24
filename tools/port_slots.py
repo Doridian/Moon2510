@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import capstone
+import names
 import port
 import port_link
 
@@ -48,12 +49,13 @@ def layouts_in(cxx: str, bits: int, file: str, classes: list[str]) -> dict[str, 
     """Each class's slots as clang lays them out, in a file that declares it."""
     probe = port.objects(cxx, bits) / f"{file}.slots.cpp"
     text = [f'#include "{port.ROOT / "src" / file}.cpp"']
-    text += [f"namespace moon_slots {{ struct D{i} : ::{c} {{ D{i}(); }}; D{i}::D{i}() {{}} }}"
+    text += [f"namespace moon_slots {{ struct D{i} : ::{names.shown(c)} {{ D{i}(); }}; D{i}::D{i}() {{}} }}"
              for i, c in enumerate(classes)]
     probe.write_text("\n".join(text) + "\n")
     out = subprocess.run([cxx, *port.flags(cxx, bits), "-w", "-ferror-limit=0", "-Xclang", "-fdump-vtable-layouts",
                           "-Xclang", "-fdump-record-layouts", "-c", str(probe), "-o", "/dev/null"],
                          capture_output=True, text=True).stdout
+    out = names.names().old_text(out)
     bases: dict[int, set[str]] = {}
     for m in re.finditer(r"\| struct moon_slots::D(\d+)\n(.*?)\n\n", out, re.S):
         bases[int(m[1])] = set(

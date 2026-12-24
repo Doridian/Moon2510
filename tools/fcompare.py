@@ -47,6 +47,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
+import names  # noqa: E402
 import symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -111,7 +112,7 @@ class Coff:
             name = self._str(d, strtab + struct.unpack_from("<I", raw, 4)[0]) if raw[:4] == b"\0\0\0\0" \
                 else raw.rstrip(b"\0").decode("latin-1")
             value, secno, typ, cls, aux = struct.unpack_from("<IhHBB", d, o + 8)
-            self.symbols[i] = Symbol(name=name, value=value, sec=secno, func=(typ >> 4) == 2, cls=cls)
+            self.symbols[i] = Symbol(name=names.names().old_symbol(name), value=value, sec=secno, func=(typ >> 4) == 2, cls=cls)
             i += 1 + aux
 
     @staticmethod

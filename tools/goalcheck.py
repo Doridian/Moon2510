@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import hook  # noqa: E402
 
 if TYPE_CHECKING:
@@ -240,14 +241,14 @@ class Machine:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("name", nargs="*")
+    ap.add_argument("name", nargs="*", type=names.old)
     ap.add_argument("--runs", type=int, default=400)
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     if game.THIS is game.FIRST:
         raise SystemExit("goalcheck: MOON_GAME=lostsouls: its addresses are Lost Souls'")
     orig = equivcheck.Original()
-    types = types_of((game.ROOT / "src" / OBJ.replace(".obj", ".cpp")).read_text())
+    types = types_of(names.source(game.ROOT / "src" / OBJ.replace(".obj", ".cpp")))
     bad = stopped = 0
     least = (1.0, "")
     for name in args.name or types:

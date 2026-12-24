@@ -54,6 +54,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import names  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
 
@@ -426,7 +427,7 @@ def main() -> int:
         s.add_argument("--speed", type=int, default=4, metavar="N")
         s.add_argument("--sse", action="store_true")
         s.add_argument("--ours", action="store_true")
-        s.add_argument("--hooks-off", metavar="NAMES")
+        s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
     s = sub.add_parser("show")
     s.add_argument("file")
     s.add_argument("-v", action="store_true")

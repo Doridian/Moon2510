@@ -104,6 +104,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import names  # noqa: E402
 import inputs  # noqa: E402
 import trace  # noqa: E402
 
@@ -945,7 +946,7 @@ def main() -> int:
     s.add_argument("trace")
     s.add_argument("--game", choices=GAMES, default="skirmish")
     s.add_argument("--ticks", type=int)
-    s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
     s.add_argument("--speed", type=int, default=1, metavar="N")
