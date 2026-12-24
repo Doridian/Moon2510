@@ -38,7 +38,7 @@ block's end, clang's doesn't. The proof found that; run it every time.
 Code that still says a renamed thing's address name doesn't compile, and
 `apply` can't tell whose it is there. So a branch from before a renaming takes
 over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
-both sides have made the same change.
+both sides have made the same change (`git merge -s ours`).
 
 ## Style
 
