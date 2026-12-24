@@ -131,7 +131,8 @@ int Class_0073b8b0::FUN_00634390(int x, int y, int keys)
                 } else if (field_c8 > line) {
                     if (!(keys & 8))
                         mark_all(at, field_e0, index, 0);
-                    at = line;
+                    // looked up again: the window told of a line may have scrolled
+                    at = field_e0 + index;
                     mark_all(at, field_c8, 0, 1);
                     at = field_c8 + 1;
                     if (!(keys & 8))
