@@ -68,6 +68,223 @@ static __forceinline int turn_ordered(Vehicle *vehicle)
     return (signed char)((BYTE)(vehicle->field_11e & 0xe0) - vehicle->heading);
 }
 
+// From where it stands: the way its route goes, after a turn if it isn't faced; the
+// turn it was told to make once it's there; or to wait
+static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int &next, int x,
+    int y, int layer, int &way, int facing)
+{
+    way = vehicle->next_way(x, y, layer, 0);
+    if (way >= 0) {
+        turn = (signed char)(g_tile_ways[way].angle - vehicle->heading);
+        vehicle->field_168 = -1;
+        if (turn)
+            next = TURN;
+        else
+            next = (BYTE)(vehicle->entry_values[38] & 7) == 1 ? START : LEAVE;
+    } else if (way == 0x80000001) {
+        next = STOP;
+    } else if (way == 0x80000000) {
+        if (!(vehicle->field_11e & 0x10)
+            && (turn = turn_ordered(vehicle)) != 0) {
+            int i;
+            for (i = 0; g_tile_ways[i].angle != (BYTE)(vehicle->field_11e & 0xe0); i++)
+                ;
+            vehicle->way = i | (__int64)0x4000000 << 32;
+            next = TURN;
+        } else {
+            if (!(vehicle->field_11e & 0x100))
+                vehicle->set_done(0);
+            next = STOP;
+        }
+    } else if (vehicle->flags & 0x400000 && !(vehicle->flags & 0x3c000)
+        && !(vehicle->way & (__int64)0xf8000000 << 32)
+        && (unsigned __int64)vehicle->field_130 >> 59 >= 1 && (vehicle->field_130 & 7) != facing) {
+        turn = (signed char)(g_tile_ways[(int)vehicle->field_130 & 7].angle - vehicle->heading);
+        next = TURN;
+    } else if (!(vehicle->flags & 0x400000) && !(vehicle->flags & 0x3c000)
+               && !(vehicle->way & (__int64)0xf8000000 << 32) && (vehicle->way & 7) != facing) {
+        turn = (signed char)(g_tile_ways[(int)vehicle->way & 7].angle - vehicle->heading);
+        next = TURN;
+    } else {
+        next = WAIT;
+    }
+}
+
+// On a new tile: the last one let go of, what it throws up changed with the ground,
+// its place in the level's lists; and then across, or to the middle
+static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y, int layer,
+    DWORD *cell, int here, int &way, int from)
+{
+    int last_x = x, last_y = y;
+    step(last_x, last_y, g_opposite_ways[way]);
+    DWORD *last = &g_tiles[last_y][last_x];
+    if (occupied(*last, layer) == 1)
+        vehicle->FUN_00547380(0, last_x, last_y, layer, 1);
+    if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+        vehicle->FUN_00547380(1, x, y, layer, 1);
+    vehicle->flags &= ~0x2000;
+    if (FUN_0056aec0(last_x, last_y, x, y)) {
+        vehicle->FUN_00547ad0(0x10, last_x, last_y, layer, 0);
+        vehicle->FUN_00547ad0(0x10, x, y, layer, 1);
+    }
+    vehicle->FUN_004b37c0(here, x, y, layer);
+    int made;
+    if (1 << here & DAT_0073a894 && (made = vehicle->entry_values[44]) != -1) {
+        if (!(1 << ground(*last, layer) & DAT_0073a894))
+            vehicle->FUN_004b34c0(vehicle->field_184, made, 0x2a, 0x2b, 0, 1);
+    } else if ((here == 1 || here == 3) && (made = vehicle->entry_values[42]) != -1) {
+        if (!(!layer && (*last & 15) == 1) && !(!layer && (*last & 15) == 3))
+            vehicle->FUN_004b34c0(vehicle->field_184, made, 0x26, 0x27, 1, 1);
+    } else {
+        vehicle->FUN_004b34c0(vehicle->field_184, -1, 0x31, 0x31, 1, 1);
+    }
+    last_x >>= 2;
+    last_y >>= 2;
+    if (x >> 2 != last_x || y >> 2 != last_y) {
+        FUN_00561850(vehicle, x >> 2, y >> 2);
+        count_in(x >> 2, y >> 2, vehicle->player_part()->player_number);
+        FUN_00561ad0(vehicle, last_x, last_y);
+        count_out(last_x, last_y, vehicle->player_part()->player_number);
+    }
+    way = vehicle->next_way(x, y, layer, 1);
+    if (way >= 0) {
+        vehicle->field_168 = DAT_00745d18[from][way];
+        next = (BYTE)vehicle->field_168 != 0xff ? CROSS : ENTER;
+    } else {
+        next = ENTER;
+    }
+}
+
+// It stops: its tile taken by one that stands, its sounds ended, its route forgotten
+static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y, int layer,
+    DWORD *&cell, int here)
+{
+    vehicle->field_168 = -1;
+    time = 0;
+    if (vehicle->flags & 0x1000) {
+        vehicle->flags &= ~0x1000;
+        if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+            *cell = *cell & ~(7 << (layer * 3 + 12))
+                | (((vehicle->flags & 0x1800000) != 0) + 2) << (layer * 3 + 12);
+        vehicle->clear_flags(0x10);
+        if (vehicle->flags & 0x20)
+            vehicle->flags |= 0x10;
+        vehicle->FUN_004b34c0(vehicle->field_17c, -1, 0x31, 0x31, 1, 1);
+        if (vehicle->entry_values[46] != -1 && 1 << here & DAT_0073a894)
+            vehicle->FUN_004b34c0(vehicle->field_184, vehicle->entry_values[46], 0x31, 0x31, 0, 1);
+        else
+            vehicle->FUN_004b34c0(vehicle->field_184, -1, 0x31, 0x31, 1, 1);
+    }
+    if (!(vehicle->flags & 0x20000)) {
+        vehicle->field_11c = vehicle->field_154 = x;
+        vehicle->field_11d = vehicle->field_155 = y;
+        if (layer)
+            vehicle->field_11e |= 3;
+        else
+            vehicle->field_11e &= ~3;
+    }
+    if (vehicle->flags & 0x400000 && !(vehicle->flags & 0x20000) && vehicle->leader)
+        vehicle->leader->FUN_004c5af0(vehicle);
+    vehicle->route_regions.FUN_0063b4f0(0, -1, 1);
+    vehicle->field_173 = 0;
+    vehicle->field_16a = 0;
+}
+
+// From the middle of a tile to its edge, the way it goes
+static __forceinline void leave_middle(Vehicle *vehicle, int way)
+{
+    vehicle->field_162 = (vehicle->position.x & 0xff00) + (g_tile_ways[way].dx << 8)
+        | DAT_00745cf4[g_opposite_ways[way]].field_0;
+    vehicle->field_164 = (vehicle->position.y & 0xff00) + (g_tile_ways[way].dy << 8)
+        | DAT_00745cf4[g_opposite_ways[way]].field_1;
+    vehicle->field_169 = g_tile_ways[way].angle;
+    vehicle->field_16a = vehicle->field_173 = 0x30;
+    vehicle->animation_frames[1] = DAT_00745dc0[vehicle->entry_values[38] & 7][2].field_0;
+    vehicle->field_16b = DAT_00745dc0[vehicle->entry_values[38] & 7][2].field_1;
+    if ((BYTE)(vehicle->entry_values[38] & 7) == 1)
+        vehicle->field_168 = -1;
+}
+
+// From the edge to the middle
+static __forceinline void go_to_middle(Vehicle *vehicle, int facing)
+{
+    vehicle->field_162 = vehicle->position.x & 0xff80 | 0x80;
+    vehicle->field_164 = vehicle->position.y & 0xff80 | 0x80;
+    vehicle->field_16a = 0;
+    vehicle->field_173 = 0xd0;
+    vehicle->field_168 = DAT_00745d18[8 + g_opposite_ways[facing]][g_opposite_ways[facing]] | 0x80;
+    vehicle->animation_frames[1] = DAT_00745dc0[vehicle->entry_values[38] & 7][4].field_0;
+    vehicle->field_16b = DAT_00745dc0[vehicle->entry_values[38] & 7][4].field_1;
+    if ((BYTE)(vehicle->entry_values[38] & 7) == 1)
+        vehicle->field_168 = -1;
+}
+
+// An eighth of a turn
+static __forceinline void begin_turn(Vehicle *vehicle, int turn)
+{
+    vehicle->field_168 = -1;
+    if (turn > 0) {
+        vehicle->field_169 = vehicle->heading + 0x20;
+        vehicle->animation_frames[1] = DAT_00745dc0[vehicle->entry_values[38] & 7][0].field_0;
+        vehicle->field_16b = DAT_00745dc0[vehicle->entry_values[38] & 7][0].field_1;
+    } else {
+        vehicle->field_169 = vehicle->heading - 0x20;
+        vehicle->animation_frames[1] = DAT_00745dc0[vehicle->entry_values[38] & 7][1].field_0;
+        vehicle->field_16b = DAT_00745dc0[vehicle->entry_values[38] & 7][1].field_1;
+    }
+}
+
+// It moves from now on: its tile taken by one that does, its sounds and its dust
+static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int here)
+{
+    vehicle->flags |= 0x1000;
+    if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+        *cell = *cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
+    vehicle->set_flags(0x10);
+    vehicle->flags &= ~0x10;
+    if (vehicle->entry_values[40] != -1)
+        vehicle->FUN_004b34c0(vehicle->field_17c, vehicle->entry_values[40], 0x28, 0x29, 1, 1);
+    if (1 << ground(*cell, layer) & DAT_0073a894 && vehicle->entry_values[44] != -1)
+        vehicle->FUN_004b34c0(vehicle->field_184, vehicle->entry_values[44], 0x2a, 0x2b, 0, 1);
+    else if (vehicle->entry_values[42] != -1 && (here == 1 || here == 3))
+        vehicle->FUN_004b34c0(vehicle->field_184, vehicle->entry_values[42], 0x26, 0x27, 1, 1);
+    else
+        vehicle->FUN_004b34c0(vehicle->field_184, -1, 0x31, 0x31, 1, 1);
+}
+
+// How long it takes, by the ground, and longer aslant; and how much changes on the way
+static __forceinline void set_time(Vehicle *vehicle, int &time, int next, int x, int y,
+    int layer, DWORD *cell, int way)
+{
+    if (next <= CROSS) {
+        BYTE kind = DAT_00745d08[ground(*cell, layer)];
+        WORD speed = kind == 0xff ? 1 : vehicle->FUN_004b50c0(kind, x, y, layer);
+        time = DAT_00745d98[vehicle->entry_values[38] & 7][next] * speed;
+        if (vehicle->field_60 > 0) {
+            if (vehicle->field_60 > 10)
+                vehicle->field_60 -= 10;
+            else
+                vehicle->field_60 = 0;
+        }
+    } else {
+        time *= 8;
+    }
+    if (next >= LEAVE && next <= CROSS) {
+        if ((BYTE)vehicle->field_168 < 0xfe)
+            time *= DAT_00745db2[vehicle->field_168 & 15];
+        else if (way / 4)
+            time *= DAT_00745db0[1];
+        else
+            time *= DAT_00745db0[0];
+    } else {
+        time *= 8;
+    }
+    vehicle->field_16c = vehicle->field_162 - vehicle->position.x;
+    vehicle->field_16e = vehicle->field_164 - vehicle->position.y;
+    vehicle->field_172 = vehicle->field_169 - vehicle->heading;
+    vehicle->field_174 = vehicle->field_16b - vehicle->animation_frames[1];
+}
+
 int Vehicle::begin_next_step()
 {
     int turn = 0x80000000;
@@ -102,83 +319,11 @@ int Vehicle::begin_next_step()
     switch (now) {
     case TURN:
     case STOP:
-        way = next_way(x, y, layer, 0);
-        if (way >= 0) {
-            turn = (signed char)(g_tile_ways[way].angle - heading);
-            field_168 = -1;
-            if (turn)
-                next = TURN;
-            else
-                next = (BYTE)(entry_values[38] & 7) == 1 ? START : LEAVE;
-        } else if (way == 0x80000001) {
-            next = STOP;
-        } else if (way == 0x80000000) {
-            if (!(field_11e & 0x10)
-                && (turn = turn_ordered(this)) != 0) {
-                int i;
-                for (i = 0; g_tile_ways[i].angle != (BYTE)(field_11e & 0xe0); i++)
-                    ;
-                this->way = i | (__int64)0x4000000 << 32;
-                next = TURN;
-            } else {
-                if (!(field_11e & 0x100))
-                    set_done(0);
-                next = STOP;
-            }
-        } else if (flags & 0x400000 && !(flags & 0x3c000)
-                   && !(this->way & (__int64)0xf8000000 << 32)
-                   && (unsigned __int64)field_130 >> 59 >= 1 && (field_130 & 7) != facing) {
-            turn = (signed char)(g_tile_ways[(int)field_130 & 7].angle - heading);
-            next = TURN;
-        } else if (!(flags & 0x400000) && !(flags & 0x3c000)
-                   && !(this->way & (__int64)0xf8000000 << 32) && (this->way & 7) != facing) {
-            turn = (signed char)(g_tile_ways[(int)this->way & 7].angle - heading);
-            next = TURN;
-        } else {
-            next = WAIT;
-        }
+        choose_from_standing(this, turn, next, x, y, layer, way, facing);
         break;
-    case CROSS: {
-        int last_x = x, last_y = y;
-        step(last_x, last_y, g_opposite_ways[way]);
-        DWORD *last = &g_tiles[last_y][last_x];
-        if (occupied(*last, layer) == 1)
-            FUN_00547380(0, last_x, last_y, layer, 1);
-        if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
-            FUN_00547380(1, x, y, layer, 1);
-        flags &= ~0x2000;
-        if (FUN_0056aec0(last_x, last_y, x, y)) {
-            FUN_00547ad0(0x10, last_x, last_y, layer, 0);
-            FUN_00547ad0(0x10, x, y, layer, 1);
-        }
-        FUN_004b37c0(here, x, y, layer);
-        int made;
-        if (1 << here & DAT_0073a894 && (made = entry_values[44]) != -1) {
-            if (!(1 << ground(*last, layer) & DAT_0073a894))
-                FUN_004b34c0(field_184, made, 0x2a, 0x2b, 0, 1);
-        } else if ((here == 1 || here == 3) && (made = entry_values[42]) != -1) {
-            if (!(!layer && (*last & 15) == 1) && !(!layer && (*last & 15) == 3))
-                FUN_004b34c0(field_184, made, 0x26, 0x27, 1, 1);
-        } else {
-            FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
-        }
-        last_x >>= 2;
-        last_y >>= 2;
-        if (x >> 2 != last_x || y >> 2 != last_y) {
-            FUN_00561850(this, x >> 2, y >> 2);
-            count_in(x >> 2, y >> 2, player_part()->player_number);
-            FUN_00561ad0(this, last_x, last_y);
-            count_out(last_x, last_y, player_part()->player_number);
-        }
-        way = next_way(x, y, layer, 1);
-        if (way >= 0) {
-            field_168 = DAT_00745d18[from][way];
-            next = (BYTE)field_168 != 0xff ? CROSS : ENTER;
-        } else {
-            next = ENTER;
-        }
+    case CROSS:
+        come_to_tile(this, next, x, y, layer, cell, here, way, from);
         break;
-    }
     case START:
         next = LEAVE;
         break;
@@ -188,35 +333,7 @@ int Vehicle::begin_next_step()
     }
     switch (next) {
     case STOP:
-        field_168 = -1;
-        time = 0;
-        if (flags & 0x1000) {
-            flags &= ~0x1000;
-            if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
-                *cell = *cell & ~(7 << (layer * 3 + 12))
-                    | (((flags & 0x1800000) != 0) + 2) << (layer * 3 + 12);
-            clear_flags(0x10);
-            if (flags & 0x20)
-                flags |= 0x10;
-            FUN_004b34c0(field_17c, -1, 0x31, 0x31, 1, 1);
-            if (entry_values[46] != -1 && 1 << here & DAT_0073a894)
-                FUN_004b34c0(field_184, entry_values[46], 0x31, 0x31, 0, 1);
-            else
-                FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
-        }
-        if (!(flags & 0x20000)) {
-            field_11c = field_154 = x;
-            field_11d = field_155 = y;
-            if (layer)
-                field_11e |= 3;
-            else
-                field_11e &= ~3;
-        }
-        if (flags & 0x400000 && !(flags & 0x20000) && leader)
-            leader->FUN_004c5af0(this);
-        route_regions.FUN_0063b4f0(0, -1, 1);
-        field_173 = 0;
-        field_16a = 0;
+        stand_still(this, time, x, y, layer, cell, here);
         break;
     case WAIT:
         field_168 = -2;
@@ -242,27 +359,10 @@ int Vehicle::begin_next_step()
         field_16b = DAT_00745dc0[entry_values[38] & 7][3].field_1;
         break;
     case LEAVE:
-        field_162 = (position.x & 0xff00) + (g_tile_ways[way].dx << 8)
-            | DAT_00745cf4[g_opposite_ways[way]].field_0;
-        field_164 = (position.y & 0xff00) + (g_tile_ways[way].dy << 8)
-            | DAT_00745cf4[g_opposite_ways[way]].field_1;
-        field_169 = g_tile_ways[way].angle;
-        field_16a = field_173 = 0x30;
-        animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][2].field_0;
-        field_16b = DAT_00745dc0[entry_values[38] & 7][2].field_1;
-        if ((BYTE)(entry_values[38] & 7) == 1)
-            field_168 = -1;
+        leave_middle(this, way);
         break;
     case ENTER:
-        field_162 = position.x & 0xff80 | 0x80;
-        field_164 = position.y & 0xff80 | 0x80;
-        field_16a = 0;
-        field_173 = 0xd0;
-        field_168 = DAT_00745d18[8 + g_opposite_ways[facing]][g_opposite_ways[facing]] | 0x80;
-        animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][4].field_0;
-        field_16b = DAT_00745dc0[entry_values[38] & 7][4].field_1;
-        if ((BYTE)(entry_values[38] & 7) == 1)
-            field_168 = -1;
+        go_to_middle(this, facing);
         break;
     case START:
         animation_frames[1] = DAT_00745dc0[0][5].field_0;
@@ -275,16 +375,7 @@ int Vehicle::begin_next_step()
         field_168 = -1;
         break;
     case TURN:
-        field_168 = -1;
-        if (turn > 0) {
-            field_169 = heading + 0x20;
-            animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][0].field_0;
-            field_16b = DAT_00745dc0[entry_values[38] & 7][0].field_1;
-        } else {
-            field_169 = heading - 0x20;
-            animation_frames[1] = DAT_00745dc0[entry_values[38] & 7][1].field_0;
-            field_16b = DAT_00745dc0[entry_values[38] & 7][1].field_1;
-        }
+        begin_turn(this, turn);
         break;
     default:
         field_168 = -2;
@@ -293,48 +384,9 @@ int Vehicle::begin_next_step()
         field_16a = 0;
         break;
     }
-    if (next != STOP && now == STOP) {
-        flags |= 0x1000;
-        if (!(flags & 0x20000) || occupied(*cell, layer) != 4)
-            *cell = *cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
-        set_flags(0x10);
-        flags &= ~0x10;
-        if (entry_values[40] != -1)
-            FUN_004b34c0(field_17c, entry_values[40], 0x28, 0x29, 1, 1);
-        if (1 << ground(*cell, layer) & DAT_0073a894 && entry_values[44] != -1)
-            FUN_004b34c0(field_184, entry_values[44], 0x2a, 0x2b, 0, 1);
-        else if (entry_values[42] != -1 && (here == 1 || here == 3))
-            FUN_004b34c0(field_184, entry_values[42], 0x26, 0x27, 1, 1);
-        else
-            FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
-    }
-    if (next <= CROSS) {
-        BYTE kind = DAT_00745d08[ground(*cell, layer)];
-        WORD speed = kind == 0xff ? 1 : FUN_004b50c0(kind, x, y, layer);
-        time = DAT_00745d98[entry_values[38] & 7][next] * speed;
-        if (field_60 > 0) {
-            if (field_60 > 10)
-                field_60 -= 10;
-            else
-                field_60 = 0;
-        }
-    } else {
-        time *= 8;
-    }
-    if (next >= LEAVE && next <= CROSS) {
-        if ((BYTE)field_168 < 0xfe)
-            time *= DAT_00745db2[field_168 & 15];
-        else if (way / 4)
-            time *= DAT_00745db0[1];
-        else
-            time *= DAT_00745db0[0];
-    } else {
-        time *= 8;
-    }
-    field_16c = field_162 - position.x;
-    field_16e = field_164 - position.y;
-    field_172 = field_169 - heading;
-    field_174 = field_16b - animation_frames[1];
+    if (next != STOP && now == STOP)
+        set_off(this, layer, cell, here);
+    set_time(this, time, next, x, y, layer, cell, way);
     can_start = field_15e = time / 64;
     settle_on_ground(&position, &heading, 1, 0);
     return can_start != 0;
