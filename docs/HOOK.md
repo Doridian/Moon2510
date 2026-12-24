@@ -2685,6 +2685,22 @@ but` (the same except for what it names: a store in another order, or a value
 that one version keeps over a call and the other loads again, with the callees
 that would have to change it); `differs`, with the first differences.
 
+How far it gets depends on the function's size. `CarrierVehicle::tick_action`
+(208 blocks) compared with itself had every block run, `advance_repairer` (245)
+all but 13. `Vehicle::next_way_in_air` (721 blocks before its cut, 638 after),
+given 15 minutes for the runs and 15 for the jumps, showed no hard difference in
+3,289 runs, but 94 and 78 blocks were left, and some differences that only
+turned jumps or changed memory gave were unexplained. On a function this large
+it shortens the reading and doesn't replace it, so that one has no row: its
+proof is what it had against the original. A cut is best made so that VC6's code
+stays the same, or in a function small enough for the tool to close.
+
+Mistakes planted in the source of those three and compiled with VC6: 16 were
+compared (calls swapped, writes lost, comparisons turned round or off by one,
+wrong states, fields and arguments), and all 16 differed. One, a wrong mask
+(0xf0 for 0xe0), was missed until the runs with numbers of full width were
+added. A seventeenth gave the same code, and two weren't run to the end.
+
 What it can't tell: that the base was right (that's equivcheck's and the
 reader's), what callees do to memory beyond what's made up for them, and
 anything on a way that's listed as left.
