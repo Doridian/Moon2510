@@ -1080,16 +1080,17 @@ static __forceinline void assign_camera(Camera *&slot, Camera *camera)
         old->deleting_destructor(1);
 }
 
-// A camera on a level, and the room for a view
+// A camera on a level (looked up once there is room for it), and the room for a view
 static __forceinline Camera *new_camera(Level *const &level)
 {
     Camera *camera = (Camera *)allocate_cleared(sizeof *camera);
     if (camera) {
+        Level *shown = level;
         camera->construct();
         camera->field_c.buffer = 0;
         camera->field_c.init();
         set_vftable(camera, &Camera::vftable);
-        camera->FUN_0065af10(level, g_empty_text);
+        camera->FUN_0065af10(shown, g_empty_text);
     }
     return camera;
 }
