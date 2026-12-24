@@ -1189,13 +1189,15 @@ void Type_00644e90::FUN_0064a8e0(Type_0063b7f0 *game, Class_0073b1bc *page)
     for (i = 0; i < field_27c.field_8; i++) {
         if (!field_27c.field_4[i].field_4)
             continue;
+        // looked for among those there were before this player's: two of its
+        // own that are the same are both added
+        int before = game->field_10.field_8;
         for (int j = 0; j < field_27c.field_4[i].field_8.field_8; j++) {
             const GUID *id = &field_27c.field_4[i].field_8.field_4[j];
             int k = 0;
-            while (k < game->field_10.field_8
-                   && memcmp(&game->field_10.field_4[k], id, sizeof *id))
+            while (k < before && memcmp(&game->field_10.field_4[k], id, sizeof *id))
                 k++;
-            if (k >= game->field_10.field_8)
+            if (k >= before)
                 add_id(&game->field_10, *id);
         }
     }

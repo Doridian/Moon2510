@@ -93,6 +93,11 @@
 00586510	?release	an element of two references let go of by 00592e80 there, by each in ours
 00590550	00715ff0	a text's assignment in line there, where it can't be null
 00590bf0	00715ff0	a text's assignment in line there, where it can't be null
+005d04b0	005c1510	the tree's colour taken by a function there, in line in ours: the same four values
+005d1120	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d16f0	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d2f00	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d3730	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
 005dd1d0	004126d0	a place's constructor called in ours, in line there
 005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
 005e3c60	005f8430	the loop over three lines unrolled there
@@ -103,20 +108,42 @@
 005e51a0	00715ff0	the loops over the five marks unrolled there
 005e51a0	007160c0	the loops over the five marks unrolled there
 0060bb90	005f84b0	the textures let go of in line at two exits there, by 0060ae70 in ours
+0060e1f0	0060ec50	the node's constructor in line there, its base's called; ours calls the constructor (0060ec70) in both places
+0060e1f0	00735d24	the four arrays' ends in line there, by functions in ours
+0060e1f0	0060c1c0	a face's three corners one after the other there, in a loop in ours
+0060e1f0	0060ec70	the node's constructor in line there at one of its two places, called at both in ours
+006345e0	00639310	the film with a text and without one: joined there, two calls in ours
 00635f10	slot 0x0	the window held is let go of in three places by the original, two of them alike
+0063ab80	00526200	the release in line in ours
 00640380	00497830	a line's text set by 00640fe0 there, in line in ours
+00647850	00634e40	read whole by low: the constructors and look-ups called there, in line in ours
+00647850	0063ff70	read whole by low: the constructors and look-ups called there, in line in ours
+00647850	00643df0	read whole by low: ours calls 00643e10's match where the original has it in line
+00647850	00634fd0	read whole by low: the constructors and look-ups called there, in line in ours
+0064c760	00735d24	each of the four ways out lets the four texts go there; one way out in ours. Read whole by high
+0064c760	_imp__lstrlenW	one's own name added at one place there for both ways it's made, at two in ours
+0064c760	0070aca0	one there and one in ours
+006536a0	00653680	an array's constructor, in line in ours: the same five fields
 00655e30	00735d24	a text's release in line at one more place there, by flags of what was made
+006562b0	00735d24	the text of one's own name is let go at two places there, one for each way it was made; ours lets the one text go once
+006589a0	00735d24	three texts let go there only when a flag is set that nothing in it sets (made for a default argument)
 00659260	00526200	the entry's destructor by 00526200 at one exit there, by 004088f0 in ours
 006596f0	00637740	the texts shown at one call there after branches, at each in ours
 0065acb0	006234c0	the game's array emptied in line by its destructor there, by SetSize in ours
 0065ed20	00715ff0	a text made in ours for an empty one that never is; the assignment is in line there
+0065f360	0070aca0	one allocation there before the test of the page's kind, one in each branch in ours
+00664ca0	slot 0x0	read whole by low: references' releases, in other places
 00666d10	007160c0	a text from the program's strings made in line there, by assignment in ours
 00666f00	007160c0	a text from the program's strings made in line there, by assignment in ours
 00671240	0067ec30	the look's font by its first value in ours, in line there; SetSize's release likewise
+0067a010	slot 0x0	the arrays' growing in line in ours, by functions there; the releases are of what's cut off
 0067f800	0067ee70	the empty text of a window made by 0067ee70 there, in line in ours
 0067f800	00715ff0	the empty text of a window made by 0067ee70 there, in line in ours
 0067f800	007160c0	the empty text of a window made by 0067ee70 there, in line in ours
 0067f800	_imp__lstrlenW	the empty text of a window made by 0067ee70 there, in line in ours
+00683b00	00735ca0	the linker's jump to DirectInputCreateA; ours calls through the import's slot. Twice in both
+0068e370	0070cf90	the film's file object's constructor in line in ours: the same fields; the hand-check video runs it
+0068e370	007160c0	a text's room, by our text's own function at one of the two
 006e5170	00735d24	the arrays' destructors in line on both sides, two more in ours
 00705e60	00706270	the first level of the sort is in line there; the slot is its compare function, in the frame
 00705e60	00735d24	the first level of the sort is in line there; the slot is its compare function, in the frame
@@ -145,3 +172,5 @@
 0070ff60	slot 0x0	the exits are written out at each place there, joined in ours; the maps' and texts' functions in line on one side or the other (index-check runs both)
 007147c0	slot 0x0	the entry's destructor in line there, 004088f0 in ours
 007152e0	00735d24	an array's release joined with the object's own delete in ours
+00718a60	unread	read by games: whole, beside the original; it ends with the call of exit()
+00719060	unread	the same six instructions; the map has no function there, so no size

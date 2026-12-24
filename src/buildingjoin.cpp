@@ -10,6 +10,7 @@
 #include "objects.h"
 #include "mapfind.h"
 #include "player.h"
+#include "points.h"
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int DAT_00740f20;                // ticks a second (20)
@@ -183,10 +184,9 @@ int Class_0072c744::FUN_0042dab0(Class_0072c744 *other)
 
 // A line from the further down of two buildings' tiles to the other
 static __forceinline void line_between(KeptPositions &tiles, Class_0072c744 *building,
-                                       Class_0072c744 *other)
+                                       Class_0072c744 *other, Type_004127b0 &from,
+                                       Type_004127b0 &to)
 {
-    Type_004127b0 from(0, 0, 0);
-    Type_004127b0 to(0, 0, 0);
     if (TILE_KEY(building->field_24.field_0, building->field_24.field_2)
         > TILE_KEY(other->field_24.field_0, other->field_24.field_2)) {
         from.field_0 = building->field_24.tile_x();
@@ -200,6 +200,14 @@ static __forceinline void line_between(KeptPositions &tiles, Class_0072c744 *bui
         to.field_2 = building->field_24.tile_y();
     }
     FUN_004123e0((Class_0072cd10 *)tiles.words, by_value(from), by_value(to));
+}
+
+static __forceinline void line_between(KeptPositions &tiles, Class_0072c744 *building,
+                                       Class_0072c744 *other)
+{
+    Type_004127b0 from(0, 0, 0);
+    Type_004127b0 to(0, 0, 0);
+    line_between(tiles, building, other, from, to);
 }
 
 // The ground shut to those that would cross a side or a corner of a tile
@@ -372,9 +380,15 @@ static __forceinline void end_beams(Class_0072cd50 *&list)
     }
 }
 
+extern "C" BYTE DAT_0075e2e4;           // whether the tiles' array has been made
+
+// The tiles between two buildings being joined
+POINTS(DAT_0075e2d0, FUN_0042cb60)
+
 void Class_0072c744::FUN_0042c0d0(Class_0072c744 *other, int on, int a)
 {
-    static KeptPositions tiles;
+    NEED(DAT_0075e2d0, DAT_0075e2e4, 1, FUN_0042cb60)
+    KeptPositions &tiles = *(KeptPositions *)&DAT_0075e2d0;
     Held<Class_0072b6fc> object(0, 0);
     tiles.empty();
     int place;
@@ -393,7 +407,9 @@ void Class_0072c744::FUN_0042c0d0(Class_0072c744 *other, int on, int a)
     if (theirs < 2) {
         other->field_278[theirs] = on;
         int layer = field_24.layer();
-        line_between(tiles, this, other);
+        Type_004127b0 from(0, 0, 0);
+        Type_004127b0 to(0, 0, 0);
+        line_between(tiles, this, other, from, to);
         if (!a) {
             int last = tiles->field_8 - 1;
             if (on) {
@@ -437,15 +453,21 @@ void Class_0072c744::FUN_0042c0d0(Class_0072c744 *other, int on, int a)
                 end_beams(other->field_268[theirs]);
             }
         changed:
-            int x0 = field_24.tile_x();
-            int x1 = other->field_24.tile_x();
-            int y0 = field_24.tile_y();
-            int y1 = other->field_24.tile_y();
             RECT edges;
-            edges.left = (x0 < x1 ? x0 : x1) - 1;
-            edges.right = (x0 < x1 ? x1 : x0) + 1;
-            edges.top = (y0 < y1 ? y0 : y1) - 1;
-            edges.bottom = (y0 < y1 ? y1 : y0) + 1;
+            if (from.field_0 < to.field_0) {
+                edges.left = from.field_0 - 1;
+                edges.right = to.field_0 + 1;
+            } else {
+                edges.left = to.field_0 - 1;
+                edges.right = from.field_0 + 1;
+            }
+            if (from.field_2 < to.field_2) {
+                edges.top = from.field_2 - 1;
+                edges.bottom = to.field_2 + 1;
+            } else {
+                edges.top = to.field_2 - 1;
+                edges.bottom = from.field_2 + 1;
+            }
             Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
             if (edges.right - edges.left < 4)
                 edges.right = edges.left + 4;

@@ -103,7 +103,7 @@ Type_005fb9b0 &Type_005fb9b0::FUN_005d6b70(const Type_005fb9b0 &other)
     return *this;
 }
 
-static __forceinline float absolute(float value)
+static __forceinline float absolute(const float &value)
 {
     return value < 0 ? -value : value;
 }
