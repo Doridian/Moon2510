@@ -733,6 +733,7 @@
 005cd780	FUN_005c21a0	c88afdea662b67ff	4a,7c-8e,1a>29|4a,78-8a,1a>29	agent scene	the same; what's kept is read again from its local, and 0 given back from the register it was tested in
 005cfe70	Class_0073acf0::FUN_005c48d0	82d160af4e12681c	-|-	scene	the same: every block run
 005d0890	Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	2b1|31b	scene	the same: a colour over 1 is 1
+005d16f0	Class_0073acf0::FUN_005c6160	fee8a02e617c7584	-|748>9df	audit3	the same, beside the original
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
 005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
 005d4800	Class_0073acf0::FUN_005c9470	3fc752944a83a91c	5c8,5e7-5fa,646-6a1,73d,711>58e|5c8,5df-5f8,650-6b7,753,727>58e	agent scene	the same: the array's growing, its size stored in each branch where the original stores it once after them
@@ -846,6 +847,7 @@
 0063d240	Class_0073bf7c::FUN_0062fe90	b5d0ef0e7105948a	266|282	audit3	the same, beside the original
 0063db50	Class_0073b690::FUN_006307c0	256039801ea7e7e5	98|98	audit3	the same, beside the original
 0063ddf0	Class_0073b5e8::FUN_00630a10	240597dbe8a6c6a6	-|4c>64	rd	the same; ours leaves at once where the original reads through a null pointer
+0063e270	Class_0073c0b0::LS_0063e270	8dcb6272af1958e5	6c,120,163,23b,345>36a|6c,120,163,219,269>2d8	audit3	the same, beside the original
 0063fb90	Class_0073bf7c::FUN_0062f660	50c44590d5e326ed	43>59|47>61	rd	the same: the ways never taken, side by side
 00640380	Class_0073b8b0::FUN_006326d0	be956b0a2e84059c	166-16b,1d2-1e6,26d,47a,537-541,579-585,5c0-5d7,61c-628,64f,6a1,755,7b0,80c,9a9,9e7-b28,bd6-be0,c08-c25,97>a3,14f>1e9,220>22d,244>278,2a3>230,4ee>518,562>c3f,60d>631,728>748,91e>93f,93f>95a,973>9b5,98e>9b5,9ab>9c0,9b5>9c0,bbd>bef,bef>c3f,bf9>c3f|15b-15f,1c6-1d4,25a,4cc,58b-595,5c7,609-613,635-641,68b,6dd,70b-766,796,7a3,80d,857,920-be6,c16-c20,c42-c4e,4d>65,144>1da,20d>220,234>265,2ca>220,3a3>3cb,540>56a,5b0>c68,5ee>622,622>66d,626>66d,66d>646,76c>789,789>79f,866>86b,878>90c,bfb>c2f,c2f>c68,c33>c68	rd	the same, read whole: the text's copy inlined in ours
 00641030	Class_0073b8b0::FUN_006331e0	fde0633a0e686d51	d8-e1,13d-17d,1e5,24f-279,287,2c8-2d7,318-329,349,393-9f3,18e>98,199>1cd,1fc>231,291>2a2|dd-e6,13d-17d,1ee,26b-295,2a3,2e4-2f3,336-347,364,3a9-947,18e>98,199>1d6,216>24d,2ad>2be	rd	the same but for line == first + count, which ours leaves out: the original copies past the array's end there
@@ -867,6 +869,7 @@
 006462a0	Class_0073b97c::FUN_00636b70	8ab46a93fd3feec3	89>d5,a4>d5,c1>d5,d5>de|9f>e2,b7>e2,d8>e2,e2>f0	agent high	the same
 00646580	Class_0073b97c::FUN_00636d60	deb3114d53fd11d5	a5,14d,1bf,255,339,126>1b5,2c9>2fd,35a>3b3|97,137,14a,24e,332,11a>140,2c2>2f6,353>3ac	agent high	the same
 00647130	Class_0073b97c::FUN_00637980	f3b3dec5643d4382	-|12e>189	rd	the same; null tests of ours alone
+00647850	Class_0073b744::FUN_00638060	c65d348f59ecd979	32b,5b5,5ef,7cb,90f,9ac,9e7,bcd,2b2>2bb,bcf>bdc|2ba,336,5a9,71e,794,8ae,95d,b4a,b8c,2a1>2aa,b4c>b59	audit3	the same, beside the original
 00648e00	Class_0073b520::FUN_00639560	825aaf8b6896583b	11f>15b,12e>158,14e>158|f5>189,109>186,13f>66,166>186	rd	the same: the hash table's lookup; a count up and down again without an effect
 00648fd0	Class_0073b520::FUN_00639730	7c2983c6a166d197	248,47f>4ae|24c,33b>355,49f>4ce	agent high	read whole: the look, the widths, the label's place and text, both lists' insertions, the later labels moved, the page shown: the same
 006494d0	Class_0073b520::FUN_00639cd0	85abfbb533717eb5	15a|160	rd	the same, side by side; registers
