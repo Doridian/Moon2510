@@ -4,6 +4,7 @@
 # one that was reached to another.
 # Columns: address	name	code	blocks	who	found
 004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
+00402cc0	FUN_00402860	bfceebb3884c00b7	1d3-204,20d>2cc,274>2af|1d8-206,214>2c2	audit3	the same, beside the original
 004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
 00404f40	FUN_00404db0	e5bc064b912ec134	323-33b,351>3c8|317-348,383-38d,39b,3c3,3a0>420	audit2	the same; a null test and its assign of ours can't be taken: the string was read just before
 00405650	FUN_00405520	607c6abff9d79cf0	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
@@ -13,6 +14,7 @@
 00409550	FUN_00409330	1cbb846ec4cc679c	cb|cd	agent ra	the same, side by side; registers
 00409790	Class_0072b6a0::FUN_006c5cd0	fccc792872c8c107	0-138|0-138	agent ra	whole beside the original: the same
 00409a90	WinMain	93a99b17156c6b55	0-b9b|0-b9b	agent ra	whole beside the original: the same; the array nobody uses isn't made (0x40a630); its code changed since by the movie's test alone (it asks once whether there's a movie, as the original does), read by audit2, the rest compared with the code read before: the same
+0040a8d0	CreateMainWindow	1053ac2ff33276a8	7c>97|80>9b	audit3	the same, beside the original
 0040ab60	FUN_0040a980	61f25cd008e407ca	179,13f>10,152>10,15a>10|17b,141>10,154>10,15c>10	agent ra	the same, beside the original
 0040ad30	FUN_0040ab40	0c70cbe25362d61a	23b,269>27f,2a3>2e1,2b9>2e1,2c3>2e1,2dd>2e1|21c,24a>266,290>2c1,29f>2c1,2a6>2c1,2bd>2c1	agent ra	the same, side by side; registers
 0040b040	FUN_0040ae50	29caf431bc46aeae	23>52,cc>e7,11e>139,168>183,183>1a0|1f>3a,40>6f,6f>95,ee>109,144>15f,192>1ad,1ad>1ca	agent ra	the same, side by side; registers
@@ -26,15 +28,19 @@
 0040f5e0	Class_0072b6fc::FUN_0040f650	62504ac8496fdf5a	15d-18b,20a-218,274-35c,1c3>36f,1d2>36f,222>236|152-181,208-216,282-359,1bf>36c,1ca>36c,220>234,234>36c	agent ra	the same, side by side; registers, and the ways turned
 00410930	Class_0072b6fc::FUN_004109a0	accd6affe5cc6266	78>c2|83>cf	agent ra	the same, side by side; registers
 00410ce0	Class_0072b6fc::FUN_00410d60	b5e2863a064cab64	468-475|475-482	low	the same: the last reference let go of
+00411330	Class_0072b6fc::FUN_004113b0	e3b68d4959568c19	316-468,4c>85,480>4e7,4bc>4db,4c9>4db,542>569,588>68f,59d>5aa,5b8>725,5cf>617,679>686|332-4a0,4c>83,4ad>516,4eb>50a,4f8>50a,571>598,5b7>6c3,5cc>5d9,5e7>759,603>64b,6ad>6ba	audit3	the same, beside the original
 00411e00	FUN_00411ea0	fed4c3286d4ec425	10e,4cc-4f8,1b5>1bc|fd,465-485	agent ra	the same: the last point's distance from the two before it, <= 1 for < 2
 00412330	FUN_004123e0	d52df0e70c1cb3a1	10f,2af,140>156,1bd>1d0,20d>219,219>20d,235>282,264>273,324>333|f9,270,123>139,185>199,1d6>1e2,1e2>1d6,200>243,204>240,22f>23a,2e2>2ed	audit2	the same
+004126e0	Class_0072b6fc::FUN_004127c0	962edd54df165582	2bc-2d2,376,43a-48a,4bf-551,588-59b,5f3-828,340>38c,3a2>1e8,561>56b|2ff,3c3-413,448-4da,511-524,566,58e-80a,840-856,2ca>315,32b>1c7,4ea>4f4	audit3	the same, beside the original
 00412f50	Class_0072b6fc::FUN_00412f80	2749af79577e0952	22b-238,113>120,253>260|22b-238,11c>129,253>260	agent ra	the same, side by side; registers
 004131f0	Class_0072b6fc::FUN_00413240	efc479b9427ab86c	2c4-2d1,327|2da-2e7,33d	low	the same: references let go of
+004136f0	Class_0072b6fc::FUN_004136b0	ac5415d71b096bd4	439,466,4c3,51f-52d,568-577,652,6bd-6f6,7b6-7f6,825-82c,8e5-8fb,31c>368,352>205,37e>205,4f3>547,745>752,752>745,791>79e,83d>89c,889>896,896>889|3d0,3fd,45a,4b6-4c4,4ff-50e,5fb,65c-68a,766-783,7b2-7b9,88f-8a6,2b4>2ff,2e9>1d1,315>1d1,48a>4de,6d7>6e4,6e4>6d7,73f>74c,7ca>849,836>843,843>836,873>88b,8ad>1d1	audit3	the same, beside the original
 00414330	Class_0072b6fc::LS_00414330	f103ad328e2b36f5	3a3,3fe,4cd,558,5b4-5c2,658-7c8,7f6-803,2b3>2ff,475>47f,4e8>4fb,573>5d2,5d2>175,5ee>60c,5f4>175,603>175,7d1>175,811>175,848>175,857>175|326,381,41d-59b,5f7,624,677,6ff,75b-769,7d7-7e4,257>2a2,5a0>16c,5df>16c,68e>6a3,716>779,779>16c,794>7b2,79a>16c,7a9>16c	agent ra	the same, side by side; registers, and the ways turned
 00414bb0	Class_0072b6fc::FUN_00414990	0f616735bf520c1d	19f,224-231,2d7,2ee,2f6,329-343,156>1d6,27c>146,292>146,308>146|1aa,260,274,27c,2af-2c9,325-332,15b>2d7,223>14c,239>14c,28e>14c	agent ra	the same, side by side; registers, and the ways turned
 00414f10	Class_0072b6fc::LS_00414f10	b018f5c32062c2dd	19f,21b-231,27e-345|1aa,225-2cb,31e-334	agent ra	the same, side by side; registers
 00415d30	Class_0072b6ec::FUN_004157c0	6f944df865bca823	8e,dc-134|8e,dc-134	agent ra	the same, side by side; registers, and the ways turned
 004169f0	FUN_00416680	4c0ab6f371068f79	132-146|132-146	agent ra	the same, side by side; registers
+004176d0	Class_0072c744::FUN_004172e0	0a3e14a1ea463380	2b0-2c7|2b0-2c7	audit3	the same, beside the original
 00417fc0	Class_0072c744::FUN_00417d00	0dc9b073d31c545f	f6>3b4,149>153,167>171|f4>3c2,375>397,37f>389	agent ra	the same, side by side; registers
 00419000	Class_0072c744::FUN_00418d50	649f56433ff3fd46	b4-110,12a-159,188,192,207-69a,6ad-7a8,7d6-81a,846,86c-961,9bc,a1f,a3a-b2f,b6b-f9b,fda,101a-102b,15c>1a0,828>9ab,fb4>fc7|49,af,ca-1ba,262-2be,2d8-307,33d,3a9-5e8,5fb-6b0,6c3-75d,781-7c3,7ef,815-aa3,b01-f42,f81-f93,fcb-fe4,30a>342,7d1>aed,f5b>f6e	agent ra	whole beside the original: the same
 0041a0d0	Class_0072c744::FUN_00419e80	6ce8cfb8e75d1aad	24b|225	agent ra	the same, side by side; registers
@@ -49,8 +55,9 @@
 0041fb80	Class_0072c744::FUN_0041f9e0	990c7f1d1d5dea4f	e3>f6,146>153,16d>17a|e3>f6,14e>15b,179>186	agent ra	the same, side by side; registers
 00420030	Class_0072c744::FUN_0041fef0	2ac538011f24abcc	14e|154	agent ra	the same, side by side; registers
 00420760	Class_0072c744::FUN_00420680	758c61d83dd1eaab	100>113,113>13e,13e>81,153>160,171>194,17e>18b|100>113,113>13e,13e>81,153>160,171>194,17e>18b	agent ra	the same, side by side; registers
-00420910	Class_0072c744::FUN_00420860	427ffe061de8f971	aa-ee,105|bb,f4-126	agent ra	the same, side by side; registers
+00420910	Class_0072c744::FUN_00420860	303a3a0ecd38d6ad	aa-ee,105,66>93,107>131,25c>278,2f4>329|bb,f4-126,62>8f,bd>e7,25a>276,2f2>327	audit3	the same, beside the original
 00422530	Class_0072c744::FUN_00422620	ed4580ab025948c6	99,1f6,25a-308|99,1ee,247-2f5	agent ra	the same, side by side; registers only
+00422860	Class_0072c744::FUN_004229e0	4f53d93aedc595e8	da,119-126,2b8,2fc-309,42c,452-468,5d7,5fe-60b,6c2,df>104,2bf>2e7,488>495,510>52b,621>62e,778>785,79e>7ab|e2,1e8,3ce,586,1ef>218,449>2db,45e>46b,5be>5cb,729>736,757>764,772>78f	audit3	the same, beside the original
 00423500	Class_0072c744::FUN_00423250	8198244cf5bb4999	85|87	agent ra	the same, side by side; registers
 00423ab0	Class_0072c744::FUN_00423850	3a1e8ef17263b0fb	35>3d|34>3a	agent ra	the same, side by side; registers
 004241b0	Class_0072c744::FUN_00423f50	b1152762ea2c2998	64-7a,ba>c2,123>12b|64-7a,b9>bf,11f>125	agent ra	the same, side by side; registers
@@ -63,6 +70,8 @@
 00427770	Class_0072c744::FUN_004274e0	cef0cc8e402ecc77	73,dd,118,78>7ca,e2>7ca,104>a9,11d>7ca,543>57b,6c8>700,730>763|c7,76>62b,ae>e0,cc>62b,10c>113,52e>563,586>5c2	audit2	the same
 00427f80	Class_0072c744::FUN_00427d80	7af17d91173407a9	3d,180,167>568,185>568,1ee>568,236>23c,3fa>41e|3d,109,10e>4f9,186>4f9,265>2da,2d4>2da,32a>32e,333>4f9,3bf>3e5	audit2	the same
 004285d0	Class_0072c744::FUN_00428190	506e57e99032f0d5	93,b8-c5,fc,1b1-1c7|3b,64-71,ad,158-19b,23f	low	the same: the last reference let go of, a worth's division and the door's frames
+00429280	Class_0072c744::FUN_00428630	ac2122c84b327b58	55-71,27a-288,313,3c4,40c-435,5f7,62d-647,7bf,8e0-902,9d7-9f9,a3e,a8a,ab9,ae8,b17,b49,b95-ba2,bdf-bec,250>258,25f>308,377>5ec,3a2>5ec,3ab>5ec,3b4>5ec,3dc>3ff,3f2>5ec,48f>4da,494>4da,499>4da,4a3>4da,4a8>4da,4b7>4ca,4bc>4ca,4c1>4ca,522>74e,52b>74e,534>74e,53d>74e,671>6ac,6ac>6e5,829>b3e,977>a36,989>a36,9ae>9fe|59,a9-c8,25e-26c,397,3da-403,5b9-5d6,5f6-61a,81e-83e,8eb,9c9-9e0,a3b-a5a,acd,b00-b1c,b68-b75,bb0-bbd,234>23c,243>af9,34a>af9,375>af9,37e>af9,387>af9,3af>3d2,3c5>af9,460>4b0,465>4b0,46a>4b0,474>4b0,479>4b0,488>49b,48d>49b,492>49b,4e6>712,4ef>712,4f8>712,501>712,63f>682,682>6be,6be>790,7f1>813,966>a33,978>a33,9a0>9f5	audit3	the same, beside the original
+00429e80	Class_0072c744::FUN_004292d0	cb788dcd123616c9	230-250,415-423,529-534,5df,6af-6d1,731-73e,759-775,361>752,38f>752,398>752,3a1>752,3eb>3f3,3f3>42e,3fa>752,44f>464,624>228,64f>228,658>228,661>228,686>6da|1ec-20c,3c6-3d0,43b,4db-503,59b-5b8,689-6a0,6e6-70d,73f-74c,767-783,31a>430,348>430,351>430,35a>430,3a4>3ac,3ac>3d7,3b3>430,3f4>405,660>6b5	audit3	the same, beside the original
 0042a680	FUN_00429ca0	59c4034123357fdb	3b|3b	agent ra	the same, side by side; registers
 0042abd0	FUN_0042a240	9b6872b66abb49c4	288,2ec-2f9,254>275,2ae>1da,2cc>2df,2df>302,343>362|294,2d1,353-360,260>281,309>328,333>346	agent ra	the same, side by side; registers
 0042b340	Class_0072c744::FUN_0042a9e0	e5af309c32598dd4	1e4>2f6,28e>2f6|1ed>2ff,297>2ff	agent ra	the same, side by side; registers
@@ -98,6 +107,7 @@
 00439c20	Class_0072c744::FUN_00437920	2c7026ba40c61577	-|83>90	agent ra	the same, side by side; registers
 0043a020	Class_0072cd00::FUN_00437d20	657a1d4fd335a613	77-a7,15b-179,1a2-1a9,32f-345,e9>f4,f4>e9,13c>147,1be>240,21d>23a,23a>21d,2ad>30e|2a8-321,34d-354,439-44f,8e>62,dc>415,1f6>219,219>1f6,240>297,26e>291,361>3f1,3ca>3eb,3eb>3ca	agent ra	the same, beside the original; the list's growth is the common one's
 0043a420	Class_00731024::FUN_004951f0	bb98ab909b78d47e	92,195-25c|92,195-260	agent ra	the same, whole function beside the original; in letting the old names go ours tests for null as the original does
+0043a8a0	Class_0072cd00::FUN_004381d0	78e6c484ea37ec5b	b8-d2|b8-d2	audit3	the same, beside the original
 0043c5c0	Class_0072cdc4::FUN_00439bb0	f50acbecf2baa86d	-|14b,150>157	agent ra	the same, side by side; registers
 0043c710	Class_0072cdc4::FUN_00439d20	556997e89434880e	59>26a,e1>26a,242>248|57>266,e9>266	agent ra	the same, side by side; registers
 0043d880	Class_0072d2e4::FUN_0043afb0	b55572803ba4a692	10f-135,1e7-21d,245,27c-29c,41a,483,6a2-6ac|102-128,1de-21c,244,27b-2a3,452,4b5,662-66c	low	the same
@@ -144,7 +154,7 @@
 004607e0	Class_0072f50c::FUN_0045e980	b1fdaf680caa79e1	9c|96	agent ra	the same, side by side; registers
 00460b50	Class_0072f9b0::FUN_0045ed20	177b8f47082aeb00	3d3-3d6,56a,449>450|41f,44d,5e5,30a>314	agent ra	the same, side by side; registers
 00461700	Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	-|-	low	every block was reached
-00464e60	FUN_00463580	26dcf1ed85758009	da,137,1a3|da,137,1a3	agent ra	the same, side by side; registers
+00464e60	FUN_00463580	26dcf1ed85758009	da,137,1a3,276>321,27e>321,32e>38d,3f1>40f,40f>42a|da,137,1a3,276>322,27e>322,332>390,3f5>417,417>432,432>44d	agent ra, audit3	the same, side by side; registers; the same, beside the original
 00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
 00466730	FUN_00464da0	68d5e62b1598d48f	2b4>30d,326>349,4fc>567,504>527,644>6a2|2b8>311,46c>4d7,474>497,5b6>614,6d4>6f7	agent ra	the same, side by side; registers
 00466ed0	FUN_004655d0	04b7023911bba897	23c>257,257>279|249>264,264>286	agent ra	the same, side by side; registers
@@ -188,6 +198,7 @@
 00475b40	Class_00730a58::FUN_004739d0	b1308ea7fb9fd9c9	5e>5e,5e>d1|5e>5e,5e>d1	agent ra	the same, side by side; registers
 00475ce0	Class_00730a68::FUN_00473bc0	3d3ee4e45864f175	8d,d1-1d6,0>3b|8d,ce-1ce,0>3b	agent ra	the same, side by side; registers only
 00476b40	FUN_00474d90	5750a9d540749c02	220-22b,356-3e7,451>477,477>49d,562>596,596>5bc|216-221,24a,2bc>2e2,347>36d,463>489,489>4af,574>5a8,5a8>5ce	agent ra	the same: the script by the record's id or the kind's own, and the ways out, beside the original
+00477670	FUN_00475ac0	11269456c87fa659	a7>c2,12e>155,1c6>12e,330>359|df>106,106>12c,15a>df,29b>2b6	audit3	the same, beside the original
 00477a00	FUN_00475e30	22fb0e19218ab821	d1|-	agent ra	the same, side by side; registers
 00477bb0	FUN_00475ff0	05f7cdc23f64d5a6	11d-14b,1d0-338|12c-15a,1d3-340,35c>370	agent ra	the same, whole function beside the original: the lists' cuts and the first put in front
 00478480	Class_00730aec::FUN_00476a50	c07b73ebfab61766	69>bf|65>89	agent ra	the same, side by side; registers
@@ -240,6 +251,7 @@
 0048ae70	Class_00730f90::FUN_004895e0	f209866ac0a88263	db>129,10d>11a|db>127,10c>11a	rb	the same
 0048b7c0	Class_00730f90::FUN_00489f80	056ef360a1672179	343>356|347>35e	rb	the same
 0048c0f0	Class_00730f90::FUN_0048a8d0	6630f8d698831008	43,12a,328,351,38d,3c9,40a,43d,47c,4bb,4f9|43,12a,328,351,38d,3c9,40a,43d,47c,4bb,4f9	rb	the same
+0048cdc0	Class_00730f90::FUN_0048b5c0	e3d050e1886103ff	ca>22b,215>22b|1c8>1f3,1dc>1f3	audit3	the same, beside the original
 0048d000	Class_00730f90::FUN_0048b820	a65b186a1e64807c	9c>1fd,cb>1fd,1e7>1fd|9c>1d3,cb>1d3,1a8>1d3,1bc>1d3	rb	the same
 0048d450	Class_00730f90::FUN_0048bc80	b0f767e4723f51de	ca>121,d0>121,28e>2df,294>2df|cd>124,d3>124,258>2ad,25e>2ad	rb	the same
 0048d7a0	Class_00730f90::FUN_0048bea0	d3ebdbe1fdba3a99	15a>1f3,1c4>1f3,1cd>1f3,1d2>1f3|163>1ee,1bf>1ee,1c8>1ee,1cd>1ee	rb	the same
@@ -274,6 +286,7 @@
 00497e30	Class_00731034::FUN_00496850	c27e06b8f038e020	d0>e4,111>15e,141>155,172>164,290>2a4|d8>f1,11b>168,146>15f,17c>16e,29e>2b7	rb	the same
 004987c0	Class_00731014::FUN_004970f0	7248216307298cd4	140,93>9d,be>e0,d0>da,ef>e3,198>1a2|140,93>9d,be>e0,d0>da,ef>e3,198>1a2	rb	the same
 00499060	Class_0073118c::FUN_00497a30	c6589e01bb13bf46	2b8,3e5,3fb,415,42f,33d>256,3bf>3d9|2b1,3a1,3b7,3d6,3f0,289>2c3,2f3>24d,375>395	rb	the same
+00499750	Class_00731624::FUN_00498170	7502bee154fb2ad7	157,213-23c,30b-355,381-38b,436,46e,ab>4dd,241>98,278>369,3a6>4dd,3ae>4dd,44a>4a8,45a>4a8,480>4a8,485>4a8,48a>4a8,48f>4a8|151,20a-230,302-34e,382-38c,438,474,a5>4e7,235>92,26c>362,3a7>4e7,3af>4e7,44e>4ae,460>4ae,486>4ae,48b>4ae,490>4ae,495>4ae	audit3	the same, beside the original
 00499d40	FUN_00498770	715f99abefb1061f	9e,180-1c8,7e>b1|c7,170-1b8,a7>da	rb	the same
 00499f20	FUN_004989d0	7d72852e2aaf74bf	9e,181-1e0,7e>b1|c7,174-1d0,a7>da	rb	the same
 0049a860	Class_00731b44::FUN_004993f0	a183ab04d8717a04	2ea,626,69d,7bf,c3>d1,c8>d1,12c>152,30a>324,3a5>3c1,3db>402,419>43c,4c5>4cf,4ca>4cf,534>7f5,53d>7f5,579>587,57e>587,5b2>5c0,5b7>5c0,753>761,758>761|5e7,656,6c8,799,c3>d1,c8>d1,128>148,15b>181,30f>329,3aa>3c6,413>148,43e>461,4d1>4db,4d6>4db,53c>54a,541>54a,58a>598,58f>598,72d>73b,732>73b,7f7>805,7fc>805	rb	the same
@@ -293,6 +306,7 @@
 004a29c0	Class_00732114::FUN_004a1710	b615dce58e79b563	-|-	rb	the same
 004a3e30	Class_00732114::FUN_004a2b90	ea9af45f856e3efd	231,280,2d9|232,281,2da	audit2	the same
 004a42c0	FUN_004a3020	bf0a6595aba1d653	1ad-1ba,27b-2b7,3c9,49d-4b3,730,74f-765,77b-788,7f9-829,88f-8c0,932,223>102,267>102,412>315,441>315,526>54b,5eb>79f,712>5de,83b>885,860>873,8f8>907|1aa-1b7,254-2a4,2fc-335,414,4e2-4f1,505-51b,767,786-79c,827-851,8a3-8ca,95c,21d>fe,2e8>fe,45d>367,489>367,568>58a,62a>7d6,749>61d,860>899,883>88e,8f5>900	rb	the same
+004a4c80	FUN_004a3aa0	b3cbe16f8f9cf974	25a-285,40f-43c,88c,8ac,8d4-8e1,8f7-904,204>d0,71d>949,8c7>8ea|235-274,2e0-308,459-480,4a1-4c2,729,749,771-77e,794-7a1,1fe>d0,214>2a6,764>787,8bf>90b	audit3	the same, beside the original
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
 004a5d10	Class_00732114::FUN_004a4c90	3b18aee56fcb64bc	235|239	rb	the same
 004a6180	Class_00732640::FUN_004a5120	993096980e197ce1	8f,d9-131,0>3b|8f,d9-131,0>3b	rb	the same
@@ -323,6 +337,7 @@
 004b5800	Class_00732688::FUN_004b4c30	f75d59492ca833cf	1e5-22d,154>175,23c>243,26d>29f,29f>3dd,2e6>379,337>379,379>2b9|1d9-222,14d>16e,231>238,262>2b7,2b7>3e5,2fe>382,343>382,382>2d1,3ec>40b	rb	the same
 004b5e20	Class_00732688::FUN_004b52d0	a6b4447fee5b2f83	b2,138,5a>5f,ff>107|b4,13b,5a>5f,ff>107	rb	the same
 004b6110	FUN_004b55c0	0c899b54e363e9e8	c5-cc|c1-c8	rb	the same
+004b6820	Class_00732688::FUN_004b5ca0	30a9c38e1ed126ad	10e,123-17a,19a-1bd,1dd|104,11b-178,198-1bb,1db	audit3	the same, beside the original
 004b7ce0	Class_00732688::FUN_004b6e30	b61ec12341c1d520	179|182	rb	the same
 004b7eb0	Class_00732688::FUN_004b7000	6074569d34abcafc	16d|176	rb	the same
 004b8540	Class_00732688::FUN_004b7500	a03fa93749cb0b43	b6|b6	rb	the same
@@ -362,6 +377,7 @@
 004c8f70	Class_00733b90::FUN_004c86b0	430ce0e1a4c40226	150-281,297-2aa,3b3-3b8,3e6-3ee,41c,468-47e,48b-4b2,588>5a5,62f>63c|15e-294,2a7-2bc,3cf-3d4,402-40a,438,48b-49f,4ac-4d3,5bd>5d7,64f>51a,663>670	rb	the same
 004c9dd0	Class_00733b90::LS_004c9dd0	db2c856205b9b103	10e,1e7,ee>124,1c7>1fd|122,201,100>138,1e1>217	rb	the same
 004ca2b0	Class_00733b90::FUN_004c9910	6ff5cf9440dff274	2e-62,be,d9,10c,127,1f>133|2e-62,c2,dd,110,12b,1f>137	rb	the same
+004caa10	Class_00733b90::FUN_004c9fb0	6d807920250c2106	4c-62,cc,335-342,26f>2a6,287>294,2f2>320|4c-62,d2,14e-15b,10b>139,2d6>30d,2ee>2fb	audit3	the same, beside the original
 004cad60	Class_00733b90::FUN_004ca340	a83191e75f7efd7b	b8>206,222>233,2cc>2ef|bc>209,225>236,2d3>2f6	rb	the same
 004cc040	Class_00733b90::FUN_004cb670	afb4a2600e10c713	31,e1>f3|31,e7>f9,12c>13e	rb	the same
 004cc690	Class_00733b90::FUN_004cbca0	7790709fdff9315c	1cd,20d-223,95>aa,b7>c4,191>1b9,264>26f|215-22b,97>ac,b9>c6,193>1bb,1bb>241,26c>277	rb	the same
@@ -389,8 +405,9 @@
 004d1170	FUN_004d0920	093f99fa3e65a4b0	22e-286,2dd-310,3c7-45e,393>1ae|2fb-392,3ab-405,45f-494,2c7>1d3	audit2	the same; ours tests what new gave before counting its reference, the original counts it untested
 004d16f0	FUN_004d0ef0	5fcfd123b36845bd	283-31e,388-3bb,3d1,4b5,4fe-51d,451>1ff,463>46e,485>499,499>4af,4c7>1ff|378,3ba-3e0,42e-4cb,538-56d,583,314>223,326>332,348>35c,35c>372,38a>223	audit2	the same; ours tests what new gave before counting its reference, the original counts it untested
 004d2650	Class_0072bca8::FUN_004159c0	5ec309795d4f6a81	85,ba-10c|85,ba-10c	rb	the same
+004d28d0	Class_00733bb4::FUN_004d1d20	420b24be6dc71566	0-286|0-31d	audit3	the same, beside the original, whole: 004d2b70 is a call there and in line here; the check can't run it
 004d2d80	Class_0072cd70::FUN_0052e030	dfb83a3df6a6f8ca	5f-73,de>eb|62-76,e3>f5	rb	the same
-004d4410	Class_00733ce4::FUN_004d38e0	90be798a0041c36e	182,1d2,7e>a7|188,1d8,7e>a7,1fc>210,21b>236	rb	the same
+004d4410	Class_00733ce4::FUN_004d38e0	193d35b138f860f0	5e,7e-d4,182|5e,7e-d8,188,1fc>210,21b>236	audit3	the same, beside the original
 004d60e0	Class_00733ce4::FUN_004d5490	2095325d325683ec	16c-188,55>62,d3>13e,145>19b,201>211,20a>211|176-194,58>65,d8>143,145>1a7,221>231,22a>231	rb	the same
 004d6380	Class_00733ce4::FUN_004d5780	eb3ec25b69cc846a	24c,2c7,4e9,564,150>16d,1a9>322,36e>5f8,3ed>40a,446>5bf|231,2a6,4bf,534,13d>156,18f>300,35a>5c3,3c8>3e1,41d>589	rb	the same
 004d8560	Class_00733ce4::FUN_004d7990	75171f1ad90a485b	203,b9>f0,208>222,285>355,292>355,29e>355,2bb>2eb,2eb>305,355>38c|203-20c,b4>eb,212>22c,288>358,295>358,2a1>358,2be>2ee,2ee>308,358>38f	rb	the same
@@ -409,12 +426,12 @@
 004e6fc0	Class_00733da8::FUN_004e7800	d6789d9b4ac5a406	452,58c,6c6,3d7>408,82b>859|415,54a,683,92b,39f>3cc,7e7>811,8f2>9c1,930>969	loose	the same, or joined on one side
 004e81f0	Class_00733da8::FUN_004e8a80	56b62d4036cf25f9	2a6,2ac-2c2,3fe-404,5f1,6a9,70a,71c,7e7,7ef,897-8c1,917,91f,9ba-a71,ac4,b66-c1f,c8e-d57,e1c,107f,1123-1279,14db-14ee,1503,157e-159c,15aa,137>159,159>16d,181>1b2,198>1b2,1b2>1c5,274>2cb,3a8>413,3e7>413,406>413,772>79d,86c>978,ac6>b01,b01>b32,df9>e25,12b3>162f,12d3>162f,132f>1378,1395>13de,140e>14c3,1552>1563,164c>166d|296,29c-2b3,3eb-3f1,5e1,693,6f5,707,7d1,7d9,87b,88a-8aa,8fe,906,9a0-9ac,9bb-a59,ac9,b52-c01,ccc-d93,e4a,109d,1147-1285,14ed-1506,1521,1592-15b4,15c2,137>159,159>16d,179>1a0,186>1a0,1a0>1b2,263>2bc,394>404,3d4>404,3f7>404,75b>786,851>95e,acb>aed,aed>b1e,e2f>e53,12bd>1647,12dd>1647,1337>138d,13b2>1408,1437>14dd,1568>157d,1664>1685	rb	the same
 004e9930	Class_00733da8::FUN_004ea200	df4061d2742294cf	272,308,3e4,4d1,508,55f,68c-6c6,706,7d8,7ea,854,8aa,8b2,93f-9ee,a59-b08,b5b,bc6,c29,c47,e00,e6d,ec2,11b5,13b9,1423,14fb-150e,1523,1586-15a4,5b>71,63>7a,381>3b3,456>4bf,494>4bf,790>7c0,840>85d,90b>a25,91d>a25,a25>b3f,a37>b3f,b5d>b88,b88>bb9,bb9>bcc,c67>c84,d36>e32,d48>f70,d5a>d92,f8b>f9d,1079>1175,1094>10a6,1175>12e9,1187>12e9,11c0>11f1,1237>12c4,12fb>1634,1360>13d8,1451>14e5,1564>161f,15a9>15b5|26e,304,3e7,506,512,69a-6e4,73b,80e,820,884,8db,8e3,969-975,984-a1a,a82-a8e,a9d-b33,b8d,bef,c4c,c6a,e1f,e83,ed4,11ba,14db-14f4,150f,1580-15a2,5b>71,63>7a,37d>3af,459>4c6,497>4c6,4c6>4de,7c5>7f5,874>88d,935>a4e,947>a4e,a4e>b69,a60>b69,b8f>bb1,bb1>be2,be2>bf5,c8a>ca3,d57>e4e,d69>f84,d7b>dad,f9f>fb1,1087>117a,10a2>10b4,117a>12e8,118c>12e8,11c5>11f6,1236>12c3,12fa>1632,1356>13ca,1364>13ad,13ca>1413,1439>14cd,1556>156b,15a7>15b3	rb	the same
-004eb040	Class_00733da8::FUN_004eb8f0	84d6a3a381913c45	2dc,40c,53c,15b>193,272>28f,4af>507,5bb>5e6,64e>67e,67e>6aa,76e>79e,79e>8ca,7cc>8ca,81f>84f,84f>86c|2ed,412,537,15f>199,286>29f,4a7>501,5b7>5d9,644>674,674>695,759>789,789>8b1,7b7>8b1,80a>83a,83a>853	audit2	the same
+004eb040	Class_00733da8::FUN_004eb8f0	1e053f14a78c44ce	2dc,40c,53c,15b>193,272>28f,37f>3d7,4af>507,5bb>5e6,64e>67e,67e>6aa,76e>79e,7cc>8ca,81f>84f|2df,404,52b,15f>19a,278>291,374>3ce,49b>4f5,5a3>5ce,639>669,669>68a,74e>77e,7ac>8a6,7ff>82f	audit3	the same
 004ebe10	Class_00733da8::FUN_004ec680	4bfd087cbef13e67	28a,3b7,4e4,1be>1c3|268,38b,4ae,1a7>1ac	loose2	the same
 004ec480	Class_00733da8::FUN_004eccd0	68c4744e9fc86006	-|16f,e5>184,155>184,175>184	rb	the same; the inlined search in the hash table read against the copies the original has inlined elsewhere
 004ec890	Class_00733da8::FUN_004ed0d0	b5cf7263413beceb	-|8e,26>a3,74>a3,94>a3	rb	the same; the inlined search in the hash table read against the copies the original has inlined elsewhere
-004ecc50	Class_00733da8::FUN_004ed490	6ca9bbbe8536d1b5	1a6,281,3b1,4e1,5ae-5eb,602-644,697-6b3,6d1-6ef,7ad-7b6,4f>65,20e>237,560>59e,673>67d,700>761,751>75b,75b>751|194,268,393,4c4,592-5d2,5ef-631,68d-6a9,6c4-6e6,7a3-7ac,4c>62,1fa>21f,563>584,66c>676,676>66c,6f7>758,748>752,752>748	audit2	the same
-004ed960	Class_00733ed4::FUN_004ee0f0	f52bc7990b5d2dae	130,171,1e2-478|130,174,1e5-49a	rb	the same
+004ecc50	Class_00733da8::FUN_004ed490	713b09aa9ca5c9d4	1a6,281,3b1,4e1,5ae-5eb,602-644,697-6b3,6d1-6ef,7ad-7b6,20e>237,560>59e,673>67d,700>761,751>75b,75b>751|198,26c,397,4c6,590-5d7,5f4-636,692-6ae,6c9-6eb,7a9-7b2,1fe>223,544>582,671>67b,67b>671,6fc>75d,74d>757,757>74d	audit3	the same, beside the original
+004ed960	Class_00733ed4::FUN_004ee0f0	b53ef50521d7cc7b	171,1e2-1fc,22a,25e,279,327,32f,3b0,3cb,417,432,46f,23f>267,34c>3d4,391>3b9,3d4>3ef,3db>3ef,3f8>420|171,1e2-1fc,22a,25e,27f,32d,335,3b6,3d7,414,435,47c,23f>267,352>3e0,397>3bf,3e0>43e,3e7>43e,3f5>41d,43e>485	audit3	the same, beside the original
 004ef150	FUN_004ef920	ed90925f8335d798	156,1c8-1de,e6>fe,10b>118,1ef>219|13f,1bc-1d2,cc>e4,f1>fe,1a3>1b8,1e3>20d	rb	the same
 004ef610	Class_007340e4::FUN_004efe60	bdf392a5d847fd02	87,67>9d|87,67>9d	rb	the same
 004ef7f0	Class_007340e4::FUN_004f00c0	5c21da31ff1d079e	e7>fe,10b>118,121>18e,18e>1b0,242>24f|ed>105,112>11f,128>193,193>1b5,1b5>1d7,255>262	rb	the same
@@ -438,6 +455,7 @@
 004f6a30	Class_00734550::FUN_004f6c50	cc6c0600be22c4a0	10e,262,2eb,306,36d,3c1,3d8,26a>287,30f>32a,376>3ca,406>46b|10e,262,2eb,30c,36a,3bd,3df,26a>287,315>373,373>3c6,3c6>3e8,40f>473,473>491	rb	the same
 004f7330	FUN_004f7600	28d9ef1030a23a0a	122|109,f0>116,f5>116	rb	the same
 004f80c0	FUN_004f83d0	42b4bdb6516acf1f	18d-4a4,548,61d,70b,771-79e,89b,9d5,b10,6cb>b41,6d9>b41,6e7>b41,889>8a4,8ae>b41|18d-4a4,546,61b,72d,803,869-896,9cc,b1a,71b>736,740>b31,7c3>b31,7d1>b31,7df>b31	rb	the same
+004f8d90	Class_00734658::FUN_004f9040	5fa740700cad6f12	267>2a8,2a8>2e1,486>97a,910>928,92f>947,94c>97a|265>2a8,2a8>2e3,47e>971,907>91f,926>93e,943>971	audit3	the same, beside the original
 004f9a20	Class_00734658::FUN_004f95f0	913bbf9136cd0d80	158,110>124,145>168,2ca>303,303>339,3c6>3e0,418>442,469>479,499>469,49e>4c0,4c0>4dc,55f>469|175,439,117>12b,162>185,2e7>31d,31d>350,3d1>3e8,463>473,473>48a,493>463,498>4ba,4ba>4d6,54d>463	rb	the same
 004fa0b0	Class_00734658::FUN_004f9c80	fbd2df7c8d1f0ab7	89-a7,ed>101|8b-a9,f1>105	rb	the same
 004fa1e0	Class_00734658::FUN_004f9da0	279670f88b8cfd4f	1df,24c,27f,330,354,3c4,3e2,443,104>478,1b2>1b7,227>28e,24e>28e,26a>28e,2c9>2d1,2e5>2ff,378>392|1df,24c,27f,33b,35f,3c1,3e5,446,100>47f,1af>1b4,227>28e,24e>28e,26a>28e,2cd>365,2ec>306,379>393	audit2	the same
@@ -457,6 +475,7 @@
 00504fc0	Class_00734658::FUN_005044a0	1c67112c2f9cb1f7	c0|c0	rc	the same
 005050b0	Class_00734658::FUN_00504590	12c6c2d7d166fa02	fd,123,130,111>12c|fb,121,12e,10f>12a	rc	the same
 005052f0	Class_00734658::FUN_005047f0	7d532067b1b29cf9	c4-da,195-1a2,377,497-4a4,4da-500,5c7-5d4,5fd-60a,b1>c0,174>188,188>1ab,222>23d,281>29a,360>56c,404>414,467>48a,5b8>5dd|cb-e1,1a2-1af,35e,38e-391,3f6-400,5cb-5d8,ba>c7,17e>195,195>1b8,22e>249,28d>2a6,347>54c,3c1>3e1,432>452,498>4b9,4b9>4dc,4c6>4d3	table	the same
+005059a0	Class_00734658::FUN_00505000	0186d524f3f38438	6b-c7,17c-19e,1ac,21c,23a-295,3e6-3fe,307>30c,3d7>414|6d-c3,ed,274-28c,257>20a,265>2a8	audit3	the same, beside the original
 00505dd0	FUN_00505480	0931fdbf1852ab26	146-201,2bc,36b-378,fa>112,11f>12c,209>233,305>312,322>356|12b-1fb,2e9,36b-378,d9>f4,101>10e,203>22a,322>356,398>3a5	audit2	the same
 00506160	Class_00734658::FUN_005058d0	a1f11faa9d520838	82,13d|82,138	rc	the same
 00506630	Class_00734658::FUN_00505db0	7b66f8bf0bef9ac9	1ba,243,25e,3dc,56a|20c,291,2b2,3dc,571	rc	the same
@@ -497,7 +516,7 @@
 0051ac80	Class_00734c84::FUN_00519940	6ddb3297f90f1ec4	307>324|2ea>307	rc	the same
 0051b670	FUN_0051a350	000f5d1aa9a11a18	32c|315	rc	the same
 0051c0a0	FUN_0051abb0	a46484fb98ef4091	197>1c2,212>2e1,2e1>2ff,2ff>32b,35a>429,429>447,447>473,4a2>571,571>58f,58f>5bb|f0>118,197>1be,1be>1e6,212>2e2,2e2>300,300>328,328>350,35b>42c,42c>44a,44a>472,472>49a,4bc>58d,58d>5ab,5ab>5d3,5d3>5fb	rc	the same
-0051c980	Class_00734e68::FUN_0051b3c0	2d849f367c6e4af3	1af,20e,252,269,493,58b-58e,5c9,60c,69b,70d,785-788,7c3,806,895,90b,983-986,9c1,a04,a93,b81-b84,bbf,c02,c91,d81,db6,1054,10d6,114e-1151,118c,11cf,126b,12eb,1363-1366,13a1,13e4,1473,14ee,1566-1569,15a4,15e7,1676,16f1,1769-176c,17a7,17ea,18c2,193d,19b5-19b8,19f3,1a36,1b0e,1b89,1c01-1c04,1c3f,1c82,1d51,1e46,1e7b,1ebe,1ede,207b,20ff,2179,21ae,21d0,2214,2295,2391,23c6,23e8,242c,24b6,2538,25b2,25e7,2609,264d,26d7,2752,27cc,2801,2822,2866,2915,2994,2a0e,2a43,2a64,2aa8,2bc0,2c3a,2c6f,2c90,2cd4,2dbf,2eba,2eef,2f10,2f54,302b,3084,30b0,30cc,30ea,3113,316b,3188,31e6,323b,32dc-32ef,338f-3396,3447-345a,346f,34e3-3501,1c3>1ec,21f>248,30d>33d,5d6>615,6a4>716,7d0>80f,89e>914,9ce>a0d,a9c>b12,bcc>c0b,c9a>d10,e9a>eca,105d>10df,1199>11d8,1274>12f4,13ae>13ed,147c>14f7,15b1>15f0,167f>16fa,17b4>17f3,1839>1a48,18cb>1946,1a00>1a3f,1a85>1c94,1b17>1b92,1c4c>1c8b,1cc8>1ec7,1d5a>1dd5,1eaf>1ec7,2084>2108,21df>221d,229e>2320,23f7>2435,24bf>2541,2618>2656,26e0>275b,2831>286f,291e>299d,2a73>2ab1,2ae3>2bc9,2c9f>2cdd,2dc8>2e49,2f1f>2f5d,2f6f>3138,2f7d>3034,30f6>311c,3191>31ef,3351>3363,34bc>34ce|1bb,21e,262,27d,4c4,5b9,5ee,631,6cd,73f,7b9,7ee,831,8cd,943,9bd,9f2,a35,ad1,bc1,bf6,c39,cd5,dc5,dfa,e3d,10a2,110f,1168,1194,11cb,127a,12f2,136c,13a1,13e4,1480,14fb,1575,15aa,15ed,1689,1704,177e,17b3,17f6,18d1,194c,19c6,19fb,1a3e,1b16,1b91,1c0b,1c40,1c83,1d5e,1e53,1e88,1ecb,1ef1,20a3,2122,219c,21d1,2214,22b0,23a0,23d5,2418,24b4,252a,25a4,25d9,261c,26b8,2727,27a1,27d6,2819,28db,294e,29c8,29fd,2a40,2b5e,2bd8,2c0d,2c50,2d50,2e46,2e7b,2ebe,2fdb,3053-3056,3091,30d4,312f,31c7,3245,32bf,32f4,3337,33f5-340a,349c-34a3,354c-3561,3572,35e3-3601,1cf>1f8,22f>258,328>358,4af>4cd,5fb>63a,6b8>6d6,6e3>748,7fb>83a,8b8>8d6,8e3>94c,9ff>a3e,abc>ada,ae7>b50,c03>c42,cc0>cde,ceb>d54,e07>e46,f05>f35,1090>10ab,10b5>1118,11a1>11d4,1265>1283,1290>12fb,13ae>13ed,146b>1489,1496>1504,15b7>15f6,1674>1692,169f>170d,17c0>17ff,183b>1a50,18bc>18da,18e7>1955,1a08>1a47,1a83>1c95,1b01>1b1f,1b2c>1b9a,1c4d>1c8c,1cc8>1edd,1d49>1d67,1d74>1de2,1e95>1ed4,208e>20ac,20b9>212b,21de>221d,229b>22b9,22c6>232f,23e2>2421,249f>24bd,24ca>2533,25e6>2625,26a3>26c1,26ce>2730,27e3>2822,28c6>28e4,28f1>2957,2a0a>2a49,2a8c>2b67,2c1a>2c59,2d3b>2d59,2d66>2dd5,2e88>2ec7,2ed2>30fb,2ee4>2fe4,309e>30dd,31b2>31d0,31dd>324e,3301>3340,3462>3477,35be>35d5,36a2>36bd	audit2	the code is the one table3 read (hash 8c2e7db4942fedfb) but for the place of one load, 'edi from the frame', twice, one instruction earlier beside a load that doesn't touch it (+3353, +367e); read
+0051c980	Class_00734e68::FUN_0051b3c0	bd636a405d83ffa8	16d,1af,20e,252,269,493,58b-58e,5c9,69b,785-788,7c3,806,895,983-986,9c1,a04,a93,b81-b84,bbf,c02,c91,d81,db6,1054,10d6,114e-1151,118c,11cf,126b,12eb,1363-1366,13a1,13e4,1473,14ee,1566-1569,15a4,15e7,1676,16f1,1769-176c,17a7,17ea,18c2,193d,19b5-19b8,19f3,1a36,1b0e,1b89,1c01-1c04,1c3f,1c82,1d51,1dcc,1e46,1e7b,1fbb,207b,20ff,2179,21ae,21d0,2214,2295,2317,2391,23c6,23e8,24b6,2538,25b2,25e7,2609,264d,26d7,2752,27cc,2801,2822,2866,2915,2994,2a0e,2a43,2a64,2aa8,2bc0,2c3a,2c6f,2c90,2cd4,2d2f,2dbf,2e40,2eba,2eef,2f10,2f54,302b,3084,30b0,30cc,30ea,3113,316b,3188,31e6,323b,32dc-32ef,3396,3447-345a,34e3-3501,1c3>1ec,21f>248,5d6>615,6a4>716,7d0>80f,89e>914,9ce>a0d,a9c>b12,bcc>c0b,c9a>d10,105d>10df,1199>11d8,1274>12f4,13ae>13ed,147c>14f7,15b1>15f0,167f>16fa,17b4>17f3,18cb>1946,1a00>1a3f,1a85>1c94,1b17>1b92,1c4c>1c8b,1cc8>1ec7,1d5a>1dd5,1eaf>1ec7,1f50>1f80,1f80>1fb0,21df>221d,229e>2320,23f7>2435,24bf>2541,2618>2656,26e0>275b,2831>286f,291e>299d,2a73>2ab1,2ad5>2cfc,2ae3>2bc9,2c9f>2cdd,2cfc>2d25,2dc8>2e49,2f1f>2f5d,2f6f>3138,2f7d>3034,30f6>311c,3138>3161,3191>31ef,3351>3363,34bc>34ce|175,1bb,21e,262,27d,4c4,5b9,5ee,6cd,7b9,7ee,831,8cd,9bd,9f2,a35,ad1,bc1,bf6,c39,cd5,dc5,dfa,10a2,110f,1168,1194,11cb,127a,12f2,136c,13a1,13e4,1480,14fb,1575,15aa,15ed,1689,1704,177e,17b3,17f6,18d1,194c,19c6,19fb,1a3e,1b16,1b91,1c0b,1c40,1c83,1d5e,1dd9,1e53,1e88,1ecb,1fcd,20a3,2122,219c,21d1,2214,22b0,2326,23a0,23d5,24b4,252a,25a4,25d9,261c,26b8,2727,27a1,27d6,2819,28db,294e,29c8,29fd,2a40,2b59,2bd3,2c08,2c4b,2cae,2d46,2dc2,2e3c,2e71,2eb4,2fd1,3049-304c,3087,30ca,3125,31bd,323b,32b5,32ea,332d,33eb-3400,3499,3542-3557,35d9-35f7,1cf>1f8,22f>258,4af>4cd,5fb>63a,6b8>6d6,6e3>748,7fb>83a,8b8>8d6,8e3>94c,9ff>a3e,abc>ada,ae7>b50,c03>c42,cc0>cde,ceb>d54,e07>e46,1090>10ab,10b5>1118,11a1>11d4,1265>1283,1290>12fb,13ae>13ed,146b>1489,1496>1504,15b7>15f6,1674>1692,169f>170d,17c0>17ff,18bc>18da,18e7>1955,1a08>1a47,1a83>1c95,1b01>1b1f,1b2c>1b9a,1c4d>1c8c,1cc8>1edd,1d49>1d67,1d74>1de2,1e95>1ed4,1f63>1f93,1f93>1fc3,208e>20ac,21de>221d,229b>22b9,22c6>232f,23e2>2421,249f>24bd,24ca>2533,25e6>2625,26a3>26c1,26ce>2730,27e3>2822,28c6>28e4,28f1>2957,2a0a>2a49,2a6d>2c78,2a87>2b62,2c15>2c54,2c78>2ca4,2d31>2d4f,2d5c>2dcb,2e7e>2ebd,2ec8>30f1,2eda>2fda,3094>30d3,30f1>311a,31a8>31c6,31d3>3244,32f7>3336,3458>346d,35b4>35cb,3698>36b3	audit3	audit2's reading (2d849f367c6e4af3) stands: beside integ's code (54476d84a145762c) two pairs of loads from the frame change places (+3349, +3674); the 5 and 15 ranges it hadn't are the same beside the original
 00520510	Class_00734e68::FUN_0051ef20	9a01184a3475a9ef	bb,ed-136|bd,ef-138	rc	the same
 00520ab0	Class_00734e68::FUN_0051f460	91948bce4628d98e	60-6b|60	loose2	the same
 00520c50	Class_00734e68::FUN_0051f5f0	7a2fc461e88d56e0	12d,271,35f,456,7db,a86,bf7,c1a-c57,dac-dca,3f0>40d,4c1>509,789>7cc,7bc>7cc,7f8>833,cf8>d0f,d75>d91|133,278,366,459,71a,a89,c19,c37-c6d,dc0-de2,3f7>410,4c4>50c,6c7>70b,6fc>70b,739>7fc,d02>d19,d7f>da5	loose2	the same
@@ -506,7 +525,7 @@
 00523530	Class_00734f14::FUN_00521ea0	aca72f71ab1e5d39	b9,204|ba,201	rc	the same
 00523cd0	Class_00734f14::FUN_00522610	c6e6bdc0ea3d2ac4	1fc-213,1d2>222|1fe-215,1d2>224	rc	the same
 00524270	Class_00734f14::FUN_00522bb0	af21b0eea1f41b86	19d|19d	rc	the same
-00524eb0	Class_00734fbc::FUN_005236f0	8f564ab53ed9531d	420,4da,4fe,528,536,5b4-732|428-44b,53a-6ad,6d1,6f5,71f,72d	rc	the same, read whole
+00524eb0	Class_00734fbc::FUN_005236f0	51906f485c6e1548	3b7,3df,4da,4fe,50d,528,536,5b4-732,d6>f1,16d>8a,177>8a,21f>23a,2d6>31b,35f>3a0,420>420,420>447,460>4cb,469>4cb,53c>762,747>762|3c0,3e9,44d,53c-6af,6d3,6f7,706,721,72f,d6>f1,16d>8a,177>8a,21f>23a,2df>324,368>3a9,42a>42a,462>6c4,46f>6c4,735>753	audit3	the same, beside the original
 00525ea0	Class_00734fac::FUN_005246a0	bd40a80fde7dbc16	74,c7-123|74,c7-123	rc	the same
 00526220	Class_00734390::FUN_00524800	2ca40629fec2ad25	8a,105-1ae|e0,15e-205	rc	the same, read whole
 005273f0	Class_00733ec0::FUN_005259a0	a8750d469b9c3d41	93>9d,be>e0,d0>da,ef>e3,198>1a2|c2>e3	rc	the same
@@ -517,6 +536,7 @@
 00528dd0	FUN_00527460	46f5a0a0ff5fd7da	82-9a,ba|82-9a,ba	rc	the same
 0052a2d0	Class_00735134::FUN_00528a90	2ff555f3f2dc67ba	5c8-5e4,610-62c|7c4-7dc	rc	the same: the original's test of the number's lower half can't be true there, it's counted up by 0x10000
 0052afc0	Class_00735134::FUN_00529b80	97ff2444bedf6994	2ce,2de-2f0,329-369,6a>8f,e2>fe,212>259,27f>36e,29a>2d9,2d0>2ac|2db,2e9-2fb,332-494,6a>8a,e0>101,215>25f,28a>49d,2a5>2e1,2dd>2b4	table	the same: an item in the first list or without a missing need is skipped, one in the last goes to the third list, else to the second
+0052b360	Class_00735134::FUN_00529f70	a85caa31a40a3976	151>587|137>5a9	audit3	the same, beside the original
 0052b930	Class_00735134::FUN_0052a570	f08db125f6633631	ea-fe,1af,7a>274,165>172|f7-107,1b8,7e>282,16e>17b	rc	the same
 0052bbb0	Class_00735134::FUN_0052a7e0	e7830735cceee368	9a-11d,26a-2b2,241>2b9|95-110,250-28f,227>298	rc	the same, read whole
 0052bea0	Class_00735134::FUN_0052ab30	f81bc1513bfff00e	c1,1b3,1dd-1e4,388-3f0,18>3b,eb>110,166>174,1ff>275,264>26f,26f>264,299>2e4,41d>462|168-16f,3b4,401-470,18>3b,c7>ec,1f2>23f,2db>324	audit2	the same
@@ -532,6 +552,7 @@
 00534830	Class_00735bc4::FUN_00533bf0	34f3bf2d9f3139c4	18c|198	rc	the same
 00534a00	Class_00735bc4::FUN_00533e00	8f7a298cb0186224	136-13d,98>a9,c2>10f,c9>109,f4>103,155>1c5,1b0>1bf,1e6>21c|134-13b,99>aa,c0>10d,c7>107,f2>101,153>1c3,1ae>1bd,1e4>216	rc	the same
 005356c0	Class_00735bc4::FUN_00534b20	7f63425dadcfab94	155>163,1b4>1c3,1f5>201,211>28b,276>285,285>276|137>148,175>1b5,1a0>1af,1af>1a0,1eb>1f7,20d>287,272>281,281>272	rc	the same
+00538e10	Type_005381f0::FUN_005381f0	57661d85d42936b3	0>e3|e8	audit3	the same, beside the original
 0053a1f0	Type_005381f0::FUN_005396c0	2d82567dee6ac73f	-|-	rc	the same
 0053a530	Type_005381f0::FUN_00539a20	78fde9833c837507	3a-44,7b-85,b1,d7-e5,27a-27e,299-2c2,3c4-3cb,3e6-3f0,491-495,4b0-4b9,57e-582,59d-61e,844,8b6-95a,9bf-9e0,a23-a29,b3a-b41,b55-b5f,bc3-bd7,da8-daf,dc3-dd6,e2d-e41,1043-104a,105e-1068,11a4,1399-13a3,153>166,43d>1298,53a>54d,6a5>6b8,6b8>6ef,6c1>6ef,6c7>6ef,7c4>96e,855>873,b8f>c41,be1>bfa,bfa>c0d,df9>eab,e4b>e64,e64>e77,e77>e8a,11f7>de1,1240>de1,125b>de1,1274>de1,12eb>1357|4a,6c-76,22d-234,24f-272,37c-383,39b-3a5,41d-431,637-642,68b-69f,89a-8a4,a9a-aa2,aea-b5b,c6e-c72,c86-ca0,d0b-d0f,d2a-d33,dfd-dff,e15-e1a,1046,10a9,111b-11c3,1222-1229,123d-1264,13c1-13c8,13dc-13e6,fa>10d,3e9>49b,43b>454,454>467,657>709,6a9>6c2,6c2>6d5,6d5>6e8,bce>c21,cb8>b7b,db2>dc5,ef9>f0c,f0c>f43,f15>f43,f1b>f43,1024>11d7,10ba>10d8	rc	the same: read whole against the original, each kind of order's place
 0053b950	Type_005381f0::FUN_0053ae20	fcbaa4d71cf983bd	39>6f|39>6f	rc	the same
@@ -548,6 +569,7 @@
 00541470	Type_005381f0::FUN_00540ac0	302fda36faf4ff53	159-177,18e,1ac-1ca,1da-1f8|148-166,17d,19b-1b9,1c9-1e7,6e>b0,b0>c1	rc	the same
 00541680	Type_005381f0::FUN_00540cf0	bf1eb8490bdba36e	e5,13c-13f,16f-18d|ed-109	rc	the same
 00541890	Type_005381f0::FUN_00540f60	f8241ba518e145e6	140-155,1bf-1e3,2f5-309,320,3ef-405,415,458-46e|147-15f,1c6-1f6,206,2ed-301,3e8-406,41d,467-483	rc	the same
+00541dc0	Type_005381f0::FUN_005414e0	8bc5c85cddc3fb9f	f7-109,243,252,74a-76f,7d7-831,8e9-8f0,a44-a88,ae8-b0e,b34-b3b,b3>ed,ed>11b,128>130,130>163,2eb>681,34e>398,68c>d41,77f>6ba,7a3>7cf,7a8>7cf,84d>891,880>88b,88b>880,909>9d1,97c>9c2,9c2>97c,a9c>add,acc>ad7,ad7>acc,b4f>bcb,bba>bc5,bc5>bba,be9>c6f|fd-10f,25e,26d,79d-7c2,827-881,905,92f-936,a3c-a7e,aed-b0c,b38-b3f,b4>f3,f3>122,130>138,138>16b,307>6c5,451>49c,53a>580,580>58f,6d2>d01,6ff>745,745>754,7d2>6fd,7f3>81f,7f8>81f,8ce>8d9,8d9>8ce,94c>9cc,9bb>9c6,9c6>9bb,ace>ad9,b50>bcf,bbe>bc9,bc9>bbe,bf0>c33	audit3	the same, beside the original
 00543af0	Type_005381f0::FUN_005432c0	5689674cebf43b41	28c|28a	rc	the same
 005441e0	Type_005381f0::FUN_005439c0	f70c3859808e45a3	0>31c|0>321	rc	the same
 00544510	Type_005381f0::FUN_00543cf0	a34244ea691f0198	188,192|188,192	rc	the same
@@ -601,6 +623,7 @@
 0055cd60	Class_007398f0::LS_0055cd60	fab617c78aebd8f7	1fc,20b,26f-2f3,12b>24a|1f0,1ff,261-2e5,11b>23c	rc	the same
 0055d550	Class_007398f0::FUN_0055a4a0	6f1888e1f9c4d398	-|a1,81>b4	rc	the same
 0055d7a0	Class_007398f0::FUN_0055a720	b1cf78b709511cce	ea>46|116>46,1da>46,357>367,429>46	rc	the same
+0055dc30	Class_007398f0::FUN_0055ac10	4d78e196d56458c4	66>17a,9b>161,173>1be|68>186,a2>16d,17f>1ca	audit3	the same, beside the original
 0055efb0	Class_0073a940::ReadLnd	14d7cc6b127131d4	eb-f7,28f-2a6,35>5de,35d>369,387>5de,3a8>5de,3ea>459,459>516,48e>4bc,4dd>516,516>54c,54c>5b2,57c>59d,5b2>5de,5bf>5de|e9-f3,293-2ab,35>5db,10f>12b,35f>36b,38e>5db,3ae>5db,3ee>54c,45b>54c,48e>4bf,4e0>54c,516>54c,54c>5ac,57e>59d,5ac>5db,5bc>5db	rc	the same
 0055f5a0	Class_0073a940::FUN_0055c5d0	7dc7c8177150ad08	ad-d2,244|ac-d1,243	rc	the same
 0055f890	Class_0073a940::SaveLnd	233ba8e7ea70feec	da|dd,456>47f,497>4b9	audit2	the same
@@ -609,9 +632,11 @@
 00560cc0	Class_0073a940::FUN_0055dde0	76aa080b66f8a973	16b,22b>243,24e>266|16b,22d>245,250>268	rc	the same
 00560f40	Class_0073a940::FUN_0055e070	c2184cef1d439bc2	117-122,20b,18b>194,29c>3ae,2c3>2c3,309>3ae,332>332,379>3ae,391>391,3f1>3f1,43b>465|f4-ff,1fb,168>187,295>3ab,2bb>2bb,301>3ab,32a>32a,370>3ab,38b>38b,3f1>3f1,441>46b	audit2	the same
 00561670	Class_0073a940::FUN_0055e7b0	150db0b394f3eacf	fe,24c-25a,265|f6,243-251,25c,280	rc	the same
+00561980	Class_0073a940::ReadMisBody	111625795ff4b4bd	5bc-608,628-691,6af-717,8af-904,96b-ac0,ad3,af5-b11,1ae>20f|5ce-619,639-6a1,6bf-70d,8bd-912,97d-acf,ae2,b04-b20,cc>154,1b8>20b,27b>292,4af>74f,74f>b5b,b44>b5b,b4b>b52	audit3	the same, beside the original
 005625a0	Class_0073a940::WriteMisBody	e97bd5b4585a9dde	2e6-2f1,740,7bc,8c3-911,985-994,9fd,a2f,305>65e,32d>65e,472>4e4,63c>657,687>6a2,712>71a,783>a25,7c2>803,7da>7fd,7fd>7da,93a>887,960>887,9ac>880,a0a>a25|2e3-2ee,6f4,76e,7e1,879-8dc,941-950,9ca-9e4,a12,302>627,32a>627,605>620,632>649,654>66f,6c9>6d1,735>7cb,774>7b9,78c>7b3,7b3>78c,7cb>a1b,8f6>842,91a>842,96a>83f,9e9>a04,a04>a1b	audit2	every hole read beside the original, and the water's loop again after its mend: it writes the row's first tile for each, as the original: the same
 005640a0	Class_0073a940::FUN_00561460	1592fa2eb66aa7ae	20a|1f9	rc	the same
 00564420	FUN_00561850	d9d3184d6ce0f9eb	98-a9,141-159,240-24d,ea>f4,123>12d,19f>1f7,1e7>1f1|98-a9,144-15c,243-250,ea>f4,126>130,1a2>1fa,1ea>1f4	rc	the same
+00564690	FUN_00561ad0	10a77ef42cf3de90	33b-348,c3>d2,d7>4a,ec>f9,10a>135,11f>12c|35d-36a,c3>d2,d7>4a,ec>f9,10a>135,11f>12c,24a>25c,261>1bb,276>283,350>373	audit3	the same, beside the original
 00565130	FUN_00562620	a3b2f81b62434d9f	db,f5,136-145|de,f8,139-14b	rc	the same
 00565650	Class_0073a9c8::FUN_00562b30	a8a1874cd36ccd77	db|df	rc	the same
 00565f40	FUN_005634d0	d0cf6518582faab0	100|f4	rc	the same
@@ -632,9 +657,10 @@
 0056bde0	FUN_00569650	43afc6d7fa3c5f29	1ba|1c3	rc	the same
 0056ce70	FUN_0056a730	0de7186bb342384a	1f4,220,286,32b,358,3c9,3e3,11c>4a1,146>48e,170>3a0,1c8>2cc,30d>3a0|1ef,234,2a8,38f,3a9,42c,459,116>503,138>4ed,16b>403,1c3>30d,371>403	audit2	the same
 0056d3f0	FUN_0056ace0	c1394e1d73398787	59,11f,45>117,13a>1b9|115,130,105>128,14b>1ca	rc	the same
+0056d650	FUN_0056af50	99f284bc943ef424	17f,209-255,2c3-369,15d>1b9|18c,213-260,2d4-35d,162>1c1	audit3	the same, beside the original
 0056db30	FUN_0056b430	c8f9f222317054d2	5b3-5de,61c,660,7e0-7e2,822|55b-597,5ce-5e4,61f-632,773,79a,7cf-7e2	rc	the same
 0056e670	FUN_0056c000	936da29677149347	60|5f	rc	the same
-0056e980	FUN_0056c310	c3aa3817b75bad38	1a0>1c9,233>25c|1a1>1ca,234>25d	rc	the same
+0056e980	FUN_0056c310	ad8022705ca2cd81	1a0>1c9,233>25c|1a1>1ca,234>25d	audit3	the same, beside the original
 0056ee40	Class_0073a968::FUN_0056c800	edab472b9e6019ef	67,6a>106|67,6a>106	rc	the same
 0056f1d0	Class_0073a968::FUN_0056cce0	160884205473d98d	87>91,b4>fa,ea>f4,1b8>1c2|87>91,b4>fa,ea>f4,1b8>1c2	rc	the same
 0056fda0	Class_0073a9fc::FUN_0056dd40	da8a7105fcbfe12d	20d,23b,2c2-2c9,2f3,338,366|1ca,274-27b,2df	rc	the same
@@ -687,6 +713,7 @@
 00588eb0	GiveAllUnitsTo_466	9374caf47fcaca45	ef|f3	rc	the same
 005890b0	GiveAllBuildingsTo_464	5a294d534b4400a1	ef|f3	rc	the same
 00589480	GetNumberOfUnits_461	e28b259745599775	eb|f1	rc	the same
+00589660	GetNumberOfUnits_460	95e0b737cb3e25de	eb,18c-335|f1,14f-2f8	audit3	the same, beside the original
 0058af20	SetPointToAssemble	bf3eaca171c71cb8	44-57,92>a0,c1>fd,ec>f7,1a5>1b4|40-53,91>9f,c3>ff,ee>f9,1aa>1b5	rc	the same
 0058b170	SetPointToGuard	020bbc23524189f6	44-57,92>a0,c1>fd,ec>f7,12a>136,1a5>1b4|40-53,91>9f,c3>ff,ee>f9,12f>13b,1aa>1b5	rc	the same
 0058b3c0	SetPointToQuarter	d4633cdc5d1f0b2d	44-57|40-53	rc	the same
@@ -706,6 +733,7 @@
 005cd780	FUN_005c21a0	c88afdea662b67ff	4a,7c-8e,1a>29|4a,78-8a,1a>29	agent scene	the same; what's kept is read again from its local, and 0 given back from the register it was tested in
 005cfe70	Class_0073acf0::FUN_005c48d0	82d160af4e12681c	-|-	scene	the same: every block run
 005d0890	Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	2b1|31b	scene	the same: a colour over 1 is 1
+005d16f0	Class_0073acf0::FUN_005c6160	fee8a02e617c7584	-|748>9df	audit3	the same, beside the original
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
 005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
 005d4800	Class_0073acf0::FUN_005c9470	3fc752944a83a91c	5c8,5e7-5fa,646-6a1,73d,711>58e|5c8,5df-5f8,650-6b7,753,727>58e	agent scene	the same: the array's growing, its size stored in each branch where the original stores it once after them
@@ -736,10 +764,12 @@
 005fcb50	FUN_005f1a40	e27c34249f480d88	41>28e,69>28e,bd>28e,e5>28e,139>28e,161>28e|-	rc	the same tests of the points' bounds, each to the end; ours goes another way only for a value that isn't a number; the same tests of each point's x, y and z against their bounds. They differ by a value that isn't a number: the original's three lower bounds let it through, ours don't (the upper ones let it through on both sides). The points come from the callers' projection (terrain.cpp's project and its like): scale / depth with a depth of exactly 0 is infinite, and times 0 that is no number. x and y both have to be so, or the other is infinite and out of bounds: a point at the camera itself. Whether the callers' own numbers can be bad wasn't followed
 005fcdf0	FUN_005f1cc0	30d26c25330ff4d6	31>251,85>251,b0>251,104>251|7f>239,a8>239,f8>239,10e>239	rc	the same tests of the points' bounds, each to the end; ours goes another way only for a value that isn't a number; the same tests of each point's x, y and z against their bounds. They differ by a value that isn't a number: the original's three lower bounds let it through, ours don't (the upper ones let it through on both sides). The points come from the callers' projection (terrain.cpp's project and its like): scale / depth with a depth of exactly 0 is infinite, and times 0 that is no number. x and y both have to be so, or the other is infinite and out of bounds: a point at the camera itself. Whether the callers' own numbers can be bad wasn't followed
 005fd050	FUN_005f1f00	a2fb88a34327e972	0>251,31>251,85>251,b0>251,104>251,12f>251|a8>239,f8>239,121>239	rc	the same tests of the points' bounds, each to the end; ours goes another way only for a value that isn't a number; the same tests of each point's x, y and z against their bounds. They differ by a value that isn't a number: the original's three lower bounds let it through, ours don't (the upper ones let it through on both sides). The points come from the callers' projection (terrain.cpp's project and its like): scale / depth with a depth of exactly 0 is infinite, and times 0 that is no number. x and y both have to be so, or the other is infinite and out of bounds: a point at the camera itself. Whether the callers' own numbers can be bad wasn't followed
+005fd2b0	FUN_005f2140	66872e1d61c3e384	0>278,31>278,85>278,b0>278,104>278|0>25e,2f>25e,7f>25e,a8>25e,f8>25e	audit3	the same, beside the original; a number that isn't one goes on there and returns in ours
 005fd650	FUN_005f24d0	67e4da1f5dc511e2	90a-92b|-	the lead	one less the share, scaled and held at 0 from below, the same but for a number that isn't one (hooks-read.tsv)
+005fe610	FUN_005f3510	c1b96a5d70ae71e1	-|20e	audit3	the same, beside the original
 005fea50	FUN_005f3940	3942ad1d03df4304	1a9|16a	rc	the same
 00600130	FUN_005f50d0	ec130417181b1913	e5a,ea9,ec4,f60,f83,1001,109d-1106,1214,1571,1aa3,148>188,1bf>200,3c7>3ea,3d5>3ea,e7a>efe,196b>1986,19a6>1d67,19df>1d5f|1010-1076,1190,15de,1955,127>168,19f>1df,3be>3e1,3c9>3e1,1802>181d,183d>1bd4,1879>1bcc	rd	the same but for a NaN, read whole: the lava's lights, the corners' sums, both cuts
-00602ea0	FUN_005f7de0	255c55aacf0a1db5	385-677|391-64a	rd	the same: both cuts' corners and pushes
+00602ea0	FUN_005f7de0	ae351d16baa3c599	385-677|391-64a	audit3	the same, beside the original
 006057c0	Type_005fb9b0::FUN_005fa7b0	163acc5d8e461a51	310-338,3af,7b3,a4e,af9,c0a-c17,c93,92f>98f,938>987,9ba>9c9,9d9>a39,9e2>a31,a7f>adf,a88>ad7,b0e>b1d,b2d>b8c,b36>b84,bf3>c23,c23>c79,db7>e16,dc0>e0e|321-347,3bb,7f8,a4a,ae1,b8e,ba4,ca0-cad,d32,99d>a05,9a7>9fa,a55>abb,a5c>aaa,b03>b6f,b0d>b5b,baf>c14,bbb>c09,c88>cb9,cb9>d18,e5b>ec5,e64>eba	agent scene	the same: the terrain's heights gone through with other locals; an angle's turn added until it isn't below 0, tested there before it's rounded, the same sign
 006066e0	FUN_005fb6c0	52db099b06d7a3fa	f9,12d|-	agent scene	the two ends of a clamp at 0, joined with the others in ours
 00607cb0	Class_0073aec8::FUN_005fcc20	cb67efbd9e2e25c7	27>8a,a4>127,e4>11e,14f>1d4,191>1cb,1e8>1da,312>34c|27>8a,a7>141,f0>139,169>200,1af>1f8,214>206,342>38b	rd	the same: 14 fields of a new element, in another order
@@ -747,9 +777,11 @@
 00609b20	FUN_005feb80	b59cdedd81f4bd2c	227>23b|-	rd	the same: the longest frame, in 64 bits; the original's jb after test never jumps
 0060a660	FUN_005ff700	62c1214abefb3a42	b6>bf|c2>cb	rd	the same: the ways never taken, side by side
 0060a740	FUN_005ff7e0	574f922c12ef5282	a2>ab|ae>b7	rd	the same: the ways never taken, side by side
+0060aa20	FUN_005ffae0	2df330d4042ee931	7c>7c,a8>be,111>1fa|0>222,b6>d1,12e>158	audit3	the same, beside the original
 0060aea0	FUN_005fff70	cf2d1ea3192ebfd4	504,511,541,54e,23d>29f,2ac>55b,42c>44f,458>470|52e,53b,56b,578,23b>2a0,2a0>464,42d>450,453>464,482>498	rd	the same: the registry's keys closed, no mode found
 0060bb90	Class_0073af5c::FUN_00600c60	769db95e7cef0d90	6f-89,b4-ce,257-26b,1ac>20b|6f-88,c2-db,13a-153,217>276	rd	the same: the textures let go of in each early return, the original by one shared end
 0060c1c0	FUN_006012c0	6fb2210d679babfd	27d,1d6>1e6,22d>2f5|286,1d9>1ed,237>259	rd	the same: an array's growth, 1024 at most
+0060c730	FUN_00601830	22f56aca23b4df14	101|116	audit3	the same, beside the original
 0060c930	FUN_00601a50	f296d7114759781f	113|115	rd	the same: an array's growth, 1024 at most
 0060d690	Class_0073af5c::FUN_006027a0	b8dd11e5d2ab51e1	2d8-2df,558,55a>569,9e5>abe|2f4-2fb,9e5>ad0	rd	the same: 1/x worked out before the loop's test; an array's growth
 0060e1f0	Class_0073af5c::FUN_00603300	05fdf16a49554367	461,512,567-579,5a2-5b2,5cd-609,677-9f5,3b0>19f,4cf>4e2,54e>19f|34c,3e2,433,482,533-7f4,3e9>3fc,3fc>49f,458>49f,487>49f	agent scene	the same: the node's constructor and the arrays' destructors in line there, three calls of 0060c1c0 a loop of three in ours; the normal's x and y are multiplied by 0 before the test in the original, left out in ours
@@ -777,9 +809,11 @@
 00624860	FUN_00619e40	6ff2a0de03974721	87,166-1ab|87,19a-1df	agent high	the same, side by side; registers
 00624cb0	Type_0061a5b0::FUN_0061a2b0	8dbb9e431047a2c4	198-199|199-19a	rd	the same: the mipmaps' sizes added up; ebx points at +c or +14, each side its own
 00625070	Type_0061a5b0::FUN_0061a670	eb4078aca85a7d4d	170-183,198,1e3,202-220|155-168,17d,1c8,1e7-205	agent high	the same: an array's memory made and grown, side by side
+00625330	FUN_0061a960	68253f87e057ceb4	79,ca,104-10b,4d>60|80,cd,107-10e,54>67	audit3	the same, beside the original
 006254b0	Type_0061a5b0::FUN_0061aaf0	d64115180b24e3fe	99,e8,127|a0,eb,12a	agent high	the same, side by side; registers
 00625650	Type_0061a5b0::FUN_0061ac90	185eb983ad12750b	ae,ff,139-140,82>95|b5,102,13c-143,89>9c	rd	the same: an array's growth, inline in both
 00625810	Type_0061a5b0::FUN_0061ae50	4ce53777361d61e1	180>180,180>1bc|184>184,184>1ba	rd	the same: a power by a loop, the product in another register
+006259e0	Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	229,aa>fd,dc>f4,121>172,151>169,186>178,2a5>2bd|19f,72>c8,a8>b6,e9>131,11d>128,142>134,224>22f	audit3	the same, beside the original
 0062f0f0	FUN_00624590	d282f5a13d095d0a	7a,b4-bf,d6,f6-137,1eb,28b,2d5,327,36c-3a4,3b3,3df,433,487,511-739,753-75e,14e>18b,18b>1fa,1d0>1fa,1ed>1fd,225>234,3b5>3f5,3c4>3f5,3e1>3f5,4b9>505,4f1>505|7a,b4-bf,d6-da,fa-148,193,207,2b1,2fb,34d,395-3d4,400,41d,459,4ad,522,53d-7a2,195>221,1ec>221,20d>221,24c>25b,3dc>410,3e5>410,406>425,410>425,4df>52b	rd	the same, read whole: the briefing's dialog; no run gets far
 0062f890	FUN_00624ad0	045e41d02482918e	198,1b6,1f3,24b,38e|1b5,1d3,210,27b,3bc	agent high	side by side: the same; three releases and the wide text's first room
 006300f0	LS_006300f0	f6eae378f469aedd	3a,d1-10b,140-149,a4>22b,ab>bb,117>22b,125>132,1ed>205,258>2de,2e4>2fc,329>33c,430>44e,456>474,47c>49a|3a,cc-106,13b-144,a2>221,a9>b6,112>221,120>12d,1e3>1fb,253>2d7,2dd>2f5,322>33a,3fb>426,434>44f	agent high	the same: two texts let go at one place in ours
@@ -808,11 +842,12 @@
 0063c3c0	Class_0073bd58::FUN_0062ee60	4797e4ec570479e6	42,127>15c|42,12d>162	rd	the same, side by side; registers
 0063c720	Class_0073bd58::FUN_0062f230	43aa6116cedca7f4	8e-14d,171>18f|89,93-148,175>188	rd	the same: the hash table made when there's none; the mesh held once it's stored
 0063ca70	Class_0073bf7c::FUN_0062f6d0	96c420ed4610dcae	40>56|44>5e	rd	the same: the ways never taken, side by side
-0063cfa0	Class_0073bf7c::FUN_0062fc00	d21fa658d4da7fed	127|129	rd	the same; a comparison with NaN goes the other way
-0063d110	Class_0073bf7c::FUN_0062fd70	b8d354eea5265b87	e9|e9	rd	the same; a comparison with NaN goes the other way
-0063d240	Class_0073bf7c::FUN_0062fe90	ea0e577ebe551e7d	266|282	rd	the same; a comparison with NaN goes the other way
-0063db50	Class_0073b690::FUN_006307c0	0a3474972fde8ba3	98|98	rd	the same; a comparison with NaN goes the other way
+0063cfa0	Class_0073bf7c::FUN_0062fc00	ac75493b582ce155	127|129	audit3	the same, beside the original
+0063d110	Class_0073bf7c::FUN_0062fd70	eea4f0b847506623	e9|e9	audit3	the same, beside the original
+0063d240	Class_0073bf7c::FUN_0062fe90	b5d0ef0e7105948a	266|282	audit3	the same, beside the original
+0063db50	Class_0073b690::FUN_006307c0	256039801ea7e7e5	98|98	audit3	the same, beside the original
 0063ddf0	Class_0073b5e8::FUN_00630a10	240597dbe8a6c6a6	-|4c>64	rd	the same; ours leaves at once where the original reads through a null pointer
+0063e270	Class_0073c0b0::LS_0063e270	8dcb6272af1958e5	6c,120,163,23b,345>36a|6c,120,163,219,269>2d8	audit3	the same, beside the original
 0063fb90	Class_0073bf7c::FUN_0062f660	50c44590d5e326ed	43>59|47>61	rd	the same: the ways never taken, side by side
 00640380	Class_0073b8b0::FUN_006326d0	be956b0a2e84059c	166-16b,1d2-1e6,26d,47a,537-541,579-585,5c0-5d7,61c-628,64f,6a1,755,7b0,80c,9a9,9e7-b28,bd6-be0,c08-c25,97>a3,14f>1e9,220>22d,244>278,2a3>230,4ee>518,562>c3f,60d>631,728>748,91e>93f,93f>95a,973>9b5,98e>9b5,9ab>9c0,9b5>9c0,bbd>bef,bef>c3f,bf9>c3f|15b-15f,1c6-1d4,25a,4cc,58b-595,5c7,609-613,635-641,68b,6dd,70b-766,796,7a3,80d,857,920-be6,c16-c20,c42-c4e,4d>65,144>1da,20d>220,234>265,2ca>220,3a3>3cb,540>56a,5b0>c68,5ee>622,622>66d,626>66d,66d>646,76c>789,789>79f,866>86b,878>90c,bfb>c2f,c2f>c68,c33>c68	rd	the same, read whole: the text's copy inlined in ours
 00641030	Class_0073b8b0::FUN_006331e0	fde0633a0e686d51	d8-e1,13d-17d,1e5,24f-279,287,2c8-2d7,318-329,349,393-9f3,18e>98,199>1cd,1fc>231,291>2a2|dd-e6,13d-17d,1ee,26b-295,2a3,2e4-2f3,336-347,364,3a9-947,18e>98,199>1d6,216>24d,2ad>2be	rd	the same but for line == first + count, which ours leaves out: the original copies past the array's end there
@@ -834,6 +869,7 @@
 006462a0	Class_0073b97c::FUN_00636b70	8ab46a93fd3feec3	89>d5,a4>d5,c1>d5,d5>de|9f>e2,b7>e2,d8>e2,e2>f0	agent high	the same
 00646580	Class_0073b97c::FUN_00636d60	deb3114d53fd11d5	a5,14d,1bf,255,339,126>1b5,2c9>2fd,35a>3b3|97,137,14a,24e,332,11a>140,2c2>2f6,353>3ac	agent high	the same
 00647130	Class_0073b97c::FUN_00637980	f3b3dec5643d4382	-|12e>189	rd	the same; null tests of ours alone
+00647850	Class_0073b744::FUN_00638060	c65d348f59ecd979	32b,5b5,5ef,7cb,90f,9ac,9e7,bcd,2b2>2bb,bcf>bdc|2ba,336,5a9,71e,794,8ae,95d,b4a,b8c,2a1>2aa,b4c>b59	audit3	the same, beside the original
 00648e00	Class_0073b520::FUN_00639560	825aaf8b6896583b	11f>15b,12e>158,14e>158|f5>189,109>186,13f>66,166>186	rd	the same: the hash table's lookup; a count up and down again without an effect
 00648fd0	Class_0073b520::FUN_00639730	7c2983c6a166d197	248,47f>4ae|24c,33b>355,49f>4ce	agent high	read whole: the look, the widths, the label's place and text, both lists' insertions, the later labels moved, the page shown: the same
 006494d0	Class_0073b520::FUN_00639cd0	85abfbb533717eb5	15a|160	rd	the same, side by side; registers
@@ -881,11 +917,13 @@
 00662ca0	FUN_00652cd0	37d8809a14bc0891	8e|8e	rd2	the same
 00663300	FUN_00653370	e68a6e6c9d803530	9a|96	rd2	the same
 00663470	FUN_006534d0	163da0896a49edce	147>175|8f>3d,14a>164	rd2	the same
+00663e20	FUN_00653ea0	2b0011c2a107fef3	-|158-16f	audit3	the same, beside the original
 00663ff0	FUN_00654070	ba5ce4ad2bd22d13	15d>191,19c>1b0|173>1a7,1b2>1c6	rd2	the same
 006641d0	FUN_00654250	234450c92b5dec75	71,8c,a9|7a,95,b7	rd2	the same
 00664420	FUN_006544c0	892ccb19df8841fd	75|95	rd2	the same
 00664510	FUN_006545c0	7e9bfcb5d996971a	17a>1ef|17c>1ee	rd2	the same
 00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
+00664ca0	FUN_00654da0	ac6a361aedd55ca1	8d,a8,f1-f9,113-11b,135-13d,157-15f,179-181,19b-1a3,1bd-1c5,1df-1e7,201-209,223-22b,2c6-363,38e-574,62d,648,671-678,698-6c6,706-734,76e,789,869,904,9cb,a04,a1f,a41,ae5,b21,b5d,b9c,bb9-be7,cad,d48,e79,e8f,eaa,f41,13a9-13fe,143b,1482-1495,14ac-14ad,14c7,1509,1538,1568-161a,16d9,16f0,1703,1713,171e,173b,178f-179a,17be-17ce,1802-181a,96>b1,598>5f5,5d0>5f5,5de>134b,636>651,777>792,7ea>872,872>90d,97f>9d4,a0d>a28,aee>b2a,b2a>b6f,b48>b38,b6f>b8a,b76>b8a,c2e>cb6,cb6>d51,d51>df7,dbf>dfa,e2b>e82,e98>eb3,ed9>a8b,ee5>134b,fd4>105c,105c>10f7,11b2>122c,12c4>12f4,1397>1414,1455>1465,14b5>14d0,16f3>1716,1834>18a3,1859>18a3,18d0>18eb|93,b6,eb,10e,118-166,170-1be,1c8-216,220-26e,278-2c6,2d0-31e,328-376,380-3ce,3d8-41e,425-463,516-5b1,5de-7d3,893,8ae,8d7-8de,8fe-927,950-981,9ab,9ce,a97,b2a-b35,bfd,c15,c40,c6a,cc1,cdc,d42,d78,da8-db8,deb,e89,f1a,f8f-101d,119f,11b6,11d9,1263,1420,17b8-1816,1857,1872,18fc-190f,192b,194e,197e,19ae-1a02,1a26-1a72,1b36,1b52,1b65,1b75,1b80,1ba2,1bf6-1c01,1c25-1c35,1c69-1c81,1d32,9c>46c,f4>46c,7fa>857,832>857,840>170d,885>89c,89c>8b7,99d>9b4,9b4>8b7,a12>aa0,b37>c06,bb1>c06,c83>caa,caa>1033,cb3>cca,cca>ce5,d4b>d81,d81>dc5,dc5>de0,dcc>de0,dfb>e92,e92>f23,1068>10c7,10c7>10f2,10f2>111c,111c>1143,114e>11a8,11a8>11bf,11bf>ce5,11fb>105a,1207>170d,12fa>1382,1521>15ae,1679>16af,170d>173b,173b>1756,17a6>182c,1849>1860,1860>187b,18cf>18df,1934>187b,1b55>1b78,1c9b>1d0a,1cc0>1d0a,1d0a>1d3b,1d3b>1d56	audit3	the same, beside the original: read by its calls, compares and jumps, and the parts that pick a branch whole
 006665d0	FUN_006561a0	a544ee9f12a8165a	2b1-430|296-3e8	agent high	the way of 0x106 once another is chosen: the same as the window's first showing, statement by statement
 00666d10	LS_00666d10	c14b485b28ccdc15	3e>ef,ef>178|79-83,155-15f,94>120,170>1d1	rd2	the same
 00666f00	LS_00666f00	e56e780b6d64969f	2b>e6,1ab>1c6|6f-79,14a-154,8a>115,205>220	audit2	ours alone has the release of what a string held before it's given one, which is nothing there (it was just made); the original's one way read, and the rest beside each other: the calls, the window's place in the middle of the screen, the two registry keys closed: the same
@@ -896,7 +934,7 @@
 00668880	FUN_00657ec0	b8c8c4cf162e7988	3da,3f1,40c,42b,454,500,52b,550,578,59a,5c2|403,41e,43e,459-463,50f,539,55f,586,5a9,5d0	rd2	the same
 00668f50	FUN_00658490	bd69b80ea97ca244	-|9d>b6	rd2	the same
 00669640	FUN_00658c30	914f03ccfe9c1573	130-139,149-152,170|13c-145,155-15e,17c	rd2	the same
-00669850	FUN_00658e90	8638e58917ef0fb9	293,459,469,4d9,55f-596,222>217,27a>3f5,397>3ef,5e9>604|2b2,43f,44f,4c0,54f-580,294>3db,39b>3d5,5d6>5f1	rd2	the same
+00669850	FUN_00658e90	07d4f79601b75a45	293,459,469,4d9,27a>3f5,397>3ef,5e9>604|2b2,43f,44f,4c0,294>3db,39b>3d5,5d6>5f1	audit3	the same, beside the original
 00669e70	FUN_006595b0	050c1cdac8bcf3a1	e9,10d|ed,111	rd2	the same
 00669fa0	FUN_006596e0	b7b775c63019a0e6	24b-25a,1e0>228|f4>101,181>1f1	rd2	the same
 0066a240	FUN_006598d0	d886bdeb2a7171a0	7d,1f6,350-41f,4a3,4e0,501-703,7db,7eb,87b,8fe,b12,b32,bb6,c81,8d>a3,1c7>1ff,4b2>7a5,827>84d,883>8a0,970>9a5,9d5>a01,a01>a26,a9b>aa0,add>b03,cd4>cef,cef>d0d,d0d>d2b|7a,206,375-442,4b8,4f1,512-717,81f,82f,87f,902,ab0,b39,bbd,c88,8a>a0,153>c6d,1d6>20f,4c7>508,7c3>7e9,887>8a4,976>9a8,9d8>a04,a04>a29,a75>a9b,ae2>ae7,cd5>cf0,cf0>d0b,d0b>d26	rd2	the same
@@ -931,11 +969,12 @@
 0067c7d0	LSClass_0075a3c8::LS_0067c7d0	d88115ad0bcf1dfa	89-d2,282-295,368-396,57a-585,5ad-5cc,6f1,74b-7ab,7cc-824|8c-d5,281-294,363-387,567-572,59a-5b9,6d9,714,737-79e,7ca-816	rd2	the same
 0067d110	LSClass_0075a3c8::LS_0067d110	8e513a41ffab4e83	146>161,161>27e|18c>1aa,1aa>2d4	rd2	the same
 0067d3a0	LSClass_0075a3c8::LS_0067d3a0	265ed70d2cb47fe7	2e>96,17e>1e6,2e6>34e,436>4ac,610>66d,68c>788|41>aa,2e1>349,420>498,609>663,695>789	rd2	the same
-0067e990	Class_0073c840::FUN_006696f0	3e35588c0d237e61	5f-96,b2,18b-1a7,1c3|-	rd2	the same
+0067e990	Class_0073c840::FUN_006696f0	3e35588c0d237e61	5f-96,b2,18b-1a7,1c3,5f-b2,18b-1c3,142>1c6,1f1>1fd|4f,10b,df>11d,146>152	rd2, audit3	the same; the same, beside the original
 0067ece0	Class_00733bc4::FUN_0046ae60	7c8c868e81a63fda	c7-ce|d3-da	rd2	the same
 0067ee70	Class_0073c9f8::FUN_006699e0	b271828bf4d4b525	-|c7>ed	rd2	the same
 0067f060	Class_0073c9f8::FUN_00669b80	3adf340c5958ec15	184>55|18b>55	rd2	the same
 0067f240	Class_0073c9f8::FUN_00669d50	5360bb4fbc14e0e7	66-be|65-bd	agent high	the same: a state held, its count in place
+0067f3a0	Class_0073c9f8::FUN_00669ea0	26e806b32ec21ab0	ea>f8|ee>fc	audit3	the same, beside the original
 0067f870	Class_0073ca8c::FUN_0066a3d0	580863d4add075f2	53,f8,106,111,11b,125,1f3-272|61,106,114,11f,129,133,201-280	rd2	the same
 0067fbe0	Class_0073ca8c::FUN_0066a6a0	8ea5ed982ef0d0cb	90,148-165,212-235,257,265,35d-366|6c,1f0-1fd,276,3fd-406	rd2	the same
 00680810	Class_0073ca8c::FUN_0066b330	9291bd47bae55381	d4,106,144,183|f3,129,167,1a7	agent high	the same, side by side; registers
@@ -950,6 +989,7 @@
 006848c0	FUN_0066f240	94864fd0d27eb9c8	1dc|1c2	rd2	the same
 00685ea0	FUN_00670d10	562de14a10a180d4	12,a0|10,94	rd2	the same
 00686e30	FUN_00671c50	c059cbd20af2897e	3eb-50e|34a-46e,4b9,4d1-501,512	rd2	the same
+006875f0	FUN_00672580	a4d700ed45d5705d	24d-2d3,34c-415,327>33b|1f1-29e,300-361,2db>2ef	audit3	the same, beside the original
 00687b50	FUN_00672b00	24c870300d18daf2	181-3d5|17b-363	rd2	the same
 00688280	FUN_006732b0	d6cabf6f08b06d01	198,1f9,251,297,114>123,123>13d,289>2c9|15c,1d4,224,258,107>113,113>123,24c>276	rd2	the same
 00688930	FUN_00673970	851440960b3ba379	11b,122>129|11f,126>12d	rd2	the same
@@ -970,7 +1010,7 @@
 0068e8c0	FUN_0067ae70	e7a0cf364f104b0d	68>83,9d>a7|79>8b,a5>ba	rd2	the same
 0068f930	FUN_0067bea0	e852956d5094f79a	3d|3b	rd2	the same
 0068f9c0	FUN_0067bf30	c78a21936c7a1d13	3d,24>61|3b,24>5d	rd2	the same
-006a39d0	FUN_0068e3c0	ab30da0c9104d01a	49|49	rd2	the same
+006a39d0	FUN_0068e3c0	419d653d319bc338	49|49	audit3	the same, beside the original
 006ac6d0	FUN_006958c0	dd5f3b223a194f9b	8e,12b,1e8,54>208,eb>10e,13d>197,183>197,1d3>1f1,24f>26d,26d>288,274>288,2a3>2be|8f,1ff,25c,53>268,ec>10f,133>14e,158>1ae,19a>1ae,1ea>208,21f>22f,22f>327,23a>327,2c1>2d1,2d1>2ec,2d8>2ec,30c>327	loose2	the same
 006ae170	FUN_006972a0	9fe44ac6fd1886c0	81>ce|88>cc,8c>b2	rd2	the same
 006ae260	FUN_006973a0	07ff84f3e5bb0d6b	b4>cf|d4>fd	rd2	the same
@@ -994,7 +1034,7 @@
 006b4c90	FUN_0069d320	b7ff3344554bcad0	12a-1a1,1b5-1f1|122-188,19c-1ef	rd2	the same
 006b4f10	FUN_0069d590	a22a86f315354380	149>14d|149>14d,230>244	rd2	the same
 006b5160	FUN_0069d7e0	f1aebf2612f92550	32,3f-ac,16e-173,1fe-366,389-3a8,43d-469|38-182,253-258,2dd-377,39b-3be,457-483	rd2	the same
-006b5600	FUN_0069dca0	5adbd45f97c4b994	4ed-53d,1d8>1dc|4c2-512,1e8>240	rd2	the same
+006b5600	FUN_0069dca0	0859c5833c389db4	4ed-53d,1d8>1dc|4c2-512,1e8>240	audit3	the same, beside the original
 006b6120	FUN_0069e7f0	12d8f3ee63c9e203	326-3d7,15d>219,18f>219,1c0>1dd,1dd>204,240>267,2a1>2d5|350-40a,90>265,16a>238,1ad>238,1df>202,202>22c,265>28e,2cb>2ff,2ff>31b	rd2	the same
 006b7aa0	TransferArray::FUN_0063b4f0	0ce6b3921afd733e	71>ad,9d>a7,c8>ea,da>e4,f9>ed,1ac>1b6|71>ad,9d>a7,c8>ea,da>e4,f9>ed,1ac>1b6	rd2	the same
 006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4|-	rd2	the same
@@ -1027,6 +1067,7 @@
 00705780	FUN_006edd60	ec23ae59f97f667e	122,164,1a3-259,c3>de|128,16a,1ab-1f6,c7>e2	rd2	the same
 00705b30	FUN_006ee0e0	b711c797453c9642	ee,21d|90,1c3	rd2	the same
 00705e60	FUN_006ee3e0	9c13a877e08297fe	193>1c6,1c6>1ef,239>254,2b1>2d2|15f>180	rd2	the same
+00706d90	Class_0073d078::FUN_006ef240	c49b21c0bc150644	3e-13d|3c-135	audit3	the same, beside the original
 00706f00	LSClass_0075aa8c::FUN_006ef3b0	ef68872b79456b70	60>8e|60>8e	rd2	the same
 00707520	LSClass_0075aa7c::FUN_006efa40	310d1c21a1584722	5d-8a,13c-157,181-188|-	rd2	the same
 00707890	FUN_006efe20	77e562d2f5d9699d	18e,1b7,1d5|1bb,1dd	rd2	the same
@@ -1056,11 +1097,12 @@
 0070dc80	FUN_006f6230	178aff775da60fe4	3e7|38a	rd2	the same
 0070e290	Type_006f67d0::FUN_006f67f0	fc1a5e74a085dcf9	0>4c|0>4c	rd2	the same
 0070e3d0	Type_006f6940::FUN_006f6940	1d8803789fc6d48e	1b3,229,323,35c,3be,3df-445,48e,53a,543-554,58d-5a6,5b5,60d,61c,66a,68c,6b9-9f6,a22|1aa,220,316,34f,3b4,3d5-43b,484,542-557,590-5a9,5b8,613,622,68d,6ba-9ca,a03	rd2	the same
+0070f120	Type_006f6940::FUN_006f7530	ddec41b319b0a341	183-1c7|17a-1c5,162>176,1c8>21a	audit3	the same, beside the original
 0070f610	Type_006f6940::FUN_006f7a70	ec2b68d06077f9f0	db-114|df-122,7e>d3	rd2	the same
 0070f730	Type_006f6940::FUN_006f7ba0	1d093386c6af6511	b5,ba>d5|c2>d6,122>177	rd2	the same
 0070f960	Type_006f6940::FUN_006f7e70	56b147cbf100667c	4f,6e,8b-9f,bf-d6,162>110|4f,6e,8d,d3,14b>14b	rd2	the same
-0070ff60	Type_006f6940::FUN_006f8570	2200794db2b3f072	157,1de,237,263,46f-4da,55a,589-5d6,708-720,75d,76d,7d7-9c6,a42,a76,af3,b3b-3b4f,0>c6,f7>134,134>160,17e>1bb,1bb>1e7,203>240,240>26c,327>32f,3ee>4ee,415>4ee,50b>5ea,653>68e,68e>6ba,6ec>736,abf>afc,afc>b28|353-3b5,43e,457,499-50f,5c4-5dc,60d,61d,68d-7d4,86c,89d,8f5-33df,345c-346d,0>ec,1fc>204,204>221,2d5>3c9,2ff>3c9,3ec>523,45d>474,5b0>5f2,340f>344f,3473>3491,34ca>34e4	audit2	index-check runs both beside each other: 6,000 runs over made-up directories and archives (few names and stamps, files written anew, failing FindClose): no difference in what index-check compares (the names, ids and files of the index with their reference counts, the calls to Windows, the blocks still allocated), 716 of the original's 855 blocks run; the 139 left, and ours' 164, read beside each other: the same. One path differs and ends alike: when a damaged archive's number of members can't be read, that number is a local nobody set, 0 from the frame in the original, something else in ours: both take the archive out again
-00713b80	Type_006f6940::FUN_006fc3d0	e4a1cc7ccba23bca	91,aa,16b,196,1d9-349,394-46b,609-64c,c3>ed,ed>6f4,132>368,159>173,4ed>531,4f2>531,531>541,6af>6ca|8f,a6,12d,158,1a1-30d,358-484,674-6be,f2>32c,11b>135,160>17c,52f>5a9,538>59d,6d2>6e9,72b>746	audit2	the same: index-check runs the rest; read were the walk's empty buckets, the ids' and names' removal and the tables emptied
+0070ff60	Type_006f6940::FUN_006f8570	955aeca7f31a484a	0-3baa|0-3548	audit3	run whole by index-check, on 800 made-up indexes and the install's own (4004 names), nothing different; equivcheck can't start it
+00713b80	Type_006f6940::FUN_006fc3d0	a7e730e09af4b5bb	91,aa,16b,196,1d9-349,394-46b,609-64c,c3>ed,ed>6f4,132>368,159>173,4ed>531,531>541,6af>6ca|8f,a6,12d,158,1a1-311,35c-48c,67f-6cd,f2>330,11b>135,160>17c,536>5a4,5a4>5b4,6e1>6f8,73a>755	audit3	the same, beside the original
 00714320	FUN_006fcc20	630719ac5093f413	0>a2|0>a5	rd2	the same
 00714460	Type_006f6940::FUN_006fcd00	87a38cb6ef2745b7	3c-71,112-12f,156-15d|3c-71,130-14a,177-17e,357	rd2	the same
 007147c0	Type_006f6940::FUN_006fd0b0	a823afe6356c7113	124>13f|-	rd2	the same
@@ -1078,5 +1120,6 @@
 00717940	Type_006fe590::FUN_006ff4c0	68571c2d18e4aa70	67|6d	rd2	the same
 00717bb0	FUN_006ff780	c3c40e02d706bbc0	6f>ba|ad,b0>c1,d2>129	rd2	the same
 00717ec0	Class_0073d17c::FUN_00700030	f96e6a7a1e02a5ef	125|140	rd2	the same
+00718370	LSClass_00751158::LS_00718370	e04da07896f2599c	11d-197,29b>2dc|134-1ae,2bb>2fb	audit3	the same, beside the original
 007187b0	Type_005f4bf0::FUN_007005c0	9da7ac9393d0762f	1e9>1f1|1e6>1ee	rd2	the same
 00718e40	LS_00718e40	ba9419e8d96b897d	16f>1b8|17e>1c4	rd2	the same

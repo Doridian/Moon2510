@@ -29,6 +29,15 @@ static __forceinline void close_tip_called(ControlTip *&tip)
     tip = 0;
 }
 
+// A tip let go of and its slot emptied: the slot is looked up once, before
+static __forceinline void let_go(ControlTip *&tip)
+{
+    HeldReference &slot = (HeldReference &)tip;
+    if (slot.held)
+        slot.held->release_reference();
+    slot.held = 0;
+}
+
 // Every tip of an array closed and let go of, and the array emptied: a macro,
 // as VC6 reads the array anew at each step only from the object itself
 #define CLOSE_TIPS(tips)                                                       \
