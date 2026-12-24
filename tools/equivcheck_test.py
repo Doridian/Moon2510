@@ -350,6 +350,19 @@ def dead(code: bytes) -> list[int]:
     return sorted(b - lo for b in x86dead.dead(f))
 
 
+def two_tables() -> list[list[int]]:
+    """Where each of two switches goes whose tables lie in a row, the first's two cases and the second's three."""
+    # mov eax, [esp+4]; mov ecx, [esp+8]; cmp ecx, 1; ja end; jmp [ecx*4+table]; the same with eax and 2; six rets
+    lo, start = 0x1000, 0x1000 + 0x40
+    first, second = lo + 0x80, lo + 0x88
+    code = b"\x8B\x44\x24\x04\x8B\x4C\x24\x08\x83\xF9\x01\x77\x07\xFF\x24\x8D" + d(first) \
+        + b"\x83\xF8\x02\x77\x07\xFF\x24\x85" + d(second) + RET
+    code = code.ljust(0x40, b"\x90") + (RET + b"\x90") * 5
+    code = code.ljust(0x80, b"\x90") + b"".join(d(start + 2 * k) for k in range(5))
+    f = x86flow.Flow(lambda a, n: code[a - lo:a - lo + n].ljust(n, b"\xF4"), lo, lambda a: lo <= a < lo + len(code))
+    return [[t - start for t in f.tables[a]] for a in sorted(f.tables) if f.tables[a]]
+
+
 def side_by_side(ours: int) -> str:
     """What tools/blocks.py says of a block no run comes to, whose stored
     number is 7 in the original."""
@@ -702,6 +715,7 @@ def main() -> int:
             ("but not with a call between, or a store through another pointer",
              [dead(b"\xC7\x41\x08" + d(0) + x + b"\x83\x79\x08\0\x74\x01\x90\xC3")
               for x in (b"\xE8" + d(0x400), b"\x89\x02", b"\x89\x41\x04")] == [[], [], [0x10]]),
+            ("a jump table ends where the next one starts", two_tables() == [[0, 2], [4, 6, 8]]),
             # xor eax, eax; next: inc eax; cmp eax, 5; jl next; cmp eax, 5; jge +1; nop; ret
             ("a loop's counter after it", dead(b"\x33\xC0\x40\x83\xF8\x05\x7C\xFA\x83\xF8\x05\x7D\x01\x90\xC3") == [0xD]),
             ("a counter that's still changing is no number", dead(b"\x33\xC0\x40\x3B\xC2\x7C\xFB\x83\xF8\x05\x74\x01\x90\xC3") == []),

@@ -212,6 +212,13 @@ class Flow:
                     self.succ[a] = []
                     break
                 a = i.end
+        # A table ends where the next one starts, which _table can't know: its
+        # entries read as this one's would lead where this jump never goes
+        at = {a: self.ins[a].ops[0].mem.disp & 0xFFFFFFFF for a, targets in self.tables.items() if targets}
+        for a, table in at.items():
+            following = min((t for t in at.values() if t > table), default=table + 4 * 1024)
+            self.tables[a] = self.tables[a][:(following - table) // 4]
+            self.succ[a] = list(dict.fromkeys(self.tables[a]))
         self.leaders = sorted(leaders & set(self.ins))
         starts = set(self.leaders)
         for a, i in self.ins.items():

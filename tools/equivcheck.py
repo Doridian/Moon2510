@@ -75,7 +75,7 @@ FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "Fi
          "GetModuleFileNameA": {1: 260}, "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
          "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
          "RegCreateKeyExA": {7: 4, 8: 4}, "RegOpenKeyExA": {4: 4}, "RegQueryValueExA": {3: 4},
-         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
+         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}, "WideCharToMultiByte": {7: 4}}
 CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
 
@@ -2036,7 +2036,7 @@ class Search:
             key = (self.kind_of_run(inp) if shown else "", d.what, d.where)
             old = self.found.get(key)
             size = len(o.reads) + len(o.calls)
-            if old is None or size < self.sizes[key]:
+            if old is None or size < self.sizes.get(key, M32):
                 self.sizes[key] = size
                 if u is not None:
                     n1, n2 = (Counter(c.target for c in x.calls) for x in (o, u))
@@ -2051,10 +2051,12 @@ class Search:
         """Whether two values passed to a call differ by what the made-up
         calls before it did (they wrote where their arguments point, or
         changed memory), and not by what each side loads: without that both
-        come to the call and pass the same, or another value for one of the
-        things the calls left there changes what one side passes and not what
-        the other does. Only arguments are looked at: anything else is taken
-        for the calls' doing."""
+        (or with memory as the calls left it from the start) both come to the
+        call and pass the same; or, by giving each thing they
+        loaded another value, only one side's rests on what a call left in the
+        frame, or both rest on the same fields and one loaded a field again
+        after a call. Only arguments are looked at: anything else is taken for
+        the calls' doing."""
         if d.what not in ("argument", "this") or d.call >= min(len(o.calls), len(u.calls)):
             return True
         n = d.call
@@ -2074,10 +2076,28 @@ class Search:
         got = passed(plain[0], plain[1]) if plain is not None and plain[1] is not None else None
         if there is None or got is not None and got[0] == got[1]:
             return True
-        left = [k for t in (o, u) for k in t.reads if k[0] == MADE or k[0] == CELL and k[2]]
-        rests: tuple[set[Key], set[Key]] = set(), set()         # what each side's value rests on, of those
-        for key in list(dict.fromkeys(left))[:24]:
-            old = self.case.world(inp).value(key, o.paths.get(key) or u.paths[key])
+        if inp.change:
+            # memory that's from the start what the calls made of it, first or last, and stays so
+            w = self.case.world(inp)
+            self.case._go(self.case.one, w)
+            self.case._go(self.case.two, w)
+            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: k[2])
+            for order in (cells[::-1], cells):
+                still = {(CELL, k[1], 0): w.values[k] for k in order}
+                w2 = self.case.world(inp.but(change=False, set={**inp.set, **still}))
+                try:
+                    got = passed(self.case._go(self.case.one, w2), self.case._go(self.case.two, w2))
+                except (Limit, Wild):
+                    continue
+                if got is not None:
+                    return got[0] == got[1]
+        paths = {**u.paths, **o.paths}
+        # (the nearest before the call; what was left in the frame first)
+        left = [k for t in (o, u) for k in sorted((k for k in t.reads[:t.calls[n].read + 2][::-1] if k[0] in (CELL, MADE)),
+                                                  key=lambda k: k[0] != MADE)[:64]]
+        rests: tuple[set[Key], set[Key]] = set(), set()         # what each side's value rests on
+        for key in dict.fromkeys(left):
+            old = self.case.world(inp).value(key, paths[key])
             for v in (old + 1 & M32, mix(inp.seed, 17, *key) & 0xF):
                 w = self.case.world(inp.but(set={**inp.set, key: v}))
                 try:
@@ -2087,9 +2107,17 @@ class Search:
                 for side in (0, 1):
                     if now and now[side] != there[side]:
                         rests[side].add(key)
-        # one kept what was there before, the other loads it again; two that both load something there differ in what
-        given = [{k for k in r if k[0] == CELL or k[2] == 0} for r in rests]
-        return bool(rests[0] | rests[1]) and not rests[0] & rests[1] and not (given[0] and given[1])
+        made = [{k for k in r if k[0] == MADE} for r in rests]
+        if made[0] or made[1]:
+            # one kept what was there before; two that both load something a call left differ in what they load
+            return not made[0] & made[1] and not all(any(k[2] == 0 for k in m) for m in made)
+        # one still has what it stored in a field, the other loads that field after a call
+        for side, t in ((0, o), (1, u)):
+            if any(k[0] == CELL and k[2] and st.get(k[1]) == there[side] for k in rests[1 - side] - rests[side]
+                   for st in t.stores[:n + 1]):
+                return True
+        # the same things, one of them loaded again after a call
+        return rests[0] != rests[1] and {paths[k] for k in rests[0]} == {paths[k] for k in rests[1]}
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""

@@ -134,6 +134,8 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
     frame: dict[int, Value] = {}
     flags: tuple[Value, int | None, int] = NOTHING, None, 32        # what was compared, with what, how wide
     code_list = list(md.disasm(code, base))
+    arriving: dict[int, dict[str, Value]] = {}      # what the registers hold where jumps forward go
+    ended = False                                   # the instruction before was a jmp or a ret
 
     def memory(ins: capstone.CsInsn, op: x86.X86Op) -> tuple[Value, int | None]:
         """(the value there, its offset in the frame if it's there)"""
@@ -205,6 +207,12 @@ def read(code: bytes, base: int, names: Names, constant: Constant) -> Side:
         name: str = ins.mnemonic
         ops = ins.operands
         off = ins.address - base
+        if ended and off in arriving:               # only jumps get here: not what the code before it had
+            regs = {r: v for r, v in regs.items() if arriving[off].get(r) == v}
+        ended = name == "jmp" or name.startswith("ret")
+        if name.startswith("j") and ops[0].type == x86.X86_OP_IMM and ops[0].imm - base > off:
+            to_ = ops[0].imm - base
+            arriving[to_] = {r: v for r, v in arriving.get(to_, regs).items() if regs.get(r) == v}
         if ins.group(x86.X86_GRP_BRANCH_RELATIVE) or name in ("call", "jmp"):
             pass
         else:
