@@ -100,6 +100,7 @@
 005d3730	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
 005dd1d0	004126d0	a place's constructor called in ours, in line there
 005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
+005e1c00	005e22c0	once each; after it the original has the camera's destructor in line (its two slots are in tellcheck.tsv)
 005e3c60	005f8430	the loop over three lines unrolled there
 005e3c60	009fe210	the loop over three lines unrolled there
 005e3c60	009fe2b4	the loop over three lines unrolled there
@@ -144,7 +145,12 @@
 00683b00	00735ca0	the linker's jump to DirectInputCreateA; ours calls through the import's slot. Twice in both
 0068e370	0070cf90	the film's file object's constructor in line in ours: the same fields; the hand-check video runs it
 0068e370	007160c0	a text's room, by our text's own function at one of the two
+006b72d0	00735d24	each order's text let go of in line there, by 006b8280 in ours
 006e5170	00735d24	the arrays' destructors in line on both sides, two more in ours
+006e55f0	00526200	the script's constructor, its two parts in line there, by 006e4e30 in ours; letting go of the file at either end, in line there at one, by 00526200 in ours
+006e55f0	006e4e30	the script's constructor, its two parts in line there, by 006e4e30 in ours; letting go of the file at either end, in line there at one, by 00526200 in ours
+006e55f0	006e5960	the script's constructor, its two parts in line there, by 006e4e30 in ours; letting go of the file at either end, in line there at one, by 00526200 in ours
+006e55f0	slot 0x0	the script's constructor, its two parts in line there, by 006e4e30 in ours; letting go of the file at either end, in line there at one, by 00526200 in ours
 00705e60	00706270	the first level of the sort is in line there; the slot is its compare function, in the frame
 00705e60	00735d24	the first level of the sort is in line there; the slot is its compare function, in the frame
 0070aa60	_imp__QueryPerformanceCounter	the performance counter in the time stamp counter's place, on purpose (src/clock.cpp)

@@ -50,6 +50,8 @@
 00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
 00585370	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+005e1c00	slot	[0x14]	the camera's destructor there, letting go of an object that a camera only read never has
+005e1c00	slot	[0xc]	the camera's destructor there, letting go of an object that a camera only read never has
 006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours
 00625e00	slot	[0x0]	the reference's release inline in ours, a call there; every block run
 00635460	slot	[0xc4]	0x635430 inline, ours calls it
