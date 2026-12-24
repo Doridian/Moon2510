@@ -4872,7 +4872,7 @@
 0055d440	Class_007398f0::FUN_0055a380	equiv	the same operations and offsets; registers ...; agrees: 159 of 159 runs, 100%
 0055d550	Class_007398f0::FUN_0055a4a0	equiv	the same operations; the cell's array is ...; agrees: 1184 of 1304 runs, 98%
 0055d7a0	Class_007398f0::FUN_0055a720	equiv	the same operations; the cell's array is ...; agrees: 1280 of 1576 runs, 100%
-0055dc30	Class_007398f0::FUN_0055ac10	equiv	the same operations and offsets; registers ...; agrees, but: 1109 of 1192 runs, 100%
+0055dc30	Class_007398f0::FUN_0055ac10	equiv	the same operations and offsets; registers ...; agrees: 5236 of 5592 runs, 100%
 0055de20	Class_00739ec0::FUN_0055ae50	match
 0055de40	Class_00739ec0::FUN_0055ae70	match
 0055de70	Class_00739ec0::FUN_0055aea0	equiv	the same instructions; a register saved in ...; agrees: 60 of 60 runs, 100%
@@ -4955,7 +4955,7 @@
 00565810	Class_0073a9c8::FUN_00562d50	equiv	read: read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
 00565850	Class_0073a9c8::FUN_00562d90	match
 00565880	Class_0073a940::FUN_00562dc0	equiv	the same operations and offsets; registers ...; agrees: 260 of 260 runs, 100%
-00565a80	FUN_00562fb0	equiv	read: seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes only the count at +4, and both write the vtable last
+00565a80	FUN_00562fb0	equiv	read: seen in both listings: ours writes a new region's vtable once more, before the first constructor too; that writes a vtable of its own and the count at +4, and both write the right vtable last
 00565f40	FUN_005634d0	equiv	the same operations and offsets; registers ...; agrees: 969 of 1040 runs, 97%
 00566170	FUN_005636f0	equiv	read: the same operations; the original has ...; read by low: whole, beside the original; the link of two regions is inline there
 005664d0	FUN_00563a60	equiv	read: the same calls, the two kinds in a ...; read by mvunit: whole, beside the original
@@ -6438,7 +6438,7 @@
 0060c1a0	FUN_006012a0	match
 0060c1c0	FUN_006012c0	equiv	registers and order; agrees: 1037 of 1112 runs, 97%
 0060c4f0	FUN_006015f0	equiv	registers and order; agrees: 346 of 371 runs, 100%
-0060c730	FUN_00601830	equiv	read: read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
+0060c730	FUN_00601830	equiv	registers and order; agrees: 948 of 1004 runs, 95%
 0060c930	FUN_00601a50	equiv	registers and order; agrees: 716 of 733 runs, 96%
 0060cb70	FUN_00601c90	equiv	registers and order; agrees: 737 of 764 runs, 100%
 0060ce10	Class_0073af5c::FUN_00601f30	equiv	registers and order; agrees: 610 of 619 runs, 100%

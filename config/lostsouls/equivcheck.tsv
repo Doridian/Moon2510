@@ -1681,6 +1681,9 @@
 00609ed0	[009fe110]	80,60	
 0060a660	[009fe2a8]	1	a picture is asked for
 0060a660	0070f390()	0,0,0,1	whether there's a file of the name
+0060c730	00735dfc()	2,2,1,0	how many numbers it finds
+0060c730	00735dfc>out arg2	3f800000,41200000,0	the first, a float
+0060c730	00735dfc>out arg3	40400000,3f800000,0	and the second
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
