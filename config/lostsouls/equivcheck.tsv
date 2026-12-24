@@ -1761,8 +1761,6 @@
 00610930	[00970024]	0	the last
 00610930	[ecx+600]	0,0,800,1	the first's flags
 00610930	[00970028]	0,1,800,2	the node's flags
-00610930	[ecx+5ec]	3,4,5,1	how many vertices
-00610930	[00970014]	2,6	how many vertices
 00610930	[ecx+5dc]	972000	the vertices, four in a block
 00610930	[00970004]	972200	the vertices, four in a block
 00610930	[ecx+60c]	973000	the triangles
@@ -1776,6 +1774,10 @@
 00610930	[00974020]	975000	its places
 00610930	[0097502c]	980000	its dots
 00610930	run	0060ffc0	a triangle's dots: it writes the dots only, not what's past them
+00610930	[[ecx+5fc]+24]	0	the last of its chain
+00610930	run	006100a0	a triangle's dots: it writes the dots only, not what's past them
+00610930	[ecx+5ec]	4	how many vertices: all the corners', or the dots fall outside the shadow
+00610930	[00970014]	4	how many vertices: all the corners'
 00616840	longer	4	a loop over the views' cells: ours goes through a block more each time round, so it reached the limit first
 00617720	[00a51a40]	1	the weather is on
 00617720	[0077085c]	1	

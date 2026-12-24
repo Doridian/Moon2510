@@ -35,6 +35,7 @@
 00445e20	FUN_00443e00	read by calls	whole, beside the original
 00446150	FUN_00444140	read by calls	whole, beside the original
 00449170	Class_0072d2e4::FUN_00447450	read by calls	whole, beside the original
+004529e0	Class_0072d8d4::FUN_00450e20	read by agent low and loose3	the blocks no run reached, beside the original; the others run the same
 00454730	Class_0072d8d4::FUN_00452c80	read by calls	whole, beside the original
 0045be20	Class_0072de08::FUN_00459c50	equivcheck, 2193 runs	68% of the blocks
 00464560	FUN_00462da0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
