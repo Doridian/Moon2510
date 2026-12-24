@@ -3276,13 +3276,60 @@
 006c57d0	[ecx+1028]	2,2,0	the lists' lengths
 006c57d0	[ecx+103c]	2,2,0	
 006c57d0	[ecx+1050]	2,2,0	
-006c57d0	00717ab0()	3,ffffffff	where the space is
 006c57d0	00735dfc>out arg2	61,614061,0	the names read
 006c57d0	00735dfc>out arg3	61,614061,0	
 006c57d0	00735dfc>out arg4	61,614061,0	
 006c57d0	00735dfc>out arg5	61,0	
 006c57d0	00735dfc>out arg6	61,0	
-006c57d0	run	00735d48	strchr
+006c57d0	007179c0()	3,ffffffff	where the space is
+006c57d0	run	00735d40	strchr
+006c6440	[arg0+0]	1,4	the tiles
+006c6440	[arg0+4]	1,4	
+006c6440	[arg0+8]	6,8	
+006c6440	[arg0+c]	6,8	
+006c6440	[[00788c30]+8]	0,1	the level's edges
+006c6440	[[00788c30]+c]	0,1	
+006c6440	[[00788c30]+10]	8,10	
+006c6440	[[00788c30]+14]	8,10	
+006c6bb0	[00a89a44]	400,408,401,404,400	the mode
+006c6bb0	[ecx+8b8]	0,1,2,3	whose
+006c6bb0	[ecx+8c4]	0,1,ffffffff	the line
+006c6bb0	[ecx+1028]	2,2,2,0	the lists' lengths
+006c6bb0	[ecx+103c]	2,2,2,0	
+006c6bb0	[ecx+1050]	2,2,2,0	
+006c6bb0	[ecx+10a0]	2,2,2,0	
+006c6bb0	[ecx+10b4]	2,2,2,0	
+006c6bb0	007179c0()	3,ffffffff	where the space is
+006c6bb0	004bb340()	0,1,1,ffffffff	the entries
+006c6bb0	00735dfc()	1,1,2	how many names the line has
+006c6bb0	00735dfc>out arg2	61,614061,0	the names read
+006c6bb0	00735dfc>out arg3	61,614061,0	
+006c6bb0	00735dfc>out arg4	61,614061,0	
+006c6bb0	00735dfc>out arg5	61,0	
+006c6bb0	00735dfc>out arg6	61,0	
+006c6bb0	run	00735d40	strchr
+006c8490	arg0	1,4	the tiles
+006c8490	arg1	1,4	
+006c8490	arg2	6,7	
+006c8490	arg3	6,7	
+006c8490	[[00788c30]+8]	0	the level's edges
+006c8490	[[00788c30]+c]	0	
+006c8490	[[00788c30]+10]	10	
+006c8490	[[00788c30]+14]	10	
+006c8490	[00a89a44]	10000,8000,58000,810000	the mode
+006c8490	[ecx+b7c]	1,3,1f	the kinds pressed
+006c8490	[ecx+e00]	1,3,1f	
+006c8490	[ecx+b54]	5	how many each has
+006c8490	[ecx+b58]	5	
+006c8490	[ecx+b5c]	5	
+006c8490	[ecx+b60]	5	
+006c8490	[ecx+b64]	5	
+006c8490	[ecx+dd8]	5,3,a	
+006c8490	[ecx+ddc]	5,3,a	
+006c8490	[ecx+de0]	5,3,a	
+006c8490	[ecx+de4]	5,3,a	
+006c8490	[ecx+de8]	5,3,a	
+006c8490	[00772d40]	1,2,3,4	the brush
 006c9a70	006cdd80()	1,1,1,0	the pages are made
 006c9a70	0067acd0>arg0+0	0	the page's place
 006c9a70	0067acd0>arg0+4	0	
@@ -3298,12 +3345,16 @@
 006cd4b0	[[00788c30]+10]	8,41	
 006cd4b0	[[00788c30]+14]	8	
 006cd4b0	longer	40	two rounds of a spectrum of 64 by 64
+006cd4b0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
+006cd4b0	0070aca0()	0093da98	room for the spectrum: a global that's as large
 006d1990	arg0	40000000,3f800000,0	how smooth
 006d1990	[[00788c30]+8]	0	the level's edges
 006d1990	[[00788c30]+c]	0	
 006d1990	[[00788c30]+10]	a,41	
 006d1990	[[00788c30]+14]	a	
 006d1990	longer	40	two rounds of a spectrum of 64 by 64
+006d1990	[009f1aa4]	@[00788c30],0	the map shows this level, or none
+006d1990	0070aca0()	0093da98	room for the spectrum: a global that's as large
 006d7590	arg1	52a,52b,52b,0	the combo box
 006d7590	[[[arg0+0]+bc]()+6c]	990000	its list
 006d7590	[00990064]	0,0,0,300000	
@@ -3329,3 +3380,4 @@
 006d9090	[[00788c30]+78]	1,0	
 006d9090	[[00788c30]+7c]	101,0	
 006d9090	[[00788c30]+80]	1	
+006d9090	[009f1aa4]	@[00788c30],0	the map shows this level, or none

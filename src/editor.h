@@ -95,6 +95,26 @@ static __forceinline int land_random()
     return DAT_0075713c >> 16 & 0x7fff;
 }
 
+// One of the bits set in a word, by its number, at random: the set ones
+// counted round, the first after so many
+static __forceinline int random_bit(unsigned bits)
+{
+    int left = (land_random() & 15) + 1;
+    unsigned bit = 1;
+    int number = 0;
+    for (;;) {
+        if (bits & bit && --left == 0)
+            return number;
+        if (bit == 0x8000) {
+            number = 0;
+            bit = 1;
+        } else {
+            bit += bit;
+            number++;
+        }
+    }
+}
+
 // The map view told of a tile's change, while it shows the current level
 static __forceinline void tell_map(unsigned what, int x, int y, int layer)
 {
@@ -203,9 +223,9 @@ static __forceinline void queue_command(Class_0072dd94 *command)
     }
 }
 
-// The names of a button's entries (0x78 bytes): the first's at its start
+// The names of a button's entries
 struct Names {
-    char field_0[0x78];
+    char field_0[10][12];
 };
 
 // The game object while the map is edited (0x1504 bytes; constructor
@@ -255,13 +275,13 @@ public:
     void FUN_006b2c40();                // and what they show set
     void FUN_006aa750(RECT tiles);
     void FUN_006a8820(RECT tiles, int keys);    // the heights changed by the brush
-    void FUN_006b1670(RECT tiles);
+    void FUN_006b1670(RECT tiles);      // things put at random under the brush, one kind for another
     void FUN_006b9480(RECT tiles, int keys);    // tunnels dug and filled
     __forceinline void put_start(Class_0073a940 *level, Class_00730a1c *player, int number, int x, int y);
     __forceinline void count_resources();
     __forceinline void drop_held();
     __forceinline void show_page(int page);
-    void FUN_006af330(RECT *tiles);
+    void FUN_006af330(RECT *tiles);     // what stands on tiles whose ground has changed put at its height
     void FUN_006c33d0(Type_004127b0 at);       // what an entry is put with, at a tile
     int FUN_006c5360(int player);
     void FUN_006b5ca0(int times, float amount, float factor, int flat);    // heights by noise
@@ -290,7 +310,7 @@ public:
     void FUN_006bc570(RECT tiles, unsigned what);   // tiles changed: what's drawn of them again
     void mark_at(int x, int y);         // inline: what's held at the mouse marked at a tile
     void FUN_006ae700();                // what's chosen shown in the window beside the panel
-    void FUN_006afac0();
+    int FUN_006afac0();                 // what's held to put made again: whether there is such a thing
 
     int field_870;                      // 1 at first
     int field_874;                      // whether something is shown at the mouse

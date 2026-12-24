@@ -21,26 +21,6 @@ extern "C" void __stdcall FUN_006b1500(int x, int y);
 extern "C" int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 extern "C" int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 
-// One of the bits set in a word, by its number, at random: the set ones
-// counted round, the first after so many
-static __forceinline int random_bit(unsigned bits)
-{
-    int left = (land_random() & 15) + 1;
-    unsigned bit = 1;
-    int number = 0;
-    for (;;) {
-        if (bits & bit && --left == 0)
-            return number;
-        if (bit == 0x8000) {
-            number = 0;
-            bit = 1;
-        } else {
-            bit += bit;
-            number++;
-        }
-    }
-}
-
 extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);
 extern "C" void __stdcall FUN_00652810(int shown);
 extern "C" void __stdcall FUN_00652910(int shown);
@@ -106,13 +86,13 @@ int Class_0073cd9c::FUN_006a56b0(unsigned key, BYTE state)
     case 0xa7:
         FUN_005fc1e0(-1, -1, -1, 0, -1, -1);
         break;
-    case 0xd7:
+    case 0xd6:
         FUN_00652810(!(DAT_00752078 >> 6 & 1));
         break;
-    case 0xd8:
+    case 0xd7:
         FUN_00652910(!(DAT_00752078 >> 4 & 1));
         break;
-    case 0xd9: {                        // the other layer
+    case 0xd8: {                        // the other layer
         int surface_now = 0;
         if (current_view())
             surface_now = surface(camera(FUN_00403080(-1)));
@@ -120,7 +100,7 @@ int Class_0073cd9c::FUN_006a56b0(unsigned key, BYTE state)
             FUN_006544c0(!surface_now, FUN_00403080(-1), 0);
         break;
     }
-    case 0xdf:
+    case 0xde:
         FUN_00652b50(!(DAT_00752078 >> 7 & 1));
         break;
     case 0x16e: case 0x17a: case 0x17b: case 0x17c: case 0x17d:

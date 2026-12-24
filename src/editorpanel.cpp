@@ -11,6 +11,7 @@
 #include "params.h"
 #include "marks.h"
 #include "mesh.h"
+#include "editorshown.h"
 
 extern "C" const WCHAR DAT_007536a8[];  // %u
 extern "C" const WCHAR LSDAT_00764114[];    // %d
@@ -318,13 +319,8 @@ void Class_0073cd9c::FUN_006c0620(Class_0073b1bc *window, int id)
     if (DAT_00a469c4 && !(DAT_00a66a1c & (PUT_POINTS | PUT_MARKERS))) {
         // Nothing chosen yet to show in the window beside the panel
         Class_0073bd58 *view = (Class_0073bd58 *)DAT_00a469c4->FUN_0062a140(0x3e8);
-        if (view) {
-            NineMeshes meshes;
-            for (int i = 0; i < 5; i++)
-                view->FUN_0062f060(i);
-            view->FUN_0062ec80(meshes.field_0, 0, 0, 0.5f, 0, 0, 0);
-            meshes.drop();
-        }
+        if (view)
+            show_nothing(view);
     }
     text.release();
 }
@@ -473,16 +469,6 @@ static __forceinline void unpress_ground(Class_0073b1bc *page)
     press(page, BUTTON_WATER, 0);
 }
 
-// A mesh put in a place that holds one
-static __forceinline Class_0073ae94 *hold_mesh(Class_0073ae94 *&place, const char *name)
-{
-    Class_0073ae94 *mesh = FUN_005ef7a0(name);
-    if (place)
-        place->FUN_005efa20();
-    place = mesh;
-    return mesh;
-}
-
 // A button of the panel pressed. Those of the ground's things show what's
 // chosen in the window beside it: the first in the middle, up to four others
 // around it
@@ -611,13 +597,13 @@ void Class_0073cd9c::FUN_006c16e0(Class_0073b1bc *window, int id)
         turned = 1;
         for (i = 0; i < 5; i++)
             if (field_e00 & 1 << i)
-                entries[i] = DAT_00767ac0.FUN_004ba660(field_b80[i].field_0);
+                entries[i] = DAT_00767ac0.FUN_004ba660(field_b80[i].field_0[0]);
     } else if (DAT_00a66a1c & MODE_GROUP_B) {
         for (i = 0; i < 5; i++)
             if (field_b7c & 1 << i)
-                entries[i] = DAT_00767ac0.FUN_004ba660(field_8fc[i].field_0);
+                entries[i] = DAT_00767ac0.FUN_004ba660(field_8fc[i].field_0[0]);
     } else if (DAT_00a66a1c & MODE_SINGLE)
-        entries[0] = DAT_00767ac0.FUN_004ba660(field_e08[field_f7c].field_0);
+        entries[0] = DAT_00767ac0.FUN_004ba660(field_e08[field_f7c].field_0[0]);
     else if (DAT_00a66a1c & MODE_LAID)
         entries[0] = DAT_00767ac0.FUN_004ba660(field_f98[field_1018]);
     Class_0073bd58 *view = (Class_0073bd58 *)DAT_00a469c4->FUN_0062a140(0x3e8);
@@ -667,7 +653,6 @@ enum {
 };
 
 extern "C" const char DAT_00740cb0[];   // %d
-extern "C" const char DAT_007544a0[];   // %s # %s %s %s %s
 extern "C" const char DAT_00754864[];   // %1.1f,%1.1f
 extern "C" int DAT_007510a0;            // the camera's: whether it stays within the level's border,
 extern "C" float DAT_007510ac;          // its greatest distance,
@@ -953,26 +938,6 @@ void Class_0073cd9c::FUN_006c2270(Class_0073b1bc *window, int id)
 
 // --- the window beside it ---------------------------------------------------
 
-// Nothing shown there
-static __forceinline void show_nothing(Class_0073bd58 *view)
-{
-    NineMeshes meshes;
-    for (int i = 0; i < 5; i++)
-        view->FUN_0062f060(i);
-    view->FUN_0062ec80(meshes.field_0, 0, 0, 0.5f, 0, 0, 0);
-    meshes.drop();
-}
-
-// The first word of a line
-static __forceinline int word_length(const Class_0073d17c *names, int line)
-{
-    Type_006fe590 name;
-    name.copy(&names->field_4[line]);
-    int length = name.FUN_006ff540(' ', -1);
-    name.release();
-    return length;
-}
-
 // What's chosen in the list of objects shown: a building at the mouse, a unit
 // (with its chassis' weapons, "name@part" in the line) beside the panel
 void Class_0073cd9c::FUN_006ae700()
@@ -990,18 +955,8 @@ void Class_0073cd9c::FUN_006ae700()
         case 3: names = &field_1048; break;
         default: return;
         }
-        if (field_8c4 >= names->field_8)
-            return;
-        int length = word_length(names, field_8c4);
-        if (length < 0) {
-            if (field_8c4 >= names->field_8)
-                return;
-            Type_006fe590 name;
-            name.copy(&names->field_4[field_8c4]);
-            length = name.field_0->field_8;
-            name.release();
-        }
-        if (field_8c4 >= names->field_8)
+        int length = first_word_length(names, field_8c4);
+        if (length < 0)
             return;
         Type_006fe590 name, word;
         name.copy(&names->field_4[field_8c4]);
@@ -1044,32 +999,12 @@ void Class_0073cd9c::FUN_006ae700()
             FUN_006c5070(0x10000000);
         Class_0073bd58 *view = (Class_0073bd58 *)DAT_00a469c4->FUN_0062a140(0x3e8);
         NineMeshes meshes;
-        // How it's shown: the entry of the chassis' own group its value 3 says
-        values = DAT_00767ac0.values_by_id(entry);
-        const float *look = (const float *)DAT_00767ac0.values_by_id(
-            (DAT_00767ac0.FUN_004ba710(3) & 0xffff0000) + values[3].word);
+        const float *look = shown_look(DAT_00767ac0.values_by_id(entry));
         int count = 0;
         for (i = 0; i < 5; i++) {
-            char *name = names[i];
-            if (!strlen(name))
+            if (!strlen(names[i]))
                 break;
-            char *part = strchr(name, '@');
-            if (part) {
-                *part = 0;
-                int other = DAT_00767ac0.FUN_004ba660(part + 1);
-                if (other == -1)
-                    continue;
-                values = DAT_00767ac0.values_by_id(other);
-                if (!values || !hold_mesh(meshes.field_0[count + 4], values[1].text))
-                    continue;
-            }
-            int own = DAT_00767ac0.FUN_004ba660(name);
-            if (own == -1)
-                continue;
-            values = DAT_00767ac0.values_by_id(own);
-            if (!values)
-                continue;
-            hold_mesh(meshes.field_0[count++], values[1].text);
+            add_named_mesh(meshes, count, names[i]);
         }
         for (i = 0; i < 5; i++)
             view->FUN_0062f060(i);
