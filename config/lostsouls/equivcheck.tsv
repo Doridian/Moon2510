@@ -4047,6 +4047,7 @@
 00504b60	[[0077ade0]+c]	0
 00504b60	run	00503fa0	an assignment, a call there, inline in ours
 00512710	run	0067ec30,00464400	a window let go of: by its deleting destructor there, by the counted release in ours
+0051c980	run	0043b2b0	an array let go of: by calls more often in ours than there
 00529380	[00788c44]	1,2	how many kinds
 00529380	[[00788c40]+4]	0,0,1	whose they are
 00529380	[ecx+10]	0,0,1
