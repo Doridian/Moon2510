@@ -279,6 +279,15 @@ def output(callee: int, hint: bool) -> str:
         equivcheck.load_hints = real
 
 
+def output_of_virtual(callee: str) -> str:
+    """The same of a virtual method's, called by the hint's path or by none."""
+    def code(before: int) -> list[bytes | int]:
+        return [b"\x51\xC7\x04\x24" + d(before) + b"\x54" + VIRTUAL + POP + ZERO + RET]
+    given = Hints(outputs={callee: [(0, 0, [7])]}, unread={callee: {(0, 0)}}) if callee else Hints()
+    with told("load_hints", {FUNCTION: given}):
+        return verdict(code(3), code(4))[0]
+
+
 @contextlib.contextmanager
 def told(name: str, value: object) -> Generator[None]:
     """With what equivcheck.NAME() gives set."""
@@ -896,6 +905,9 @@ def main() -> int:
              [slot_again(c) for c in (SETS, READS)] == [{0: True}] * 2),
             ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
             ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
+            ("a virtual callee's hint goes by its path", output_of_virtual("[[ecx+0]+14]") == "agrees"),
+            ("or by its slot, for any object's", output_of_virtual("[*+14]") == "agrees"),
+            ("and another slot's isn't taken for it", output_of_virtual("[*+18]") == output_of_virtual("") != "agrees"),
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),
             ("a REP over 0x5000 dwords ends", verdict(cleared(0), cleared(0))[0] == "agrees"),
             ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),

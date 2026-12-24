@@ -92,7 +92,7 @@ class Hint:
 class Hints:
     """What config/equivcheck.tsv says of one function."""
     cells: list[Hint] = field(default_factory=list)
-    # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
+    # by call target, an import by its name, a virtual one by its path: (argument, -1 ecx, None an address; + this; values)
     outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     # by call target, a virtual one by its path: {argument: how many bytes there are where it points}
@@ -127,6 +127,9 @@ class Layout:
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
         # of those, by call target, the ones the callee is said not to read before it writes them
         self.unread: dict[int, set[tuple[int | None, int]]] = {}
+        # both of virtual ones, by their paths: (what the path has to match, the outputs, those that aren't read)
+        self.virtual: list[tuple[re.Pattern[str], list[tuple[int | None, int, list[int]]], set[tuple[int | None, int]]]] = []
+        self.met: set[int] = set()              # the made-up targets already looked up there
         self.hinted: dict[Kind, Hint | None] = {}
         self.steady: set[tuple[Kind, int]] = set()      # cells that calls to a target aren't to change
 
@@ -154,6 +157,18 @@ class Layout:
         """The shape of what a call to target returns (what 0) or writes
         where its argument number what - 2 points."""
         return self.shape((RETS, target * 16 + what))
+
+    def look_up(self, target: int) -> None:
+        """Before outputs and unread are asked for a virtual method: what the hints say of its path."""
+        k = (target - CODES) // 16
+        if not self.virtual or target in self.met or not 0 <= k < len(self.code_kinds):
+            return
+        self.met.add(target)
+        path = self.path(self.code_kinds[k])
+        for pattern, outputs, unread in self.virtual:
+            if pattern.fullmatch(path):
+                self.outputs.setdefault(target, []).extend(outputs)
+                self.unread.setdefault(target, set()).update(unread)
 
     def path(self, kind: Kind) -> str:
         shape, off = kind
@@ -1031,6 +1046,7 @@ class Side:
                         if (self.fmask.get(v + off) or v + off > TOP) and (always or mix(self.inp.seed, 3, n, off) % 10 < 6):
                             self.fmask[v + off] = 0
                             self.rewritten.add(v + off)
+        self.layout.look_up(target)
         for arg, at, values in self.layout.outputs.get(target, []):
             # a hint says what it leaves there
             to = at if arg is None else (ecx if arg < 0 else args[arg] if arg < len(args) else 0) + at & M32

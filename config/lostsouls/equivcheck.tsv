@@ -982,6 +982,10 @@
 004fb450	[[[ecx+2b0]+90]	ffffffff,0,1	the tab shown
 004fb450	0070aca0()	0,@[00a60144],@[00a60144],@[00a60144]	what was made, or 0
 004fb450	[0066db50()]	2,7	
+004fb450	[*+a8]>out arg0	0,a,64	place_inside_frame (or ScrollControl's, that calls it first): sets all of its RECT and reads none of it; no other window's vtable has anything else there
+004fb450	[*+a8]>out arg0+4	0,14,20	
+004fb450	[*+a8]>out arg0+8	280,64,c8	
+004fb450	[*+a8]>out arg0+c	1e0,60,200	
 004ffd90	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals' room
 004ffd90	[00952060]	e,14	its lines' height
 004ffd90	[00962060]	e,14	

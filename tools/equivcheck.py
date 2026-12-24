@@ -1547,8 +1547,11 @@ class Case(Runner):
         self.layout.kinds[(REGS, 0)] = POINTER
         hints = load_hints().get(self.addr, Hints())
         self.layout.hints = hints.cells
-        self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items()}
-        self.layout.unread = {self._named(c): v for c, v in hints.unread.items()}
+        self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items() if not virtual(c)}
+        self.layout.unread = {self._named(c): v for c, v in hints.unread.items() if not virtual(c)}
+        # * is any object in a virtual one's path
+        self.layout.virtual = [(re.compile(re.escape(str(c)).replace(r"\*", ".+")), v, hints.unread.get(c, set()))
+                               for c, v in hints.outputs.items() if virtual(c)]
         self.layout.stub_names = self.orig.image.stub_names
         for stub, name in self.layout.stub_names.items():
             if name in FILLS:
@@ -1969,6 +1972,11 @@ class Case(Runner):
 HINTS = game.CONFIG / "equivcheck.tsv"
 
 
+def virtual(callee: int | str) -> bool:
+    """Whether a hint's callee is a virtual one's path."""
+    return isinstance(callee, str) and callee.startswith("[")
+
+
 @functools.cache
 def load_hints() -> dict[int, Hints]:
     """config/equivcheck.tsv: the values some cells are to have, where the
@@ -1977,7 +1985,8 @@ def load_hints() -> dict[int, Hints]:
     its values, comma-separated (= before the first: in every run, for a
     cell that never has another), and a note. Or, for the path, what a call
     leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address], an
-    import by its name;
+    import by its name, a virtual one by its path, where * is any object:
+    [*+a8]>arg0;
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
@@ -2013,9 +2022,9 @@ def load_hints() -> dict[int, Hints]:
                 to: int | str = m.group(1) if m.group(1).startswith("[") else int(m.group(1), 16)
                 of.sizes.setdefault(to, {})[int(m.group(2))] = int(values[0], 16)
                 continue
-            m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
+            m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+|\[.+\])>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
-                callee: int | str = m.group(1) if m.group(1)[0].isupper() else int(m.group(1), 16)
+                callee: int | str = m.group(1) if re.match(r"[A-Z\[]", m.group(1)) else int(m.group(1), 16)
                 at = int(m.group(5) or "0", 16) + int(m.group(6) or "0", 16)
                 arg = None if m.group(5) else -1 if m.group(4) else int(m.group(3))
                 of.outputs.setdefault(callee, []).append((arg, at, [int(v, 16) for v in values]))

@@ -2456,7 +2456,8 @@ runs in five then use them; with `=` before the values every run does, for what
 the game never has otherwise (the one vtable whose class has the method, a
 count that is never negative): say in the note how that's known. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say); an
-import goes by its name, `SystemTimeToFileTime>arg1+0`.
+import goes by its name, `SystemTimeToFileTime>arg1+0`, a virtual one by its
+path, where `*` is any object: `[*+a8]>arg0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
 callee's own lines hold too when it's run by itself to see what it reads and
 writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
