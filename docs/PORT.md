@@ -305,6 +305,14 @@ relies on both being the same bytes, so these must be aliases, at the offset
 the field has in the new layout. In 64 bits that's only safe if `src/` says
 which field it is.
 
+On x86-64 the compilers count on an array of 16 bytes or more being at a
+multiple of 16 (clang++ reads them with `movaps`), and an alias is where its
+owner puts it. So a global that reaches past the end of the one it starts in is
+no alias but has room of its own: the two only touch because the original's loop
+counts from before its array (`g_archive_ids`). And an owner that isn't an array
+itself is moved for the one inside it to be at 16 (`DAT_00a3e854`, the turns).
+What can't be helped is in the linker's notes ("arrays ... that aren't at 16").
+
 Before `WinMain` the C runtime calls 376 functions from a table to make the
 static objects; 261 are in `src/`. The port calls them itself, in the
 table's order, after the data is loaded. C++ must not construct those objects
@@ -343,7 +351,7 @@ found mistakes:
 | --- | --- |
 | `cut` | a dialog's name through an `int`, by a cast to `size_t` in between |
 | `field` | an array's vtable declared as a `DWORD`; the music's file names in a parameter record |
-| `size` | arrays of addresses made and moved with the size of an `int` |
+| `size` | arrays of addresses made and moved with the size of an `int`; any function that takes a `void *` and a number is looked at, the game's own `memmove` too |
 | `zero` | the 0 after the last text of a `...`; a word that is an address (`AddressWord`) given for `...` |
 | `abi` | a C function declared otherwise than where it is: four numbers for a `RECT`, a class by its bytes for one with a copying of its own, a number for an address |
 | `union` | a console variable of 4 bytes read and written as one of 8 |
