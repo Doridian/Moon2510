@@ -288,21 +288,6 @@ struct SessionsArray {
     int grow_by;                        // the step it grows by
 };
 
-// And one of 0x14 bytes an element, plain
-struct Type_0064d910 {
-    struct Element {
-        int field_0[5];
-    };
-
-    void FUN_0064d910(int size, int grow, int release);     // MFC's SetSize
-
-    const Vftable *field_0;             // its vtable
-    Element *elements;                  // the elements
-    int count;                          // how many
-    int room;                           // room for how many
-    int grow_by;                        // the step it grows by
-};
-
 // A script held
 struct HeldScript {
     __forceinline HeldScript() : field_0(0) {}

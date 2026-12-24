@@ -15,7 +15,7 @@ extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int DAT_00a3d21c;            // how the views share it: 4 for one that leaves the panels
                                         // room
-extern "C" Dialog *DAT_00a3d2c4;            // a window the panels keep, or 0
+extern "C" Dialog *DAT_00a3d2c4;            // the window that has the keys, or 0
 static Dialog *const DAT_0073c734 = 0;          // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
@@ -43,6 +43,7 @@ extern "C" int __stdcall FUN_00569ab0(MapScroller *map);        // it's gone
 
 #include "mapview.h"
 #include "port.h"
+#include "gamestate.h"
 extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and
@@ -70,7 +71,7 @@ static __forceinline int make_screen()
     if (!FUN_00651a10() || !FUN_00650240() || !FUN_006515f0() || !FUN_006517c0() || !FUN_00651900()
         || !FUN_00652020())
         return 0;
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         g_interface->FUN_006c58d0();
     FUN_006536a0();
     FUN_00653c40();
@@ -82,7 +83,7 @@ static __forceinline int make_screen()
 
 extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b)
 {
-    if (g_game_state < 4) {
+    if (g_game_state < GAME_NONE) {
         g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
         FUN_0064eb40(1);
         make_screen();
@@ -169,7 +170,7 @@ extern "C" void __stdcall FUN_00652cd0(int hide)
 
 extern "C" void __stdcall pause_game(int pause)
 {
-    if (g_game_state == 0 || g_game_state == 1) {
+    if (g_game_state == GAME_CAMPAIGN || g_game_state == 1) {
         FUN_0040afc0(pause);
         if (g_interface)
             g_interface->FUN_0048f560(pause, 0);
@@ -329,17 +330,17 @@ int MapScroller::FUN_0065a9a0(const RECT *rect, Dialog *window)
 void MapScroller::FUN_0065aa70(Texture *texture, int scale)
 {
     ImageParts parts = { scale, scale, 2 };
-    ImageColour colour = { 0, 0, 0, 0 };
+    ShownPart part = { 0, 0, 0, 0 };
     ++field_78->references;
     ImageControl *old = field_78;
     ((Dialog *)parent())->FUN_00629300(old);
     cover(field_78);
     ImageControl *image = field_78;
-    colour.field_4 = (float)(image->screen_place.right - image->screen_place.left)
+    part.field_4 = (float)(image->screen_place.right - image->screen_place.left)
                      / (texture->texture_images.elements->field_c * scale);
-    colour.field_c = (float)(image->screen_place.bottom - image->screen_place.top)
+    part.field_c = (float)(image->screen_place.bottom - image->screen_place.top)
                      / (texture->texture_images.elements[texture->image(0, 0, 0)].field_10 * scale);
-    image->FUN_0062c1b0(texture, &colour, &parts);
+    image->FUN_0062c1b0(texture, &part, &parts);
 }
 
 int MapScroller::FUN_0065ab80(int value, int last)

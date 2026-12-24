@@ -11,13 +11,15 @@
 #include "repair.h"
 #include "mission.h"
 #include "resize.h"
+#include "race.h"
+#include "objectkind.h"
 
 extern "C" BYTE DAT_00780a2c, DAT_00780a3c, DAT_00780a4c, DAT_00780a60, DAT_00780a68;
 extern "C" BYTE DAT_00780a7c, DAT_00780a14, DAT_00780a8c, DAT_00780ab0, DAT_00780ac4;
 extern "C" BYTE DAT_00780acc;
 
 // The players' colours (0xaabbggrr), by number
-extern "C" unsigned DAT_00746514[];
+extern "C" unsigned DAT_00746514[16];
 
 // The amounts of money to give, and the one chosen
 extern "C" int DAT_007466c0[4];
@@ -146,7 +148,7 @@ void Class_00734abc::FUN_00516f10()
     int found = 0;
     while (List<ByDeleting>::next_live(*selected, i)) {
         RepairVehicle *unit = (RepairVehicle *)(*selected)->elements[i];
-        if (!unit || (unit->class_bits() & 0x20c00101) != 0x20c00101
+        if (!unit || !IS_A(unit, OBJECT_REPAIR_VEHICLE)
             || !unit->FUN_0049bd90_s232())
             continue;
         if (!found) {
@@ -471,19 +473,19 @@ extern "C" void __stdcall FUN_00518410(WideText *name, int race)
     if (name->buffer->length)
         return;
     switch (race) {
-    case 1: {
+    case RACE_UCS: {
         START_STATIC(DAT_00780a74, DAT_00780a7c, 2, FUN_00518680)
         look_up(DAT_00780a74, "translatePlayerNameUCS");
         share_name(name, DAT_00780a74);
         return;
     }
-    case 2: {
+    case RACE_ED: {
         START_STATIC(DAT_00780a78, DAT_00780a7c, 1, FUN_005186b0)
         look_up(DAT_00780a78, "translatePlayerNameED");
         share_name(name, DAT_00780a78);
         return;
     }
-    case 3: {
+    case RACE_LC: {
         START_STATIC(DAT_00780a70, DAT_00780a7c, 4, FUN_00518650)
         look_up(DAT_00780a70, "translatePlayerNameLC");
         share_name(name, DAT_00780a70);
@@ -853,17 +855,17 @@ void Class_00734c84::FUN_00519940()
         FUN_00518410(&DAT_00780a28, player->race);
         field_ac->append(DAT_00780a28.buffer->text, player->colour + 1);
         switch (player->race) {
-        case 1:
+        case RACE_UCS:
             START_STATIC(DAT_00780a1c, DAT_00780a2c, 8, FUN_00519d00)
             look_up(DAT_00780a1c, "translateRaceUCS");
             share_text(DAT_00780a24, DAT_00780a1c);
             break;
-        case 2:
+        case RACE_ED:
             START_STATIC(DAT_00780a20, DAT_00780a2c, 4, FUN_00519d30)
             look_up(DAT_00780a20, "translateRaceED");
             share_text(DAT_00780a24, DAT_00780a20);
             break;
-        case 3:
+        case RACE_LC:
             START_STATIC(DAT_00780a18, DAT_00780a2c, 0x10, FUN_00519cd0)
             look_up(DAT_00780a18, "translateRaceLC");
             share_text(DAT_00780a24, DAT_00780a18);
@@ -906,17 +908,17 @@ void Class_00734b54::FUN_00517b10()
         FUN_00518410(&DAT_00780aac, player->race);
         field_90->append(DAT_00780aac.buffer->text, player->colour + 1);
         switch (player->race) {
-        case 1:
+        case RACE_UCS:
             START_STATIC(DAT_00780a9c, DAT_00780ab0, 0x10, FUN_00518320)
             look_up(DAT_00780a9c, "translateRaceUCS");
             share_text(DAT_00780aa8, DAT_00780a9c);
             break;
-        case 2:
+        case RACE_ED:
             START_STATIC(DAT_00780aa0, DAT_00780ab0, 8, FUN_00518350)
             look_up(DAT_00780aa0, "translateRaceED");
             share_text(DAT_00780aa8, DAT_00780aa0);
             break;
-        case 3:
+        case RACE_LC:
             START_STATIC(DAT_00780a98, DAT_00780ab0, 0x20, FUN_005182f0)
             look_up(DAT_00780a98, "translateRaceLC");
             share_text(DAT_00780aa8, DAT_00780a98);
@@ -1118,7 +1120,7 @@ void Class_00734fbc::FUN_005236f0()
                 GUID script;
                 if ((object->class_bits() & 0x400101) == 0x400101)
                     ((ScriptedUnit *)object)->FUN_00536110(&script);
-                else if ((object->class_bits() & 0x20101) == 0x20101)
+                else if (IS_A(object, OBJECT_UNIT_LIST))
                     ((UnitList *)object)->FUN_004c19a0(&script);
                 else
                     continue;

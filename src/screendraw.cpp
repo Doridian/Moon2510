@@ -16,6 +16,12 @@
 #include "screen.h"
 #include "string.h"
 #include "window.h"
+#include "race.h"
+#include "gamestate.h"
+#include "port.h"
+#ifdef PORT
+#include "wide.h"
+#endif
 
 extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
 extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of
@@ -46,7 +52,7 @@ extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText DAT_0075a028;       // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
-extern "C" float DAT_009dc7f8;          // the same on the screen, y as the backend has it
+extern "C" float DAT_009dc7f8;          // the mouse on the screen, y as the backend has it
 extern "C" float DAT_009dc7f4;
 extern "C" int DAT_009dcd8c;            // the tile it's over
 extern "C" int DAT_009dcd90;
@@ -79,8 +85,8 @@ extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the c
 
 // How long the last frames took, in seconds, for Graph.DrawDistance
 extern "C" float DAT_009db3e0[4];
-extern "C" int DAT_009db3f0;            // the first of them,
-extern "C" int DAT_009db3f4;            // and where the next goes
+extern "C" int DAT_009db3f0;            // the index of the oldest,
+extern "C" int DAT_009db3f4;            // and of the next
 
 // The pictures and meshes drawn with
 extern "C" Texture *DAT_009db860;           // the cursors
@@ -356,13 +362,13 @@ extern "C" void __stdcall set_race_banner(Player *player)
     ByteText file;
     file.init();
     switch (player->race) {
-    case 1:
+    case RACE_UCS:
         banner_file(file, 0x1003);
         break;
-    case 2:
+    case RACE_ED:
         banner_file(file, 0x1002);
         break;
-    case 3:
+    case RACE_LC:
         banner_file(file, 0x1004);
         break;
     default:
@@ -470,10 +476,16 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
     unsigned cursor = mouse_over_map();
     if ((int)cursor >= VIEW_CURSORS)
         cursor = FUN_00658780(object, x, y);
-    else if (g_game_state < 4 && g_interface)
+    else if (g_game_state < GAME_NONE && g_interface)
         g_interface->FUN_00483400();
     float width = DAT_009dd038 * 0.1f;
     float height = DAT_009dd034 * -0.1f;
+#ifdef PORT
+    // A tenth of half the screen's width: on a wide one as on 4:3 of its height
+    float most = interface_width((float)DAT_009dcfc8, (float)DAT_009dcfc4) * 0.05f;
+    width = most;
+    height = height < 0 ? -most : most;
+#endif
     if (DAT_009db8b8)
         width = height = (float)DAT_009db8b8;
     DAT_009dc7f8 = (float)(g_mouse_position / 8);
@@ -611,10 +623,10 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
     if (FUN_0060a630()) {
         FUN_00617cc0();
         if (view_camera().field_84) {
-            gather_objects(g_game_state == 3, 1);
+            gather_objects(g_game_state == GAME_EDITOR, 1);
             FUN_0060d7a0();
         } else {
-            gather_objects(g_game_state == 3, 0);
+            gather_objects(g_game_state == GAME_EDITOR, 0);
             FUN_00612c80();
         }
         FUN_00615a90();
@@ -683,7 +695,7 @@ static __forceinline void keep_time(__int64 time)
         FUN_006f3070();
     int now = DAT_009db3f4;
     DAT_009db3f4 = (now + 1) % 4;
-    DAT_009db3e0[now] = (float)time / ((float)(DWORD)DAT_00a66d74 * 1000.0f);
+    DAT_009db3e0[now] = (KeptFloat)time / ((KeptFloat)(DWORD)DAT_00a66d74 * 1000.0f);
     if ((DAT_009db3f4 - DAT_009db3f0 + 4) % 4 == 3) {
         float longest = 0;
         for (int i = 0; i < 3; i++)
@@ -701,11 +713,21 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
+#ifdef PORT
+// port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
+// progress of a level a script loads, and nothing is seen of it in the original
+bool moon_draws_here();
+#endif
+
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = DAT_00759f34;
     if (!DAT_009dd09c || GetForegroundWindow() != window)
         return;
+#ifdef PORT
+    if (!moon_draws_here())
+        return;
+#endif
     __int64 time = game_clock();
     if (DAT_009db8f0) {
         g_frame_number++;
@@ -729,7 +751,8 @@ extern "C" void __stdcall draw_screen(int still)
         for (int i = 0; i <= DAT_009dcd70; i++) {
             if (i != current && FUN_005fba90(i == DAT_009dcd70 ? current : i)) {
                 set_day_light();
-                fog_colour(clear, g_game_state < 4 && g_view_index >= 0 && FUN_006187d0() == 2);
+                fog_colour(clear, g_game_state < GAME_NONE && g_view_index >= 0
+                    && FUN_006187d0() == 2);
                 FUN_005fba90(current);
                 break;
             }
@@ -743,7 +766,7 @@ extern "C" void __stdcall draw_screen(int still)
     clear.parts[3] = 1.0f;
     if (DAT_009dd120(&clear, 1)) {
         FUN_005fee20(0);
-        if (g_game_state == 5)
+        if (g_game_state == GAME_NOT_YET)
             FUN_00469a40(4);
         FUN_005ed700();
         FUN_005feb80();
@@ -754,7 +777,7 @@ extern "C" void __stdcall draw_screen(int still)
         DAT_009dc7f4 = (float)(DAT_00a3d534 / 8);
         if (DAT_009dd034 > 0)
             DAT_009dc7f4 = DAT_009dcfc4 - DAT_009dc7f4;
-        if (g_game_state < 4 && g_view_index >= 0) {
+        if (g_game_state < GAME_NONE && g_view_index >= 0) {
             DAT_009db7fc = g_interface->get_part()->player->colour;
             int first = 1;
             current = g_view_index;

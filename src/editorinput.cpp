@@ -10,6 +10,8 @@
 #include "mission.h"
 #include "keys.h"
 #include "window.h"
+#include "commandnumbers.h"
+#include "objectkind.h"
 
 extern "C" const char DAT_00740cb0[];    // %d
 extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down
@@ -66,8 +68,8 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
     int number = DAT_007422a8[place].field_0;
     int time;
     switch (number) {
-    case 0x86:                          // what's chosen turned a quarter
-        if (held_object && is_kind(held_object, 0xc00101)) {
+    case COMMAND_ROTATE_BUILDING:                          // what's chosen turned a quarter
+        if (held_object && is_kind(held_object, OBJECT_VEHICLE)) {
             MapObject *object = (MapObject *)held_object;
             Position at = object->position;
             int angle = ((object->heading >> 6) + 1 & 3) << 6;
@@ -83,16 +85,16 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
                 show_chosen();
         }
         break;
-    case 0xa7:
+    case COMMAND_SHOW_NORTH:
         FUN_005fc1e0(-1, -1, -1, 0, -1, -1);
         break;
-    case 0xd6:
+    case COMMAND_TOGGLE_MAP:
         FUN_00652810(!(g_panels_shown >> 6 & 1));
         break;
-    case 0xd7:
+    case COMMAND_TOGGLE_PANEL:
         FUN_00652910(!(g_panels_shown >> 4 & 1));
         break;
-    case 0xd8: {                        // the other layer
+    case COMMAND_TOGGLE_TUNNELS: {                        // the other layer
         int surface_now = 0;
         if (current_view())
             surface_now = surface(camera(get_view(-1)));
@@ -100,34 +102,37 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
             FUN_006544c0(!surface_now, get_view(-1), 0);
         break;
     }
-    case 0xde:
+    case COMMAND_VIEW_MODE:
         FUN_00652b50(!(g_panels_shown >> 7 & 1));
         break;
-    case 0x16e: case 0x17a: case 0x17b: case 0x17c: case 0x17d:
+    case COMMAND_EDITOR_TRASH_ON_OFF: case COMMAND_EDITOR_NEXT_BRUSH:
+    case COMMAND_EDITOR_PREV_BRUSH: case COMMAND_EDITOR_RANGE_UP: case COMMAND_EDITOR_RANGE_DOWN:
         command->type = DAT_007422a8[place].field_0;
         queue_command(command);
         return 1;
-    case 0x180:
+    case COMMAND_EDITOR_SELECT_BRUSH_FLAT_AVERAGE:
         command->type = COMMAND_TOOL;
         command->field_18 = 8;
         queue_command(command);
         return 1;
-    case 0x181:
+    case COMMAND_EDITOR_SELECT_BRUSH_RANDOM_SIN:
         command->type = COMMAND_TOOL;
         command->field_18 = 2;
         queue_command(command);
         return 1;
-    case 0x182:
+    case COMMAND_EDITOR_SELECT_BRUSH_CONE:
         command->type = COMMAND_TOOL;
         command->field_18 = 1;
         queue_command(command);
         return 1;
-    case 0x183: case 0x184: case 0x185: case 0x186:
+    case COMMAND_EDITOR_SELECT_BRUSH_FLAT: case COMMAND_EDITOR_SELECT_BRUSH_MIN_MAX:
+    case COMMAND_EDITOR_SELECT_BRUSH_AVERAGE: case COMMAND_EDITOR_SELECT_BRUSH_ENLARGE_DIFFERENCES:
         command->type = COMMAND_TOOL;
         command->field_18 = number - 0x180;
         queue_command(command);
         return 1;
-    case 0x187:                         // the heights, the kinds and the noise, each with its page
+    // the heights, the kinds and the noise, each with its page
+    case COMMAND_EDITOR_SELECT_MODE_ALTITUDES:
         command->type = COMMAND_MODE;
         command->field_18 = 0x200;
         show_page(1);
@@ -135,7 +140,7 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
         change_brush_size(-1);
         queue_command(command);
         return 1;
-    case 0x188:
+    case COMMAND_EDITOR_SELECT_MODE_TERRAIN:
         command->type = COMMAND_MODE;
         command->field_18 = 0x100;
         show_page(0);
@@ -143,40 +148,42 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
         change_brush_size(-1);
         queue_command(command);
         return 1;
-    case 0x189:
+    case COMMAND_EDITOR_SELECT_MODE_RESOURCE:
         command->type = COMMAND_MODE;
         command->field_18 = 0x40;
         show_page(5);
         queue_command(command);
         return 1;
-    case 0x18a:
+    case COMMAND_EDITOR_NORMALIZE:
         FUN_006c3d80(g_current_level->edges, 0, 0x200);
         break;
-    case 0x18b:
+    case COMMAND_EDITOR_UPDATE_ALL:
         FUN_004692a0(g_current_level, 0);
         break;
-    case 0x18c:
+    case COMMAND_EDITOR_ZERO_LEVEL:
         bound_heights(0);
         break;
-    case 0x18d: case 0x18e: case 0x18f: case 0x190:     // a time of the day
+    // a time of the day
+    case COMMAND_EDITOR_TIME_MIDDAY: case COMMAND_EDITOR_TIME_EVENING:
+    case COMMAND_EDITOR_PREV_MIDNIGHT: case COMMAND_EDITOR_PREV_MORNING:
         time = number == 0x18d ? 0x80 : number == 0x18e ? 0xc1 : number == 0x18f ? 0 : 0x41;
         FUN_00469930(time);
         let_go(command);
         FUN_00490d60();
         return 1;
-    case 0x191:                         // the menu's
+    case COMMAND_EDITOR_NEW:                         // the menu's
         menu_command(0x9da0);
         break;
-    case 0x192:
+    case COMMAND_EDITOR_SAVE:
         menu_command(0x9d84);
         break;
-    case 0x193:
+    case COMMAND_EDITOR_SAVE_AS:
         menu_command(0x9da7);
         break;
-    case 0x194:
+    case COMMAND_EDITOR_OPEN:
         menu_command(0x9da1);
         break;
-    case 0x195:
+    case COMMAND_EDITOR_PROPERTIES:
         menu_command(0x9da3);
         break;
     }
@@ -207,7 +214,7 @@ void MapEditor::tile_clicked(int x, int y)
     if (can_put && g_editor_bits & 0x3400) {
         unsigned put = g_editor_bits & 0x400;
         Position tile(x, y, !shown_surface());
-        if (put && race > 0 && chosen && is_kind(chosen, 0x10101)) {
+        if (put && race > 0 && chosen && is_kind(chosen, OBJECT_BUILDING)) {
             order_marks.FUN_0053ae20(x, y, !shown_surface());
             int entry;
             order_marks.FUN_0053b9d0(&entry, &tile, &facing);
@@ -335,7 +342,7 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
                     camera(view)->FUN_0065b060(x, y, 1);
                 }
             } else {
-                if (object_line >= 0 && race > 0 && chosen && is_kind(chosen, 0x10101))
+                if (object_line >= 0 && race > 0 && chosen && is_kind(chosen, OBJECT_BUILDING))
                     order_marks.FUN_0053b500();
                 object_line = param;
                 make_chosen();
@@ -392,20 +399,6 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
 }
 
 // --- the mouse over a tile --------------------------------------------------
-
-// Tiles brought within the level's edges
-static __forceinline void keep_within(RECT &tiles)
-{
-    Level *level = g_current_level;
-    if (tiles.left <= level->edges.left)
-        tiles.left = level->edges.left;
-    if (tiles.right >= level->edges.right)
-        tiles.right = level->edges.right;
-    if (tiles.top <= level->edges.top)
-        tiles.top = level->edges.top;
-    if (tiles.bottom >= level->edges.bottom)
-        tiles.bottom = level->edges.bottom;
-}
 
 int MapEditor::mouse_over_tile(const Position *position, BYTE keys)
 {

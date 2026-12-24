@@ -9,7 +9,7 @@
 
 extern "C" WORD g_ground_height[256][256];      // the ground's height, by a tile's corner,
 extern "C" WORD g_water_height[256][256];       // the water's in the low 13 bits,
-extern "C" BYTE DAT_008780a0[256][256];         // and a corner's bits
+extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2; bit 7: turned
 
 // Whether a tile with such corners isn't too steep
 extern "C" int __stdcall FUN_006af180(const int *corners);

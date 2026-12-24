@@ -274,7 +274,7 @@
 0070e3d0	Type_006f6940::FUN_006f6940	index-check	the same index; 116 of 149 blocks
 0070f120	Type_006f6940::FUN_006f7530	read by mvui	whole, beside the original
 0070f390	Type_006f6940::FUN_006f77c0	read by mvui	whole, beside the original
-0070ff60	Type_006f6940::FUN_006f8570	index-check	the same index; 682 of 855 blocks
+0070ff60	Type_006f6940::FUN_006f8570	index-check	the same index; 706 of 855 blocks
 00713b80	Type_006f6940::FUN_006fc3d0	index-check	the same index; 102 of 115 blocks
 00714320	FUN_006fcc20	hand-check	6 of 6 blocks, 300 runs of the group the same
 00715050	Class_0073d0fc::FUN_006fdb10	read by mvui	whole, beside the original

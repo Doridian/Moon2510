@@ -8,6 +8,9 @@
 #include "interface.h"
 #include "player.h"
 #include "state.h"
+#include "buildingkind.h"
+#include "commandnumbers.h"
+#include "race.h"
 
 #pragma inline_depth(255)
 
@@ -82,9 +85,9 @@ static __forceinline void add_shown(SelectionCommandArray *commands, int command
 
 void Building::list_commands(SelectionCommandArray *commands)
 {
-    if (building_kind == 0x24 || building_kind == 0x23)
+    if (building_kind == BUILDING_WALL || building_kind == BUILDING_UNDER_COPULA)
         return;
-    if (building_kind == 0x1a && field_25c == -1)
+    if (building_kind == BUILDING_COPULA && field_25c == -1)
         return;
     if (building_flags & 0x10)
         return;
@@ -98,14 +101,15 @@ void Building::list_commands(SelectionCommandArray *commands)
             look_up_text(&LSDAT_0077f048, "translateCommandAutodestructionCancelDescription");
         }
         format_wide(&shown, DAT_0075e250.chars(), done);
-        add_shown(commands, 0x12b, shown.chars(), LSDAT_0077f048.chars());
+        add_shown(commands, COMMAND_BUILDING_AUTODESTRUCTION, shown.chars(),
+            LSDAT_0077f048.chars());
     } else {
-        ADD(0x12b, "translateCommandAutodestruction",
+        ADD(COMMAND_BUILDING_AUTODESTRUCTION, "translateCommandAutodestruction",
             "translateCommandAutodestructionDescription", 0)
     }
     if (LS_00415d20() > 0
         && (entry_values[0xac / 4] != -1
-            || player_part()->player->race == 3 && entry_values[0xc8 / 4] != -1)) {
+            || player_part()->player->race == RACE_LC && entry_values[0xc8 / 4] != -1)) {
         if (building_flags & 8) {
             int done = field_122 / g_ticks_a_second;
             NEED_TEXT(LSDAT_0077f044, 4, LS_00439ac0)
@@ -116,15 +120,15 @@ void Building::list_commands(SelectionCommandArray *commands)
                 look_up_text(&LSDAT_0077f040, "translateCommandCancelSellBuildingDescription");
             }
             format_wide(&shown, LSDAT_0077f044.chars(), done);
-            add_shown(commands, 0x12c, shown.chars(), LSDAT_0077f040.chars());
+            add_shown(commands, COMMAND_SELL_BUILDING, shown.chars(), LSDAT_0077f040.chars());
         } else {
-            ADD(0x12c, "translateCommandSoldBuilding", "translateCommandSoldBuildingDescription",
-                0)
+            ADD(COMMAND_SELL_BUILDING, "translateCommandSoldBuilding",
+                "translateCommandSoldBuildingDescription", 0)
         }
     }
     const char *name;
     const char *description;
-    if (building_kind != 0x1d) {
+    if (building_kind != BUILDING_TRANSPORT_CENTER) {
         if (is_to_be_on) {
             name = "translateCommandPowerOn";
             description = "translateCommandPowerOnDescription";
@@ -132,9 +136,9 @@ void Building::list_commands(SelectionCommandArray *commands)
             name = "translateCommandPowerOff";
             description = "translateCommandPowerOffDescription";
         }
-        ADD(0x12a, name, description, 0)
+        ADD(COMMAND_BUILDING_TURN_ON_OFF, name, description, 0)
     }
-    if (building_kind == 0x1a)
+    if (building_kind == BUILDING_COPULA)
         return;
     switch (field_c6) {
     case 0:
@@ -151,9 +155,9 @@ void Building::list_commands(SelectionCommandArray *commands)
         description = "translateCommandLightOffDescription";
         break;
     }
-    ADD(0x38, name, description, 0)
+    ADD(COMMAND_SET_LIGHTS, name, description, 0)
     if (FUN_00415240())
-        ADD(8, "translateCommandAttack", "translateCommandAttackDescription", 0)
+        ADD(COMMAND_ATTACK, "translateCommandAttack", "translateCommandAttackDescription", 0)
     if (LS_00415740()) {
         switch (LS_00435480()) {
         case 0:
@@ -186,7 +190,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         }
         add_shown(commands, 0x39, text.chars(), about.chars());
     }
-    if (building_kind != 0x1a && building_kind != 0x24) {
+    if (building_kind != BUILDING_COPULA && building_kind != BUILDING_WALL) {
         int armed = 0;
         for (int i = 0; i < 4; i++)
             if (entry_values[0x6c / 4 + i] && !(entry_values[0x6c / 4 + i] & 0x40000000)) {
@@ -194,21 +198,25 @@ void Building::list_commands(SelectionCommandArray *commands)
                 break;
             }
         if ((armed || FUN_00410c90() || field_a4) && building_kind != 0x22 && !(LSDAT_009f1b1c & 4))
-            ADD(0x9a, "translateCommandChangeWeapon", "translateCommandChangeWeaponDescription", 0)
+            ADD(COMMAND_CHANGE_WEAPON, "translateCommandChangeWeapon",
+                "translateCommandChangeWeaponDescription", 0)
     }
     if (FUN_00411280() && building_kind != 0x22)
-        ADD(0x129, "translateCommandUpgradeAllWeapons",
+        ADD(COMMAND_UPGRADE_ALL_WEAPONS, "translateCommandUpgradeAllWeapons",
             "translateCommandUpgradeAllWeaponsDescription", 0)
     if (FUN_00414fe0())
-        ADD(0x1e, "translateCommandSendSupplyRequest",
+        ADD(COMMAND_SEND_SUPPLY_REQUEST, "translateCommandSendSupplyRequest",
             "translateCommandSendSupplyRequestDescription", 0)
-    if (building_kind == 0xc) {
+    if (building_kind == BUILDING_RESEARCH_CENTER) {
         if (!(LSDAT_009f1b1c & 2))
-            ADD(0x98, "translateCommandConstruction", "translateCommandConstructionDescription", 0)
+            ADD(COMMAND_CONSTRUCTION, "translateCommandConstruction",
+                "translateCommandConstructionDescription", 0)
         if (!(LSDAT_009f1b1c & 1))
-            ADD(0x99, "translateCommandResearch", "translateCommandResearchDescription", 0)
+            ADD(COMMAND_RESEARCH, "translateCommandResearch",
+                "translateCommandResearchDescription", 0)
     }
-    if (building_kind == 6 || building_kind == 0x21 || building_kind == 5 || building_kind == 7) {
+    if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) {
         switch (field_1cc) {
         case 0:
         default:
@@ -220,55 +228,61 @@ void Building::list_commands(SelectionCommandArray *commands)
             description = "translateCommandProductionContinuousDescription";
             break;
         }
-        ADD(0x12d, name, description, 0)
-        ADD(0x123, "translateCommandSetDestination", "translateCommandSetDestinationDescription",
-            0)
-        ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
-            0)
+        ADD(COMMAND_SET_REPEAT_PRODUCTION_MODE, name, description, 0)
+        ADD(COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
+            "translateCommandSetDestinationDescription", 0)
+        ADD(COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowDestination",
+            "translateCommandShowDestinationDescription", 0)
     }
-    if ((building_kind == 0xe || building_kind == 0xf) && carried.count > 0
-        || (building_kind == 0x14 || building_kind == 0x15) && carrier)
-        ADD(0x120, "translateCommandAttack", "translateCommandAttackDescription", 0)
-    if ((building_kind == 1 || building_kind == 2 || building_kind == 0xe || building_kind == 0xf)
-        && entry_values[0xdc / 4] != -1 && carried.count < (int)entry_values[0xe0 / 4] && FUN_0041ea40()) {
+    if ((building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL)
+        && carried.count > 0 || (building_kind == BUILDING_SILO
+        || building_kind == BUILDING_PLASMA_CANNON) && carrier)
+        ADD(COMMAND_BUILDING_SUPER_ATTACK, "translateCommandAttack",
+            "translateCommandAttackDescription", 0)
+    if ((building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
+        || building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL)
+        && entry_values[0xdc / 4] != -1 && carried.count < (int)entry_values[0xe0 / 4]
+        && FUN_0041ea40()) {
         switch (building_kind) {
-        case 1:
-            ADD(0x121, "translateCommandAddGenerator", "translateCommandAddGeneratorDescription", 0)
+        case BUILDING_POWER_PLANT:
+            ADD(COMMAND_BUILDING_ADD_PART, "translateCommandAddGenerator",
+                "translateCommandAddGeneratorDescription", 0)
             break;
-        case 2:
-            ADD(0x121, "translateCommandAddSolarBattery",
+        case BUILDING_SOLAR_POWER_PLANT:
+            ADD(COMMAND_BUILDING_ADD_PART, "translateCommandAddSolarBattery",
                 "translateCommandAddSolarBatteryDescription", 0)
             break;
-        case 0xe:
-            ADD(0x121, "translateCommandAddSilos", "translateCommandAddSilosDescription", 0)
+        case BUILDING_BALLISTIC_CONTROL:
+            ADD(COMMAND_BUILDING_ADD_PART, "translateCommandAddSilos",
+                "translateCommandAddSilosDescription", 0)
             break;
-        case 0xf:
-            ADD(0x121, "translateCommandAddPlasmaCannon",
+        case BUILDING_PLASMA_CONTROL:
+            ADD(COMMAND_BUILDING_ADD_PART, "translateCommandAddPlasmaCannon",
                 "translateCommandAddPlasmaCannonDescription", 0)
             break;
         }
     }
-    if (building_kind == 0x10) {
-        ADD(0x122, "translateCommandSetTeleportDestination",
+    if (building_kind == BUILDING_TELEPORT) {
+        ADD(COMMAND_SET_TELEPORT_DESTINATION, "translateCommandSetTeleportDestination",
             "translateCommandSetTeleportDestinationDescription", 0)
         if (field_294)
-            ADD(0x9f, "translateCommandShowTeleportDestination",
+            ADD(COMMAND_SHOW_TELEPORT_DESTINATION, "translateCommandShowTeleportDestination",
                 "translateCommandShowTeleportDestinationDescription", 0)
-        ADD(0x123, "translateCommandSetDestination", "translateCommandSetDestinationDescription",
-            0)
-        ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
-            0)
+        ADD(COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
+            "translateCommandSetDestinationDescription", 0)
+        ADD(COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowDestination",
+            "translateCommandShowDestinationDescription", 0)
     }
-    if (building_kind == 0x19) {
-        ADD(0x123, "translateCommandSetDestination", "translateCommandSetDestinationDescription",
-            0)
-        ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
-            0)
+    if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
+        ADD(COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
+            "translateCommandSetDestinationDescription", 0)
+        ADD(COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowDestination",
+            "translateCommandShowDestinationDescription", 0)
     }
-    if (building_kind == 8) {
-        ADD(0x123, "translateCommandSetSuppliersLandingZone",
+    if (building_kind == BUILDING_SUPPLY_CENTER) {
+        ADD(COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetSuppliersLandingZone",
             "translateCommandSetSuppliersLandingZoneDescription", 0)
-        ADD(0x9e, "translateCommandShowSuppliersLandingZone",
+        ADD(COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowSuppliersLandingZone",
             "translateCommandShowSuppliersLandingZoneDescription", 0)
         switch (field_2a0) {
         case 0:
@@ -285,62 +299,64 @@ void Building::list_commands(SelectionCommandArray *commands)
             description = "translateCommandSetSuppliersResponseQuickDescription";
             break;
         }
-        ADD(0x124, name, description, 0)
+        ADD(COMMAND_SET_SUPPLIERS_RESPONSE, name, description, 0)
     }
-    if (building_kind == 0x1d) {
+    if (building_kind == BUILDING_TRANSPORT_CENTER) {
         if (player_part()->FUN_004cf2d0() > 1) {
             if (field_2e8)
-                ADD(0x125, "translateCommandTransportCenterActive",
+                ADD(COMMAND_TRANSPORT_CENTER_ACTIVE, "translateCommandTransportCenterActive",
                     "translateCommandTransportCenterActiveDescription", 0)
             else
-                ADD(0x125, "translateCommandTransportCenterInactive",
+                ADD(COMMAND_TRANSPORT_CENTER_ACTIVE, "translateCommandTransportCenterInactive",
                     "translateCommandTransportCenterInactiveDescription", 0)
         }
         if (field_2e8 && player_part()->player->FUN_00472f60(this))
-            ADD(0x136, "translateCommandCallTransporter",
+            ADD(COMMAND_CALL_TRANSPORTER, "translateCommandCallTransporter",
                 "translateCommandCallTransporterDescription", 0)
-        ADD(0x123, "translateCommandSetDestination", "translateCommandSetDestinationDescription",
-            0)
-        ADD(0x9e, "translateCommandShowDestination", "translateCommandShowDestinationDescription",
-            0)
+        ADD(COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
+            "translateCommandSetDestinationDescription", 0)
+        ADD(COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowDestination",
+            "translateCommandShowDestinationDescription", 0)
     }
-    if (building_kind == 0xa || building_kind == 0x1f) {
+    if (building_kind == BUILDING_REFINERY || building_kind == BUILDING_MINE_LC) {
         if (player_part()->FUN_004c9000()) {
             int levels = 0;
             for (int i = 0; i < 4; i++)
                 if (g_levels[i])
                     levels++;
             if (levels < 2 && player_part()->player->field_290)
-                ADD(0x9d, "translateCommandGiveMoney", "translateCommandGiveMoneyDescription", 0)
+                ADD(COMMAND_GIVE_MONEY, "translateCommandGiveMoney",
+                    "translateCommandGiveMoneyDescription", 0)
         }
     }
-    if (building_kind == 0xb || building_kind == 0x20) {
+    if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
+        || building_kind == BUILDING_MINE_TRANSPORT_LC) {
         if (money + money_to_go > 0)
-            ADD(0x137, "translateCommandCallResourceTransporter",
+            ADD(COMMAND_CALL_RESOURCE_TRANSPORTER, "translateCommandCallResourceTransporter",
                 "translateCommandCallResourceTransporterDescription", 0)
-        ADD(0x126, "translateCommandGetMoneyToResourceTransportBase",
+        ADD(COMMAND_GET_MONEY_TO_TRANSPORT_BASE, "translateCommandGetMoneyToResourceTransportBase",
             "translateCommandGetMoneyToResourceTransportBaseDescription", 0)
     }
-    if (building_kind == 0x1c) {
-        ADD(0x127, "translateCommandGetMoneyToSpaceStation",
+    if (building_kind == BUILDING_SPACE_STATION) {
+        ADD(COMMAND_GET_MONEY_TO_SPACE_STATION, "translateCommandGetMoneyToSpaceStation",
             "translateCommandGetMoneyToSpaceStationDescription", 0)
-        ADD(0x128, "translateCommandPutMoneyFromSpaceStation",
+        ADD(COMMAND_PUT_MONEY_FROM_SPACE_STATION, "translateCommandPutMoneyFromSpaceStation",
             "translateCommandPutMoneyFromSpaceStationDescription", 0)
     }
-    if (building_kind == 0xd) {
+    if (building_kind == BUILDING_HEADQUARTERS) {
         if (field_2ef == -1) {
             // What it can leave to the computer, and whose view it can have
             if (!player_part()->FUN_004cfa60(1))
-                ADD(0x138, "translateCommandHeadquatersAIResearches",
+                ADD(COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIResearches",
                     "translateCommandHeadquatersAIResearchesDescription", 1)
             if (!player_part()->FUN_004cfa60(2))
-                ADD(0x138, "translateCommandHeadquatersAIConstructions",
+                ADD(COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIConstructions",
                     "translateCommandHeadquatersAIConstructionsDescription", 2)
             if (!player_part()->FUN_004cfa60(4))
-                ADD(0x138, "translateCommandHeadquatersAICannonsAuto",
+                ADD(COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAICannonsAuto",
                     "translateCommandHeadquatersAICannonsAutoDescription", 4)
             if (!player_part()->FUN_004cfa60(8))
-                ADD(0x138, "translateCommandHeadquatersAIDefence",
+                ADD(COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIDefence",
                     "translateCommandHeadquatersAIDefenceDescription", 8)
             for (int i = 0; i < 16; i++) {
                 if (i == player_part()->player_number || !g_players[i])
@@ -363,30 +379,36 @@ void Building::list_commands(SelectionCommandArray *commands)
                 format_wide(&shown, format.chars(), player.chars());
                 look_up_text(&format, "translateCommandSpyPlayer_sDescription");
                 format_wide(&about, format.chars(), player.chars());
-                add_shown(commands, 0x13a + i, shown.chars(), about.chars());
+                add_shown(commands, COMMAND_SPY_PLAYER_0 + i, shown.chars(), about.chars());
             }
         } else {
-            ADD(0x139, "translateCommandHeadquatersAIStop",
+            ADD(COMMAND_HEADQUARTERS_AI_STOP, "translateCommandHeadquatersAIStop",
                 "translateCommandHeadquatersAIStopDescription", 0)
         }
     }
-    if (building_kind == 0x18) {
+    if (building_kind == BUILDING_WEATHER_CONTROL) {
 #define ITS_LEVEL() player_part()->get_level()
         if (state == 0x26) {
             if (ITS_LEVEL()->FUN_00568160() && ITS_LEVEL()->FUN_00568160())
-                ADD(0x131, "translateCommandRainStorm", "translateCommandRainStormDescription", 0)
+                ADD(COMMAND_CREATE_RAIN_STORM, "translateCommandRainStorm",
+                    "translateCommandRainStormDescription", 0)
             if (ITS_LEVEL()->FUN_00568180())
-                ADD(0x132, "translateCommandMeteorRain", "translateCommandMeteorRainDescription", 0)
+                ADD(COMMAND_CREATE_METEOR_RAIN, "translateCommandMeteorRain",
+                    "translateCommandMeteorRainDescription", 0)
             if (ITS_LEVEL()->FUN_00568100())
-                ADD(0x134, "translateCommandClearSky", "translateCommandClearSkyDescription", 0)
+                ADD(COMMAND_REMOVE_CLOUD, "translateCommandClearSky",
+                    "translateCommandClearSkyDescription", 0)
         }
         if ((state == 0x25 || state == 0x26) && state_ticks >= 9000) {
             if (ITS_LEVEL()->FUN_00568160())
-                ADD(0x12f, "translateCommandRain", "translateCommandRainDescription", 0)
+                ADD(COMMAND_CREATE_RAIN, "translateCommandRain", "translateCommandRainDescription",
+                    0)
             if (ITS_LEVEL()->FUN_00568150())
-                ADD(0x130, "translateCommandSnow", "translateCommandSnowDescription", 0)
+                ADD(COMMAND_CREATE_SNOW, "translateCommandSnow", "translateCommandSnowDescription",
+                    0)
             if (ITS_LEVEL()->FUN_005681a0())
-                ADD(0x133, "translateCommandWind", "translateCommandWindDescription", 0)
+                ADD(COMMAND_CREATE_WIND, "translateCommandWind", "translateCommandWindDescription",
+                    0)
         }
     }
 }

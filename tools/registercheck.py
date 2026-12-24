@@ -5,9 +5,11 @@ the same arguments in the same order (make register-check).
 It's one straight run of some 5,000 calls (docs/SCRIPTS.md, "Registration"),
 too long for equivcheck's search, and it has nothing to search: it takes no
 argument, and only a failed allocation would send it another way. So both
-codes run once in an emulator with every callee answered here: the allocator
-gives a new block each time, the others give back the object they're called
-on, as the originals do. What's compared, in order: each callee, the object
+codes run in an emulator with every callee answered here: the allocator gives
+a new block each time, the others give back the object they're called on, as
+the originals do. They run again with every allocation failing, with every
+second one and with the ones between, which takes both through what's done
+then. What's compared, in order: each callee, the object
 and the arguments (an allocation by its number, a text by its characters, a
 local's address by what it holds), and each write to the game's globals.
 
@@ -48,13 +50,18 @@ BLOCK = 0x100                   # the room for each block given: more than any a
 
 Event = tuple[object, ...]
 
+# Which allocations fail, by number, in each run
+FAILING: dict[str, Callable[[int], bool]] = {
+    "no allocation failing": lambda i: False, "every allocation failing": lambda i: True,
+    "every second failing": lambda i: i % 2 == 0, "the others failing": lambda i: i % 2 == 1}
+
 
 def page(address: int) -> int:
     return address & ~0xFFF
 
 
 def run(entry: int, code: list[tuple[int, bytes]], orig: equivcheck.Original,
-        addresses: dict[int, str]) -> list[Event]:
+        addresses: dict[int, str], fails: Callable[[int], bool]) -> list[Event]:
     import unicorn
     from unicorn import x86_const as x
 
@@ -108,7 +115,7 @@ def run(entry: int, code: list[tuple[int, bytes]], orig: equivcheck.Original,
         assert isinstance(esp, int) and isinstance(ecx, int)
         popped = 0
         if name == ALLOCATE:
-            result = HEAP + blocks * BLOCK
+            result = 0 if fails(blocks) else HEAP + blocks * BLOCK
             blocks += 1
             events.append((name, shown(result), dword(esp)))
         elif name in LISTS:
@@ -164,23 +171,26 @@ def main() -> int:
             raise SystemExit(f"registercheck: no address for {name} (config/{game.NAME}/pairs.tsv)")
         addresses[at] = name
     lo, hi = orig.text
-    theirs = run(entry, [(entry, orig.read(entry, orig.exe.sizes[entry]))], orig, addresses)
+    code = [(entry, orig.read(entry, orig.exe.sizes[entry]))]
     if args.list:
-        for e in theirs:
+        for e in run(entry, code, orig, addresses, FAILING["no allocation failing"]):
             print(*e)
         return 0
     loaded = equivcheck.Loaded(orig, hook.OBJ / "src" / OBJ, NAME)
-    ours = run(loaded.entry, loaded.code, orig, addresses)
-    calls = sum(e[0] != "write" for e in theirs)
-    natives = sum(e[0] == "FUN_006d13b0" for e in theirs)
-    for i, (a, b) in enumerate(zip(theirs, ours)):
-        if a != b:
-            print(f"registercheck: number {i} differs:\n  the original's {a}\n  ours           {b}")
+    for which, fails in FAILING.items():
+        theirs = run(entry, code, orig, addresses, fails)
+        ours = run(loaded.entry, loaded.code, orig, addresses, fails)
+        calls = sum(e[0] != "write" for e in theirs)
+        natives = sum(e[0] == "FUN_006d13b0" for e in theirs)
+        for i, (a, b) in enumerate(zip(theirs, ours)):
+            if a != b:
+                print(f"registercheck: with {which}, number {i} differs:\n  the original's {a}\n  ours           {b}")
+                return 1
+        if len(theirs) != len(ours):
+            print(f"registercheck: with {which}, {len(theirs)} calls and writes in the original, {len(ours)} in ours")
             return 1
-    if len(theirs) != len(ours):
-        print(f"registercheck: {len(theirs)} calls and writes in the original, {len(ours)} in ours")
-        return 1
-    print(f"registercheck: the same {calls} calls ({natives} natives) and {len(theirs) - calls} writes, in order")
+        print(f"registercheck: with {which}, the same {calls} calls ({natives} natives) "
+              f"and {len(theirs) - calls} writes, in order")
     return 0
 
 

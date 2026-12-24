@@ -1,0 +1,299 @@
+// The map editor's dialog to open a map (0x6b37e0).
+#include <windows.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+#include "editor.h"
+#include "string.h"
+#include "controls.h"
+#include "widgets.h"
+#include "misheader.h"
+#include "names.h"
+#include "entryname.h"
+
+extern "C" HINSTANCE g_instance;
+extern "C" UnitCommand *DAT_00a40258;       // the command the dialog gives as it's closed
+extern "C" BYTE DAT_00a4028c;               // which of the two lists are constructed, by bit
+extern "C" void FUN_006b4a10();
+extern "C" void FUN_006b4a60();
+extern "C" int __stdcall FUN_005602e0(const GUID *id, Type_00568f70 *header, unsigned version);
+
+enum {
+    BUTTON_OPEN = 1,
+    BUTTON_CANCEL = 2,
+    LIST_MAPS = 0x46a,
+    BUTTON_BY_TITLE = 0x571,
+    BUTTON_BY_FILE = 0x572
+};
+
+// The resources' patterns the maps are found by
+enum { PATTERN_MAPS = 0x1304, PATTERN_OTHER_MAPS = 0x1305 };
+
+// How the listing went
+enum { NO_MAPS, NO_OTHER_MAPS, MAPS_LISTED };
+
+const int NAME_LENGTH = 0x40;               // a command's name of a map
+
+static __forceinline void construct_lists()
+{
+    if (!(DAT_00a4028c & 1)) {
+        DAT_00a4028c |= 1;
+        DAT_00a40278.FUN_006fff60();
+        atexit(FUN_006b4a60);
+    }
+    if (!(DAT_00a4028c & 2)) {
+        DAT_00a4028c |= 2;
+        DAT_00a40260.LS_00718670();
+        atexit(FUN_006b4a10);
+    }
+}
+
+static __forceinline void destruct_header(Type_00568f70 &header)
+{
+    header.field_b8.destroy();
+    header.field_a4.destroy();
+    header.header.field_0.destroy();
+}
+
+// What a file is called without its path and its extension, in the text's place
+static __forceinline void cut_name(ByteText &path, int start)
+{
+    ByteText name;
+    path.ref(path.middle(&name, start, path.find('.', -1) - start));
+    name.release();
+}
+
+static __forceinline int is_listed(const char *file)
+{
+    int i;
+    for (i = 0; i < DAT_00a40278.count; i++)
+        if (DAT_00a40278.elements[i].is(file))
+            break;
+    return i < DAT_00a40278.count;
+}
+
+// A map listed by its file, if its header can be read: its title, and what
+// the file is called
+static __forceinline void list_map(ByteText &path, int start, Type_00568f70 &header,
+                                   ByteText &key, WideText &title)
+{
+    GUID id = *id_in_index(path.buffer->text);
+    if (!FUN_005602e0(&id, &header, 0))
+        return;
+    key.assign(header.field_a4.buffer->text);
+    if (key.buffer->length)
+        look_up_text(&title, key.buffer->text);
+    else
+        empty_text(title);
+    cut_name(path, start);
+    DAT_00a40260.add(title.buffer->text);
+    DAT_00a40278.add(path.buffer->text);
+}
+
+static __forceinline int find_maps(int resource, ByteText &pattern, ByteText *path)
+{
+    char text[256];
+    unsigned length = LoadStringA(g_instance, resource, text, 255);
+    assign_text(pattern, text, length);
+    return g_index.find_first(pattern.buffer->text, path);
+}
+
+// Both lists made: every map there is, but those whose names begin with ! only
+// if the console's variable asks for them. Whether there's any
+static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &title,
+                                   Type_00568f70 &header, ByteText &key, ByteText &other_key)
+{
+    int search = find_maps(PATTERN_MAPS, pattern, &path);
+    int start = pattern.find('\\', -1) + 1;
+    if (search < 0)
+        return NO_MAPS;
+    do {
+        if (DAT_00a66a2c || path.own_char(start) != '!')
+            list_map(path, start, header, key, title);
+    } while (!g_index.find_next(search, &path));
+    g_index.find_close(search);
+
+    // The others are asked for by what their files are called, not by their
+    // paths: the original's mistake, it finds none so
+    search = find_maps(PATTERN_OTHER_MAPS, pattern, &path);
+    if (search < 0)
+        return NO_OTHER_MAPS;
+    do {
+        cut_name(path, start);
+        if ((DAT_00a66a2c || path.own_char(0) != '!') && !is_listed(path.buffer->text))
+            list_map(path, start, header, other_key, title);
+    } while (!g_index.find_next(search, &path));
+    g_index.find_close(search);
+    return MAPS_LISTED;
+}
+
+static __forceinline void convert(ByteText &to, const WideText &from)
+{
+    ByteText bytes;
+    to.ref(from.to_bytes(&bytes));
+    bytes.release();
+}
+
+static __forceinline void convert(WideText &to, const ByteText &from)
+{
+    WideText wide;
+    to.ref(from.to_wide(&wide));
+    wide.release();
+}
+
+static __forceinline void show_texts(ListControl *list, ByteTextArray *texts)
+{
+    list->LS_006437e0((Class_00734fac *)texts);
+}
+
+static __forceinline void show_texts(ListControl *list, WideTextArray *texts)
+{
+    list->FUN_00635070((LSClass_00759cf0 *)texts);
+}
+
+static __forceinline int is_before(const ByteText &a, const ByteText &b)
+{
+    return strcmp(a.buffer->text, b.buffer->text) < 0;
+}
+
+static __forceinline int is_before(const WideText &a, const WideText &b)
+{
+    return wcscmp(a.buffer->text, b.buffer->text) < 0;
+}
+
+// Two lines of the list exchanged: in the texts it's sorted by, and in the
+// others, held as the first kind meanwhile
+template <class TEXTS, class OTHERS, class TEXT>
+static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int a, int b)
+{
+    held.ref(&texts.elements[a]);
+    texts.elements[a].ref(&texts.elements[b]);
+    texts.elements[b].ref(&held);
+    convert(held, others.elements[a]);
+    others.elements[a].ref(&others.elements[b]);
+    convert(others.elements[b], held);
+}
+
+// The maps sorted by one of the two arrays, which the list then shows; the
+// one selected stays so
+template <class TEXTS, class OTHERS, class TEXT>
+static __forceinline void sort_maps(ListControl *list, TEXTS &texts, OTHERS &others, TEXT &least,
+                                    TEXT &other)
+{
+    least.init();
+    other.init();
+    int selected = list->selection();
+    int count = texts.count;
+    for (int i = 0; i < count - 1; i++) {
+        least.ref(&texts.elements[i]);
+        int found = -1;
+        for (int j = i + 1; j < count; j++) {
+            other.ref(&texts.elements[j]);
+            if (is_before(other, least)) {
+                least.ref(&other);
+                found = j;
+            }
+        }
+        if (found == -1)
+            continue;
+        exchange(texts, others, other, i, found);
+        if (selected == i)
+            selected = found;
+        else if (selected == found)
+            selected = i;
+    }
+    list->clear();
+    show_texts(list, &texts);
+    list->select_line(selected);
+    other.release();
+    least.release();
+}
+
+// The map chosen opened at the next tick, the dialog and the window beside the
+// panel closed
+static __forceinline void open_chosen(Dialog *dialog)
+{
+    char *name = (char *)allocate_cleared(NAME_LENGTH);
+    int line = ((ListControl *)dialog->control(LIST_MAPS))->selection();
+    if (line < 0)
+        return;
+    strcpy(name, DAT_00a40278.elements[line].buffer->text);
+    DAT_00a40258 = new_command();
+    DAT_00a40258->type = COMMAND_OPEN_MAP;
+    DAT_00a40258->field_18 = ADDRESS_WORD(name);
+    dialog->close(-1);
+    if (g_editor_preview) {
+        g_editor_preview->close(-1);
+        set_window(g_editor_preview, (Dialog *)DAT_0073cd98);
+    }
+}
+
+extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, int param)
+{
+    construct_lists();
+    ByteText path, key, pattern, other_key;
+    WideText title;
+    path.init();
+    key.init();
+    pattern.init();
+    title.init();
+    other_key.init();
+    int result = 1;
+    switch (message) {
+    case 1: {
+        Type_00568f70 header;
+        header.construct();
+        DAT_00a40258 = 0;
+        int listed = list_maps(path, pattern, title, header, key, other_key);
+        if (listed == MAPS_LISTED) {
+            dialog->message(0, BUTTON_BY_FILE, 0);
+            ((Button *)dialog->control(BUTTON_BY_FILE))->set_checked(1);
+            dialog->set_shown(5);
+        }
+        destruct_header(header);
+        if (listed != MAPS_LISTED) {
+            result = listed == NO_OTHER_MAPS;
+            goto end;
+        }
+        break;
+    }
+    case 2:
+        if (DAT_00a40258)
+            queue_command(DAT_00a40258);
+        DAT_00a40260.set_size(0, -1, 1);
+        DAT_00a40278.FUN_004095a0(0, -1, 1);
+        break;
+    case 0:
+    case WM_LBUTTONDBLCLK:
+        switch (id) {
+        case BUTTON_OPEN:
+        case LIST_MAPS:
+            open_chosen(dialog);
+            break;
+        case BUTTON_CANCEL:
+            dialog->close(-1);
+            break;
+        case BUTTON_BY_TITLE: {
+            WideText least, other;
+            sort_maps((ListControl *)dialog->control(LIST_MAPS), DAT_00a40260, DAT_00a40278, least,
+                      other);
+            break;
+        }
+        case BUTTON_BY_FILE: {
+            ByteText least, other;
+            sort_maps((ListControl *)dialog->control(LIST_MAPS), DAT_00a40278, DAT_00a40260, least,
+                      other);
+            break;
+        }
+        }
+        break;
+    }
+    result = default_dialog_procedure(dialog, message, id, param);
+end:
+    other_key.release();
+    title.release();
+    pattern.release();
+    key.release();
+    path.release();
+    return result;
+}

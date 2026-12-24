@@ -14,6 +14,9 @@
 #include "player.h"
 #include "string.h"
 #include "names.h"
+#include "commandnumbers.h"
+#include "turnflags.h"
+#include "objectkind.h"
 
 #pragma inline_depth(255)
 
@@ -185,10 +188,10 @@ __forceinline int Type_00491cb0::same_command(Type_00491cb0_a given)
 
 void GameInterface::FUN_00491810(CommandArray *commands)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         for (int i = 0, count = commands->count; i < count; i++)
             part->FUN_004c9fb0(commands->elements[i], &selected[level_index]);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -253,9 +256,9 @@ void GameInterface::FUN_00491810(CommandArray *commands)
 
 void GameInterface::FUN_00491e60(const ProductionRecord *record)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c99a0(record);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -272,9 +275,9 @@ void GameInterface::FUN_00491e60(const ProductionRecord *record)
 
 void GameInterface::FUN_00491ef0(const ProductionRecord *record)
 {
-    if (!(g_turn_flags & 4)) {
+    if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c9d00(record);
-        if (is_paused() && !(g_turn_flags & 4)) {
+        if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
             field_338 = 0;
             pause_game(0);
         }
@@ -314,7 +317,7 @@ int GameInterface::FUN_00492230(BYTE **out, const ProductionRecord *record)
     message->field_24 = record->script_id;
     for (int i = 0; i < 4; i++) {
         message->field_34[i].field_0 = record->places[i].equipment;
-        message->field_34[i].field_4 = record->places[i].record_id;
+        message->field_34[i].field_4 = record->places[i].entry_in_equipment;
     }
     message->field_54 = record->record_name.buffer->length;
     if (message->field_54)
@@ -338,10 +341,10 @@ void GameInterface::FUN_00493800(const BYTE *bytes, int size, ProductionRecord *
         return;
     for (int i = 0; i < 4; i++) {
         record->places[i].equipment = message->field_34[i].field_0;
-        record->places[i].record_id = message->field_34[i].field_4;
+        record->places[i].entry_in_equipment = message->field_34[i].field_4;
         if (!is_entry(record->places[i].equipment))
             return;
-        if (!is_entry(record->places[i].record_id))
+        if (!is_entry(record->places[i].entry_in_equipment))
             return;
     }
     if (message->field_54) {
@@ -401,7 +404,7 @@ void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
 // Whether an object is a unit
 static __forceinline int is_unit(CountedObject *object)
 {
-    return (object->class_bits() & 0x101) == 0x101;
+    return IS_A(object, OBJECT_ACTIVE);
 }
 
 // A list emptied, its array kept
@@ -555,7 +558,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
                                  ListSlot *objects, int player)
 {
     switch (command->type) {
-    case 0xa8:
+    case COMMAND_PAUSE:
         FUN_00652df0(command->parameters[0]);
         FUN_0048f4d0(0);
         if (command->parameters[0]) {
@@ -567,7 +570,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
             TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->player, part->player->colour)
         }
         break;
-    case 0xa9: {
+    case COMMAND_INCREASE_SPEED: {
         int most = g_ticks_a_second >= 50;
         FUN_0065a900();
         START_STATIC(DAT_0076c004, DAT_0076c014, 8, FUN_00493740)
@@ -580,7 +583,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
         }
         break;
     }
-    case 0xaa: {
+    case COMMAND_DECREASE_SPEED: {
         int least = g_ticks_a_second <= 5;
         FUN_0065a920();
         START_STATIC(DAT_0076bff8, DAT_0076c014, 0x40, FUN_004936b0)
@@ -593,7 +596,7 @@ void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
         }
         break;
     }
-    case 0xab: {
+    case COMMAND_DEFAULT_SPEED: {
         int same = g_ticks_a_second == 20;
         FUN_0065a940();
         START_STATIC(DAT_0076bfe8, DAT_0076bff0, 2, FUN_00493620)
@@ -720,7 +723,7 @@ void GameInterface::FUN_00494000(IdArray *ids, LSClass_0074facc *names)
 
 void GameInterface::FUN_00494020(IdArray *ids, Class_007309e0 *names, NumberArray *kinds)
 {
-    if (g_turn_flags & 4)
+    if (g_turn_flags & TURNS_NETWORK)
         *(volatile int *)&ids = ids->count;
 }
 

@@ -8,6 +8,7 @@
 #include "player.h"
 #include "production.h"
 #include "serial.h"
+#include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const DAT_007355dc = 0;
@@ -25,18 +26,18 @@ static __forceinline void show_frame(RepairPart *part, int frame)
 // A unit or a building that's there: bits 1 and 2 of +4
 static __forceinline int is_there(CActive *object)
 {
-    return (object->class_bits() & 0x101) == 0x101 && object->flags & 2
+    return IS_A(object, OBJECT_ACTIVE) && object->flags & 2
         && object->flags & 4;
 }
 
 static __forceinline int is_building(CountedObject *object)
 {
-    return (object->class_bits() & 0x10101) == 0x10101;
+    return IS_A(object, OBJECT_BUILDING);
 }
 
 static __forceinline int is_vehicle(CountedObject *object)
 {
-    return (object->class_bits() & 0xc00101) == 0xc00101;
+    return IS_A(object, OBJECT_VEHICLE);
 }
 
 static __forceinline void hold(RepairPart *&slot, MapObject *object)
@@ -386,51 +387,51 @@ void RepairVehicle::FUN_0052ed10()
     }
 }
 
-void RepairVehicle::FUN_0052ede0(int *cursors)
+void RepairVehicle::FUN_0052ede0(Class_0072eaac *cursors)
 {
     FUN_004a9160(cursors);
     if (repair_part->FUN_0049bd90_s228()) {
-        cursors[9] = 11;
-        cursors[10] = 11;
-        cursors[11] = 11;
-        cursors[12] = 11;
+        cursors->field_4.field_0[8] = 11;
+        cursors->field_4.field_0[9] = 11;
+        cursors->field_4.field_0[10] = 11;
+        cursors->field_4.field_0[11] = 11;
     }
     if (repair_part->FUN_0049bd90_s230()) {
-        cursors[19] = 12;
-        cursors[20] = 12;
-        cursors[21] = 12;
-        cursors[22] = 12;
-        cursors[15] = 12;
-        cursors[16] = 12;
+        cursors->field_4.field_0[18] = 12;
+        cursors->field_4.field_0[19] = 12;
+        cursors->field_4.field_0[20] = 12;
+        cursors->field_4.field_0[21] = 12;
+        cursors->field_4.field_0[14] = 12;
+        cursors->field_4.field_0[15] = 12;
     }
     if (repair_part->FUN_0049bd90_s231()) {
-        cursors[28] = 12;
-        cursors[26] = 12;
+        cursors->field_4.field_0[27] = 12;
+        cursors->field_4.field_0[25] = 12;
     }
     if (repair_part->FUN_0049bd90_s229()) {
-        cursors[24] = 11;
-        cursors[31] = 11;
-        cursors[32] = 11;
-        cursors[35] = 11;
-        cursors[37] = 11;
-        cursors[39] = 11;
-        cursors[41] = 11;
-        cursors[43] = 11;
-        cursors[45] = 11;
-        cursors[47] = 11;
-        cursors[49] = 11;
-        cursors[51] = 11;
-        cursors[53] = 11;
+        cursors->field_4.field_0[23] = 11;
+        cursors->field_4.field_0[30] = 11;
+        cursors->field_4.field_0[31] = 11;
+        cursors->field_4.field_0[34] = 11;
+        cursors->field_4.field_0[36] = 11;
+        cursors->field_4.field_0[38] = 11;
+        cursors->field_4.field_0[40] = 11;
+        cursors->field_4.field_0[42] = 11;
+        cursors->field_4.field_0[44] = 11;
+        cursors->field_4.field_0[46] = 11;
+        cursors->field_4.field_0[48] = 11;
+        cursors->field_4.field_0[50] = 11;
+        cursors->field_4.field_0[52] = 11;
     }
     if (repair_part->LS_00557310_s244()) {
-        cursors[17] = 12;
-        cursors[18] = 12;
-        cursors[13] = 12;
-        cursors[14] = 12;
+        cursors->field_4.field_0[16] = 12;
+        cursors->field_4.field_0[17] = 12;
+        cursors->field_4.field_0[12] = 12;
+        cursors->field_4.field_0[13] = 12;
     }
     if (repair_part->LS_00557310_s245()) {
-        cursors[27] = 12;
-        cursors[25] = 12;
+        cursors->field_4.field_0[26] = 12;
+        cursors->field_4.field_0[24] = 12;
     }
 }
 
@@ -861,7 +862,7 @@ void RepairVehicle::FUN_0052fef0()
     BYTE what = 0;
     switch (action.action) {
     case 19:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && IS_A(object, OBJECT_ACTIVE) && object != this
             && player_part()->is_friend(object->player_part())
             && needs_repair(object)
             && (is_building(object) && repair_part->FUN_0049bd90_s229()
@@ -870,7 +871,7 @@ void RepairVehicle::FUN_0052fef0()
             what = 1;
         break;
     case 20:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && IS_A(object, OBJECT_ACTIVE) && object != this
             && (player_part()->is_enemy(object->player_part())
                 || player_part()->is_neutral(object->player_part()))
             && captures(object)
@@ -878,7 +879,7 @@ void RepairVehicle::FUN_0052fef0()
             what = 2;
         break;
     case 21:
-        if (object && (object->class_bits() & 0x101) == 0x101 && object != this
+        if (object && IS_A(object, OBJECT_ACTIVE) && object != this
             && player_part()->is_friend(object->player_part())
             && repair_part->FUN_0049bd90_s232() && action.field_e < player_count()
             && reaches(object))

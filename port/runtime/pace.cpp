@@ -1,0 +1,44 @@
+// How fast the game runs, for whoever asks.
+#include <algorithm>
+#include <stdlib.h>
+#include "../platform/windows_objects.h"
+#include "../platform/clock.h"
+#include "../platform/error.h"
+#include "../../src/console.h"
+#include "../../src/player.h"
+#include "../../src/state.h"
+#include "../../src/view.h"
+#include "runtime.h"
+
+// Asked for by MOON_PACE: every ten seconds (or as many as it says) how many
+// frames and ticks there were in each, the longest time between two of the
+// original's frames, and where the camera is
+void moon_tell_pace(int mouse_x, int mouse_y)
+{
+    static const char *asked = getenv("MOON_PACE");
+    if (!asked)
+        return;
+    static const uint32_t every = atoi(asked) > 0 ? atoi(asked) * 1000 : 10000;
+    static uint32_t start, last, longest, frames;
+    static int between;
+    static unsigned tick;
+    uint32_t now = platform::clock_milliseconds();
+    longest = std::max(longest, frames ? now - last : 0);
+    last = now;
+    frames++;
+    if (now - start < every)
+        return;
+    float seconds = (now - start) / 1000.0f;
+    const Type_005fb9b0 *camera = g_camera_records.count ? &g_camera_records.elements[0] : 0;
+    platform::log_line("%.1f frames and %.1f between, %.2f ticks a second of %d, longest %u ms, camera %.2f %.2f"
+                       " far %.2f angle %.3f %.3f, mouse %d %d",
+                       frames / seconds, (moon_frames_between - between) / seconds,
+                       (g_world_tick - tick) / seconds, g_ticks_a_second, longest, camera ? camera->look_at[0] : 0,
+                       camera ? camera->look_at[1] : 0, camera ? camera->field_1c : 0,
+                       camera ? camera->field_3c : 0, camera ? camera->field_54 : 0,
+                       mouse_x, mouse_y);
+    between = moon_frames_between;
+    start = now;
+    tick = g_world_tick;
+    longest = frames = 0;
+}

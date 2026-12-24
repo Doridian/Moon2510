@@ -1,0 +1,79 @@
+# The game `natives` (natives.script): a tank asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Tank.ecomp
+wait 10
+n = 1
+n = unit.#18(30, 100, 0)
+n = unit.#19()
+unit.#21(30)
+n = unit.#22()
+n = unit.#23()
+n = unit.#24()
+n = unit.#25()
+n = unit.#26()
+n = unit.#27()
+n = unit.#28()
+n = unit.#35()
+n = unit.#36()
+stir
+wait 3
+n = unit.#37()
+n = unit.#38(30, 100)
+n = unit.#39(30)
+&one = unit.#41(30)
+n = unit.#51(30, 100, 0)
+n = unit.#52(unit)
+n = unit.#58()
+n = unit.#59(30, 100, 0)
+n = unit.#61()
+n = unit.#62()
+n = unit.#63()
+n = unit.#64()
+stir
+wait 3
+unit.Land#76()
+unit.MoveToObject#78(unit)
+unit.#79(30, 100, 0, 30)
+unit.#81(30, 100, 0)
+unit.#83(30, 100, 0)
+unit.#87()
+unit.#88("text")
+n = unit.GetBuildingKind#89()
+n = unit.#91()
+n = unit.GetHeading#92()
+n = unit.#94()
+n = unit.#95()
+stir
+wait 3
+n = unit.#96()
+n = unit.#97()
+n = unit.#98(unit)
+n = unit.#100(unit)
+n = unit.#102(30, 100, 0)
+n = unit.#103(30, 100, 0)
+n = unit.#105(30, 100, 0)
+n = unit.#106()
+n = unit.#108()
+n = unit.#112()
+n = unit.#113()
+n = unit.#114()
+stir
+wait 3
+n = unit.#115()
+n = unit.#116()
+n = unit.#117()
+n = unit.#118()
+n = unit.#119()
+n = unit.#121()
+n = unit.#122()
+n = unit.IsBuilding#123()
+n = unit.GetUnitPlayerNumber#124()
+n = unit.#125()
+n = unit.#133()
+n = unit.#134(30)
+stir
+wait 3
+n = unit.#135(30, 100, 0, 30)
+unit.#144(30, 100, 0, 30, 100)
+n = unit.#146(30)
+stir

@@ -92,7 +92,7 @@ public:
     void FUN_00530950(SelectionCommandArray *commands);  // 361: its script's commands added, those
                                         // its part can do
     int LS_005317d0(int command);       // LS 396: whether it has one of them
-    void FUN_0052ede0(int *cursors);    // 350: what a click on each kind of thing does
+    void FUN_0052ede0(Class_0072eaac *cursors);    // 350: what a click on each kind of thing does
     void FUN_0052ee40(PlayerPart *part, int b);         // 360, ChangePlayer
     void FUN_0052fea0();                // 365: the action asked for taken up
     void FUN_00530900();                // 366: stopped, as its script is

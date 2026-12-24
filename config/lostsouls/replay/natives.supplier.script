@@ -1,0 +1,7 @@
+# The game `natives` (natives.script): a supplier asks and tells itself what the game's own
+# scripts leave out.
+beside Scripts\Units\Supplier.ecomp
+wait 10
+n = 1
+&one = unit.#269()
+stir

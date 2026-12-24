@@ -7,6 +7,7 @@
 #include "collection.h"
 #include "landfile.h"
 #include "names.h"
+#include "turnflags.h"
 
 extern "C" int g_turn_flags;            // bits: 20 the player's name is of bytes
 extern "C" ByteText DAT_00789da8;       // that name, of bytes
@@ -85,7 +86,7 @@ static __forceinline void add_line(WideTextArray &lines, const WCHAR *text)
 static __forceinline void add_player(WideTextArray &lines)
 {
     WideText name;
-    if (g_turn_flags & 0x100000) {
+    if (g_turn_flags & TURNS_LOBBY) {
         ByteText bytes;
         bytes.copy(&DAT_00789da8);
         WideText wide;
@@ -115,19 +116,6 @@ static __forceinline const char *title_of(const char *name)
     const char *title = entry.entry_name.buffer->text;
     entry.destruct();
     return title;
-}
-
-static __forceinline const GUID *id_of(const char *name)
-{
-    IndexRecord entry;
-    entry.construct();
-    if (!g_index.find_file(name, &entry)) {
-        entry.destruct();
-        return &DAT_00730960;
-    }
-    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
-    entry.destruct();
-    return id;
 }
 
 // A path's file name without its extension, as a text; the name itself, with
@@ -208,7 +196,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         goto end;
     do {
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &name, &text);
         else
@@ -240,7 +228,7 @@ int GameSetup::FUN_0063d070(Dialog *page, int session)
         if (value_of(path.buffer->text) != VALUE_KIND)
             continue;
         name.assign(title_of(path.buffer->text));
-        GUID id = *id_of(path.buffer->text);
+        GUID id = *id_in_index(path.buffer->text);
         if (!name.buffer->length)
             take_name(path, path.find_last('\\', -1), &path, &text);
         else

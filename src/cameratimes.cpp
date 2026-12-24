@@ -9,6 +9,7 @@
 #include "stream.h"
 #include "renderer.h"
 #include "view.h"
+#include "port.h"
 
 extern "C" int DAT_009dcd60;            // the cameras move
 extern "C" __int64 DAT_009dcda8;        // when they did last, or 0
@@ -24,11 +25,11 @@ __forceinline __int64 now()
 }
 
 // A time in seconds
-__forceinline float seconds(__int64 time)
+__forceinline KeptFloat seconds(__int64 time)
 {
     if (!DAT_00a66d74)
         FUN_006f3070();
-    return (float)time / ((float)(DWORD)DAT_00a66d74 * 1000.0f);
+    return (KeptFloat)time / ((KeptFloat)(DWORD)DAT_00a66d74 * 1000.0f);
 }
 
 // --- saved -------------------------------------------------------------------------------
@@ -126,11 +127,11 @@ extern "C" void FUN_005f9de0()
         Type_005fb9b0 *camera = &g_camera_records.elements[i];
         if ((!camera->field_b4 || camera->field_b8 <= 0)
             && (camera->field_20[0] != 0.0f || camera->field_20[1] != 0.0f)) {
-            float ahead = steps * camera->field_20[0];
+            KeptFloat ahead = steps * camera->field_20[0];
             camera->FUN_005fa7b0(ahead * camera->field_5c[0] + camera->look_at[0],
                                  ahead * camera->field_5c[1] + camera->look_at[1], KEEP, KEEP,
                                  KEEP);
-            float aside = steps * camera->field_20[1];
+            KeptFloat aside = steps * camera->field_20[1];
             camera->FUN_005fa7b0(aside * camera->field_64[0] + camera->look_at[0],
                                  aside * camera->field_64[1] + camera->look_at[1], KEEP, KEEP,
                                  KEEP);
@@ -170,7 +171,7 @@ extern "C" void FUN_005feb80()
         DAT_009dcde0 -= FRAMES;
     if (elapsed) {
         char text[100];
-        float time = seconds(elapsed);
+        KeptFloat time = seconds(elapsed);
         int frames = DAT_009dcddc - DAT_009dcde0;
         if (frames < 0)
             frames += FRAMES;
