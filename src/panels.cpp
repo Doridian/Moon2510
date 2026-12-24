@@ -321,7 +321,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             Class_0073b264 *button = new_button();
             rect.left = gap;
             rect.right = gap + out;
-            button->LS_00639840(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
+            button->LS_00639810(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
             if (previous) {
                 Class_0073b264 *button = new_button();
                 rect.left = out + gap * 2;
@@ -329,7 +329,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowPrev");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page - 1, 0);
                 text.release();
             }
@@ -340,7 +340,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowNext");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page + 1, 0);
                 text.release();
             }
@@ -398,7 +398,7 @@ static __forceinline Class_0073b264 *new_bar_button(const RECT *place, unsigned 
                                                     Class_0073c898 *look)
 {
     Class_0073b264 *button = new_button();
-    button->LS_00639840(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
+    button->FUN_0062c660(DAT_00759e7c, style, place, DAT_00a3d254, id, look);
     return button;
 }
 
@@ -468,7 +468,7 @@ extern "C" int FUN_00650240()
     Class_0073b264 *button = new_bar_button(&part, 0x90000003, 0x2100, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x40);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarMap", 200, button);
+        add_bar_tip(text, "translateInterfaceBarMap", 214, button);
 
     look = DAT_00a3d2ec[28];
     if (!right) {
@@ -483,7 +483,7 @@ extern "C" int FUN_00650240()
     button = new_bar_button(&part, 0x90000003, 0x2101, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x10);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarPanel", 201, button);
+        add_bar_tip(text, "translateInterfaceBarPanel", 215, button);
 
     int levels = 0;
     for (int i = 0; i < 4; i++)
@@ -496,14 +496,14 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2103, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarNextLand", 203, button);
+            add_bar_tip(text, "translateInterfaceBarNextLand", 217, button);
     }
 
     look = DAT_00a3d2ec[24];
     part.left = free.left;
     part.right = part.left + look->found_font_first(0)->field_5c['W'].field_2 * 10;
     free.left = part.right + gap;
-    new_label()->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2104, look);
+    new_label()->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2104, look);
     FUN_006545c0();
 
     look = DAT_00a3d2ec[26];
@@ -512,7 +512,7 @@ extern "C" int FUN_00650240()
     free.left = part.right + gap;
     button = new_bar_button(&part, 0x90000003, 0x2105, look);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarTunnels", 202, button);
+        add_bar_tip(text, "translateInterfaceBarTunnels", 216, button);
 
     look = DAT_00a3d2ec[29];
     part.left = free.left;
@@ -521,7 +521,7 @@ extern "C" int FUN_00650240()
     button = new_bar_button(&part, 0x90000003, 0x2102, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x80);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarView", 204, button);
+        add_bar_tip(text, "translateInterfaceBarView", 222, button);
 
     if (DAT_00a3d21c == 0 || DAT_00a3d21c == 1 || DAT_00a3d21c == 2) {
         look = DAT_00a3d2ec[57];
@@ -530,7 +530,7 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2106, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarResearch", 139, button);
+            add_bar_tip(text, "translateInterfaceBarResearch", 153, button);
 
         look = DAT_00a3d2ec[58];
         part.left = free.left;
@@ -538,7 +538,7 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2107, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarConstructor", 138, button);
+            add_bar_tip(text, "translateInterfaceBarConstructor", 152, button);
     }
 
     part.right = free.right;
@@ -547,7 +547,7 @@ extern "C" int FUN_00650240()
         part.left = part.right - look->found_font_freed(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         Class_0073b310 *label = new_label();
-        label->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2111, look);
+        label->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2111, look);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
             LSType_00715ff0 text;
@@ -561,7 +561,7 @@ extern "C" int FUN_00650240()
         part.left = part.right - look->found_font_let_go(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         label = new_label();
-        label->FUN_0062baf0(LSDAT_0077ae2c, 0x90000201, &part, DAT_00a3d254, 0x2110, look);
+        label->LS_00638770(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2110, look);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
             LSType_00715ff0 text;
@@ -645,14 +645,16 @@ static __forceinline int no_campaign(Class_0073d17c &directories, unsigned first
 static __forceinline int no_mission()
 {
     int none = 1;
+    Type_006fe590 pattern;
+    pattern.init();
     Type_006fe590 file;
     file.init();
     int search;
     {
-        Type_006fe590 pattern;
-        search = DAT_00759f58.FUN_006fcd00(
-            FUN_00462c40(&pattern, 0x1302, DAT_00759e7c, "*")->field_0->field_c, &file);
-        pattern.release();
+        Type_006fe590 made;
+        pattern.ref(FUN_00462c40(&made, 0x1302, DAT_00759e7c, "*"));
+        search = DAT_00759f58.FUN_006fcd00(pattern.field_0->field_c, &file);
+        made.release();
     }
     if (search >= 0) {
         do {
@@ -664,6 +666,7 @@ static __forceinline int no_mission()
         DAT_00759f58.FUN_006fd2d0(search);
     }
     file.release();
+    pattern.release();
     return none;
 }
 
@@ -837,9 +840,14 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                     return 1;
                 }
             } else if (id >= 0x101 && id <= 0x106) {
-                Campaigns found(lines, id - 0x101);
-                if (!found.names.field_8) {
-                    say_locked();
+                int none;
+                {
+                    Campaigns found(lines, id - 0x101);
+                    none = !found.names.field_8;
+                    if (none)
+                        say_locked();
+                }
+                if (none) {
                     LEAVE();
                     return 1;
                 }
@@ -939,7 +947,7 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                     int result = 0;
                     int number;
                     if (answer == 6) {
-                        FUN_006958c0(-1);
+                        FUN_006958c0(0);
                         number = DAT_00767a68->FUN_0047e0a0()->field_1c;
                     } else {
                         if (DAT_00767aac[0] && DAT_00767aac[0]->field_20)

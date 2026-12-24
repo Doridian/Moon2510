@@ -82,6 +82,10 @@ for _full, _parts in ((x86.X86_REG_EAX, (x86.X86_REG_AX, x86.X86_REG_AL, x86.X86
         _WIDE[_p] = _full
 
 
+def reg_name(reg: int) -> str:
+    return _md.reg_name(reg) or "?"
+
+
 def wide(reg: int) -> int:
     """The 32-bit register reg is part of."""
     return _WIDE.get(reg, reg)
@@ -378,7 +382,7 @@ class Flow:
             need = max((short.get(s, 0) for s in self.succ.get(self.last(b), [])), default=0)
             if need > pushed:
                 guess[site] = max(0, guess[site] - (need - pushed))
-        slots = {i.end: methods(i.ops[0].mem.disp) for i in self.ins.values()
+        slots = {i.end: frozenset({guess[i.end]}) if self.this_pushed(i) else methods(i.ops[0].mem.disp) for i in self.ins.values()
                  if i.name == "call" and i.end in guess and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base}
         self._settle(eqs, guess, room, slots)
         # one slot of a virtual table mostly is one method, or its overrides: what most
@@ -409,6 +413,33 @@ class Flow:
         for addr, oi, e in refs:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d
+
+    def this_pushed(self, call: Ins) -> bool:
+        """Whether a call through a table pushes the object last, as COM's
+        methods want it: it takes what was pushed, whatever the game's own
+        methods at that offset do. In ecx too, it may be one of the game's
+        that's given itself, but what's pushed is the better guess there."""
+        table = call.ops[0].mem.base
+        before = [i for i in self.ins.values() if call.addr - 40 <= i.addr < call.addr]
+        before.sort(key=lambda i: -i.addr)
+        pushed = 0
+        for i in before:
+            if i.addr in self.leaders and not pushed or i.name == "call" or i.name.startswith("j"):
+                return False
+            if i.name == "push" and not pushed:
+                if i.ops[0].type != x86.X86_OP_REG:
+                    return False
+                pushed = i.ops[0].reg
+                if pushed == table:
+                    return False
+            elif i.name == "mov" and i.ops[0].type == x86.X86_OP_REG and i.ops[0].reg == table:
+                op = i.ops[1]
+                return bool(pushed) and op.type == x86.X86_OP_MEM and op.mem.base == pushed \
+                    and not op.mem.disp and not op.mem.index
+            elif x86.X86_REG_ECX in i.writes and table != x86.X86_REG_ECX and pushed != x86.X86_REG_ECX \
+                    or pushed and pushed in i.writes:
+                return False            # a this of its own
+        return False
 
     def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int],
                 slots: dict[int, frozenset[int]]) -> None:
@@ -553,6 +584,31 @@ class Flow:
         return any(self.ins[a].name == "lea" and -depth - 4 >= 4 for (a, _), depth in self.arg_depth.items())
 
     # --- as a callee ------------------------------------------------------------
+
+    def read_after(self, at: int, reg: int) -> bool:
+        """Whether what's in reg at an instruction is read on some path before
+        it's set, a push that only makes room for a local apart."""
+        seen: set[int] = set()
+        work = [at]
+        while work:
+            a = work.pop()
+            while a in self.ins and a not in seen:
+                seen.add(a)
+                i = self.ins[a]
+                if i.name == "call" or i.name.startswith("ret") or i.name == "push" and i.ops[0].type == x86.X86_OP_REG:
+                    break
+                same = len(i.ops) == 2 and i.ops[0].type == i.ops[1].type == x86.X86_OP_REG and i.ops[0].reg == i.ops[1].reg
+                fixed = i.name in ("or", "and") and i.ops[1].type == x86.X86_OP_IMM and i.ops[0].type == x86.X86_OP_REG \
+                    and i.ops[1].imm & 0xFFFFFFFF == (0xFFFFFFFF if i.name == "or" else 0)
+                if reg in i.reads and not (same and i.name in ("xor", "sub")) and not (fixed and wide(i.ops[0].reg) == reg):
+                    return True
+                if reg in i.writes:
+                    break
+                if a in self.succ:
+                    work += self.succ[a]
+                    break
+                a = i.end
+        return False
 
     def reads_first(self, reg: int) -> bool:
         return self.fate(reg) == "read"

@@ -1,18 +1,9 @@
 # Files of src/ the native build leaves out (docs/PORT.md, "What's left out").
-# Columns: file	bits it doesn't compile for (32, 64 or all)	cause
-briefing.cpp	64	an address kept in an int
-effects.cpp	64	a parameter record's value that holds a text's address; an address written to a save as a number
+# Columns: file	bits it's left out for (32 or 64: it doesn't compile; all: replaced)	cause
+crash.cpp	all	the crash's report, by i386 registers and COFF symbols: the system's own dump says more
+displaymode.cpp	all	DirectDraw: the screen's mode is the window's
+film.cpp	all	DirectShow and DirectDraw: a film's next picture, and there are no films yet
 input.cpp	all	DirectInput: replaced behind the platform layer
-mapobject.cpp	64	a parameter record's value that holds a text's address
-menu.cpp	64	an address kept in an int
-objectfiles.cpp	64	a parameter record's value that holds a text's address
-objectstream.cpp	64	an address written to a save as a number
-options.cpp	64	an address kept in an int
-script.cpp	64	the script's own i386 code: replaced by its C (eco_c)
-scriptload.cpp	64	the script's own i386 code: replaced by its C (eco_c)
-scriptunit.cpp	64	an object given to a script's command, which takes ints
+processor.cpp	all	the processor's features, for assembler that isn't here; Windows kept awake: the platform's window does
 sound.cpp	all	DirectSound and ACM: replaced behind the platform layer
 trackreader.cpp	all	DirectShow: replaced behind the platform layer
-unitbase.cpp	64	a parameter record's value that holds a text's address
-unitlist.cpp	64	an object given to a script's command, which takes ints
-vehicle.cpp	64	an object given to a script's event, which takes ints

@@ -191,6 +191,7 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define TCN_SELCHANGING (0u - 552u)
 #define SW_SHOWNORMAL 1
 #define SW_SHOWMAXIMIZED 3
+#define SW_SHOW 5
 #define SM_CYCAPTION 4
 #define SM_CXBORDER 5
 #define SM_CYBORDER 6
@@ -251,6 +252,8 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define GMEM_MOVEABLE 0x0002
 #define GMEM_DDESHARE 0x2000
 #define WAIT_OBJECT_0 0
+#define WAIT_TIMEOUT 0x102
+#define WAIT_FAILED 0xffffffffu
 #define THREAD_PRIORITY_HIGHEST 2
 #define S_OK 0
 #define EXCEPTION_EXECUTE_HANDLER 1
@@ -360,6 +363,7 @@ DWORD GetCurrentThreadId();
 void Sleep(DWORD milliseconds);
 DWORD GetTickCount();
 DWORD GetLastError();
+void WINAPI OutputDebugStringA(LPCSTR text);
 void GetLocalTime(SYSTEMTIME *);
 void GetSystemTime(SYSTEMTIME *);
 BOOL SystemTimeToFileTime(const SYSTEMTIME *, FILETIME *);
@@ -369,6 +373,8 @@ BOOL ReadFile(HANDLE, void *data, DWORD size, DWORD *done, void *);
 BOOL WriteFile(HANDLE, const void *data, DWORD size, DWORD *done, void *);
 BOOL FlushFileBuffers(HANDLE);
 BOOL DeleteFileA(LPCSTR path);
+DWORD GetTempPathA(DWORD size, LPSTR directory);
+UINT GetTempFileNameA(LPCSTR directory, LPCSTR prefix, UINT number, LPSTR path);
 BOOL CopyFileA(LPCSTR from, LPCSTR to, BOOL keep);
 BOOL CreateDirectoryA(LPCSTR path, void *);
 BOOL RemoveDirectoryA(LPCSTR path);
@@ -406,6 +412,7 @@ BOOL UpdateWindow(HWND);
 BOOL AdjustWindowRect(RECT *, DWORD style, BOOL menu);
 BOOL SetWindowPos(HWND, HWND after, int x, int y, int width, int height, UINT flags);
 BOOL MoveWindow(HWND, int x, int y, int width, int height, BOOL draw);
+HWND GetForegroundWindow(void);        // ours, or none: which other it is, nobody asks
 BOOL SetForegroundWindow(HWND);
 LRESULT DefWindowProcA(HWND, UINT, WPARAM, LPARAM);
 LRESULT DispatchMessageA(const MSG *);

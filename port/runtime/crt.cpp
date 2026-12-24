@@ -2,10 +2,17 @@
 // otherwise, and its functions src/ calls by their address.
 #include <windows.h>
 #include "runtime.h"
+#include "../../src/address.h"
 
 // --- memory, the exit -----------------------------------------------------------
 
-extern "C" void FUN_0071e2bc(void *block) { free(block); }
+extern "C" void FUN_0071e2bc(void *block)
+{
+#ifdef ADDRESS_HANDLES
+    forget_address(block);
+#endif
+    free(block);
+}
 
 extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
 {
@@ -15,6 +22,31 @@ extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
 // atexit: what ends the static objects. The port's process ends without:
 // they only give back memory.
 extern "C" int FUN_0071e4c5(void (*)()) { return 0; }
+
+// --- threads ----------------------------------------------------------------------
+
+extern "C" HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id);
+
+struct ThreadStart {
+    unsigned (*start)(void *);
+    void *argument;
+};
+
+static void *run_thread(void *given)
+{
+    ThreadStart begin = *(ThreadStart *)given;
+    delete (ThreadStart *)given;
+    moon_start_fpu();
+    begin.start(begin.argument);
+    return 0;
+}
+
+// _beginthreadex
+extern "C" uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument,
+                                  unsigned, unsigned *id)
+{
+    return (uintptr_t)moon_make_thread(run_thread, new ThreadStart{start, argument}, id);
+}
 
 // --- numbers ----------------------------------------------------------------------
 

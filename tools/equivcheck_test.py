@@ -9,14 +9,19 @@ import os
 import re
 import struct
 import sys
+import types
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blocks  # noqa: E402
+import emu  # noqa: E402
 import equivcheck  # noqa: E402
+import x86dead  # noqa: E402
 import x86flow  # noqa: E402
-from emu import OURS, Hint, Hints, Image, Input  # noqa: E402
+from emu import ITSELF, OURS, Hint, Hints, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
 FIXED = 0x0072B000
@@ -50,6 +55,7 @@ WORDS = TEXT + 0x2D0        # reads the two bytes its argument points at
 EACH = TEXT + 0x2E0         # reads as many dwords there as its second says
 AGAIN = TEXT + 0x300        # reads what's there, has SETS write it, and reads it again
 GIVES = TEXT + 0x340        # a method that returns its argument, and takes it off
+KEPT = TEXT + 0x350         # stores its argument away, so what's done with it isn't known
 END = TEXT + 0x360
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
@@ -72,6 +78,7 @@ class MadeUpExe:
             then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
             code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
         code[GIVES] = b"\x8B\x44\x24\x04\xC2\x04\0"
+        code[KEPT] = b"\x8B\x44\x24\x04\xA3" + d(COUNT) + RET
         code |= {SOMETIMES: b"\x83\x3D" + d(COUNT) + b"\x05\x75\x0A\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                  IDLE: b"\x8B\x44\x24\x04\x33\xC0\xC3", WORDS: b"\x8B\x44\x24\x04\x0F\xB7\x00\xC3",
                  # mov ecx, [esp+8]; mov edx, [esp+4]; next: dec ecx; js out; mov eax, [edx+ecx*4]; jmp next; out: ret
@@ -115,9 +122,11 @@ class MadeUp(equivcheck.Original):
 
 
 class MadeUpOurs(equivcheck.Loaded):
+    called: dict[int, str] = {}         # the symbols ours calls functions by
+
     def __init__(self, function: bytes, literal: bytes, static: int | None = None) -> None:
         self.symbol = "_made_up"
-        self.symbols = {}
+        self.symbols = dict(self.called)
         self.entry = OURS[0] + 0x1000
         self.code = [(self.entry, function), (LITERAL, literal)]
         self.spans = [(a, a + len(b)) for a, b in self.code]
@@ -154,6 +163,9 @@ def verdict(original: list[bytes | int], ours: list[bytes | int], literal: bytes
 
 
 RET = b"\xC3"
+# mov eax, [esp+4]; test eax, eax; jz ret; mov eax, [the image's last byte and three past it]; ret
+PAST: list[bytes | int] = [b"\x8B\x44\x24\x04\x85\xC0\x74\x05\xA1" + d(emu.IMAGE[1] - 1), RET]
+SQUARE_IS_3 = b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x01"     # x = arg0; if (x * x != 3) one byte's instruction
 ZERO = b"\x33\xC0"                                          # xor eax, eax
 ARG = b"\x8B\x4C\x24\x04"                                   # mov ecx, [esp+4]
 STORE_4 = b"\xC7\x41\x04\x01\0\0\0"                         # mov dword [ecx+4], 1
@@ -254,6 +266,102 @@ def told(name: str, value: object) -> Generator[None]:
         setattr(equivcheck, name, real)
 
 
+def called_below() -> str:
+    """The verdict on an argument that's called unless it's above FUNCTION."""
+    code = b"\x8B\x44\x24\x04" + b"\x3D" + d(FUNCTION) + b"\x76\x01" + RET + b"\xFF\xD0" + RET
+    return verdict([code], [b"\x90" + code])[0]
+
+
+def never(both: bool = False) -> str:
+    """The verdict on a call behind a condition that can't be."""
+    calls: list[bytes | int] = [SQUARE_IS_3 + RET, SETS, RET]
+    return verdict(calls if both else [SQUARE_IS_3 + RET, b"\x90" * 5, RET], calls)[0]
+
+
+def upper_half(ours: int, called: bool = False) -> str:
+    """The verdict on a result of 64 bits, 5 << 32 in the original; called:
+    what a call returns so, whose upper half ours stores plus something."""
+    def code(n: int) -> bytes:
+        # mov edx, n; xor eax, eax; ret, or: inc edx n - 5 times; mov [count], edx; xor eax, eax; ret
+        return b"\x42" * (n - 5) + b"\x89\x15" + d(COUNT) + ZERO + RET if called else b"\xBA" + d(n) + ZERO + RET
+    front: list[bytes | int] = [SETS] if called else []
+    with mock.patch.object(equivcheck, "source_results", lambda: {"made_up": "_K", "g": "_K"}), \
+            mock.patch.object(equivcheck, "source_args", lambda: {"g": []}), \
+            mock.patch.object(MadeUpOurs, "called", {SETS: "_g"} if called else {}):
+        return verdict([*front, code(5)], [*front, code(ours)])[0]
+
+
+def turned(ours: bytes) -> tuple[str, str]:
+    """What's said of a way between two blocks that no run takes, while runs
+    come to both: int f(int x) { if (x * x == 3) goto end; g(5); end: }."""
+    code: list[bytes | int] = [b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x08\x6A\x05", SETS, b"\x58", ours + ZERO + RET]
+    settled: list[tuple[equivcheck.Case, equivcheck.Search]] = []
+    r = equivcheck.examine(MadeUp(build(code, FUNCTION)), FUNCTION, "made_up", "equiv", Path("none"), 100, settled,
+                           MadeUpOurs(build(code, OURS[0] + 0x1000), b"<l4>\0"))
+    settled[0][0].close()
+    return r.verdict, r.unreached
+
+
+def far(offset: int) -> str:
+    """The verdict on two fields far into an object, and one of another."""
+    # mov ecx, [esp+4]; mov eax, [ecx+offset]; mov [ecx+offset+4], eax; mov edx, [esp+8]; mov eax, [edx]; ret
+    def code(at: int) -> list[bytes | int]:
+        return [ARG + b"\x8B\x81" + d(at) + b"\x89\x81" + d(at + 4) + b"\x8B\x54\x24\x08\x8B\x02" + RET]
+    return verdict(code(0x52068), code(offset))[0]
+
+
+def null_way(ours: bytes) -> tuple[str, str]:
+    """void f(X *p) { p->a = 1; if (!p) { g(5); p->b = 2; } }, but that the
+    pointer is looked at first; ours: what it does where p is null."""
+    # mov ecx, [esp+4]; test ecx, ecx; jne +15; push N; g; pop eax; xor ecx, ecx; mov [ecx+8], 2; mov [ecx+4], 1; ret
+    def code(n: bytes) -> list[bytes | int]:
+        return [ARG + b"\x85\xC9\x75\x11" + n, SETS, b"\x58\x33\xC9" + STORE_8 + STORE_4 + RET]
+    return verdict(code(b"\x6A\x05"), code(ours))
+
+
+def dead(code: bytes) -> list[int]:
+    """The offsets of the blocks no state leads to."""
+    lo = 0x1000
+    f = x86flow.Flow(lambda a, n: code[a - lo:a - lo + n].ljust(n, b"\xF4"), lo, lambda a: lo <= a < lo + len(code))
+    return sorted(b - lo for b in x86dead.dead(f))
+
+
+def side_by_side(ours: int) -> str:
+    """What tools/blocks.py says of a block no run comes to, whose stored
+    number is 7 in the original."""
+    def code(n: int) -> bytes:
+        return SQUARE_IS_3 + RET + ARG + b"\xC7\x41\x04" + d(n) + RET
+    settled: list[tuple[equivcheck.Case, equivcheck.Search]] = []
+    equivcheck.examine(MadeUp(code(7)), FUNCTION, "made_up", "equiv", Path("none"), 100, settled,
+                       MadeUpOurs(code(ours), b"<l4>\0"))
+    case, s = settled[0]
+    out = "\n".join(blocks.sides(case, s, s.seen(), s.untaken(), True))
+    case.close()
+    return out
+
+
+def rows_read() -> bool:
+    """What was read covers what no run reached while it's the same code."""
+    with tempfile.TemporaryDirectory() as at, mock.patch.object(blocks, "READ", Path(at) / "read.tsv"), \
+            mock.patch.object(equivcheck, "OUT", Path(at)):
+        equivcheck.add_reached(["f\tc1\tagrees, part\t10\t10-30,50|14-20"])
+        first = blocks.covered({"f": "c1"})
+        blocks.write_rows([blocks.Row("00401000", "f", "c1", "10-40|14-20", "me", "the same")])
+        part = blocks.covered({"f": "c1"})
+        equivcheck.add_reached(["f\tc1\tagrees\t5\t20-60|14"])       # a run that reached 10 and 50, not 60
+        more = blocks.covered({"f": "c1"})
+        equivcheck.add_reached(["f\tc2\tagrees\t5\t20-30|14"])
+        return [x["f"] for x in (first, part, more, blocks.covered({"f": "c2"}))] == [
+            (False, "10,50|14"), (False, "50|-"), (False, "50|-"), (False, "20|14")] and not blocks.covered({"f": "c1"})
+
+
+def in_time(seconds: float) -> bool:
+    """Whether a callee read for so long is known whole."""
+    with told("reading", seconds):
+        t = MadeUp(RET).through(SETS, 0)
+        return t.known and t.full
+
+
 def answer(callee: int, listed: bool = True) -> str:
     """The verdict on a local that has another value before a call of one
     of the functions listed as only writing there."""
@@ -300,6 +408,96 @@ def result_of(symbol: str) -> str:
             return case.callee(IDLE).result
         finally:
             case.close()
+
+
+def leftover(tables: list[tuple[int, int]]) -> str:
+    """The verdicts on object->method(object), ecx the object in one and 5 in
+    the other, for a method that doesn't read ecx and a slot without one."""
+    # mov eax, [ecx]; push ecx; (mov ecx, 5 or nops as long); call [eax+14h or 18h]; xor eax, eax
+    def code(ecx: bytes, slot: bytes) -> list[bytes | int]:
+        return [FRAME + b"\x8B\x01\x51" + ecx + b"\xFF\x50" + slot + b"\x33\xC0" + UNFRAME]
+    with told("vtables", tables):
+        return "; ".join(verdict(code(b"\x90" * 5, slot), code(b"\xB9" + d(5), slot))[0] for slot in (b"\x14", b"\x18"))
+
+
+def recursive(second: int) -> str:
+    """The verdict on int f(int x) { return x ? f(x - 1) : 7 }, ours with
+    another number."""
+    def code(n: int, base: int, to: int) -> bytes:
+        front = b"\x8B\x44\x24\x04\x85\xC0\x74\x0B\x48\x50"
+        return front + call(base + len(front), to) + b"\x59\xC3\x90\x90\xB8" + d(n) + RET
+    return verdict([code(7, FUNCTION, FUNCTION)], [code(second, OURS[0] + 0x1000, ITSELF)])[0]
+
+
+def import_leaves(value: int) -> str:
+    """The verdict on whether what LoadStringA leaves at its third argument
+    is 7, against never, with a hint that it leaves value there."""
+    real = equivcheck.load_hints
+    given = Hints(outputs={"LoadStringA": [(2, 0, [value])]})
+    equivcheck.load_hints = lambda: {FUNCTION: given}  # type: ignore
+    # int s; LoadStringA(0, 0, &s, 4); return s == 7
+    front = FRAME + b"\x51\x8D\x45\xFC\x6A\x04\x50\x6A\0\x6A\0\xFF\x15" + d(LOADS)
+    try:
+        return verdict([front + b"\x33\xC0\x83\x7D\xFC\x07\x0F\x94\xC0" + UNFRAME], [front + ZERO + UNFRAME])[0]
+    finally:
+        equivcheck.load_hints = real
+
+
+def filled(listed: bool) -> str:
+    """The verdict on the second dword of what LoadStringA fills in, 8 bytes
+    at its third argument, if it's listed: before it, the original has 1
+    there, ours 2."""
+    # int s[2]; s[1] = n; LoadStringA(0, 0, s, 4); return s[1]
+    def code(n: int) -> list[bytes | int]:
+        return [FRAME + b"\x83\xEC\x08\xC7\x45\xFC" + d(n) + b"\x8D\x45\xF8\x6A\x04\x50\x6A\0\x6A\0\xFF\x15" + d(LOADS)
+                + b"\x8B\x45\xFC" + UNFRAME]
+    with mock.patch.object(equivcheck, "FILLS", {"LoadStringA": {2: 8}} if listed else {}):
+        return verdict(code(1), code(2))[0]
+
+
+def set_to(value: int) -> int:
+    """What an input that sets a field to a value has there."""
+    layout = emu.Layout()
+    key = (emu.CELL, emu.HEAP[0], 0)
+    return emu.World(layout, MadeUp(RET).image, Input(1, set={key: value})).value(key, (9, 0))
+
+
+def at_least(jump: bytes) -> str:
+    """The verdict on int f(int x) { if (x < 5) x = 5; g(&x); h(&x); }, ours
+    storing where they're equal too, or not."""
+    # mov eax, [ebp+8]; cmp eax, 5; jcc +7; mov [ebp+8], 5; lea eax, [ebp+8]; push eax; g; pop ecx; and again
+    front = FRAME + b"\x8B\x45\x08\x83\xF8\x05"
+    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", KEPT, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
+    store = b"\x07\xC7\x45\x08" + d(5)
+    return verdict([front + b"\x7F" + store, *rest], [front + jump + store, *rest])[0]
+
+
+def reused(callee: int) -> str:
+    """The verdict on int f(int x) { int y = x; g(&z); return y + z; }, z
+    being x's own slot in the original and a local in ours."""
+    # sub esp, 4; mov eax, [ebp+8]; push eax; lea ecx, [z]; push ecx; g; pop ecx; pop eax; add eax, [z]
+    def code(z: bytes) -> list[bytes | int]:
+        return [FRAME + b"\x83\xEC\x04\x8B\x45\x08\x50\x8D\x4D" + z + b"\x51", callee, b"\x59\x58\x03\x45" + z + UNFRAME]
+    return verdict(code(b"\x08"), code(b"\xFC"))[0]
+
+
+def exits(shared: bool) -> dict[tuple[int, int], int]:
+    """Two functions of ours that atexit gets, paired with the original's by
+    the static each clears; shared: both of ours clear the same one."""
+    # and dword [a static], 0; ret
+    clears = [bytes.fromhex("8325") + d(a) + b"\0" + RET for a in (COUNT, OBJECT)]
+    made, exe = MadeUp(RET), MadeUpExe(RET)
+    at = [TEXT + 0x800, TEXT + 0x810]
+    for a, code in zip(at, clears):
+        exe.mem[a - TEXT:a - TEXT + len(code)] = code
+    made.exe = exe
+    made.image.starts |= set(at)
+    made.inside = lambda f: lambda a: f <= a < f + 8  # type: ignore
+    ours = types.SimpleNamespace(sections={4: OURS[0], 5: OURS[0] + 0x10}, text=[(OURS[0], OURS[0] + 8), (OURS[0] + 0x10, OURS[0] + 0x18)],
+                                 own=[(OURS[0] + 2, (1, 0), 0), (OURS[0] + 0x12, (1, 0 if shared else 4), 0)])
+    case = types.SimpleNamespace(orig=made, ours=ours)
+    return equivcheck.Case._by_what_they_touch(case, {(4, 0), (5, 0)}, {*at, TEXT + 0x900},  # type: ignore
+                                               {(1, 0): OBJECT, (1, 4): COUNT})
 
 
 def by_value(tables: list[tuple[int, int]]) -> str:
@@ -450,6 +648,66 @@ def main() -> int:
             ("and count where it reads them", verdict(local(SELDOM, 0x1000003), local(SELDOM, 0x2000003))[0]
              == "disagrees"),
             ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
+            ("a class of three words leaves half a dword as it was",
+             equivcheck.mangled("?f@@YGXVType_004127b0@@@Z") == ("X", [(0xFFFFFFFF, 0xFFFF)], "G")),
+            ("a number compared with a function's address isn't called as one but where both stop", called_below() == "agrees"),
+            ("COM's object is pushed: what's pushed is taken, not what the game's methods there take",
+             # mov eax, [ebp+8]; push 0; push 10h; mov ecx, [eax]; push eax; call [ecx+24h]
+             takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x08\x50\xFF\x51\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
+            ("and so where ecx is what holds it",        # mov ecx, [ebp+8]; push 0; push 10h; mov edx, [ecx]; push ecx; call [edx+24h]
+             takes(FRAME + b"\x8B\x4D\x08\x6A\0\x6A\x10\x8B\x11\x51\xFF\x52\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
+            ("unless ecx is given it too",      # mov edx, [eax]; mov ecx, eax; push eax; call [edx+24h]
+             takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x10\x8B\xC8\x50\xFF\x52\x24" + UNFRAME,
+                   frozenset({0, 4, 8})) == [8]),
+            ("another ecx is a hint where a method there takes the object pushed, and doesn't read ecx",
+             leftover([(METHODS, 6)]) == "agrees, but; disagrees"),
+            ("a function's call to itself", (recursive(7), recursive(8)) == ("agrees", "disagrees")),
+            ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
+            ("all of a structure that Windows fills in", (filled(True), filled(False)) == ("agrees", "disagrees")),
+            ("no number that's read is a place in the frame", (set_to(0x2F3BFFD7), set_to(0x1234)) == (0xBFFD7, 0x1234)),
+            ("what atexit gets is paired by the statics it clears",
+             (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
+            ("unless the callee writes there: its slot may be used again", reused(SOMETIMES).startswith("agrees")),
+            ("a parameter that's read and passed on isn't an output, stored to or not", at_least(b"\x7D") == "agrees"),
+            ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
+            ("a block no state leads to isn't counted",
+             verdict([ZERO + b"\x75\x01" + RET, SETS, RET], [ZERO + b"\x75\x01" + RET, b"\x90" * 5, RET])[0] == "agrees"),
+            # mov eax, [ecx+8]; test eax, eax; je +7; mov [ecx+8], 0; cmp [ecx+8], 0; je +1; nop; ret
+            ("a field that was null or has just been set to it",
+             dead(b"\x8B\x41\x08\x85\xC0\x74\x07\xC7\x41\x08" + d(0) + b"\x83\x79\x08\0\x74\x01\x90\xC3") == [0x14]),
+            ("but not with a call between, or a store through another pointer",
+             [dead(b"\xC7\x41\x08" + d(0) + x + b"\x83\x79\x08\0\x74\x01\x90\xC3")
+              for x in (b"\xE8" + d(0x400), b"\x89\x02", b"\x89\x41\x04")] == [[], [], [0x10]]),
+            # xor eax, eax; next: inc eax; cmp eax, 5; jl next; cmp eax, 5; jge +1; nop; ret
+            ("a loop's counter after it", dead(b"\x33\xC0\x40\x83\xF8\x05\x7C\xFA\x83\xF8\x05\x7D\x01\x90\xC3") == [0xD]),
+            ("a counter that's still changing is no number", dead(b"\x33\xC0\x40\x3B\xC2\x7C\xFB\x83\xF8\x05\x74\x01\x90\xC3") == []),
+            ("where both use a null pointer, what they did before is compared",
+             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "agrees, but")),
+            ("a block no run comes to, beside the original's",
+             "only" not in (same := side_by_side(7)) and "the same in" in same),
+            ("and with another number in ours", "only the original has: 7" in (other := side_by_side(8))
+             and "runs differ" in other),
+            ("a result's upper half", (upper_half(5), upper_half(6)) == ("agrees", "disagrees")),
+            ("and what a call returns there", (upper_half(5, True), upper_half(6, True)) == ("agrees", "disagrees")),
+            ("a way no run takes between blocks that runs come to", turned(b"") == ("agrees", "0>14|0>14")),
+            ("what two runs both didn't take, or an older one doesn't say",
+             [equivcheck.both(*x) for x in (("10-30,50|5>9", "20-60,70>80|5-7"), ("1>2|-", "1>2,3>4|-"), ("10,?|-", "10,5>6|-"),
+                                            ("10,?|-", "10-20|-"))]
+             == ["20-30,50|5>9", "1>2|-", "10,5>6|-", "10,?|-"]),
+            ("an object of 300 KB", (far(0x52068), far(0x5206C)) == ("agrees", "disagrees")),
+            ("a string's length is asked of a string",        # push [esp+4]; call lstrlen; ret
+             verdict([b"\xFF\x74\x24\x04\xE8" + d(emu.COMPUTED["lstrlenA"][0] - FUNCTION - 9), RET],
+                     [b"\xFF\x74\x24\x04\xE8" + d(emu.COMPUTED["lstrlenA"][0] - OURS[0] - 0x1009), RET])[0] == "agrees"),
+            ("a division by what's read",                     # mov ecx, [esp+4]; mov eax, 100; cdq; idiv ecx; ret
+             [verdict([ARG + b"\xB8" + d(100) + b"\x99\xF7\xF9" + RET], [ARG + b"\xB8" + d(n) + b"\x99\xF7\xF9" + RET])[0]
+              for n in (100, 101)] == ["agrees", "disagrees"]),
+            ("edx from before a call that leaves it alone",   # mov edx, 5; g; mov [count], edx; xor eax, eax; ret
+             [verdict([b"\xBA" + d(5), IDLE, b"\x89\x15" + d(COUNT) + ZERO + RET],
+                      [b"\xBA" + d(n), IDLE, b"\x89\x15" + d(COUNT) + ZERO + RET])[0] for n in (5, 6)]
+             == ["agrees", "disagrees"]),
+            ("blocks once read are read, while it's the same code", rows_read()),
+            ("one that both have there", never(both=True) == "agrees, part"),
+            ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),
             ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]
             ("nor if that call never writes", after(IDLE) == "disagrees"),
             ("a listed function's answer isn't compared before it", answer(HALF) == "agrees"),
@@ -488,7 +746,9 @@ def main() -> int:
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),
             ("a REP over 0x5000 dwords ends", verdict(cleared(0), cleared(0))[0] == "agrees"),
             ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
-            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run")]
+            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run"),
+            ("a read across the end of what's mapped stops the run, not the tool",
+             verdict(PAST, PAST)[0].startswith("agrees"))]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

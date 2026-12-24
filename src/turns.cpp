@@ -293,7 +293,7 @@ extern "C" Type_006fe590 *__stdcall FUN_00698820(Type_006fe590 *out, const char 
 extern "C" int __stdcall FUN_00685330(const char *line);    // a line sent to the lobby
 
 // The result of a game started from the lobby told to it: 0 lost, 1 not
-// decided, 2 won, and -1 for left without one; then back to its channel
+// decided, 2 won, and below 0 none; then back to its channel
 extern "C" int __stdcall FUN_006958c0(int result)
 {
     Type_006fe590 line;

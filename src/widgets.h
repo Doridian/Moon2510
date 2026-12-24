@@ -62,7 +62,7 @@ struct Type_0065de70 {
     // with nothing to draw. blinks and shown (two halves): Class_0073c8ac's.
     // underline: the line under it, not it
     class Class_0073c8ac *FUN_0065e970(DWORD character, int x, int y, const RECT *place, DWORD color,
-                                       DWORD blinks, DWORD shown, int underline, int whole);
+                                       WORD blinks, DWORD shown, int underline, int whole);
     int LS_0066ff20(DWORD character);   // a character's place found and it's drawn there: the
                                         // first time it's needed
     int LS_006700c0(DWORD character);   // another texture, for this one and those after it
@@ -486,7 +486,7 @@ public:
     int LS_00642d30(int x, int y, int keys);        // its slot 27
     int scroll(int line, int room);
     void mark(int line, int select);
-    void mark_all(int &line, int end, int select);
+    void mark_all(int &line, const int &from, int past, int select);
     // Whether a line's marked, when several can be, or -1
     __forceinline int marked(int line) const
     {
@@ -812,7 +812,8 @@ struct Type_00677620 {
     int FUN_006776f0(Class_0073ae70 *texture);      // its picture put on it: 0 once it's over
     int FUN_00677800(const char *file); // a file opened
     int FUN_00678720(int on);           // run, or stopped
-    int FUN_006787b0(int a);
+    float FUN_00678770();               // where in it it is, 0 to 1,
+    int FUN_006787b0(float at);         // and put there
     void FUN_00678800();                // all it holds let go of
 
     int field_0;
@@ -845,10 +846,8 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    int LS_00639840(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
-                     int id, Class_0073c898 *look);     // made
-    // Lost Souls' has one more, bits field_64 starts with, and one without them, which calls it
-    int LS_00639840(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
+    // Made, with the window's extended style, and by one without it, which calls it
+    int LS_00639840(const WCHAR *text, unsigned style, unsigned extended, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);

@@ -133,9 +133,10 @@ int Class_0073c8d0::LS_00674530(const RECT *place)
     field_20 = *place;
     field_30 = 0x41;
     if (field_8.field_4) {
-        for (int count = field_8.field_8, i = 0; count; count--, i++)
-            if (field_8.field_4[i])
-                field_8.field_4[i]->FUN_00462c20();
+        Class_0073c8bc **image = field_8.field_4;
+        for (int count = field_8.field_8; count; count--, image++)
+            if (*image)
+                (*image)->FUN_00462c20();
         FUN_0071e2bc(field_8.field_4);
         field_8.field_4 = 0;
     }

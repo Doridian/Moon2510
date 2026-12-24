@@ -3,6 +3,7 @@
 // registered as the program starts. Each is registered only if those before
 // it were.
 #include <windows.h>
+#include <stdio.h>
 #include "console.h"
 #include "renderer.h"
 #include "terrain.h"
@@ -70,7 +71,7 @@ extern "C" int __stdcall FUN_005fdc80(const char *text);
 extern "C" void __stdcall FUN_005ffa80(const char *text);
 extern "C" int __stdcall FUN_006187a0();
 extern "C" void __stdcall FUN_006198a0();
-extern "C" int __stdcall FUN_005b5bb0(Type_00617880 *color, const char *text);
+extern "C" int __stdcall FUN_005b5bb0(Type_005f0a20 *color, const char *text);
 extern "C" int __stdcall FUN_005b5b60(Type_00617880 *color, const char *text);
 
 // The cameras'
@@ -242,4 +243,32 @@ extern "C" void FUN_006198c0()
 extern "C" void FUN_00608770()
 {
     FUN_00608780();
+}
+
+// --- colours given as text ---------------------------------------------------------------
+
+// Red, green and blue; and an alpha with them, 1 if there's none: whether it
+// was such a text
+extern "C" int __stdcall FUN_005b5b60(Type_00617880 *color, const char *text)
+{
+    float red, green, blue;
+    if (sscanf(text, "%f,%f,%f", &red, &green, &blue) != 3)
+        return 0;
+    color->field_0[0] = red;
+    color->field_0[1] = green;
+    color->field_0[2] = blue;
+    return 1;
+}
+
+extern "C" int __stdcall FUN_005b5bb0(Type_005f0a20 *color, const char *text)
+{
+    float red, green, blue, alpha;
+    int count = sscanf(text, "%f,%f,%f,%f", &red, &green, &blue, &alpha);
+    if (count != 4 && count != 3)
+        return 0;
+    color->field_0[0] = red;
+    color->field_0[1] = green;
+    color->field_0[2] = blue;
+    color->field_0[3] = count == 4 ? alpha : 1.0f;
+    return 1;
 }

@@ -1765,6 +1765,48 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
+Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
+weather, effects, campaign and tutorial, 125 frames with the base's five
+(`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
+meshes with SSE functions when there's SSE, whose last bits are others
+(docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` has them, for both of what's compared. The
+game takes them on Intel's processors only, by the name `cpuid` gives, so
+`--sse` also says that there's SSE (the recorder's pin `sse`). The menus are given their
+keys by the clock: with a hundred other programs at work a capture may not get
+through them, and says so; and one that got through at a second try can differ
+in the texture of the text at the bottom left, not in a pixel. Neither is a
+difference: play it again.
+
+Two runs of the original agree in all 125 frames, and ours with it, in every
+call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
+of the 162 between 0x5fa000 and 0x60ffff (the OpenGL renderer and the terrain
+from outside) among them. `config/lostsouls/proven.tsv` has those that are in
+the table by this (`frames-check`): it's no proof of what the scenes don't
+reach.
+
+Two scenes more, bars and site, show the units' bars: 140 frames in all. With
+them and the scene's own drawing ours (`src/scene.h` and the files that include
+it: the light, the objects gathered, their shadows, meshes, trees and marks),
+every call and pixel is still the original's.
+
+The scene beams shows what goes from one place to another: a builder's light on
+what it builds, the building's laser wall and an electrical cannon's flashes,
+by two orders of the harness's: 0xffee a beam between two units, 0xffed a shot,
+each by its entry in the parameters (`hook/scene.h`).
+
+What to do about a difference: `--hooks-off` with a seventh of our functions at
+a time, seven side by side, finds the one it comes from in four rounds. The
+rest was always rounding, the same four things: a value the original stores to
+a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
+(a `double` here), the order a sum is made in, and which of two copies of a
+value, the stored one or the kept one, a later product takes. The original's
+`FST` against `FSTP` tells the last. And VC6 adds up in its own order whatever
+the parentheses say, unless each addition is a statement (`added` in
+`src/terrain.h`), and works out `1 / 31.0f` when it compiles to a double where
+the original loads the float: such a number is written out. equivcheck lets a last bit
+pass ("agrees, but"), so only the frames show it.
+
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
 draws, under OpenGL and under Direct3D, and in the tick thread. That's under
 Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't
@@ -2201,15 +2243,60 @@ int it's unsigned), so look at the field's or parameter's type first.
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
 
+`make consts-check` (`tools/constcheck.py`) does the same for the constants:
+the fields, the bits of a field, what a field is compared with and the
+variables that only one side has, or the original more often. What was read
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
+item `*` is for all of a function's, where another check covers them (the two
+functions of SSE, by hand-check).
+
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
 only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
 wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+Of 68 numbers put off by one in comparisons, `--kind bound` lists 54 (79%).
 A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
+
+`make floats-check` (`tools/floatcheck.py`) follows the FPU through each side,
+every way into a place by itself, and lists the sums that are of the same terms
+in another order (`order`) or rounded to a float at another place (`round`).
+Both change the last bit, which `equivcheck` by itself lets pass (it allows 16
+in a float's last place), and a unit moved by one ends elsewhere after some
+minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
+(`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
+functions that are in no table. What was read and makes no difference goes into
+`config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
+can't be named, its sums are only counted. The proof is `equivcheck.py --exact
+NAME`, or hand-check.
+
+## Whom they call
+
+`make calls-check` (`tools/callcheck.py`, after the objects are built) counts the
+calls in each function that isn't a `match`, by whom they call (a function, a
+vtable's slot, an import), and compares the counts with the original's. Nothing
+is run. What the compiler does by itself is taken out by rule: equal ends joined
+or repeated, a slot's call that is direct on the other side, a function in line
+on one side, the C library's own. What's left is `missing` (ours never makes the
+call), `extra` (the original never does) or `count`, with `not run` where no run
+of `equivcheck` got to it.
+
+What was read and is right goes into `config/callcheck.tsv` (Lost Souls':
+`config/lostsouls/callcheck.tsv`): address, callee, why. What comes up after
+that is new: read it first.
+
+Arguments, conditions and the order of calls aren't looked at. `make calls-test`
+runs the tool on small made-up functions, among them one call too many, one
+missing and one to another function.
+
+How much it sees was tried with errors planted in our compiled functions (three
+in each that has nothing listed, `--plant 3`): of the calls turned to another
+function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
+dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
+in line, so an empty list doesn't replace reading what no run reached.
 
 ## Running both
 
@@ -2248,7 +2335,7 @@ the function's own depths can be explained without.
 
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
-end; the result; the saved registers and the stack. The order of stores
+end; the result (both halves of one of 64 bits); the saved registers and the stack. The order of stores
 between two calls, and what's left in the frame, don't count.
 
 - A narrow argument or result counts only in the bytes its type has: VC6
@@ -2276,6 +2363,11 @@ between two calls, and what's left in the frame, don't count.
   function that does (0x428600 only passes its `this` to 0x428630).
 - An output the callee's code writes on every path to its return is always
   filled; one it writes on some paths is, in some runs.
+- What Windows fills in is filled whole (`FILLS` in the tool): that the call may
+  fail isn't tried.
+- `ecx` and `edx` hold something else after each call, but where the function
+  goes on with what it had there and the callee never touches it (VC6 knows
+  what the functions of its own file use), or where the result has 64 bits.
 - Two addresses of constants are the same if all the bytes there are, never
   if the game writes to them. A difference prints the strings.
 - A static of ours is paired with the original's from where the two
@@ -2305,10 +2397,15 @@ that needs two functions together. A block it doesn't reach (some can't be:
 the inlined half of a `SetSize(0)`, say); the `.txt` lists them. A loop that
 runs for thousands of blocks. The upper bytes of a result we declare
 narrow, or a `void` function's that only virtual calls use. Whether a declared type is right, if both
-sides move the same bytes. Two statics of the same kind exchanged throughout.
+sides move the same bytes. (Which results have two halves was checked otherwise:
+the functions after whose calls the original's callers read `edx` are those we
+declare so, and no others, December 2026.) Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
+Reading what one callee does with its arguments stops after an eighth of that.
+Blocks that no run comes to: a callee that only one side has there makes the
+verdict `agrees, but` and is named; a store there isn't compared.
 A read of a local that nothing has set, where the original does it too. And
 it runs our function alone, not the hook around it: `make replay-check` is
 still needed.
@@ -2318,7 +2415,8 @@ still needed.
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
-`CALLEE>[address]` says what a call leaves there (an array's length, say).
+`CALLEE>[address]` says what a call leaves there (an array's length, say); an
+import goes by its name, `SystemTimeToFileTime>arg1+0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
 callee's own lines hold too when it's run by itself to see what it reads and
 writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
@@ -2326,7 +2424,8 @@ before it writes it, so that what was there isn't compared: read all of the
 callee before giving one. Where a run shows that it does read it, it's compared
 all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
-a `memmove` that shifts a queue).
+a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
+many times as much as the longest otherwise: a loop over a picture's pixels.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -2341,6 +2440,12 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | an offset changed | 484 | 95.7% | 2 | 19 |
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
+
+Again in December 2026, on 129 of Lost Souls' functions (up to five breaks
+each, the ones both versions had), before the checker learned to try values
+together, to leave unread outputs out and to guess less, and after it: of the
+breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
+after; 13 were missed.
 
 The misses that were read mostly change nothing a caller can see (a store
 that's written over, a limit that gives the same either way), but not all of
@@ -2434,12 +2539,19 @@ hasn't set when the index has the file already.
 
 `make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
 two to four machines, each an emulator with the whole executable, by our
-functions and by the original's. The original's receiving thread and its
-sender run under the queue; DirectPlay's slots are answered by a network that
+functions and by the original's, the receiving thread and its sender too.
+DirectPlay's slots are answered by a network that
 loses, delays and reorders what needn't arrive, while orders are given and
 machines pause, stall, fall silent and leave. Every message, order carried
 out and event has to be the same, byte for byte, and the machines left have to
 carry out the same orders in the same sequence.
+
+`make hand-check` (`tools/handcheck.py`) runs single functions that
+equivcheck's made-up callees can't take far, with the game's own functions
+under them and Windows answered: the texts' coding, a line of chat, the
+start's check of the files, the crash's report, numbers and ids read from a
+line, texts put together and cut, a script's image read, linked and kept, a level's
+ground worked out.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
@@ -2453,6 +2565,52 @@ Nothing notices when a function in that file changes, so check it again then.
 What equivcheck disagrees on goes in only by `config/lostsouls/hooks-read.tsv`
 (`hooktable.py read`): somebody who didn't write it read it block by block and
 says what the difference is, for the code with that hash and no other.
+
+### Reading what no run reached
+
+`agrees, part` says nothing about the blocks no run came to: somebody has to
+read them against the original, and a table row counts once that's done.
+`make blocks FN=NAME` (`tools/blocks.py`) makes it short. It runs the function
+for a minute, then shows each hole: the blocks of the original's that hang
+together and that nothing reached, and beside them ours that correspond, found
+by the branches that lead there (the same runs came to them), the calls, the
+numbers, the fields and the variables. Lines that are the same but for the
+registers stand beside each other, a `|` marks the others, and what only one
+side has is named first. It shows by what condition each side goes there, which
+is the first thing to read: what's inside is of no use behind the wrong one.
+"Both made to go in there" is a hint: from runs that came to the jump before,
+the jump is turned on both sides, and what they do then is compared. That says
+something about what's in the hole, nothing about the condition.
+
+```
+tools/blocks.py show NAME --minutes 5     # a longer run first; what it reaches needn't be read
+tools/blocks.py read NAME WHO "the same"  # recorded: config/lostsouls/blocks-read.tsv
+tools/blocks.py list 500000 580000        # the table's functions with something left to read
+tools/blocks.py check                     # rows whose code has changed since (make blocks-check)
+tools/blocks.py take FILE                 # what equivcheck --blocks printed on another machine
+```
+
+After the holes come the ways: where runs came to a block and to one it leads
+to, but never went from the one to the other. A wrong turn there shows in no
+block.
+
+A row has the address, the name, the hash of our code, the blocks (offsets,
+the original's `|` ours; `50>75` is a way), who read them and what was found. It holds for the
+code with that hash only. A later run that reaches more leaves it as it is; one
+that stops elsewhere shows the blocks that weren't read. Runs of the same code
+add up in `build/lostsouls/equivcheck/unreached.tsv`.
+
+Two kinds of block aren't left to the reader. `tools/x86dead.py` works out, for
+each version by itself, which blocks no state leads to (VC6 leaves many where a
+destructor is inlined after its pointer was set to null): they aren't counted.
+It knows a range, a few numbers or some bits of each register and cell, forgets
+all memory at a call but the locals nothing points at, and all that a pointer
+may point at when another is written through. Of the blocks that runs of 7,831
+functions reached, it calls none dead; equivcheck refuses a function where a run
+reaches one. And a block that's reached only where the original then stops (at a
+null pointer, in a loop of billions) counts if ours stops at the same: the calls
+and memory up to there are compared, but of what's stored after the last call
+only what both stored. The report says how many those are.
 
 ## Probes
 
@@ -2875,6 +3033,20 @@ original. The traces are short (each tick's own fields and its hash,
 `E2150_TRACE_TICKS=short`: 60 bytes a tick), as a long game's objects would take
 gigabytes. So a difference gives a tick, and `check --detail TICK` plays both
 again and compares every object of the ticks around it.
+
+**Lost Souls** records with the same commands and `MOON_GAME=lostsouls`; its run
+directory is `build/lostsouls/run-record/`, and `about.json` says which game a
+recording is of. Its films are passed over (docs/RUNNING.md, "Wine"). Tested on a
+hidden display with five games, a skirmish and the Lunar Corporation's campaign:
+building, orders, an order in a pause, saving and loading, speeds, a mission
+chosen on the globe and lost. The original and ours agree in all of them.
+
+**A black window that never ticks** was seen once (22 December, 17:53) in more
+than a hundred starts. Within the same ten minutes the desktop's compositor
+logged 45 page flips timed out in the nvidia driver, against 11 in the rest of
+the day. The game hadn't drawn the menu's 60 frames before the save is loaded,
+so none of the recording had been played. `check` starts such a run once more and
+says so; if it stands still again, look for the cause in the game.
 
 **The first one played** was a skirmish of 80,681 ticks (67 minutes) and 875
 events. It found a crash no scripted game reached: 0x555a50 asks a building

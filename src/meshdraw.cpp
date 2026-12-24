@@ -2,29 +2,9 @@
 // frame says, what's on its spots with them, and its spot lights' beams.
 #include <windows.h>
 #include <math.h>
-#include "mesh.h"
-#include "renderer.h"
-#include "terrain.h"
-#include "unit.h"
-#include "view.h"
+#include "scene.h"
 
-// The matrices a node's was made from: how many are kept
-extern "C" Type_00608380 DAT_009dc910[15];
-extern "C" int DAT_009dcd7c;
-extern "C" Type_00608380 DAT_009dccd0;  // the node's to the map
-extern "C" Type_00608380 DAT_009dc800;  // the map's to the camera
-extern "C" float DAT_009dcd88;          // pixels to a tile at a depth of 1
-extern "C" float DAT_009dcd1c;          // the middle of the screen
-extern "C" float DAT_009dcd20;
-
-extern "C" int DAT_009dcd80;            // the direction it faces, and 0x40
-extern "C" int DAT_009dcd98;            // its barrel's angle
-extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
 extern "C" int DAT_009dcfe4;            // the frame, which is the clock the textures move by
-extern "C" int DAT_009dc880;            // the camera's direction,
-extern "C" int DAT_009dc88c;            // how far it looks down, 256 a turn both,
-extern "C" float DAT_009dc8bc;          // and how near depths can be to each other
-extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
 extern "C" int DAT_009dd088;            // whether a triangle's corners have a colour each
 
 extern "C" Class_0073ae70 *DAT_009dc4f8;    // the snow over the meshes
@@ -38,20 +18,10 @@ extern "C" float DAT_00750e50;          // how bright a beam is,
 extern "C" float DAT_00750e58;          // and a flare
 extern "C" float DAT_00751248;          // how bright textures that aren't lit are
 
-static __forceinline void push_matrix()
-{
-    DAT_009dc910[DAT_009dcd7c++] = DAT_009dccd0;
-}
-
-static __forceinline void pop_matrix()
-{
-    DAT_009dccd0 = DAT_009dc910[--DAT_009dcd7c];
-}
-
 // A place in a node, on the map
 #define TO_MAP(axis, x, y, z)                                                   \
-    ((z) * DAT_009dccd0.field_0[2][axis] + (y) * DAT_009dccd0.field_0[1][axis]  \
-     + (x) * DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[3][axis])
+    added((double)(z) * DAT_009dccd0.field_0[2][axis], (double)(y) * DAT_009dccd0.field_0[1][axis], \
+          (double)(x) * DAT_009dccd0.field_0[0][axis], DAT_009dccd0.field_0[3][axis])
 
 // The node moved, in its own axes
 static __forceinline void move(float x, float y, float z)
@@ -61,87 +31,23 @@ static __forceinline void move(float x, float y, float z)
     DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
 }
 
-// A rotation from three angles' sines and cosines: how far it's tilted,
-// where it faces, and how far it's rolled. down and along are -(tilt_sine *
-// cosine) and tilt_sine * sine, rounded or not as the caller has them.
-static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, float tilt_cosine,
-                                   float sine, float cosine, float roll_sine, float roll_cosine,
-                                   double down, double along)
+// The same, added up from x: the last bit differs
+static __forceinline void move_from_x(const float *by)
 {
-    matrix.field_0[0][2] = (float)-tilt_sine;
-    matrix.field_0[0][1] = -(tilt_cosine * cosine);
-    matrix.field_0[0][0] = tilt_cosine * sine;
-    matrix.field_0[1][2] = -(roll_sine * tilt_cosine);
-    matrix.field_0[2][2] = roll_cosine * tilt_cosine;
-    matrix.field_0[2][1] = (float)(roll_cosine * down + roll_sine * sine);
-    matrix.field_0[1][1] = (float)(roll_cosine * sine - roll_sine * down);
-    matrix.field_0[2][0] = (float)(roll_cosine * along + roll_sine * cosine);
-    matrix.field_0[1][0] = (float)(roll_cosine * cosine - roll_sine * along);
-}
-
-static __forceinline void no_translation(Type_00608380 &matrix)
-{
-    matrix.field_0[3][0] = 0.0f;
-    matrix.field_0[3][1] = 0.0f;
-    matrix.field_0[3][2] = 0.0f;
-}
-
-#define PI 3.14159f
-
-// The node turned to face the camera
-static __forceinline void face_camera()
-{
-    double direction = (DAT_009dc880 - DAT_009dcd80) * (PI / 128) - PI / 2;
-    double tilt = -(PI / 2 - DAT_009dc88c * (PI / 128));
-    double roll = 0.0;
-    float cosine = rounded(cos(direction));
-    float sine = rounded(sin(direction));
-    double tilt_sine = sin(tilt);
-    Type_00608380 matrix;
-    rotation(matrix, tilt_sine, rounded(cos(tilt)), sine, cosine, (float)sin(roll),
-             (float)cos(roll), rounded(-(tilt_sine * cosine)), tilt_sine * sine);
-    no_translation(matrix);
-    DAT_009dccd0.FUN_005ee050(&matrix);
+    float x = by[0], y = by[1], z = by[2];
+#define FROM_ITS_X(axis)                                                         \
+    (float)added((double)y * DAT_009dccd0.field_0[1][axis], (double)x * DAT_009dccd0.field_0[0][axis], \
+                 (double)z * DAT_009dccd0.field_0[2][axis], DAT_009dccd0.field_0[3][axis])
+    DAT_009dccd0.field_0[3][0] = FROM_ITS_X(0);
+    DAT_009dccd0.field_0[3][1] = FROM_ITS_X(1);
+    DAT_009dccd0.field_0[3][2] = FROM_ITS_X(2);
+#undef FROM_ITS_X
 }
 
 // An animation's current frame
 static __forceinline unsigned frame_of(const Class_0073ae94 *mesh, int animation)
 {
     return mesh->field_18 >> (24 - animation * 8) & 0xff;
-}
-
-// The animations' frames an object is at
-static __forceinline DWORD frames_of(const Class_00730aec *object)
-{
-    return ((object->field_34[0] << 8 | object->field_34[1]) << 8 | object->field_34[2]) << 8
-        | object->field_34[3];
-}
-
-// The node made a part's: put at a place in the one kept last, and turned as
-// the part is
-static __forceinline void turn_to(const Class_00730aec *part)
-{
-    DAT_009dcd80 = (BYTE)(part->field_2a + 0x40);
-    DAT_009dcd98 = 0;
-    // From the tables, 256 a turn
-    float sine = DAT_00a69d00[DAT_009dcd80], cosine = DAT_00a69900[DAT_009dcd80];
-    rotation(DAT_009dccd0, DAT_00a69d00[0], DAT_00a69900[0], sine, cosine, DAT_00a69d00[0],
-             DAT_00a69900[0], -((double)DAT_00a69d00[0] * cosine), (double)DAT_00a69d00[0] * sine);
-}
-
-static __forceinline void from_the_last()
-{
-    Type_00608380 matrix = DAT_009dc910[DAT_009dcd7c - 1];
-    matrix.FUN_005ee050(&DAT_009dccd0);
-    DAT_009dccd0 = matrix;
-}
-
-static __forceinline void put_at(const float *place)
-{
-    DAT_009dccd0.field_0[3][0] = place[0];
-    DAT_009dccd0.field_0[3][1] = place[1];
-    DAT_009dccd0.field_0[3][2] = place[2];
-    DAT_009dccd0.field_0[3][3] = 1.0f;
 }
 
 unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
@@ -179,9 +85,9 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
                 if (node->field_58.field_8) {
                     const Type_0073afb4 &moved =
                         node->field_58.field_4[frame_of(this, node->field_80)];
-                    move(moved.field_0[0], moved.field_0[1], moved.field_0[2]);
+                    move_from_x(moved.field_0);
                 } else {
-                    move(node->field_84[0], node->field_84[1], node->field_84[2]);
+                    move_from_x(node->field_84);
                 }
                 if (node->field_28 & 0x400) {
                     float cosine = DAT_00a69d00[DAT_009dcd9c];
@@ -313,28 +219,26 @@ unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
 // A place on the map, on the screen: added up from z down, or from x up
 #define PROJECT(point, map_x, map_y, map_z, SUM)                                \
     {                                                                           \
-        float up = rounded(SUM(1, map_x, map_y, map_z)                          \
-                           + DAT_009dc800.field_0[3][1]);                       \
-        point.field_0[2] = (float)(SUM(2, map_x, map_y, map_z)                  \
-                                   + DAT_009dc800.field_0[3][2]);               \
-        float scale = DAT_009dcd88 / point.field_0[2];                          \
+        float up = rounded(SUM(1, map_x, map_y, map_z));                        \
+        point.field_0[2] = rounded(SUM(2, map_x, map_y, map_z));                \
+        float scale = rounded((double)DAT_009dcd88 / point.field_0[2]);         \
         point.field_0[0] = (float)((DAT_009dc800.field_0[1][0] * map_y          \
                                     + DAT_009dc800.field_0[0][0] * map_x        \
-                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
+                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c);\
         point.field_0[1] = scale * up + DAT_009dcd20;                           \
     }
 #define FROM_Z(axis, x, y, z)                                                   \
-    (DAT_009dc800.field_0[2][axis] * z + DAT_009dc800.field_0[1][axis] * y      \
-     + DAT_009dc800.field_0[0][axis] * x)
+    added(DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[1][axis] * y, \
+          DAT_009dc800.field_0[0][axis] * x, DAT_009dc800.field_0[3][axis])
 #define FROM_X(axis, x, y, z)                                                   \
-    (DAT_009dc800.field_0[1][axis] * y + DAT_009dc800.field_0[0][axis] * x      \
-     + DAT_009dc800.field_0[2][axis] * z)
+    added(DAT_009dc800.field_0[1][axis] * y, DAT_009dc800.field_0[0][axis] * x, \
+          DAT_009dc800.field_0[2][axis] * z, DAT_009dc800.field_0[3][axis])
 
-static __forceinline void to_screen(Type_005f12e0 &point)
+static __forceinline void to_screen(Type_005f12e0 &point, double height)
 {
-    double x = TO_MAP(0, point.field_0[0], point.field_0[1], point.field_0[2]);
-    double y = TO_MAP(1, point.field_0[0], point.field_0[1], point.field_0[2]);
-    double z = TO_MAP(2, point.field_0[0], point.field_0[1], point.field_0[2]);
+    double x = TO_MAP(0, point.field_0[0], point.field_0[1], height);
+    double y = TO_MAP(1, point.field_0[0], point.field_0[1], height);
+    double z = TO_MAP(2, point.field_0[0], point.field_0[1], height);
     PROJECT(point, x, y, z, FROM_Z);
 }
 
@@ -365,9 +269,9 @@ static __forceinline void put_corners(Type_005f12e0 *corners)
         PROJECT(corners[2], x, y, z, FROM_X);
     }
     {
-        double x = UP(0) + MIDDLE(0) + ACROSS(0);
-        double y = UP(1) + MIDDLE(1) + ACROSS(1);
-        double z = ACROSS(2) + MIDDLE(2) + UP(2);
+        double x = added(UP(0), MIDDLE(0), ACROSS(0));
+        double y = added(UP(1), MIDDLE(1), ACROSS(1));
+        double z = added(ACROSS(2), MIDDLE(2), UP(2));
         PROJECT(corners[3], x, y, z, FROM_X);
     }
 }
@@ -416,11 +320,10 @@ void Class_0073af5c::FUN_00606290(const Class_00730aec *object)
         left.field_0[1] = (float)(left.field_0[1] + wide_y + y);
         right.field_0[0] = (float)(x - wide_x + right.field_0[0]);
         right.field_0[1] = (float)(y - wide_y + right.field_0[1]);
-        left.field_0[2] = (float)(left.field_0[2] + rise);
-        right.field_0[2] = (float)(right.field_0[2] + rise);
-        to_screen(from);
-        to_screen(left);
-        to_screen(right);
+        left.field_0[2] = rounded(left.field_0[2] + rise);
+        to_screen(from, from.field_0[2]);
+        to_screen(left, left.field_0[2]);
+        to_screen(right, right.field_0[2] + rise);          // (not rounded)
         Type_00617880 color = spot.field_c;
         scale_color(color, DAT_00750e50);
         scale_color(color, DAT_009dd0bc);

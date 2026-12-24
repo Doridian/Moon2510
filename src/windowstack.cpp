@@ -292,7 +292,7 @@ void Class_0073c8d0::FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD st
 // it goes, and its last at the end
 void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
                                   Class_0073ae70 *texture, int number, int first, int last,
-                                  unsigned flags)
+                                  BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -320,7 +320,7 @@ void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const R
 // The same across
 void Class_0073c8d0::FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
                                   Class_0073ae70 *texture, int number, int first, int last,
-                                  unsigned flags)
+                                  BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -525,6 +525,12 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
     return 0x24;
 }
 
+// A window's own for the mouse's buttons: nothing done, and -1 for it
+extern "C" int __stdcall LS_0067b000(int x, int y, int keys)
+{
+    return -1;
+}
+
 // Its buttons
 #define MOUSE(name, slot)                                                       \
     extern "C" int __stdcall name(int x, int y, int keys)                       \
@@ -616,10 +622,14 @@ extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window)
     }
 }
 
-// One moved right above another
+// One moved right above another, if there is one
 extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *other)
 {
+    if (!window)
+        return;
     KeptWindow held(window);
+    if (!other)
+        return;
     DAT_00a3d2b0.remove_at(find_shown(window));
     DAT_00a3d2b0.insert_at_inline(find_shown(other) + 1, window);
 }
@@ -627,7 +637,11 @@ extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *o
 // And right below it
 extern "C" void __stdcall FUN_00668cd0(Class_0073c8d0 *window, Class_0073c8d0 *other)
 {
+    if (!window)
+        return;
     KeptWindow held(window);
+    if (!other)
+        return;
     DAT_00a3d2b0.remove_at(find_shown(window));
     DAT_00a3d2b0.insert_at_inline(find_shown(other), window);
 }

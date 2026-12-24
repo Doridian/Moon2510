@@ -31,6 +31,7 @@ M32 = 0xFFFFFFFF
 Key = tuple[int, int, int]      # what an input's value is of: (CELL, address, call), (RET, call, 0), ...
 CELL, RET, MADE, REG = range(4)
 Kind = tuple[int, int]          # a cell by path: (shape, offset)
+HIGH = 15                       # what a call returns in edx, the upper half of 64 bits (Layout.target_shape's what)
 
 IMAGE = (game.THIS.image[0], game.THIS.image[1] + 0xFFFF & ~0xFFFF)
 HEAP = (0x21000000, 0x2D000000)
@@ -89,10 +90,13 @@ class Hint:
 class Hints:
     """What config/equivcheck.tsv says of one function."""
     cells: list[Hint] = field(default_factory=list)
-    # by call target: (argument, -1 ecx, None an address; + this; values)
-    outputs: dict[int, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
-    unread: dict[int, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
+    outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
+    unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
+    times: int = 0      # so many times the blocks, reads and cells a run may have at most
+    # callees (addresses, or a virtual one's path) that return where they were told to write to ("hidden")
+    returns: dict[int | str, str] = field(default_factory=dict)
 
 
 class Layout:
@@ -104,6 +108,10 @@ class Layout:
         self.kinds: dict[Kind, int] = {}
         self.objects: dict[Key, int] = {}
         self.slots: list[int] = []            # shape by heap slot
+        self.firsts: list[int] = []           # and the first slot of the object it's in
+        self.rooms: dict[int, int] = {}       # shape: how many slots its objects take, if more than one
+        self.moved: dict[int, int] = {}       # an object that was too small: the one in its place
+        self.grown: int | None = None         # a shape just found too small
         self.codes: dict[Kind, int] = {}
         self.code_kinds: list[Kind] = []
         self.constants: list[int] = [0]
@@ -127,6 +135,8 @@ class Layout:
         """Take back the objects made so far, for inputs that start anew."""
         self.objects.clear()
         self.slots.clear()
+        self.firsts.clear()
+        self.moved.clear()
 
     def shape(self, kind: Kind) -> int:
         s = self.shapes.get(kind)
@@ -153,7 +163,7 @@ class Layout:
             # a call by a pointer: where the pointer is, not the stub made up for it
             target = self.path(self.code_kinds[k]) if 0 <= k < len(self.code_kinds) else \
                 self.stub_names.get(off // 16, f"{off // 16:08x}")
-            return f"{target}()" + (f".out{what - 2}" if what else "")
+            return f"{target}()" + (".high" if what == HIGH else f".out{what - 2}" if what else "")
         return f"[{self.names[shape]}{'+' if off >= 0 else '-'}{abs(off):x}]"
 
     def kind_of(self, addr: int) -> Kind:
@@ -161,7 +171,7 @@ class Layout:
         if addr >= HEAP[0]:
             slot = (addr - HEAP[0]) // SLOT
             if slot < len(self.slots):
-                return self.slots[slot], addr - (HEAP[0] + slot * SLOT + SLOT_BASE)
+                return self.slots[slot], addr - (HEAP[0] + self.firsts[slot] * SLOT + SLOT_BASE)
             raise Wild(addr)
         if in_frame(addr):
             return ARGS, (addr - TOP - 4) // 4
@@ -170,11 +180,44 @@ class Layout:
     def object(self, key: Key, kind: Kind) -> int:
         a = self.objects.get(key)
         if a is None:
-            if len(self.slots) >= (HEAP[1] - HEAP[0]) // SLOT:
-                raise Limit("too many objects")
-            a = self.objects[key] = HEAP[0] + len(self.slots) * SLOT + SLOT_BASE
-            self.slots.append(self.shape(kind))
+            a = self._made(key, self.shape(kind))
         return a
+
+    def _made(self, key: Key, shape: int) -> int:
+        n, first = self.rooms.get(shape, 1), len(self.slots)
+        if first + n > (HEAP[1] - HEAP[0]) // SLOT:
+            raise Limit("too many objects")
+        self.slots += [shape] * n
+        self.firsts += [first] * n
+        a = self.objects[key] = HEAP[0] + first * SLOT + SLOT_BASE
+        return a
+
+    def reach_out(self, base: int, addr: int) -> None:
+        """An instruction with a large offset of its own goes from a pointer to
+        addr: the pointer's object has to be that large (at most 2 MB)."""
+        slot = (base - HEAP[0]) // SLOT
+        if not 0 <= slot < len(self.slots):
+            return
+        shape, first = self.slots[slot], self.firsts[slot]
+        n = (addr + 0x100 - HEAP[0]) // SLOT - first + 1
+        if self.rooms.get(shape, 1) < n <= 256:
+            self.rooms[shape] = n
+            self.grown = shape
+            raise Wild(addr)
+
+    def grow(self) -> None:
+        """Move the objects of the shape found too small to where there's room."""
+        shape, self.grown = self.grown, None
+        for key, a in list(self.objects.items()):
+            if self.slots[(a - HEAP[0]) // SLOT] == shape:
+                self.moved[a] = self._made(key, shape)
+
+    def object_at(self, addr: int) -> tuple[int, int]:
+        """Where the object that addr is in starts and ends."""
+        slot = (addr - HEAP[0]) // SLOT
+        first = self.firsts[slot] if 0 <= slot < len(self.firsts) else slot
+        n = self.rooms.get(self.slots[slot], 1) if 0 <= slot < len(self.slots) else 1
+        return HEAP[0] + first * SLOT, HEAP[0] + (first + n) * SLOT
 
     def code(self, kind: Kind) -> int:
         a = self.codes.get(kind)
@@ -235,10 +278,16 @@ class World:
         v = self.values.get(key)
         if v is None:
             v = self.inp.set.get(key)
-            if v is None:
+            if v in self.layout.moved:
+                v = self.layout.moved[v]
+            elif v is not None and STACK[0] <= v < STACK[1]:
+                v &= 0xFFFFF            # only the function itself makes a pointer into its frame
+            elif v is None:
                 v = self.fresh(key, path)
                 if self.layout.hints:
                     v = self.advised(key, path, v)
+            elif not any(v + k in self.layout.constants for k in (-1, 0, 1)):
+                v = self.not_code(v)
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
@@ -270,7 +319,14 @@ class World:
 
     def number(self, r: int, q: int) -> int:
         v = self._number(r, q)
-        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else v
+        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else self.not_code(v)
+
+    def not_code(self, v: int) -> int:
+        """v, or another number for an address in the code: called, it would
+        run in the original, whose own code is there, not in ours, or be a
+        function given what it doesn't take."""
+        inside = self.image.text[0] <= v < self.image.text[1]
+        return v & 0xFFFF if inside else v
 
     def _number(self, r: int, q: int) -> int:
         s = self.inp.small
@@ -320,6 +376,14 @@ class Image:
                 self.stub_names[COMPUTED[name][0]] = name
         self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
 
+    def through(self, target: int) -> int:
+        """The import a call to target reaches: a thunk of the linker's (jmp
+        [slot]) is the import, as a call through the slot is."""
+        lo, hi = self.text
+        if not lo <= target < hi - 6 or self.bytes[lo][target - lo:target - lo + 2] != b"\xff\x25":
+            return target
+        return self.slots.get(struct.unpack_from("<I", self.bytes[lo], target - lo + 2)[0], target)
+
     def real(self, addr: int) -> int | None:
         """The dword at addr, if it's the executable's own rather than the
         input's: code, constants, and what .data starts with, but for the
@@ -362,6 +426,7 @@ class Trace:
     paths: dict[Key, Kind] = field(default_factory=dict)
     bytes: dict[int, int] = field(default_factory=dict)     # which bytes of a dword it read, by address
     blocks: set[int] = field(default_factory=set)
+    ways: set[tuple[int, int]] = field(default_factory=set)     # from a block to the next
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
 
@@ -370,6 +435,8 @@ class Trace:
 class Site:
     takes: int | None
     is_float: bool
+    ecx_kept: bool = False      # what's in ecx is used after the call, which doesn't touch it
+    edx_kept: bool = False
 
 
 REGISTERS = {x86.X86_REG_EAX: ux.UC_X86_REG_EAX, x86.X86_REG_EBX: ux.UC_X86_REG_EBX,
@@ -429,7 +496,11 @@ class Side:
                     if after and after.name == "add" and after.ops[0].type == x86.X86_OP_REG \
                             and after.ops[0].reg == x86.X86_REG_ESP and after.ops[1].type == x86.X86_OP_IMM:
                         self.args_at[i.end] = after.ops[1].imm
+        # instructions that go far from their pointer
+        self.far = {i.addr: op for f in flows for i in f.ins.values() for op in i.ops if op.type == x86.X86_OP_MEM
+                    and op.mem.base not in (0, x86.X86_REG_EBP, x86.X86_REG_ESP) and SLOT - SLOT_BASE - 0x100 <= op.mem.disp < IMAGE[0]}
         self.probe_hook: int | None = None
+        self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         self._map()
         self.probe: x86flow.Ins | None = None
@@ -473,6 +544,19 @@ class Side:
                      for a, b in self.code]
         self.uc.mem_write(addr, code)
         self.uc.ctl_remove_cache(addr & ~0xFFF, (addr & ~0xFFF) + 0x2000)
+
+    def force(self, way: tuple[int, int] | None) -> None:
+        """Have the jump at way[0] always go to way[1], one of the two (or, by
+        a table, more) places it can go; None: as it was."""
+        if self.forced:
+            self.patch(*self.forced)
+            self.forced = None
+        if way:
+            ins = self.flow.ins[way[0]]
+            self.forced = ins.addr, ins.raw
+            to = b"" if way[1] == ins.end else b"\xEB" + struct.pack("b", way[1] - ins.addr - 2) if ins.size < 5 \
+                else b"\xE9" + struct.pack("<i", way[1] - ins.addr - 5)
+            self.patch(ins.addr, to.ljust(ins.size, b"\x90"))
 
     # --- memory ---------------------------------------------------------------
 
@@ -562,12 +646,17 @@ class Side:
             if addr < 0x1000:
                 self._low(addr, size)
                 return
+            if self.far and (op := self.far.get(uc.reg_read(ux.UC_X86_REG_EIP))):
+                self.layout.reach_out(uc.reg_read(REGISTERS[op.mem.base]), addr)
             a = addr & ~3
             while a < addr + size:
                 old = self.synced.get(a)
                 if old is None:
                     n = len(self.trace.reads)
-                    uc.mem_write(a, self._dword(a).to_bytes(4, "little"))
+                    try:
+                        uc.mem_write(a, self._dword(a).to_bytes(4, "little"))
+                    except unicorn.UcError:     # past a region's end: the read stops by itself (_on_bad)
+                        return
                     self.synced[a] = self.trace.reads[n:]
                 elif old:
                     self.trace.reads += old
@@ -587,6 +676,8 @@ class Side:
             if addr < 0x1000:
                 self._low(addr, size)
                 return
+            if self.far and (op := self.far.get(uc.reg_read(ux.UC_X86_REG_EIP))):
+                self.layout.reach_out(uc.reg_read(REGISTERS[op.mem.base]), addr)
             value &= (1 << 8 * size) - 1
             a = addr & ~3
             if a == addr and size == 4:
@@ -668,9 +759,11 @@ class Side:
         # its own, however short, is)
         self.weight = 1 / 64 if addr == self.last_block and size <= 4 and self._repeats(addr) else 1
         self.nblocks += self.weight
+        self.after.setdefault((self.last_block, addr), self.ncalls)
         self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
+        self.since.setdefault(addr, self.ncalls)
         if self.nblocks > self.max_blocks:
             self._stop(Limit("blocks"))
 
@@ -750,6 +843,8 @@ class Side:
         self.weight: float = 1
         self.last_block = 0
         self.sizes: dict[int, int] = {}
+        self.since: dict[int, int] = {}         # a block: the calls there were when it was first come to
+        self.after: dict[tuple[int, int], int] = {}     # a block and the one after it: the calls there were
         self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
@@ -795,12 +890,12 @@ class Side:
                     break
                 # code no pointer was made for: a steered number was called
                 k, part = divmod(target - CODES, 16)
-                nowhere = STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
+                nowhere = target != ITSELF and STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
                     and (part or not 0 <= k < len(self.layout.code_kinds))
                 if nowhere or not (target in self.image.starts or ITSELF <= target < STACK[0]):
                     self.bad = (target, target, True)
                     raise Wild(target)
-                eip = self._call(target)
+                eip = self._call(self.image.through(target))
                 if eip == RETURN:
                     break
         except Limit as e:
@@ -856,8 +951,11 @@ class Side:
             if j in points:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
-                    # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    # an argument's own slot that nothing stored to is mostly passed on as an output; one that
+                    # was read before, only if the callee was seen to write there
+                    unused = v > TOP and not self.fmask.get(v) and v not in self.rewritten \
+                        and ((CELL, v, 0) not in self.trace.paths or 0 in self.writes(target, j))
+                    if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time
@@ -908,8 +1006,17 @@ class Side:
             uc.emu_start(CODE_FLD, 0xFFFFFFF0)
             self.helping = False
         uc.reg_write(ux.UC_X86_REG_EAX, eax)
-        uc.reg_write(ux.UC_X86_REG_ECX, mix(self.inp.junk, 1, n))
-        uc.reg_write(ux.UC_X86_REG_EDX, mix(self.inp.junk, 2, n))
+        # what the caller counts on the callee to leave alone (VC6 knows what its own file's functions use)
+        if not (site and site.ecx_kept):
+            uc.reg_write(ux.UC_X86_REG_ECX, mix(self.inp.junk, 1, n))
+        edx = mix(self.inp.junk, 2, n)
+        if info.result in ("_J", "_K"):
+            high = (RETS, target * 16 + HIGH)
+            edx = self.world.value((RET, n, 2), high)
+            self.trace.reads.append((RET, n, 2))
+            self.trace.paths[(RET, n, 2)] = high
+        if not (site and site.edx_kept) or info.result in ("_J", "_K"):
+            uc.reg_write(ux.UC_X86_REG_EDX, edx)
         uc.reg_write(ux.UC_X86_REG_ESP, esp + 4 + takes)
         return back
 
@@ -939,13 +1046,29 @@ class Side:
             m |= (self.fmask.get(lo + 4, 0) if lo + 4 <= TOP else M32) << 32
         return v >> sh & M32, m >> sh & M32
 
-    def reached(self) -> set[int]:
-        """The blocks (their leaders) the last run went through."""
+    def reached(self, before: int | None = None) -> set[int]:
+        """The blocks (their leaders) the last run went through; before a
+        call, those it came to before that one (from 1)."""
         out: set[int] = set()
         for f in self.flows[:1]:
             lead = f.leaders
             for a, size in self.sizes.items():
-                if a in f.ins:
+                if a in f.ins and (before is None or self.since[a] < before):
                     out.add(f.block(a))
                     out.update(x86flow.between(lead, a, a + size))
+        return out
+
+    def went(self, before: int | None = None) -> set[tuple[int, int]]:
+        """The ways from block to block the last run took; before as in reached()."""
+        f = self.flow
+        out: set[tuple[int, int]] = set()
+        for (p, a), n in self.after.items():
+            if p in f.ins and a in f.ins and p in self.sizes and (before is None or n < before):
+                b = f.block(p + self.sizes[p] - 1)
+                if a in f.succ.get(f.last(b), []):
+                    out.add((b, a))
+        for a, size in self.sizes.items():      # and what runs on into the next, one block to the emulator
+            if a in f.ins and (before is None or self.since[a] < before):
+                line = [f.block(a), *x86flow.between(f.leaders, a + 1, a + size)]
+                out.update((b, t) for b, t in zip(line, line[1:]) if t in f.succ.get(f.last(b), []))
         return out

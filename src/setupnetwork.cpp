@@ -56,6 +56,26 @@ extern "C" Type_006fe590 *__stdcall FUN_00698820(Type_006fe590 *out, const char 
                                         // a text as the matchmaker's lines have it
 extern "C" int DAT_00759f2c;            // the time
 extern "C" SessionsArray DAT_00a3e988;  // the sessions found
+
+class Class_0073ccc0 { public: static const Vftable vftable; };
+SessionsArray *SessionsArray::FUN_0069ff40(unsigned flags)
+{
+    set_vftable(this, &Class_0073ccc0::vftable);
+    if (field_4) {
+        Type_0064cee0 *session = field_4;
+        for (int count = field_8; count; count--, session++) {
+            session->field_50.release();
+            session->field_50.field_0 = 0;
+        }
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 extern "C" const char DAT_00751f6c[];   // the sound of a line come
 extern "C" void __stdcall FUN_00494620(Class_007309d0 *ids);    // the ids of the game's files
 extern "C" void __stdcall FUN_0069ec00(LSClass_00751158 *out);  // the lines come from others
@@ -973,8 +993,9 @@ int Type_00644e90::FUN_00641d90(Class_0073b1bc *page, int now)
             }
             LSType_00715ff0 shown;
             shown.copy(&who->field_6c->field_78.field_4[2]);
-            shown.field_0->field_0--;
-            int plain = _wcsnicmp(shown.field_0->field_c, LSDAT_00770ee4, 3) == 0;
+            const WCHAR *said = shown.field_0->field_c;     // the window has it still
+            shown.release();
+            int plain = _wcsnicmp(said, LSDAT_00770ee4, 3) == 0;
             who->field_6c->FUN_006331e0(2);
             LSType_00715ff0 its;
             DAT_00a3e9e8.field_4[player].field_4.LS_00717dd0(&its);
@@ -1168,13 +1189,15 @@ void Type_00644e90::FUN_0064a8e0(Type_0063b7f0 *game, Class_0073b1bc *page)
     for (i = 0; i < field_27c.field_8; i++) {
         if (!field_27c.field_4[i].field_4)
             continue;
+        // looked for among those there were before this player's: two of its
+        // own that are the same are both added
+        int before = game->field_10.field_8;
         for (int j = 0; j < field_27c.field_4[i].field_8.field_8; j++) {
             const GUID *id = &field_27c.field_4[i].field_8.field_4[j];
             int k = 0;
-            while (k < game->field_10.field_8
-                   && memcmp(&game->field_10.field_4[k], id, sizeof *id))
+            while (k < before && memcmp(&game->field_10.field_4[k], id, sizeof *id))
                 k++;
-            if (k >= game->field_10.field_8)
+            if (k >= before)
                 add_id(&game->field_10, *id);
         }
     }
@@ -2535,41 +2558,57 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
 
 // --- a file that comes ---------------------------------------------------------
 
-// A path no file has yet: a map's or its .lnd's name, with a number if there's
-// one already
-static __forceinline void new_path(Type_006fe590 *path, unsigned kind, const Type_006fe590 *name)
+// A new string is never 0, so letting go of it asks nothing
+static __forceinline void let_go(Type_006fe590 &text)
 {
-    Type_006fe590 numbered;
-    numbered.copy(&DAT_0075a028);
-    Type_006fe590 number;
-    number.copy(&DAT_0075a028);
-    Type_006fe590 made;
-    path->ref(FUN_00462c40(&made, kind, DAT_00759e7c, name->field_0->field_c));
-    made.release();
-    for (int i = 1; DAT_00759f58.FUN_006f77c0(path->field_0->field_c); i++) {
-        FUN_00408c50(&number, DAT_0075201c, i);
-        Type_006fe590 both;
-        numbered.ref(FUN_006ff5c0(&both, name, &number));
-        both.release();
-        Type_006fe590 next;
-        path->ref(FUN_00462c40(&next, kind, DAT_00759e7c, numbered.field_0->field_c));
-        next.release();
-    }
-    number.release();
-    numbered.release();
+    Type_006fe590::Buffer *buffer = text.field_0;
+    if (--buffer->field_0 == 0)
+        FUN_0071e2bc(buffer);
 }
 
+static __forceinline void set_made(Type_006fe590 &to, const Type_006fe590 *made)
+{
+    let_go(to);
+    to.copy(made);
+}
+
+// A string a function has made, let go of once it's been handed on
+struct Made : public Type_006fe590 {
+    __forceinline ~Made() { destroy(); }
+    __forceinline Type_006fe590 *to() { return this; }
+};
+
+// A path no file has yet: a map's or its .lnd's name, with a number if there's
+// one already
 extern "C" Type_006fe590 *__stdcall FUN_0064b430(Type_006fe590 *out, const Type_006fe590 *name,
                                                  int land)
 {
+    int i = 1;
     Type_006fe590 path;
-    path.copy(&DAT_0075a028);
-    if (!land)
-        new_path(&path, 0x1302, name);
-    else
-        new_path(&path, 0x1301, name);
+    path.init();
+    Type_006fe590 numbered;
+    numbered.init();
+    Type_006fe590 number;
+    number.init();
+    if (land) {
+        set_made(path, FUN_00462c40(Made().to(), 0x1301, DAT_00759e7c, name->field_0->field_c));
+        while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
+            FUN_00408c50(&number, DAT_0075201c, i++);
+            set_made(numbered, FUN_006ff5c0(Made().to(), name, &number));
+            set_made(path, FUN_00462c40(Made().to(), 0x1301, DAT_00759e7c, numbered.field_0->field_c));
+        }
+    } else {
+        set_made(path, FUN_00462c40(Made().to(), 0x1302, DAT_00759e7c, name->field_0->field_c));
+        while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
+            FUN_00408c50(&number, DAT_0075201c, i++);
+            set_made(numbered, FUN_006ff5c0(Made().to(), name, &number));
+            set_made(path, FUN_00462c40(Made().to(), 0x1302, DAT_00759e7c, numbered.field_0->field_c));
+        }
+    }
     out->copy(&path);
-    path.release();
+    number.destroy();
+    let_go(numbered);
+    let_go(path);
     return out;
 }
 

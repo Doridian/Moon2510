@@ -279,6 +279,7 @@ struct SessionsArray {
     typedef Type_0064cee0 Element;
 
     void FUN_0064cee0(int size, int grow, int release);     // MFC's SetSize
+    SessionsArray *FUN_0069ff40(unsigned flags);            // the deleting destructor
 
     const Vftable *field_0;             // its vtable
     Type_0064cee0 *field_4;             // the elements
@@ -407,7 +408,7 @@ public:
     }
     // The game started with the map, the script and the places; the names are
     // the players'
-    int FUN_006405d0(Class_0073b1bc *page, int own, int network, int a, const GUID *map,
+    int FUN_006405d0(Class_0073b1bc *page, int own, BYTE network, BYTE chosen, const GUID *map,
                      LSClass_0074faa4 *names);
     void FUN_0064bb60(unsigned resource);   // the ids a text file lists put in field_110
 
