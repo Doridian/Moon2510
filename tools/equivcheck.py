@@ -2436,7 +2436,7 @@ class Search:
                                 if (part == have) != exact:
                                     continue
                                 new = need if exact else part + need - have & m
-                                new = v & ~(m << sh) & M32 | new << sh
+                                new = v & ~(m << sh) & M32 | new << sh & M32
                                 if new != v:
                                     yield key, new
         reads = list(dict.fromkeys(reversed(t.reads)))[:10 + 10 * round_]
