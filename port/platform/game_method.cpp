@@ -73,4 +73,19 @@ int LSClass_0075a268::LS_0066c210()
 }
 
 int LSClass_0075a268::LS_0066c280(Class_0073b8b0 *, int) { return 0; }
-int LSClass_0075a268::LS_0066cd50() { return 0; }
+
+// Within the control; its line goes along though it isn't shown, as the
+// original's does
+int LSClass_0075a268::LS_0066cd50()
+{
+    if (!field_14)
+        return 0;
+    SIZE caret = static_cast<Class_0073b97c *>(field_14)->LS_00644670();
+    RECT place = field_14->FUN_006676d0();
+    const RECT &line = field_c->field_20;
+    int most_x = place.right - place.left - (line.right - line.left);
+    int most_y = place.bottom - place.top - (line.bottom - line.top);
+    int x = caret.cx < 0 ? 0 : caret.cx > most_x ? most_x : caret.cx;
+    int y = caret.cy < 0 ? 0 : caret.cy > most_y ? most_y : caret.cy;
+    return field_c->FUN_00667b20(place.left + x - line.left, place.top + y - line.top);
+}

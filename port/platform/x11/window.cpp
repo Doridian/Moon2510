@@ -4,6 +4,7 @@
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
+#include <stdlib.h>
 #include <string.h>
 #include <GL/glx.h>
 #include <X11/XKBlib.h>
@@ -206,8 +207,12 @@ bool open_window(const char *title, int width, int height)
         return false;
     }
     int root = DefaultScreen(display);
+    // The game asks for no smoothed edges; a driver may still give them, as Wine's does
+    const char *set = getenv("MOON_SAMPLES");
+    int samples = set ? atoi(set) : 0;
     int wanted[] = {GLX_RGBA, GLX_DOUBLEBUFFER, GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8,
-                    GLX_DEPTH_SIZE, 24, GLX_STENCIL_SIZE, 8, None};
+                    GLX_DEPTH_SIZE, 24, GLX_STENCIL_SIZE, 8,
+                    GLX_SAMPLE_BUFFERS, samples > 0, GLX_SAMPLES, samples, None};
     visual = glXChooseVisual(display, root, wanted);
     if (!visual) {
         set_last_error("the X display has no OpenGL of 24 bits, twice, with depth and stencil");
