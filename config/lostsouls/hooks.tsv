@@ -4854,7 +4854,7 @@
 0055af90	Class_007398f0::FUN_005575b0	equiv	the same work in other instructions (only ...; agrees: 5678 of 5856 runs, 100%
 0055b1d0	Class_007398f0::FUN_00557840	match
 0055b2a0	Class_007398f0::FUN_00557920	equiv	the same work in other instructions (only ...; agrees: 4720 of 4820 runs, 100%
-0055b450	Class_007398f0::FUN_00557ac0	equiv	read block by block beside the original; ...; agrees: 6550 of 6695 runs, 99%
+0055b450	Class_007398f0::FUN_00557ac0	equiv	read block by block beside the original; ...; agrees: 6550 of 6695 runs, 99%; since then the same by samecheck
 0055c1a0	Class_007398f0::FUN_005588d0	match
 0055c1d0	Class_007398f0::FUN_00558900	equiv	registers and order; agrees: 60 of 60 runs, 100%
 0055c2a0	Class_007398f0::FUN_005589d0	match
