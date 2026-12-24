@@ -2695,11 +2695,12 @@ it shortens the reading and doesn't replace it, so that one has no row: its
 proof is what it had against the original. A cut is best made so that VC6's code
 stays the same, or in a function small enough for the tool to close.
 
-Mistakes planted in the source of those three and compiled with VC6: 16 were
+Mistakes planted in the source of those three and compiled with VC6: 17 were
 compared (calls swapped, writes lost, comparisons turned round or off by one,
-wrong states, fields and arguments), and all 16 differed. One, a wrong mask
+wrong states, fields and arguments), and all 17 differed. One, a wrong mask
 (0xf0 for 0xe0), was missed until the runs with numbers of full width were
-added. A seventeenth gave the same code, and two weren't run to the end.
+added. Another gave the same code, and one (two counts raised in the other
+order) wasn't run to the end.
 
 What it can't tell: that the base was right (that's equivcheck's and the
 reader's), what callees do to memory beyond what's made up for them, and
