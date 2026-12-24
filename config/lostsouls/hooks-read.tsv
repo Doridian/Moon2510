@@ -20,7 +20,7 @@ Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one ru
 Class_00733ce4::FUN_004da780	1b1ed1ccc2803808	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks. The differences: the empty text counted once more by the original where it takes its own place, which nothing but its count shows; writes past made-up lengths; a made-up pointer both read
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
 Class_00734658::FUN_00504010	7eba95d35350cd60	every block the same; the check has 493b40 write below the record it's given, over the saved registers of both, where it writes nothing
-Class_00734a04::FUN_00511940	9d593a06c7749207	every block the same; made-up counts and arrays of a window that isn't made: 4 of 121 runs end
+Class_00734a04::FUN_00511940	9d593a06c7749207	open: every block read once; the calls that differ (0067ec30 there, 00464400 here) let go of the same element, by its destructor there and in line in ours; most runs don't end (made-up counts of a window that isn't made), and none has shown the rest
 Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame's address in edi on both sides: a made-up vtable slot was a real function that takes nothing off the stack
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
