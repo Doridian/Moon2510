@@ -661,6 +661,9 @@ def no_number() -> list[tuple[str, bool]]:
     fld = b"\x8B\x4C\x24\x0C\x8B\x41\x04\xD9\x41\x04\xD9\x59\x08"      # arg1->b = arg1->a, as floats, after a look at it
     # fld [esp]; fldz; fcompp; fnstsw ax; and eax, 100h: x > 0, or no number
     sign = b"\xD9\x04\x24\xD9\xEE\xDE\xD9\xDF\xE0\x25"
+    inf = b"\x81\x3C\x24" + d(0x7F800000) + b"\xD9\x04\x24\xD8\x24\x24\xD9\xEE\xDE\xD9\xDF\xE0"
+    # x > 1e20: push 1e20; fld [esp + 4]; fcomp [esp]; fnstsw ax; pop ecx; and eax, 4500h
+    far = b"\x68" + d(0x60AD78EC) + b"\xD9\x44\x24\x04\xD8\x1C\x24\xDF\xE0\x59\x25" + d(0x4500)
     double = b"\x8B\x4C\x24\x08\x8B\x41\x04\x50\x8B\x01\x50\xD9\xE8\xDC\x1C\x24\xDF\xE0"     # 1 against a double copied
     return [
         ("two comparisons that differ only for what is no number", v(BITS + OVER + NOT_UNDER, BITS + OVER + IS_OVER)
@@ -677,6 +680,9 @@ def no_number() -> list[tuple[str, bool]]:
                                                BITS + OVER + IS_OVER + keep + is_int(4, 6)) == "disagrees"),
         # !(x <= 0) against x is no number: the same for that, and not for numbers over 0
         ("one that's wrong for some numbers besides", v(BITS + sign + d(0x100), BITS + sign + d(0x400)) == "disagrees"),
+        # inf - inf: fld [esp]; fsub [esp]; fldz; fcompp; fnstsw ax
+        ("one worked out from what's no number yet", v(BITS + inf + NOT_UNDER, BITS + inf + IS_OVER) == "agrees, but"),
+        ("a number far off isn't one", v(BITS + far + b"\x0F\x94\xC0", BITS + far + ZERO) == "disagrees"),
         ("a call left out where one is", v(BITS + OVER + NOT_UNDER + b"\x74\x05" + call(FUNCTION + 0x13, STORE),
                                            BITS + OVER + NOT_UNDER + b"\x74\x05" + b"\x90" * 5) == "disagrees"),
     ]
@@ -728,6 +734,13 @@ def sized_hint(callee: int, bytes_: int) -> str:
     the callee is given there."""
     with told("load_hints", {FUNCTION: Hints(sizes={callee: {0: bytes_}})}):
         return verdict(local(callee, 0x1000003), local(callee, 0x2000003))[0]
+
+
+def character(n: int, name: str) -> str:
+    """The verdict on a call with 1000041h in the original and n in ours, of
+    a function by that name."""
+    with mock.patch.object(MadeUpExe, "name", lambda self, a: name if a == READS else f"FUN_{a:08x}"):
+        return verdict([b"\x68" + d(0x1000041), READS, POP, ZERO, RET], [b"\x68" + d(n), READS, POP, ZERO, RET])[0]
 
 
 def main() -> int:
@@ -897,6 +910,9 @@ def main() -> int:
             ("a hint of what size a callee is given", sized_hint(HALF, 2) == "agrees"),
             ("counts what lies within it", sized_hint(HALF, 4) != "agrees"),
             ("and isn't believed where the callee reads on", sized_hint(SELDOM, 2) == "disagrees"),
+            ("a wide character is 16 bits", [character(n, name) for n, name in ((0x2000041, "towlower"), (0x1000042, "towlower"),
+                                                                                 (0x2000041, "f"))]
+             == ["agrees", "disagrees", "disagrees"]),
             *no_number()]
     for what, right in more:
         if not right:

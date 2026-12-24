@@ -84,6 +84,8 @@ CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": 
 PURE = {"tolower", "toupper", "towlower", "towupper", "_stricmp", "_strnicmp", "_wcsicmp", "_wcsnicmp", "strcmp", "strncmp",
         "wcscmp", "strlen", "wcslen", "strchr", "strrchr", "strstr", "wcschr", "wcsstr", "memcmp", "atoi", "atol", "atof",
         "__ftol", "abs"}
+# those given one character and no more, and its bits that count: a wide one's upper half is what was in the register
+ONE_CHARACTER = {"tolower": 0xFFFFFFFF, "toupper": 0xFFFFFFFF, "towlower": 0xFFFF, "towupper": 0xFFFF}
 # instructions that only read the memory they name: as their second operand, or wherever it is
 LOADS = {"mov", "movzx", "movsx", "lea", "add", "sub", "and", "or", "xor", "imul", "adc", "sbb", "cmp", "test"}
 ONLY_READ = {"cmp", "test", "push", "mul", "imul", "div", "idiv", "fld", "fild", "fadd", "fsub", "fsubr", "fmul", "fdiv",
@@ -195,7 +197,10 @@ def pointer_sizes() -> dict[str, int]:
 
 def import_sizes() -> dict[str, int]:
     """{an import's name: the bytes it takes off the stack}, from the names
-    in VC6's import libraries (__imp__F@N; __imp__F: none, it's __cdecl)."""
+    in VC6's import libraries (__imp__F@N; __imp__F: none, it's __cdecl).
+    They're kept beside the map, for a machine that has a copy of the build
+    but no VC6: without them what lies past an import's arguments counted."""
+    kept = game.THIS.build / "map" / "import_sizes.tsv"
     default = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "moon2510" / "vc6"
     lib = Path(os.environ.get("VC6_DIR") or default) / "vc98" / "lib"
     out: dict[str, int] = {}
@@ -206,6 +211,11 @@ def import_sizes() -> dict[str, int]:
                                   "ddraw.lib", "dinput.lib", "msacm32.lib", "version.lib"):
                 for m in re.finditer(rb"__imp__(\w+?)(?:@(\d+))?\0", p.read_bytes()):
                     out[m.group(1).decode()] = int(m.group(2) or 0)
+        text = "".join(f"{name}\t{n}\n" for name, n in sorted(out.items()))
+        if kept.parent.is_dir() and not (kept.exists() and kept.read_text() == text):
+            kept.write_text(text)
+    elif kept.exists():
+        out = {name: int(n) for name, n in (line.split("\t") for line in kept.read_text().splitlines())}
     return out
 
 
@@ -443,6 +453,8 @@ class Original:
             masks = None if f.bad or tail else f.arg_masks(takes or 0)
             if masks is not None and takes:
                 masks = {k: masks.get(k, 0) for k in range(takes // 4)}
+            if self.exe.name(target) in ONE_CHARACTER:
+                masks = {0: ONE_CHARACTER[self.exe.name(target)]}
             c = Callee(self.exe.name(target), takes, masks,
                        True if self.reads_this(target) else (None if tail or f.bad else False),
                        f.reads_first(x86.X86_REG_EDX), not takes and f.varargs(), quiet=self.quiet(target))
@@ -1105,7 +1117,7 @@ class Runner:
     def world(self, inp: Input) -> World:
         return World(self.layout, self.orig.image, inp)
 
-    def _go(self, side: Side, w: World) -> Trace:
+    def _go(self, side: Side, w: World, watch: bool = False) -> Trace:
         regs: dict[int, int] = {}
         paths: list[tuple[Key, Kind]] = []
         if self.ecx:
@@ -1114,7 +1126,7 @@ class Runner:
         if self.edx:
             regs[ux.UC_X86_REG_EDX] = w.value((REG_KEY, 1, 0), (REGS, 1))
             paths.append(((REG_KEY, 1, 0), (REGS, 1)))
-        t = side.run(w, regs, self.sites)
+        t = side.watched(w, regs) if watch else side.run(w, regs, self.sites)
         t.reads[:0] = [k for k, _ in paths]
         t.paths.update(paths)
         if t.probed:
@@ -1318,11 +1330,11 @@ class CalleeRun(Runner):
         self.layout.kinds[(REGS, 0)] = POINTER
         self.layout.hints = load_hints().get(target, Hints()).cells     # what its own check starts from, too
 
-    def _go(self, side: Side, w: World) -> Trace:
+    def _go(self, side: Side, w: World, watch: bool = False) -> Trace:
         self.runs += 1
         if self.runs > 1000:
             raise Limit("runs of a callee")
-        return super()._go(side, w)
+        return super()._go(side, w, watch)
 
     def check(self, inp: Input) -> tuple[str, Trace, Trace | None, Difference | None, Input]:
         t, w, inp = self.first(inp)
@@ -2144,8 +2156,8 @@ class Search:
         return new
 
     def no_number(self, case: Case, inp: Input, deep: int = 0) -> tuple[bool, Checked | None]:
-        """Whether a difference is there only because the x87 is given what's
-        no number: one side loads such a value; with another that's none in
+        """Whether a difference is there only because the x87 compares what's
+        no number: one side does, and loads such a value; with another that's none in
         its place they still differ (or it's the value's bits that matter:
         -5 is no number as a float); and with none of ten numbers there, but
         for another such value they come to then. Else, a run with a number
@@ -2170,22 +2182,16 @@ class Search:
         return ended > 1, None
 
     def not_numbers(self, case: Case, inp: Input) -> set[Key]:
-        """The cells whose value the x87 is given and that are no number,
-        when both are run again: those it loads, and those that the function
-        copies first (told by their value)."""
+        """The cells whose value the x87 is given and that are no number, or
+        so far off that they can lead to one, when both are run again and
+        either compares what's no number: those it loads, and those that the
+        function copies first (told by their value)."""
         w = case.world(inp)
-        cells: set[Key] = set()
-        copied: set[int] = set()
-        traces: list[Trace] = []
-        for side in (case.one, case.two):
-            side.no_numbers, side.copied, side.watch = set(), set(), True
-            try:
-                traces.append(case._go(side, w))
-            finally:
-                side.watch = False
-            cells |= side.no_numbers
-            copied |= side.copied
-        copied -= {w.values[c] for c in cells}
+        traces = [case._go(side, w, True) for side in (case.one, case.two)]
+        if not (case.one.unordered or case.two.unordered):
+            return set()
+        cells = case.one.no_numbers | case.two.no_numbers
+        copied = (case.one.copied | case.two.copied) - {w.values[c] for c in cells}
         return cells.union(*({k for k in t.paths if w.values.get(k) in copied} for t in traces))
 
     def calls_doing(self, inp: Input, o: Trace, u: Trace, d: Difference,

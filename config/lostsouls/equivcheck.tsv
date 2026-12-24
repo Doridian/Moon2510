@@ -83,10 +83,14 @@
 0041c1f0	[arg0+8]	=0	and good
 0041c1f0	[arg0+14]	=2000	much in its buffer
 0041c1f0	[arg0+18]	=0	from the start
-0041c1f0	0040ca20()	1	the base class could be read
-0041c1f0	00715920()	1	read without a fault
-0041c1f0	00715a50()	1	read without a fault
-0041dae0	[ecx+0]	747940	its class's own vtable
+0041c1f0	0040ca20()	=1	the base class could be read
+0041c1f0	00715920()	=1	read without a fault: after one, whether an array follows is a byte that nothing set, elsewhere in ours
+0041c1f0	00715a50()	=1	read without a fault: after one, whether an array follows is a byte that nothing set, elsewhere in ours
+0041c1f0	0043bd80()	=1	likewise
+0041c1f0	[[ecx+13c]+4]()	=1	likewise
+0041c1f0	[[ecx+158]+4]()	=1	likewise
+0041c1f0	[[ecx+1a8]+4]()	=1	likewise
+0041dae0	[ecx+0]	=747940	its class's own vtable: no other has it, and only that class's methods and two of missions call it
 0041dae0	00430660>out arg1	0,40,e0	which way it stands: always written there
 0041ec30	arg0	1,2	the tile
 0041ec30	arg1	1,2	
@@ -1192,6 +1196,7 @@
 00541dc0	[[arg0+20]+8]	0,1,2	whose a mark is
 00541dc0	[[arg0+20]+4]	0,3,6,7,9,a,b	its kind
 00541dc0	run	5382e0	a mark made: ours calls it for the grown array's new one, the original has it inline
+00541dc0	run	005382e0,004126d0,005384b0,00544d90,005409b0	a mark made, its vtable set: in line in the original, called in ours
 00542b10	[[[arg0+c]+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101	the unit's kind
 00542b10	[arg0+8]	0,1,2,4,6	what's marked already
 00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
@@ -1465,6 +1470,21 @@
 005625a0	[arg0+8]	0	
 005625a0	[ecx+44]	1,1,1,0	there's a land
 005625a0	0070c020>out arg0	300444c,300444c,5,1	what's read of the land
+00565a80	run	00715c20	the base's constructor: it writes the vtable and the count, whatever was there
+00566170	arg0	0	two sectors beside each other
+00566170	arg1	0	
+00566170	arg2	1	
+00566170	arg3	0	
+00566170	arg4	0	
+00566170	[008bb288]	1,1,2	how many regions the one has,
+00566170	[008bb29c]	1,1,2	and the other
+00566170	[[[008bb284]+*]+10]	0,1,2	their kinds
+00566170	[[[008bb298]+*]+10]	0,1,2	
+00566170	[[[008bb284]+*]+30]	0,1,2,3	how many links each has,
+00566170	[[[008bb298]+*]+30]	0,1,2,3	
+00566170	[[[008bb298]+*]+34]	0,1,2,4	and room for
+00566170	[[[008bb298]+*]+38]	0,0,2	how it grows
+00566170	00566fa0()	1,5,0,c001	the way between them, or none
 00569920	arg0	8,9,1f	where from
 00569920	arg1	8,9,1f	
 00569920	arg2	0,1	the layer
@@ -1964,7 +1984,7 @@
 00632a80	[007461a4()+64]	0	
 00632a80	00736a70()	0,1,1	a class by its name
 00632a80	[00a5db3c]	0,1	what's left there
-00633540	run	005265f0,00526200,00464400,004969b0,00632620,00497830	arrays of texts let go, copied and filled: in line on one side or the other
+00633540	run	005265f0,00526200,00464400,004969b0,00632620,00497830,0068bf00	arrays of texts let go, copied and filled, a caption made: in line on one side or the other
 00633540	00715f20>arg0+0	910000	a text
 00633540	00718370>ecx+4	900000	the captions it's cut into
 00633540	00718370>ecx+8	8	how many
