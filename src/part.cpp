@@ -17,6 +17,7 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const DAT_00733b8c = 0;
@@ -172,13 +173,13 @@ void PlayerPart::FUN_004c8150(Player *player)
         if (player->field_54) {
             int entry = -1;
             switch (player->race) {
-            case 1:
+            case RACE_UCS:
                 entry = g_parameters.FUN_004ba710(0xb);
                 break;
-            case 2:
+            case RACE_ED:
                 entry = g_parameters.FUN_004ba710(0xa);
                 break;
-            case 3:
+            case RACE_LC:
                 entry = g_parameters.FUN_004ba710(0xc);
                 break;
             }
@@ -1273,12 +1274,12 @@ int PlayerPart::FUN_004cfcc0(int *mines)
     *mines = 0;
     int kind;
     switch (player->race) {
-    case 1:
+    case RACE_UCS:
         return 0;
-    case 2:
+    case RACE_ED:
         kind = 9;
         break;
-    case 3:
+    case RACE_LC:
         kind = 0x20;
         break;
     default:

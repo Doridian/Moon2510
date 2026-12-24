@@ -21,6 +21,7 @@
 #include "spans.h"
 #include "buildingkind.h"
 #include "turnflags.h"
+#include "gamestate.h"
 
 extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
@@ -172,7 +173,7 @@ extern "C" int FUN_004911e0()
 // What the panel shows of the weather, the time and the console, unknown
 static __forceinline void show_again()
 {
-    if (g_game_state < 4 && g_interface) {
+    if (g_game_state < GAME_NONE && g_interface) {
         g_interface->field_374 = 0x80000000;
         g_interface->field_378 = 0x80000000;
         g_interface->field_384 = 0xff;
@@ -559,7 +560,7 @@ void GameInterface::FUN_0048f360()
 
 void GameInterface::FUN_0048f370()
 {
-    if (g_game_state != 3 && child(g_top_bar, 0x2110) && child(g_top_bar, 0x2111)) {
+    if (g_game_state != GAME_EDITOR && child(g_top_bar, 0x2110) && child(g_top_bar, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
         field_36c = part->money;
         format_wide(&DAT_0076c094, L"%d", field_36c);
@@ -909,7 +910,7 @@ extern "C" int __stdcall FUN_00483c00(int place, int key)
 // Whether a command's key is down, by its number
 extern "C" BYTE __stdcall LS_004849b0(int number)
 {
-    if (!DAT_00a3d2c4 && g_game_state < 4 && DAT_0075e3c8[number] != -1
+    if (!DAT_00a3d2c4 && g_game_state < GAME_NONE && DAT_0075e3c8[number] != -1
         && DAT_0075eb70[DAT_0075e3c8[number]].field_4)
         return g_keyboard[DAT_0075eb70[DAT_0075e3c8[number]].field_4] >> 7;
     return 0;

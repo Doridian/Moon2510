@@ -10,6 +10,7 @@
 #include "interface.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
@@ -185,7 +186,7 @@ void Building::LS_00434e80()
             ((Building *)carried->elements[i])->LS_00434e80();
         if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && field_294)
             field_294->LS_00434e80();
-        if (player_part()->player->race == 3 && values()->field_c8 != -1
+        if (player_part()->player->race == RACE_LC && values()->field_c8 != -1
             && values()->field_ac == -1) {
             if (!(((BYTE *)&position.z)[1] & 0xe0)) {
                 switch_off();

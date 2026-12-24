@@ -6,6 +6,7 @@
 #include "index.h"
 #include "playerdir.h"
 #include "stream.h"
+#include "gamestate.h"
 
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
@@ -191,7 +192,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
                 return 1;
             }
             close_behind(dialog);
-            if (g_game_state == 4) {
+            if (g_game_state == GAME_NONE) {
                 if (dialog->field_9c == -1)
                     dialog->field_9c = 0;
                 FUN_0064f300(dialog->field_9c);
@@ -751,7 +752,7 @@ void Class_00734f14::FUN_00522e10()
         break;
     }
     show_message_box(DAT_0076d060.buffer->text, 0, 0, 0,
-                     g_game_state == 4 ? g_looks[58] : 0, 0, 0);
+                     g_game_state == GAME_NONE ? g_looks[58] : 0, 0, 0);
 }
 
 STATIC_TEXT(DAT_0076d04c, FUN_005234a0)
@@ -776,7 +777,7 @@ void Class_00734f14::FUN_005231e0(int question, const WideText *text)
         format_wide(&DAT_0076d04c, DAT_0076d040.buffer->text, text->buffer->text);
     }
     Dialog *message = show_message_box(DAT_0076d04c.buffer->text, 4, 0, &DAT_00780970,
-                                       g_game_state == 4 ? g_looks[58] : 0, 0, 0);
+                                       g_game_state == GAME_NONE ? g_looks[58] : 0, 0, 0);
     if (message) {
         field_a0 = question;
         RECT own = screen_place;

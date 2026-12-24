@@ -21,6 +21,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "turnflags.h"
+#include "race.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -1684,7 +1685,7 @@ void GameInterface::FUN_0048d000()
                 FUN_004834c0();                                                 \
             }                                                                   \
             if (again != -1 && more()) {                                        \
-                if (part->player->race != 3) {                                  \
+                if (part->player->race != RACE_LC) {                                  \
                     leave_it;                                                   \
                     const CommandType *entry = FUN_00458a60(COMMAND_BUILD);              \
                     if (entry)                                                  \
@@ -1708,7 +1709,7 @@ void GameInterface::FUN_0048d000()
 // down for the race 3, and for the others while +0x238 is set
 __forceinline int GameInterface::more()
 {
-    if (part->player->race != 3)
+    if (part->player->race != RACE_LC)
         return field_28c != 0;
     return DAT_0075e650 != -1 && g_keyboard[DAT_0075eb70[DAT_0075e650].field_4] & 0x80;
 }

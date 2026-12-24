@@ -9,6 +9,7 @@
 #include "lists.h"
 #include "string.h"
 #include "editorshown.h"
+#include "race.h"
 
 extern "C" int __stdcall FUN_00561e90(Position *position);          // the ground's height there
 
@@ -368,9 +369,9 @@ int MapEditor::make_chosen()
         }
         switch (race) {
         case 0: lines = &field_1098; break;
-        case 1: lines = &field_1020; break;
-        case 2: lines = &field_1034; break;
-        case 3: lines = &field_1048; break;
+        case RACE_UCS: lines = &field_1020; break;
+        case RACE_ED: lines = &field_1034; break;
+        case RACE_LC: lines = &field_1048; break;
         default:
             name.release();
             return 0;

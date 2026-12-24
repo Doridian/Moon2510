@@ -27,6 +27,8 @@
 #include "view.h"
 #include "views.h"
 #include "turnflags.h"
+#include "race.h"
+#include "gamestate.h"
 
 #pragma inline_depth(255)
 
@@ -680,7 +682,7 @@ void GameInterface::FUN_00486b40(int group)
 
 void GameInterface::FUN_00487550(int kind, int second)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         if (field_348) {
             NumberArray *entries = (NumberArray *)&field_348->field_25c;
             int index = FUN_004876f0(entries, kind, second);
@@ -763,7 +765,7 @@ extern "C" void FUN_00487870()
         return;
     WideText text;
     text.init();
-    if (g_game_state == 1 || (g_game_state == 0 && levels_open() == 1)) {
+    if (g_game_state == 1 || (g_game_state == GAME_CAMPAIGN && levels_open() == 1)) {
         START_STATIC(DAT_0076c12c, DAT_0076c130, 1, FUN_00487a90)
         if (DAT_0076c12c.buffer->length == 0)
             look_up_text(&DAT_0076c12c, "translateRestartGameSingleMessage");

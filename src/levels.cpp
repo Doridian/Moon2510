@@ -8,6 +8,7 @@
 #include "view.h"
 #include "mapview.h"
 #include "state.h"
+#include "gamestate.h"
 
 extern "C" int DAT_00767a2c;
 extern "C" int DAT_00767b28;
@@ -231,7 +232,7 @@ static __forceinline int level_of(const View *view)
 // 1 each 19 ticks and 2 each 21, and all of them once the levels change.
 extern "C" int __stdcall FUN_00469610(unsigned bits)
 {
-    if (g_game_state >= 3) {
+    if (g_game_state >= GAME_EDITOR) {
         DAT_00767b3c++;
         g_current_level = g_interface->get_part()->get_level();
         g_interface->FUN_0047e0b0(bits);

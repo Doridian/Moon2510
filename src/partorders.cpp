@@ -13,6 +13,7 @@
 #include "lists.h"
 #include "arrays.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
@@ -182,7 +183,7 @@ int PlayerPart::FUN_004c86b0(int a)
             DAT_0076cfc0.count = 0;
         }
     }
-    if (player->race == 3) {
+    if (player->race == RACE_LC) {
         int time = g_world_tick >> 6 & 0xff;
         if (time != (int)field_4c) {
             field_4c = time;
@@ -319,11 +320,11 @@ static __forceinline void remove_all(NumberArray *array)
 static __forceinline int units_group(int race)
 {
     switch (race) {
-    case 1:
+    case RACE_UCS:
         return 6;
-    case 2:
+    case RACE_ED:
         return 5;
-    case 3:
+    case RACE_LC:
         return 7;
     }
     return 5;

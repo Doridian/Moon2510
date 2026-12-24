@@ -17,6 +17,7 @@
 #include "port.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -1940,7 +1941,7 @@ void PartAi::FUN_0057adf0(CActive *unit, int x, int y, int entry, int number)
 
 void PartAi::FUN_0057b1c0(int x, int y, int entry, int number)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
         command->parameters[0] = x;
         command->parameters[1] = y;
@@ -1992,7 +1993,7 @@ void PartAi::FUN_0057ae90(int number, WORD x, WORD y)
     Building *building = numbered(part, number);
     command->field_1c = building->entry_values[0xdc / 4];
     building->give_command(command);
-    if (part->player->race == 3)
+    if (part->player->race == RACE_LC)
         field_e8++;
     add_order(&field_1c, 0, x, y, number);
     release(command);
@@ -2082,7 +2083,7 @@ int PartAi::FUN_0057b690(int unused, int a, int role)
 
 void PartAi::FUN_005855a0(CountedObject *unit, WORD x, WORD y, int entry, int number)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         PlacedObject *building = static_cast<PlacedObject *>(
                 make_map_object(entry, part, 1));
         if (building->field_54)
@@ -2104,7 +2105,7 @@ void PartAi::FUN_005856a0(unsigned x, unsigned y)
             if (field_8.elements[i].field_4.field_0 == x
                 && field_8.elements[i].field_4.field_2 == y) {
                 remove_at(&field_8, i);
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8 -= 3;
                 return;
             }
@@ -2120,7 +2121,7 @@ void PartAi::FUN_00586120(Building *a, Building *building)
         for (int i = 0; i < field_1c.count; i++)
             if (field_1c.elements[i].field_4.field_0 == x
                 && field_1c.elements[i].field_4.field_2 == y) {
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8--;
                 remove_at(&field_1c, i);
                 return;
@@ -2178,7 +2179,7 @@ void PartAi::FUN_005857b0(unsigned x, unsigned y, Building *building)
                 && field_8.elements[i].field_4.field_2 == y) {
                 building->ai_number = field_8.elements[i].field_c;
                 remove_at(&field_8, i);
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     field_e8 -= 3;
                 return;
             }

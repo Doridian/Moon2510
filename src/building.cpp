@@ -10,6 +10,7 @@
 #include "transport.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "gamestate.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0072c740 = 0;
@@ -3138,7 +3139,7 @@ void Building::FUN_0041b520()
         Position offset(0, 0, 0);
         for (int i = 0; i < 2; i++) {
             mesh->point_of_slot(i + 0x24, heading, &offset);
-            if ((short)offset.x != -0x8000 && !field_124[i] && g_game_state != 3) {
+            if ((short)offset.x != -0x8000 && !field_124[i] && g_game_state != GAME_EDITOR) {
                 field_12c = 1;
                 Position point(position.x + offset.x,
                                position.y + offset.y,

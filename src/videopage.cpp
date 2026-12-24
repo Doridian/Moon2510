@@ -17,6 +17,7 @@
 #include "stream.h"
 #include "views.h"
 #include "widgets.h"
+#include "gamestate.h"
 
 #pragma inline_depth(255)
 
@@ -179,7 +180,7 @@ extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *backgro
     if (g_game_state == 2)
         return 0;
     int left, top;
-    if (g_game_state == 4) {
+    if (g_game_state == GAME_NONE) {
         left = 90;
         top = 40;
     } else {
@@ -824,12 +825,12 @@ extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, 
         break;
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
-        if (DAT_00a3e46c & AT_ONCE && g_game_state == 4)
+        if (DAT_00a3e46c & AT_ONCE && g_game_state == GAME_NONE)
             FUN_00679ff0(window, WM_KEYDOWN, 0, VK_ESCAPE);
         break;
     case WM_CREATE:
         if (!fill_films_page(window, WORD_ADDRESS(const Class_007309e0 *, param))) {
-            if (g_game_state == 4)
+            if (g_game_state == GAME_NONE)
                 FUN_0064f300(0);
             return 0;
         }
@@ -861,7 +862,7 @@ extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, 
                 DAT_00a3e21c->give_up();
         }
         DAT_00a3e21c = 0;
-        if (g_game_state == 4 && LSDAT_007719c4 != -1) {
+        if (g_game_state == GAME_NONE && LSDAT_007719c4 != -1) {
             FUN_0064f300(LSDAT_007719c4);
             LSDAT_007719c4 = -1;
         }
@@ -873,7 +874,7 @@ extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, 
     case WM_ERASEBKGND:
         if (DAT_00a3e46c & AT_ONCE && !FUN_00679d90(window)) {
             DAT_007529a4 = -1;
-            if (g_game_state == 4)
+            if (g_game_state == GAME_NONE)
                 window->close(0);
             else
                 window->close(-1);

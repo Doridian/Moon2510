@@ -22,6 +22,7 @@
 #include "ai.h"
 #include "console.h"
 #include "port.h"
+#include "gamestate.h"
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" Type_00752078 g_panels_shown;
@@ -701,7 +702,7 @@ extern "C" void __stdcall FUN_00653ea0(int index)
         if (PtInRect(&map, corner) || PtInRect(&map, other)) {
             int tall = height(DAT_00a3d240);
             int wide = width(DAT_00a3d240);
-            if (g_game_state < 4) {
+            if (g_game_state < GAME_NONE) {
                 switch (g_panels_shown.bits & 3) {
                 case 0:
                     DAT_00a3d240.top = map.bottom;
@@ -1040,7 +1041,7 @@ extern "C" void __stdcall FUN_00652910(int shown)
     else
         g_panels_shown.bits &= ~0x10;
     press(0x2101, shown);
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         ((MapEditor *)g_interface)->FUN_006c5970(shown);
 }
 
@@ -1168,7 +1169,7 @@ extern "C" int __stdcall bring_view_to(Level *level, View *view, int again)
 // A view's camera brought to the surface or to the tunnels
 extern "C" int __stdcall FUN_006544c0(int surface, View *view, int)
 {
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         ((MapEditor *)g_interface)->view_changes();
     FUN_005fb9b0(camera_of(view, -1)->record_index, -1, -1, -1, surface == 0, 1);
     if (view->field_4 == g_view_index) {
@@ -1209,7 +1210,7 @@ extern "C" void FUN_006545c0()
             tip->field_70 = g_top_bar;
         }
         FUN_0056ace0(level);
-        if (g_interface && g_game_state != 3)
+        if (g_interface && g_game_state != GAME_EDITOR)
             g_interface->FUN_0048f370();
     }
     name.release();
@@ -1468,7 +1469,7 @@ extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting)
 // A level's cameras for the views, when it's the first or another there is
 extern "C" void __stdcall FUN_006589d0(Level *level)
 {
-    if (g_game_state >= 4)
+    if (g_game_state >= GAME_NONE)
         return;
     for (int i = 0; i < 3; i++) {
         if (!g_views[i]) {
@@ -1734,7 +1735,7 @@ extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme,
     if (!FUN_00651a10() || !FUN_00650240() || !FUN_006515f0() || !FUN_006517c0() || !FUN_00651900()
         || !FUN_00652020())
         return 0;
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         g_interface->FUN_006c58d0();
     FUN_006536a0();
     FUN_00653c40();
@@ -1994,7 +1995,7 @@ extern "C" void __stdcall FUN_00657ec0(int ticks)
         FUN_00653ba0();
     if (DAT_00a3d1b8 && --DAT_00a3d1b8 == 0)
         FUN_004b8d40(0);
-    if (g_game_state < 4 && is_paused() && (unsigned)g_frame_count % 11 == 0)
+    if (g_game_state < GAME_NONE && is_paused() && (unsigned)g_frame_count % 11 == 0)
         FUN_0056c120(0);
     FUN_00668090(ticks);
 }

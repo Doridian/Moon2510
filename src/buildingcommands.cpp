@@ -10,6 +10,7 @@
 #include "state.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 #pragma inline_depth(255)
 
@@ -108,7 +109,7 @@ void Building::list_commands(SelectionCommandArray *commands)
     }
     if (LS_00415d20() > 0
         && (entry_values[0xac / 4] != -1
-            || player_part()->player->race == 3 && entry_values[0xc8 / 4] != -1)) {
+            || player_part()->player->race == RACE_LC && entry_values[0xc8 / 4] != -1)) {
         if (building_flags & 8) {
             int done = field_122 / g_ticks_a_second;
             NEED_TEXT(LSDAT_0077f044, 4, LS_00439ac0)

@@ -26,6 +26,7 @@
 #include "interface.h"
 #include "port.h"
 #include "address.h"
+#include "gamestate.h"
 
 // An array of strings again, with a vtable of its own
 class Class_0072b680 : public Class_0072b690 {
@@ -376,7 +377,7 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
     DAT_007518bc = 0.5f;
     DAT_007518c4 = (float)options->field_14;
     DAT_007510ac = options->field_18;
-    if (g_game_state != 3 && options->interface_bits & 0x40) {
+    if (g_game_state != GAME_EDITOR && options->interface_bits & 0x40) {
         FUN_0064f0f0(!(options->interface_bits & 0x10), options->field_24, options->interface_bits & 0x20);
         options->interface_bits &= ~0x40;
     }
@@ -406,7 +407,7 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
         DAT_00789db0.assign(options->field_6c);
         if (DAT_00789db0.is(DAT_00740cdc) || DAT_00789db0.is(g_empty_text))
             DAT_00789db0.assign(DAT_00740ccc);
-        if (g_game_state < 4)
+        if (g_game_state < GAME_NONE)
             FUN_0064edb0(g_screen_width, g_screen_height, DAT_00789db0.chars(), 0);
         options->interface_bits &= ~0x10000;
     }
@@ -462,13 +463,13 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
         FUN_005fb680(0);
     LSDAT_00a60fb0 = options->field_40 & 8;
     if (DAT_00a3e9d4 != options->field_5c) {
-        if (g_game_state < 4 && g_interface)
+        if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_004865d0(options->field_5c);
         else
             FUN_0069ed10(options->field_5c);
     }
     if (DAT_00a3e9d0 != options->field_60) {
-        if (g_game_state < 4 && g_interface)
+        if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_00486640(options->field_60);
         else
             DAT_00a3e9d0 = options->field_60;
@@ -854,7 +855,7 @@ static __forceinline void put_into_force()
 {
     FUN_00404db0(g_options);
     if (DAT_00759ed8 && !(g_options->interface_bits & 0x40)
-        && !(g_options->interface_bits & 0x10000) && g_game_state < 4)
+        && !(g_options->interface_bits & 0x10000) && g_game_state < GAME_NONE)
         FUN_006501e0();
     View *view = view_by_index(-1);
     int level = view && view->cameras[view->camera_index]
@@ -973,7 +974,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         FUN_00408150(page, &DAT_00759eb0);
 
         int index = 2;
-        if (g_game_state != 3) {
+        if (g_game_state != GAME_EDITOR) {
             look_up_text(&name, DAT_00740dbc);
             page = new_page(0x3c9f);
             index = 3;
@@ -1030,7 +1031,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         page->give_up();
         fill_controls_page(page);
 
-        if (g_game_state != 3) {
+        if (g_game_state != GAME_EDITOR) {
             look_up_text(&name, DAT_00740d04);
             page = new_page(0x3ca4);
             if (!tabs->insert_page(index++, page, name.chars(), 0))
@@ -1122,7 +1123,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             g_options->field_2c = slider(page, 0x4ea)->field_98;
             take_scheme(page);
 
-            if (g_game_state != 3) {
+            if (g_game_state != GAME_EDITOR) {
                 page = tabs->page(index++);
                 g_options->shown_in_game = 0;
                 if (button(page, 0x240c)->is_checked())
@@ -1179,7 +1180,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             page = tabs->page(index++);
             take_controls_page(page);
 
-            if (g_game_state != 3) {
+            if (g_game_state != GAME_EDITOR) {
                 page = tabs->page(index++);
                 g_options->field_40 = 0;
                 g_options->field_44 = slider(page, 0x4f4)->field_98;
@@ -1219,7 +1220,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         break;
     case WM_KEYUP: {
         int page = 3;
-        if (g_game_state == 3)
+        if (g_game_state == GAME_EDITOR)
             page = 2;
         if (((TabControl *)window->outermost()->control(0x4ee))->page_index == page)
             assign_pressed_key(window, g_options, param & 0xff);
@@ -1278,7 +1279,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         }
         break;
     case WM_LBUTTONUP: {                // the minutes' slider pressed: its halves
-        if (g_game_state == 3)
+        if (g_game_state == GAME_EDITOR)
             break;
         TabControl *tabs = (TabControl *)window->outermost()->control(0x4ee);
         if (!g_options || !tabs || tabs->page_index != 2)

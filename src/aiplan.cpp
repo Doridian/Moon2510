@@ -26,6 +26,7 @@
 #include "angles.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -273,7 +274,7 @@ static __forceinline unsigned movement_of(MapObject *unit)
 
 CountedObject *PartAi::FUN_0057afd0(const PlacedObject *building)
 {
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         // Not a builder: only whether there's room, for as many as it takes
         if (building->field_54) {
             if (field_e8 + 1 <= 6)
@@ -673,7 +674,7 @@ void PartAi::FUN_00580830()
 {
     if (!(features & 0x80000))
         return;
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         if (may_build(this, 0x17) && buildings_of_kind(part, 0x17) < 4)
             want_building(0x17, -1, 0xff, -1, 0);
     } else if (may_build(this, 0x17)) {
@@ -1001,7 +1002,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
     int is_4 = a == 4;
     int is_6 = a == 6;
     int is_8 = a == 8;
-    int wide = (is_6 || is_8) && part->player->race == 1;
+    int wide = (is_6 || is_8) && part->player->race == RACE_UCS;
     for (dx = -3; dx < 3; dx++)
         for (dy = -3; dy < 3; dy++) {
             if (!building->FUN_00548850(dx, dy))
@@ -1526,7 +1527,7 @@ int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
                 continue;
             if (right(object, &x, &y)) {
                 int comes = 0;
-                if (part->player->race == 3)
+                if (part->player->race == RACE_LC)
                     comes = 1;
                 for (int i = 0; i < field_48.count; i++) {
                     if (!(field_48.elements[i]->flags & 2))
@@ -1882,7 +1883,7 @@ int PartAi::carry_out_plans()
                 point.field_0 = plan->field_10;
                 point.field_2 = plan->field_14;
                 // The second race's kind 1 stands on its tile either way
-                if (plan->field_4 == 1 && part->player->race == 2) {
+                if (plan->field_4 == 1 && part->player->race == RACE_ED) {
                     point.field_0--;
                     point.field_4 = 0;
                     DAT_009da990 = 0;
@@ -1990,9 +1991,9 @@ static __forceinline int wanted_mines(PartAi *ai)
         if (wanted < 2)
             wanted = 2;
     }
-    if (wanted < 3 && ai->part->player->race == 3)
+    if (wanted < 3 && ai->part->player->race == RACE_LC)
         wanted = 3;
-    if (ai->part->player->race != 3 && ai->field_5c.count == 0)
+    if (ai->part->player->race != RACE_LC && ai->field_5c.count == 0)
         wanted = 1;
     return wanted;
 }

@@ -22,6 +22,7 @@
 #include "view.h"
 #include "commandnumbers.h"
 #include "turnflags.h"
+#include "race.h"
 
 #pragma inline_depth(255)
 
@@ -179,7 +180,7 @@ void GameInterface::FUN_0048a8d0()
     int tab = 0;
     field_358[0] = tab++;
     selection_page->FUN_004d38e0(tabs(), field_358[0]);
-    if (part->player->race == 3) {
+    if (part->player->race == RACE_LC) {
         take_page(field_348, make(&Class_00733ed4::construct));
         field_358[1] = tab++;
         field_348->FUN_004edee0(tabs(), field_358[1]);

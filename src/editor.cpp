@@ -11,6 +11,7 @@
 #include "building.h"
 #include "lists.h"
 #include "mission.h"
+#include "gamestate.h"
 
 extern "C" int __stdcall FUN_004692a0(Level *level, int a);             // a level drawn again
 extern "C" int __stdcall FUN_006a7d10(const char *text);
@@ -36,7 +37,7 @@ extern "C" int g_game_state;            // the game's state: 3 the editor
 // The object put with the mouse given to a player, by number
 extern "C" int __stdcall LS_006d7470(int number)
 {
-    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != 3)
+    if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
     MapObject *object = (MapObject *)((MapEditor *)g_interface)->held_object;
     if (!object || (object->class_bits() & 0x101) != 0x101)

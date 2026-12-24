@@ -11,6 +11,7 @@
 #include "index.h"
 #include "mission.h"
 #include "names.h"
+#include "gamestate.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int DAT_00740f18;            // ticks a second
@@ -978,7 +979,7 @@ extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, 
     switch (message) {
     case 0x111:
         if (id == 0x200a) {
-            look_up_text(&text, g_game_state != 3 ? "translateMenuEndMissionQuestion"
+            look_up_text(&text, g_game_state != GAME_EDITOR ? "translateMenuEndMissionQuestion"
                                                   : "translateMenuEndEditorQuestion");
             show_message_box(text.buffer->text, 4, 0, &DAT_00a3d1e8, 0, 0, 0);
         } else if (id == 0x2009) {

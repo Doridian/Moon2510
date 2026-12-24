@@ -16,6 +16,7 @@
 #include "pagetools.h"
 #include "interface.h"
 #include "port.h"
+#include "gamestate.h"
 
 extern "C" int __stdcall FUN_00459260(int code);
 extern "C" const char *__stdcall key_name(int code);
@@ -137,7 +138,7 @@ extern "C" void __stdcall FUN_00408730(Dialog *window, Options *options)
         DAT_00759e88.count = 0;
     names->clear();
     given->clear();
-    int alone = g_game_state == 3;
+    int alone = g_game_state == GAME_EDITOR;
     int many = many_levels();
     for (int i = 0; i < 210; i++) {
         if (!(DAT_007422a8[i].field_4 & shown_bit(alone, many)))

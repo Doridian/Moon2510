@@ -27,6 +27,7 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "race.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_0073675c = 0;
@@ -2787,7 +2788,7 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             int kind = ((BuildingValues *)object->entry_values)->kind;
             if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
                 field_48 = ((Building *)object)->FUN_00429c40(&marked_tile);
-            else if (b == -1 && marked_part->player->race != 3) {
+            else if (b == -1 && marked_part->player->race != RACE_LC) {
                 // Whether one of the builders selected can come to it
                 ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
                 MapObject *builder = 0;
@@ -2879,7 +2880,7 @@ void OrderMarks::FUN_0053de20()
     Type_00544a00 reach;
     if (field_74.count > 0)
         field_74.count = 0;
-    if (marked_part->player->race == 3)
+    if (marked_part->player->race == RACE_LC)
         return;
     ObjectArray **sources = marked_part->FUN_004c82d0();
     int i = -1;
@@ -2983,7 +2984,7 @@ void OrderMarks::FUN_0053ea40()
     BYTE changed = 0;
     if (!field_8c)
         return;
-    if (marked_part->player->race == 3
+    if (marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);
@@ -3403,7 +3404,7 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
 BYTE OrderMarks::FUN_00540cf0()
 {
     BYTE changed = 0;
-    if (field_8c && marked_part->player->race == 3
+    if (field_8c && marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);

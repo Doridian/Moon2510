@@ -43,6 +43,7 @@ extern "C" int __stdcall FUN_00569ab0(MapScroller *map);        // it's gone
 
 #include "mapview.h"
 #include "port.h"
+#include "gamestate.h"
 extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and
@@ -70,7 +71,7 @@ static __forceinline int make_screen()
     if (!FUN_00651a10() || !FUN_00650240() || !FUN_006515f0() || !FUN_006517c0() || !FUN_00651900()
         || !FUN_00652020())
         return 0;
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         g_interface->FUN_006c58d0();
     FUN_006536a0();
     FUN_00653c40();
@@ -82,7 +83,7 @@ static __forceinline int make_screen()
 
 extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b)
 {
-    if (g_game_state < 4) {
+    if (g_game_state < GAME_NONE) {
         g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
         FUN_0064eb40(1);
         make_screen();
@@ -169,7 +170,7 @@ extern "C" void __stdcall FUN_00652cd0(int hide)
 
 extern "C" void __stdcall pause_game(int pause)
 {
-    if (g_game_state == 0 || g_game_state == 1) {
+    if (g_game_state == GAME_CAMPAIGN || g_game_state == 1) {
         FUN_0040afc0(pause);
         if (g_interface)
             g_interface->FUN_0048f560(pause, 0);

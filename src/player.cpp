@@ -16,6 +16,7 @@
 #include "game.h"
 #include "mission.h"
 #include "index.h"
+#include "race.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const DAT_00730a14 = 0;
@@ -1219,13 +1220,13 @@ void Player::FUN_00473630()
     money.field_0 = amount;
     money.field_4 = 2000;
     switch (race) {
-    case 1:
+    case RACE_UCS:
         a = part->FUN_004d0190();
         b = part->FUN_004d0520();
         count = b < a ? b : a;
         money.field_8 = count > 0 ? 600 / count : 600;
         break;
-    case 2:
+    case RACE_ED:
         a = part->FUN_004d02c0();
         b = part->FUN_004d03f0();
         c = part->FUN_004d0520();
@@ -1233,7 +1234,7 @@ void Player::FUN_00473630()
         count = b < a ? b : a;
         money.field_8 = count > 0 ? 600 / count : 600;
         break;
-    case 3:
+    case RACE_LC:
         count = part->FUN_004d0520();
         money.field_8 = count > 0 ? 600 / count : 600;
         break;

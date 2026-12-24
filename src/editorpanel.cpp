@@ -12,6 +12,7 @@
 #include "marks.h"
 #include "mesh.h"
 #include "editorshown.h"
+#include "race.h"
 
 extern "C" const WCHAR DAT_007536a8[];  // %u
 extern "C" const WCHAR LSDAT_00764114[];    // %d
@@ -309,9 +310,9 @@ void MapEditor::combo_chosen(Dialog *window, int id)
         }
         switch (race) {
         case 0: DAT_00a30474[0] = 0x3b; break;
-        case 1: DAT_00a30474[0] = 0x38; break;
-        case 2: DAT_00a30474[0] = 0x39; break;
-        case 3: DAT_00a30474[0] = 0x3a; break;
+        case RACE_UCS: DAT_00a30474[0] = 0x38; break;
+        case RACE_ED: DAT_00a30474[0] = 0x39; break;
+        case RACE_LC: DAT_00a30474[0] = 0x3a; break;
         default: DAT_00a30474[0] = 0; break;
         }
         break;
@@ -950,9 +951,9 @@ void MapEditor::show_chosen()
             return;
         ByteTextArray *names;
         switch (race) {
-        case 1: names = &field_1020; break;
-        case 2: names = &field_1034; break;
-        case 3: names = &field_1048; break;
+        case RACE_UCS: names = &field_1020; break;
+        case RACE_ED: names = &field_1034; break;
+        case RACE_LC: names = &field_1048; break;
         default: return;
         }
         int length;
@@ -971,9 +972,9 @@ void MapEditor::show_chosen()
         return;
     ByteTextArray *lines;
     switch (race) {
-    case 1: lines = &field_105c; break;
-    case 2: lines = &field_1070; break;
-    case 3: lines = &field_1084; break;
+    case RACE_UCS: lines = &field_105c; break;
+    case RACE_ED: lines = &field_1070; break;
+    case RACE_LC: lines = &field_1084; break;
     default: return;
     }
     Mesh *mesh = 0;

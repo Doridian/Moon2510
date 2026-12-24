@@ -14,6 +14,7 @@
 #include "weapon.h"
 #include "port.h"
 #include "buildingkind.h"
+#include "gamestate.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const DAT_00733cb0 = 0;
@@ -2370,7 +2371,7 @@ int ProductionPanel::FUN_004f3040()
 {
     MapObject *object = 0;
     int change;
-    if (g_game_state == 3)
+    if (g_game_state == GAME_EDITOR)
         return 0;
     if (!g_interface)
         return 0;
