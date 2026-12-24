@@ -815,9 +815,12 @@ class Turner:
         t = self.forced_run(pair_, starts)
         hard = [d for (how, _, _), (d, _, _) in t.found.items() if not d.soft]
         if hard:
-            self.out.why[key] = f"made to go there they differ: {hard[0].text}"
-            if self.out.why[key] not in self.out.found:
-                self.out.found.append(self.out.why[key])
+            told = f"made to go there they differ: {hard[0].text}"
+            self.out.why[key] = told
+            if not any(x.startswith(told) for x in self.out.found):
+                at_ = [", ".join(f"+{b - v.flow.entry:x} to +{t_ - v.flow.entry:x}" for b, t_ in w)
+                       for v, w in zip((case.one, case.two), new)]
+                self.out.found.append(f"{told} (the old one's jump at {at_[0]}, the new one's at {at_[1]})")
             return False
         seen, took = t.seen(), (t.ways[0] | t.stopped_ways[0], t.ways[1] | t.stopped_ways[1])
         if way not in took[side]:
