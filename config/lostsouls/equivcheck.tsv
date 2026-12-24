@@ -3855,6 +3855,7 @@
 006c19c0	[[00788c30]+14]	10	
 006c19c0	[[00788c30]+34]	0,1	its border
 006c19c0	longer	20	the tiles twice over
+006c19c0	run	004034e0,004034a0	which layer the view shows: ours has it inside
 006c47b0	arg0	40005,40004,50005	the tile
 006c47b0	arg1	200	its height
 006c47b0	[00a89a44]	400,400,408,1000,2000,2000,404	the mode
@@ -3955,6 +3956,6 @@
 006dab40	[[00788c30]+c]	0	
 006dab40	[[00788c30]+10]	10,8	
 006dab40	[[00788c30]+14]	10,c	
-006dab40	run	006dbca0	a height kept near its neighbours
+006dab40	run	006dbca0,00409790,006dc830	a height kept near its neighbours, and the lists of triangles made and made larger
 006dab40	longer	40	rounds over some tiles
 006dab40	[009f1aa4]	@[00788c30],0	the map shows this level, or none
