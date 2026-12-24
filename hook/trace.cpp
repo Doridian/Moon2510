@@ -24,7 +24,7 @@ extern "C" int DAT_0075713c;
 // The records of a tick, built before they're written: the players' parts,
 // then the objects
 const DWORD MAX_RECORDS = 16384;
-static PlayerRecord g_playerRecords[16 * 4];
+static PlayerRecord g_player_records[16 * 4];
 static ObjectRecord g_objects[MAX_RECORDS];
 
 static DWORD fnv_bytes(DWORD hash, const void *data, DWORD size)
@@ -218,7 +218,7 @@ static void read_players(TickRecord &r)
             const Class_00733b90 *part = player->field_8[level];
             if (!DAT_00767aac[level] || !part)
                 continue;
-            PlayerRecord &p = g_playerRecords[r.players++];
+            PlayerRecord &p = g_player_records[r.players++];
             p.number = (BYTE)n;
             p.level = (BYTE)level;
             p.unused = 0;
@@ -337,14 +337,14 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     r.random[2] = DAT_0075713c;
     read_players(r);
     read_grid(r);
-    r.hash = fnv_bytes(fnv_bytes(recording_hash(), g_playerRecords, r.players * sizeof(PlayerRecord)),
+    r.hash = fnv_bytes(fnv_bytes(recording_hash(), g_player_records, r.players * sizeof(PlayerRecord)),
                        g_objects, r.objects * sizeof(ObjectRecord));
     setup(r);
     recording_after_tick();
     if (r.worldTicks >= g_first && r.worldTicks <= g_last)
         trace_write(&r, sizeof r);
     if (r.worldTicks >= g_first && r.worldTicks <= g_last && !g_short) {
-        trace_write(g_playerRecords, r.players * sizeof(PlayerRecord));
+        trace_write(g_player_records, r.players * sizeof(PlayerRecord));
         trace_write(g_objects, r.objects * sizeof(ObjectRecord));
     }
     input_after_tick();
