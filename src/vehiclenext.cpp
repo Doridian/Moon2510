@@ -481,8 +481,9 @@ int Class_00732688::FUN_004ad420()
                     field_4 &= ~0x2000;
                     next = LAND;
                 } else {
-                    next = ground_height;   // the original leaves the two unset: these are
-                    turn = from;            // what's in their slots
+                    next = ground_height;   // the original leaves the two unset: this is what's
+                                            // in next's slot. Lost Souls never wrote turn's, so
+                    turn = from;            // from is ours; it's asked only if next is 0 (TURN)
                 }
             } else if ((fixed = field_4 & 0x200000) != 0
                        && height != (field_24.field_4 & 0x1fff)) {
