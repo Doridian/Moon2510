@@ -2521,6 +2521,9 @@
 0065db60	00707ab0>arg0+18	0	
 0065db60	00707ab0>arg0+1c	0	
 0065db60	00707ab0>arg0+20	0	
+0065f360	00464420>out arg0	950100,950140	the text it makes, always set
+0065f360	returns	00464420,004675e0	they give back the text they were told to make
+0065f360	0070aca0()	960000,970000	what was made
 00661cd0	[[[00497830>arg1+0]+c]+0]	0,1,2,ffffffff	a font's number, or none
 00661cd0	[00771050]	0,1,2,41,42,45,46,ffffffff	the panels' bits
 00661cd0	[[00a60144]+*]	900000,980000	a font: 0x52068 bytes, more than the tool's objects have, so over statics
