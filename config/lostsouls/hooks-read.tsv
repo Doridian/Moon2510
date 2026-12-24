@@ -96,16 +96,21 @@ Class_00734f14::FUN_00521530	465f4e85c63c88ff	seen in both listings: what differ
 Class_00735134::FUN_00529b80	97ff2444bedf6994	read by table, 23 Dec, the binary searches and both insertions: a leftover ecx where the arrays' own comparison is called, which takes its two on the stack
 Class_007355e0::FUN_0052ee90	73631931f53e9c55	seen in both listings: field_1a0 is read again after slots 0x3d0 and 0x3d4 of field_198 in the original, kept in ours; the buildings' methods there give 0 or ask another's
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
+Class_00735bc4::FUN_00534100	42df662a39906df6	seen in the callees' listings (audit2): slot 0xb0's methods read only +0 to +5, in 005470b0 and 00479070 of what argument 0 points at, and +10 differ
 Class_00736764::FUN_00537e60	c41bf8497897483a	seen in both listings: a new element's fields are set in line there, by 005382e0 in ours, before or after the first 004126d0; that sets only the six bytes it's given
 Class_0073679c::FUN_00544110	ecfbec67a888c435	read by table, 23 Dec, every block the same; the entry is copied field by field there and whole here, so only the padding after its six-byte point differs
+Class_007372b8::FUN_00547e30	5e8ea46d33cfb512	seen in the callees' listings (audit2): 00549760 reads only +0 of what argument 3 points at, and +4 differ
 Class_007377f4::FUN_0054ce00	8676029c72581cfd	seen in both listings: the argument that differs is 004a9bc0's BYTE, a match with it declared so: only what's above it differs, what the register held
 Class_00737df8::FUN_0054fbd0	544d6d2b50cca968	seen in both listings: the argument that differs is 00547e80's BYTE, a match with it declared so: only what's above it differs, what the register held
+FUN_00552f10	e454ffd19737c0f7	seen in the callees' listings (audit2): 007178c0 only writes what argument 0 points at, which nobody has set before
 Class_00738d7c::FUN_00555100	f4318d658925ae82	seen in both listings: field_114 is read again after slot 0x5fc in the original, kept in ours; the units' methods there only read
 Class_0073a940::WriteMisBody	e97bd5b4585a9dde	what differs is what a local number holds before 0070c020 reads into it, which nobody sets on either side; and the call after a list's walk, by what the calls did to it
 Class_0073aa64::FUN_00576f50	8abb320c08750261	read by table, 23 Dec, every block the same; what the second argument points at before the call is a leftover, which 00578700 sets to 0 first
 Class_0073ab3c::FUN_0057c160	aac091ba2bd6293c	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
 Class_0073ab3c::FUN_0057d390	bbc24e84f00fde33	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
+Class_0073ab3c::FUN_0057f040	effe1e3978c67aef	seen in the callees' listings (audit2): 00496e10 reads only +0 of what argument 0 points at, and +4 differ
 Class_0073ab3c::FUN_00580830	521a24816898dff1	seen in both listings: field_44 is read before 0057cd80 and 004bb340 in the original, after them in ours; both only look something up
+Class_0073ab3c::FUN_00580b30	f08307714510af1a	seen in the callees' listings (audit2): 00496e10 reads only +0 of what argument 0 points at, and +4 differ
 Class_0073acf0::FUN_005c31a0	fef3bfcae6b51d7d	what lies past what [9fe31c] reads: three floats of each point, four of each colour; ecx at the renderer's calls, which take theirs on the stack
 Class_0073acf0::FUN_005c3870	a44c5c5bd3a0d87c	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
 Class_0073acf0::FUN_005c3c90	772a7135c742cbba	what a number that isn't one does: VC6 12.00.9044 takes a < b as false for it, ours as true; with those tests of ours patched, 600 runs agree with floats to the last bit
@@ -117,6 +122,8 @@ Class_0073acf0::FUN_005c6160	fee8a02e617c7584	what lies past what [9fe31c] reads
 Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	a leftover ecx where the renderer's functions are called, which take their arguments on the stack; the same arguments
 Class_0073acf0::FUN_005c7a70	7852db7ef299d885	leftover ecx at [9fe2ac] and [9fe2bc], which take theirs on the stack; in one run [9fe2ac] holds the same made-up address as the object's slot [580] and is called by its name (5d3436, traced)
 Class_0073acf0::FUN_005c8370	84b43f2dafe00879	read by table, 23 Dec: a leftover ecx where the renderer's functions are called, which take their arguments on the stack
+FUN_005f0fa0	0455aea39932d625	seen in the callees' listings (audit2): the call goes through g_glEnable, a DLL's __stdcall function: ecx is no argument of it
+FUN_005f1190	2883112ff7d4f587	seen in the callees' listings (audit2): the call goes through g_glEnable, a DLL's __stdcall function: ecx is no argument of it
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; what a number that isn't one does: with none among the made-up values (--numbers) 1,338 of 1,364 runs ended and all agree
 Class_0073af5c::FUN_006027a0	89be3d062e326e51	the angles are of x, y and z, which sscanf fills in; its stand-in doesn't here, and the original keeps x in the slot of its own second argument (a pointer's bits then), ours in a local
@@ -137,6 +144,8 @@ Class_0073b97c::FUN_00637120	2372779c951779f6	seen in both listings: field_8c's 
 Class_0073bd58::FUN_0062e5b0	6adc1ce89c0939f4	ours copies the place a slot gives back, which the check keeps in the heap for the original and in the frame for ours (the checker's agent)
 Class_0073c0b0::LS_0063e270	8dcb6272af1958e5	seen in both listings: the argument's list is read after operator new in the original, before it in ours
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
+Type_00644e90::FUN_0064b080	4c569432081147b1	seen in the callees' listings (audit2): 00496160 reads only +4 and +8, with 00477a00 of what argument 0 points at, and +14 differ
+Type_00644e90::FUN_0064b780	321e7226309324e4	seen in the callees' listings (audit2): 0065bd30 reads only +0 of what argument 0 points at, and +4 differ
 Class_0073c8d0::FUN_0065f2c0	b915495a9c290c94	seen in both listings: 00497830's first argument is a WORD, what lies above it differs (the lead ran it with 004969b0 itself, which ours calls and the original has in line: no fault)
 Class_0073c8d0::FUN_00666a10	8d9f032d1c181127	seen in both listings: what differs at +2c lies past the rectangle the argument points at
 Class_0073c8d0::LS_0063bef0	f148ef5d7526ac32	read whole by high: the same; ours reads the rectangle through the pointer that the window's call gives back, the original where it lies itself; the made-up call doesn't give back its argument
@@ -236,3 +245,4 @@ Type_00644e90::FUN_00643920	1d58bb4e5265b239	read by table, 23 Dec, every block 
 Type_00644e90::FUN_00645440	9d7e10dc41a32142	seen in both listings: field_290's entry is read again after slot 0xbc in the original, before it in ours; it looks a child window up
 Type_00644e90::FUN_00647a20	518db4fe5838ec14	seen in both listings: the list's memory, field_280, is read again each turn in ours, kept in the original; 004978a0 frees a text of an entry and writes only that entry
 Type_006f6940::FUN_006f8320	a2ffc9d2cad4c7e5	seen in both listings: InterlockedIncrement takes one argument; the second is what lay on the stack
+Class_0073d17c::FUN_00700030	f96e6a7a1e02a5ef	seen in the callees' listings (audit2): 007178c0 only writes what argument 0 points at, which nobody has set before

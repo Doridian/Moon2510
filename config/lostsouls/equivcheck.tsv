@@ -515,6 +515,7 @@
 004a4c80	[arg0+0]	2900240,2c00280,2100210	a place in it
 004a4c80	[arg0+4]	40,60,120,2040,2100	
 004a4c80	[[009eda98]+8]	0,1,1,2	what stands there
+004a6c90	run	00547e80,0056cbf0	how much of the number it reads
 004ab810	arg0	3,4	a place inside the edges
 004ab810	arg1	3,4	a place inside the edges
 004ab810	arg2	0,0,0,1	the layer
@@ -548,6 +549,7 @@
 004ab810	[[00549df0().out3+0]+174]	0	
 004ab810	00439c20()	0,1,2,3,5,7,80000002,80000002,80000003,ffffffec	what the building says
 004ab810	004c6390()	0,0,1	
+004adf70	run	00548200	what it reads of the place it's given: its 6 bytes
 004af2b0	arg0	3,4	a place inside the edges
 004af2b0	arg1	3,4	a place inside the edges
 004af2b0	arg4	0,0,1	whether one step is done
@@ -974,6 +976,7 @@
 00520c50	00497830>arg1+0	980000	a look has that state
 00520c50	[98000c]	990000	its pieces
 00520c50	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00522670	run	00717cd0	what it reads of the text
 00524eb0	[[[[0047fbc0()+0]+*]+0]+0]()	20101,400101,1	units, vehicles, others
 00524eb0	004780b0()	1,1,0	it can have the script
 00524eb0	[0078e1bc]	3	the scripts
@@ -1071,6 +1074,7 @@
 0052bbb0	[[arg0+4]+84]	20000,20001,30000,ffffffff	entries of the group, and of another
 0052bbb0	[[arg0+4]+88]	20000,20001,30000,ffffffff	entries of the group, and of another
 0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
+00535270	run	00411e00	how much of the number it reads
 0053a530	arg4	1,1,1,0	mostly asked whatever the tile was
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
@@ -1101,6 +1105,7 @@
 00542b10	[00900100]	900200	its vtable
 00542b10	[00900104]	0,1	told of its end, or not
 00542b10	[00900108]	1,1,2	the last reference, or not
+005441e0	run	00429e80	what it reads of the place
 00544910	0070c020>arg0+0	0,1,2,3	how many are read, and the step
 00548200	00547f50()	564ad0,5649f0,5487e0	the functions there are
 00548200	[[ecx+10]+50]	0,1,2,3	how it moves
@@ -1352,6 +1357,7 @@
 00561980	005492c0>out arg3	0,900300,900300	what stands there: a building
 00561980	[00900300]	900400	its vtable
 00561980	[[00900300]+0]()	10101,10101,101	
+00561980	run	0047ac70	what it reads of the pair
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
 005625a0	007069a0>ecx+4	1,1,1,1,1,3	the land's stream is good
@@ -1814,6 +1820,7 @@
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+00639310	run	0070da90	what it reads of the text
 0063ab80	[[[[ecx+58]+7c]+0]+4]	1,2	held by the window at least
 0063ab80	[[[[ecx+58]+7c]+4]+4]	1,2	held by the window at least
 0063ab80	[[[[ecx+58]+7c]+8]+4]	1,2	held by the window at least
@@ -2605,6 +2612,7 @@
 00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
+00669850	run	0066b8b0	what it reads of the entry
 00669fa0	[00a5e3d0]	0,1,2,3	how many lines
 00669fa0	004969b0()	0,1,ffffffff	the font
 00669fa0	[00771054]	3,2,1	how many at most
@@ -3124,6 +3132,7 @@
 00678e70	[0097200c]	100,80	
 00678e70	[00972010]	100,80,40	
 00678e70	[0097202c]	973000	
+00678e70	run	007178c0	an empty text made
 00679740	[ecx+30]	0	its text isn't being changed
 00679740	[ecx+10]	1	its images
 00679740	[[[ecx+c]+0]+34]	1,2,3	the lines

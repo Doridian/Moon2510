@@ -295,9 +295,10 @@ void GameInterface::FUN_00484e20(int item)
     if (dialog_open(this) && dialog->class_bits() == 10)
         close_dialog(this);
     if (!dialog_open(this)) {
+        BOOL no_tree = DAT_0078145c == 0;
         close_tip(this);
         let_go_shown(dialog);
-        if (DAT_0078145c == 0) {
+        if (no_tree) {
             Class_00734818 *lists = make(&Class_00734818::construct);
             lists->FUN_0050b580(0, 0, item);
             take_dialog(this, lists);

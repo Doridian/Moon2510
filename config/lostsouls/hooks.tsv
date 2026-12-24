@@ -406,7 +406,7 @@
 0041d9b0	Class_0072c744::FUN_0041d550	match
 0041dae0	Class_0072c744::FUN_0041d6a0	equiv	read: the way it stands, unset before slot 0x5a4, whose methods for a building (00430660) always write it; the rest past three-byte angles; every block run or read
 0041e2c0	Type_0041dee0::FUN_0041dee0	match
-0041e2e0	Class_0072c744::FUN_0041df00	equiv	the same work in other instructions (only ...; agrees, but: 414 of 435 runs, 100%
+0041e2e0	Class_0072c744::FUN_0041df00	equiv	the same work in other instructions (only ...; agrees: 5598 of 5712 runs, 100%
 0041e5c0	Class_0072c744::FUN_0041e210	equiv	the same work in other instructions (only ...; agrees: 679 of 940 runs, 100%
 0041eaa0	Class_0072c744::FUN_0041e6e0	equiv	the same work in other instructions (only ...; agrees: 242 of 259 runs, 100%
 0041ec30	Class_0072c744::FUN_0041e870	equiv	the same work in other instructions (only ...; agrees: 1154 of 1160 runs, 100%
@@ -1625,7 +1625,7 @@
 0047e5e0	FUN_0047d620	match
 0047e610	Class_00730f90::FUN_0047d650	equiv	registers and order; agrees: 283 of 327 runs, 100%
 0047e8f0	Class_00730f90::FUN_0047d950	equiv	the same work in other instructions (only ...; agrees: 84 of 84 runs, 100%
-0047e940	Class_00730f90::FUN_0047d9a0	equiv	the same work, its instructions, registers ...; agrees, but: 683 of 766 runs, 97%
+0047e940	Class_00730f90::FUN_0047d9a0	equiv	the same work, its instructions, registers ...; agrees: 5868 of 6176 runs, 100%
 0047ef60	Class_00730f90::FUN_0047e0a0	match
 0047ef70	Class_00730f90::FUN_0047e0b0	equiv	the same calls, constants and addresses, in ...; agrees: 1493 of 1579 runs, 96%
 0047f740	FUN_0047e8e0	match
@@ -1674,7 +1674,7 @@
 00485bf0	FUN_00484b70	equiv	the same work in other instructions; agrees: 984 of 984 runs, 94%
 00485c90	FUN_00484c10	match
 00485cc0	Class_00730f90::FUN_00484c40	equiv	the same work, its instructions, registers ...; agrees: 1298 of 1376 runs, 96%
-00485e70	Class_00730f90::FUN_00484e20	equiv	the same work, its instructions, registers ...; agrees, but: 1262 of 1328 runs, 95%
+00485e70	Class_00730f90::FUN_00484e20	equiv	the same work, its instructions, registers ...; agrees: 5962 of 6216 runs, 100%
 004862e0	Class_00730f90::FUN_00485360	equiv	the same work, its instructions, registers ...; agrees: 1479 of 1608 runs, 96%
 00486540	Class_00730f90::FUN_004855d0	equiv	the same work, its instructions, registers ...; agrees, part: 852 of 852 runs, 72%
 00486680	Class_00730f90::FUN_00485740	equiv	the same work, its instructions, registers ...; agrees: 1297 of 1320 runs, 100%
@@ -3323,7 +3323,7 @@
 004f02e0	Class_007341ec::FUN_004f0c90	equiv	agrees: 1527 of 1632 runs, 95%
 004f0a30	Class_007341ec::FUN_004f0ea0	equiv	agrees, but: 522 of 600 runs, 88%
 004f1240	FUN_004f1380	match
-004f1270	Class_007341ec::FUN_004f13b0	equiv	agrees, but: 292 of 306 runs, 100%
+004f1270	Class_007341ec::FUN_004f13b0	equiv	agrees: 2537 of 2772 runs, 100%
 004f1370	Class_007341ec::FUN_004f1460	equiv	registers and order; agrees: 76 of 76 runs, 100%
 004f1490	Class_007341ec::FUN_004f1580	match
 004f1640	Class_007341ec::FUN_004f1730	equiv	registers and order; agrees: 377 of 411 runs, 100%
