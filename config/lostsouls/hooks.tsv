@@ -7178,7 +7178,7 @@
 00664420	FUN_006544c0	equiv	the same work, its instructions, registers ...; agrees, part: 941 of 960 runs, 88%
 00664510	FUN_006545c0	equiv	the same work, its instructions, registers ...; agrees: 2181 of 2489 runs, 100%
 00664740	FUN_00654860	equiv	the two calls of itself that equivcheck ...; agrees: 5968 of 6080 runs, 98%
-00664ca0	FUN_00654da0	equiv	inlining of the strings and arrays; two ...; agrees, but: 1135 of 1219 runs, 67%
+00664ca0	FUN_00654da0	equiv	inlining of the strings and arrays; two ...; agrees, but: 1135 of 1219 runs, 67%; since then the same by samecheck
 006665d0	FUN_006561a0	equiv	a WORD argument's unused half differs; the ...; agrees, but: 1447 of 1600 runs, 83%
 00666ce0	FUN_00656880	equiv	equivcheck: agrees, 100%; agrees: 457 of 457 runs, 100%
 00666d10	LS_00666d10	equiv	the same work, its instructions, registers ...; agrees, but: 275 of 278 runs, 88%

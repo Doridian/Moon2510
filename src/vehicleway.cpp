@@ -105,8 +105,9 @@ static __forceinline void find_who_comes(int to_x, int to_y, int layer, Held<Veh
 }
 
 // Sent elsewhere since its route was found: whether it has to look for another, or this
-// one still leads there, without the regions behind the one it's sent to
-static __forceinline int has_to_look(Vehicle *vehicle)
+// one still leads there, without the regions behind the one it's sent to. (Not in place:
+// VC6 then leaves a region's destructor out of line, which another object has already.)
+static int has_to_look(Vehicle *vehicle)
 {
     if (vehicle->route_regions.count <= 3 || vehicle->way & ROUTE_REGIONS)
         return 1;
