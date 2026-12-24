@@ -3028,7 +3028,7 @@
 004d4410	Class_00733ce4::FUN_004d38e0	equiv	other instructions; agrees 5492/5640, 97%
 004d4650	FUN_004d3b20	match
 004d4680	FUN_004d3b50	match
-004d46b0	Class_00733ce4::FUN_004d3b80	equiv	other instructions; agrees, but 537/600, 99%
+004d46b0	Class_00733ce4::FUN_004d3b80	equiv	other instructions; agrees, but 537/600, 99%; since then the same by samecheck
 004d6000	FUN_004d53b0	match
 004d6030	FUN_004d53e0	equiv	registers, and the subtraction's order; agrees 60/60, 100%
 004d60e0	Class_00733ce4::FUN_004d5490	equiv	other instructions; agrees, but 564/600, 93%
@@ -7123,7 +7123,7 @@
 0064b740	FUN_0063c100	equiv	other instructions; agrees, but 571/600, 88%
 0064bbe0	FUN_0063c550	equiv	other registers, and the messages' cases in another order; agrees, but 4932/5000, 100%
 0064c3a0	FUN_0063cc90	equiv	other registers and order of stores; agrees 993/1016, 100%
-0064c760	Type_00644e90::FUN_0063d070	equiv	other instructions; read by agent high and loose3
+0064c760	Type_00644e90::FUN_0063d070	equiv	other instructions; read by agent high and loose3; since then the same by samecheck
 0064e4c0	Type_00644e90::FUN_0063e7f0	equiv	other instructions; agrees 1093/1360, 96%
 0064f0f0	Type_00644e90::FUN_0063f480	equiv	other instructions; agrees 949/1224, 100%
 0064f5f0	Type_00568a30::FUN_0063f860	equiv	saves a register before the name's zero, not after; agrees 52/52, 100%
