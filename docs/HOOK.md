@@ -1705,7 +1705,8 @@ skirmish with it and compares frames:
 tools/frames.py capture DIR      # five frames of the skirmish over our base; --ours: with our functions
 tools/frames.py show DIR/7900.gl # its state, its calls counted; -v: each
 tools/frames.py diff DIR1 DIR2   # their state, calls and pictures
-make frames-check                # two runs of the original, compared
+make frames-check                # two runs of the original, compared: nothing of ours
+tools/frames.py check --ours     # the original's run and ours
 ```
 
 LoadOpenGL (0x5c2750) fills `g_OpenGLProcs` through the executable's
