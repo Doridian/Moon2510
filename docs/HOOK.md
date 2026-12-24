@@ -2399,9 +2399,10 @@ a sum added up in another order only where a run's numbers bring it out.
 
 What differs only in runs whose made-up calls write where their arguments point,
 or change memory, is an `agrees, but`. For what's passed to a call that has to be
-shown: without the calls' doing both versions get to that call and pass the same,
-or another value left there changes what one of them passes and not what the other
-does. Otherwise both loaded it from what nothing changed, and it's a `disagrees`.
+shown: without the calls' doing (or with memory from the start as they left it) both
+versions get to that call and pass the same; or what's passed rests, in one of
+them only, on what a call left in a local; or on the same fields in both, one of
+which was loaded again after a call. Otherwise it's a `disagrees`.
 So is what's passed before both stop at the same place.
 
 Two compilers can take a value that is no number (a NaN) different ways at one
