@@ -3562,7 +3562,7 @@
 006cd4b0	longer	400	two rounds of a spectrum of 64 by 64, and its transform
 006cd4b0	[009f1aa4]	@[00788c30],0	the map shows this level, or none
 006cd4b0	0070aca0()	0093da98	room for the spectrum: a global that's as large
-006cd4b0	run	006cdaa0	the transform itself (agrees by its own check)
+006cd4b0	run	00736bf0	pow, whose numbers are on the coprocessor's stack: stood in for, they'd stay there
 006cfce0	arg2	0,3	the area
 006cfce0	arg3	0,5	
 006cfce0	arg4	60,100,20	

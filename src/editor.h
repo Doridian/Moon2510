@@ -318,6 +318,9 @@ public:
     static const Vftable vftable;
 
     MapEditor *construct();             // the constructor
+    __forceinline void read_entries();
+    __forceinline void take_entry(const char *line);
+    __forceinline void take_unit(const char *line, unsigned sort, int race);
     int FUN_006a3c20(int a);            // slot 7: its tick, a command done
     __forceinline void do_command(UnitCommand *command);
     __forceinline void begin_level();
@@ -430,7 +433,8 @@ public:
     int facing;
     int object_line;                    // -1 at first
     int unit_line;                      // -1 at first
-    BYTE unknown_8cc[0xc];
+    int field_8cc;                      // 0 at first
+    BYTE unknown_8d0[8];
     int can_put;                        // whether what's at the mouse may be put there
     BYTE unknown_8dc[4];
     int player;
