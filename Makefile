@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-width platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test port-x11
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-width port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
 
 all: check
 
@@ -179,8 +179,15 @@ port:
 port-x11:
 	$(PY) tools/port.py link --window x11 --again
 
-# the replay's games by the native build, against the original's traces (make replay-check leaves
-# them; or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; BITS=64): docs/PORT.md, "The replay"
+port-play: port-x11
+	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls
+
+# the original's traces for port-replay, by its OpenGL renderer (GAME=skirmish,lc): Wine, make hook
+port-originals:
+	$(PY) tools/port_replay.py --play-original $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL))
+
+# the replay's games by the native build, against the original's traces (make port-originals;
+# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; BITS=64): docs/PORT.md, "The replay"
 port-replay:
 	$(PY) tools/port.py link --bits $(BITS) --window x11 --harness --again
 	$(PY) tools/port_replay.py --bits $(BITS) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
