@@ -26,8 +26,8 @@ static void say(int file, const char *text)
     }
 }
 
-// Behind a library's function without its frames' description the way back
-// ends: the words on the stack that are behind a call of ours tell the rest
+// The words on the stack that are behind a call of ours: more than the way back
+// has, but also there where that ends early, as behind some libraries' functions
 static void write_stack(int file, uintptr_t top)
 {
     iovec to = {in_stack, sizeof in_stack}, from = {(void *)top, sizeof in_stack};
@@ -50,20 +50,26 @@ static void write_stack(int file, uintptr_t top)
 
 static void report(const char *what, uintptr_t stack)
 {
-    void *callers[48];
-    int count = backtrace(callers, 48);
+    // The way back last: where the stack is spoilt, looking for it is a fault
+    // of its own, and the rest is written by then
     for (int file : {STDERR_FILENO, platform::log_file()}) {
         if (file < 0)
             continue;
         say(file, what);
-        backtrace_symbols_fd(callers + 1, count - 1, file);
-        if (stack && count < 12)
-            write_stack(file, stack);
         if (file != STDERR_FILENO) {
             say(file, "what came before it (seconds since the start):\n");
             platform::write_notes(file);
         }
+        if (stack)
+            write_stack(file, stack);
     }
+    void *callers[48];
+    int count = backtrace(callers, 48);
+    for (int file : {STDERR_FILENO, platform::log_file()})
+        if (file >= 0) {
+            say(file, "the way back:\n");
+            backtrace_symbols_fd(callers + 1, count - 1, file);
+        }
     if (platform::log_file() >= 0)
         say(STDERR_FILENO, "moon2510: moon2510.log in the player's directory has more\n");
 }
