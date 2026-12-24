@@ -83,6 +83,14 @@ namespace std { using ::moon_rand; }    // the library's templates mean this one
 #define srand moon_srand
 #define qsort moon_qsort
 
+// The x87's fistp to 32 bits, which the original has inline: the nearest whole
+// number, and 0x80000000 for what doesn't fit and for no number. (lrintf's long
+// has 64 bits on 64-bit Linux, and its lower half would be another number.)
+inline int moon_fistp(float value)
+{
+    return value >= -2147483648.0f && value < 2147483648.0f ? (int)lrintf(value) : INT_MIN;
+}
+
 // Its functions over 16-bit characters. The C library's take 32-bit ones,
 // so they get names of our own (port/runtime/wide.cpp)
 extern "C" {

@@ -1406,7 +1406,7 @@ __forceinline int nearest(float value)
     int whole;
     int *at = &whole;
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value
@@ -2518,7 +2518,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 DAT_009dcd90 = y;
                 DAT_009dcd94 = 0;
             }
-            int less = (int)(g_cell_looks.elements[at].distance / DAT_00751908);
+            int less = (int)(__int64)(g_cell_looks.elements[at].distance / DAT_00751908);
             if (terrains)
                 DAT_00a20388->use(FUN_0056c310(x, y, 0), 0x1000 - less - DAT_00a30880);
             else

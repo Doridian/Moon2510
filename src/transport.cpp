@@ -40,7 +40,7 @@ static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 static __forceinline void nearest(float value, int *at)
 {
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value

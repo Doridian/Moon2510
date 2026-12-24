@@ -596,16 +596,17 @@ void GeometryMesh::FUN_00605bd0()
     put_dots(field_370, shadow.field_0, 0x40000000);
 }
 
-// The dots go from 2 to 30: the outer two each way stay clear
+// The dots go from 2 to 30: the outer two each way stay clear. A flat mesh has no width
+// or no height: 0 / 0, whose lower half as 64 bits is 0, dot 2 (docs/PORT.md, "Numbers")
 static const float DOTS = 28.0f;
 
 void Type_00605270::FUN_00605270(float x1, float y1, float x2, float y2, float x3, float y3)
 {
     KeptFloat tall = field_8c - field_88;
     float wide = field_84 - field_80;
-    FUN_00605350((int)((x1 - field_80) * DOTS / wide) + 2, (int)((y1 - field_88) * DOTS / tall) + 2,
-                 (int)((x2 - field_80) * DOTS / wide) + 2, (int)((y2 - field_88) * DOTS / tall) + 2,
-                 (int)((x3 - field_80) * DOTS / wide) + 2, (int)((y3 - field_88) * DOTS / tall) + 2);
+    FUN_00605350((int)(__int64)((x1 - field_80) * DOTS / wide) + 2, (int)(__int64)((y1 - field_88) * DOTS / tall) + 2,
+                 (int)(__int64)((x2 - field_80) * DOTS / wide) + 2, (int)(__int64)((y2 - field_88) * DOTS / tall) + 2,
+                 (int)(__int64)((x3 - field_80) * DOTS / wide) + 2, (int)(__int64)((y3 - field_88) * DOTS / tall) + 2);
 }
 
 // A line's dots from one to the other, whichever way round

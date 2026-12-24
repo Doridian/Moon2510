@@ -322,7 +322,7 @@ static __forceinline int rounded(float value)
     int result;
     int *place = &result;
 #ifdef PORT
-    *place = (int)lrintf(value);
+    *place = moon_fistp(value);
 #else
     __asm {
         fld value
