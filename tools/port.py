@@ -366,11 +366,11 @@ def cmd_missing(args: argparse.Namespace) -> int:
 def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
                more: AbstractSet[str] = frozenset()) -> dict[str, port_layout.Layout]:
     """Where the parts of the globals go in 64 bits, and those of src/'s
-    classes and of more (a macro's aren't found); a global whose size isn't
-    known reaches to the next."""
+    classes and of more (a macro's aren't found), both by address names; a
+    global whose size isn't known reaches to the next."""
     import port_link
     original = port_link.Original()
-    places = {n: a for names in wanted.values() for n in names if (a := original.place(n)) is not None}
+    places = {n: a for those in wanted.values() for n in those if (a := original.place(n)) is not None}
     in_order = sorted(set(places.values()))
     after = dict(zip(in_order, in_order[1:], strict=False))
 
@@ -378,11 +378,12 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
         a = places.get(name)
         return sizes.get(name) or (min(after[a] - a, 0x40000) if a in after else 4)
 
-    return port_layout.layouts({source_named(file): names for file, names in wanted.items()},
-                               lambda source, names, bits: types_probe(cxx, bits, source, names), room,
-                               sorted(more | {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
-                                       re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{",
-                                                  f.read_text(), re.M)}))
+    classes = {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
+               re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{", f.read_text(), re.M)}
+    found = port_layout.layouts({source_named(file): those for file, those in wanted.items()},
+                                lambda source, those, bits: types_probe(cxx, bits, source, those), room,
+                                sorted(classes | set(map(names.shown, more))))
+    return {f"class {names.old(k.removeprefix('class '))}" if k.startswith("class ") else k: v for k, v in found.items()}
 
 
 def cmd_link(args: argparse.Namespace) -> int:
