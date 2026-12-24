@@ -621,6 +621,27 @@ def place(kind: str, owner: str, token: str, code: Code) -> str:
     return "-" if at is None else f"{at:08x}"
 
 
+def spread(rows: dict[str, Row], code: Code) -> list[Row]:
+    """What a template or a macro calls by one name has one: the rows that
+    takes more, put in."""
+    more: list[Row] = []
+    spreading = True
+    while spreading:
+        spreading = False
+        for token, owners in sorted(code.together, key=lambda t: (t[0], sorted(t[1]))):
+            here = {o: rows[f"{o}::{token}"] for o in sorted(owners) if f"{o}::{token}" in rows}
+            if f"*::{token}" in rows or not here or len({r.name for r in here.values()}) > 1:
+                continue        # two names: apply says where
+            like = next(iter(here.values()))
+            for o in sorted(owners - here.keys()):
+                basis = f"a template or macro uses it as {like.owner}'s"
+                one = Row(f"{o}::{token}", like.name, like.kind, place(like.kind, o, token, code), basis)
+                rows[one.old] = one
+                more.append(one)
+                spreading = True
+    return more
+
+
 def take(paths: list[Path], code: Code) -> list[str]:
     """The files' lines into the table; what's wrong with those left out."""
     known = names()
@@ -680,19 +701,7 @@ def take(paths: list[Path], code: Code) -> list[str]:
                     said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis})")
                     break
                 rows[key] = one
-    # what a template or a macro calls by one name has one
-    spreading = True
-    while spreading:
-        spreading = False
-        for token, owners in sorted(code.together, key=lambda t: (t[0], sorted(t[1]))):
-            here = {o: rows[f"{o}::{token}"] for o in sorted(owners) if f"{o}::{token}" in rows}
-            if f"*::{token}" in rows or not here or len({r.name for r in here.values()}) > 1:
-                continue        # two names: apply says where
-            like = next(iter(here.values()))
-            for o in sorted(owners - here.keys()):
-                basis = f"a template or macro uses it as {like.owner}'s"
-                rows[f"{o}::{token}"] = Row(f"{o}::{token}", like.name, like.kind, place(like.kind, o, token, code), basis)
-                spreading = True
+    spread(rows, code)
     # one name for several functions: each says for which classes it is
     by_name: dict[str, set[str]] = defaultdict(set)
     for r in rows.values():
@@ -991,6 +1000,12 @@ def apply(others: dict[tuple[str, str], str] | None = None) -> None:
     known = names()
     refs = references()
     code = Code(refs)
+    rows = {r.old: r for r in known.rows}
+    if more := spread(rows, code):      # a class that's new since the table was made
+        write(rows.values())
+        names.cache_clear()
+        known, code = names(), Code(refs)
+        print(f"names: into the table too, used as others are: {', '.join(r.old for r in more)}")
     if clash := clashes(known.rows, code):
         raise NamesError("\n  ".join(["names taken:", *(f"{r.old}: {r.name}: {o} is named so" for r, o in clash.items())]))
     edits = renaming(known, code, refs, others or {})
@@ -1173,7 +1188,7 @@ def proof(before: Path, after: Path) -> list[str]:
     pieces: dict[str, list[list[Piece]]] = {}
     for d in (before, after):
         for f in sorted([*d.rglob("*.obj"), *d.rglob("*.o")]):
-            if f.name.endswith(".sizes.o"):     # tools/port_link.py's own, made from the others
+            if f.name.endswith((".sizes.o", ".types.o")):    # port.py's questions
                 continue
             read_ = coff_pieces if f.suffix == ".obj" else elf_pieces
             pieces.setdefault(str(f.relative_to(d)), []).append(read_(f, known if d is after else nothing))
