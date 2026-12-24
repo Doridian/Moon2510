@@ -629,17 +629,6 @@ void MapEditor::button_pressed(Dialog *window, int id)
 
 // --- the buttons that do something at once ----------------------------------
 
-enum {
-    BUTTON_SCATTER = 0x41c, BUTTON_UNSCATTER = 0x41d, BUTTON_ALIVE = 0x454, BUTTON_PAINT_ALL = 0x490,
-    BUTTON_SMOOTH = 0x4d4, BUTTON_WATER_BACK = 0x4d6, BUTTON_MARK_TUNNELS = 0x4d7, BUTTON_ADD = 0x4f4,
-    BUTTON_4F5 = 0x4f5, BUTTON_LESS = 0x501, BUTTON_MORE = 0x502, BUTTON_KINDS_BY_HEIGHT = 0x516,
-    BUTTON_517 = 0x517, BUTTON_FRACTAL = 0x518, SLIDER_HEIGHT = 0x519, BUTTON_NOISE = 0x51a,
-    SLIDER_ROUGHNESS = 0x51b, BUTTON_CAMERA_BORDER = 0x51c, BUTTON_CAMERA_FAR = 0x51d,
-    BUTTON_CAMERA_NEAR = 0x51e, BUTTON_DIG = 0x524, BUTTON_ADDED = 0x525, BUTTON_526 = 0x526,
-    BUTTON_HEIGHTS_BACK = 0x529, BUTTON_52C = 0x52c, TEXT_WORTH = 0x52d, BUTTON_PLAYERS = 0x52f,
-    BUTTON_NO_WATER = 0x56d
-};
-
 extern "C" const char DAT_00740cb0[];   // %d
 extern "C" const char DAT_00754864[];   // %1.1f,%1.1f
 extern "C" int DAT_007510a0;            // the camera's: whether it stays within the level's border,

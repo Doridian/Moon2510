@@ -3787,6 +3787,22 @@
 00714320	00735dfc()	b,b,b,a,0	how many numbers are there
 00658250	returns	0070f610	gives back the text it was told to make
 006745b0	returns	[[ecx+0]+a4]	the window's place
+006bafd0	[00a89a14]	20000000,20000000,0,20000000	the command that waits, or none
+006bafd0	[[00a89a14]+c]	1000,1001,1002,1003,1004,1005,16e,16f,170,171,172,173,174,17a,17b,17c,17d,17e,17f	what it is: a word
+006bafd0	[[00a89a14]+18]	3,2,1,5,0	its parameter
+006bafd0	[009fdf58]	14,20,ffffffff	the mouse's tile
+006bafd0	[009fdf5c]	14,20,18,ffffffff	
+006bafd0	[ecx+110c]	14,20	the last one
+006bafd0	[ecx+1110]	14,20	
+006bafd0	[00a89a44]	200,40,80,400,100,400201,1	the editor's bits
+006bafd0	[ecx+87c]	3,5	the brush's size
+006bafd0	[ecx+8e0]	0,1,3	the player
+006bafd0	[ecx+1500]	1,0,ffffffff	the question's answer
+006bafd0	[[00788c30]+8]	10,14	the level's edges
+006bafd0	[[00788c30]+c]	10,14	
+006bafd0	[[00788c30]+10]	18,20	
+006bafd0	[[00788c30]+14]	18,20	
+006bafd0	[[00788c30]+5c]	1,2,0	water or lava
 006bfa60	[ecx+878]	0,1,2,3,4,5,6,7,8,9,a	the tool
 006bfa60	[ecx+87c]	3,5,2	the brush's size
 006bfa60	[ecx+89c]	14,5,32	its force

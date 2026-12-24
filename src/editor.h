@@ -16,6 +16,8 @@
 #include "unit.h"
 #include "command.h"
 #include "address.h"
+#include "string.h"
+#include <stdlib.h>
 
 // The null object its slots are cleared with
 static CountedObject *const DAT_0073cd98 = 0;
@@ -61,6 +63,7 @@ extern "C" RECT DAT_00a469c8;                   // the tiles water has run over 
 extern "C" ByteText g_editor_file_name;
 extern "C" WideText g_editor_level_name;
 extern "C" int g_editor_kinds_set;
+extern "C" const GUID DAT_0091c8a8;             // the level's tiles, in the index
 extern "C" int DAT_00a469e8;
 extern "C" WORD g_kept_heights[256][256];       // by tile: heights kept, or the tiles seen
 extern "C" int DAT_00a66a20;
@@ -213,10 +216,23 @@ enum {
 // What the editor's commands are, by their type (a UnitCommand's +0xc);
 // one of another type is as the game's
 enum {
+    COMMAND_BEGIN = 0x1000,             // the level shown first
     COMMAND_NEW_MAP = 0x1001,           // the parameter is a New_map
     COMMAND_OPEN_MAP = 0x1002,          // the parameter: the map's name, allocated
+    COMMAND_CHANGED = 0x1003,           // the ground under the brush changed
     COMMAND_KINDS = 0x1004,             // the parameter: which set of the ground's kinds
     COMMAND_PLAYERS = 0x1005,           // the parameter: the players to be removed, by bit
+    COMMAND_ADD = 0x16e,                // the kinds' button to add to what there is
+    COMMAND_KEEP = 0x16f,               // the next two: switches turned over
+    COMMAND_SWITCH = 0x170,
+    COMMAND_PAINT_OVER = 0x171,         // the parameter: the kind of ground
+    COMMAND_KIND = 0x174,               // the parameter: the kind of ground
+    COMMAND_NEXT_KIND = 0x17a,
+    COMMAND_KIND_BEFORE = 0x17b,
+    COMMAND_LARGER = 0x17c,             // the brush, and its force
+    COMMAND_SMALLER = 0x17d,
+    COMMAND_STRONGER = 0x17e,
+    COMMAND_WEAKER = 0x17f,
     COMMAND_MODE = 0x172,               // the parameter: the mode's bit
     COMMAND_TOOL = 0x173
 };
@@ -230,10 +246,48 @@ struct New_map {
     char tiles[0xc];                    // the ground's textures: teren1 to teren8
 };
 
+// The level named as the editor has it, by the language's key or as it is
+static __forceinline void name_level(Level *level)
+{
+    ByteText bytes, name;
+    g_editor_level_name.to_bytes(&bytes);
+    name.copy(&bytes);
+    level->field_18.assign(name.buffer->text);
+    look_up_text(&level->field_1c, level->field_18.buffer->text);
+    name.release();
+    bytes.release();
+}
+
+// Which of the sets of the ground's textures is in use, by the number at the
+// end of its file's name
+static __forceinline int kinds_set_in_use()
+{
+    ByteText tiles;
+    g_index.name_of_id(&tiles, &DAT_0091c8a8);
+    int dot = tiles.find_last('.', -1);
+    int set = atoi(&tiles.own_char(dot - 1)) - 1;
+    tiles.release();
+    return set;
+}
+
 static __forceinline UnitCommand *new_command()
 {
     UnitCommand *command = (UnitCommand *)FUN_004614b0(ROOM_OF(UnitCommand, 0x28));
     return command ? command->FUN_00455a60() : 0;
+}
+
+// Tiles brought within the level's edges
+static __forceinline void keep_within(RECT &tiles)
+{
+    Level *level = g_current_level;
+    if (tiles.left <= level->edges.left)
+        tiles.left = level->edges.left;
+    if (tiles.right >= level->edges.right)
+        tiles.right = level->edges.right;
+    if (tiles.top <= level->edges.top)
+        tiles.top = level->edges.top;
+    if (tiles.bottom >= level->edges.bottom)
+        tiles.bottom = level->edges.bottom;
 }
 
 // A command given over for the next tick: forgotten if five wait already
@@ -264,6 +318,14 @@ public:
     static const Vftable vftable;
 
     MapEditor *construct();             // the constructor
+    int FUN_006a3c20(int a);            // slot 7: its tick, a command done
+    __forceinline void do_command(UnitCommand *command);
+    __forceinline void begin_level();
+    __forceinline void make_map(struct New_map *map);
+    __forceinline void open_map(char *name);
+    __forceinline void change_kinds_set(int set);
+    __forceinline void remove_players(int removed);
+    __forceinline void show_level();
     MenuWindow *FUN_006a1bf0();         // slot 32: the menu on the bar
     void close_windows();               // slot 5: its windows let go of
     int key_pressed(unsigned key, BYTE state);      // slot 13: a key
@@ -377,7 +439,7 @@ public:
     CountedObject *chosen;              // held
     int resource_step;                  // the brush's force, for the resources
     int resources;                      // the resources in the level
-    BYTE unknown_8f8[4];
+    int field_8f8;                      // 0 with a new level
     Names group_b_names[5];             // what the mode 0x10000 puts: for each of its five
     int group_b_counts[5];              // buttons the entries' names, how many there are,
     int field_b68[5];
@@ -394,7 +456,7 @@ public:
     unsigned tunnel_looks;              // and which of those, by bit: one of them at random
     int tunnel_size;
     int field_f8c;                      // whether the tunnels under the brush are marked
-    BYTE unknown_f90[4];
+    int shows_tunnels;                  // whether the view shows what's under the ground
     int field_f94;                      // whether the button 0x52c is pressed
     char field_f98[4][0x20];            // the entries' names of what's laid from tile to tile
     int laid;                           // and which of them is chosen

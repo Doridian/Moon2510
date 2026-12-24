@@ -9,9 +9,8 @@ extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];    // the players a cel
 extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
 
 // A cell of a layer hidden no longer from a player and those whose view it has
-static __forceinline void show_cell(Player *player, int x, int y, int layer)
+static __forceinline void show_cell_to(Player *owner, int x, int y, int layer)
 {
-    Player *owner = player->part_in(0)->player;
     WORD &cell = DAT_00767f70[layer][y][x];
     WORD bits = cell;
     if ((WORD)((owner->field_42 | owner->field_3e) & bits)) {
@@ -19,6 +18,11 @@ static __forceinline void show_cell(Player *player, int x, int y, int layer)
         if (DAT_0078b094 & (WORD)((owner->field_42 | owner->field_3e) & bits))
             FUN_0046fa20(x, y, layer);
     }
+}
+
+static __forceinline void show_cell(Player *player, int x, int y, int layer)
+{
+    show_cell_to(player->part_in(0)->player, x, y, layer);
 }
 
 // Every player the friend of all the others
