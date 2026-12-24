@@ -633,7 +633,7 @@ public:
     int make(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, unsigned style,
              int disabled, int a, Class_0073c898 *look);
     Class_0073b744 *FUN_00637f40();                 // slot 6: the combo box
-    void FUN_00637f50(int message, int param);      // slot 45: the combo box told
+    int FUN_00637f50(int message, int param);       // slot 45: the combo box told
 
     static const Vftable vftable;
 

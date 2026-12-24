@@ -30,6 +30,8 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
                  given or returned. An x87 keeps a double's precision between
                  them, SSE a float's (docs/PORT.md, "Numbers"). A single one
                  that is stored comes out the same and isn't listed.
+        result   only when it's asked for: a virtual call whose result is
+                 looked at (tools/port_slots.py asks)
 
 Every place is a question, not a mistake. tools/port_width.cpp reads the
 trees; it's built here, with clang's own headers and libraries.
@@ -47,7 +49,8 @@ import port  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 READER = ROOT / "tools" / "port_width.cpp"
-KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]     # and "float"
+KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]     # and "float", "result"
+Seen = set[tuple[str, str, int, str, str, str]]
 
 
 def build() -> Path:
@@ -66,25 +69,19 @@ def same_way(declared: str, ours: str) -> bool:
     return a[1] == b[1] and (a[0] == b[0] or a[0] == "nothing" and not b[0].startswith(("bytes", "place")))
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--kind", default=",".join(KINDS))
-    parser.add_argument("files", nargs="*")
-    args = parser.parse_args()
+def read(files: list[Path]) -> tuple[Seen, bool]:
+    """Every kind's places in some files of src/, and whether each was read whole."""
     program = build()
     resources = subprocess.run(["clang++", "-print-resource-dir"], capture_output=True, text=True, check=True).stdout.strip()
     flags = [*port.flags("clang++", 64), "-w", f"-resource-dir={resources}"]
-    out = port.blocked(64)
-    files = [ROOT / "src" / Path(f).name for f in args.files] or [
-        f for f in sorted((ROOT / "src").glob("*.cpp")) if f.name not in out]
     with ThreadPoolExecutor(8) as pool:
         runs = list(pool.map(lambda f: subprocess.run([str(program), str(f), *flags], capture_output=True, text=True), files))
-    seen: set[tuple[str, str, int, str, str, str]] = set()
+    seen: Seen = set()
     declared: dict[str, dict[str, tuple[str, int, bool]]] = {}
-    bad = 0
+    whole = True
     for file, run in zip(files, runs, strict=True):
         if run.returncode:
-            bad += 1
+            whole = False
             print(f"{file.name}: not read whole: {run.stderr[:300]}", file=sys.stderr)
         for line in run.stdout.splitlines():
             kind, name, number, a, b, more = line.split("\t")
@@ -99,11 +96,25 @@ def main() -> int:
         for way, (name, number, _) in ways.items():
             if ours and not same_way(way, ours):
                 seen.add(("abi", name, number, way, ours, ""))
+    return seen, whole
+
+
+def sources() -> list[Path]:
+    out = port.blocked(64)
+    return [f for f in sorted((ROOT / "src").glob("*.cpp")) if f.name not in out]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--kind", default=",".join(KINDS))
+    parser.add_argument("files", nargs="*")
+    args = parser.parse_args()
+    seen, whole = read([ROOT / "src" / Path(f).name for f in args.files] or sources())
     for kind, name, number, a, b, more in sorted(seen):
         if kind in args.kind.split(","):
             text = (ROOT / name).read_text().splitlines()[number - 1].strip()
             print(f"{kind}\t{name}:{number}\t{a} -> {b} {more}\t{text}")
-    return bad != 0
+    return not whole
 
 
 if __name__ == "__main__":

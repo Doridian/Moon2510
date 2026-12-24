@@ -372,11 +372,28 @@ different game (docs/PLATFORM.md, "Numbers").
   the original's all the same, and the campaign's mission wasn't: a point on a
   vehicle, `(int)(sine * a + cosine * b)`, came out a hair under a whole number
   on the x87 and on it in `float`s (`FUN_005f0030`).
-- clang can't do that, and other processors have no x87. The lasting way is
-  `double` intermediates in the source of what a tick reaches, checked by the
-  replay hashes, file by file.
+- clang has no x87 for that, but `-ffp-eval-method=double`: every operation
+  on `float`s is done on `double`s, and only what's stored, given or returned
+  is a `float`. That's the x87 at 53 bits but for the exponent's range, with
+  SSE, and on processors that have no x87. `src/` stays as it is.
+- `port_width.py --kind float` lists the 825 places where it matters: 56
+  compare the result of an operation on `float`s, 220 make a whole number of
+  it, 179 a `double`, and 370 store, give or return the result of several.
+  Nearly all are the drawing's and the interface's. gcc has no such switch for
+  SSE, and none is needed as long as clang builds the port where there's no
+  x87.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
   32-bit reference uses those, and x86-64 can too.
+
+### Where a global ends
+
+The original's globals are separate names here, each with the size its largest
+declaration gives it; one that lies in another's range is a place in that one.
+A name declared small in `src/` and large in `port/` (`DAT_00a3d530`, the
+mouse's place) was cut in two, and only worked while the two halves happened to
+lie next to each other. The linker's generator asks all files now. Globals of
+16 bytes or more are at a multiple of 16 on x86-64: the compilers count on it
+(clang's SSE code stopped on one that wasn't).
 
 ### Faults caught
 

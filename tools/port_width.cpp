@@ -113,14 +113,17 @@ public:
 
     void say(const char *kind, SourceLocation where, QualType from, QualType to, const std::string &more = "")
     {
+        say_words(kind, where, from.isNull() ? "" : bare(from).getAsString(), to.isNull() ? "" : bare(to).getAsString(), more);
+    }
+    void say_words(const char *kind, SourceLocation where, const std::string &from, const std::string &to,
+                   const std::string &more = "")
+    {
         SourceManager &sources = context.getSourceManager();
         PresumedLoc at = sources.getPresumedLoc(sources.getExpansionLoc(where));
         if (at.isInvalid() || !strstr(at.getFilename(), "/src/"))
             return;
         std::ostringstream line;
-        line << kind << '\t' << at.getFilename() << '\t' << at.getLine() << '\t'
-             << (from.isNull() ? "" : bare(from).getAsString()) << '\t'
-             << (to.isNull() ? "" : bare(to).getAsString()) << '\t' << more;
+        line << kind << '\t' << at.getFilename() << '\t' << at.getLine() << '\t' << from << '\t' << to << '\t' << more;
         if (said.insert(line.str()).second)
             llvm::outs() << line.str() << '\n';
     }
@@ -383,11 +386,7 @@ public:
     }
     void say_float(SourceLocation where, const char *use, int count)
     {
-        SourceManager &sources = context.getSourceManager();
-        PresumedLoc at = sources.getPresumedLoc(sources.getExpansionLoc(where));
-        if (at.isInvalid() || !strstr(at.getFilename(), "/src/"))
-            return;
-        llvm::outs() << "float\t" << at.getFilename() << '\t' << at.getLine() << '\t' << count << "\t" << use << "\t\n";
+        say_words("float", where, std::to_string(count), use);
     }
 
     bool VisitCompoundAssignOperator(CompoundAssignOperator *sum)
@@ -443,6 +442,46 @@ public:
                 return true;                // its own line
             if (count > 1)
                 say_float(e->getBeginLoc(), isa<CallExpr>(outer) || isa<CXXConstructExpr>(outer) ? "given" : "stored", count);
+            return true;
+        }
+    }
+
+    // What a virtual call gives back, where it's looked at
+    bool VisitCXXMemberCallExpr(CXXMemberCallExpr *call)
+    {
+        const CXXMethodDecl *method = call->getMethodDecl();
+        if (!method || !method->isVirtual() || call->getType()->isVoidType())
+            return true;
+        const Stmt *inner = call;
+        DynTypedNode node = DynTypedNode::create(*call);
+        for (;;) {
+            auto parents = context.getParents(node);
+            if (parents.empty())
+                return true;
+            node = parents[0];
+            const Stmt *outer = node.get<Stmt>();
+            bool looked = !outer;                               // a variable begins with it
+            if (outer && isa<Expr>(outer)) {
+                const BinaryOperator *two = dyn_cast<BinaryOperator>(outer);
+                if (outer->getStmtClass() == Stmt::ParenExprClass || isa<ExprWithCleanups>(outer)
+                    || two && two->getOpcode() == BO_Comma && two->getRHS() == inner) {
+                    inner = outer;
+                    continue;
+                }
+                const CastExpr *cast = dyn_cast<CastExpr>(outer);
+                looked = !(cast && cast->getCastKind() == CK_ToVoid || two && two->getOpcode() == BO_Comma);
+            } else if (const IfStmt *one = dyn_cast_or_null<IfStmt>(outer))
+                looked = one->getCond() == inner;
+            else if (const WhileStmt *loop = dyn_cast_or_null<WhileStmt>(outer))
+                looked = loop->getCond() == inner;
+            else if (const DoStmt *loop = dyn_cast_or_null<DoStmt>(outer))
+                looked = loop->getCond() == inner;
+            else if (const ForStmt *loop = dyn_cast_or_null<ForStmt>(outer))
+                looked = loop->getCond() == inner;
+            else if (outer)
+                looked = isa<ReturnStmt>(outer) || isa<SwitchStmt>(outer);
+            if (looked)
+                say_words("result", call->getBeginLoc(), method->getQualifiedNameAsString(), call->getType().getAsString());
             return true;
         }
     }

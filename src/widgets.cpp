@@ -2320,9 +2320,9 @@ Class_0073b744 *Class_0073c490::FUN_00637f40()
     return field_98;
 }
 
-void Class_0073c490::FUN_00637f50(int message, int param)
+int Class_0073c490::FUN_00637f50(int message, int param)
 {
-    field_98->FUN_006392d0(message, param);
+    return field_98->FUN_006392d0(message, param);
 }
 
 // --- combo boxes ----------------------------------------------------------------------

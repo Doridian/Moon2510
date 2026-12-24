@@ -1162,7 +1162,7 @@ void Class_007377f4::FUN_0054ef70()
     }
 }
 
-void Class_007377f4::FUN_0054f060()
+Class_0073d150 *Class_007377f4::FUN_0054f060()
 {
-    FUN_00412f80(8);
+    return FUN_00412f80(8);
 }

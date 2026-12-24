@@ -35,6 +35,7 @@ import capstone
 import port
 import port_layout
 import port_link
+import port_width
 
 
 class Layout(NamedTuple):
@@ -191,6 +192,7 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
     wrong: list[Wrong] = []
     looked = 0
     gives = results()
+    read = {a for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
     classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp")
                                      if f.name not in known and f.name not in port.blocked(32)}, {},
                               {owner(m) for found in ours.values() for m in found if "::" in m.split("(")[0]} | set(layouts))
@@ -208,7 +210,8 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             returned = kind(re.sub(r"\b(?:const|class|struct) ?", "", declared.split("(")[0].rsplit(" ", 1)[0] +
                                    re.sub(r"\w.*", "", declared.split("(")[0].rsplit(" ", 1)[-1])).strip())
             for m in members:
-                if {returned, gives.get(m.split("(")[0], returned)} == {"address", "number"}:
+                given_back = gives.get(m.split("(")[0], returned)
+                if given_back != returned and re.findall(r"[\w:]+", declared.split("(")[0])[-1] in read:
                     wrong.append(Wrong(home[name], name, i, function, "result", declared, f"{gives[m.split('(')[0]]} {m}"))
             given = [kind(a) for a in arguments(declared)]
             reasons = {m: "count" if len(arguments(m)) != len(given) else

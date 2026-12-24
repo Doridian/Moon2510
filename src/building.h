@@ -490,7 +490,7 @@ public:
     int FUN_0054ef00();
     int FUN_0054ef30();                 // 282: whether it's there
     void FUN_0054ef70();                // 283: that one made to wait for it
-    void FUN_0054f060();                // 284
+    Class_0073d150 *FUN_0054f060();     // 284
 
     // Its other functions
     void FUN_0054d430();                // actions 0x17 and 0x18 taken up
