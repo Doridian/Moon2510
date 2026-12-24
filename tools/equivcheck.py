@@ -2072,9 +2072,18 @@ class Search:
                 return None
             return (x.ecx, y.ecx) if j < 0 else (x.args[j], y.args[j])
 
+        case = self.case
+        assert isinstance(case, Case)
+        info = case.callee(o.calls[n].target)
+        mask = M32 if j < 0 else 0xFFFF if info.masks is None else info.masks.get(j, M32)
+
+        def alike(x: int, y: int) -> bool:
+            """As compare() has it: the upper half may be the register's as it was."""
+            return case.same(x, y) or (x ^ y) & mask == 0
+
         there = passed(o, u)
         got = passed(plain[0], plain[1]) if plain is not None and plain[1] is not None else None
-        if there is None or got is not None and got[0] == got[1]:
+        if there is None or got is not None and alike(*got):
             return True
         if inp.change:
             # memory that's from the start what the calls made of it, first or last, and stays so
@@ -2090,7 +2099,7 @@ class Search:
                 except (Limit, Wild):
                     continue
                 if got is not None:
-                    return got[0] == got[1]
+                    return alike(*got)
         paths = {**u.paths, **o.paths}
         # (the nearest before the call; what was left in the frame first)
         left = [k for t in (o, u) for k in sorted((k for k in t.reads[:t.calls[n].read + 2][::-1] if k[0] in (CELL, MADE)),
