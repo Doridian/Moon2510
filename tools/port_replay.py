@@ -113,6 +113,7 @@ class Native:
             (user / "frames").mkdir()
             e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": "U:\\frames",
                   "E2150_FRAMES_PIN": "clock,pace", "E2150_CAMERA": frames.CAMERA,
+                  "MOON_ORIGINAL_PIXELS": "1",  # not the port's own (src/opengl.cpp)
                   "MOON_SAMPLES": os.environ.get("MOON_SAMPLES", "8")}     # what Wine gives the original
         if self.recorded:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
