@@ -5,7 +5,7 @@
 # Columns: address	name	code	blocks	who	found
 004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
 004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
-00405650	FUN_00405520	db0c1df2ae547b74	0-2ae3|0-2b12	agent ra	whole: every number, field, string, call and jump in order (1,600 of them), and each difference looked at; the same
+00405650	FUN_00405520	1023f2a556f3ff88	0-2ae3|0-2b12	agent ra	whole: every number, field, string, call and jump in order (1,600 of them), and each difference looked at; the same
 00408410	FUN_00408150	88830aef7fe48130	88,280,3b2,0-483|89,28a,3b4,0-483	low, agent ra	the same: strings kept in room made elsewhere; whole beside the original, low's mend in: the same
 00408ca0	FUN_00408990	09d8d46b37fe8574	a7>cd,fc>122,219>236|f1>117,14c>172,22f>24c	agent ra	the same, side by side; registers
 00408f50	FUN_00408ca0	58bf5e6033bab0b2	21b-230,237-23c|248-25d	agent ra	the same, side by side; registers
@@ -78,7 +78,7 @@
 00430a20	Class_0072c744::FUN_004303b0	0b78ed1ebcaf9083	37,13>2f,3c>50|32,11>2d,37>4b	agent ra	the same, side by side; registers
 00430a80	Class_0072c744::FUN_00430400	12ed8434438b81b3	eb,13c|e8,138	agent ra	the same, side by side; registers
 00430bf0	Class_0072c744::LS_00430bf0	2d0584136037195e	10a,10f>123,11f>127|109,10e>121,11f>125	agent ra	the same, side by side; registers
-00430e10	Class_0072c744::FUN_00430770	d91a5887c6ed6930	2c8>434,347>434,3c6>434|22c>400,2bf>400,32f>400,3a1>400	agent ra	the same, side by side; registers
+00430e10	Class_0072c744::FUN_00430770	caec758999d957b0	2c8>434,347>434,3c6>434|22c>400,2bf>400,32f>400,3a1>400	agent ra	the same, side by side; registers
 00431260	Class_0072c744::FUN_00430ba0	9b57053eda73b35b	e9>13f|ed>143	agent ra	the same, side by side; registers
 00431d30	Class_0072c744::FUN_00431740	dc2180ec9f98143b	117|127	agent ra	the same, side by side; registers
 00432030	Class_0072c744::FUN_00431a80	5bc827b387ff36cc	9b-a8,78>8e,118>14a|104-111,de>f7,173>1a0	agent ra	the same, side by side; registers
