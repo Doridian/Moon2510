@@ -2581,7 +2581,8 @@ equivcheck's made-up callees can't take far, with the game's own functions
 under them and Windows answered: the texts' coding, a line of chat, the
 start's check of the files, the crash's report, numbers and ids read from a
 line, texts put together and cut, a script's image read, linked and kept, a level's
-ground worked out.
+ground worked out, the map editor's slopes, and its panel with every page and
+control.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
