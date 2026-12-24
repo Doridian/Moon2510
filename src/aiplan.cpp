@@ -930,7 +930,11 @@ Class_0073ac10 *Class_0073ac10::deleting_destructor(unsigned flags)
 // The region of the first kind of movement a tile is in, or 0
 static __forceinline Counted *region_at(int x, int y, int layer)
 {
+#ifdef PORT
+    int number = region_number_at(x, y, layer, 0);
+#else
     int number = DAT_0089c8a0[layer][0][y][x];
+#endif
     return (number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1]
                    : Type_0063b4f0()).region;
 }

@@ -591,6 +591,7 @@ def put_scripts(game: str) -> None:
         raise ReplayError(f"{run_dir() / there[0]}: there's one already, and it isn't ours")
     if not files:
         return
+    run_dir().mkdir(parents=True, exist_ok=True)
     (run_dir() / "scripts-of-ours.txt").write_text(
         "".join(f"{hashlib.sha1(d).hexdigest()}  {f}\n" for f, d in files.items()))
     for f, d in files.items():
