@@ -69,14 +69,163 @@ static __forceinline int is_uneven(int x, int y, int height, Held<Building> &fou
     return abs(at - height) > 0x30;
 }
 
+// Whether each tile it would stand on is free: dry and even enough ground, none
+// on it, not near another building. on_it: it's one that stands on what the
+// ground has there, and some says whether there's any
+static __forceinline int ground_is_free(Building *building, const Position *position,
+                                        unsigned __int64 rows, int left, int up,
+                                        const RECT &edges, int any, int one,
+                                        const Position *taken, int on_it, int &some)
+{
+    int down;
+    int along;
+    for (down = 0; down < 6; down++)
+        for (along = 0; along < 6; along++) {
+            if (!has_cell(rows, down, along))
+                continue;
+            int x = position->x - left - 1 + along;
+            int y = position->y - up - 1 + down;
+            if (!is_inside(edges, x, y))
+                return 0;
+            int ground = g_tiles[y][x] & 15;
+            if (ground != 0 && ground != 2 && ground != 4 && ground != 7)
+                return 0;
+            if (!on_it && g_resources[y][x])
+                return 0;
+            if (!is_free(x, y, any, one, taken))
+                return 0;
+            if (FUN_0042a240(x, y, 0, &edges))
+                return 0;
+            if (building->values()->kind == 0x19 && FUN_0042a240(x, y, 1, &edges))
+                return 0;
+            if (on_it && g_resources[y][x])
+                some = 1;
+        }
+    return 1;
+}
+
+// The same of the tunnels under a tunnel's entrance: dug if it's put down there,
+// else such as can be dug
+static __forceinline int tunnels_are_free(const Position *position, unsigned __int64 rows,
+                                          int left, int up, const RECT &edges, int one,
+                                          const Position *taken)
+{
+    int down;
+    int along;
+    for (down = 0; down < 6; down++)
+        for (along = 0; along < 6; along++) {
+            if (!has_cell(rows, down, along))
+                continue;
+            int x = position->x - left - 1 + along;
+            int y = position->y - up - 1 + down;
+            if (!is_inside(edges, x, y))
+                return 0;
+            if (position->z == 1 && !(g_tiles[y][x] & 0x80000))
+                return 0;
+            if (!(g_tiles[y][x] & 0x80000) && DAT_007b00a0[y][x] == 'A')
+                return 0;
+            if (g_tiles[y][x] & 0x38000
+                && !(one && x == taken->x && y == taken->y && taken->z == 1))
+                return 0;
+        }
+    return 1;
+}
+
+// Where a point of its mesh is, a door's, as it stands at x and y; 0 if it has none
+static __forceinline int door_at(Building *building, int slot, int direction, WORD x, WORD y,
+                                 int z, Position &door)
+{
+    Position offset(0, 0, 0);
+    building->mesh->point_of_slot(slot, direction << 6, &offset);
+    if ((short)offset.x == -0x8000)
+        return 0;
+    door.x = offset.x + x;
+    door.y = offset.y + y;
+    door.z = z;
+    return 1;
+}
+
+// Where vehicles come out of it, by its kind: at one place, or at two; a
+// tunnel's entrance on the surface and below. 0 if there's rock below
+static __forceinline int find_doors(Building *building, int kind, const Position *position,
+                                    int direction, Position &first, Position &second,
+                                    int &has_first, int &has_second)
+{
+    WORD x = position->x * 256 + 128;
+    WORD y = position->y * 256 + 128;
+    if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x1e) {
+        has_first = door_at(building, 0x2f, direction, x, y, 0, first);
+    } else if (kind == 0x19) {
+        has_first = door_at(building, 0x2f, direction, x, y, position->z, first);
+        if (has_first) {
+            if (first.z == 0) {
+                if (g_tiles[first.y >> 8][first.x >> 8] & 0x80000) {
+                    second.x = first.x;
+                    second.y = first.y;
+                    second.z = 1;
+                    has_second = 1;
+                } else if (DAT_007b00a0[first.y >> 8][first.x >> 8] == 'A')
+                    return 0;
+            } else {
+                second.x = first.x;
+                second.y = first.y;
+                second.z = 0;
+                has_second = 1;
+            }
+        }
+    } else if (kind == 0x1d) {
+        has_first = door_at(building, 0x30, direction, x, y, 0, first);
+    } else {
+        has_first = door_at(building, 0x14, direction, x, y, 0, first);
+        has_second = door_at(building, 0x15, direction, x, y, 0, second);
+    }
+    return 1;
+}
+
+// Whether the tiles about it have no building much higher or lower
+static __forceinline int is_level_about(const Position *position, unsigned __int64 around,
+                                        int left, int up, const RECT &edges, int height,
+                                        Held<Building> &found)
+{
+    int down;
+    int along;
+    for (down = 0; down < 6; down++)
+        for (along = 0; along < 6; along++) {
+            if (!has_cell(around, down, along))
+                continue;
+            int x = position->x - left - 1 + along;
+            int y = position->y - up - 1 + down;
+            if (!is_inside(edges, x, y))
+                return 0;
+            if (is_uneven(x, y, height, found))
+                return 0;
+        }
+    return 1;
+}
+
+// Whether vehicles can drive on its door's tile, with the ground levelled round it
+static __forceinline int is_level_at_door(const Position &door, const RECT &tiles, int height)
+{
+    int x = door.x >> 8;
+    int y = door.y >> 8;
+    int corners[4];
+    for (int i = 0; i < 4; i++) {
+        int at_x = i == 1 || i == 2 ? x + 1 : x;
+        int at_y = i >= 2 ? y + 1 : y;
+        corners[i] = at_x >= tiles.left && at_x <= tiles.right && at_y >= tiles.top
+                             && at_y <= tiles.bottom
+                         ? height
+                         : g_ground_height[at_y][at_x];
+    }
+    return FUN_006af180(corners);
+}
+
 // 0 if it can't; else what FUN_0042a030 says of its supply
 BYTE Building::FUN_00428630(const Position *position, int direction, int any, int one,
                             Position *taken)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
-    int down;
-    int along;
     if (!player_part()->LS_004d1090(position->x, position->y, position->z))
         return 0;
     if (position->z == 1 && values()->kind != 0x19)
@@ -96,45 +245,11 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     // Those that stand on what the ground has there
     int on_it = values()->kind == 9 || values()->kind == 0x1f || values()->kind == 0x20;
     int some = 0;
-    for (down = 0; down < 6; down++)
-        for (along = 0; along < 6; along++) {
-            if (!has_cell(rows, down, along))
-                continue;
-            int x = position->x - left - 1 + along;
-            int y = position->y - up - 1 + down;
-            if (!is_inside(edges, x, y))
-                return 0;
-            int ground = g_tiles[y][x] & 15;
-            if (ground != 0 && ground != 2 && ground != 4 && ground != 7)
-                return 0;
-            if (!on_it && g_resources[y][x])
-                return 0;
-            if (!is_free(x, y, any, one, taken))
-                return 0;
-            if (FUN_0042a240(x, y, 0, &edges))
-                return 0;
-            if (values()->kind == 0x19 && FUN_0042a240(x, y, 1, &edges))
-                return 0;
-            if (on_it && g_resources[y][x])
-                some = 1;
-        }
-    if (values()->kind == 0x19)
-        for (down = 0; down < 6; down++)
-            for (along = 0; along < 6; along++) {
-                if (!has_cell(rows, down, along))
-                    continue;
-                int x = position->x - left - 1 + along;
-                int y = position->y - up - 1 + down;
-                if (!is_inside(edges, x, y))
-                    return 0;
-                if (position->z == 1 && !(g_tiles[y][x] & 0x80000))
-                    return 0;
-                if (!(g_tiles[y][x] & 0x80000) && DAT_007b00a0[y][x] == 'A')
-                    return 0;
-                if (g_tiles[y][x] & 0x38000
-                    && !(one && x == taken->x && y == taken->y && taken->z == 1))
-                    return 0;
-            }
+    if (!ground_is_free(this, position, rows, left, up, edges, any, one, taken, on_it, some))
+        return 0;
+    if (values()->kind == 0x19
+        && !tunnels_are_free(position, rows, left, up, edges, one, taken))
+        return 0;
     Position first(0, 0, 0);
     Position second(0, 0, 0);
     int has_first = 0;
@@ -143,64 +258,9 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
         || kind == 0x1d
         || ((kind == 9 || kind == 0x1f || kind == 0x20 || kind == 10 || kind == 0xb)
             && values()->field_f4 & 0x31)) {
-        Position offset(0, 0, 0);
         int has_second = 0;
-        WORD x = position->x * 256 + 128;
-        WORD y = position->y * 256 + 128;
-        if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x1e) {
-            mesh->point_of_slot(0x2f, direction << 6, &offset);
-            if ((short)offset.x != -0x8000) {
-                first.x = offset.x + x;
-                first.y = offset.y + y;
-                first.z = 0;
-                has_first = 1;
-            }
-        } else if (kind == 0x19) {
-            mesh->point_of_slot(0x2f, direction << 6, &offset);
-            if ((short)offset.x != -0x8000) {
-                first.x = offset.x + x;
-                first.y = offset.y + y;
-                first.z = position->z;
-                has_first = 1;
-                if (first.z == 0) {
-                    if (g_tiles[first.y >> 8][first.x >> 8] & 0x80000) {
-                        second.x = first.x;
-                        second.y = first.y;
-                        second.z = 1;
-                        has_second = 1;
-                    } else if (DAT_007b00a0[first.y >> 8][first.x >> 8] == 'A')
-                        return 0;
-                } else {
-                    second.x = first.x;
-                    second.y = first.y;
-                    second.z = 0;
-                    has_second = 1;
-                }
-            }
-        } else if (kind == 0x1d) {
-            mesh->point_of_slot(0x30, direction << 6, &offset);
-            if ((short)offset.x != -0x8000) {
-                first.x = offset.x + x;
-                first.y = offset.y + y;
-                first.z = 0;
-                has_first = 1;
-            }
-        } else {
-            mesh->point_of_slot(0x14, direction << 6, &offset);
-            if ((short)offset.x != -0x8000) {
-                first.x = offset.x + x;
-                first.y = offset.y + y;
-                first.z = 0;
-                has_first = 1;
-            }
-            mesh->point_of_slot(0x15, direction << 6, &offset);
-            if ((short)offset.x != -0x8000) {
-                second.x = offset.x + x;
-                second.y = offset.y + y;
-                second.z = 0;
-                has_second = 1;
-            }
-        }
+        if (!find_doors(this, kind, position, direction, first, second, has_first, has_second))
+            return 0;
         if (has_first && !is_open(first))
             return 0;
         if (has_second && !is_open(second))
@@ -214,35 +274,12 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     float volume;
     if (!FUN_006ae180(tiles, &player_part()->get_level()->edges, &height, &volume))
         return 0;
-    for (down = 0; down < 6; down++)
-        for (along = 0; along < 6; along++) {
-            if (!has_cell(around, down, along))
-                continue;
-            int x = position->x - left - 1 + along;
-            int y = position->y - up - 1 + down;
-            if (!is_inside(edges, x, y))
-                return 0;
-            if (is_uneven(x, y, height, found))
-                return 0;
-        }
+    if (!is_level_about(position, around, left, up, edges, height, found))
+        return 0;
     if (on_it && !some)
         return 0;
-    if (has_first) {
-        // The door's tile with the ground levelled round it
-        int x = first.x >> 8;
-        int y = first.y >> 8;
-        int corners[4];
-        for (int i = 0; i < 4; i++) {
-            int at_x = i == 1 || i == 2 ? x + 1 : x;
-            int at_y = i >= 2 ? y + 1 : y;
-            corners[i] = at_x >= tiles.left && at_x <= tiles.right && at_y >= tiles.top
-                                 && at_y <= tiles.bottom
-                             ? height
-                             : g_ground_height[at_y][at_x];
-        }
-        if (!FUN_006af180(corners))
-            return 0;
-    }
+    if (has_first && !is_level_at_door(first, tiles, height))
+        return 0;
     if (values()->kind == 0x19)
         return FUN_0042a030(position, values()->field_d4 * 2);
     return FUN_0042a030(position, values()->field_d4);

@@ -496,7 +496,7 @@
 00429090	Class_0072c744::FUN_00428430	equiv	registers and order; agrees: 188 of 188 runs, 100%
 004291f0	Class_0072c744::FUN_004285a0	match
 00429250	Class_0072c744::FUN_00428600	equiv	registers and order; agrees: 52 of 52 runs, 100%
-00429280	Class_0072c744::FUN_00428630	equiv	the tests of each tile are inline functions, ...; agrees, but: 589 of 600 runs, 77%
+00429280	Class_0072c744::FUN_00428630	equiv	the tests of each tile are inline functions, ...; agrees, but: 589 of 600 runs, 77%; since then the same by samecheck
 00429e80	Class_0072c744::FUN_004292d0	equiv	the tests of each tile are inline functions, ...; agrees, part: 5819 of 5904 runs, 73%
 0042a620	Class_0072c744::FUN_00429c40	match
 0042a680	FUN_00429ca0	equiv	the same work in other instructions (only ...; agrees: 1160 of 1232 runs, 96%
@@ -694,8 +694,8 @@
 0043e850	Class_0072d2e4::FUN_0043c0d0	equiv	9044 shares the ends of the arms that set ...; agrees: 820 of 820 runs, 100%
 0043e980	Class_0072d2e4::FUN_0043c240	equiv	the same work in other instructions (only ...; agrees: 5930 of 5960 runs, 100%
 0043eb60	Class_0072d2e4::FUN_0043c4c0	equiv	8168 keeps the loops' sums in other ...; agrees: 6296 of 6303 runs, 97%
-0043f230	Class_0072d2e4::FUN_0043cbb0	equiv	8168 joins and repeats the kinds' ends ...; agrees, but: 1885 of 2024 runs, 97%
-00440540	Class_0072d2e4::FUN_0043e0b0	equiv	8168 has the works' loops with other ...; agrees, but: 6962 of 7086 runs, 99%
+0043f230	Class_0072d2e4::FUN_0043cbb0	equiv	8168 joins and repeats the kinds' ends ...; agrees, but: 1885 of 2024 runs, 97%; since then the same by samecheck
+00440540	Class_0072d2e4::FUN_0043e0b0	equiv	8168 has the works' loops with other ...; agrees, but: 6962 of 7086 runs, 99%; since then the same by samecheck
 00441880	Class_0072d2e4::FUN_0043f570	equiv	the same work in other instructions (only ...; agrees: 746 of 746 runs, 100%
 00441b60	Class_0072d2e4::FUN_0043f8a0	equiv	the same work in other instructions (only ...; agrees, part: 19 of 19 runs, 85%
 00441d10	Class_0072d2e4::FUN_0043fa50	equiv	equivcheck disagrees only on the arguments ...; agrees: 440 of 440 runs, 100%
