@@ -3787,6 +3787,10 @@
 00529380	005292e0()	1,1,0
 00529380	005290b0()	1,1,0
 0053f330	run	00545110	the list of a new entry, empty: the original leaves one of its destructions out
+006622e0	run	00497830,004969b0,00526200,00464400	a font looked up and let go of: nothing of the panels' places is written
+006674c0	run	0046f700,004c96f0,0047ef60,0046f660	getters without a store: nothing they do can change the choice while it's looked for
+0067e990	run	0067dcf0,0060ae70,005f84b0	an element's own array let go of: by its destructor's call in ours, inline there
+0067f3a0	run	0067f220	the root of an item: only reads
 006ac6d0	run	00464400,00714280,004088f0,004675e0,00717170	texts let go of and joined: calls on one side, inline on the other
 006b0230	arg2	2,4,5,7	which marks are looked for
 006b0230	00716da0()	0,1,2,ffffffff,ffffffff	a mark is found, or no more

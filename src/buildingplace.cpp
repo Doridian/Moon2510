@@ -59,7 +59,8 @@ int Building::FUN_0041a4f0(int x, int y, int direction)
     edges_of_bits(rows, x - left - 1, y - up - 1, &edges);
     int height = g_ground_height[y][x];
     float volume;
-    FUN_006ae180(edges, &player_part()->get_level()->edges, &height, &volume);
+    Level *level = player_part()->get_level();
+    FUN_006ae180(edges, &level->edges, &height, &volume);
     return height;
 }
 

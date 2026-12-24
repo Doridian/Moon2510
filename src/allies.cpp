@@ -1097,7 +1097,8 @@ void Class_00734fbc::FUN_005236f0()
     i = -1;
     if (List<ByDestructor>::next_live(*selected, i)) {
         MapObject *first = (MapObject *)(*selected)->elements[0];
-        if (first->player_part() && first->player_part() == g_interface->get_part()) {
+        GameInterface *shown = g_interface;
+        if (first->player_part() && first->player_part() == shown->get_part()) {
             ListControl *list = (ListControl *)control(0x55e);
             START_ARRAY(DAT_0076d020, 4, FUN_00523fb0)
             START_ARRAY(DAT_0076d008, 8, FUN_00523f60)

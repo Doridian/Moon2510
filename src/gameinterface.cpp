@@ -1081,7 +1081,7 @@ static __forceinline void assign_camera(Camera *&slot, Camera *camera)
 }
 
 // A camera on a level, and the room for a view
-static __forceinline Camera *new_camera(Level *level)
+static __forceinline Camera *new_camera(Level *const &level)
 {
     Camera *camera = (Camera *)allocate_cleared(sizeof *camera);
     if (camera) {

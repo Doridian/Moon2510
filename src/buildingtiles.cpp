@@ -216,20 +216,19 @@ void Building::FUN_0041aef0(int a, int by)
 
 // The tiles around where it stands shown again, by the footprint of it or of
 // another it has there
-static __forceinline void show_around(Building *building, PlacedObject *print, int layer)
+static __forceinline void find_edges_around(Building *building, PlacedObject *print, RECT &edges)
 {
     unsigned cells = print->FUN_00546c20(building->heading);
+    unsigned __int64 rows;
+    edges.left = edges.top = edges.right = edges.bottom = 0;
+    FUN_0054a2d0(cells & 0xffff, &rows);
     int left = building->position.tile_x() - (cells >> 30);
     int top = building->position.tile_y() - (cells >> 28 & 3);
-    unsigned __int64 rows;
-    RECT edges = { 0, 0, 0, 0 };
-    FUN_0054a2d0(cells & 0xffff, &rows);
     edges_of_bits(rows, left - 1, top - 1, &edges);
     edges.left -= 2;
     edges.top -= 2;
     edges.right += 3;
     edges.bottom += 3;
-    building->player_part()->get_level()->ground_changed(&edges, layer);
 }
 
 // The bit a tile has while something can come out of a building there
@@ -339,8 +338,11 @@ void Building::FUN_00420860(int a)
     }
     if (building_kind == 0x1a) {
         player_part()->FUN_004cc440(this);
-        if (state_ticks > 0 && field_238)
-            show_around(this, (PlacedObject *)field_238, position.layer());
+        if (state_ticks > 0 && field_238) {
+            RECT edges;
+            find_edges_around(this, (PlacedObject *)field_238, edges);
+            player_part()->get_level()->ground_changed(&edges, position.layer());
+        }
     }
     ++references;
     if (building_kind == 0x24) {
@@ -358,7 +360,9 @@ void Building::FUN_00420860(int a)
                     DAT_007e80a0[y - up + down][x - left + along] &= ~0x8000;
                 cell >>= 1;
             }
-        show_around(this, this, position.layer() > 1 ? 0 : position.layer());
+        RECT edges;
+        find_edges_around(this, this, edges);
+        player_part()->get_level()->ground_changed(&edges, position.layer() > 1 ? 0 : position.layer());
     } else {
         int shown = flags & 4;
         FUN_0040d610(a);
