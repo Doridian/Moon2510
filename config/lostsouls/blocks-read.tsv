@@ -88,6 +88,7 @@
 00688fa0	FUN_00674190	c2df5d296fcbf579	261,37f,3e2-4e2|2b1-3a6,46e	agent high	the same; the original's call of slot 14 is behind the very flag that was found clear to get there: never made
 0068a380	FUN_00675a30	bff26f64e25275be	94-ae|1a1-1bb	agent high	the same, side by side; registers
 0068b6b0	FUN_00676d50	d52b203c3c000700	b7-d1|ab-c7,24a	agent high	the same; one jump's block of ours only loads a register again
+006ac6d0	FUN_006958c0	dd5f3b223a194f9b	8e,12b,1e8,54>208,eb>10e,13d>197,183>197,1d3>1f1,24f>26d,26d>288,274>288,2a3>2be|8f,1ff,25c,53>268,ec>10f,133>14e,158>1ae,19a>1ae,1ea>208,21f>22f,22f>327,23a>327,2c1>2d1,2d1>2ec,2d8>2ec,30c>327	loose2	the same
 006ae370	FUN_006974e0	d0acbd5c5a1569c9	ae|a9	loose	the same, or joined on one side
 006ae740	FUN_006978a0	1780ae557bab6a87	1a4,1d9,218,c0>18f,18f>1ad,1ad>1e2,203>221,268>28a,2da>2fc|1a8,1dd,220,c2>193,193>1b1,1b1>1e6,1e6>20b,20b>229,270>292,2e2>304,323>36f	loose	the same, or joined on one side
 006aee30	FUN_00697fd0	c1e12fe3150095c6	312,255>2cb,269>27f|339,27b>2f3,28f>2a5	loose	the same, or joined on one side
@@ -95,6 +96,7 @@
 006b0230	LS_006b0230	65366a55156fc88a	78,10c-1fc,22c,2d0,436,4a7-599,5cd,5e2,676-766,796,824,8b8-9a8,9d8,251>29e,7bb>808,9fd>a4a,a52>a7c,a7c>a9a,a9a>ab8|78,10c-200,230,2d6,33a,436,4a6-59e,5ce,655,6e9-7df,80f,89f,933-a29,a59,255>2a4,5f3>acd,834>883,a7e>acd,ad5>afd,afd>b18,b18>b33	loose2	the same
 006b30e0	FUN_0069b640	5ed825845c07fc39	1bd-1c3,287-2ac,2d8,6d6,762-783,af>122,12b>145,195>19d,217>222,222>217,241>383,271>27c,352>35d,4ea>7b3,591>7b3,5e0>623,5ea>609,6b6>703,6e7>6fc|1ac-1b2,27e-29b,2cd,6c0,74b-76c,a0>113,11c>134,184>18c,206>211,211>206,262>26d,347>352,3ed>417,4e3>79c,58f>79c,5f1>633,5fb>619,6a7>6eb,6ab>6d1,6d1>6e5,79c>7b6	loose	the same: an array set smaller, its count stored after, at another place in ours
 006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4,c6>ef,123>1eb,161>188,1ab>1f1,2b3>2e5|10b>16d,181>1c3	loose	the same, or joined on one side
+006c2db0	FUN_006abbd0	4aeb86af0566ae79	108-114|e9-f4	loose2	the same: all four corners alike and 1 give 11
 006c5d30	FUN_006aec60	db16b759899d2d64	da,eb,f9,108,48f,121>229|-	loose	bits tested right after they're cleared, never set; then only whether any was set counts, as in ours
 006cc100	FUN_006b5040	e092fe0f1bfa9969	ed,135-19f,97>f6,1a8>1cd|112,150-194,bc>11b,19d>1c1	loose2	the same; the original holds the path once more during each save
 006d20e0	FUN_006bb010	52ec6d4889b0e158	1a8,401,4df-4ee,5c6,2e3>573|170,3c4,493-4ab,579	loose2	the same

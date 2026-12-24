@@ -1004,6 +1004,7 @@
 00504b60	[[ecx+218]+10]	0
 00504b60	[[0077ade0]+8]	0	the empty text
 00504b60	[[0077ade0]+c]	0
+00504b60	run	00503fa0	an assignment, a call there, inline in ours
 0050ad10	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050ad10	00497830>arg1+0	980000	a look has that state
 0050ad10	[98000c]	990000	its pieces
@@ -3161,6 +3162,10 @@
 006c2db0	[arg0+4]	0,1,2,3,4,5,6,7	
 006c2db0	[arg0+8]	0,1,2,3,4,5,6,7	
 006c2db0	[arg0+c]	0,1,2,3,4,5,6,7	
+006c2db0	[arg0+0]	0,1,2,3,4,5,6,7	a corner's kind, counted in eight
+006c2db0	[arg0+4]	0,1,2,3,4,5,6,7	a corner's kind, counted in eight
+006c2db0	[arg0+8]	0,1,2,3,4,5,6,7	a corner's kind, counted in eight
+006c2db0	[arg0+c]	0,1,2,3,4,5,6,7	a corner's kind, counted in eight
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
 006c2ee0	arg2	2,3,4,5	
 006c2ee0	arg3	4,5,6,7,8	up to past the last
