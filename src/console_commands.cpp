@@ -754,15 +754,22 @@ static __forceinline int within(int value, int low, int high)
     return value < low ? low : value > high ? high : value;
 }
 
+// The point's tile, or the nearest that belongs to the map
+static __forceinline void find_camera_tile(int *at_x, int *at_y)
+{
+    int x = (int)g_camera_point_x;
+    int y = (int)g_camera_point_y;
+    *at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
+    *at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+}
+
 // What others than the player's friends have near the point destroyed, but for
 // player 15 (0x8000)
 extern "C" int __stdcall FUN_00403ad0()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends | 0x8000;
@@ -777,10 +784,8 @@ extern "C" int __stdcall FUN_00403ad0()
 extern "C" int __stdcall FUN_00403b90()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         Level *level = level_at_tile(at_x, at_y);
         if (level) {
             kill_area(level, 0xffff, at_x, at_y, 0, 8);
@@ -837,10 +842,8 @@ extern "C" int __stdcall FUN_00403c30()
 extern "C" int __stdcall FUN_00404200()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends | 0x8000;
@@ -855,10 +858,8 @@ extern "C" int __stdcall FUN_00404200()
 extern "C" int __stdcall FUN_004042c0()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends;
@@ -873,10 +874,8 @@ extern "C" int __stdcall FUN_004042c0()
 extern "C" int __stdcall FUN_00404370()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         g_current_level->FUN_00567fc0(at_x, at_y, 12, 100, 500, 100, 10, 10, 32, 53);
         return 1;
     }
@@ -904,10 +903,8 @@ extern "C" int __stdcall FUN_00404400()
 extern "C" int __stdcall FUN_00404490()
 {
     if (allowed()) {
-        int x = (int)g_camera_point_x;
-        int y = (int)g_camera_point_y;
-        int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
-        int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
+        int at_x, at_y;
+        find_camera_tile(&at_x, &at_y);
         Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends;
