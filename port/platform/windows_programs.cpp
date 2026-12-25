@@ -18,25 +18,19 @@ namespace {
 char opengl_library, user_library;      // their handles are these ones' addresses
 char gl_context;                        // so is OpenGL's context
 bool context_current;
-unsigned context_thread;                // the one that draws, 0 without a context
+unsigned drawing_thread;                // the one that draws, 0 if nothing does yet
+void (*show_other)();                   // shows a frame of a renderer that isn't OpenGL; 0: it's OpenGL's
 
-}
+// The original waits for the graphics card and shows the picture while it has
+// the turn, which the ticks wait for. A card that's busy with others, or that
+// waits for the monitor, held up the whole game with that. So the window's loop
+// does both, once the turn is given back (moon_show_later, moon_show)
+bool show_later;                        // a frame that's drawn is only noted,
+bool to_show;                           // here
 
-static void (*shows)();                 // moon_draw_with's
+// --- opengl32's own functions, which the window's system has otherwise ---------------
 
-bool moon_draws_here() { return !context_thread || current_thread() == context_thread; }
-
-// A renderer that isn't OpenGL draws, by this thread, and shows its frames by
-// this function (port/render/); 0: no longer
-void moon_draw_with(void (*show)())
-{
-    shows = show;
-    context_thread = show ? current_thread() : 0;
-}
-
-namespace {
-
-// --- opengl32's own functions, which SDL has otherwise ------------------------------
+const unsigned GL_RENDERER = 0x1f01, GL_VERSION = 0x1f02;
 
 // The one format there is: the window's
 int describe_format(HDC, int index, UINT size, PIXELFORMATDESCRIPTOR *format)
@@ -73,12 +67,12 @@ const char *gl_text(unsigned what)
 HGLRC create_context(HDC)
 {
     if (!make_context(24, 8)) {
-        log_line("no OpenGL context: %s", last_error());
+        log_line("could not create an OpenGL context: %s", last_error());
         return 0;
     }
-    context_thread = current_thread();
+    drawing_thread = current_thread();
     swap_interval(1);
-    log_line("OpenGL %s, %s", gl_text(0x1f02), gl_text(0x1f01));     // GL_VERSION, GL_RENDERER
+    log_line("OpenGL %s, %s", gl_text(GL_VERSION), gl_text(GL_RENDERER));
     return (HGLRC)&gl_context;
 }
 
@@ -91,7 +85,7 @@ BOOL make_current(HDC, HGLRC context)
 BOOL delete_context(HGLRC)
 {
     context_current = false;
-    context_thread = 0;
+    drawing_thread = 0;
     end_context();
     return TRUE;
 }
@@ -99,28 +93,42 @@ BOOL delete_context(HGLRC)
 HDC current_dc() { return context_current ? GetDC(0) : 0; }
 HGLRC current_context() { return context_current ? (HGLRC)&gl_context : 0; }
 
+}
+
+bool moon_draws_here() { return !drawing_thread || current_thread() == drawing_thread; }
+
+namespace {
+
 // The ticks' thread lets go of pictures too (a font's page, as a text is laid
 // out). It has no context: Windows' OpenGL does nothing then, some drivers
 // here end in a fault. They wait for the frame's end
-std::mutex left_lock;
-std::vector<unsigned> left_pictures;
+std::mutex unwanted_lock;
+std::vector<unsigned> unwanted_pictures;
 
 void delete_textures(int count, const unsigned *names)
 {
-    auto drop = (void (*)(int, const unsigned *))gl_function("glDeleteTextures");
     if (moon_draws_here()) {
-        drop(count, names);
+        ((void (*)(int, const unsigned *))gl_function("glDeleteTextures"))(count, names);
         return;
     }
-    std::lock_guard<std::mutex> held(left_lock);
-    left_pictures.insert(left_pictures.end(), names, names + count);
+    std::lock_guard<std::mutex> held(unwanted_lock);
+    unwanted_pictures.insert(unwanted_pictures.end(), names, names + count);
 }
 
-bool show_later, to_show;               // see moon_show_later
+void delete_unwanted()
+{
+    std::vector<unsigned> pictures;
+    {
+        std::lock_guard<std::mutex> held(unwanted_lock);
+        pictures.swap(unwanted_pictures);
+    }
+    if (!pictures.empty())
+        delete_textures((int)pictures.size(), pictures.data());
+}
 
 void finish()
 {
-    if (!show_later && !shows)
+    if (!show_later && !show_other)
         ((void (*)())gl_function("glFinish"))();
 }
 
@@ -132,18 +140,12 @@ BOOL swap_buffers(HDC)
         to_show = true;
         return TRUE;
     }
-    if (shows) {
-        shows();
-        return TRUE;
+    if (show_other) {
+        show_other();
+    } else {
+        show_frame();
+        delete_unwanted();
     }
-    show_frame();
-    std::vector<unsigned> pictures;
-    {
-        std::lock_guard<std::mutex> held(left_lock);
-        pictures.swap(left_pictures);
-    }
-    if (!pictures.empty())
-        delete_textures((int)pictures.size(), pictures.data());
     return TRUE;
 }
 
@@ -192,7 +194,8 @@ const Named OPENGL[] = {
     NAMED("wglSetPixelFormat", set_format), NAMED("wglCreateContext", create_context),
     NAMED("wglMakeCurrent", make_current), NAMED("wglDeleteContext", delete_context),
     NAMED("wglGetCurrentDC", current_dc), NAMED("wglGetCurrentContext", current_context),
-    NAMED("glDeleteTextures", delete_textures), NAMED("glFinish", finish), NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
+    NAMED("glDeleteTextures", delete_textures), NAMED("glFinish", finish),
+    NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
     {0, 0}
 };
 const Named USER[] = {
@@ -213,14 +216,20 @@ std::string library_name(LPCSTR file)
 
 }
 
+// --- for port/render/ and the window's loop --------------------------------------------
+
+// A renderer that isn't OpenGL draws, by this thread, and shows its frames by
+// this function; 0: no longer
+void moon_draw_with(void (*show)())
+{
+    show_other = show;
+    drawing_thread = show ? current_thread() : 0;
+}
+
 bool moon_show_frame() { return swap_buffers(0) != FALSE; }     // what's drawn, now or by moon_show
 
 extern bool moon_mouse_counts;          // game_input.cpp: it's the replay
 
-// The original waits for the graphics card and shows the picture while it has
-// the turn, which the ticks wait for. A card that's busy with others, or that
-// waits for the monitor, held up the whole game with that. The window's loop
-// does both once the turn is given back
 void moon_show_later(bool later) { show_later = later && !moon_mouse_counts; }     // (not for the replay)
 
 void moon_show()
@@ -233,6 +242,8 @@ void moon_show()
     finish();                           // no more than this one is on its way
 }
 
+// --- the libraries and programs ----------------------------------------------------------
+
 extern "C" {
 
 HMODULE LoadLibraryExA(LPCSTR file, HANDLE, DWORD)
@@ -241,12 +252,12 @@ HMODULE LoadLibraryExA(LPCSTR file, HANDLE, DWORD)
     if (!strcasecmp(name.c_str(), "opengl32")) {
         if (gl_function("glClear"))
             return (HMODULE)&opengl_library;
-        log_line("no OpenGL: this program is made without a window, or has none yet");
+        log_line("OpenGL is not available without a window");
         return 0;
     }
     if (!strcasecmp(name.c_str(), "user32"))
         return (HMODULE)&user_library;
-    log_line("no library %s", name.c_str());
+    log_line("library not available: %s", name.c_str());
     return 0;
 }
 
@@ -269,7 +280,7 @@ FARPROC GetProcAddress(HMODULE library, LPCSTR name)
 BOOL CreateProcessA(LPCSTR file, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
                     STARTUPINFOA *, PROCESS_INFORMATION *made)
 {
-    log_line("not started: %s", command ? command : file);
+    log_line("did not start another program: %s", command ? command : file);
     memset(made, 0, sizeof *made);
     return FALSE;
 }

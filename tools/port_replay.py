@@ -3,7 +3,7 @@
 "The replay"), against the original's own traces.
 
   port_replay.py --pictures DIR [--scene NAME,...] [--bits 32|64] [--program PATH]
-                 [--renderer opengl|vulkan] [--card] [--size WxH]
+                 [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
                     the frames of tools/frames.py's scenes ("base": the
                     skirmish's own) as pictures, DIR/SCENE/TICK.bmp, by either
                     renderer and at either width, each scene's trace beside
@@ -11,7 +11,7 @@
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
                  [--bits 32|64] [--program PATH] [--compare] [--shot PNG]
                  [--frames TICK,... DIR] [--recording DIR] [--play-original]
-                 [--renderer opengl|vulkan] [--card] [--size WxH]
+                 [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -36,6 +36,8 @@
                     fails the game. --card: on the graphics card, OpenGL too,
                     in a gamescope that no screen shows; without it OpenGL is
                     Mesa's, and Vulkan's pictures are shown nowhere
+                    --options: the picture's, as the program takes them,
+                    --options='--anti-aliasing 4'
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
@@ -110,6 +112,7 @@ class Native:
     frames: tuple[str, str] | None = None
     recorded: Path | None = None
     renderer = "opengl"
+    options: list[str] = []             # the picture's, as the program takes them
     card = False
     size = "1024x768"
     pictures: tuple[str, str, Path] | None = None     # the ticks, the camera, and where to
@@ -175,7 +178,7 @@ class Native:
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
-                   "--size", self.size, "--window", "--renderer", self.renderer]
+                   "--size", self.size, "--window", "--renderer", self.renderer, *self.options]
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
@@ -487,6 +490,8 @@ def main() -> int:
     ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
     ap.add_argument("--recording", type=Path)
     ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
+    ap.add_argument("--options", default="", metavar="TEXT",
+                    help="the picture's options as the program takes them, --options='--anti-aliasing 4'")
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--size", default="1024x768")
     ap.add_argument("--pictures", type=Path, metavar="DIR")
@@ -499,6 +504,7 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
     native.renderer, native.card, native.size = args.renderer, args.card, args.size
+    native.options = args.options.split()
     native.path = (args.program or PROGRAMS[args.bits]).resolve()
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)

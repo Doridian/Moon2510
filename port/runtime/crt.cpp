@@ -53,40 +53,47 @@ extern "C" uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), v
 // Each thread has a state of its own, 1 at its start
 static thread_local uint32_t random_state = 1;
 
-// The drawing takes the clock for a seed. A frame that's drawn again
-// (between.cpp) gets those of the last one that wasn't, in the same order
-static thread_local uint32_t seeds[64], state_before;
-static thread_local int seeded, seeded_again = -1;
+// The drawing takes the clock for a seed, and its chances from that. A frame
+// that's drawn again (between.cpp) gets those of the original's last one: the
+// state that began with, and the seeds it set, in the same order
+static const int SEEDS = 64;            // more a frame aren't remembered
+static thread_local struct {
+    uint32_t state = 1;
+    uint32_t seeds[SEEDS];
+    int count = 0;
+} last_frame;
+static thread_local bool drawn_again;   // now: what follows is for that
+static thread_local int next_seed;      // of last_frame's
+static thread_local uint32_t state_before;
 
 extern "C" void moon_srand(unsigned seed)
 {
-    if (seeded_again >= 0) {
-        random_state = seeded_again < seeded ? seeds[seeded_again++] : seed;
+    if (drawn_again) {
+        random_state = next_seed < last_frame.count ? last_frame.seeds[next_seed++] : seed;
         return;
     }
-    if (seeded < 64)
-        seeds[seeded++] = seed;
+    if (last_frame.count < SEEDS)
+        last_frame.seeds[last_frame.count++] = seed;
     random_state = seed;
 }
 
-// (the numbers taken before the first seed, too)
-static thread_local uint32_t frame_state = 1;
-
+// The original begins a frame
 void moon_random_frame()
 {
-    seeded = 0;
-    frame_state = random_state;
+    last_frame.state = random_state;
+    last_frame.count = 0;
 }
 
 void moon_random_again(bool on)
 {
     if (on) {
         state_before = random_state;
-        random_state = frame_state;
+        random_state = last_frame.state;
+        next_seed = 0;
     } else {
         random_state = state_before;
     }
-    seeded_again = on ? 0 : -1;
+    drawn_again = on;
 }
 
 extern "C" int moon_rand()

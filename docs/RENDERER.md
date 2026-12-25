@@ -216,4 +216,4 @@ What's different:
 - The original leaves out triangles with a corner further right or down than
   pixel 2000 (`INSIDE` in `src/opengl.cpp`). On a wide picture that's the
   compass and the smoke there, so the port's limit grows with the picture
-  above that (`farthest_drawn`, `src/renderer.h`).
+  above 1024 (`farthest_drawn`, `src/renderer.h`).

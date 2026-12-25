@@ -29,13 +29,13 @@ void push_event(const Event &event)
         note("button %d %s", event.key, event.down ? "down" : "up");
         break;
     case Event::Focus:
-        note("the keyboard is %s", event.down ? "the window's" : "another's");
+        note("window %s", event.down ? "active" : "inactive");
         break;
     case Event::Close:
-        note("the window is closed");
+        note("window closed");
         break;
     case Event::Resized:
-        note("the window is %d by %d", event.x, event.y);
+        note("window resized to %d by %d", event.x, event.y);
         break;
     default:
         break;

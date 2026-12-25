@@ -106,6 +106,82 @@ static int whole_of(float *left, float more)
     return (int)whole;
 }
 
+// A key, with the characters it writes: those come right after it, as an event
+// of their own, which is taken here. False: not to be told
+static bool read_key(const SDL_KeyboardEvent &from, Event *event)
+{
+    event->kind = Event::Key;
+    event->down = from.down;
+    event->key = key_of(from.scancode);
+    event->windows_key = windows_key_of(event->key, from.key);
+    SDL_Event next;
+    if (event->down && SDL_PeepEvents(&next, 1, SDL_PEEKEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) == 1
+        && next.type == SDL_EVENT_TEXT_INPUT) {
+        put_text(event, next.text.text);
+        SDL_PeepEvents(&next, 1, SDL_GETEVENT, SDL_EVENT_TEXT_INPUT, SDL_EVENT_TEXT_INPUT);
+    }
+    return event->key && !from.repeat;  // (the game repeats keys itself)
+}
+
+static bool read_button(const SDL_MouseButtonEvent &from, Event *event)
+{
+    event->kind = Event::Button;
+    event->down = from.down;
+    switch (from.button) {
+    case SDL_BUTTON_LEFT:
+        event->key = 0;
+        return true;
+    case SDL_BUTTON_RIGHT:
+        event->key = 1;
+        return true;
+    case SDL_BUTTON_MIDDLE:
+        event->key = 2;
+        return true;
+    }
+    return false;
+}
+
+// What SDL says as the layer tells it. False: nothing it's told of
+static bool read_event(const SDL_Event &from, Event *event)
+{
+    switch (from.type) {
+    case SDL_EVENT_QUIT:
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        event->kind = Event::Close;
+        return true;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        event->kind = Event::Focus;
+        event->down = from.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
+        return true;
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        event->kind = Event::Resized;
+        event->x = from.window.data1;
+        event->y = from.window.data2;
+        return true;
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        return read_key(from.key, event);
+    case SDL_EVENT_TEXT_INPUT:
+        event->kind = Event::Text;
+        put_text(event, from.text.text);
+        return true;
+    case SDL_EVENT_MOUSE_MOTION:
+        event->kind = Event::Motion;
+        event->x = whole_of(&motion_left[0], from.motion.xrel);
+        event->y = whole_of(&motion_left[1], from.motion.yrel);
+        return event->x || event->y;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        return read_button(from.button, event);
+    case SDL_EVENT_MOUSE_WHEEL:
+        event->kind = Event::Wheel;
+        event->x = whole_of(&wheel_left, from.wheel.y * 120);
+        return event->x != 0;
+    }
+    return false;
+}
+
 void pump_events()
 {
     if (!window)
@@ -115,73 +191,8 @@ void pump_events()
         Event event = {};
         uint64_t since = SDL_GetTicksNS() - from.common.timestamp;
         event.time = clock_milliseconds() - (uint32_t)(since / 1000000);
-        switch (from.type) {
-        case SDL_EVENT_QUIT:
-        case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-            event.kind = Event::Close;
-            break;
-        case SDL_EVENT_WINDOW_FOCUS_GAINED:
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
-            event.kind = Event::Focus;
-            event.down = from.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
-            break;
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-            event.kind = Event::Resized;
-            event.x = from.window.data1;
-            event.y = from.window.data2;
-            break;
-        case SDL_EVENT_KEY_DOWN:
-        case SDL_EVENT_KEY_UP: {
-            event.kind = Event::Key;
-            event.down = from.key.down;
-            event.key = key_of(from.key.scancode);
-            event.windows_key = windows_key_of(event.key, from.key.key);
-            // what it writes comes right after it
-            SDL_Event next;
-            if (event.down && SDL_PeepEvents(&next, 1, SDL_PEEKEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) == 1
-                && next.type == SDL_EVENT_TEXT_INPUT) {
-                put_text(&event, next.text.text);
-                SDL_PeepEvents(&next, 1, SDL_GETEVENT, SDL_EVENT_TEXT_INPUT, SDL_EVENT_TEXT_INPUT);
-            }
-            // the game repeats keys itself
-            if (!event.key || from.key.repeat)
-                continue;
-            break;
-        }
-        case SDL_EVENT_TEXT_INPUT:
-            event.kind = Event::Text;
-            put_text(&event, from.text.text);
-            break;
-        case SDL_EVENT_MOUSE_MOTION:
-            event.kind = Event::Motion;
-            event.x = whole_of(&motion_left[0], from.motion.xrel);
-            event.y = whole_of(&motion_left[1], from.motion.yrel);
-            if (!event.x && !event.y)
-                continue;
-            break;
-        case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        case SDL_EVENT_MOUSE_BUTTON_UP:
-            event.kind = Event::Button;
-            event.down = from.button.down;
-            if (from.button.button == SDL_BUTTON_LEFT)
-                event.key = 0;
-            else if (from.button.button == SDL_BUTTON_RIGHT)
-                event.key = 1;
-            else if (from.button.button == SDL_BUTTON_MIDDLE)
-                event.key = 2;
-            else
-                continue;
-            break;
-        case SDL_EVENT_MOUSE_WHEEL:
-            event.kind = Event::Wheel;
-            event.x = whole_of(&wheel_left, from.wheel.y * 120);
-            if (!event.x)
-                continue;
-            break;
-        default:
-            continue;
-        }
-        push_event(event);
+        if (read_event(from, &event))
+            push_event(event);
     }
 }
 
