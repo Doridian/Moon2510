@@ -12,6 +12,7 @@
 #include "../../../src/state.h"
 #include "../../../src/game.h"
 #include "../../../src/player.h"
+#include "../../../src/turnflags.h"
 #include "../../../src/turnlink.h"
 #include "../../../src/turnmessages.h"
 
@@ -354,12 +355,14 @@ void moon_sum_world(WorldSums *sums)
     sums->shared = sum;
     sums->levels[2] = g_machine->drift;
 }
-void moon_tell_worlds_differ(int index, int turn, unsigned levels)
+void moon_tell_worlds_differ(int index, int turn, const WorldSums &own, const WorldSums &other)
 {
+    if (g_turn_flags & TURNS_FOLLOWS)
+        return;                             // the one that decides tells the others
     g_machine->told |= 1 << g_session_players.elements[index].machine_number;
     if (g_machine->network->tells())
-        fprintf(stderr, "%8.1f   machine %d: %d's world is another from turn %d on, levels %x\n", g_machine->network->now,
-                g_machine->number, g_session_players.elements[index].machine_number, turn, levels);
+        fprintf(stderr, "%8.1f   machine %d: %d's world is another from turn %d on, %x and %x\n", g_machine->network->now,
+                g_machine->number, g_session_players.elements[index].machine_number, turn, own.levels[2], other.levels[2]);
 }
 
 // --- the rest of the game --------------------------------------------------------------

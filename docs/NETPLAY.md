@@ -23,7 +23,8 @@ All numbers are little-endian; an int is 32 bits.
 - **Messages may be lost, late or out of order.** Turns and orders are
   numbered, kept until the others have them, and asked for again. Only a
   change of the deciding machine needs messages that surely arrive.
-- **Nothing checks that the worlds are the same.** See "Being in step".
+- **Nothing in the original checks that the worlds are the same.** The port
+  does: see "Being in step" and "That the worlds agree".
 
 ## Orders
 
@@ -108,7 +109,7 @@ The states:
 | state | name | what follows | what |
 |---|---|---|---|
 | 2 | `STATE_WAITS` | from the machine that decides, a turn | the sender waits, or all are to at that turn |
-| 3 | `STATE_PAUSE` | a byte | a follower asks for the pause, or for its end |
+| 3 | `STATE_PAUSE` | a byte, always 0 | a follower asks for the pause's end; the pause itself is an order |
 | 4 | `STATE_NEW` | a turn | the sender decides from now on |
 | 5 | `STATE_HAS` | turns and orders | what a follower has, for the new one |
 | 6 | `STATE_ALL` | a turn | everyone has answered: the game goes on |
@@ -149,8 +150,7 @@ What the worlds' agreeing rests on:
 - The ticks a second, the turn's length and the number command 0xad sets are
   the host's, sent with the start.
 
-The port has to add a check. What the replay harness traces of the world each
-tick (docs/HOOK.md) is where to start.
+The port adds a check ("That the worlds agree").
 
 ## Before a game
 
@@ -436,46 +436,133 @@ gone and hit points lost: a game where nothing happens shows nothing.
 orders to its own world only. The traces must differ, and do, at the first tick
 after the first such order.
 
-## What the port should do otherwise
+## What the port does otherwise
 
-Our C++ does what the original does, these included. They were seen in games
-of `tools/queuecheck.py`, whose network loses, delays and swaps messages and
-names the new host itself; the game's number is its `--first`. All but the
-pause come with a takeover.
+Our C++ does what the original does, faults included, when VC6 compiles it.
+The port's is mended where the source says `#ifdef PORT // mend: NAME`
+(`src/turnqueue.cpp`, `src/turns.cpp`, `src/turnthread.cpp`); the comments
+there say what the original does. `make turns-check` plays the port's queue
+natively, several machines in one program over a made-up network, under the
+address and undefined-behaviour sanitizers (`tools/turns_check.py`,
+`port/tests/turns/`):
 
-- **The orders' numbers (0x6b5600).** The new machine numbers its waiting
-  orders from the place where the last one was taken back. If one before it
-  was never sent, it keeps `INT_MIN`, which then becomes the next number
-  expected, and 0x6b4290 counts two thousand million missing ones: the game
-  hangs. Five games of the 600 played, each traced to this (3, 216, 1047, 1238,
-  1272). Number from the first order without a number.
-- **The owner (the same place).** An order taken back isn't told whose it is:
-  the field is whatever the stack held. Set it.
-- **An order freed twice (0x6b6120).** For each order in a turn it lacked, the
-  new machine removes one of that player's waiting orders, without asking
-  whether there is one. With none left it reads, frees and removes past the
-  array's end (game 1226). Check the index.
-- **A turn lost (0x6b5b50, 0x6b5600).** With one tick or none left to the next
-  turn, that turn is meant to be kept. The search compares with the number
-  after it, so the turn is dropped, its tick passes with nothing carried out,
-  and the machine is out of step from there on (game 1046). Compare with the
-  turn's own number.
-- **Orders carried out twice.** In three games of 500, some of a follower's
-  orders came in a turn before the takeover and in another after it, on all
-  machines alike (games 92, 182, 448). Why isn't traced yet.
-- **A follower's pause (0x6b38c0).** The machine that decides reads the
-  pause's byte from the wrong place, where there's always 0, so a follower
-  can't pause the game. Read the byte after the state.
+- the games of `tools/queuecheck.py` by the same seeds; `--original N`
+  compares them, with all mends out, with the original's in the emulator;
+- rougher ones: up to eight machines, hosts leaving one after another, and
+  every order given has to be carried out in the end;
+- ones in which a machine sends nonsense, and ones in which one world is
+  another from some time on;
+- made ones (`port/tests/turns/made_games.h`): a few events each, which go wrong
+  every time without the mend they're named after.
 
-And of its own:
+`turns_check.py --mends` takes each mend out alone. A game counts as showing
+it only if the same game goes right with all of them in, and is named.
 
-- Sums of the world sent with `PART_HAVE`, and compared by the machine that
-  decides, with a word to the players when they differ.
-- Every size and count in a message checked against what came. The original
-  trusts them all, orders and files included.
-- The new host agreed on, as DirectPlay did: the hub does it, by the lowest number.
-- A version of the protocol and of the port in place of the executable's id,
-  and the ids of the game's own data.
+Most faults come with a takeover:
+
+- **`numbers`, orders carried out twice, or never.** A follower's orders of one
+  message share one number. When a new machine takes over, both it and the
+  follower count those that still wait one by one. From then on the
+  follower's next number is too low by the rest: its new orders are taken for
+  old ones, or put in a turn again at the takeover after. The port numbers
+  each order as it's given. The same mend covers waiting orders that keep
+  `INT_MIN` for a number, where the original looks for two thousand million
+  missing ones and hangs.
+- **`twice`, orders carried out twice, the other cause.** A follower that is behind
+  takes its orders back out of the turns it hasn't carried out, and tells the
+  new machine that they wait. That one may have those turns, and puts the
+  orders in another as well, on all machines alike. The port skips a machine's
+  orders up to its last one that's in a turn. As every order keeps the number
+  its own machine gave it, a new one is never below that.
+- **`owner`** An order taken back isn't told whose it is.
+- **`place`** One taken back goes behind younger ones that weren't sent yet.
+- **`again`** For each order in a turn it lacked, the new machine removes that
+  player's first waiting order, and without one reads past the array's end.
+- **`turn`** The turn just about to be carried out is dropped: the machine is
+  out of step from there on.
+- **`own`** The new machine counts that turn as carried out by itself. If the others
+  have it, it's thrown away before: out of step as well.
+- **`stands`** A machine that stands before a turn it lacks goes on when it takes over,
+  asks the others only for the turns after it, and gives that turn's number to
+  one of its own: two machines that did nothing wrong are out of step.
+- **`behind`** The new machine goes on from the last turn that anybody has, and leaves
+  out those before that it hasn't carried out.
+- **`reached`** A turn told by a follower gets a random mask of who has it.
+- **`asked`** A machine doesn't ask for its next turn if it's further on than the
+  one that takes over: the game stands for good.
+- **`over`** A takeover that ends because a machine left never counts as over: when
+  another leaves, the game goes on, in a pause too.
+- **`player`** An order's owner is off by 16 for each time its turn was sent.
+
+And without one:
+
+- **`old`** A late copy of a turn that was carried out is put before the others,
+  which aren't found after that.
+- **`room`** More is copied than the last message had.
+- **`gone`** The orders of a machine that left, waiting for one that never comes, are
+  asked for as long as the game lasts.
+- **`waited`** A pause that ends while a machine lacks turns isn't counted as
+  waiting for it. If it never comes it isn't put out, and the game stands for good.
+- **`alone`** The same if the last other machine leaves in a pause that began
+  while the game waited.
+
+One fault that this list used to have is none. The machine that decides reads
+the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
+machine ever sends anything else, as a player pauses the game by an order.
+
+The new host is the hub's to name. The programs' ids and the data's are
+compared as in the original.
+
+## What's checked
+
+The original believes the sizes, counts and numbers in whatever comes. The
+port looks through each message before the game's code sees it, and drops it
+whole if the game itself couldn't have sent it. The log says so, for the first 50.
+
+- **Turns** (`port/runtime/turncheck.cpp`): sizes, numbers in reach, and who may
+  say what. A follower takes turns, states and sums only from the machine that
+  decides, and a takeover only from the session's host: guests can write to each
+  other directly.
+- **Orders** (`port/runtime/ordercheck.cpp`), just before they're carried out.
+  Every machine carries out every order, so an order may be refused only by what
+  all have alike: the order, the players there and the parameters. Nothing that
+  one machine alone knows may count, or the check itself drives the worlds apart.
+- **The pages before a game** (`port/runtime/setupcheck.cpp`): what a guest gets
+  from the host and the host from its guests, unpacked first, to 2 MB at most.
+- **Files** (`src/transfers.cpp`): the parts' sizes and sequence, 128 MB
+  at most, and a name that would leave its directory is refused.
+
+`tools/setup_check.py` tries the pages' checks with good messages and changed
+ones, `tools/netplay.py --garbage SEED` gives made-up orders in a real game of
+two programs, and `tools/netplay.py --files N` sends files, whole and changed.
+
+What isn't prevented:
+
+- **Cheating.** An order that the game could give but that isn't fair (another's money
+  spent, a player told gone) is carried out, on all machines alike.
+- **A host that lies.** It decides, so what it says counts. A machine that lies at a
+  takeover can put orders into a turn in another player's name.
+- **Files asked for.** The host can ask a guest for any file in the game's index.
+- **Maps and scripts** that are sent are read by the game's own readers, which
+  aren't hardened.
+- **Floods.** Nothing limits how many good messages come.
+
+## That the worlds agree
+
+Every 8th turn each machine sums its world (`port/runtime/worldsum.cpp`): one sum
+for each of the four levels (units, buildings, things on the ground, the
+players' parts there), and one for what's of no level (the random numbers, the
+research, the diplomacy). It's what the replay harness traces. Left out is what
+a machine has to itself: the interface, the second random numbers.
+
+A follower sends 36 bytes to the machine that decides, which compares them with
+its own of the same turn (`port/runtime/worldcheck.cpp`). When they differ, all
+players are told whose game it is and at which tick, once. Both machines' logs
+get both sums of each level and the last 64 orders. The game goes on: nobody is
+put out for it.
+
+Which part of a level isn't the same the sums don't say: compare the
+machines' traces for that (`tools/netplay.py`).
 
 ## Several maps in one game
 
@@ -494,8 +581,9 @@ stands in its way, read in the code and not tried:
   level being worked on. `tick_world` sets it for each level in turn, but
   leaves it at the one shown (`current_view_level`) at its end, and the next
   tick calls `FUN_005715a0`, `FUN_004b55c0`, each player's `FUN_0046df20` and
-  `FUN_00571440` before it sets it again. What these read by `g_current_level`
-  would differ between machines. With one level it can't.
+  `FUN_00571440` before it sets it again; the turns' orders are carried out then
+  too. What these read by `g_current_level` would differ between machines. With
+  one level it can't. The sums of the world cover all four levels.
 - The world's code compares `g_map_level`, the level on the small map, with
   `g_current_level` in `src/bridgework.cpp`, `src/levelground.cpp` and
   `src/scenery.cpp`, but only to draw that map again: harmless.

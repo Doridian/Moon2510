@@ -6,7 +6,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
-             [--kinds] [--garbage N] [--program PATH]
+             [--kinds] [--garbage N] [--program PATH] [--files N]
              [--shot DIR] [--under N:COMMAND] [--hub] [--place NAME]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
@@ -30,7 +30,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     has left. --garbage: program N gives orders that make no
                     sense, which mustn't harm any program
                     (port/harness/garbage.cpp). --program: another build than
-                    --bits' (link --sanitize). --kinds: instead of a game,
+                    --bits' (link --sanitize). --files: no game: one program sends itself
+                    N files, whole and changed (port/harness/files.cpp). --kinds: instead of a game,
                     an order of each kind there can be, given by each program:
                     whether it arrives in all of them as it was given, and in the
                     same order. --shot: the screens at the end. --under: one
@@ -771,6 +772,19 @@ def refused(args: argparse.Namespace) -> int:
     return int(bool(lines) and args.garbage is None)
 
 
+def files(args: argparse.Namespace) -> int:
+    """The files' test, in one program."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    program = Program(0, int(args.bits.split(",")[0]), 1, [], {"MOON_TEST_FILES": str(args.files)}, [], True)
+    try:
+        ended = program.process.wait(600)
+    finally:
+        program.stop()
+    print("\n".join(line for line in (program.directory / "log.txt").read_text(errors="replace").splitlines()
+                    if not line.startswith("moon2510: ")))
+    return ended
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--players", type=int, default=2)
@@ -792,6 +806,7 @@ def main() -> int:
     ap.add_argument("--draw", action="store_true")
     ap.add_argument("--garbage", type=int)
     ap.add_argument("--program")
+    ap.add_argument("--files", type=int)
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--place", default="net")
@@ -801,6 +816,8 @@ def main() -> int:
     global PROGRAM, PLACE
     PLACE = args.place
     PROGRAM = args.program
+    if args.files is not None:
+        return files(args)
     return play(args)
 
 

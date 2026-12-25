@@ -742,7 +742,17 @@ int __stdcall put_player_out(int player)
     return 1;
 }
 
-int __stdcall FUN_00696c90(BYTE *buffer, int size) { return link_description(buffer, size); }
+// The session's description. One that doesn't fit isn't copied, and none of the
+// callers looks: they get an empty one, of no kind of session
+int __stdcall FUN_00696c90(BYTE *buffer, int size)
+{
+    int has = link_description(buffer, size);
+    if (has <= size)
+        return has;
+    if (size > 0)
+        buffer[0] = 0;
+    return 0;
+}
 
 int __stdcall FUN_00696ad0(const BYTE *buffer, int size) { return link_describe(buffer, size); }
 

@@ -14,6 +14,7 @@
 #include "../../src/objectkind.h"
 #include "../../src/params.h"
 #include "../../src/player.h"
+#include "../../src/research.h"
 
 extern "C" CommandType *__stdcall command_type_of(int type);
 
@@ -27,13 +28,19 @@ enum { NONE = -1 };
 // What a command is about, by its type (src/scriptunit.cpp hands them so to the scripts)
 enum { ABOUT_POINT = 4, ABOUT_BUILDING_PLACE = 5, ABOUT_AREA = 6 };
 
+// The original's own (is_entry, src/received.cpp) lets through negative ones
+bool is_entry(int id)
+{
+    int group = id >> 16;
+    return group >= 0 && group < g_parameters.groups.count
+           && (id & 0xffff) < g_parameters.groups.elements[group].entry_count;
+}
 // An entry's value 0, what it makes, or 0: groups 7 to 10 hold data
 int kind_of_entry(int id)
 {
-    int group = id >> 16, entry = id & 0xffff;
-    if (group < 0 || group >= g_parameters.groups.count || entry >= g_parameters.groups.elements[group].entry_count)
+    if (!is_entry(id))
         return 0;
-    int type = g_parameters.groups.elements[group].entry_type;
+    int type = g_parameters.groups.elements[id >> 16].entry_type;
     return type >= 7 && type <= 10 ? 0 : g_parameters.values(id)->word;
 }
 bool makes(int id, int kind) { return (kind_of_entry(id) & kind) == kind; }
@@ -92,6 +99,10 @@ bool command_is_good(const BYTE *bytes, int size, int player)
     if (command.objects_change > 4 || size - head < command.number_count * 4)
         return false;
     int type = command.command_type;
+    // (the first of these has four numbers of its own there: TransportOrder)
+    if (type != 0x15f && (command.field_18 != NONE && !is_entry(command.field_18)
+                          || command.field_1c != NONE && !is_entry(command.field_1c)))
+        return false;
     if (type == 0xae)                   // a player has left
         return command.parameters[0] < PLAYERS;
     if (type >= COMMAND_PAUSE && type <= 0xac)
@@ -100,9 +111,12 @@ bool command_is_good(const BYTE *bytes, int size, int player)
         return command.field_14 >= 0 && command.field_14 <= 1000;
     if (type >= COMMAND_CREATE_PLATOON && type <= COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB)
         return player_command_is_good(command, player);
-    // Two sorts that the interface gives and the table of the types doesn't have: a unit made,
-    // by its record's number, which the factory looks for, and what's recorded
-    if (type == COMMAND_PRODUCE || (type >= COMMAND_BEGIN_RECORD && type <= COMMAND_REPEAT_RECORD_EXECUTION))
+    // Two sorts that the interface gives and the table of the types doesn't have: a unit made
+    // (or not any more), by its record's number, and what's recorded. A factory given a number
+    // of no record stops at it for good
+    if (type == COMMAND_PRODUCE)
+        return !command.parameters[0] || g_players[player]->research->record_by_id(command.field_14);
+    if (type >= COMMAND_BEGIN_RECORD && type <= COMMAND_REPEAT_RECORD_EXECUTION)
         return true;
     const CommandType *known = command_type_of(type);
     if (!known)

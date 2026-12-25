@@ -4,6 +4,7 @@
 // picture changes, no address, and not the second random numbers, which are for
 // the looks of things.
 #include <initializer_list>
+#include <stdio.h>
 #include <string.h>
 #include <windows.h>
 #include "worldsum.h"
@@ -12,10 +13,12 @@
 #include "../../src/building.h"
 #include "../../src/player.h"
 #include "../../src/research.h"
+#include "../../src/turnflags.h"
 #include "../../src/turns.h"
 #include "../../src/unit.h"
 
 extern "C" unsigned g_world_tick;
+extern "C" int g_turn_flags;
 extern "C" int g_random_state;
 extern "C" int g_land_random_state;
 extern "C" Class_0068fbf0 g_session_players;
@@ -171,8 +174,8 @@ void moon_sum_world(WorldSums *sums)
         }
         sums->levels[level] = sum.sum;
     }
+    sums->tick = g_world_tick;
     Sum shared;
-    shared.add(g_world_tick);
     shared.add(g_random_state);
     shared.add(g_land_random_state);
     for (int i = 0; i < 16; i++) {
@@ -184,16 +187,61 @@ void moon_sum_world(WorldSums *sums)
     sums->shared = shared.sum;
 }
 
-void moon_tell_worlds_differ(int index, int turn, unsigned levels)
+// --- the log -------------------------------------------------------------------
+
+namespace {
+
+struct NotedOrder {
+    DWORD tick;
+    int player;
+    int size;
+    BYTE start[32];
+};
+NotedOrder g_noted_orders[64];
+unsigned g_noted_count;
+
+void log_noted_orders()
 {
-    platform::log_line("the network: from turn %d on player %u's world isn't this one (tick %u, levels %#x)", turn,
-                       g_session_players.elements[index].field_0, g_world_tick, levels);
+    const unsigned most = sizeof g_noted_orders / sizeof *g_noted_orders;
+    for (unsigned i = g_noted_count > most ? g_noted_count - most : 0; i < g_noted_count; i++) {
+        const NotedOrder &order = g_noted_orders[i % most];
+        char bytes[2 * sizeof order.start + 1] = "";
+        for (int at = 0; at < order.size && at < (int)sizeof order.start; at++)
+            snprintf(bytes + 2 * at, 3, "%02x", order.start[at]);
+        platform::log_line("the network:   tick %u, player %d's order: %d bytes, %s", order.tick, order.player,
+                           order.size, bytes);
+    }
+}
+
+}
+
+void moon_note_order(const BYTE *order, int size, int player)
+{
+    NotedOrder &noted = g_noted_orders[g_noted_count++ % (sizeof g_noted_orders / sizeof *g_noted_orders)];
+    noted.tick = g_world_tick;
+    noted.player = player;
+    noted.size = size;
+    memcpy(noted.start, order, min(size, (int)sizeof noted.start));
+}
+
+void moon_tell_worlds_differ(int index, int turn, const WorldSums &own, const WorldSums &other)
+{
+    platform::log_line("the network: from turn %d on player %u's world isn't this one: tick %u, there %u", turn,
+                       g_session_players.elements[index].field_0, own.tick, other.tick);
+    for (int level = 0; level < WORLD_LEVELS; level++)
+        platform::log_line("the network:   level %d: %08x, there %08x%s", level, own.levels[level], other.levels[level],
+                           own.levels[level] == other.levels[level] ? "" : ", not the same");
+    platform::log_line("the network:   what's of no level: %08x, there %08x%s", own.shared, other.shared,
+                       own.shared == other.shared ? "" : ", not the same");
+    log_noted_orders();
+    if (g_turn_flags & TURNS_FOLLOWS)
+        return;                         // the one that decides has told the players
     WideText name;
     g_session_players.elements[index].field_4.to_wide(&name);
     WideText line;
     line.init();
-    format_wide(&line, L"The game of %s has come apart from the host's: they no longer play the same battle.",
-                name.buffer->text);
+    format_wide(&line, L"The game of %s has come apart from the host's (tick %d): they no longer play the same battle.",
+                name.buffer->text, own.tick);
     send_line_to_players(line.buffer->text, 0, 0xffff);
     line.destroy();
     name.destroy();
