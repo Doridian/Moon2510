@@ -2,9 +2,16 @@
 """The replay harness's games played by the native build (docs/PORT.md,
 "The replay"), against the original's own traces.
 
+  port_replay.py --pictures DIR [--scene NAME,...] [--bits 32|64] [--program PATH]
+                 [--renderer opengl|vulkan] [--card] [--size WxH]
+                    the frames of tools/frames.py's scenes ("base": the
+                    skirmish's own) as pictures, DIR/SCENE/TICK.bmp, by either
+                    renderer and at either width, each scene's trace beside
+                    them; frames.py pictures compares two such directories
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
                  [--bits 32|64] [--program PATH] [--compare] [--shot PNG]
                  [--frames TICK,... DIR] [--recording DIR] [--play-original]
+                 [--renderer opengl|vulkan] [--card] [--size WxH]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -24,6 +31,11 @@
                     --frames: the frames of these ticks into DIR, TICK.gl and
                     TICK.bmp, pinned and with the camera as tools/frames.py
                     has them, whose diff compares them
+                    --renderer: what draws (docs/PORT.md, "Vulkan"). Vulkan is
+                    always checked by its validation layers, and what they say
+                    fails the game. --card: on the graphics card, OpenGL too,
+                    in a gamescope that no screen shows; without it OpenGL is
+                    Mesa's, and Vulkan's pictures are shown nowhere
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
@@ -69,6 +81,10 @@ class Native:
     shot: str | None = None
     frames: tuple[str, str] | None = None
     recorded: Path | None = None
+    renderer = "opengl"
+    card = False
+    size = "1024x768"
+    pictures: tuple[str, str, Path] | None = None     # the ticks, the camera, and where to
 
     def run(self, *args: str) -> str:
         words = [a for a in args[1:] if a != "--"]
@@ -96,20 +112,18 @@ class Native:
         for name, data in scripts.items():
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(data)
-        r, w = os.pipe()
-        self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
-                                        "1024x768x24", "-nolisten", "tcp"], pass_fds=(w,),
-                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        os.close(w)
-        with os.fdopen(r) as f:
-            self.display = f":{f.readline().strip()}"
-        if self.display == ":":
-            raise replay.ReplayError("Xvfb didn't start")
+        if not self.card:
+            self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
-             "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1",
              "MOON_ORIGINAL_MENUS": "1"}     # not the port's word that something isn't there yet
+        if not self.card:
+            e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa"}
+        if self.renderer == "vulkan":
+            # (gamescope's layer adds an extension to the program's device without
+            # what that needs, which the validation layers would hold against us)
+            e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -123,14 +137,55 @@ class Native:
                   "E2150_FRAMES_PIN": "clock,pace", "E2150_CAMERA": frames.CAMERA,
                   "MOON_ORIGINAL_PIXELS": "1",  # not the port's own (src/opengl.cpp)
                   "MOON_SAMPLES": os.environ.get("MOON_SAMPLES", "8")}     # what Wine gives the original
+        if self.pictures:
+            ticks, camera, to = self.pictures
+            to.mkdir(parents=True, exist_ok=True)
+            e |= {"MOON_PICTURES": ticks, "MOON_PICTURES_DIR": str(to), "E2150_FRAMES_PIN": "clock,pace"}
+            if camera:
+                e["E2150_CAMERA"] = camera
         if self.recorded:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
+        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
+                   "--size", self.size, "--window", "--renderer", self.renderer]
+        if self.card:
+            for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
+                e.pop(screen)
+            wide, high = self.size.split("x")
+            command = ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
+                       "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", *command]
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
-                                             "--size", "1024x768", "--window"],
-                                            env=e, stdout=log, stderr=log)
+            self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
+        if self.card:
+            self.display = self.display_made()
+
+    def start_screen(self) -> None:
+        r, w = os.pipe()
+        self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
+                                        f"{self.size}x24", "-nolisten", "tcp"], pass_fds=(w,),
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os.close(w)
+        with os.fdopen(r) as f:
+            self.display = f":{f.readline().strip()}"
+        if self.display == ":":
+            raise replay.ReplayError("Xvfb didn't start")
+
+    def display_made(self) -> str:
+        """The display gamescope made: the one the game has, a process of the
+        session we started."""
+        for _ in range(100):
+            self.alive()
+            for process in Path("/proc").iterdir():
+                try:
+                    if (process.name.isdigit() and self.program and os.getsid(int(process.name)) == self.program.pid
+                            and os.path.samefile(process / "exe", self.path)):
+                        words = (process / "environ").read_bytes().split(b"\0")
+                        return next(v[8:].decode() for v in words if v.startswith(b"DISPLAY="))
+                except (OSError, StopIteration):
+                    continue
+            time.sleep(0.2)
+        raise replay.ReplayError("gamescope made no display")
 
     def alive(self) -> None:
         if self.program and self.program.poll() is not None:
@@ -166,8 +221,19 @@ class Native:
         self.tool("type", "--delay", "120", text)
 
     def picture(self, path: str) -> None:
-        subprocess.run(["import", "-window", "root", path], env={**os.environ, "DISPLAY": self.display},
-                       check=True)
+        e = {**os.environ, "DISPLAY": self.display}
+        if not self.card:
+            subprocess.run(["import", "-window", "root", path], env=e, check=True)
+            return
+        for _ in range(100):            # gamescope keeps each window's picture to itself, and there may be none yet
+            self.alive()
+            found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
+                                   capture_output=True, text=True, check=False).stdout.split()
+            if found and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
+                                            stderr=subprocess.DEVNULL).returncode:
+                return
+            time.sleep(0.2)
+        raise replay.ReplayError("the game has no window")
 
     def __getattr__(self, name: str) -> object:
         raise replay.ReplayError(f"the native build's driver hasn't got {name}")
@@ -177,11 +243,12 @@ class Native:
             self.picture(self.shot)
         for process in (self.program, self.screen):
             if process and process.poll() is None:
-                process.send_signal(signal.SIGTERM)
+                ours = process.pid if process is self.program else 0    # the session we gave it: gamescope's too
+                os.killpg(ours, signal.SIGTERM) if ours else process.send_signal(signal.SIGTERM)
                 try:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    os.killpg(ours, signal.SIGKILL) if ours else process.kill()
         if self.frames and self.program:
             to = Path(self.frames[1])
             to.mkdir(parents=True, exist_ok=True)
@@ -197,6 +264,47 @@ def unwritten() -> None:
     for name in sorted({line.split("gone on without ", 1)[1] for line in text.splitlines()
                         if "gone on without " in line}):
         print(f"port_replay: without {name}")
+
+
+def drawn_wrong(native: Native) -> int:
+    """Whether the renderer that was asked for didn't draw, or drew what the
+    validation layers have something to say of; and says so."""
+    if native.renderer != "vulkan":
+        return 0
+    text = (replay.run_dir() / "log.txt").read_text(errors="replace").splitlines()
+    said = [line for line in text if "vulkan check: " in line]
+    for line in said[:6]:
+        print(f"port_replay: {line}")
+    checked = any("Vulkan draws, checked" in line for line in text)
+    if not checked:
+        print("port_replay: Vulkan didn't draw, or not checked: " + " / ".join(
+            line for line in text if "ulkan" in line or "OpenGL" in line))
+    print(f"port_replay: the validation layers said {len(said)} things")
+    return int(bool(said) or not checked)
+
+
+def play_scenes(native: Native, scenes: list[str], to: Path) -> int:
+    """Pictures of tools/frames.py's scenes."""
+    bad = 0
+    for name in scenes:
+        scene = frames.load_scene(None if name == "base" else name)
+        ticks = [int(t) for t in scene.ticks.split(",")]
+        directory = to / name
+        shutil.rmtree(directory, ignore_errors=True)
+        native.pictures = scene.ticks, scene.camera, directory
+        directory.mkdir(parents=True)
+        try:
+            replay.play(scene.game, directory / f"{scene.game}.trace",
+                        ticks[-1] - frames.FIRST_TICK - scene.waited + 3, None, scene.orders)
+        except replay.ReplayError as e:
+            print(f"port_replay: {name}: {e}")
+            bad += 1
+        made = {int(f.stem) for f in directory.glob("*.bmp")}
+        missing = sorted(set(ticks) - made)
+        print(f"port_replay: {name}: {len(made)} of {len(ticks)} pictures"
+              + (f"; none of {', '.join(map(str, missing))}" if missing else ""))
+        bad += bool(missing) + drawn_wrong(native)
+    return int(bad > 0)
 
 
 def shot(native: Native, path: str) -> None:
@@ -356,6 +464,11 @@ def main() -> int:
     ap.add_argument("--shot")
     ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
     ap.add_argument("--recording", type=Path)
+    ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
+    ap.add_argument("--card", action="store_true")
+    ap.add_argument("--size", default="1024x768")
+    ap.add_argument("--pictures", type=Path, metavar="DIR")
+    ap.add_argument("--scene", default="base")
     args = ap.parse_args()
     if args.play_original:
         replay._local.name = f"{RUN}-original"
@@ -363,7 +476,8 @@ def main() -> int:
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
-    native.path = args.program or PROGRAMS[args.bits]
+    native.renderer, native.card, native.size = args.renderer, args.card, args.size
+    native.path = (args.program or PROGRAMS[args.bits]).resolve()
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
@@ -378,6 +492,8 @@ def main() -> int:
     setattr(replay, "records", counted)
     setattr(replay, "check_hook_log", lambda hooks_off: None)
     setattr(replay, "input_log", native_log)
+    if args.pictures:
+        return play_scenes(native, args.scene.split(","), args.pictures.resolve())
     if args.recording:
         return play_recording(native, args.recording.resolve(), args.ticks, args.bits)
     bad = 0
@@ -394,6 +510,7 @@ def main() -> int:
             print(f"port_replay: {name}: {e}")
         if not args.compare:
             unwritten()
+            bad += drawn_wrong(native)
         log = traced(name, args.bits).with_suffix(".input.log")
         if not args.compare and native_log().exists():
             shutil.copyfile(native_log(), log)
