@@ -2318,6 +2318,11 @@ It follows straight code only, to the next call or the next way in or out, and
 tells fields by their offset alone. So a listed function is read (`FN=` shows
 both codes at the call), and some are nothing: two writes of a stream in
 another order, a value of a local's. None of the exact matches is listed.
+With `--again` it lists the fields that both read before a call and only one
+looks up again after it, along every way to the next calls: a switch on a
+state whose case ends by a call that may move the state on, where the original
+asks about it again (0x45be20, 0x52f9f0). Most of that list is nothing: the
+same code laid out in another order.
 `equivcheck --change N` finds the same by running, where an input gets there.
 
 ## Running both

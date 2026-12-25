@@ -3,6 +3,7 @@
 
   latecheck.py [NAME...]        the candidates by function; with names, the code beside each too
   latecheck.py --status match   of another status than equiv's (config/lostsouls/hooks.tsv)
+  latecheck.py --again          fields that both read before a call, and only one looks up again after it
 
 A value read on the other side of a call is another value when the call
 changes it, and an emulator's run only shows that with an input on which it
@@ -13,6 +14,12 @@ code only, back and on to the next call or to where ways part or meet, and
 at an offset, not at whose field it is. So some of what it lists is nothing
 (two writes in another order, a value both keep), and each is to be read.
 What it doesn't list is not proven.
+
+--again looks along every way to the next calls, and back along all to the
+start: a state that the call may have moved on, which one side asks about
+again while the other goes by what it had (a switch on it, say). Only where
+the callee itself, or a method at the slot, stores at the offset, and not at
+the first few (SMALL), which every list and reference has.
 
 Virtual calls are looked up in the map objects' and the windows' classes.
 Lost Souls only, for its class table.
@@ -44,6 +51,7 @@ FAMILIES = ("007463d4", "0075a2f8")     # the vtables of what's on the map (the 
 FRAME = (x86.X86_REG_ESP, x86.X86_REG_EBP)
 M32 = 0xFFFFFFFF
 FIELD = -1                              # an object's, of no kind in particular
+SMALL = 0x18                            # below it: a list's count and elements, a reference count, a name
 FAR = 60                                # instructions looked at on each side of a call
 
 Key = tuple[str, int]                   # d: the callee; v: a virtual call's slot; r: by a register; o: our own code
@@ -52,8 +60,10 @@ Key = tuple[str, int]                   # d: the callee; v: a virtual call's slo
 class Call:
     """A call, and the displacements of what's loaded before and after it."""
 
-    def __init__(self, ins: x86flow.Ins, before: set[int], after: set[int]) -> None:
-        self.ins, self.before, self.after = ins, before, after
+    def __init__(self, ins: x86flow.Ins, before: set[int], after: set[int],
+                 ever: set[int], next_: set[int]) -> None:
+        self.ins, self.before, self.after = ins, before, after      # along straight code
+        self.ever, self.next = ever, next_                          # along any way to it, and from it to the next calls
 
     def key(self, ours: bool) -> Key:
         t = self.ins.target()
@@ -93,7 +103,22 @@ def calls(f: x86flow.Flow) -> list[Call]:
             out.update(loads(f.ins[p]))
         return out
 
-    return [Call(i, along(i.addr, True), along(i.addr, False)) for i in ins if i.name == "call"]
+    def anywhere(p: int, to: dict[int, list[int]], past_calls: bool) -> set[int]:
+        out: set[int] = set()
+        seen: set[int] = set()
+        left = list(to.get(p, []))
+        while left:
+            a = left.pop()
+            if a in seen or a not in f.ins:
+                continue
+            seen.add(a)
+            if past_calls or f.ins[a].name != "call":
+                out.update(loads(f.ins[a]))
+                left += to.get(a, [])
+        return out
+
+    return [Call(i, along(i.addr, True), along(i.addr, False), anywhere(i.addr, before, True),
+                 anywhere(i.addr, after, False)) for i in ins if i.name == "call"]
 
 
 class Callees:
@@ -117,6 +142,15 @@ class Callees:
     def may(self, target: int, disp: int) -> bool:
         kind = (emu.GLOBAL if disp >= emu.IMAGE[0] else FIELD, disp)
         return not self.orig.quiet(target) and bool(self.orig.may_change(kind, target))
+
+    @functools.cache
+    def stores(self, key: Key, disp: int) -> str:
+        """Which callee stores at that displacement itself."""
+        kind, t = key
+        them = [t] if kind == "d" else sorted(self.methods(t)) if kind == "v" else []
+        cell = (emu.GLOBAL if disp >= emu.IMAGE[0] else FIELD, disp)
+        some = [m for m in them if self.may(m, disp) and "stores" in self.orig.may_change(cell, m)]
+        return "" if not some else f"{t:08x}" if kind == "d" else f"slot +{t:x}, {some[0]:08x} and {len(some) - 1} more"
 
     @functools.cache
     def methods(self, slot: int) -> frozenset[int]:
@@ -146,7 +180,7 @@ def beside(a: x86flow.Flow, b: x86flow.Flow, at: tuple[int, int], symbols: dict[
     return [f"      {x[:62]:62} | {y[:70]}" for x, y in itertools.zip_longest(*sides, fillvalue="")]
 
 
-def candidates(callees: Callees, address: int, name: str, obj: Path, code: bool) -> list[str]:
+def candidates(callees: Callees, address: int, name: str, obj: Path, code: bool, again: bool) -> list[str]:
     orig = callees.orig
     ours = equivcheck.Loaded(orig, obj, name)
     a = orig.flow(address)
@@ -161,6 +195,11 @@ def candidates(callees: Callees, address: int, name: str, obj: Path, code: bool)
                      for d in sorted(ds)]
             told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: ours reads +{d:x} {how}, over {why}"
                     for how, d in found if (why := callees.why(x.key(False), d))]
+            if again:
+                both = x.ever & y.ever
+                told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: only {who} reads +{d:x} again, over {why}"
+                        for who, ds in (("the original", x.next - y.next), ("ours", y.next - x.next)) for d in sorted(ds & both)
+                        if SMALL <= d < 1 << 31 and (why := callees.stores(x.key(False), d))]
             out += told
             if told and code:
                 out += [*beside(a, b, (x.ins.addr, y.ins.addr), ours.symbols), ""]
@@ -171,6 +210,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("name", nargs="*", type=names.old)
     p.add_argument("--status", default="equiv")
+    p.add_argument("--again", action="store_true")
     args = p.parse_args()
     objects = equivcheck.objects()
     callees = Callees()
@@ -183,7 +223,7 @@ def main() -> int:
             continue
         count["functions"] += 1
         try:
-            found = candidates(callees, int(row[0], 16), row[1], objects[row[1]], bool(args.name))
+            found = candidates(callees, int(row[0], 16), row[1], objects[row[1]], bool(args.name), args.again)
         except (equivcheck.CantRun, KeyError) as e:
             print(f"{row[0]} {row[1]}: not compared: {e}", file=sys.stderr)
             count["not compared"] += 1
