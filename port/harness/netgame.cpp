@@ -285,8 +285,8 @@ static void give_some_order()
                 others.add(unit);
             else if (is_kind_of(unit, OBJECT_VEHICLE))
                 vehicles.add(unit);
-            else if (is_kind_of(unit, OBJECT_BUILDING))
-                buildings.add(unit);
+            else if (is_kind_of(unit, OBJECT_BUILDING) && (kinds_file() || some_record(static_cast<Building *>(unit))))
+                buildings.add(unit);        // (walls and what's on a building are buildings too)
         }
     }
     if (kinds_file()) {
@@ -302,7 +302,7 @@ static void give_some_order()
     static int orders;
     if (orders++ % 100 == 0) {
         char said[400];
-        int length = sprintf(said, "tick %u: %d vehicles, %d buildings, %d of others; of kind:record", g_world_tick,
+        int length = sprintf(said, "tick %u: %d vehicles, %d buildings that make something, %d of others; kind:record(ordered,state)", g_world_tick,
                              vehicles.count, buildings.count, others.count);
         for (int i = 0; i < buildings.count && length < 340; i++) {
             const Building *building = static_cast<Building *>(buildings.units[i]);

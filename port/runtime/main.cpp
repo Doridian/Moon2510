@@ -127,7 +127,7 @@ static const char usage[] =
     "                original has. The game's speed is the same with any\n"
     "These are kept for the next time.\n"
     "  --host        a network game made, listening at an address and a port\n"
-    "  --join        one joined, by the invite its host has; -: read from the standard input\n"
+    "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
     "  --name        the player's name for it\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
@@ -230,6 +230,28 @@ static void set_frames()
     moon_frames = there ? value.number : 60;
 }
 
+// An invite is as good as a key, and anybody on the machine can read a program's
+// arguments: so it's a file with it, or "-", the standard input. The harness's
+// programs take it as it is, for tools/netplay.py
+static bool read_invite(const char *given, char *invite, int size)
+{
+    if (moon_harness_start) {
+        snprintf(invite, size, "%s", given);
+        return true;
+    }
+    if (!strcmp(given, "-") && isatty(STDIN_FILENO))
+        fputs("The invite: ", stderr);
+    FILE *file = strcmp(given, "-") ? fopen(given, "r") : stdin;
+    if (!file || !fgets(invite, size, file)) {
+        fputs("moon2510: --join takes a file with the invite in it, or - to read it from the standard input\n", stderr);
+        return false;
+    }
+    invite[strcspn(invite, "\r\n")] = 0;
+    if (file != stdin)
+        fclose(file);
+    return true;
+}
+
 int main(int count, char **arguments)
 {
     Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0};
@@ -257,14 +279,11 @@ int main(int count, char **arguments)
     write_machine_settings();
     write_first_settings();
     write_size(asked);
-    // An invite of "-" comes from there: anybody on the machine can read a program's arguments
     static char invite[LINK_INVITE_MOST + 2];
-    if (asked.join && !strcmp(asked.join, "-")) {
-        if (!fgets(invite, sizeof invite, stdin))
-            invite[0] = 0;
-        invite[strcspn(invite, "\r\n")] = 0;
+    if (asked.join && !read_invite(asked.join, invite, sizeof invite))
+        return 2;
+    if (asked.join)
         asked.join = invite;
-    }
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))

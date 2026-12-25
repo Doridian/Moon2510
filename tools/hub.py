@@ -117,11 +117,24 @@ def cmd_check(widths: list[int], cxx: str) -> int:
         print(f"{Path(cxx).name}, {bits} bits")
         good = alone(program) and good
         good = session(program, program) and good
+        good = what_others_send(cxx, bits, program.parents[1]) and good
     if len(programs) == 2:
         print("a host of 32 bits, a guest of 64, and the other way round")
         good = session(programs[32], programs[64]) and session(programs[64], programs[32]) and good
     print("hub: " + ("all as it should be" if good else "NOT as it should be"))
     return 0 if good else 1
+
+
+def what_others_send(cxx: str, bits: int, out: Path) -> bool:
+    """port/net/session.cpp by itself, against players that send what they like."""
+    program = out / "session"
+    compiled([cxx, *port.flags(cxx, bits), "-w", "-O1", "-g", "-no-pie", port.PORT / "net" / "tests" / "session.cpp",
+              "-pthread", "-Wl,--unresolved-symbols=ignore-all", "-o", program])
+    done = subprocess.run([program], capture_output=True, text=True, check=False, timeout=60)
+    print(f"  {'what other players send':44} {'good' if not done.returncode else 'BAD'}")
+    if done.returncode:
+        print(done.stdout + done.stderr)
+    return done.returncode == 0
 
 
 def alone(program: Path) -> bool:

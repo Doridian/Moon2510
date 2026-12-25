@@ -41,7 +41,8 @@ extern DWORD g_turn_flags;
 extern int g_deciding_player;
 extern WORD g_places_without_machine;
 extern PlayersArray g_session_players;
-extern WideText g_default_computer_name;
+extern WideText g_default_computer_name;       // this player's name
+extern const DWORD g_player_name_colours[16];
 extern HANDLE g_lines_mutex;
 extern HANDLE g_sender_end_event;
 extern HANDLE DAT_00a3e9a8;             // wakes the receiving thread,
@@ -91,6 +92,9 @@ namespace {
 
 typedef std::vector<BYTE> Bytes;
 typedef std::vector<WCHAR> Characters;        // with its 0
+// (not of WCHAR: that's wchar_t made 16 bits wide, and the C++ library's own functions
+// for its strings are for 32)
+typedef std::u16string Line;
 
 // DirectPlay's answers and bits that the game knows
 const LONG FAILED_CALL = (LONG)0x80004005;
@@ -108,14 +112,16 @@ struct News {
     DWORD flags;                        // one that's gone: NETWORK_HOST, it was the host
     int number;                         // a message sent, and whether it went
     LONG result;
-    Characters text;                          // a name, or what's said
+    Characters text;                    // a name, or what's said:
+    Line name, shown_name;              // by whom; empty once it's in the text
 };
 
 std::mutex g_lock;                      // these; no function of the game's is called with it held
 std::deque<News> g_news;
+size_t g_news_bytes;                    // how much is in them
 std::map<DWORD, std::deque<Bytes>> g_setup;     // the setup's messages of each player, not read yet
 Bytes g_state;                          // the host's, the last
-std::set<DWORD> g_there;                // the others
+std::map<DWORD, Characters> g_there;    // the others, and their names, which the hub says
 std::set<int> g_parts;                  // files' parts on their way
 int g_first_host;                       // who was the host as this program came, by the
                                         // connection's number,
@@ -127,8 +133,21 @@ bool g_told;                            // and the player knows
 std::thread g_listener;
 std::string g_invite, g_error;
 
+// What another player can send faster than the game reads it. Beyond the news' limits
+// the rest stays at the connection, which has limits of its own; a guest
+// beyond the setup's is no program of ours
+const size_t NEWS_MOST = 4096, NEWS_BYTES_MOST = 0x1000000;
+const size_t SETUP_MOST = 256, SETUP_BYTES_MOST = 0x80000;
+
+// Marks that turn a line around or can't be seen: one name could pass for another by them
+bool is_hidden(unsigned c)
+{
+    return (c >= 0x7f && c <= 0x9f) || c == 0xad || c == 0x61c || (c >= 0x200b && c <= 0x200f)
+        || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c == 0xfeff;
+}
+
 // Texts between the connection's UTF-8 and the game's UTF-16. What makes no sense
-// in one that came is a '?', and what isn't a character to be seen a blank
+// in one that came is a '?', a control character a blank, and what's hidden left out
 Characters wide(const BYTE *at, size_t size)
 {
     Characters made;
@@ -141,6 +160,8 @@ Characters wide(const BYTE *at, size_t size)
             c = c << 6 | (*at++ & 0x3f);
         if (more || (c >= 0xd800 && c < 0xe000) || c > 0x10ffff)
             c = '?';
+        if (is_hidden(c))
+            continue;
         if (c >= 0x10000) {
             made.push_back((WCHAR)(0xd800 + ((c - 0x10000) >> 10)));
             c = 0xdc00 + ((c - 0x10000) & 0x3ff);
@@ -187,8 +208,11 @@ int send(DWORD to, int kind, const void *data, int size, bool sure)
 
 // --- what comes ---------------------------------------------------------------------
 
+size_t bytes_of(const News &news) { return news.bytes.size() + news.text.size() * sizeof(WCHAR); }
+
 void add_news(News news)
 {
+    g_news_bytes += bytes_of(news);
     g_news.push_back(std::move(news));
 }
 
@@ -209,10 +233,26 @@ bool is_open()
         && (size == 0 || described[0] == '0' || described[0] == '1' || described[0] == 'B' || described[0] == 'b');
 }
 
+// Whether a guest has no more of the setup's waiting than one of ours can have
+bool has_room_for_setup(const std::deque<Bytes> &waiting, size_t more)
+{
+    for (const Bytes &one : waiting)
+        more += one.size();
+    return waiting.size() < SETUP_MOST && more <= SETUP_BYTES_MOST;
+}
+
 void take_message(const LinkEvent &event, const Bytes &bytes)
 {
     DWORD from = game_number(event.player);
     if (bytes[0] == FOR_SETUP) {
+        // Only the setup's pages read them
+        if (g_turn_flags & TURNS_RUNNING)
+            return;
+        if (own_number() == 1 && !has_room_for_setup(g_setup[from], bytes.size())) {
+            platform::note("the network: player %u's setup is too much", from);
+            link_put_out(event.player);
+            return;
+        }
         // To the host anyone's, to a guest only the host's
         if (own_number() == 1)
             g_setup[from].emplace_back(bytes.begin() + 1, bytes.end());
@@ -231,6 +271,28 @@ void take_message(const LinkEvent &event, const Bytes &bytes)
     }
 }
 
+Line line_of(const WCHAR *text)
+{
+    Line made;
+    while (*text)
+        made += (char16_t)*text++;
+    return made;
+}
+
+Line line_of(const char *text) { return Line(text, text + strlen(text)); }
+
+Line name_of(DWORD player) { return line_of(g_there[player].data()); }
+
+// With its number, if another player has the same name
+Line shown_name_of(DWORD player)
+{
+    Line name = name_of(player);
+    bool twice = name.empty() || name == line_of(g_default_computer_name.buffer->text);
+    for (auto &other : g_there)
+        twice |= other.first != player && name == line_of(other.second.data());
+    return twice ? name + line_of((" (" + std::to_string(player) + ")").c_str()) : name;
+}
+
 void take_event(const LinkEvent &event, const Bytes &bytes)
 {
     DWORD player = event.player == LINK_ALL ? 0 : game_number(event.player);
@@ -246,10 +308,10 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
             link_put_out(event.player);
             break;
         }
-        g_there.insert(player);
+        g_there[player] = wide(bytes.data(), bytes.size());
         if (is_host) {
             News news = news_of(MESSAGE_CREATED, player);
-            news.text = wide(bytes.data(), bytes.size());
+            news.text = g_there[player];
             add_news(news);
         }
         break;
@@ -276,8 +338,12 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
             add_news(news_of(MESSAGE_HOST, player));
         break;
     case LINK_CHAT: {
+        if (!g_there.count(player))
+            break;
         News news = news_of(MESSAGE_CHAT, player);
         news.text = wide(bytes.data(), bytes.size());
+        news.name = name_of(player);
+        news.shown_name = shown_name_of(player);
         add_news(news);
         break;
     }
@@ -306,7 +372,8 @@ void listen_to_link()
     std::unique_lock<std::mutex> lock(g_lock);
     while (g_running) {
         LinkEvent event;
-        int come = link_next(&event, bytes.data(), (int)bytes.size());
+        bool full = g_news.size() >= NEWS_MOST || g_news_bytes >= NEWS_BYTES_MOST;
+        int come = full ? 0 : link_next(&event, bytes.data(), (int)bytes.size());
         if (come < 0) {
             bytes.resize(event.size);
             continue;
@@ -325,6 +392,63 @@ void listen_to_link()
         nanosleep(&time, 0);
         lock.lock();
     }
+}
+
+// --- a line of chat -----------------------------------------------------------------
+
+// The sender's program has put a name in front of its line, and could have put any, and
+// the marks of a colour ("<0x00ff00ff>name:<*> text", or "name: text"; FUN_006985e0,
+// src/turnthread.cpp). So a line is taken apart here and made anew, with the
+// name that the hub says it's from and the colour that the player has here
+
+// Without marks: a "<<>" is a '<'
+Line without_marks(const WCHAR *text)
+{
+    Line made;
+    for (; *text; text++) {
+        if (*text != '<') {
+            made += (char16_t)*text;
+        } else if (text[1] == '<' && text[2] == '>') {
+            made += (char16_t)*text;
+            text += 2;
+        } else {
+            while (text[1] && *text != '>')
+                text++;
+        }
+    }
+    return made;
+}
+
+Line with_marks_shown(const Line &text)
+{
+    Line made;
+    for (char16_t c : text) {
+        made += c;
+        if (c == '<')
+            made += line_of("<>");
+    }
+    return made;
+}
+
+Line said_by(const News &news)
+{
+    Line line = without_marks(news.text.data()), own = news.name + line_of(": ");
+    if (line.compare(0, own.size(), own) == 0)
+        line.erase(0, own.size());
+    int colour = -1;
+    for (int i = 0; g_turn_flags & TURNS_RUNNING && i < g_session_players.count; i++) {
+        const SessionPlayer &one = g_session_players.elements[i];
+        if ((DWORD)one.number == news.id && one.player_flags < 16 && g_players[one.player_flags])
+            colour = g_players[one.player_flags]->colour;
+    }
+    bool coloured = colour >= 0 && colour < 16;
+    Line made;
+    if (coloured) {
+        char mark[20];
+        snprintf(mark, sizeof mark, "<0x%08x>", (unsigned)g_player_name_colours[colour]);
+        made += line_of(mark);
+    }
+    return made + with_marks_shown(news.shown_name) + line_of(coloured ? ":<*> " : ": ") + with_marks_shown(line);
 }
 
 // --- what the game asks for -----------------------------------------------------------
@@ -436,7 +560,15 @@ class LinkTransport final : public TurnTransport {
         std::lock_guard<std::mutex> lock(g_lock);
         if (g_news.empty())
             return TRANSPORT_NO_MESSAGES;
-        const News &news = g_news.front();
+        News &news = g_news.front();
+        if (!news.shown_name.empty()) {
+            // (now, on the game's thread, with the turns' mutex held: the player's colour)
+            Line line = said_by(news);
+            g_news_bytes -= bytes_of(news);
+            news.text.assign(line.c_str(), line.c_str() + line.size() + 1);
+            g_news_bytes += bytes_of(news);
+            news.shown_name.clear();
+        }
         DWORD needed = size_of(news);
         bool fits = data && *size >= needed;
         *size = needed;
@@ -445,6 +577,7 @@ class LinkTransport final : public TurnTransport {
         write_news(news, data);
         *from = news.from;
         *to = own_number();
+        g_news_bytes -= bytes_of(news);
         g_news.pop_front();
         return 0;
     }
@@ -536,6 +669,7 @@ int __stdcall FUN_0067d650(int)
     {
         std::lock_guard<std::mutex> lock(g_lock);
         g_news.clear();
+        g_news_bytes = 0;
         g_setup.clear();
         g_state.clear();
         g_there.clear();
