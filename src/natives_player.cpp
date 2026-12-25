@@ -1041,7 +1041,7 @@ extern "C" int __stdcall FUN_00572a60()
     return 0;
 }
 
-// The other player's bit in this one's +0x42 or +0x44
+// Whether the other player is among this one's neutrals, or its enemies
 extern "C" int __stdcall IsNeutral(PlayerPart *player, PlayerPart *other)
 {
     if (player && other)

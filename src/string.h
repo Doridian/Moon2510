@@ -392,8 +392,8 @@ public:
     WideText *left(WideText *out, int count);
     WideText *right(WideText *out, int count);
     int find(WCHAR c, int start);
-    void LS_00716b00();                     // the spaces before it taken off,
-    void LS_00716b70();                     // and after it
+    void LS_00716b00();                     // the spaces after it taken off,
+    void LS_00716b70();                     // and before it
 
     void format_list(const WCHAR *format, va_list arguments);   // formatted (FormatV)
 
