@@ -143,6 +143,7 @@ static void install()
 }
 
 void net_game_frame();                  // netgame.cpp
+bool net_game_draws();
 void garbage_frame();                   // garbage.cpp
 void files_frame();                     // files.cpp
 
@@ -166,6 +167,8 @@ extern "C" void __wrap_draw_screen(int still)
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
         return __real_draw_screen(still);
+    if (!net_game_draws())
+        return;
     inside = true;
     probe_draw(still);
     inside = false;

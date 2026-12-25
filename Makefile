@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check turns-check setup-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check turns-check setup-check
 
 all: check
 
@@ -360,6 +360,13 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
+
+# the network game's hub, which is Go: the library beside the native program and the
+# hub by itself; hub-check: its tests, and two programs in a session (docs/NETPLAY.md, "The hub")
+hub:
+	$(PY) tools/hub.py build --bits 64 --bits 32
+hub-check:
+	$(PY) tools/hub.py check --bits 64 --bits 32
 
 # the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)

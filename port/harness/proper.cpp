@@ -101,32 +101,14 @@ static void check_record(const ProductionRecord *record, int player, BYTE kind)
     }
 }
 
+// What arrives at a player's part from the interface (netgame.cpp has the wraps)
+void check_arrived(PlayerPart *part, UnitCommand *command) { check_command("interface", command, part->player_number); }
+void check_arrived(PlayerPart *part, const ProductionRecord *record, int is_changed)
+{
+    check_record(record, part->player_number, is_changed ? 2 : 1);
+}
 
 // Each a member function, so that it's called as the one it stands for
-struct WrappedPart : PlayerPart {
-    void added(const ProductionRecord *record) asm("__wrap__ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord");
-    void real_added(const ProductionRecord *record) asm("__real__ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord");
-    void changed(const ProductionRecord *record) asm("__wrap__ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord");
-    void real_changed(const ProductionRecord *record) asm("__real__ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord");
-    void given(UnitCommand *command, ListSlot *objects) asm("__wrap__ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot");
-    void real_given(UnitCommand *command, ListSlot *objects) asm("__real__ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot");
-};
-void WrappedPart::added(const ProductionRecord *record)
-{
-    check_record(record, player_number, 1);
-    real_added(record);
-}
-void WrappedPart::changed(const ProductionRecord *record)
-{
-    check_record(record, player_number, 2);
-    real_changed(record);
-}
-void WrappedPart::given(UnitCommand *command, ListSlot *objects)
-{
-    check_command("interface", command, player_number);
-    real_given(command, objects);
-}
-
 struct WrappedScriptedUnit : ScriptedUnit {
     int given(UnitCommand *command) asm("__wrap__ZN12ScriptedUnit16own_give_commandEP11UnitCommand");
     int real_given(UnitCommand *command) asm("__real__ZN12ScriptedUnit16own_give_commandEP11UnitCommand");

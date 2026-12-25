@@ -134,23 +134,30 @@ SIDES = {
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
                                                              "saves", "scene", "recording", "input", "frames"))]
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
-# The orders given, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
-ORDERS_GIVEN = [*(f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
-                  for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")),
-                "_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot",
-                *(f"_ZN10PlayerPart12{name}EPK16ProductionRecord" for name in ("FUN_004c99a0", "FUN_004c9d00"))]
+# Commands that units get, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
+UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
+               for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")]
+
+# Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
+ARRIVALS = ["_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot", "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord",
+            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
 
 
-# What stands behind port/net/link.h (link --net): nothing, or the tests' Unix
-# socket, which the harness has if nothing else is said (tools/netplay.py)
-NETS = {"none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+# What stands behind port/net/link.h (link --net): the hub's library, which the
+# program opens when it needs it (tools/hub.py); nothing; or the tests' Unix socket,
+# which the harness has if nothing else is said (tools/netplay.py)
+NETS = {"hub": "port/net/hublink.cpp", "none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+
+
+def net_of(harness: bool, net: str) -> str:
+    return net or ("test" if harness else "hub")
 
 
 def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
-    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net or ("test" if harness else "none")]]
+    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net_of(harness, net)]]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
@@ -457,7 +464,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ORDERS_GIVEN]] if args.harness else []
+    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
     try:
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
@@ -468,6 +475,9 @@ def cmd_link(args: argparse.Namespace) -> int:
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():
         print(f"{len(texts):6d} {kind}")
+    if net_of(args.harness, args.net) == "hub":
+        import hub
+        return 0 if hub.library(args.bits, out) else 1
     return 0
 
 

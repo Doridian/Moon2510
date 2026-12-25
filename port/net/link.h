@@ -78,13 +78,18 @@ enum {
     // This program isn't in the session any more. `value`: 1 the connection was
     // lost, 2 the host put it out, 3 the hub has ended the session. It's the
     // last: after it link_next gives 0 and link_send 0, until link_close
-    LINK_LOST = 8
+    LINK_LOST = 8,
+    // The invite is another from now on, and those before are no good: the bytes
+    // are the new one, as link_host gives it. To the host only: when it has put a
+    // player out, who knew the one before; when a hub that runs by itself has
+    // renewed its certificate; and to a player that becomes the host
+    LINK_INVITE = 9
 };
 
 // The order of what link_next gives:
 // - Everything but the unsure messages comes in the order the hub had it, the
 //   same for all players: sure messages, LINK_CAME, LINK_GONE, LINK_DATA,
-//   LINK_HOST_NOW, LINK_CHAT. What one sends itself it isn't given; LINK_SENT has
+//   LINK_HOST_NOW, LINK_CHAT. (LINK_INVITE too, for the host.) What one sends itself it isn't given; LINK_SENT has
 //   no place in this order.
 // - An unsure message may be lost, come late, or in another order. Never twice,
 //   never in part.
