@@ -75,9 +75,10 @@ RUN = os.environ.get("E2150_RUN", "native")
 
 
 def on_the_card(wide: str, high: str) -> list[str]:
-    """What runs a program on the graphics card, with a display that no screen shows."""
+    """What runs a program on the graphics card, with a display that no screen shows.
+    (Without SDL_VIDEO_DRIVER the program would find the desktop's Wayland by itself.)"""
     return ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
-            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY"]
+            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", "SDL_VIDEO_DRIVER=x11"]
 
 
 def display_of(session: int, program: Path) -> str | None:
@@ -145,7 +146,7 @@ class Native:
             (user / name).write_bytes(data)
         if not self.card:
             self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         if not self.card:
