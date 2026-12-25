@@ -301,7 +301,8 @@ static __forceinline void list_refinery(Building *building, SelectionCommandArra
 
 static __forceinline PlayerPart *part_beside(Building *building, int player)
 {
-    return g_players[player]->part_in(building->player_part()->get_level_index());
+    Player *other = g_players[player];
+    return other->part_in(building->player_part()->get_level_index());
 }
 
 // What it can leave to the computer, and whose view it can have
@@ -329,7 +330,8 @@ static __forceinline void list_headquarters(Building *building, SelectionCommand
                 continue;
             if (building->player_part()->is_friend(part_beside(building, i)))
                 continue;
-            if (building->player_part()->player->player_bit & g_players[i]->field_3e)
+            WORD seen_by = g_players[i]->field_3e;
+            if (building->player_part()->player->player_bit & seen_by)
                 continue;
             Text shown;
             Text about;

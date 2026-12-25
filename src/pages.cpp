@@ -1590,10 +1590,17 @@ static __forceinline CActive *vehicle_at(int sort, int index)
     return (CActive *)g_vehicles_by_sort[sort].elements[index];
 }
 
-// Whether a vehicle is selected, and the player's own
+// Whether a vehicle is the player's own: the interface is looked up before the
+// vehicle is asked for its part
+static __forceinline int is_own(CActive *vehicle)
+{
+    GameInterface *shown = g_interface;
+    return vehicle->player_part() == shown->get_part();
+}
+// Whether it's selected too
 static __forceinline int own_selected(CActive *vehicle)
 {
-    return vehicle->FUN_0049bd90_s295() && vehicle->player_part() == g_interface->get_part();
+    return vehicle->FUN_0049bd90_s295() && is_own(vehicle);
 }
 
 Class_007341ec *Class_007341ec::construct()
@@ -1943,7 +1950,7 @@ void Class_007341ec::FUN_004f1ff0()
                                         : -1);
             // own_selected(), with the vehicle looked up again for its part
             if (vehicle_at(field_284, i)->FUN_0049bd90_s295()
-                && vehicle_at(field_284, i)->player_part() == g_interface->get_part())
+                && is_own(vehicle_at(field_284, i)))
                 press_item(item);
         }
     FUN_004e7800();

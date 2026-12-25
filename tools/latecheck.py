@@ -61,9 +61,10 @@ class Call:
     """A call, and the displacements of what's loaded before and after it."""
 
     def __init__(self, ins: x86flow.Ins, before: set[int], after: set[int],
-                 ever: set[int], next_: set[int]) -> None:
+                 ever: set[int], last: set[int], next_: set[int]) -> None:
         self.ins, self.before, self.after = ins, before, after      # along straight code
-        self.ever, self.next = ever, next_                          # along any way to it, and from it to the next calls
+        self.ever = ever                                            # along any way to it
+        self.last, self.next = last, next_                          # and along any from the calls before, and to those after it
 
     def key(self, ours: bool) -> Key:
         t = self.ins.target()
@@ -118,7 +119,7 @@ def calls(f: x86flow.Flow) -> list[Call]:
         return out
 
     return [Call(i, along(i.addr, True), along(i.addr, False), anywhere(i.addr, before, True),
-                 anywhere(i.addr, after, False)) for i in ins if i.name == "call"]
+                 anywhere(i.addr, before, False), anywhere(i.addr, after, False)) for i in ins if i.name == "call"]
 
 
 class Callees:
@@ -168,6 +169,13 @@ class Callees:
         return "a register" if kind == "r" else ""
 
 
+def late(x: Call, y: Call) -> set[int]:
+    """What x's side loads before its call and y's only after it. Along straight code, but for what both load on both
+    sides of it, further on or where ways meet; and along all the ways there are to the calls before and after."""
+    return (x.before - x.after) & (y.after - y.before) - (x.last & x.next & y.last & y.next) \
+        | (x.last - x.next) & (y.next - y.last)
+
+
 def beside(a: x86flow.Flow, b: x86flow.Flow, at: tuple[int, int], symbols: dict[int, str]) -> list[str]:
     """The code around a call of each, side by side."""
     sides = []
@@ -190,9 +198,7 @@ def candidates(callees: Callees, address: int, name: str, obj: Path, code: bool,
     pairs = difflib.SequenceMatcher(None, [c.key(False) for c in one], [c.key(True) for c in two], False)
     for n, m, size in pairs.get_matching_blocks():
         for x, y in zip(one[n:n + size], two[m:m + size]):
-            found = [(how, d) for how, ds in (("later", (x.before - x.after) & (y.after - y.before)),
-                                              ("earlier", (y.before - y.after) & (x.after - x.before)))
-                     for d in sorted(ds)]
+            found = [(how, d) for how, ds in (("later", late(x, y)), ("earlier", late(y, x))) for d in sorted(ds)]
             told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: ours reads +{d:x} {how}, over {why}"
                     for how, d in found if (why := callees.why(x.key(False), d))]
             if again:

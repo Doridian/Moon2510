@@ -85,10 +85,12 @@ static __forceinline void make_combo(Dialog *const &page, int id, const RECT &pl
     make<ComboBox>()->FUN_00638060(COMBO, &place, page, id, 0);
 }
 
+// look: its number, below 0 for none
 static __forceinline void make_button(Dialog *const &page, int id, const char *text, const RECT &place,
-                                      Look *look)
+                                      int look)
 {
-    make<Button>()->make_button(text, CHILD, &place, page, id, look);
+    Button *button = make<Button>();
+    button->make_button(text, CHILD, &place, page, id, look < 0 ? 0 : g_looks[look]);
 }
 
 // A page put in the panel, its tab with only its name's first letter unless
@@ -208,16 +210,16 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
     make_box(page, EDIT_NUMBER, place);
     place.left = place.right;
     place.right += button;
-    make_button(page, BUTTON_LESS, g_empty_text, place, g_looks[LOOK_LESS]);
+    make_button(page, BUTTON_LESS, g_empty_text, place, LOOK_LESS);
     place.left = place.right;
     place.right += button;
-    make_button(page, BUTTON_MORE, g_empty_text, place, g_looks[LOOK_MORE]);
+    make_button(page, BUTTON_MORE, g_empty_text, place, LOOK_MORE);
     place.left = place.right + button / 2;
 
     look_up_text(&text, "translateEditorStartingPoint");
     size = measure(text, LOOK_LABEL);
     place.right = size.cx / 2 + size.cy + size.cx + x;
-    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, 0);
+    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, -1);
 
     // What there is to put: whose, what kind of thing and which
     place.left = size.cy + x;

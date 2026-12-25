@@ -497,7 +497,8 @@ void GameInterface::FUN_004907c0(CActive *vehicle, Building *building)
         && ((CActive *)groups.elements[group].objects.elements[0])->FUN_0049bd90_s295()) {
         if (level_of(vehicle) == level_index) {
             FUN_00489e10(0);
-            if (part == vehicle->player_part())
+            PlayerPart *own = part;
+            if (vehicle->player_part() == own)
                 FUN_0047fed0(vehicle, 1, level_index);
             FUN_00489f80(1, 0, 0);
             field_38 = group - 0x10000;
