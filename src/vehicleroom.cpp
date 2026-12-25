@@ -11,13 +11,13 @@
 #include "lists.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 extern "C" WORD FUN_00567820();         // a new number for a search
 extern "C" WORD DAT_009d08be;           // the last one
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y;
-extern "C" const BYTE g_opposite_ways[8];       // the opposite ones
 
 int Vehicle::ask_for_room(int x, int y, int layer, int way, int steps,
                           unsigned __int64 route)
@@ -141,7 +141,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
             int to_y = g_way_steps_y[way] + y;
             DWORD tile = g_tiles[to_y][to_x];
             BYTE ground = g_speed_by_ground[on ? (tile >> (on + 0x12) & 1 ? 0 : 15) : tile & 15];
-            if (ground == 0xff || !entry_values[0x7c / 4 + ground])
+            if (ground == 0xff || !entry_values[VALUE_SPEEDS + ground])
                 continue;
             int there = tile >> (on * 3 + 12) & 7;
             if (there == 0) {
@@ -183,14 +183,14 @@ static __forceinline void add_region(RegionArray &regions, MapRegion *region)
 }
 
 // The way put at its start, one step: on from there to where it was going
-// (at its own destination it comes back, unless it has bit 3 of +0x11e, which
+// (at its own destination it comes back, unless DESTINATION_CAN_CHANGE
 // makes the next tile its destination)
 static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int to_x,
                                    int to_y, int on, unsigned bits)
 {
     if (vehicle->destination_x == x && vehicle->destination_y == y
-        && (vehicle->destination_flags & 2) >> 1 == on) {
-        if (!(vehicle->destination_flags & 8)) {
+        && (vehicle->destination_flags & DESTINATION_LAYER) >> 1 == on) {
+        if (!(vehicle->destination_flags & DESTINATION_CAN_CHANGE)) {
             vehicle->way = (__int64)0x14000000 << 32
                                  | (unsigned)(g_opposite_ways[way] << 3 | way);
         } else {
@@ -201,14 +201,15 @@ static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int 
         }
         vehicle->set_done(1);
         if (!vehicle->IsMoving())
-            vehicle->set_action_state(2);
+            vehicle->set_action_state(VEHICLE_MOVES);
     } else {
         vehicle->way = (__int64)bits << 32 | (unsigned)way;
     }
     vehicle->kept_way = vehicle->way;
     vehicle->route_regions.set_size(0, -1, 1);
-    add_region(vehicle->route_regions, region_at(x, y, on, vehicle->entry_values[38] >> 3));
-    MapRegion *next = region_at(to_x, to_y, on, vehicle->entry_values[38] >> 3);
+    add_region(vehicle->route_regions, region_at(x, y, on,
+        vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT));
+    MapRegion *next = region_at(to_x, to_y, on, vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT);
     if (vehicle->route_regions.elements[0].region != next)
         add_region(vehicle->route_regions, next);
 }
@@ -268,7 +269,7 @@ int Vehicle::make_room(int ticks, int from)
         step_ticks_left = 0x7fff;
         step_ticks = 0x7fff;
         if (!IsMoving())
-            set_action_state(2);
+            set_action_state(VEHICLE_MOVES);
         release(other);
         return ticks + 10;
     }
@@ -288,26 +289,27 @@ int Vehicle::make_room(int ticks, int from)
     if (way_wait_ticks > 0xfff || way_wait_ticks == 0)
         way_wait_ticks = 1;
     if (!IsMoving())
-        set_action_state(2);
+        set_action_state(VEHICLE_MOVES);
     release(other);
     return 10;
 }
 
-// One of a pair of effects made at a place of the vehicle's mesh (0x31: at its middle)
-static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int kind,
-                                     int place, const Position &point, int stays, int b)
+// One of a pair of effects made at a place of the vehicle's mesh (NO_PLACE: at its middle)
+static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int entry,
+                                     int place, const Position &point, int puffs_go_along,
+                                         int turns)
 {
-    PuffSource *room = (PuffSource *)allocate_effect(sizeof(PuffSource));
-    PuffSource *effect = room ? room->construct() : 0;
+    PuffSource *place_for_it = (PuffSource *)allocate_effect(sizeof(PuffSource));
+    PuffSource *effect = place_for_it ? place_for_it->construct() : 0;
     let_go(slot);
     slot = effect;
-    effect->make_from_entry(kind);
-    if (b)
+    effect->make_from_entry(entry);
+    if (turns)
         ((PuffSource *)slot)->turn_with_followed();
     else
         ((PuffSource *)slot)->go_with_followed();
     ((PuffSource *)slot)->set_seen_by(vehicle->players_seeing());
-    if (place == 0x31) {
+    if (place == NO_PLACE) {
         ((PuffSource *)slot)->place_at(&vehicle->position, &vehicle->heading, 1);
     } else {
         Position position(point);
@@ -315,12 +317,12 @@ static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int
     }
     ((PuffSource *)slot)->follow(vehicle);
     ((PuffSource *)slot)->use_second_state();
-    if (!stays)
+    if (!puffs_go_along)
         ((PuffSource *)slot)->keep_puffs_in_place();
 }
 
-void Vehicle::replace_effects(CountedObject **slots, int kind, int first, int second,
-                              int stays, int b)
+void Vehicle::replace_effects(CountedObject **slots, int entry, int first, int second,
+                              int puffs_go_along, int turns)
 {
     Position point(0, 0, 0);
     if (slots[0]) {
@@ -328,22 +330,22 @@ void Vehicle::replace_effects(CountedObject **slots, int kind, int first, int se
         let_go(slots[0]);
         slots[0] = 0;
     }
-    if (kind != -1 && (first == 0x31 || mesh->position_of_slot(first, heading, &point))) {
+    if (entry != -1 && (first == NO_PLACE || mesh->position_of_slot(first, heading, &point))) {
         point.x += position.x;
         point.y += position.y;
         point.z += position.z;
-        put_effect(this, slots[0], kind, first, point, stays, b);
+        put_effect(this, slots[0], entry, first, point, puffs_go_along, turns);
     }
     if (slots[1]) {
         ((PuffSource *)slots[1])->end_with_last_puff();
         let_go(slots[1]);
         slots[1] = 0;
     }
-    if (kind != -1 && second < 0x31 && mesh->position_of_slot(second, heading, &point)) {
+    if (entry != -1 && second < NO_PLACE && mesh->position_of_slot(second, heading, &point)) {
         point.x += position.x;
         point.y += position.y;
         point.z += position.z;
-        put_effect(this, slots[1], kind, 0, point, stays, b);
+        put_effect(this, slots[1], entry, 0, point, puffs_go_along, turns);
     }
 }
 

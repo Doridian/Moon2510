@@ -12,12 +12,13 @@
 #include "lists.h"
 #include "arrays.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 extern "C" const BYTE DAT_00745df4[3];      // how fast a rotor turns for each of its pictures
 extern "C" const BYTE LSDAT_00764809;       // and at once
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
-// The buildings 0x4b2fc0 looks through, kept between its calls
+// The buildings FUN_004b2fc0 looks through, kept between its calls
 extern "C" ObjectArray g_landing_buildings;
 extern "C" BYTE DAT_0076cbe4;               // bit 0 once it's made
 
@@ -134,13 +135,13 @@ int Vehicle::own_tick_fall()
 
 void Vehicle::LS_004b4030()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2)
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR)
         wheel_frame = LSDAT_00764809;
 }
 
 void Vehicle::LS_004b4050()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2) {
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR) {
         field_179 += wheel_frame / 6;
         int frame;
         for (frame = 3; frame > 0; frame--)

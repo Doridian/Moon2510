@@ -1,5 +1,6 @@
 // The vehicles (Vehicle, src/vehicle.h): what the script natives ask
-// of them through the base's slots 97 to 156, the actions taken up, the
+// of them (where to go, what to fire at, where to be
+// supplied), the actions taken up, the
 // destination, and the tile a vehicle is in or steps to. The steps
 // themselves are in src/vehiclemove.cpp.
 #include <windows.h>
@@ -15,7 +16,9 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "equipment.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_vehicle = 0;
@@ -24,14 +27,14 @@ static CountedObject *const g_null_object_vehicle = 0;
 // 256
 extern "C" const int g_arc_tangents[257];
 
-// What slot 112 found (Vehicle::own_next_tile_x): the angle, the layer, y and x, which slots
-// 113 to 115 return
+// What own_next_tile_x found: the angle, the layer, y and x. The three after it
+// return the rest
 extern "C" int DAT_0076cc84;
 extern "C" int DAT_0076cc88;
 extern "C" int DAT_0076cc8c;
 extern "C" int DAT_0076cc90;
 
-// And slots 148 and 152: the layer, y and x
+// And what own_find_supply_place and own_supply_exit_x did: the layer, y and x
 extern "C" int DAT_0076cc78;
 extern "C" int DAT_0076cc7c;
 extern "C" int DAT_0076cc80;
@@ -128,8 +131,8 @@ void Vehicle::own_release_held()
 
 void Vehicle::own_release_all()
 {
-    replace_effects(moving_effects, -1, 0x31, 0x31, 1, 1);
-    replace_effects(ground_effects, -1, 0x31, 0x31, 1, 1);
+    replace_effects(moving_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
+    replace_effects(ground_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
     clear(followed_object, g_null_object_vehicle);
     ScriptedUnit::own_release_all();
 }
@@ -152,7 +155,7 @@ int Vehicle::FUN_004a5f90(int x, int y, int z, int facing)
     return 1;
 }
 
-// Its slot 355, and its player changed
+// Disabled: one that flies falls to its end
 
 void Vehicle::FUN_004a7db0()
 {
@@ -167,20 +170,20 @@ void Vehicle::own_change_player(PlayerPart *part, int b)
     PlayerPart *old = player_part();
     if (!old->is_friend(part)) {
         switch (action_state) {
-        case 2:
-        case 3: {
+        case VEHICLE_MOVES:
+        case VEHICLE_TURNS: {
             int x, y, z;
             BYTE angle;
             FUN_004b29a0(&x, &y, &z, &angle);
-            set_state(2);
+            set_state(VEHICLE_MOVES);
             break;
         }
         case 4:
         case 5:
-            set_state(5);
+            set_state(VEHICLE_LEAVES_SUPPLY);
             break;
         case 6:
-            set_state(7);
+            set_state(VEHICLE_ENDS_WAITING);
             break;
         }
     }
@@ -194,27 +197,28 @@ void Vehicle::own_change_player(PlayerPart *part, int b)
 void Vehicle::own_take_up_action()
 {
     int asked = asked_action.action;
-    if (asked >= 2 && asked <= 12) {
-        if (action_state == 0 || action_state > 1 && action_state <= 7) {
+    if (asked >= ACTION_MOVE && asked <= ACTION_ENTER_SUPPLY) {
+        if (action_state == VEHICLE_IDLE || action_state > VEHICLE_WAITS
+            && action_state <= VEHICLE_ENDS_WAITING) {
             FUN_004a8a40();
             return;
         }
-    } else if (action_state >= 2 && action_state <= 7) {
+    } else if (action_state >= VEHICLE_MOVES && action_state <= VEHICLE_ENDS_WAITING) {
         switch (action_state) {
-        case 2:
-        case 3: {
+        case VEHICLE_MOVES:
+        case VEHICLE_TURNS: {
             int x, y, z;
             BYTE angle;
             FUN_004b29a0(&x, &y, &z, &angle);
-            set_state(2);
+            set_state(VEHICLE_MOVES);
             break;
         }
         case 4:
         case 5:
-            set_state(5);
+            set_state(VEHICLE_LEAVES_SUPPLY);
             break;
         case 6:
-            set_state(7);
+            set_state(VEHICLE_ENDS_WAITING);
             break;
         }
         return;
@@ -226,20 +230,20 @@ void Vehicle::own_stop_action()
 {
     ScriptedUnit::stop_action();
     switch (action_state) {
-    case 2:
-    case 3: {
+    case VEHICLE_MOVES:
+    case VEHICLE_TURNS: {
         int x, y, z;
         BYTE angle;
         FUN_004b29a0(&x, &y, &z, &angle);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
     }
     case 4:
     case 5:
-        set_state(5);
+        set_state(VEHICLE_LEAVES_SUPPLY);
         break;
     case 6:
-        set_state(7);
+        set_state(VEHICLE_ENDS_WAITING);
         break;
     }
 }
@@ -277,73 +281,73 @@ void Vehicle::FUN_004a8a40()
     asked_action.action = 0;
     clear(asked_action.action_object.object, g_null_object_vehicle);
     switch (action.action) {
-    case 2:
+    case ACTION_MOVE:
         set_destination(action.x, action.y, action.z, 0xff, 0xff, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 3:
+    case ACTION_MOVE_EXACTLY:
         set_destination(action.x, action.y, action.z, 0xff, 0xf1, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 4:
+    case ACTION_LAND_AT:
         if (flies())
             set_destination(action.x, action.y, 1, (BYTE)action.value, 0xff, -1);
         else
             set_destination(action.x, action.y, action.z, (BYTE)action.value, 0xff, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 5:
+    case ACTION_LAND_EXACTLY_AT:
         if (flies())
             set_destination(action.x, action.y, 1, (BYTE)action.value, 0xf1, -1);
         else
             set_destination(action.x, action.y, action.z, (BYTE)action.value, 0xf1, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 6:
+    case ACTION_FLY_TO:
         if (flies())
             set_destination(action.x, action.y, 2, 0xff, 0xff, -1);
         else
             set_destination(action.x, action.y, action.z, 0xff, 0xff, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 7:
+    case ACTION_FLY_EXACTLY_TO:
         if (flies())
             set_destination(action.x, action.y, 2, 0xff, 0xf1, -1);
         else
             set_destination(action.x, action.y, action.z, 0xff, 0xf1, -1);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 8:
+    case ACTION_MOVE_STEPS:
         if (flies())
             set_destination(action.x, action.y, 2, 0xff, 0xff, action.value);
         else
             set_destination(action.x, action.y, action.z, 0xff, 0xff, action.value);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
-    case 9:
+    case ACTION_TURN:
         set_destination(-1, -1, -1, (BYTE)action.value, 0xff, -1);
-        set_state(3);
+        set_state(VEHICLE_TURNS);
         break;
-    case 10: {
+    case ACTION_STOP: {
         int x, y, z;
         BYTE angle;
         FUN_004b29a0(&x, &y, &z, &angle);
         set_done(1);
-        set_state(2);
+        set_state(VEHICLE_MOVES);
         break;
     }
     case 11:
         if (flies()) {
             set_done(1);
             set_destination(-1, -1, 1, 0xff, 0xff, -1);
-            set_state(2);
+            set_state(VEHICLE_MOVES);
         }
         break;
     case 12:
@@ -360,7 +364,7 @@ void Vehicle::FUN_004a8a40()
                         && !((this->position.y ^ position.y) & ~0xff)
                         && !((position.z ^ this->position.z) & 0xe000)) {
                         turn_at(this, angle, position.z);
-                        set_state(4);
+                        set_state(VEHICLE_ENTERS_SUPPLY);
                     }
                 }
                 let_go(object);
@@ -377,7 +381,8 @@ int Vehicle::tick_move()
         if (FUN_004a9330())
             return 1;
         begin_next_step();
-    } else if ((entry_values[38] >> 3 & 7) == 3 || (entry_values[38] >> 3 & 7) == 4) {
+    } else if ((entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_IN_AIR
+        || (entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_IN_AIR_4) {
         if (move_on_in_air())
             return 1;
         FUN_004ad420();
@@ -397,7 +402,7 @@ void Vehicle::FUN_004a9150()
 
 void Vehicle::own_set_cursors(CursorTable *cursors)
 {
-    if (entry_values[32] > 0 && !entry_values[37]) {
+    if (entry_values[VALUE_SPEED_1] > 0 && !entry_values[VALUE_SPEED_IN_AIR]) {
         cursors->cursors.cursor_by_target[0] = 8;
         cursors->cursors.cursor_by_target[2] = 8;
         cursors->cursors.cursor_by_target[5] = 8;
@@ -411,11 +416,11 @@ void Vehicle::own_set_cursors(CursorTable *cursors)
         cursors->cursors.cursor_by_target[36] = 10;
         cursors->cursors.cursor_by_target[55] = 9;
     }
-    if (entry_values[35] > 0)
+    if (entry_values[VALUE_SPEED_ON_WATER] > 0)
         cursors->cursors.cursor_by_target[3] = 8;
-    if (entry_values[36] > 0)
+    if (entry_values[VALUE_SPEED_ON_WATER_2] > 0)
         cursors->cursors.cursor_by_target[4] = 8;
-    if (entry_values[37] > 0) {
+    if (entry_values[VALUE_SPEED_IN_AIR] > 0) {
         cursors->cursors.cursor_by_target[0] = 8;
         cursors->cursors.cursor_by_target[1] = 8;
         cursors->cursors.cursor_by_target[2] = 8;
@@ -460,7 +465,7 @@ int Vehicle::own_is_flier_down()
 
 // The destination
 
-void Vehicle::set_destination(int x, int y, int z, BYTE angle, BYTE flags, int speed)
+void Vehicle::set_destination(int x, int y, int z, BYTE angle, BYTE flags, int steps)
 {
     if (x < 0) {
         x = tile_x();
@@ -474,29 +479,29 @@ void Vehicle::set_destination(int x, int y, int z, BYTE angle, BYTE flags, int s
     destination_y = y;
     destination_flags = destination_flags & ~0xf0 | (BYTE)(angle & 0xf0);
     if (!flies())
-        destination_flags = destination_flags & ~2 | (z ? 2 : 0);
+        destination_flags = destination_flags & ~DESTINATION_LAYER | (z ? 2 : 0);
     else
         destination_flags = destination_flags & ~3 | z;
     if (flags & 4)
-        destination_flags |= 4;
+        destination_flags |= DESTINATION_NEAR_ENOUGH;
     else
-        destination_flags &= ~4;
+        destination_flags &= ~DESTINATION_NEAR_ENOUGH;
     if (flags & 8)
-        destination_flags |= 8;
+        destination_flags |= DESTINATION_CAN_CHANGE;
     else
-        destination_flags &= ~8;
+        destination_flags &= ~DESTINATION_CAN_CHANGE;
     if (flags & 2)
-        destination_flags |= 0x100;
+        destination_flags |= DESTINATION_GIVES_WAY;
     else
-        destination_flags &= ~0x100;
+        destination_flags &= ~DESTINATION_GIVES_WAY;
     if (flags & 1)
         destination_flags |= 0x200;
     else
         destination_flags &= ~0x200;
-    if (speed < 0)
-        destination_flags |= 0x800;
+    if (steps < 0)
+        destination_flags |= DESTINATION_ANY_STEPS;
     else
-        destination_flags = destination_flags & 0x7ff | speed << 12;
+        destination_flags = destination_flags & 0x7ff | steps << 12;
     if (!step_x && !step_y && !step_turn && !step_frames && !step_z)
         step_ticks_left = 1;
 }
@@ -515,7 +520,7 @@ void Vehicle::FUN_004b29a0(int *x, int *y, int *z, BYTE *angle)
     destination_y = *y;
     destination_flags = destination_flags & ~0xf0 | (BYTE)(*angle & 0xf0);
     if (!flies())
-        destination_flags = destination_flags & ~2 | (*z ? 2 : 0);
+        destination_flags = destination_flags & ~DESTINATION_LAYER | (*z ? 2 : 0);
 }
 
 // The tile it's in, or the one it steps to (bit 0x2000 of +4). 1: it hasn't
@@ -638,7 +643,7 @@ void Vehicle::FUN_004b2de0(Position *position, BYTE *facing, int down)
     }
     flags |= FLAG_THROUGH_BUILDING;
     set_done(1);
-    set_action_state(2);
+    set_action_state(VEHICLE_MOVES);
 }
 
 void Vehicle::FUN_004b3290(CountedObject *building, int in)
@@ -720,8 +725,8 @@ int Vehicle::FUN_004b5210(int index)
     return 0;
 }
 
-// Bits 0x800000 and 0x1000000 of +4: while neither is set its tile is 3 in
-// the cells, else 2
+// Whether it goes aside for others where it stands, and its tile says so: not
+// for what it's doing now. (own_set_makes_room is the same by its player's order)
 
 void Vehicle::own_set_done(int on)
 {
@@ -731,12 +736,13 @@ void Vehicle::own_set_done(int on)
     if (on) {
         flags &= ~FLAG_STAYS_FOR_ACTION;
         if (flags & FLAG_ON_MAP && (!flies() || flags & FLAGS_DOWN) && !IsMoving() && !(flags & FLAG_STAYS_BY_ORDER)
-            && occupant(x, y, z) == 3)
-            set_occupant(x, y, z, 2);
+            && occupant(x, y, z) == OCCUPANT_STAYS)
+            set_occupant(x, y, z, OCCUPANT_GIVES_WAY);
     } else {
         flags |= FLAG_STAYS_FOR_ACTION;
-        if (flags & FLAG_ON_MAP && (!flies() || flags & FLAGS_DOWN) && !IsMoving() && occupant(x, y, z) == 2)
-            set_occupant(x, y, z, 3);
+        if (flags & FLAG_ON_MAP && (!flies() || flags & FLAGS_DOWN) && !IsMoving()
+            && occupant(x, y, z) == OCCUPANT_GIVES_WAY)
+            set_occupant(x, y, z, OCCUPANT_STAYS);
     }
 }
 
@@ -814,7 +820,7 @@ void Vehicle::own_move_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point(2, x, y, z);
+        start_action_at_point(ACTION_MOVE, x, y, z);
     }
 }
 
@@ -822,7 +828,7 @@ void Vehicle::own_move_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point(3, x, y, z);
+        start_action_at_point(ACTION_MOVE_EXACTLY, x, y, z);
     }
 }
 
@@ -830,7 +836,7 @@ void Vehicle::own_land_at_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point_with(4, x, y, z, 0xff);
+        start_action_at_point_with(ACTION_LAND_AT, x, y, z, 0xff);
     }
 }
 
@@ -838,7 +844,7 @@ void Vehicle::own_land_at_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point_with(5, x, y, z, 0xff);
+        start_action_at_point_with(ACTION_LAND_EXACTLY_AT, x, y, z, 0xff);
     }
 }
 
@@ -846,7 +852,7 @@ void Vehicle::own_fly_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point(6, x, y, z);
+        start_action_at_point(ACTION_FLY_TO, x, y, z);
     }
 }
 
@@ -854,7 +860,7 @@ void Vehicle::own_fly_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point(7, x, y, z);
+        start_action_at_point(ACTION_FLY_EXACTLY_TO, x, y, z);
     }
 }
 
@@ -862,7 +868,7 @@ void Vehicle::own_move_one_step_towards(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point_with(8, x, y, z, 1);
+        start_action_at_point_with(ACTION_MOVE_STEPS, x, y, z, 1);
     }
 }
 
@@ -870,7 +876,7 @@ void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point_with(8, x, y, z, e);
+        start_action_at_point_with(ACTION_MOVE_STEPS, x, y, z, e);
     }
 }
 
@@ -880,9 +886,11 @@ void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
 void Vehicle::FUN_004b5ca0(CActive *object)
 {
     flags &= ~FLAG_TO_BE_RECYCLED;
-    if (is_building(object) && (object->entry_values[31] == 0x10 || object->entry_values[31] == 0x19
-                                || object->entry_values[31] == 0x1e)) {
-        if (flies() && object->entry_values[31] == 0x1e) {
+    if (is_building(object) && (object->entry_values[VALUE_BUILDING_KIND] == BUILDING_TELEPORT
+        || object->entry_values[VALUE_BUILDING_KIND] == BUILDING_TUNNEL_ENTRANCE
+                                || object->entry_values[VALUE_BUILDING_KIND] ==
+                                    BUILDING_RECYCLE_CENTER)) {
+        if (flies() && object->entry_values[VALUE_BUILDING_KIND] == BUILDING_RECYCLE_CENTER) {
             // over the one place and turned from the other
             flags |= FLAG_TO_BE_RECYCLED;
             Position from(0, 0, 0);
@@ -892,54 +900,58 @@ void Vehicle::FUN_004b5ca0(CActive *object)
             object->FUN_00410c40(&from, &direction);
             object->best_weapon_range(&to, &other);
             int angle = angle_of(from.tile_x() - to.tile_x(), from.tile_y() - to.tile_y());
-            start_action_at_point_with(5, to.x >> 8, to.y >> 8, to.z >> 13, angle & 0xffe0);
+            start_action_at_point_with(ACTION_LAND_EXACTLY_AT, to.x >> 8, to.y >> 8, to.z >> 13,
+                angle & 0xffe0);
             return;
         }
         Position position(0, 0, 0);
         int direction;
         object->FUN_00410c40(&position, &direction);
-        start_action_at_point(3, position.x >> 8, position.y >> 8, position.z >> 13);
+        start_action_at_point(ACTION_MOVE_EXACTLY, position.x >> 8, position.y >> 8,
+            position.z >> 13);
         return;
     }
     if (IS_A(object, OBJECT_TRANSPORT)) {
         if (flies()) {
             Position position(Position::unset);
             position.copy(object->position);
-            start_action_at_point_with(5, position.x >> 8, position.y >> 8, position.z >> 13,
+            start_action_at_point_with(ACTION_LAND_EXACTLY_AT, position.x >> 8, position.y >> 8,
+                position.z >> 13,
                                        0xff);
         } else {
             Position position(Position::unset);
             position.copy(object->position);
-            start_action_at_point(3, position.x >> 8, position.y >> 8, position.z >> 13);
+            start_action_at_point(ACTION_MOVE_EXACTLY, position.x >> 8, position.y >> 8,
+                position.z >> 13);
         }
         return;
     }
     Position position(Position::unset);
     position.copy(object->position);
-    start_action_at_point(2, position.x >> 8, position.y >> 8, position.z >> 13);
+    start_action_at_point(ACTION_MOVE, position.x >> 8, position.y >> 8, position.z >> 13);
 }
 
 void Vehicle::own_stop_moving()
 {
     flags &= ~FLAG_TO_BE_RECYCLED;
-    start_action(10);
+    start_action(ACTION_STOP);
 }
 
 void Vehicle::own_land()
 {
     flags &= ~FLAG_TO_BE_RECYCLED;
-    start_action(11);
+    start_action(ACTION_LAND);
 }
 
 void Vehicle::own_turn_to_angle(int e)
 {
     flags &= ~FLAG_TO_BE_RECYCLED;
-    FUN_00535e40(9, e);
+    FUN_00535e40(ACTION_TURN, e);
 }
 
 void Vehicle::own_enter_supply_building()
 {
-    start_action(12);
+    start_action(ACTION_ENTER_SUPPLY);
 }
 
 int Vehicle::own_is_moving()
@@ -949,7 +961,7 @@ int Vehicle::own_is_moving()
 
 int Vehicle::own_is_entering_building()
 {
-    return action_state == 4 || action_state == 6;
+    return action_state == VEHICLE_ENTERS_SUPPLY || action_state == VEHICLE_WAITS_FOR_SUPPLY;
 }
 
 // Where it is, or steps to
@@ -986,9 +998,9 @@ int Vehicle::own_can_stand_on_tile(int x, int y, int z)
     DWORD cell = g_tiles[y][x];
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (!(entry_values[38] >> 3 & 7) || flies())
+    if (!(entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) || flies())
         return 1 << ground(cell, z) & (WORD)g_ground_kinds_to_stand;
-    if ((entry_values[38] >> 3 & 7) == 2)
+    if ((entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_ON_WATER)
         return 1 << ground(cell, z) & g_water_kinds;
     return (WORD)g_ground_kinds_to_stand & 1 << ground(cell, z) || g_water_kinds & 1 << ground(cell, z);
 }
@@ -1193,10 +1205,12 @@ int Vehicle::FUN_004b6aa0()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 1)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds
+            & EQUIPMENT_RAISES_RANK)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 1)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds
+            & EQUIPMENT_RAISES_RANK)
             return 1;
     }
     return 0;
@@ -1208,10 +1222,11 @@ int Vehicle::FUN_004b6b30()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 2)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & EQUIPMENT_RADAR)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 2)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds
+            & EQUIPMENT_RADAR)
             return 1;
     }
     return 0;
@@ -1223,10 +1238,11 @@ int Vehicle::FUN_004b6bc0()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 4)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & EQUIPMENT_JAMS)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 4)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds
+            & EQUIPMENT_JAMS)
             return 1;
     }
     return 0;
@@ -1238,10 +1254,11 @@ int Vehicle::FUN_004b6c50()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 8)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & EQUIPMENT_HIDES)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 8)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds
+            & EQUIPMENT_HIDES)
             return 1;
     }
     return 0;
@@ -1328,12 +1345,13 @@ void Vehicle::own_set_makes_room(int on)
     if (on) {
         flags &= ~FLAG_STAYS_BY_ORDER;
         if (flags & FLAG_ON_MAP && !IsMoving() && (!flies() || flags & FLAGS_DOWN) && !(flags & FLAG_STAYS_FOR_ACTION)
-            && occupant(x, y, z) == 3)
-            set_occupant(x, y, z, 2);
+            && occupant(x, y, z) == OCCUPANT_STAYS)
+            set_occupant(x, y, z, OCCUPANT_GIVES_WAY);
     } else {
         flags |= FLAG_STAYS_BY_ORDER;
-        if (flags & FLAG_ON_MAP && !IsMoving() && (!flies() || flags & FLAGS_DOWN) && occupant(x, y, z) == 2)
-            set_occupant(x, y, z, 3);
+        if (flags & FLAG_ON_MAP && !IsMoving() && (!flies() || flags & FLAGS_DOWN)
+            && occupant(x, y, z) == OCCUPANT_GIVES_WAY)
+            set_occupant(x, y, z, OCCUPANT_STAYS);
     }
 }
 
@@ -1603,10 +1621,10 @@ int Vehicle::own_is_on_ground()
 
 int Vehicle::LS_004b7150()
 {
-    return entry_values[0x98 / 4] >> 8 & 1;
+    return entry_values[VALUE_MOVES] >> 8 & 1;
 }
 
-// Whether something it carries is a weapon with bit 0x100 of its +0x72
+// Whether something it carries is a weapon with bit 0x100 of its field_72
 static __forceinline int is_marked(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)

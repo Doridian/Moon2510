@@ -1,4 +1,4 @@
-// A vehicle taken off its tile (Vehicle's slot 16, src/vehicle.h): the
+// A vehicle taken off its tile (Vehicle::own_leave_map, src/vehicle.h): the
 // tile left free, or left to those that wait for it.
 #include <windows.h>
 #include "vehicle.h"
@@ -7,7 +7,6 @@
 #include "objectkind.h"
 #include "objectflags.h"
 
-extern "C" const BYTE g_opposite_ways[8];  // the ways back, by way
 
 // What stands on a tile, held; and a flying one, by the height it's at
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
@@ -26,7 +25,8 @@ static __forceinline int occupied(DWORD cell, int layer)
 // Its tile, or its place in the air, nobody's
 static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
 {
-    if (!(vehicle->flags & FLAG_THROUGH_BUILDING && occupied(g_tiles[y][x], layer) == 4)
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING
+        && occupied(g_tiles[y][x], layer) == OCCUPANT_BUILDING)
         && !(vehicle->flags & FLAG_FALLING)) {
         vehicle->show_on_tile(vehicle->flies() ? 0x20 : 0x10, x, y, layer, 0);
         if (vehicle->flies() && vehicle->route) {
@@ -55,7 +55,7 @@ void Vehicle::own_leave_map(int a)
         if (a != 1 && flags & FLAG_THROUGH_BUILDING) {
             // Out of the building it is in or goes into
             int to_x = x, to_y = y;
-            if (occupied(g_tiles[y][x], layer) != 4) {
+            if (occupied(g_tiles[y][x], layer) != OCCUPANT_BUILDING) {
                 int way;
                 if (this->way & (__int64)0x2000000 << 32)
                     way = (int)this->way & 7;
@@ -82,13 +82,13 @@ void Vehicle::own_leave_map(int a)
             }
         }
         if (flags & FLAG_MOVING) {
-            clear_flags(0x10);
+            clear_flags(SOUND_RUNS);
             if (flags & FLAG_REPAIRS_ITSELF)
                 flags |= FLAG_REPAIRING;
             flags &= ~FLAG_MOVING;
         }
-        replace_effects(moving_effects, -1, 0x31, 0x31, 1, 1);
-        replace_effects(ground_effects, -1, 0x31, 0x31, 1, 1);
+        replace_effects(moving_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
+        replace_effects(ground_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
         if (flags & FLAG_WAITS_FOR_ROOM) {
             // It waited itself: the one it waited for told that nobody does
             int way = waited_way & 15;
@@ -118,7 +118,7 @@ void Vehicle::own_leave_map(int a)
                 LET_GO();
                 ON_GROUND(to_x, to_y, layer);
                 DWORD &cell = g_tiles[y][x];
-                if (occupied(cell, layer) != 4)
+                if (occupied(cell, layer) != OCCUPANT_BUILDING)
                     cell = cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
                 to_x = x, to_y = y;
                 step(to_x, to_y, g_opposite_ways[waited_way >> 4]);

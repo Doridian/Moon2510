@@ -1,13 +1,14 @@
-// The way a flying vehicle goes on from a tile (Vehicle's Vehicle::next_way_in_air,
+// The way a flying vehicle goes on from a tile (Vehicle::next_way_in_air,
 // src/vehicle.h): its route's next step, with the heights to fly at chosen for
 // the steps after it, and the route looked for again where there are none.
-// A height is 0 to 14 above the ground, 1 more in +0x138, whose bytes are the
+// A height is 0 to 14 above the ground, 1 more in Vehicle::route, whose bytes are the
 // route's tiles: from (the low half) and to. The heights a tile has are a word
 // of bits.
 #include <windows.h>
 #include "vehicleway.h"
 #include "player.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y);
 extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer);
@@ -35,7 +36,7 @@ struct AirPlan {
 
 #define GROUND(x, y) (g_height_halves[y][x] & 0xfff)
 #define AT(x, y, height) ((GROUND(x, y) + (height) * 32) * 2 - 64)
-#define KIND_OF(vehicle) ((vehicle)->entry_values[38] & 7)
+#define KIND_OF(vehicle) ((vehicle)->entry_values[VALUE_MOVES] & MOVES_MASK)
 #define KIND() KIND_OF(this)
 
 // The heights of a tile that are taken, by what stands there and what flies
@@ -168,8 +169,8 @@ static __forceinline void heights_from_ground(Vehicle *vehicle, int x, int y)
 static __forceinline int wanted_height(Vehicle *vehicle)
 {
     int wanted;
-    if (vehicle->way & ROUTE_ENDS && vehicle->destination_flags & 3)
-        wanted = (vehicle->destination_flags & 3) > 2 ? 14 : 0;
+    if (vehicle->way & ROUTE_ENDS && vehicle->destination_flags & DESTINATION_HEIGHT)
+        wanted = (vehicle->destination_flags & DESTINATION_HEIGHT) > 2 ? 14 : 0;
     else
         wanted = 4;
     return wanted;
@@ -244,7 +245,7 @@ static __forceinline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
 // It has just left the ground: the one that waits to come there is let go on
 static __forceinline int let_come_after(Vehicle *vehicle, int x, int y, Held<Vehicle> &other)
 {
-    set_occupant(x, y, 0, 1);
+    set_occupant(x, y, 0, OCCUPANT_MOVES);
     int to_x = x, to_y = y;
     step(to_x, to_y, g_opposite_ways[vehicle->waited_way >> 4]);
     other.object = 0;
@@ -275,7 +276,8 @@ static __forceinline int go_to_end_height(Vehicle *vehicle, int x, int y, int *h
             return down >= 0 ? IS_THERE : down;
         }
         int to;
-        if (!(vehicle->destination_flags & 0x10) && (BYTE)(vehicle->destination_flags & 0xe0)
+        if (!(vehicle->destination_flags & DESTINATION_NO_ANGLE)
+            && (BYTE)(vehicle->destination_flags & DESTINATION_ANGLE)
             != vehicle->heading
             && KIND_OF(vehicle) != 3) {
             to = AT(x, y, (int)vehicle->route & 15);
@@ -295,7 +297,7 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
     int *after, int *result, Held<Building> &building, Held<Vehicle> &found)
 {
     int to_x = x, to_y = y;
-    if (occupant(x, y, 0) != 4)
+    if (occupant(x, y, 0) != OCCUPANT_BUILDING)
         step(to_x, to_y, vehicle->way & ROUTE_ENDS ? (int)vehicle->way & 7
             : g_opposite_ways[(int)vehicle->way & 7]);
     first_object_on(to_x, to_y, 0, (CountedObject **)&building.object);
@@ -315,20 +317,21 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
     step(to_x, to_y, through);
     DWORD *cell = &g_tiles[to_y][to_x];
     if (g_speed_by_ground[*cell & 15] == 0xff
-        || !vehicle->entry_values[0x7c / 4 + g_speed_by_ground[*cell & 15]]) {
+        || !vehicle->entry_values[VALUE_SPEEDS + g_speed_by_ground[*cell & 15]]) {
         *height = *after = vehicle->position.z & 0x1fff;
         *result = -200;
         return 1;
     }
     int what = *cell >> 12 & 7;
-    if (what == 4) {
+    if (what == OCCUPANT_BUILDING) {
         first_object_on(to_x, to_y, 0, (CountedObject **)&found.object);
         if ((CountedObject *)found.object != building.object) {
             *result = -2000;
             return 1;
         }
     }
-    if (occupant(x, y, 0) == 4 && (what == 2 || what == 3 || what == 1)) {
+    if (occupant(x, y, 0) == OCCUPANT_BUILDING
+        && (what == OCCUPANT_GIVES_WAY || what == OCCUPANT_STAYS || what == OCCUPANT_MOVES)) {
         clear(found.object, 0);
         standing_vehicle_on(to_x, to_y, 0, (CountedObject **)&found.object);
         *height = *after = vehicle->position.z & 0x1fff;
@@ -339,8 +342,8 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
         *result = vehicle->ask_for_room(to_x, to_y, 0, through, 1, (__int64)through);
         return 1;
     }
-    if (what == 0)
-        *cell = *cell & ~0x7000 | 0x1000;
+    if (what == OCCUPANT_NONE)
+        *cell = *cell & ~OCCUPANT_MASK | OCCUPANT_MOVES << OCCUPANT_SHIFT;
     vehicle->flags |= FLAG_NEXT_TILE_TAKEN;
     vehicle->way = vehicle->way & ROUTE_ENDS | through;
     *height = vehicle->position.z & 0x1fff;
@@ -376,9 +379,9 @@ static __forceinline int needs_new_route(Vehicle *vehicle)
     if (vehicle->route_regions.count < 4)
         return 1;
     MapRegion *before = region_at(vehicle->routed_x, vehicle->routed_y, 0,
-        vehicle->entry_values[38] >> 3 & 1);
+        vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 1);
     MapRegion *now = region_at(vehicle->destination_x, vehicle->destination_y, 0,
-        vehicle->entry_values[38] >> 3 & 1);
+        vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 1);
     if (before == now)
         return 0;
     for (i = vehicle->route_regions.count - 1; i >= 0; i--)
@@ -397,7 +400,7 @@ static __forceinline int goes_to_another_tile(Vehicle *vehicle, int x, int y)
     vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
                             ((int)(vehicle->route >> 4) & 15) - 1, 1);
     int found_one = vehicle->FUN_004b4c30(1, vehicle->way, &near_x, &near_y,
-        vehicle->destination_flags & 4);
+        vehicle->destination_flags & DESTINATION_NEAR_ENOUGH);
     vehicle->occupy_heights(1, x, y, ((int)vehicle->route & 15) - 1,
                             ((int)(vehicle->route >> 4) & 15) - 1, 1);
     if (!found_one || near_x == x && near_y == y)
