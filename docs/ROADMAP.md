@@ -247,9 +247,11 @@ the plan and the decisions.
 - [ ] **Window, input, timing**: SDL3. Keyboard, mouse, the original's
       bindings; the registry replaced by a config file in the user's
       config directory.
-- [ ] **Renderer**: one modern backend in place of the four. OpenGL 3.3
-      core first (the original's OpenGL renderer is the closest model),
-      SDL_GPU or Vulkan later if needed. Any resolution, widescreen (an
+- [ ] **Renderer**: one modern backend in place of the four: Vulkan, behind a
+      small interface of our own that WebGPU could fill too, for a browser,
+      should anybody want that (docs/PORT.md, "Vulkan"). *Begun*: it draws
+      what the original's OpenGL renderer does, which stays, as the reference
+      and for whoever has no Vulkan. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
       Checked against the original's own frames, their GL calls and
       pictures (`tools/frames.py`, docs/HOOK.md, "Frames").

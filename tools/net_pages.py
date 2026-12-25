@@ -1,6 +1,7 @@
 """The menu's pages for playing over a network, used as players use them.
 
   net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR] [--size WxH]
+               [--renderer opengl|vulkan] [--card]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --bits N
 --window x11 --harness --net hub`), each on a hidden display of its own, without
@@ -16,8 +17,11 @@ wrong, and joins:
 - changed by single keys; long ones, and one that has to be shortened, shown and joined by
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
-- the host leaves, after a question whether to, as somebody has joined: the guest is told that it has, and both can begin again
+- the host leaves, by Escape, the Back button or the window's close button, after a question
+  whether to, as somebody has joined: the guest is told, and both can begin again
 
+--renderer and --card: what draws, and on the graphics card (as port_replay.py has
+them; Vulkan's pictures are only seen with --card).
 --shots: a picture of each page. No invite is ever printed.
 """
 from __future__ import annotations
@@ -355,8 +359,11 @@ def main() -> int:
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
+    ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
+    ap.add_argument("--card", action="store_true")
     args = ap.parse_args()
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
+    netplay.RENDERER, netplay.CARD = args.renderer, args.card
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     bits = [int(b) for b in args.bits.split(",")]
     menus: list[Menu] = []

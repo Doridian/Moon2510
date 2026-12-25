@@ -120,11 +120,14 @@ static void write_first_settings()
 
 static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
+    "         [--renderer opengl|vulkan]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
     "  --frames      so many a second: 60, as it is without this; 20, as the\n"
     "                original has. The game's speed is the same with any\n"
+    "  --renderer    what draws: opengl, the original's own, as it is without\n"
+    "                this; or vulkan, where there's a driver for it\n"
     "These are kept for the next time.\n"
     "  --host        a network game made, listening at an address and a port\n"
     "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
@@ -140,6 +143,7 @@ struct Asked {
     int whole;                          // -1: as it was
     int frames;                         // 0: as it was
     const char *host, *join, *name;     // a network game, or null
+    std::string renderer;               // "": as it was
 };
 
 static bool read_size(const char *text, platform::WindowSize *size)
@@ -161,6 +165,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->size = *++at;
         else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 20 && atoi(at[1]) <= 240)
             asked->frames = atoi(*++at);
+        else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
+            asked->renderer = *++at;
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
         else if (!strcmp(*at, "--host") && at[1])
@@ -219,6 +225,21 @@ static void write_size(const Asked &asked)
     write_number(Root::Player, game.c_str(), "FullScreen", whole);
 }
 
+// Which of the original's renderers the game looks for: 1 is OpenGL's. In
+// Glide's place, 2, the port has its own (port/render/)
+static void write_renderer(const Asked &asked)
+{
+    using namespace platform;
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
+    if (!asked.renderer.empty())
+        write_text(Root::Player, own.c_str(), "Renderer", asked.renderer);
+    Setting value;
+    bool vulkan = read_setting(Root::Player, own.c_str(), "Renderer", &value) && value.text == "vulkan";
+    write_number(Root::Player, game.c_str(), "RendererType", vulkan ? 2 : 1);
+}
+
 // How many frames there are with those between the original's
 static void set_frames()
 {
@@ -254,7 +275,7 @@ static bool read_invite(const char *given, char *invite, int size)
 
 int main(int count, char **arguments)
 {
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, ""};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -279,6 +300,7 @@ int main(int count, char **arguments)
     write_machine_settings();
     write_first_settings();
     write_size(asked);
+    write_renderer(asked);
     static char invite[LINK_INVITE_MOST + 2];
     if (asked.join && !read_invite(asked.join, invite, sizeof invite))
         return 2;

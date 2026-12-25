@@ -9,6 +9,7 @@ namespace platform {
 
 static SDL_Window *window;
 static SDL_GLContext context;
+static bool natively;                   // the window is for a renderer that draws on it by itself
 static float wheel_left;                // what's too little to tell yet, of the wheel
 static float motion_left[2];            // and of the motion
 
@@ -184,6 +185,29 @@ void pump_events()
     }
 }
 
+// Hidden, for OpenGL or for another that draws on it by itself: which can't be
+// changed later (under Wayland both would hang their pictures on it)
+static SDL_Window *make_window(const char *title, int width, int height)
+{
+    if (natively) {
+        SDL_PropertiesID asked = SDL_CreateProperties();
+        SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
+        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
+        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+        SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+        SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+        SDL_Window *made = SDL_CreateWindowWithProperties(asked);
+        SDL_DestroyProperties(asked);
+        return made;
+    }
+    SDL_Window *made = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    if (!made) {                        // no OpenGL there, perhaps
+        good(false);
+        made = SDL_CreateWindow(title, width, height, SDL_WINDOW_HIDDEN);
+    }
+    return made;
+}
+
 bool open_window(const char *title, int width, int height)
 {
     close_window();
@@ -195,11 +219,7 @@ bool open_window(const char *title, int width, int height)
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-    window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    if (!window) {      // no OpenGL there, perhaps
-        good(false);
-        window = SDL_CreateWindow(title, width, height, SDL_WINDOW_HIDDEN);
-    }
+    window = make_window(title, width, height);
     if (!good(window != nullptr)) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return false;
@@ -215,6 +235,7 @@ void close_window()
     end_context();
     SDL_DestroyWindow(window);
     window = nullptr;
+    natively = false;
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
@@ -300,6 +321,43 @@ Lights keyboard_lights()
     SDL_Keymod now = window ? SDL_GetModState() : SDL_KMOD_NUM;
     return {(now & SDL_KMOD_NUM) != 0, (now & SDL_KMOD_CAPS) != 0, (now & SDL_KMOD_SCROLL) != 0};
 }
+
+NativeWindow native_window()
+{
+    if (!window)
+        return {NativeWindow::Nothing, nullptr, 0};
+    SDL_PropertiesID of = SDL_GetWindowProperties(window);
+    if (void *surface = SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr))
+        return {NativeWindow::Wayland, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
+                (uintptr_t)surface};
+    if (Sint64 number = SDL_GetNumberProperty(of, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0))
+        return {NativeWindow::X11, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr),
+                (uintptr_t)number};
+    return {NativeWindow::Nothing, nullptr, 0};
+}
+
+bool draw_natively(bool on)
+{
+    if (!window || natively == on)
+        return window != nullptr;
+    end_context();
+    natively = on;
+    int width, height;
+    SDL_GetWindowSize(window, &width, &height);
+    bool shown = !(SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN);
+    SDL_Window *made = make_window(SDL_GetWindowTitle(window), width, height);
+    if (!good(made != nullptr)) {
+        natively = !on;
+        return false;
+    }
+    SDL_DestroyWindow(window);
+    window = made;
+    SDL_StartTextInput(window);
+    show_window(shown);
+    return true;
+}
+
+WindowSize window_inside() { return window_size(); }
 
 bool make_context(int depth_bits, int stencil_bits)
 {
