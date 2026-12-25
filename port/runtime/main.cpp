@@ -129,7 +129,7 @@ static const char usage[] =
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
     "These are kept for the next time.\n"
-    "  --host        a network game made, listening at an address and a port\n"
+    "  --host        a network game made, listening at ADDRESS[:PORT], port 2510 if none is given\n"
     "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
     "  --name        the player's name for it\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
@@ -273,6 +273,17 @@ static bool read_invite(const char *given, char *invite, int size)
     return true;
 }
 
+// Where --host listens: an address, with the usual port if none is given
+static std::string with_port(const std::string &address)
+{
+    size_t colon = address.rfind(':'), bracket = address.rfind(']');
+    bool is_bare_ipv6 = bracket == std::string::npos && address.find(':') != colon;
+    if (is_bare_ipv6)
+        return "[" + address + "]:2510";
+    bool has_port = colon != std::string::npos && (bracket == std::string::npos || colon > bracket);
+    return has_port ? address : address + ":2510";
+}
+
 int main(int count, char **arguments)
 {
     Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, ""};
@@ -310,6 +321,9 @@ int main(int count, char **arguments)
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))
         fclose(stdin);
+    static std::string listens;
+    if (asked.host && !moon_harness_start)          // (the tests' connection has a socket's path there)
+        asked.host = (listens = with_port(asked.host)).c_str();
     moon_session_ask(asked.host, asked.join, asked.name);
     moon_start_fpu();
     moon_run_starts();

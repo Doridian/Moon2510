@@ -489,8 +489,8 @@ invite, a button that copies it and who can join.
   the session for everybody: Escape, the button and the window's close button.
   A second click on that one closes the window whatever happens.
 
-A program begins a session by itself with `--host ADDRESS` or `--join FILE`, and
-`--name NAME`. FILE has the invite, `-` is the standard input: an invite is as
+A program begins a session by itself with `--host ADDRESS[:PORT]` (2510 if there's none)
+or `--join FILE`, and `--name NAME`. FILE has the invite, `-` is the standard input: an invite is as
 good as a key, and a command's line can be read by everybody on the machine. So
 it's never in the log either, which says for how many addresses one was made.
 
