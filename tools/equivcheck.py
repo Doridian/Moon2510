@@ -268,7 +268,8 @@ class Original:
         self.image = Image(self.exe.read, self.text, span(rdata), (lo, hi), {a: n for n, a in self.imports.items()},
                            variables(self.exe.read(self.text[0], self.text[1] - self.text[0]),
                                      self.exe.read(lo, hi - lo), lo, self.text[0], self.starts),
-                           frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]})
+                           frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]},
+                           span(secs[".data1"], True) if ".data1" in secs else (0, 0))
         self.takes_of_import = import_sizes()
         self.takes_of_pointer = {a: n for name, n in pointer_sizes().items() for a in self.exe.addresses("_" + name)}
         for obj in sorted((hook.OBJ / "src").glob("*.obj")):

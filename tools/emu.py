@@ -388,8 +388,9 @@ class Image:
 
     def __init__(self, read: Callable[[int, int], bytes], text: tuple[int, int], fixed: tuple[int, int],
                  data: tuple[int, int], imports: dict[int, str], variables: set[int] | None = None,
-                 starts: frozenset[int] = frozenset()) -> None:
+                 starts: frozenset[int] = frozenset(), constants: tuple[int, int] = (0, 0)) -> None:
         self.text = text
+        self.constants = constants          # .data1: the numbers of what Intel's compiler made, only ever read
         self.fixed = fixed                  # .rdata
         self.data = data                    # the initialized part of .data
         self.starts = starts                # where functions start
@@ -401,7 +402,7 @@ class Image:
             if name in COMPUTED:
                 self.slots[a] = COMPUTED[name][0]
                 self.stub_names[COMPUTED[name][0]] = name
-        self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
+        self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data, constants)}
 
     def through(self, target: int) -> int:
         """The import a call to target reaches: a thunk of the linker's (jmp
@@ -418,7 +419,7 @@ class Image:
         s = self.slots.get(addr)
         if s is not None:
             return s
-        for lo, hi in (self.text, self.fixed, self.data):
+        for lo, hi in (self.text, self.fixed, self.data, self.constants):
             if lo <= addr < hi:
                 v = int.from_bytes(self.bytes[lo][addr - lo:addr - lo + 4], "little")
                 if lo == self.data[0] and (addr & ~3 in self.variables or addr & ~3 in self.hinted) and not self.text[0] <= v < self.text[1]:

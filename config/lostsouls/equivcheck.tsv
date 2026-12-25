@@ -2814,6 +2814,7 @@
 006665d0	[00900100]	5	its references
 006665d0	[00900200]	5	its references
 006665d0	[00a5e390]	0,1,2	whom it's chosen
+006665d0	returns	00716de0,006af430	the two texts made for the chat: both give back the place they're told to make them in
 00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
