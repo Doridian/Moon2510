@@ -34,7 +34,7 @@ struct UnitGroup {
     UnitGroup *deleting_destructor(unsigned flags);      // the deleting destructor
 };
 
-// The groups, by number (vtable 0x731044; the game's +0x24)
+// The groups, by number (the game's +0x24)
 class UnitGroupArray {
 public:
     virtual unsigned class_bits();
@@ -54,11 +54,12 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// Two words of a group's button (0x495a60 reads them from a saved game)
+// What a building's button of a kind of vehicle has: the kind (group), and the group those
+// made of it are put in, -1 for none
 struct GroupButton {
     __forceinline GroupButton() : group(-1), field_4(-1) {}
 
-    int group;                          // a group's number
+    int group;                          // the kind of vehicle
     int field_4;
 };
 
@@ -68,7 +69,7 @@ public:
     static const Vftable vftable;
 };
 
-// The words (0x14 bytes; vtable 0x731138)
+// A building's (0x14 bytes)
 class __declspec(novtable) GroupButtonArray {
 public:
     virtual unsigned class_bits();
@@ -124,7 +125,7 @@ struct BuildingGroups {
     }
 };
 
-// Them all (vtable 0x731034; the game's +0xe8)
+// Them all (the game's +0xe8)
 class BuildingGroupsArray {
 public:
     virtual unsigned class_bits();
@@ -169,7 +170,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// What the game's +0x258 keeps by number (0x488a20 adds one)
+// A place the player has kept, by its number
 struct KeptView {
     int is_kept;                        // whether it's kept
     Position tile;                      // the tile, and 1 for the tunnels
@@ -197,7 +198,7 @@ public:
     int grow_by;
 };
 
-// The commands what's selected can be given, sorted (vtable 0x731024; its
+// The commands what's selected can be given, sorted (its
 // function to compare two follows the array)
 class SelectionCommandArray {
 public:
@@ -229,7 +230,7 @@ public:
 };
 
 // The order the interface keeps them in: by key, then parameter
-extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuCommand *b);
+extern "C" int __stdcall is_command_before(const MenuCommand *first, const MenuCommand *second);
 
 // A voice held
 struct WaitingVoice {
@@ -240,12 +241,12 @@ struct WaitingVoice {
     MessageSoundArray *voice;
 };
 
-// An array of them (vtable 0x731014; the game's +0x344)
+// An array of them (the game's +0x344)
 class VoiceArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual VoiceArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
     static const Vftable vftable;
@@ -273,12 +274,12 @@ struct QueuedCommand {
     ObjectArray objects;
 };
 
-// An array of them (vtable 0x731148)
+// An array of them
 class QueuedCommandArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual QueuedCommandArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -292,8 +293,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The orders kept for later (0x28 bytes; vtable 0x735100; constructor
-// 0x5269f0; the game's +0x250)
+// The orders kept for later (0x28 bytes)
 class LaterOrders {
 public:
     virtual unsigned class_bits();
@@ -306,7 +306,7 @@ public:
     LaterOrders *construct();           // the constructor
     void destruct();                    // the destructor
     Level *get_level();                 // its +0xc
-    void take_records(int race, int a); // the race's records taken
+    void take_records(int race, int on);  // the race's records taken
     void order_possible();              // those the player can make by now ordered
     void start()                        // begun, once, inline
     {
@@ -449,7 +449,7 @@ struct FilesOfPlayer {
     int has_come;                       // whether they've come
     IdArray file_ids;                   // the files list_object_ids finds,
     GUID first_id;                      // the first of the player's two (read_player_file_names),
-    GUID second_id;                     // and the second (0x494330)
+    GUID second_id;                     // and the second
 };
 
 // The message with them: the same, all of it of a fixed width

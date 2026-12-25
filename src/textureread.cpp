@@ -59,8 +59,9 @@ struct Type_00619e40 {
     DWORD field_8;                      // the flags
 };
 
-extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides, int *b,
-                                      int *c)
+extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides,
+                                      int *second_count,
+                                      int *first_count)
 {
     Type_00619e40 start;
     IndexedFile file;
@@ -86,17 +87,17 @@ extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *nam
         file.destruct_called();
         return 0;
     }
-    *c = 1;
-    if (start.field_8 & 0x40000000 && !file.read(c, 4)->good()) {
+    *first_count = 1;
+    if (start.field_8 & 0x40000000 && !file.read(first_count, 4)->good()) {
         file.destruct_called();
         return 0;
     }
-    *b = 1;
-    if (start.field_8 & 0x10000000 && !file.read(b, 4)->good()) {
+    *second_count = 1;
+    if (start.field_8 & 0x10000000 && !file.read(second_count, 4)->good()) {
         file.destruct_called();
         return 0;
     }
-    unsigned count = *sides * *b * *c;
+    unsigned count = *sides * *second_count * *first_count;
     if (count <= 1) {
         images->set_size(1, -1, 1);
         int result = images->elements->read(start.field_8, &file);

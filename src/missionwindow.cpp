@@ -1,4 +1,4 @@
-// Where a mission is chosen (0x66b6f0 to 0x66e430): the button over the base's
+// Where a mission is chosen: the button over the base's
 // view that opens it, or ends the mission from its view, and the window: a
 // globe that turns, with a mark for each mission, its list and what's said of
 // each.

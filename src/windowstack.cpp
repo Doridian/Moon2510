@@ -446,7 +446,7 @@ extern "C" void FUN_00667f40()
 extern "C" DWORD g_frame_count;         // the ticks
 
 // Every frame, from the topmost
-extern "C" int __stdcall tick_windows(int a)
+extern "C" int __stdcall tick_windows(int unused)
 {
     KeptWindow window;
     for (int i = g_shown_windows.count - 1; i >= 0; i--) {
@@ -566,15 +566,15 @@ extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
 // A key, pressed or released: to the one with the keys, or without one to those
 // that aren't hidden until one takes it
 #define KEY(name, slot)                                                         \
-    extern "C" int __stdcall name(int key, int b)                               \
+    extern "C" int __stdcall name(int key, int keys)                            \
     {                                                                           \
         KeptWindow window(g_focus_window);                                      \
         if (window.window)                                                      \
-            return window->slot(key, b);                                \
+            return window->slot(key, keys);                             \
         for (int i = g_shown_windows.count - 1; i >= 0; i--) {                  \
             if (g_shown_windows.elements[i]->state() >= 0) {                    \
                 window.set(g_shown_windows.elements[i]);                        \
-                if (window->slot(key, b))                               \
+                if (window->slot(key, keys))                            \
                     return 1;                                                   \
             }                                                                   \
         }                                                                       \

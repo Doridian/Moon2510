@@ -1,7 +1,6 @@
-// The briefing's window (0x624250 to 0x624590; docs/HOOK.md, "The windows
+// The briefing's window (docs/HOOK.md, "The windows
 // and the simple controls"): the console's ShowBriefing opens it, over the
-// current mission's briefings and goals, and the credits' window (0x625580 to
-// 0x626d5f), of which only what ends it and what reads a line are here.
+// current mission's briefings and goals, and the credits' window, of which only what ends it and what reads a line are here.
 #include <windows.h>
 #include <stdlib.h>
 #include "address.h"
@@ -43,7 +42,7 @@ struct Passed_briefing : public WideText {
     }
 };
 
-// The same by the copy constructor (0x624a90, below)
+// The same by the copy constructor (below)
 struct Type_00624a90 : public WideText {
     Type_00624a90(const WideText &text);
 };
@@ -63,7 +62,7 @@ extern "C" void __stdcall FUN_006253a0(Dialog *dialog);             // the goals
 // ends up under them
 extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, RECT *rect);
 extern "C" int __stdcall open_briefing(const char *text);
-extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int id, int param);
 
 extern "C" void FUN_00624250()
 {
@@ -284,13 +283,13 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     return 1;
 }
 
-extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int id, int param)
 {
     WideText text;
     text.init();
     switch (message) {
     case 1:
-        fill_briefing(dialog, b);
+        fill_briefing(dialog, param);
         g_shown_briefing_bits |= BRIEFING_OPEN;
         if (!is_paused()) {
             g_shown_briefing_bits |= BRIEFING_PAUSED;
@@ -298,7 +297,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         break;
     case 0:
-        switch ((unsigned)a) {
+        switch ((unsigned)id) {
         case IDOK:
             dialog->close(-1);
             g_shown_briefing_bits &= ~BRIEFING_OPEN;
@@ -372,7 +371,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         break;
     case WM_KEYDOWN:
-        switch (b & 0xff) {
+        switch (param & 0xff) {
         case VK_RETURN:
         case VK_ESCAPE:
             dialog->close(-1);
@@ -380,7 +379,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         break;
     }
-    int result = default_dialog_procedure(dialog, message, a, b);
+    int result = default_dialog_procedure(dialog, message, id, param);
     text.release();
     return result;
 }
@@ -497,10 +496,10 @@ extern "C" void FUN_006255c0()
 }
 
 // The credits' window's procedure: Escape or a click ends them
-extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     if ((message == WM_KEYDOWN || message == WM_LBUTTONUP)
-        && ((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
+        && ((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
         dialog->close(-1);
         if (g_credits_background && g_credits_background->is_window_open())
             g_credits_background->close(-1);
@@ -516,7 +515,7 @@ extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned m
             g_credits_text = 0;
         }
     }
-    return default_dialog_procedure(dialog, message, a, b);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 CreditsText *CreditsText::own_deleting_destructor(unsigned flags)

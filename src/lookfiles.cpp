@@ -1,5 +1,5 @@
 // What the windows look like, read from the game's files: a file with looks
-// (0x65c660) names textures and sounds, says which of Windows' fonts are used
+// (FUN_0065c660) names textures and sounds, says which of Windows' fonts are used
 // and how the looks' states are cut out of the textures. The fonts are drawn
 // by Windows into textures (GameFont::load, not here yet).
 #include <windows.h>

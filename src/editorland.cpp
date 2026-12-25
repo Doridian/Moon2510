@@ -1,4 +1,4 @@
-// What the map editor does to the ground (0x6ab5f0 to 0x6c4b20): the kinds of
+// What the map editor does to the ground: the kinds of
 // its corners, its heights, its water, its resources and its tunnels. Three
 // of these the game uses too: whether a building's place is flat enough
 // (can_be_levelled, is_flat_enough), and a field's resources counted (resources_of_field).
@@ -55,8 +55,8 @@ extern "C" int g_bridge_height_tolerance;  // how much a building's edge may ris
 extern "C" int g_most_tile_bend;        // how much a tile may bend,
 extern "C" int g_most_tile_rise;        // and how much it may rise
 
-static __forceinline int lower(int a, int b) { return a < b ? a : b; }
-static __forceinline int higher(int a, int b) { return a >= b ? a : b; }
+static __forceinline int lower(int first, int second) { return first < second ? first : second; }
+static __forceinline int higher(int first, int second) { return first >= second ? first : second; }
 
 // Whether a tile of these four corners' heights is flat enough: the slope
 // too, along the diagonal its lowest and highest corners say

@@ -17,7 +17,7 @@ extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" ByteText g_look_scheme;      // the interface the game had before them
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
-// The level's part of them (0x767a3c): the parts', copied to the dialog
+// The players' numbers as the level left them, copied to the dialog
 extern "C" PartStatistics *DAT_00767a3c;
 extern "C" int g_ended_player_count;
 extern "C" int g_statistics_race, g_statistics_lost;  // the player's race, and whether it lost
@@ -29,7 +29,7 @@ extern "C" int measure_clock_rate();
 extern "C" void __stdcall play_music_command(int value);
 extern "C" void __stdcall FUN_004b8f50(int race, int lost);
 extern "C" void __stdcall FUN_0050a480(int shown);
-extern "C" int __stdcall make_game_screen(int width, int height, const char *interface_name, int a);
+extern "C" int __stdcall make_game_screen(int width, int height, const char *interface_name, int keep);
 extern "C" int __stdcall show_menu_page(int menu);
 extern "C" void __stdcall pause_game(int paused);
 
@@ -73,15 +73,15 @@ int BackgroundWindow::own_class_bits()
     return 19;
 }
 
-extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int id, int param)
 {
-    return default_dialog_procedure(window, message, a, b);
+    return default_dialog_procedure(window, message, id, param);
 }
 
-int BackgroundWindow::make_background(const RECT *where, int picture, int other, int a)
+int BackgroundWindow::make_background(const RECT *where, int picture, int other, int hides_views)
 {
     make_dialog(0x10400001, where, 0);
-    set_procedure(statistics_dialog_message, 0, 1, a);
+    set_procedure(statistics_dialog_message, 0, 1, hides_views);
     ImageControl *shown = (ImageControl *)allocate_cleared(sizeof(ImageControl));
     if (shown)
         shown = shown->construct();
@@ -187,8 +187,8 @@ extern "C" void LS_0051b330()
     atexit(LS_0051b350);
 }
 
-extern "C" int __stdcall FUN_00524b20(const PartStatistics *a, const PartStatistics *b);
-extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall FUN_00524b20(const PartStatistics *first, const PartStatistics *second);
+extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, int param);
 
 // The constructor: the level's parts copied, and sorted
 __forceinline StatisticsDialog *StatisticsDialog::construct()
@@ -276,7 +276,7 @@ static __forceinline void close_with_picture(StatisticsDialog *dialog)
     dialog->close(-1);
 }
 
-extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, int param)
 {
     StatisticsDialog *dialog = (StatisticsDialog *)window;
     switch (message) {
@@ -288,7 +288,7 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, i
                 StatisticsPage *page = (StatisticsPage *)dialog->tabs->page(i);
                 if (!page)
                     break;
-                page->page_told(2, a, b);
+                page->page_told(2, id, param);
             }
         }
         if (g_game_state >= GAME_NONE) {
@@ -306,24 +306,24 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, i
         }
         return 1;
     case 0:
-        if (a != 0x6041) {
-            if (!((StatisticsPage *)dialog->tabs->current())->page_told(0, a, b))
-                return default_dialog_procedure(dialog, 0, a, b);
+        if (id != 0x6041) {
+            if (!((StatisticsPage *)dialog->tabs->current())->page_told(0, id, param))
+                return default_dialog_procedure(dialog, 0, id, param);
             return 1;
         }
         close_with_picture(dialog);
         return 1;
     case 0x101:
-        if ((BYTE)b == 0x1b)
+        if ((BYTE)param == 0x1b)
             close_with_picture(dialog);
         else
-            default_dialog_procedure(dialog, 0x101, a, b);
+            default_dialog_procedure(dialog, 0x101, id, param);
         return 1;
     case 0xfffffdd8:
-        if (dialog->tabs->page_index != b) {
+        if (dialog->tabs->page_index != param) {
             leave((StatisticsPage *)dialog->tabs->current());
-            if (b < dialog->tabs->pages.count && dialog->tabs->pages.elements[b])
-                enter((StatisticsPage *)dialog->tabs->page(b));
+            if (param < dialog->tabs->pages.count && dialog->tabs->pages.elements[param])
+                enter((StatisticsPage *)dialog->tabs->page(param));
         }
         return 1;
     case 0x113:
@@ -333,8 +333,8 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int a, i
         // Nothing before the tabs are there
         if (dialog->tabs && dialog->tabs->page_index >= 0
             && dialog->tabs->pages.elements[dialog->tabs->page_index]
-            && !((StatisticsPage *)dialog->tabs->current())->page_told(message, a, b))
-            return default_dialog_procedure(dialog, message, a, b);
+            && !((StatisticsPage *)dialog->tabs->current())->page_told(message, id, param))
+            return default_dialog_procedure(dialog, message, id, param);
         return 1;
     }
 }
@@ -454,7 +454,7 @@ static __forceinline int next_page(StatisticsPage *page)
     return -1;
 }
 
-int StatisticsPage::page_told(unsigned message, int a, int b)
+int StatisticsPage::page_told(unsigned message, int id, int param)
 {
     switch (message) {
     case 0:

@@ -1,5 +1,5 @@
 // The controls of the dialog that builds, changes and makes units made
-// (src/dialog.h's ConstructionDialog; ConstructionDialog::make_controls, Lost Souls' 0x4fb450): its title
+// (src/dialog.h's ConstructionDialog; ConstructionDialog::make_controls): its title
 // and its money, the frames, the design's picture and what's said of it, the
 // name and the script, the buttons that scroll and the tabs of the records.
 #include "dialog.h"
@@ -41,9 +41,9 @@ enum { TEXT = 2, BUTTON = 3, DESCRIPTION = 6, FRAME = 7, TABS = 8, SEPARATOR = 2
        PAUSED = 37, NOT_PAUSED = 39, BACK = 41, ON = 42, CLOSE = 45, SAVE = 46, NEW = 52,
        RIGHT = 53, LEFT = 55, VALUES = 56, TITLE = 61 };
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int number)
 {
-    return a < 0 ? -a : a;
+    return number < 0 ? -number : number;
 }
 
 static __forceinline Button *new_button()

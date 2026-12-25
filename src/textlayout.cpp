@@ -1,7 +1,6 @@
 // A window's text made into its image: its lines (src/text.cpp breaks them),
 // and in each its characters, the pictures and the marks between '<' and '>'
-// (src/textlayout.h). Only in Lost Souls: the first game has less of it at
-// 0x662b90.
+// (src/textlayout.h). Only in Lost Souls: the first game has less of it.
 //
 // The marks here, besides src/text.cpp's: "<r", "<g" and "<b", a number and
 // ">" a part of the colour, "<0x" and eight digits the whole of it, "<*>" the

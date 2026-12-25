@@ -26,8 +26,8 @@ extern "C" const GUID g_no_guid;        // no id
 
 typedef int(__stdcall *DialogProcedure)(Dialog *dialog, unsigned message, int id, int param);
 
-extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int a);
-extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
+extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int id, int param);
 extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param);
 

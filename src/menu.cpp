@@ -117,7 +117,7 @@ int MenuItem::own_state()
     return item_flags & 0x3fff;
 }
 
-void MenuItem::own_draw_window(int a)
+void MenuItem::own_draw_window(int how)
 {
     Window::draw_window(0);
 }

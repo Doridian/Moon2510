@@ -21,8 +21,8 @@ extern "C" int g_save_numbers_seen[20001];  // the numbers seen
 // what's wrong with one (0 nothing, 1 the land has changed, its name in
 // land; 2 another version, 3 and 4 a file missing); a title for a new one;
 // the number in a file's name, or -1
-extern "C" int __stdcall load_game_called(const char *file, int a);
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a);
+extern "C" int __stdcall load_game_called(const char *file, int takes_copy);
+extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy);
 extern "C" int __stdcall FUN_004672a0(const char *file);
 extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *out);
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *land);
@@ -135,7 +135,7 @@ FileNameArray *FileNameArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param);
 
 extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog *over)
 {
@@ -174,7 +174,7 @@ int FilesDialog::own_class_bits()
     return 22;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param)
 {
     FilesDialog *dialog = (FilesDialog *)window;
     switch (message) {
@@ -202,7 +202,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
         }
         return 1;
     case 0:
-        switch ((unsigned)a) {
+        switch ((unsigned)id) {
         case 2:
             dialog->is_new_file = 1;
             dialog->close(-1);
@@ -225,7 +225,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
         }
         return 1;
     case 0x203:
-        if (a == 0x559 && dialog->file_list->selection() != -1) {
+        if (id == 0x559 && dialog->file_list->selection() != -1) {
             if (!dialog->is_loading)
                 dialog->save_chosen();
             else
@@ -234,10 +234,10 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
         return 1;
     case 0x113:
         if (!dialog->do_answered())
-            default_dialog_procedure(dialog, 0x113, a, b);
+            default_dialog_procedure(dialog, 0x113, id, param);
         return 1;
     case 0x101: {
-        unsigned key = b & 0xff;
+        unsigned key = param & 0xff;
         if (key == 8) {
             int index = dialog->file_list->selection();
             int focus;
@@ -256,11 +256,11 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
             if (!dialog->is_loading)
                 dialog->save_chosen();
         } else
-            default_dialog_procedure(dialog, 0x101, a, b);
+            default_dialog_procedure(dialog, 0x101, id, param);
         return 1;
     }
     case 0x11:
-        if (a == 0x559 && !dialog->is_loading) {
+        if (id == 0x559 && !dialog->is_loading) {
             int index = dialog->file_list->selection();
             if (index != -1) {
                 Control *title = (Control *)dialog->control(0x499);
@@ -269,7 +269,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
             }
         }
     default:
-        default_dialog_procedure(window, message, a, b);
+        default_dialog_procedure(window, message, id, param);
         return 1;
     }
 }

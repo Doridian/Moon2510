@@ -793,7 +793,7 @@ STATIC_TEXT(g_made_item_name_text, destruct_made_item_name_text)
 extern "C" BYTE g_make_item_controls_statics;
 
 // The second bar, beside the first at the top or above it at the bottom
-static __forceinline void make_second_bar(ItemPage *page, int i, const RECT &inside,
+static __forceinline void make_second_bar(ItemPage *page, int item, const RECT &inside,
                                           MeshButton *button)
 {
     RECT place;
@@ -814,18 +814,18 @@ static __forceinline void make_second_bar(ItemPage *page, int i, const RECT &ins
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->second_bar_look()->height + place.top;
-    bar->make_progress_bar(page->second_bar_values.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                           button->mesh_window, i - page->first_item + 0x6480, page->second_bar_look());
+    bar->make_progress_bar(page->second_bar_values.elements[item] < 0 ? 0x80800000 : 0x90800000, &place,
+                           button->mesh_window, item - page->first_item + 0x6480, page->second_bar_look());
     bar->set_range(0, 100);
-    if (page->second_bar_values.elements[i] >= 0)
-        bar->set_value(page->second_bar_values.elements[i]);
+    if (page->second_bar_values.elements[item] >= 0)
+        bar->set_value(page->second_bar_values.elements[item]);
     int index = page->second_bars.count;
     page->second_bars.set_size(index + 1);
     page->second_bars.elements[index] = bar;
 }
 
 // How far it is, as a bar
-static __forceinline void make_first_bar(ItemPage *page, int i, const RECT &inside,
+static __forceinline void make_first_bar(ItemPage *page, int item, const RECT &inside,
                                          MeshButton *button)
 {
     RECT place;
@@ -841,16 +841,16 @@ static __forceinline void make_first_bar(ItemPage *page, int i, const RECT &insi
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->first_bar_look()->height + place.top;
-    bar->make_progress_bar(page->first_bar_values.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                           button->mesh_window, i - page->first_item + 0x6400, page->first_bar_look());
+    bar->make_progress_bar(page->first_bar_values.elements[item] < 0 ? 0x80800000 : 0x90800000, &place,
+                           button->mesh_window, item - page->first_item + 0x6400, page->first_bar_look());
     bar->set_range(0, 100);
-    if (page->first_bar_values.elements[i] >= 0)
-        bar->set_value(page->first_bar_values.elements[i]);
+    if (page->first_bar_values.elements[item] >= 0)
+        bar->set_value(page->first_bar_values.elements[item]);
     page->first_bars.add(bar);
 }
 
 // A text at the lower right
-static __forceinline void make_right_text(ItemPage *page, int i, const RECT &inside,
+static __forceinline void make_right_text(ItemPage *page, int item, const RECT &inside,
                                           const SIZE &size, MeshButton *button)
 {
     RECT line;
@@ -863,13 +863,13 @@ static __forceinline void make_right_text(ItemPage *page, int i, const RECT &ins
     line.right -= margin;
     line.top = line.bottom - size.cy - margin;
     TextControl *label = new_label();
-    label->make_text(page->third_texts.elements[i].buffer->text, 0x90000002, &line,
-                     button->mesh_window, i - page->first_item + 0x6380, g_looks[52]);
+    label->make_text(page->third_texts.elements[item].buffer->text, 0x90000002, &line,
+                     button->mesh_window, item - page->first_item + 0x6380, g_looks[52]);
     page->third_text_controls.add(label);
 }
 
 // A text at the lower left
-static __forceinline void make_left_text(ItemPage *page, int i, const RECT &inside,
+static __forceinline void make_left_text(ItemPage *page, int item, const RECT &inside,
                                          const SIZE &size, MeshButton *button)
 {
     RECT line;
@@ -881,18 +881,18 @@ static __forceinline void make_left_text(ItemPage *page, int i, const RECT &insi
     line.left += (int)(g_screen_scale * 2.0f);
     line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
     TextControl *label = new_label();
-    label->make_text(page->second_texts.elements[i].buffer->text, 0x90000000, &line,
-                     button->mesh_window, i - page->first_item + 0x6300, g_looks[52]);
+    label->make_text(page->second_texts.elements[item].buffer->text, 0x90000000, &line,
+                     button->mesh_window, item - page->first_item + 0x6300, g_looks[52]);
     page->second_text_controls.add(label);
 }
 
 // Its name, or the text its page gives it instead
-static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, const SIZE &size,
+static __forceinline void make_name(ItemPage *page, int item, const RECT &inside, const SIZE &size,
                                     MeshButton *button)
 {
     RECT line;
-    if (page->has_own_tips() && i < page->own_tip_texts.count
-        && page->own_tip_texts.elements[i].buffer->length) {
+    if (page->has_own_tips() && item < page->own_tip_texts.count
+        && page->own_tip_texts.elements[item].buffer->length) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
@@ -900,12 +900,12 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         TextControl *label = new_label();
         page->item_text_width = inside.right - inside.left;
         START_STATIC(g_made_item_own_text, g_make_item_controls_statics, 4, destruct_made_item_own_text)
-        g_made_item_own_text.ref(&page->own_tip_texts.elements[i]);
+        g_made_item_own_text.ref(&page->own_tip_texts.elements[item]);
         wrap_text(&g_made_item_own_text, page->item_text_width, g_looks[52], -1, 1);
         const WCHAR *text = g_made_item_own_text.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
     } else if (!g_items_have_tips || !page->has_item_names()) {
         line.left = inside.left;
@@ -915,12 +915,12 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         TextControl *label = new_label();
         page->item_text_width = inside.right - inside.left;
         START_STATIC(g_made_item_name_text, g_make_item_controls_statics, 8, destruct_made_item_name_text)
-        g_made_item_name_text.ref(&page->names.elements[i]);
+        g_made_item_name_text.ref(&page->names.elements[item]);
         wrap_text(&g_made_item_name_text, page->item_text_width, g_looks[52], -1, 0);
         const WCHAR *text = g_made_item_name_text.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
     } else if (page->has_own_tips()) {
         line.left = inside.left;
@@ -933,7 +933,7 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         empty.init();
         label->make_text(empty.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
         empty.release();
         page->item_names.add(label);
     }

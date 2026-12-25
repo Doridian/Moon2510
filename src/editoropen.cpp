@@ -152,27 +152,27 @@ static __forceinline void show_texts(ListControl *list, WideTextArray *texts)
     list->add_lines((ListTextArray *)texts);
 }
 
-static __forceinline int is_before(const ByteText &a, const ByteText &b)
+static __forceinline int is_before(const ByteText &first, const ByteText &second)
 {
-    return strcmp(a.buffer->text, b.buffer->text) < 0;
+    return strcmp(first.buffer->text, second.buffer->text) < 0;
 }
 
-static __forceinline int is_before(const WideText &a, const WideText &b)
+static __forceinline int is_before(const WideText &first, const WideText &second)
 {
-    return wcscmp(a.buffer->text, b.buffer->text) < 0;
+    return wcscmp(first.buffer->text, second.buffer->text) < 0;
 }
 
 // Two lines of the list exchanged: in the texts it's sorted by, and in the
 // others, held as the first kind meanwhile
 template <class TEXTS, class OTHERS, class TEXT>
-static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int a, int b)
+static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int one, int other)
 {
-    held.ref(&texts.elements[a]);
-    texts.elements[a].ref(&texts.elements[b]);
-    texts.elements[b].ref(&held);
-    convert(held, others.elements[a]);
-    others.elements[a].ref(&others.elements[b]);
-    convert(others.elements[b], held);
+    held.ref(&texts.elements[one]);
+    texts.elements[one].ref(&texts.elements[other]);
+    texts.elements[other].ref(&held);
+    convert(held, others.elements[one]);
+    others.elements[one].ref(&others.elements[other]);
+    convert(others.elements[other], held);
 }
 
 // The maps sorted by one of the two arrays, which the list then shows; the

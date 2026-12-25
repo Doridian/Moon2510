@@ -1,5 +1,4 @@
-// What the mouse and the keys do in the map editor (0x6a56b0 to 0x6a5fe0,
-// 0x6b22c0 to 0x6b27e0).
+// What the mouse and the keys do in the map editor.
 #include <windows.h>
 #include <stdio.h>
 #include "editor.h"
@@ -16,14 +15,14 @@
 extern "C" const char g_number_format[];  // %d
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
-extern "C" int __stdcall show_surface_or_tunnels(int a, View *view, int b);
+extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int unused);
 extern "C" void __stdcall clear_things(int left, int top, int right, int bottom);
 extern "C" void __stdcall FUN_006b1500(int x, int y);
 
 extern "C" int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 extern "C" int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 
-extern "C" int __stdcall redraw_level(Level *level, int a);
+extern "C" int __stdcall redraw_level(Level *level, int what);
 extern "C" void __stdcall show_map(int shown);
 extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall show_other_views(int shown);

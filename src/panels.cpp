@@ -1,5 +1,5 @@
 // The main menu's pages, the bar of the game's screen with its buttons, and
-// what they do (src/views.h; 0x64f300 to 0x656190).
+// what they do (src/views.h).
 #include <windows.h>
 #include <stdio.h>
 #include "views.h"
@@ -39,28 +39,23 @@ extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);
 extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
 
 extern "C" int __stdcall close_screen_windows(int keep);
-extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
+extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
 extern "C" void __stdcall put_window_above(Dialog *window, Dialog *above);
 extern "C" void __stdcall play_race_music(int race);  // the music of a race, 1 to 3, or 0 for the
                                                     // menu's
-extern "C" Dialog *__stdcall open_statistics(int a);        // the page after a mission made
-extern "C" Dialog *__stdcall open_files_dialog(int a, int page, BackgroundWindow *background);
+extern "C" Dialog *__stdcall open_statistics(int paused);   // the page after a mission made
+extern "C" Dialog *__stdcall open_files_dialog(int load, int page, BackgroundWindow *background);
 extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *background);
 extern "C" Dialog *__stdcall FUN_00625620(BackgroundWindow *background);
 extern "C" int __stdcall show_menu_page(int page);
 extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param);
 // The keys of a place in the list of commands, as a text
-extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int a);
+extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int named);
 extern "C" void show_level_name();      // the level's name on the bar
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" int g_menu_question_answer;  // what the main menu's question was closed with: 6 for
 extern "C" int g_message_answer;        // yes, -1 for nothing; and the game's
-// Set to 1, 0 and 1 by 0x46ce10's initialiser and nowhere else: a choice of
-// the main menu closes its page only while they're so
-extern "C" int DAT_00a6a1c8;
-extern "C" int DAT_00757618;
-extern "C" int DAT_00a6a1c4;
 extern "C" ByteTextArrayBase g_film_names; // the video pages' items: they need one
 
 // The procedures of the main menu's pages
@@ -81,30 +76,30 @@ extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id,
 
 // The campaigns of a directory, by the names in their files: three lists
 extern "C" void __stdcall list_campaign_scripts(const char *directory, const char *name,
-                                                ByteTextArrayBase *a, WideTextList *b,
-                                                WideTextList *c);
+                                                ByteTextArrayBase *names, WideTextList *titles,
+                                                WideTextList *descriptions);
 extern "C" int __stdcall FUN_00463580(const char *file);    // a campaign started
 extern "C" int __stdcall version_text(ByteText *out);       // the version, as text
 extern "C" void __stdcall LS_00666f00();    // told once that files are missing (src/missingfiles.cpp)
-extern "C" Dialog *__stdcall FUN_005241f0(ByteTextArrayBase *a, WideTextList *b,
-                                          WideTextList *c, int campaigns,
+extern "C" Dialog *__stdcall FUN_005241f0(ByteTextArrayBase *files, WideTextList *titles,
+                                          WideTextList *descriptions, int campaigns,
                                           BackgroundWindow *background);        // their page
 extern "C" int FUN_004648e0();          // the editor started
 
 extern "C" void __stdcall take_other_lines(WideTextArray *out);   // the lines come from others
 extern "C" int __stdcall show_message(const WCHAR *text);        // a line shown
 extern "C" void close_mission_window_state();
-extern "C" void __stdcall send_game_line(int a);
-extern "C" void __stdcall FUN_0046a1c0(int a, int number);      // the mission ended
+extern "C" void __stdcall send_game_line(int result);
+extern "C" void __stdcall FUN_0046a1c0(int lost, int number);   // the mission ended
 extern "C" void __stdcall set_game_state(int state);            // the game's state set
 extern "C" void FUN_004054b0();
-extern "C" void __stdcall open_briefing(int a);
+extern "C" void __stdcall open_briefing(int text);
 extern "C" void __stdcall show_map(int shown);      // the map, shown or not
 extern "C" void __stdcall show_selection_panel(int shown);  // the panel
 extern "C" void __stdcall show_other_views(int shown);  // the second and the third view
 extern "C" int __stdcall open_level_bits();         // the levels there are, a bit each
 extern "C" int commands_are_blocked();
-extern "C" void __stdcall swap_views(int a, int b);
+extern "C" void __stdcall swap_views(int one, int other);
 
 // A page of the menu's background, the image of its number, made
 static __forceinline BackgroundWindow *new_background()
@@ -224,7 +219,7 @@ static __forceinline void add_slide_texts(int page)
     key.release();
 }
 
-// A page of its own making over the picture (0x67d8a0's)
+// A page of its own making over the picture (FUN_0067d8a0's)
 static __forceinline void show_empty_page()
 {
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);

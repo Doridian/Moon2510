@@ -163,10 +163,10 @@ void TextureImage::take(unsigned detail)
 // either way is the same), then the ones uploaded at least of what was
 // asked. The last one is the
 // first to go.
-extern "C" int __cdecl FUN_0061a640(const void *a, const void *b)
+extern "C" int __cdecl FUN_0061a640(const void *one, const void *other)
 {
-    const TextureImage *first = *(TextureImage *const *)a;
-    const TextureImage *second = *(TextureImage *const *)b;
+    const TextureImage *first = *(TextureImage *const *)one;
+    const TextureImage *second = *(TextureImage *const *)other;
     int later = (second->last_frame - first->last_frame) & ~1;
     if (later)
         return later;

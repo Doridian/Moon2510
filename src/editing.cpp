@@ -13,7 +13,7 @@ const DWORD DRAGGED = 0xc0000;          // field_90's bits 18 and 19
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
 
-// One of field_64's bits set by one a dialog's resource has
+// One of control_flags' bits set by one a dialog's resource has
 static __forceinline void take_bit(unsigned &bits, unsigned style, unsigned from, unsigned to)
 {
     if (style & from)

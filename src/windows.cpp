@@ -10,7 +10,7 @@
 
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
-extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
+extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
 extern "C" void FUN_00651fe0();
 extern "C" void __stdcall hide_views(int hide);
 extern "C" void __stdcall pause_game(int pause);
@@ -148,14 +148,14 @@ RECT Dialog::screen_rect(const RECT *rect, Look *look, unsigned style)
     return place;
 }
 
-int Dialog::close(int a)
+int Dialog::close(int value)
 {
     if (input_method_text)
         input_method_text->give_up_control();
     if (dialog_flags & 0x8000) {
         if (dialog_flags & 0x40000 && !(dialog_flags & 0x4000)) {
             set_shown(0);
-            result = a;
+            result = value;
             dialog_flags &= ~0x40000;
         } else {
             dialog_flags &= ~0x8000;
@@ -163,7 +163,7 @@ int Dialog::close(int a)
             ++references;
             remove_shown_window(this);
             if (procedure)
-                message(WM_DESTROY, 0, a);
+                message(WM_DESTROY, 0, value);
             if (dialog_flags & 0x200000)
                 hide_views(0);
             give_up();
@@ -624,13 +624,13 @@ int Dialog::own_mouse_moved(int x, int y, unsigned keys)
     return -1;
 }
 
-int Dialog::own_key_pressed(int key, int b)
+int Dialog::own_key_pressed(int key, int keys)
 {
     HeldSlot held;
     if (!(dialog_flags & SLIDING) && !(key & 0x3000000)) {
         held.copy(focus);
         if (held.window)
-            return held.window->key_pressed(key, b);
+            return held.window->key_pressed(key, keys);
     }
     if (!(dialog_flags & SLIDING) && press_key_control(tolower(key >> 8 & 0xffff)))
         return 1;
@@ -642,16 +642,16 @@ int Dialog::own_key_pressed(int key, int b)
     return 1;
 }
 
-int Dialog::own_key_released(int key, int b)
+int Dialog::own_key_released(int key, int keys)
 {
     HeldSlot held;
     if (!(dialog_flags & SLIDING)) {
         held.copy(focus);
         if (held.window)
-            return held.window->key_released(key, b);
+            return held.window->key_released(key, keys);
     }
     if (!message(WM_KEYUP, 0, key)) {
-        if (!(BYTE)b)
+        if (!(BYTE)keys)
             set_focus_child(0, 0);
         return 0;
     }

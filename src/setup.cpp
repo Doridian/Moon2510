@@ -1,7 +1,7 @@
 // The game object WinMain makes on its stack (Type_00463280::construct, Type_00463280::destruct): what is
 // set up before a game and let go of after the last, and the pieces around
 // it: the saved games' version, saving under a name, and the static objects
-// of 0x463000 to 0x468000.
+// made before WinMain that are the game's own.
 #include <stdlib.h>
 #include <windows.h>
 #include <stdio.h>
@@ -554,7 +554,7 @@ extern "C" int FUN_00465870()
 }
 
 extern "C" int is_paused();
-extern "C" void __stdcall pause_game(int a);
+extern "C" void __stdcall pause_game(int pause);
 
 extern "C" int FUN_00465910()
 {

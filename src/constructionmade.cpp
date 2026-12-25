@@ -142,9 +142,9 @@ void ConstructionDialog::destruct()
 
 // --- laid out ----------------------------------------------------------------
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int number)
 {
-    return a < 0 ? -a : a;
+    return number < 0 ? -number : number;
 }
 
 // What a look says of a kind, or 0 if it has no such state
@@ -977,13 +977,13 @@ static __forceinline void change_with_one_before(ConstructionDialog *dialog)
     game->FUN_0048e240(page->record_at(line - 1), id);
 }
 
-static __forceinline void closed(ConstructionDialog *dialog, int a, int b)
+static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
 {
     int i;
     if (dialog->kind_tabs) {
         ItemPage *page;
         for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-            page->page_message(2, a, b);
+            page->page_message(2, id, param);
     }
     empty_calling(g_models_shown);
     dialog->shown_hit_points.clear();
@@ -997,7 +997,7 @@ static __forceinline void closed(ConstructionDialog *dialog, int a, int b)
 }
 
 // A double click: a part, and the next kind
-static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
+static __forceinline void choose_part_at(ConstructionDialog *dialog, int position)
 {
     int i;
     if (commands_are_blocked())
@@ -1005,7 +1005,7 @@ static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
     int count = dialog->part_buttons.count;
     for (i = 0; i < count; i++) {
         Window *control = dialog->control(i + 0x6980);
-        if (control && is_at(&control->screen_place, b)) {
+        if (control && is_at(&control->screen_place, position)) {
             dialog->press_part(i, 1);
             return;
         }
@@ -1013,7 +1013,7 @@ static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
 }
 
 // The right button released, not after a drag
-static __forceinline void release_right(ConstructionDialog *dialog, int a, int b)
+static __forceinline void release_right(ConstructionDialog *dialog, int id, int position)
 {
     if (commands_are_blocked())
         return;
@@ -1022,21 +1022,21 @@ static __forceinline void release_right(ConstructionDialog *dialog, int a, int b
         dialog->is_dragging = 0;
         return;
     }
-    if (is_at(&dialog->parts_place, b)) {   // the last part taken out
+    if (is_at(&dialog->parts_place, position)) {  // the last part taken out
         if (!dialog->shown_source)
             return;
         take_last_part_out(dialog);
         return;
     }
     if (dialog->kind_tabs && dialog->kind_tabs->current()
-        && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), b))
-        ((ItemPage *)dialog->kind_tabs->current())->page_message(0x205, a, b);
+        && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), position))
+        ((ItemPage *)dialog->kind_tabs->current())->page_message(0x205, id, position);
 }
 
 // A key pressed
-static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
+static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
 {
-    if ((BYTE)b == 0x1b) {
+    if ((BYTE)key == 0x1b) {
         dialog->close(-1);
         return;
     }
@@ -1063,18 +1063,19 @@ static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
             ((ItemPage *)dialog->kind_tabs->current())->scroll_forward(0);
         return;
     }
-    default_dialog_procedure(dialog, 0x101, a, b);
+    default_dialog_procedure(dialog, 0x101, id, key);
 }
 
-extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int control_id,
+                                                     int param)
 {
     ConstructionDialog *dialog = (ConstructionDialog *)window;
     int i;
     switch (message) {
     case 0:                             // a control
-        if (commands_are_blocked() && a != 0x602d)
+        if (commands_are_blocked() && control_id != 0x602d)
             return 1;
-        switch (a) {
+        switch (control_id) {
         case 0x602e:
             dialog->press_change();
             return 1;
@@ -1125,27 +1126,27 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
             dialog->close(-1);
             return 1;
         default: {
-            unsigned id = a;
+            unsigned id = control_id;
             if (dialog->kind_tabs && (id == 0x6010 || id == 0x6011 || (id >= 0x6200 && id < 0x6280)))
-                ((ItemPage *)dialog->kind_tabs->current())->page_message(0, id, b);
-            else if (id >= 0x6900 && a < dialog->kind_buttons.count + 0x6900) {
-                dialog->chosen_part_kind = a - 0x6900;
+                ((ItemPage *)dialog->kind_tabs->current())->page_message(0, id, param);
+            else if (id >= 0x6900 && control_id < dialog->kind_buttons.count + 0x6900) {
+                dialog->chosen_part_kind = control_id - 0x6900;
                 dialog->show_parts();
-            } else if (id >= 0x6980 && a < dialog->part_buttons.count + 0x6980)
-                dialog->press_part(a - 0x6980, 0);
-            else if (id >= 0x6b00 && a < dialog->model_button_list.count + 0x6b00)
-                dialog->press_model(a - 0x6b00, (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
+            } else if (id >= 0x6980 && control_id < dialog->part_buttons.count + 0x6980)
+                dialog->press_part(control_id - 0x6980, 0);
+            else if (id >= 0x6b00 && control_id < dialog->model_button_list.count + 0x6b00)
+                dialog->press_model(control_id - 0x6b00, (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
             return 1;
         }
         }
     case 2:
-        closed(dialog, a, b);
+        closed(dialog, control_id, param);
         return 1;
     case 0x101:
-        press_key(dialog, a, b);
+        press_key(dialog, control_id, param);
         return 1;
     case 0x203:
-        choose_part_at(dialog, b);
+        choose_part_at(dialog, param);
         return 1;
     case 5:
     case 0x300:                         // the name edited
@@ -1153,13 +1154,13 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
             dialog->check_design_changed();
         return 1;
     case 0x205:
-        release_right(dialog, a, b);
+        release_right(dialog, control_id, param);
         return 1;
     case (unsigned)-0x228: {            // another tab
         if (dialog->kind_tabs) {
             ItemPage *page;
             for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-                page->keep_tips_shown(dialog->kind_tabs->current() == page, i == b);
+                page->keep_tips_shown(dialog->kind_tabs->current() == page, i == param);
         }
         return 1;
     }

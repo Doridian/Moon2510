@@ -1695,14 +1695,14 @@ void ListControl::tell_parent(int message, int param)
 // --- a combo box's list -----------------------------------------------------------
 
 int ComboList::make_combo_list(const RECT *rect, Window *window, ComboBox *box,
-                               int shown, int disabled, int a, int b, int c,
+                               int shown, int disabled, int takes_marks, int scrolls_down, int scrolls_across,
                                Look *look)
 {
     combo_box = box;
     if (!look)
         look = g_looks[6];
     if (!make_list(0x80000000 | (shown ? 0x10000000 : 0) | (disabled ? 0x8000000 : 0)
-                          | (a ? 0x800000 : 0) | (b ? 0x10 : 0) | (c ? 0x20 : 0),
+                          | (takes_marks ? 0x800000 : 0) | (scrolls_down ? 0x10 : 0) | (scrolls_across ? 0x20 : 0),
                    rect, window, 0, look))
         return 0;
     ((Dialog *)window)->remove_child(this);
@@ -2160,7 +2160,7 @@ int EditControl::own_key_pressed(int key, int keys)
 }
 
 // The bars are made, or their ranges set, when asked for and not turned off;
-// then it's scrolled so that the caret shows, when field_64's bits 28 and 29
+// then it's scrolled so that the caret shows, when control_flags' bits 28 and 29
 // say so. measure_text gives the caret's place for its index: its left in bits 0
 // to 9, its right in 12 to 21, its line from 22
 void EditControl::scroll_to_caret(int bars)
@@ -2457,12 +2457,12 @@ __forceinline int ComboButton::make(const RECT *rect, Window *window, ComboBox *
 }
 
 __forceinline int ComboText::make(const RECT *rect, Window *window, ComboBox *box,
-                                  unsigned style, int disabled, int a, Look *look)
+                                  unsigned style, int disabled, int takes_marks, Look *look)
 {
     combo_box = box;
     if (!look)
         look = g_looks[6];
-    if (!make_edit(0x90000000 | (disabled ? 0x8000000 : 0) | (a ? 0x800000 : 0) | style, rect,
+    if (!make_edit(0x90000000 | (disabled ? 0x8000000 : 0) | (takes_marks ? 0x800000 : 0) | style, rect,
                    window, 0, look))
         return 0;
     ((Dialog *)window)->remove_child(this);
@@ -2663,17 +2663,17 @@ int ComboBox::own_mouse_moved(int x, int y, int keys)
     return -1;
 }
 
-int ComboBox::own_key_pressed(int key, int b)
+int ComboBox::own_key_pressed(int key, int keys)
 {
     if (focus_part)
-        return focus_part->key_pressed(key, b);
+        return focus_part->key_pressed(key, keys);
     return 0;
 }
 
-int ComboBox::own_key_released(int key, int b)
+int ComboBox::own_key_released(int key, int keys)
 {
     if (focus_part)
-        return focus_part->key_released(key, b);
+        return focus_part->key_released(key, keys);
     return 0;
 }
 
@@ -2921,17 +2921,17 @@ int TabControl::own_double_clicked(int x, int y, int keys)
     return 0;
 }
 
-int TabControl::own_key_pressed(int key, int b)
+int TabControl::own_key_pressed(int key, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->key_pressed(key, b);
+        return pages.elements[page_index]->key_pressed(key, keys);
     return 0;
 }
 
-int TabControl::own_key_released(int key, int b)
+int TabControl::own_key_released(int key, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->key_released(key, b);
+        return pages.elements[page_index]->key_released(key, keys);
     return 0;
 }
 
@@ -3005,13 +3005,13 @@ InnerDialog *InnerDialog::construct_called()
     return this;
 }
 
-InnerDialog *InnerDialog::construct_made(int a, Look *look)
+InnerDialog *InnerDialog::construct_made(int resource_number, Look *look)
 {
     construct();
     set_vftable(this, &vftable);
     if (!look)
         look = g_looks[21];
-    make_from_resource((const char *)(size_t)a, look);
+    make_from_resource((const char *)(size_t)resource_number, look);
     return this;
 }
 
@@ -3081,11 +3081,11 @@ int MeshWindow::FUN_0062f510(int show)
 }
 
 // Its children drawn
-void MeshWindow::own_draw_window(int a)
+void MeshWindow::own_draw_window(int how)
 {
     int index = 0;
     for (Window *child = child_window(0); child; child = child_window(index)) {
-        child->draw_window(a & ~2);
+        child->draw_window(how & ~2);
         index++;
     }
 }

@@ -311,7 +311,7 @@ struct Names {
 // 0x6a18d0)
 class MapEditor : public GameInterface {
 public:
-    virtual int make_windows(int width, int height, int a);   // its windows made
+    virtual int make_windows(int width, int height, int random);  // its windows made
     virtual int FUN_00547ac0(int a);
 
     static const Vftable vftable;
@@ -320,7 +320,7 @@ public:
     __forceinline void read_entries(class IndexedFile &file);
     __forceinline void take_entry(const char *line);
     __forceinline void take_unit(const char *line, unsigned sort, int race);
-    int tick(int a);                    // slot 7: its tick, a command done
+    int tick(int unused);               // slot 7: its tick, a command done
     __forceinline void do_command(UnitCommand *command);
     __forceinline void begin_level();
     __forceinline void make_map(struct New_map *map);
@@ -340,14 +340,14 @@ public:
     void choose_height_shape(int shape);  // the way the heights are changed: 0 to 8, or 9 and 10
     void choose_ground_kind(int kind);  // a terrain's kind to paint with
     void shape_brush();                 // the brush shown
-    int FUN_006b2770(const Position *position, int b);   // slot 21: what's put with the mouse let go of
-    int FUN_006b2760(int a, int b, int c);     // slot 16
+    int FUN_006b2770(const Position *position, int keys);  // slot 21: what's put with the mouse let go of
+    int FUN_006b2760(int x, int y, int keys);  // slot 16
     void change_resources(int left, int top, int right, int bottom, int keys);  // the resources in
                                         // the tiles more or less
     RECT change_water(int x, int y, int keys);  // a tile's water raised or lowered: the tiles
                                         // that changed
     void paint_over_all();              // the kinds chosen painted over, all of the level
-    void level_left(Level *level, int a);               // slot 9: what it holds given up
+    void level_left(Level *level, int how);             // slot 9: what it holds given up
     void show_resources();              // the resources beside the mouse's tile counted and shown
     void button_pressed(Dialog *window, int id);        // a button pressed, and
     void combo_chosen(Dialog *window, int id);          // a line of one of its two combo boxes chosen
@@ -393,10 +393,10 @@ public:
     void kinds_by_height(RECT tiles);   // kinds by height, in the whole level
     void roughen_kinds(float smooth);   // the kinds of the ground made uneven, at random
     void level_shown(Level *level);            // slot 8: a level shown
-    int check_starting_points(int a);
-    int check_objects(int a);
-    void open_preview(int a);
-    void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
+    int check_starting_points(int says_missing);
+    int check_objects(int removes);
+    void open_preview(int style);
+    void FUN_006c5970(int show);        // the dialog it has open slid, or its screen made again
     void view_changes();                // told before a view changes its level or its layer
     void FUN_006a1c30();                // the destructor
     MapEditor *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
@@ -410,7 +410,7 @@ public:
     int put_chosen(Position tile);      // what's chosen put on a tile: whether it could be
     __forceinline int put_with_text(const Position &tile, ByteText &text);
     __forceinline void add_player(const Position &tile);
-    int limit_slopes(RECT tiles, int a, unsigned mode);
+    int limit_slopes(RECT tiles, int whole, unsigned mode);
     void refresh_buildings(PlayerPart *part);   // a player's buildings brought up to date
     void show_points();                 // the points of the level shown as objects
     void list_entries(int what, int race);     // the lines of the panel's list made again

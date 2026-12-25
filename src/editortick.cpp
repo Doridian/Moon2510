@@ -1,4 +1,4 @@
-// The map editor's tick (0x6a3c20): the marks at the mouse brought to its
+// The map editor's tick: the marks at the mouse brought to its
 // tile, and one of the commands waiting done.
 #include <windows.h>
 #include <stdio.h>
@@ -323,7 +323,7 @@ static __forceinline void next_command()
     clear(g_editor_commands[i], 0);
 }
 
-int MapEditor::tick(int a)
+int MapEditor::tick(int unused)
 {
     int x = g_tile_under_mouse_x, y = g_tile_under_mouse_y;
     int pressed;                            // as in mouse_over_tile

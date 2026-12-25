@@ -25,7 +25,8 @@ extern "C" int FUN_004913a0();
 extern "C" int FUN_004913e0();
 extern "C" void __stdcall pause_game(int paused);
 extern "C" void __stdcall FUN_0050a480(int shown);
-extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int control_id,
+                                                     int param);
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
@@ -173,26 +174,26 @@ void ConstructionDialog::object_changed(MapObject *object, int what)
     }
 }
 
-int ConstructionDialog::is_same_make(MapObject *a, MapObject *b)
+int ConstructionDialog::is_same_make(MapObject *first, MapObject *second)
 {
-    if (!a || !b || a->entry_id != b->entry_id)
+    if (!first || !second || first->entry_id != second->entry_id)
         return 0;
     for (int i = 0; i < 4; i++) {
-        if (a->child(i) && !b->child(i))
+        if (first->child(i) && !second->child(i))
             return 0;
-        if (!a->child(i) && b->child(i))
+        if (!first->child(i) && second->child(i))
             return 0;
-        if (a->child(i) && b->child(i)) {
-            unsigned kind = a->child(i)->entry_id;
-            if ((kind ^ b->child(i)->entry_id) & 0xffff0000)
+        if (first->child(i) && second->child(i)) {
+            unsigned kind = first->child(i)->entry_id;
+            if ((kind ^ second->child(i)->entry_id) & 0xffff0000)
                 return 0;
-            if (a->child(i)->child(0) && !b->child(i)->child(0))
+            if (first->child(i)->child(0) && !second->child(i)->child(0))
                 return 0;
-            if (!a->child(i)->child(0) && b->child(i)->child(0))
+            if (!first->child(i)->child(0) && second->child(i)->child(0))
                 return 0;
-            if (a->child(i)->child(0) && b->child(i)->child(0)) {
-                kind = a->child(i)->child(0)->entry_id;
-                if ((kind ^ b->child(i)->child(0)->entry_id) & 0xffff0000)
+            if (first->child(i)->child(0) && second->child(i)->child(0)) {
+                kind = first->child(i)->child(0)->entry_id;
+                if ((kind ^ second->child(i)->child(0)->entry_id) & 0xffff0000)
                     return 0;
             }
         }

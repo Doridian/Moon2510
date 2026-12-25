@@ -208,8 +208,8 @@ found:
 }
 
 // Players without a unit taken away, another one's part shown if it was
-// theirs. Then with a, 0 and a message if one left has no starting point
-int MapEditor::check_starting_points(int a)
+// theirs. Then with says_missing, 0 and a message if one left has no starting point
+int MapEditor::check_starting_points(int says_missing)
 {
     Level *level = g_current_level;
     int changed = 0;
@@ -259,7 +259,7 @@ int MapEditor::check_starting_points(int a)
         if (changed)
             set_map_player(get_part()->player);
     }
-    if (a) {
+    if (says_missing) {
         WideText format, text;
 #ifdef PORT
         WCHAR missing[48];              // the original's 32 are too few for 14 players and more
@@ -299,8 +299,8 @@ int MapEditor::check_starting_points(int a)
 }
 
 // Objects where they can't be: a building under water that isn't of kind 7, a
-// thing not made for water or for land. Taken away with a, else 0 and a question
-int MapEditor::check_objects(int a)
+// thing not made for water or for land. Taken away with removes, else 0 and a question
+int MapEditor::check_objects(int removes)
 {
     int found = 0;
     RECT all = g_current_level->edges;
@@ -320,14 +320,14 @@ int MapEditor::check_objects(int a)
                 int x = at.x >> 8, y = at.y >> 8;
                 if (g_ground_height[y][x] <= (g_water_height[y][x] & 0x1fff)) {
                     if (is_kind(object, 0x10101) && object->entry_values[31] != 7) {
-                        if (a)
+                        if (removes)
                             remove_building((Building *)object);
                         found = 1;
                     } else if (is_kind(object, 0xc00101)) {
                         unsigned way = object->entry_values[38] >> 3 & 7;
                         if (way != 1 && way != 2) {
                             found = 1;
-                            if (a)
+                            if (removes)
                                 object->leave_map(0);
                         }
                     }
@@ -337,14 +337,14 @@ int MapEditor::check_objects(int a)
                         int slope = g_tiles[y][x] & 0xf;
                         if (slope == 0xb || slope == 0xc) {
                             found = 1;
-                            if (a)
+                            if (removes)
                                 object->leave_map(0);
                         }
                     }
                 }
             }
         }
-    if (!a && found) {
+    if (!removes && found) {
         WideText text;
         text.init();
         look_up_text(&text, g_editor_wrong_objects_key);

@@ -36,7 +36,7 @@ extern "C" GUID g_program_id;           // the host's program's id
 extern "C" int g_ticks_a_second;        // the ticks a second,
 extern "C" int g_ticks_between_messages;  // and what the commands 0xad
 extern "C" int g_ticks_a_turn;          // and 0xac set
-extern "C" void __stdcall set_ticks_a_turn(int a);  // the latter's
+extern "C" void __stdcall set_ticks_a_turn(int ticks);  // the latter's
 extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host);         // the game started
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
@@ -61,7 +61,7 @@ extern "C" const char DAT_0075201c[];   // what a file's name gets if there's on
 extern "C" GUID DAT_00a3e938;           // the session's id,
 extern "C" ByteText g_session_player_name;  // its name
 extern "C" ByteText g_session_room_name;  // and the room's
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int a);
+extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int what);
                                         // a text as the matchmaker's lines have it
 extern "C" int g_frame_count;           // the time
 extern "C" SessionsArray g_sessions;    // the sessions found
@@ -317,7 +317,7 @@ static void ask_again_who_is_ready()
 }
 #endif
 
-BYTE GameSetup::host_map_changed(Dialog *page, int a)
+BYTE GameSetup::host_map_changed(Dialog *page, int line)
 {
     int races[PLACES + 1];
     int i;
@@ -328,7 +328,7 @@ BYTE GameSetup::host_map_changed(Dialog *page, int a)
         races[i] = place < PLACES && place_owners[place] == 0x100
                        ? box(page, RACES_ID + place)->list->selection() : 0;
     }
-    choose_map(page, a);
+    choose_map(page, line);
     give_up(this, 6);
 #ifdef PORT
     ask_again_who_is_ready();
@@ -343,9 +343,9 @@ BYTE GameSetup::host_map_changed(Dialog *page, int a)
     return 1;
 }
 
-BYTE GameSetup::host_script_changed(Dialog *page, int a)
+BYTE GameSetup::host_script_changed(Dialog *page, int line)
 {
-    choose_kind(page, a);
+    choose_kind(page, line);
     give_up(this, 1);
 #ifdef PORT
     ask_again_who_is_ready();
@@ -353,10 +353,10 @@ BYTE GameSetup::host_script_changed(Dialog *page, int a)
     return 1;
 }
 
-BYTE GameSetup::change_races(Dialog *page, int a, int b)
+BYTE GameSetup::change_races(Dialog *page, int id, int line)
 {
     int i;
-    choose_option(page, a, b);
+    choose_option(page, id, line);
     if (call_script_event(game_script, 9)) {
         for (i = 0; i < PLACES; i++)
             if (place_owners[i] >= 0x100
@@ -2018,7 +2018,8 @@ void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
     ((ListControl *)page->control(LINES_ID))->clear();
 }
 
-int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int a, int b,
+int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int ticks_between_messages,
+                                  int ticks_a_turn,
                                  int rate)
 {
     int i;
@@ -2052,8 +2053,8 @@ int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int
             flags = 0x200;
         } else {
             flags = 0x40;
-            g_ticks_between_messages = a;
-            set_ticks_a_turn(b);
+            g_ticks_between_messages = ticks_between_messages;
+            set_ticks_a_turn(ticks_a_turn);
             set_tick_rate(rate);
         }
         names.destruct();
@@ -2652,10 +2653,10 @@ static __forceinline void add_session(ListControl *list, const char *text)
 }
 
 // Whether that's what the one in the list says
-static __forceinline int renamed(int i, const SessionEntry::Session *its)
+static __forceinline int renamed(int index, const SessionEntry::Session *its)
 {
     SessionText said(its);
-    return !same(g_sessions.elements[i].field_50, said.text.buffer->text);
+    return !same(g_sessions.elements[index].field_50, said.text.buffer->text);
 }
 
 // A session the connection found, put in the list, or what it says of itself

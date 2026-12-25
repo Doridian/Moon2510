@@ -203,15 +203,15 @@ SelectionPage *SelectionPage::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-void SelectionPage::set_bars(int a, int most, int b, int most_b)
+void SelectionPage::set_bars(int hit_points, int most_hit_points, int shield, int most_shield)
 {
-    if (hit_point_bar && most > 0)
-        hit_point_bar->set_value(a * 100 / most);
-    if (short_hit_point_bar && most > 0)
-        short_hit_point_bar->set_value(a * 100 / most);
+    if (hit_point_bar && most_hit_points > 0)
+        hit_point_bar->set_value(hit_points * 100 / most_hit_points);
+    if (short_hit_point_bar && most_hit_points > 0)
+        short_hit_point_bar->set_value(hit_points * 100 / most_hit_points);
     // The first bar alone, or its other one beside the second
     if (shield_bar) {
-        if (most_b > 0) {
+        if (most_shield > 0) {
             if (!shield_bar->visible()) {
                 shield_bar->set_shown(5);
                 if (hit_point_bar)
@@ -219,7 +219,7 @@ void SelectionPage::set_bars(int a, int most, int b, int most_b)
                 if (short_hit_point_bar)
                     short_hit_point_bar->set_shown(5);
             }
-            shield_bar->set_value(b * 100 / most_b);
+            shield_bar->set_value(shield * 100 / most_shield);
         } else if (shield_bar->visible()) {
             shield_bar->set_shown(0);
             if (hit_point_bar)
