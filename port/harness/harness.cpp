@@ -139,12 +139,15 @@ static void install()
         say(input);
 }
 
+void net_game_frame();                  // netgame.cpp
+
 // The interface, for a frame, on the main thread
 extern "C" void __real_FUN_00657ec0(int ticks);
 extern "C" void __wrap_FUN_00657ec0(int ticks)
 {
     if (g_timed)
         g_timer.call(g_timer.window, 0x113, g_timer.id, 0);
+    net_game_frame();
     __real_FUN_00657ec0(ticks);
 }
 

@@ -5,6 +5,7 @@
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
+#include "../net/session.h"
 #include <unistd.h>
 #include <windows.h>
 #include "runtime.h"
@@ -124,6 +125,9 @@ static const char usage[] =
     "  --frames      so many a second: 60, as it is without this; 20, as the\n"
     "                original has. The game's speed is the same with any\n"
     "These are kept for the next time.\n"
+    "  --host        a network game made, listening at an address and a port\n"
+    "  --join        one joined, by the invite its host has\n"
+    "  --name        the player's name for it\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
@@ -134,6 +138,7 @@ struct Asked {
     std::string size;                   // "": as it was
     int whole;                          // -1: as it was
     int frames;                         // 0: as it was
+    const char *host, *join, *name;     // a network game, or null
 };
 
 static bool read_size(const char *text, platform::WindowSize *size)
@@ -157,9 +162,17 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
+        else if (!strcmp(*at, "--host") && at[1])
+            asked->host = *++at;
+        else if (!strcmp(*at, "--join") && at[1])
+            asked->join = *++at;
+        else if (!strcmp(*at, "--name") && at[1])
+            asked->name = *++at;
         else
             return false;
     }
+    if (asked->host && asked->join)
+        return false;
     *count -= (int)(at - 1 - *arguments);
     *arguments = at - 1;
     return true;
@@ -218,7 +231,7 @@ static void set_frames()
 
 int main(int count, char **arguments)
 {
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -247,6 +260,7 @@ int main(int count, char **arguments)
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))
         fclose(stdin);
+    moon_session_ask(asked.host, asked.join, asked.name);
     moon_start_fpu();
     moon_run_starts();
     if (moon_harness_start)

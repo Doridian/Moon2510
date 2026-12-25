@@ -136,11 +136,16 @@ HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
 
 
-def sources(side: str = "headless", harness: bool = False) -> list[Path]:
+# What stands behind port/net/link.h (link --net): nothing, or the tests' Unix
+# socket, which the harness has if nothing else is said (tools/netplay.py)
+NETS = {"none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+
+
+def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
-    more = HARNESS if harness else []
+    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net or ("test" if harness else "none")]]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
@@ -150,7 +155,7 @@ def object_of(out: Path, source: Path) -> Path:
 
 
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
-                harness: bool = False) -> list[Done]:
+                harness: bool = False, net: str = "") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
     everything they could include."""
     out = objects(cxx, bits)
@@ -173,8 +178,8 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
 
-    with ThreadPoolExecutor(16) as pool:
-        done = list(pool.map(one, sources(side, harness)))
+    with ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 16))) as pool:
+        done = list(pool.map(one, sources(side, harness, net)))
     stamp.write_text(given)
     return done
 
@@ -391,7 +396,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness)
+    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness, args.net)
     known = blocked(args.bits)
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
@@ -516,6 +521,7 @@ def main() -> int:
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="headless")
             sub.add_argument("--harness", action="store_true")
+            sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
