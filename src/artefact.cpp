@@ -1,4 +1,4 @@
-// The artefacts (Class_0072bcf8): made at a tile, taken by the unit that
+// The artefacts (Artefact): made at a tile, taken by the unit that
 // comes there, and shown to one player or to all.
 #include <windows.h>
 #include "artefact.h"
@@ -17,19 +17,19 @@ extern "C" int __stdcall save_is_at_least(int major, int minor);
 // An object made of an entry, for a player's part
 extern "C" MapObject *__stdcall make_map_object(int entry, PlayerPart *part, int a);
 
-Class_0072bcf8 *Class_0072bcf8::construct()
+Artefact *Artefact::construct()
 {
-    Class_00737df8::construct();
+    WatchingScenery::construct();
     set_vftable(this, &vftable);
-    field_70 = -1;
-    field_74 = -1;
-    field_78 = -1;
+    script_number = -1;
+    message_kind = -1;
+    only_seen_by = -1;
     field_7c = 0;
-    field_7e = 30;
+    calls_to_go = 30;
     return this;
 }
 
-Class_0072bcf8 *Class_0072bcf8::FUN_00416410(unsigned flags)
+Artefact *Artefact::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -38,60 +38,60 @@ Class_0072bcf8 *Class_0072bcf8::FUN_00416410(unsigned flags)
     return this;
 }
 
-int Class_0072bcf8::FUN_00416440(Stream *stream)
+int Artefact::own_read(Stream *stream)
 {
-    int result = FUN_0054fb50(stream);
+    int result = WatchingScenery::own_read(stream);
     if (!result)
         return result;
-    read_value(stream, field_70);
-    read_value(stream, field_74);
-    read_value(stream, field_78);
+    read_value(stream, script_number);
+    read_value(stream, message_kind);
+    read_value(stream, only_seen_by);
     read_value(stream, field_7c);
-    read_value(stream, field_7e);
+    read_value(stream, calls_to_go);
     return 1;
 }
 
-int Class_0072bcf8::FUN_004164f0(Stream *stream)
+int Artefact::own_write(Stream *stream)
 {
-    int result = FUN_0054fb90(stream);
+    int result = WatchingScenery::own_write(stream);
     if (!result)
         return result;
-    write_value(stream, field_70);
-    write_value(stream, field_74);
-    write_value(stream, field_78);
+    write_value(stream, script_number);
+    write_value(stream, message_kind);
+    write_value(stream, only_seen_by);
     write_value(stream, field_7c);
-    write_value(stream, field_7e);
+    write_value(stream, calls_to_go);
     return 1;
 }
 
-int Class_0072bcf8::FUN_00416590(int a)
+int Artefact::own_tick(int a)
 {
     animation_frames[0]++;
     if (animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
-    return FUN_0054fdb0(a);
+    return WatchingScenery::own_tick(a);
 }
 
 // An artefact made at a tile, of the entry with an id
 static __forceinline int make_artefact(int id, int x, int y, int layer, int number, int message,
                                        int player)
 {
-    Class_0072bcf8 *artefact = (Class_0072bcf8 *)make_map_object(id, 0, 1);
+    Artefact *artefact = (Artefact *)make_map_object(id, 0, 1);
     if (!artefact)
         return 0;
-    artefact->field_70 = number;
-    artefact->field_74 = message;
-    artefact->field_78 = player;
+    artefact->script_number = number;
+    artefact->message_kind = message;
+    artefact->only_seen_by = player;
     if (player != -1 && (player >= 16 || !g_players[player]))
-        artefact->field_78 = -1;
-    artefact->FUN_0049bd80(x, y, layer, 0, 1);
+        artefact->only_seen_by = -1;
+    artefact->put_at_tile(x, y, layer, 0, 1);
     release(artefact);
     return 1;
 }
 
 // Taken, or not after all: its entry's value +0x68 is the ticks until another
 // is there; 0 if it stays, -1 if it doesn't come back
-__forceinline void Class_0072bcf8::leave(int &taken)
+__forceinline void Artefact::leave(int &taken)
 {
     unsigned ticks = entry_values[0x68 / 4];
     if (ticks != -1 && DAT_0074112c != -1) {
@@ -102,16 +102,16 @@ __forceinline void Class_0072bcf8::leave(int &taken)
         if (DAT_0074112c > 0)
             ticks /= DAT_0074112c;
         g_current_level->FUN_00568470(entry_id, position.tile_x(), position.tile_y(),
-                                      position.layer(), field_70, field_74, ticks);
+                                      position.layer(), script_number, message_kind, ticks);
     }
-    FUN_00476a20(0);
+    leave_map(0);
 }
 
 // Its entry's value +0x60, by bit: 0 to 6 give hit points, temperature,
 // electronics, shield and ammunition, 5 for the other weapons, and a shield
 // (+0x64); 7 money, so much; 8 shows the player a layer; 15 tells the
 // mission's script, which says whether it's taken
-__forceinline int Class_0072bcf8::take(CActive *unit)
+__forceinline int Artefact::take(CActive *unit)
 {
     int taken = 0;
     references++;
@@ -123,12 +123,12 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
         if (g_current_level->mission) {
             int player = unit->player_part()->player_number;
             Mission *mission = g_current_level->mission;
-            taken = mission->FUN_005b54f0(field_70, player);
+            taken = mission->FUN_005b54f0(script_number, player);
             if (taken) {
-                if (field_74 == 1)
-                    unit->FUN_004107b0(0x13, 1);
-                else if (field_74 == 2)
-                    unit->FUN_004107b0(0x14, 1);
+                if (message_kind == 1)
+                    unit->say_message(0x13, 1);
+                else if (message_kind == 2)
+                    unit->say_message(0x14, 1);
             }
         }
     } else {
@@ -147,7 +147,7 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
         if (entry_values[0x60 / 4] & 0x40)
             taken |= unit->FUN_00415750(entry_values[0x64 / 4]);
         if (entry_values[0x60 / 4] & 0x80) {
-            unit->player_part()->FUN_004c9090(entry_values[0x64 / 4], 2);
+            unit->player_part()->receive_money(entry_values[0x64 / 4], 2);
             taken = 1;
         }
         if (entry_values[0x60 / 4] & 0x100) {
@@ -157,7 +157,7 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
             taken = 1;
         }
         if (taken)
-            unit->FUN_004107d0(0x12, &position, 0);
+            unit->say_message_at(0x12, &position, 0);
     }
     if (taken)
         leave(taken);
@@ -165,68 +165,68 @@ __forceinline int Class_0072bcf8::take(CActive *unit)
     return !taken;
 }
 
-int Class_0072bcf8::FUN_00416710(CActive *unit)
+int Artefact::FUN_00416710(CActive *unit)
 {
     if (!unit || !IS_A(unit, OBJECT_ACTIVE))
         return 1;
     return take(unit);
 }
 
-void Class_0072bcf8::FUN_00416930(int a)
+void Artefact::own_set_seen_by_player(int a)
 {
-    if (field_78 == -1)
+    if (only_seen_by == -1)
         return;
-    if (field_7e && !a) {
-        field_7e--;
+    if (calls_to_go && !a) {
+        calls_to_go--;
         return;
     }
-    if (field_78 < 16 && g_players[field_78]) {
-        field_7e = 30;
-        if ((field_7c & DAT_0078b094) && !(seen_by & DAT_0078b094))
+    if (only_seen_by < 16 && g_players[only_seen_by]) {
+        calls_to_go = 30;
+        if ((field_7c & g_sight_shown_bit) && !(seen_by & g_sight_shown_bit))
         {
-            FUN_00547ac0_s318(0);
+            show_on_tiles(0);
             field_7c = seen_by;
-            seen_by = g_players[field_78]->field_42 | g_players[field_78]->field_3e;
+            seen_by = g_players[only_seen_by]->friends | g_players[only_seen_by]->lent_views;
         } else {
             field_7c = seen_by;
-            seen_by = g_players[field_78]->field_42 | g_players[field_78]->field_3e;
+            seen_by = g_players[only_seen_by]->friends | g_players[only_seen_by]->lent_views;
         }
     }
 }
 
-int Class_0072bcf8::FUN_004169e0(WORD players)
+int Artefact::own_is_seen_by(WORD players)
 {
-    if (field_78 != -1)
+    if (only_seen_by != -1)
         return (field_7c | seen_by) & players;
     return seen_by & players;
 }
 
-int Class_0072bcf8::FUN_00416a30(WORD players)
+int Artefact::FUN_00416a30(WORD players)
 {
     return (WORD)(seen_by & players) == players;
 }
 
-WORD Class_0072bcf8::FUN_00416a50()
+WORD Artefact::own_players_seeing()
 {
-    if (field_78 != -1)
+    if (only_seen_by != -1)
         return field_7c | seen_by;
     return seen_by;
 }
 
 // The players it's shown to are told, if it's for all
-void Class_0072bcf8::FUN_00416a70(WORD players)
+void Artefact::own_seen_by_more(WORD players)
 {
-    if (field_78 != -1) {
-        if ((DAT_0078b094 & players) && !(field_7c & players)) {
+    if (only_seen_by != -1) {
+        if ((g_sight_shown_bit & players) && !(field_7c & players)) {
             seen_by |= players;
-            FUN_00547ac0_s318(1);
+            show_on_tiles(1);
         } else
             seen_by |= players;
         return;
     }
-    if (DAT_0078b094 & players) {
+    if (g_sight_shown_bit & players) {
         seen_by |= players;
-        FUN_00547ac0_s318(1);
+        show_on_tiles(1);
     } else
         seen_by |= players;
     int level = level_index(g_current_level);

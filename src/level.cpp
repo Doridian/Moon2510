@@ -8,16 +8,16 @@
 #include "lists.h"
 
 // By grid cell, how much it rains or snows there (src/weather.cpp)
-extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
+extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 
 // The tile set, in the low byte
-extern "C" DWORD DAT_0078b098;
+extern "C" DWORD g_terrain_type;
 
 // By tile set, the light at night and what it is by day
-extern "C" int DAT_0073a8d0[8][2];
+extern "C" int g_light_of_tile_sets[8][2];
 
 // Makes what's in one of the level's +0x190 records (the last argument -1)
-extern "C" int __stdcall FUN_00416680(int id, int b, int c, int d, int e, int f, int g);
+extern "C" int __stdcall make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
 
 void Level::FUN_0055d300(Player *player)
 {
@@ -41,7 +41,7 @@ void Level::FUN_00561450()
 
 // The position put on the ground, at the height between the four corners of
 // its tile; the tunnels' floor is at 0x800. The height, without the layer's bits
-extern "C" int __stdcall FUN_00561e90(Position *position)
+extern "C" int __stdcall put_on_ground(Position *position)
 {
     int x = position->x, y = position->y;
     WORD z = position->z;
@@ -67,7 +67,7 @@ extern "C" int __stdcall FUN_00561e90(Position *position)
 }
 
 // And on the water
-extern "C" int __stdcall FUN_00561f70(Position *position)
+extern "C" int __stdcall put_on_water(Position *position)
 {
     unsigned x = position->x, y = position->y;
     unsigned tile_x = x >> 8, tile_y = y >> 8;
@@ -85,7 +85,7 @@ extern "C" int __stdcall FUN_00561f70(Position *position)
 }
 
 // Objects destroyed, the last first
-extern "C" void __stdcall FUN_00562860(CountedObject **objects, int count)
+extern "C" void __stdcall destroy_objects(CountedObject **objects, int count)
 {
     while (--count >= 0) {
         if (objects[count])
@@ -93,7 +93,7 @@ extern "C" void __stdcall FUN_00562860(CountedObject **objects, int count)
     }
 }
 
-int Level::FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w)
+int Level::numbered_point(unsigned point, int *x, int *y, unsigned *z, WORD *w)
 {
     unsigned value;
     if (!points.lookup(point, value))
@@ -111,14 +111,14 @@ void Level::FUN_00562920(unsigned point, int x, int y, int z, WORD w)
     points.at(point) = value;
 }
 
-Class_0073a978::Entry *Level::FUN_00562a70()
+PointTable::Entry *Level::FUN_00562a70()
 {
-    return points.field_c == 0 ? 0 : (Class_0073a978::Entry *)-1;
+    return points.count == 0 ? 0 : (PointTable::Entry *)-1;
 }
 
-Class_0073a978::Entry *Level::FUN_00562a80(Class_0073a978::Entry *position,
-                                           unsigned *point, int *x, int *y, unsigned *z,
-                                           WORD *w)
+PointTable::Entry *Level::FUN_00562a80(PointTable::Entry *position,
+                                       unsigned *point, int *x, int *y, unsigned *z,
+                                       WORD *w)
 {
     unsigned value;
     position = points.next(position, *point, value);
@@ -131,7 +131,7 @@ Class_0073a978::Entry *Level::FUN_00562a80(Class_0073a978::Entry *position,
 
 void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int g)
 {
-    weather.FUN_0056e270(x, y, radius, grow, stay, fade, g, -1);
+    weather.add_rain(x, y, radius, grow, stay, fade, g, -1);
 }
 
 void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int g)
@@ -142,7 +142,7 @@ void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade,
 void Level::FUN_00567f40(int x, int y, int radius, int grow, int stay, int fade, int g,
                          int h)
 {
-    weather.FUN_0056e550(x, y, radius, grow, stay, fade, g, h, -1);
+    weather.add_storm(x, y, radius, grow, stay, fade, g, h, -1);
 }
 
 void Level::FUN_00567f80(int x, int y, int radius, int grow, int stay, int fade, int g,
@@ -169,7 +169,7 @@ void Level::FUN_00568030(int x, int y)
 
 void Level::FUN_00568050(int x, int y, int strength)
 {
-    weather.FUN_0056ec00(x, y, strength);
+    weather.strike_lightning(x, y, strength);
 }
 
 void Level::FUN_00568070(int x, int y, int strength)
@@ -183,52 +183,52 @@ void Level::FUN_00568090()
     int bottom = (edges.bottom - 1) >> 2;
     int width = right - left + 1;
     for (int y = edges.top >> 2; y <= bottom; y++)
-        memset(&DAT_0078b09c[y][left], 0, width);
+        memset(&g_cell_darkness[y][left], 0, width);
 }
 
 int Level::FUN_00568100()
 {
-    return weather.FUN_0056ed40();
+    return weather.is_bad_weather();
 }
 
 int Level::FUN_00568110()
 {
-    return weather.FUN_0056ed60();
+    return weather.is_raining();
 }
 
 int Level::FUN_00568120()
 {
-    return weather.FUN_0056ed70();
+    return weather.is_snowing();
 }
 
 int Level::FUN_00568130(int x, int y)
 {
-    return weather.FUN_0056ed80(x, y);
+    return weather.is_tile_in_effect(x, y);
 }
 
 int Level::FUN_00568150()
 {
-    return (BYTE)DAT_0078b098 == 0;
+    return (BYTE)g_terrain_type == 0;
 }
 
 int Level::FUN_00568160()
 {
-    return (BYTE)DAT_0078b098 > 0 && (BYTE)DAT_0078b098 <= 3;
+    return (BYTE)g_terrain_type > 0 && (BYTE)g_terrain_type <= 3;
 }
 
 int Level::FUN_00568180()
 {
-    return (BYTE)DAT_0078b098 >= 5 && (BYTE)DAT_0078b098 <= 7;
+    return (BYTE)g_terrain_type >= 5 && (BYTE)g_terrain_type <= 7;
 }
 
 int Level::FUN_005681a0()
 {
-    return (BYTE)DAT_0078b098 != 7;
+    return (BYTE)g_terrain_type != 7;
 }
 
 void Level::FUN_005681b0(int light)
 {
-    field_ec = light;
+    daylight = light;
     for (int y = edges.top >> 2; y < edges.bottom >> 2; y++) {
         for (int x = edges.left >> 2; x < edges.right >> 2; x++) {
             CellArray **cell = &g_cells[y * GRID_WIDTH + x];
@@ -236,7 +236,7 @@ void Level::FUN_005681b0(int light)
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                 if (!object->parent)
-                    object->FUN_00547ac0_s325(field_ec);
+                    object->FUN_00547ac0_s325(daylight);
             }
         }
     }
@@ -247,7 +247,8 @@ void Level::FUN_005681b0(int light)
 int Level::FUN_00568340()
 {
     int time = g_world_tick >> 6 & 0xff;
-    int night = DAT_0073a8d0[(BYTE)DAT_0078b098][0], day = DAT_0073a8d0[(BYTE)DAT_0078b098][1];
+    int night = g_light_of_tile_sets[(BYTE)g_terrain_type][0],
+        day = g_light_of_tile_sets[(BYTE)g_terrain_type][1];
     int light;
     if (time > 70 && time <= 95)
         light = (day - night) * (time - 70) / 25 + night;
@@ -262,33 +263,33 @@ int Level::FUN_00568340()
 
 int Level::FUN_005683e0(int x, int y, int z)
 {
-    return weather.FUN_0056ed70() && DAT_0078b09c[y][x] >= 0xcc && !z;
+    return weather.is_snowing() && g_cell_darkness[y][x] >= 0xcc && !z;
 }
 
 int Level::FUN_00568420(int x, int y, int z)
 {
-    return weather.FUN_0056ed60() && DAT_0078b09c[y >> 2][x >> 2] >= 0xcc && !z;
+    return weather.is_raining() && g_cell_darkness[y >> 2][x >> 2] >= 0xcc && !z;
 }
 
 void Level::FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks)
 {
-    Type_00568470 record(id, b, c, d, e, f, ticks);
-    int index = field_194.count;
-    if (index >= field_194.count)
-        array_set_size(&field_194, index + 1);
-    field_194.elements[index] = record;
+    DelayedObject record(id, b, c, d, e, f, ticks);
+    int index = waiting_effects.count;
+    if (index >= waiting_effects.count)
+        array_set_size(&waiting_effects, index + 1);
+    waiting_effects.elements[index] = record;
 }
 
 void Level::FUN_005686e0()
 {
-    int count = field_194.count;
+    int count = waiting_effects.count;
     for (int i = 0; i < count; ) {
-        if (field_194.elements[i].field_18-- <= 0) {
-            Type_00568470 *record = field_194.elements;
+        if (waiting_effects.elements[i].ticks_left-- <= 0) {
+            DelayedObject *record = waiting_effects.elements;
             record += i;
-            FUN_00416680(record->field_0, record->field_4, record->field_8, record->field_c,
-                         record->field_10, record->field_14, -1);
-            field_194.remove_at(i);
+            make_delayed_object(record->entry_id, record->field_4, record->field_8, record->field_c,
+                                record->field_10, record->field_14, -1);
+            waiting_effects.remove_at(i);
             count--;
         } else
             i++;
@@ -297,12 +298,12 @@ void Level::FUN_005686e0()
 
 void Level::FUN_005687b0(CountedObject *object)
 {
-    add_inline(&field_1a8, object, (Inline *)0);
+    add_inline(&waiting_objects, object, (Inline *)0);
 }
 
 // An object added to a grid cell's array: the cell given, or by its
 // position
-extern "C" int __stdcall FUN_00561850(MapObject *object, int x, int y)
+extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y)
 {
     if (x == -1 || y == -1) {
         x = object->position.x >> 10;
@@ -323,7 +324,7 @@ extern "C" int __stdcall FUN_00561850(MapObject *object, int x, int y)
 // slot 303 first, with whether bit 2 is set
 int Level::FUN_00561460(unsigned bits)
 {
-    field_40++;
+    mission_ticks++;
     mission->FUN_005906a0(bits);
     int slow = (bits & 0xff) >> 2 & 1;
     bits &= ~4;
@@ -335,7 +336,7 @@ int Level::FUN_00561460(unsigned bits)
                 while (List<ByDestructor>::next_live(*cell, i)) {
                     PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                     if (!object->parent)
-                        object->FUN_00547ac0_s303(slow);
+                        object->set_seen_by_player(slow);
                 }
             }
         }
@@ -347,18 +348,18 @@ int Level::FUN_00561460(unsigned bits)
             while (List<Inline>::next_live(*cell, i)) {
                 MapObject *object = (MapObject *)(*cell)->elements[i];
                 if (!object->parent)
-                    object->FUN_004776d0(bits);
+                    object->tick(bits);
             }
         }
     }
     weather.FUN_0056dd40(bits);
     FUN_005686e0();
-    int count = field_1a8.count;
+    int count = waiting_objects.count;
     for (int n = 0; n < count; ) {
-        if (((Class_00732c88 *)field_1a8.elements[n])->FUN_004b7f40(this))
+        if (((TimedSteps *)waiting_objects.elements[n])->FUN_004b7f40(this))
             n++;
         else {
-            List<Inline>::remove_at(&field_1a8, n);
+            List<Inline>::remove_at(&waiting_objects, n);
             count--;
         }
     }
@@ -378,7 +379,7 @@ static __forceinline void remove_from_cell(CellArray **cell, int index)
 
 // An object taken out of its cell, or if it isn't in that one, of one of
 // those up to two cells away: whether it was in any
-extern "C" int __stdcall FUN_00561ad0(MapObject *object, int x, int y)
+extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y)
 {
     if (x == -1 || y == -1) {
         x = object->position.x >> 10;
@@ -391,7 +392,7 @@ extern "C" int __stdcall FUN_00561ad0(MapObject *object, int x, int y)
         if (held)
             held->references++;
         if (held == object) {
-            ((ListSlot *)own)->FUN_0056cbf0(i);
+            ((ListSlot *)own)->let_go_at(i);
             release(held);
             return 1;
         }

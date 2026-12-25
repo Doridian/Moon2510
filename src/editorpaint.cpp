@@ -1,10 +1,10 @@
-// The map editor's painting of the ground's kinds (0x6a9ee0, 0x6b51c0).
+// The map editor's painting of the ground's kinds (MapEditor::paint_kinds, MapEditor::paint_over_all).
 #include <windows.h>
 #include "editor.h"
 
 extern "C" int __stdcall corners_kind(const int *corners);
 
-// The four corners of a cell, as 0x562620 takes them: round it, from its first
+// The four corners of a cell, as tiles_for_corners takes them: round it, from its first
 static __forceinline void corners_of(int *corners, int x, int y)
 {
     corners[0] = kind_at(x, y);
@@ -14,7 +14,7 @@ static __forceinline void corners_of(int *corners, int x, int y)
 }
 
 // The kinds of some cells' corners that are to be painted over made another;
-// 0x562620 says what each becomes, where no tile has them
+// tiles_for_corners says what each becomes, where no tile has them
 static __forceinline void paint(int left, int top, int right, int bottom, int kind)
 {
     for (int y = top; y < bottom; y++)
@@ -25,7 +25,7 @@ static __forceinline void paint(int left, int top, int right, int bottom, int ki
             for (int i = 0; i < 4; i++)
                 if (g_paint_over_kinds[corners[i]])
                     corners[i] = kind;
-            FUN_00562620(corners, 0, tiles, 0);
+            tiles_for_corners(corners, 0, tiles, 0);
             set_kind(x, y, corners[0]);
             set_kind(x + 1, y, corners[1]);
             set_kind(x + 1, y + 1, corners[2]);
@@ -40,7 +40,7 @@ static __forceinline void mend(int cell_x, int cell_y, int x, int y, int before)
     int corners[4];
     WORD tiles[16];
     corners_of(corners, cell_x, cell_y);
-    if (!FUN_00562620(corners, 0, tiles, 0))
+    if (!tiles_for_corners(corners, 0, tiles, 0))
         set_kind(x, y, before);
 }
 
@@ -52,7 +52,7 @@ static __forceinline int within(int size)
 
 // Some tiles painted: with the left button (keys' bit 0) the kind chosen, with
 // the right one sand (3). With the state's bit 0x10 it's the second layer of a
-// point's ground, and with DAT_00a66a28 set one point alone
+// point's ground, and with g_brush_is_corner set one point alone
 void MapEditor::paint_kinds(RECT tiles, int keys)
 {
     Level *level = g_current_level;
@@ -70,22 +70,22 @@ void MapEditor::paint_kinds(RECT tiles, int keys)
             x += tiles.left;
             y += tiles.top;
             if (x < tiles.right && y < tiles.bottom)
-                FUN_006acc90(-1, 1, x, y);
+                lay_corner_kind(-1, 1, x, y);
         } else if (keys & 2) {
-            if (DAT_00a66a28) {
-                FUN_006acc90(-1, 0, tiles.left, tiles.top);
+            if (g_brush_is_corner) {
+                lay_corner_kind(-1, 0, tiles.left, tiles.top);
                 return;
             }
             for (int y = tiles.top; y < tiles.bottom; y++)
                 for (int x = tiles.left; x < tiles.right; x++)
-                    FUN_006acc90(-1, 0, x, y);
+                    lay_corner_kind(-1, 0, x, y);
         }
     } else {
         int before[4];                  // the corners of it all, as they were
         if (keys & 3) {
             int kind = keys & 1 ? ground_kind : 3;
-            if (DAT_00a66a28) {
-                FUN_006acc90(kind, 0, tiles.left, tiles.top);
+            if (g_brush_is_corner) {
+                lay_corner_kind(kind, 0, tiles.left, tiles.top);
                 return;
             }
             before[0] = kind_at(tiles.left, tiles.top);
@@ -134,13 +134,13 @@ void MapEditor::paint_over_all()
             for (int i = 0; i < 4; i++)
                 if (g_paint_over_kinds[corners[i]])
                     corners[i] = ground_kind;
-            int count = FUN_00562620(corners, 0, tiles, 0);
+            int count = tiles_for_corners(corners, 0, tiles, 0);
             set_kind(x, y, corners[0]);
             set_kind(x + 1, y, corners[1]);
             set_kind(x + 1, y + 1, corners[2]);
             set_kind(x, y + 1, corners[3]);
             // One of the tiles that have them, at random
-            DAT_0091c8b8[y][x]
+            g_cell_tiles[y][x]
                 = tiles[-(int)((land_random() - 1) * count * -3.0518509e-05f)];
             g_tiles[y][x] = g_tiles[y][x] & ~15 | corners_kind(corners);
             tell_map(1, x, y, 0);

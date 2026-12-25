@@ -1,5 +1,5 @@
 // The live objects by their number (src/objectmap.h): put there as they're
-// made (0x54c020), taken out as they go, found by the multiplayer game.
+// made (PlacedObject::join_numbered_objects), taken out as they go, found by the multiplayer game.
 #include <windows.h>
 #include <stdlib.h>
 #include "player.h"                     // for VC6: 0x546400 matches with it read here
@@ -19,20 +19,20 @@ extern "C" void FUN_00546400()
     if (DAT_00789cc0 & 1)
         return;
     DAT_00789cc0 |= 1;
-    set_vftable(&DAT_00789cd0, &Class_007372a8::vftable);
-    DAT_00789cd0.remove_all((Inline *)0);
-    set_vftable(&DAT_00789cd0, &ArrayRoot::vftable);
+    set_vftable(&g_objects_by_number, &ObjectNumberTable::vftable);
+    g_objects_by_number.remove_all((Inline *)0);
+    set_vftable(&g_objects_by_number, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005463c0()
 {
-    set_vftable(&DAT_00789cd0, &Class_007372a8::vftable);
-    DAT_00789cd0.field_4 = 0;
-    DAT_00789cd0.field_8 = 17;
-    DAT_00789cd0.field_c = 0;
-    DAT_00789cd0.field_10 = 0;
-    DAT_00789cd0.field_14 = 0;
-    DAT_00789cd0.field_18 = 10;
+    set_vftable(&g_objects_by_number, &ObjectNumberTable::vftable);
+    g_objects_by_number.buckets = 0;
+    g_objects_by_number.bucket_count = 17;
+    g_objects_by_number.field_c = 0;
+    g_objects_by_number.free_entries = 0;
+    g_objects_by_number.field_14 = 0;
+    g_objects_by_number.field_18 = 10;
     atexit(FUN_00546400);
 }
 
@@ -43,30 +43,30 @@ extern "C" void FUN_0054bf40()
 
 extern "C" void FUN_0054bf50()
 {
-    DAT_00789cd0.remove_all((Inline *)0);
+    g_objects_by_number.remove_all((Inline *)0);
 }
 
 // In a multiplayer game, an object given a number, if it has none, and put in
-void PlacedObject::FUN_0054c020()
+void PlacedObject::join_numbered_objects()
 {
-    if ((g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297()) {
-        if (field_64 == -1)
-            field_64 = DAT_00748ed8++;
-        hold(DAT_00789cd0.at(field_64), (CountedObject *)this);
+    if ((g_turn_flags & TURNS_NETWORK) && is_numbered()) {
+        if (object_number == -1)
+            object_number = DAT_00748ed8++;
+        hold(g_objects_by_number.at(object_number), (CountedObject *)this);
     }
 }
 
 // And taken out
 void PlacedObject::FUN_0054c140()
 {
-    if ((g_turn_flags & TURNS_NETWORK) && FUN_00546c50_s297())
-        DAT_00789cd0.remove(field_64, (ByDestructor *)0, (Inline *)0);
+    if ((g_turn_flags & TURNS_NETWORK) && is_numbered())
+        g_objects_by_number.remove(object_number, (ByDestructor *)0, (Inline *)0);
 }
 
 extern "C" CountedObject *__stdcall FUN_0054c2a0(unsigned number)
 {
     CountedObject *object;
-    if (!DAT_00789cd0.find(number, object))
+    if (!g_objects_by_number.find(number, object))
         return 0;
     CountedObject *held;
     start(held, object);
@@ -74,7 +74,7 @@ extern "C" CountedObject *__stdcall FUN_0054c2a0(unsigned number)
     return held;
 }
 
-Class_007372a8 *Class_007372a8::FUN_0054c310(unsigned flags)
+ObjectNumberTable *ObjectNumberTable::FUN_0054c310(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all((Inline *)0);
@@ -84,19 +84,19 @@ Class_007372a8 *Class_007372a8::FUN_0054c310(unsigned flags)
     return this;
 }
 
-Type_007372a8 *Class_007372a8::FUN_0054c3f0()
+ObjectNumberEntry *ObjectNumberTable::FUN_0054c3f0()
 {
-    if (!field_10) {
-        Type_007372a8 *entry = (Type_007372a8 *)(add_pool_block(&field_14, field_18,
-                                                             sizeof(Type_007372a8)) + 1);
+    if (!free_entries) {
+        ObjectNumberEntry *entry = (ObjectNumberEntry *)(add_pool_block(&field_14, field_18,
+                                                             sizeof(ObjectNumberEntry)) + 1);
         entry += field_18 - 1;
         for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->field_0 = field_10;
-            field_10 = entry;
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Type_007372a8 *entry = field_10;
-    field_10 = entry->field_0;
+    ObjectNumberEntry *entry = free_entries;
+    free_entries = entry->next;
     field_c++;
     entry->field_8 = 0;
     construct_elements((EmptySlot *)&entry->field_c, 1);

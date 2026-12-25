@@ -1,6 +1,6 @@
-// The map editor's modes and its brush (0x6a6e30, 0x6a7110, 0x6a7970 to
-// 0x6a8180): what the mouse does, how large the brush is, and its shape. And
-// the console's command that makes the ground from a picture (0x6a7d10).
+// The map editor's modes and its brush (MapEditor::change_brush_size, MapEditor::set_mode,
+// MapEditor::choose_height_shape to 0x6a8180): what the mouse does, how large the brush is, and its shape.
+// And the console's command that makes the ground from a picture (editor_load_bmp_command).
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -13,13 +13,13 @@
 #include "marks.h"
 #include "objectkind.h"
 
-extern "C" int DAT_0074119c;
-extern "C" int DAT_007411a0;
-extern "C" const WCHAR DAT_007536a8[];   // %u
+extern "C" int g_resource_load;
+extern "C" int g_money_per_load;
+extern "C" const WCHAR g_wide_number_format[];  // %u
 extern "C" const char DAT_00740c9c[];    // %s %d
 extern "C" const char DAT_00754470[];    // .bmp
 extern "C" const char DAT_00754468[];    // %s.bmp
-extern "C" int __stdcall FUN_004692a0(Level *level, int a);
+extern "C" int __stdcall redraw_level(Level *level, int a);
 extern "C" void __stdcall show_tunnels(int shown);
 
 static __forceinline void set_mode(unsigned mode)
@@ -45,15 +45,15 @@ void MapEditor::change_brush_size(int change)
     }
     if (g_editor_bits & MODE_HEIGHTS) {
         switch (g_brush_size) {
-        case 0: field_898 = 2; break;
-        case 1: field_898 = 4; break;
-        case 2: field_898 = 8; break;
-        case 3: field_898 = 12; break;
-        case 4: field_898 = 24; break;
+        case 0: heights_brush_tiles = 2; break;
+        case 1: heights_brush_tiles = 4; break;
+        case 2: heights_brush_tiles = 8; break;
+        case 3: heights_brush_tiles = 12; break;
+        case 4: heights_brush_tiles = 24; break;
         }
-        brush_tiles = field_898;
+        brush_tiles = heights_brush_tiles;
         if (change >= 0 && pages[1]) {
-            ((Class_0073b690 *)pages[1]->control(0x449))->set_value(g_brush_size);
+            ((Slider *)pages[1]->control(0x449))->set_value(g_brush_size);
             heights_brush = g_brush_size;
         }
         shape_brush();
@@ -79,26 +79,26 @@ void MapEditor::change_brush_size(int change)
         switch (g_brush_size) {
         case 0:
             if (g_editor_bits & MODE_KINDS)
-                DAT_00a66a28 = 1;       // a tile's corner alone
+                g_brush_is_corner = 1;  // a tile's corner alone
             else
                 g_brush_size++;
-            field_8ac = 1;
+            kinds_brush_tiles = 1;
             break;
-        case 1: field_8ac = 1; DAT_00a66a28 = 0; break;
-        case 2: field_8ac = 3; DAT_00a66a28 = 0; break;
-        case 3: field_8ac = 5; DAT_00a66a28 = 0; break;
-        case 4: field_8ac = 7; DAT_00a66a28 = 0; break;
+        case 1: kinds_brush_tiles = 1; g_brush_is_corner = 0; break;
+        case 2: kinds_brush_tiles = 3; g_brush_is_corner = 0; break;
+        case 3: kinds_brush_tiles = 5; g_brush_is_corner = 0; break;
+        case 4: kinds_brush_tiles = 7; g_brush_is_corner = 0; break;
         }
-        brush_tiles = field_8ac;
+        brush_tiles = kinds_brush_tiles;
         if (change >= 0) {
             if (g_editor_bits & MODE_KINDS && pages[0]) {
-                ((Class_0073b690 *)pages[0]->control(0x420))->set_value(g_brush_size);
+                ((Slider *)pages[0]->control(0x420))->set_value(g_brush_size);
                 kinds_brush = g_brush_size;
                 shape_brush();
                 return;
             }
             if (pages[3]) {
-                ((Class_0073b690 *)pages[3]->control(0x48e))->set_value(g_brush_size);
+                ((Slider *)pages[3]->control(0x48e))->set_value(g_brush_size);
                 laid_brush = g_brush_size;
             }
         }
@@ -126,17 +126,17 @@ void MapEditor::set_mode(int mode)
     case MODE_TUNNELS:
         show_tunnels(0);
         if (is_marking)
-            order_marks.FUN_0053b500();
+            order_marks.hide_place();
         is_marking = 0;
         break;
     case MODE_OBJECTS:
         if (!(g_editor_bits & 13) && race > 0 && object_line >= 0 && chosen
             && is_kind(chosen, OBJECT_BUILDING))
-            order_marks.FUN_0053b500();
+            order_marks.hide_place();
         break;
     case MODE_LAID:
         if (is_marking)
-            order_marks.FUN_0053b500();
+            order_marks.hide_place();
         is_marking = 0;
         break;
     }
@@ -158,10 +158,10 @@ void MapEditor::set_mode(int mode)
         none.release();
         WideText text;
         text.init();
-        format_wide(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
-        pages[3]->FUN_0062afc0(0x52d, &text);
+        format_wide(&text, g_wide_number_format, (unsigned)(resources * g_money_per_load) / g_resource_load);
+        pages[3]->set_wide_text(0x52d, &text);
         show_resources();
-        DAT_00a30474[0] = 0x37;
+        g_mark_pictures[0] = 0x37;
         text.release();
         break;
     }
@@ -170,9 +170,9 @@ void MapEditor::set_mode(int mode)
         show_tunnels(((Button *)pages[4]->control(0x4d7))->is_checked());
         g_brush_size = tunnel_size;
         change_brush_size(2);
-        DAT_00a30474[0] = 12;
-        DAT_00a30474[1] = 13;
-        DAT_00a30474[2] = 12;
+        g_mark_pictures[0] = 12;
+        g_mark_pictures[1] = 13;
+        g_mark_pictures[2] = 12;
         break;
     case MODE_KINDS:
         ::set_mode(MODE_KINDS);
@@ -194,8 +194,8 @@ void MapEditor::set_mode(int mode)
         int mark = building_mark(race);
         if (g_editor_bits & 5)
             mark = 0x3b;
-        DAT_00a30474[0] = mark;
-        DAT_00a30474[1] = 0x3c;
+        g_mark_pictures[0] = mark;
+        g_mark_pictures[1] = 0x3c;
         can_put = 0;
         field_870 = 1;
         break;
@@ -204,16 +204,16 @@ void MapEditor::set_mode(int mode)
         ::set_mode(MODE_LAID);
         brush_tiles = 0;
         if (laid_brush == 1)
-            order_marks.FUN_005393b0(1);
+            order_marks.begin_narrow_bridge(1);
         else
-            order_marks.FUN_00539310(1);
+            order_marks.begin_wide_bridge(1);
         can_put = 0;
         is_marking = 1;
         break;
     case 0x1000:
         ::set_mode(0x1000);
-        DAT_00a30474[0] = building_mark(race);
-        DAT_00a30474[1] = 0x3c;
+        g_mark_pictures[0] = building_mark(race);
+        g_mark_pictures[1] = 0x3c;
         can_put = 0;
         field_870 = 1;
         break;
@@ -223,16 +223,16 @@ void MapEditor::set_mode(int mode)
         field_870 = 1;
         brush_tiles = 1;
         footprint = 0x3a000008;
-        DAT_00a30474[0] = 0x3b;
-        DAT_00a30474[1] = 0x3c;
+        g_mark_pictures[0] = 0x3b;
+        g_mark_pictures[1] = 0x3c;
         break;
     case 0x4000:
         ::set_mode(0x4000);
         brush_tiles = 1;
-        DAT_00a30474[0] = 0x36;
+        g_mark_pictures[0] = 0x36;
         break;
     case 0x8000:
-        DAT_00a30474[0] = 0x32;
+        g_mark_pictures[0] = 0x32;
         ::set_mode(0x8000);
         change_brush_size(2);
         group_a_pressed = 0;
@@ -241,7 +241,7 @@ void MapEditor::set_mode(int mode)
         ::set_mode(0x10000);
         change_brush_size(2);
         group_b_pressed = 0;
-        DAT_00a30474[0] = 0x35;
+        g_mark_pictures[0] = 0x35;
         break;
     }
 }
@@ -253,7 +253,7 @@ void MapEditor::set_mode(int mode)
 void MapEditor::choose_height_shape(int shape)
 {
     if (!(g_editor_bits & MODE_HEIGHTS)) {
-        ((TabControl *)child(g_selection_panel, 0x210d))->FUN_00639e80(1);
+        ((TabControl *)child(g_selection_panel, 0x210d))->show_page(1);
         if (g_editor_preview)
             g_editor_preview->set_shown(0);
         set_mode(MODE_HEIGHTS);
@@ -287,7 +287,7 @@ void MapEditor::choose_height_shape(int shape)
     case 10: mark = 0x2f; break;
     }
     shape_brush();
-    DAT_00a30474[0] = mark;
+    g_mark_pictures[0] = mark;
 }
 
 // --- its shape --------------------------------------------------------------
@@ -362,7 +362,7 @@ void MapEditor::shape_brush()
 // The console's command: a picture's name (.bmp, 8 bits a pixel, not packed)
 // and how much the ground rises for each step of its grey, 16 without. What
 // the picture doesn't cover is as high as its edge
-extern "C" int __stdcall FUN_006a7d10(const char *text)
+extern "C" int __stdcall editor_load_bmp_command(const char *text)
 {
     RECT edges = g_current_level->edges;
     int most = -1000, least = 1000;
@@ -400,7 +400,7 @@ extern "C" int __stdcall FUN_006a7d10(const char *text)
         for (x = edges.left; x < edges.right; x++) {
             g_ground_height[y][x] = 0x800;
             tell_map(2, x, y, 0);
-            DAT_0095c8b8[0][y][x] = 0x800;
+            g_heights_reached[0][y][x] = 0x800;
         }
     const BYTE *pixels = picture + header->bfOffBits;
     int width = info->biWidth, height = info->biHeight;
@@ -438,6 +438,6 @@ extern "C" int __stdcall FUN_006a7d10(const char *text)
         for (x = edges.left + 1; x < edges.right; x++)
             set_ground(x, bottom + i, g_ground_height[bottom - 1][x]);
     deallocate(picture);
-    FUN_004692a0(g_current_level, 0);
+    redraw_level(g_current_level, 0);
     return 1;
 }

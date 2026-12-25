@@ -27,7 +27,7 @@ static __forceinline int next_random()
 
 // --- its groups --------------------------------------------------------------------
 
-static UnitList *const DAT_0073ab38 = 0;              // 0: what a slot let go of is set to
+static UnitList *const g_null_unit_list = 0;          // 0: what a slot let go of is set to
 
 // A slot let go of by its deleting destructor (0x404820)
 struct DeletingSlot {
@@ -38,7 +38,7 @@ struct DeletingSlot {
 inline void destruct_elements(DeletingSlot *elements, int count)
 {
     for (; count; count--, elements++)
-        ((Type_00404820 *)elements)->FUN_00404820(0);
+        ((ArrayElement *)elements)->deleting_destructor(0);
 }
 
 // The groups' array with its slots so
@@ -60,20 +60,20 @@ static __forceinline UnitList *make_group()
 
 static __forceinline void clear_slot(UnitList *&slot)
 {
-    UnitList *none = DAT_0073ab38;
+    UnitList *none = g_null_unit_list;
     if (slot)
         slot->give_up();
     slot = none;
 }
 
-void PartAi::FUN_00579230(UnitListArray *groups, int count)
+void PartAi::set_group_count(UnitListArray *groups, int count)
 {
-    if (part->player->field_4c != 2)
+    if (part->player->control != 2)
         return;
     int id, number;
     int i;
     for (i = count; i < groups->count; i++) {
-        part->FUN_004cd620(groups->elements[i]);
+        part->remove_group(groups->elements[i]);
         clear_slot(groups->elements[i]);
     }
     int old_count = groups->count;
@@ -84,7 +84,7 @@ void PartAi::FUN_00579230(UnitListArray *groups, int count)
         group->FUN_004c1520(id, number);
         group->FUN_004c1820(1);
         group->set_player_part(part);
-        part->FUN_004cd3a0(group);
+        part->add_group(group);
         hold(groups->elements[i], group);
         release(group);
     }
@@ -98,7 +98,7 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
 // A production record, let go of at the end
 struct Record {
     __forceinline Record() { field_0.construct(); }
-    __forceinline ~Record() { field_0.FUN_004b9460(); }
+    __forceinline ~Record() { field_0.destruct_called(); }
 
     ProductionRecord field_0;
 };
@@ -108,7 +108,7 @@ struct IndexEntry : public IndexRecord {
     __forceinline IndexEntry() { construct(); }
     __forceinline ~IndexEntry()
     {
-        ((HeldReference *)&archive_id)->FUN_006cde90();
+        ((HeldReference *)&archive_id)->let_go_called();
         entry_name.release();
     }
 };
@@ -118,8 +118,8 @@ static __forceinline const GUID &id_of(const char *name)
 {
     IndexEntry entry;
     if (!g_index.find_file(name, &entry))
-        return DAT_00730960;
-    const GUID &id = entry.archive_id ? entry.archive_id->field_8 : DAT_00730960;
+        return g_null_id;
+    const GUID &id = entry.archive_id ? entry.archive_id->id : g_null_id;
     return id;
 }
 
@@ -217,9 +217,9 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
 
 // A tile to try after the others, if it wasn't put there already
 #define TRY_TILE(x, y)                                \
-    if (!DAT_009d8988.has((y) * 256 + x)) {           \
-        DAT_009d8988.add((y) * 256 + x);              \
-        DAT_009d6978.put((y) << 16 | (x));            \
+    if (!g_tiles_searched.has((y) * 256 + x)) {       \
+        g_tiles_searched.add((y) * 256 + x);          \
+        g_tiles_to_search.put((y) << 16 | (x));       \
     }
 
 int PartAi::FUN_00583620(CountedObject *object, int a, int x, int y, int *at_x,
@@ -231,14 +231,14 @@ int PartAi::FUN_00583620(CountedObject *object, int a, int x, int y, int *at_x,
     int top = level->edges.top + level->border;
     int bottom = level->edges.bottom - level->border;
     FUN_005786b0();
-    memset(&DAT_009d8988, 0, sizeof DAT_009d8988);
-    DAT_009d6978.clear();
-    DAT_009d6978.field_0[0x800] = x | y << 16;
-    while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008) {
-        int tile = DAT_009d6978.take();
+    memset(&g_tiles_searched, 0, sizeof g_tiles_searched);
+    g_tiles_to_search.clear();
+    g_tiles_to_search.field_0[0x800] = x | y << 16;
+    while (g_tiles_to_search.read_at != g_tiles_to_search.write_at) {
+        int tile = g_tiles_to_search.take();
         int tile_x = tile & 0xffff;
         int tile_y = tile >> 16;
-        ((MapObject *)object)->FUN_0049bd80(tile_x, tile_y, a, 0, 1);
+        ((MapObject *)object)->put_at_tile(tile_x, tile_y, a, 0, 1);
         if (object->flags & 4) {
             *at_x = tile_x;
             *at_y = tile_y;
@@ -280,9 +280,9 @@ template <class A>
 static __forceinline void remove_at(A *array, int index)
 {
     int move = array->count - (index + 1);
-    Type_00404820 *gone = (Type_00404820 *)&array->elements[index];
-    for (int count = 1; count--; gone = (Type_00404820 *)((typename A::Element *)gone + 1))
-        gone->FUN_00404820(0);
+    ArrayElement *gone = (ArrayElement *)&array->elements[index];
+    for (int count = 1; count--; gone = (ArrayElement *)((typename A::Element *)gone + 1))
+        gone->deleting_destructor(0);
     if (move)
         memcpy(&array->elements[index], &array->elements[index + 1], move * sizeof *array->elements);
     array->count--;
@@ -297,19 +297,19 @@ static __forceinline void set_held(CountedObject *&slot, CountedObject *object)
         ++object->references;
     if (old && --old->references == 0) {
         if (old->flags & 1)
-            old->FUN_006ffb80();
+            old->release_held();
         old->deleting_destructor(1);
     }
 }
 
-// A command kept for a building or a player to be given (0x588000)
+// A command kept for a building or a player to be given (PartAi::give_waiting_commands)
 static __forceinline void add_command(PartAi *ai, CountedObject *building,
                                       UnitCommand *command)
 {
-    int index = ai->field_1f8.count;
-    ai->field_1f8.resize(index + 1);
-    set_held(ai->field_1f8.elements[index].field_0, building);
-    set_held(ai->field_1f8.elements[index].field_4, (CountedObject *)command);
+    int index = ai->waiting_commands.count;
+    ai->waiting_commands.resize(index + 1);
+    set_held(ai->waiting_commands.elements[index].commanded, building);
+    set_held(ai->waiting_commands.elements[index].command, (CountedObject *)command);
 }
 
 // The point, and the entry of what's to be built there
@@ -326,18 +326,18 @@ static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int
 void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
                           CountedObject *building)
 {
-    if (part->player->field_4c != 2)
+    if (part->player->control != 2)
         return;
     int gives_up = next_random() % 17 > 12;
     UnitCommand *kept;
     if (building) {
         if (gives_up) {
-            for (int i = 0; i < field_1c.count; i++)
-                if (field_1c.elements[i].field_4.field_0 == x
-                    && field_1c.elements[i].field_4.field_2 == y) {
+            for (int i = 0; i < asked_buildings.count; i++)
+                if (asked_buildings.elements[i].tile.x == x
+                    && asked_buildings.elements[i].tile.y == y) {
                     if (part->player->race == RACE_LC)
                         field_e8--;
-                    remove_at(&field_1c, i);
+                    remove_at(&asked_buildings, i);
                     return;
                 }
             return;
@@ -360,10 +360,10 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
             UnitCommand *command = make_command(COMMAND_BUILD);
             fill(command, x, y, c, d, entry);
             kept = command;
-            for (int i = 0; i < field_8.count; i++)
-                if (field_8.elements[i].field_4.field_0 == x
-                    && field_8.elements[i].field_4.field_2 == y) {
-                    CountedObject *builder = field_8.elements[i].field_0;
+            for (int i = 0; i < ordered_buildings.count; i++)
+                if (ordered_buildings.elements[i].tile.x == x
+                    && ordered_buildings.elements[i].tile.y == y) {
+                    CountedObject *builder = ordered_buildings.elements[i].builder;
                     if (builder)
                         add_command(this, builder, command);
                     break;

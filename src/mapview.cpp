@@ -11,26 +11,26 @@
 #include "vehicle.h"
 #include "objectkind.h"
 
-// What 0x56c310 looks up, by tile
-extern "C" int DAT_009d08b8;
+// What tile_debug_image looks up, by tile
+extern "C" int g_private_info_type;
 extern "C" DWORD g_tiles[256][256];
-extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
-extern "C" BYTE DAT_0078c0a0[256][256][2];
-extern "C" WORD DAT_007e80a0[256][256];
+extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
+extern "C" BYTE g_searched_tiles[256][256][2];
+extern "C" WORD g_heights_taken[256][256];
 extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
-static CountedObject *const DAT_0073a874 = 0;   // 0, in .rdata
+static CountedObject *const g_null_object_map_view = 0;  // 0, in .rdata
 extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out);
 
 extern "C" int __stdcall FUN_00569510(Stream *stream)
 {
     if (!g_shown_tiles.read(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, DAT_0078b096);
-    read_value(stream, DAT_0078b094);
-    read_value(stream, DAT_0078a010);
+    read_value(stream, g_map_sight_players);
+    read_value(stream, g_sight_shown_bit);
+    read_value(stream, g_map_surfaces_across);
     if (!g_shown_area.read(stream))
         stream->status = STATUS_MISUSE;
-    stream->read_object((CountedObject **)&DAT_009d08c8);
+    stream->read_object((CountedObject **)&g_shown_player);
     stream->read_object((CountedObject **)&g_map_level);
     return 1;
 }
@@ -39,25 +39,25 @@ extern "C" int __stdcall FUN_005695a0(Stream *stream)
 {
     if (!g_shown_tiles.write(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, DAT_0078b096);
-    write_value(stream, DAT_0078b094);
-    write_value(stream, DAT_0078a010);
+    write_value(stream, g_map_sight_players);
+    write_value(stream, g_sight_shown_bit);
+    write_value(stream, g_map_surfaces_across);
     if (!g_shown_area.write(stream))
         stream->status = STATUS_MISUSE;
-    stream->write_object((CountedObject *)DAT_009d08c8);
+    stream->write_object((CountedObject *)g_shown_player);
     stream->write_object((CountedObject *)g_map_level);
     return 1;
 }
 
-int Texture::FUN_00569a10(unsigned number)
+int Texture::image_index(unsigned number)
 {
     return image(number);
 }
 
-void Texture::FUN_00569a50(unsigned number)
+void Texture::release_image(unsigned number)
 {
-    if (--field_8 == 0)
-        texture_images.elements[image(number)].FUN_0061aaf0();
+    if (--writers == 0)
+        texture_images.elements[image(number)].forget_upload();
 }
 
 // The surface it's given isn't kept
@@ -71,50 +71,50 @@ extern "C" int __stdcall FUN_00569ab0(MapScroller *)
 static __forceinline int show(Level *level)
 {
     g_map_level = level;
-    if (g_map_scroller && g_map_level && DAT_009d08c8)
+    if (g_map_scroller && g_map_level && g_shown_player)
         refresh();
     return 1;
 }
 
-extern "C" int __stdcall FUN_00569ad0(Level *level)
+extern "C" int __stdcall show_map_level(Level *level)
 {
     return show(level);
 }
 
-extern "C" int __stdcall FUN_00569b90(Level *)
+extern "C" int __stdcall forget_map_level(Level *)
 {
     g_map_level = 0;
     return 1;
 }
 
 // The player, the same
-extern "C" int __stdcall FUN_00569bb0(Player *player)
+extern "C" int __stdcall set_map_player(Player *player)
 {
-    DAT_009d08c8 = player;
-    if (g_map_scroller && g_map_level && DAT_009d08c8)
+    g_shown_player = player;
+    if (g_map_scroller && g_map_level && g_shown_player)
         refresh();
     return 1;
 }
 
-extern "C" int __stdcall FUN_00569c70(Player *)
+extern "C" int __stdcall forget_map_player(Player *)
 {
-    DAT_009d08c8 = 0;
-    DAT_0078b096 = 0;
+    g_shown_player = 0;
+    g_map_sight_players = 0;
     return 1;
 }
 
-extern "C" int FUN_00569c90()
+extern "C" int redraw_whole_map()
 {
     // The map's level is the current one meanwhile
     Level *current = g_current_level;
     g_current_level = g_map_level;
-    if (g_map_scroller && g_map_level && DAT_009d08c8 && DAT_0078a06c)
+    if (g_map_scroller && g_map_level && g_shown_player && g_map_view_texture)
         refresh();
     g_current_level = current;
     return 1;
 }
 
-extern "C" void FUN_00569d50()
+extern "C" void redraw_map()
 {
     refresh();
 }
@@ -122,7 +122,7 @@ extern "C" void FUN_00569d50()
 // The scale at which all of the level fits: how many points a tile has, a
 // power of 2, or negative the tiles a point has; -1 without a level or a
 // place to draw it
-extern "C" int FUN_00569de0()
+extern "C" int whole_map_scale()
 {
     if (!g_map_level || !g_map_scroller)
         return -1;
@@ -166,11 +166,11 @@ extern "C" int __stdcall FUN_0056ace0(Level *level)
 
 // Whether two positions are shown at different points: always, at a scale
 // of 0 or more
-extern "C" int __stdcall FUN_0056aec0(int x, int y, int other_x, int other_y)
+extern "C" int __stdcall differ_on_map(int x, int y, int other_x, int other_y)
 {
     if (!g_map_level || (x == other_x && y == other_y))
         return 0;
-    int scale = g_map_level->field_24;
+    int scale = g_map_level->map_scale;
     if (scale >= 0)
         return 1;
     return (g_shown_area.left - x) / scale != (g_shown_area.left - other_x) / scale
@@ -179,11 +179,11 @@ extern "C" int __stdcall FUN_0056aec0(int x, int y, int other_x, int other_y)
 
 // A point of the view's as the tiles it shows, from the first to the last;
 // the level, or 0 where there's none
-extern "C" Level *__stdcall FUN_0056bf40(int *x, int *y, int *last_x, int *last_y)
+extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int *last_y)
 {
     if (!g_map_level)
         return 0;
-    int scale = g_map_level->field_24;
+    int scale = g_map_level->map_scale;
     if (scale > 0) {
         *x = *last_x = (*x + g_shown_area.left) / scale;
         *y = *last_y = (*y + g_shown_area.top) / scale;
@@ -204,9 +204,9 @@ extern "C" Level *__stdcall FUN_0056bf40(int *x, int *y, int *last_x, int *last_
 extern "C" int __stdcall FUN_0056c0a0(int x, int y, int b)
 {
     int last_x, last_y;
-    if (FUN_0056bf40(&x, &y, &last_x, &last_y)) {
+    if (map_tiles_at_point(&x, &y, &last_x, &last_y)) {
         Position position(((x + last_x) / 2 << 8) + 0x7f, ((y + last_y) / 2 << 8) + 0x7f, 0);
-        g_interface->FUN_004880f0(&position, b);
+        g_interface->right_clicked_on_map(&position, b);
     }
     return 1;
 }
@@ -220,32 +220,32 @@ static __forceinline unsigned bits_set(unsigned value)
 }
 
 // What's shown of a tile for testing, by the console's choice
-// (DAT_009d08b8, 0x55b550): its bits, its player's sight, the weather, ...
-extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
+// (g_private_info_type, 0x55b550): its bits, its player's sight, the weather, ...
+extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
 {
     unsigned result = 0;
-    switch (DAT_009d08b8) {
+    switch (g_private_info_type) {
     case 0:
         result = g_tiles[y][x];
         if (layer)
             return result >> (layer + 18) & 1 ? 0 : 15;
         return result & 15;
     case 1:
-        return DAT_0089c8a0[layer][0][y][x];
+        return g_region_numbers[layer][0][y][x];
     case 2:
-        return DAT_0089c8a0[layer][1][y][x];
+        return g_region_numbers[layer][1][y][x];
     case 3:
-        return DAT_0089c8a0[layer + 1][0][y][x];     // (in the tunnels past its end)
+        return g_region_numbers[layer + 1][0][y][x];  // (in the tunnels past its end)
     case 4:
         return g_tiles[y][x] >> (layer * 3 + 12) & 7;
     case 5:
-        return DAT_0078b09c[y >> 2][x >> 2] > 0;
+        return g_cell_darkness[y >> 2][x >> 2] > 0;
     case 6:
-        return DAT_0078c0a0[y][x][0] & 15;
+        return g_searched_tiles[y][x][0] & 15;
     case 7:
-        return DAT_007e80a0[y][x] & 0x7fff;
+        return g_heights_taken[y][x] & 0x7fff;
     case 8: {
-        CountedObject *object = DAT_0073a874;
+        CountedObject *object = g_null_object_map_view;
         FUN_00549750(x, y, layer, &object);
         if (object) {
             if (IS_A(object, OBJECT_VEHICLE)) {
@@ -262,7 +262,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         return result;
     }
     case 9: {
-        CountedObject *object = DAT_0073a874;
+        CountedObject *object = g_null_object_map_view;
         FUN_00549750(x, y, layer, &object);
         if (object) {
             if (IS_A(object, OBJECT_VEHICLE)) {
@@ -281,7 +281,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
         return result;
     }
     case 10:
-        return bits_set(DAT_007e80a0[y][x] & 0x7fff);
+        return bits_set(g_heights_taken[y][x] & 0x7fff);
     }
     return 0;
 }
@@ -292,14 +292,14 @@ extern "C" int __stdcall FUN_0055b450(int bits)
 {
     if (bits >= 0) {
         Level *level = g_current_level;
-        level->field_28 = bits;
+        level->map_bits = bits;
         if (g_map_level == level) {
             Level *current = g_current_level;
             g_current_level = g_map_level;
-            if (g_map_scroller && g_map_level && DAT_009d08c8 && DAT_0078a06c)
+            if (g_map_scroller && g_map_level && g_shown_player && g_map_view_texture)
                 refresh();
             g_current_level = current;
         }
     }
-    return g_current_level->field_28;
+    return g_current_level->map_bits;
 }

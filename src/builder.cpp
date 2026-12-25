@@ -1,8 +1,8 @@
 // The vehicles that build (BuilderVehicle, src/builder.h): what a script
 // asks of them, their list of points and the frames they're drawn in. The
-// step of their work (0x43afb0), what it does to the ground (0x43c4c0 to
-// 0x43ea50) and the way of a bridge two wide (0x440820, 0x447450) aren't here;
-// the other ways are in src/ways.cpp, the corners in src/builderground.cpp.
+// step of their work (BuilderVehicle::own_carry_out_action), what it does to the ground
+// (BuilderVehicle::start_action to 0x43ea50) and the way of a bridge two wide (plan_bridge, 0x447450) aren't
+// here; the other ways are in src/ways.cpp, the corners in src/builderground.cpp.
 #include <windows.h>
 #include "builder.h"
 #include "points.h"
@@ -14,12 +14,12 @@
 #include "objectkind.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
-static CountedObject *const DAT_0072d2e0 = 0;
+static CountedObject *const g_null_object_builder = 0;
 
 // By tile: its ground and what stands on it (src/vehicle.cpp), and a byte
 // that's 'A' where a tunnel can't be dug
 extern "C" DWORD g_tiles[256][256];
-extern "C" BYTE DAT_007b00a0[256][256];
+extern "C" BYTE g_tunnel_tile_looks[256][256];
 
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
@@ -27,14 +27,14 @@ extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges
 extern "C" void *__stdcall allocate_effect(unsigned size);
 
 // Whether a point is one a work can be done at, and the points of a list
-extern "C" int __stdcall FUN_0043fc90(int work, int x, int y, int layer,
-                                      const Position *position, const RECT *edges, int own,
-                                      int any);
+extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
+                                        const Position *position, const RECT *edges, int own,
+                                        int any);
 extern "C" int __stdcall FUN_0043fae0(int work, PositionArray *list, const Position *last,
                                       const Position *position, const RECT *edges, int own,
                                       int any);
-extern "C" void __stdcall FUN_0043fbe0(int work, PositionArray *list, Type_0042cb30 from,
-                                       Type_0042cb30 to, const Position *position,
+extern "C" void __stdcall FUN_0043fbe0(int work, PositionArray *list, PositionArgument from,
+                                       PositionArgument to, const Position *position,
                                        const RECT *edges, int own);
 
 // --- the parts of its functions they have inline ----------------------------
@@ -54,14 +54,14 @@ static __forceinline ParameterValue *values_of(int entry)
 static __forceinline void end_effect(PuffSource *&slot)
 {
     if (slot)
-        slot->FUN_005461a0();
-    clear(slot, DAT_0072d2e0);
+        slot->end_with_last_puff();
+    clear(slot, g_null_object_builder);
 }
 
 static __forceinline void end_effects(BuilderVehicle *builder)
 {
-    end_effect(builder->field_230[0]);
-    end_effect(builder->field_230[1]);
+    end_effect(builder->work_effects[0]);
+    end_effect(builder->work_effects[1]);
 }
 
 // A frame of one of its mesh's four animations
@@ -84,7 +84,7 @@ static __forceinline void remove_first(PositionArray *list)
 static __forceinline void add(PositionArray *list, const Position &point)
 {
     int index = list->count;
-    list->FUN_00416040(index + 1, -1, 1);
+    list->set_size_called(index + 1, -1, 1);
     list->elements[index].copy(point);
 }
 
@@ -111,14 +111,14 @@ int GroundPointArray::FUN_0044c290(Stream *stream)
     }
     this->count = room = 0;
     for (int i = 0; i < count; i++) {
-        Type_0044c530 element;
-        read_value(stream, element.field_0);
-        read_value(stream, element.field_1);
-        read_value(stream, element.field_2);
-        read_value(stream, element.field_3);
-        read_value(stream, element.field_4);
+        CornerHeight element;
+        read_value(stream, element.x);
+        read_value(stream, element.y);
+        read_value(stream, element.corner_kind);
+        read_value(stream, element.step);
+        read_value(stream, element.to_rise);
         read_value(stream, element.field_8);
-        read_value(stream, element.field_c);
+        read_value(stream, element.wanted_height);
         int index = this->count;
         FUN_0044c530(index + 1, -1, 1);
         elements[index] = element;
@@ -131,14 +131,14 @@ int GroundPointArray::FUN_0044c400(Stream *stream)
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
-        Type_0044c530 &element = elements[i];
-        write_value(stream, element.field_0);
-        write_value(stream, element.field_1);
-        write_value(stream, element.field_2);
-        write_value(stream, element.field_3);
-        write_value(stream, element.field_4);
+        CornerHeight &element = elements[i];
+        write_value(stream, element.x);
+        write_value(stream, element.y);
+        write_value(stream, element.corner_kind);
+        write_value(stream, element.step);
+        write_value(stream, element.to_rise);
         write_value(stream, element.field_8);
-        write_value(stream, element.field_c);
+        write_value(stream, element.wanted_height);
     }
     return 1;
 }
@@ -154,7 +154,7 @@ void GroundPointArray::FUN_0044c530(int size, int grow, int release)
         }
         count = room = 0;
     } else if (!elements) {
-        elements = (Type_0044c530 *)allocate_cleared(size * sizeof *elements);
+        elements = (CornerHeight *)allocate_cleared(size * sizeof *elements);
         construct_elements(elements, size);
         count = room = size;
     } else if (size <= room) {
@@ -168,7 +168,7 @@ void GroundPointArray::FUN_0044c530(int size, int grow, int release)
             step = step < 4 ? 4 : step > 1024 ? 1024 : step;
         }
         int room = size < this->room + step ? this->room + step : size;
-        Type_0044c530 *data = (Type_0044c530 *)allocate_cleared(room * sizeof *data);
+        CornerHeight *data = (CornerHeight *)allocate_cleared(room * sizeof *data);
         memcpy(data, elements, count * sizeof *data);
         construct_elements(&data[count], size - count);
         deallocate(elements);
@@ -180,9 +180,9 @@ void GroundPointArray::FUN_0044c530(int size, int grow, int release)
 
 // --- made, let go of --------------------------------------------------------
 
-int BuilderVehicle::FUN_0043a340(int entry)
+int BuilderVehicle::own_make_from_entry(int entry)
 {
-    if (!FUN_004a5ca0(entry))
+    if (!Vehicle::own_make_from_entry(entry))
         return 0;
     if (values()->field_c8 != -1
         && (values_of(values()->field_c8)[0].word & OBJECT_BUILDING) == OBJECT_BUILDING)
@@ -192,146 +192,146 @@ int BuilderVehicle::FUN_0043a340(int entry)
     return 1;
 }
 
-void BuilderVehicle::FUN_0043a3b0()
+void BuilderVehicle::own_release_all()
 {
-    clear(field_19c, DAT_0072d2e0);
-    clear(field_1a0, DAT_0072d2e0);
-    clear(field_1f0, DAT_0072d2e0);
-    clear(field_1f4, DAT_0072d2e0);
+    clear(building_made, g_null_object_builder);
+    clear(building_or_site, g_null_object_builder);
+    clear(last_wall, g_null_object_builder);
+    clear(new_wall, g_null_object_builder);
     end_effects(this);
-    FUN_004a6ef0();
+    Vehicle::own_release_all();
 }
 
 static __forceinline void leave(BuilderVehicle *builder, MapObject *&slot,
                                 Level *level)
 {
     if (slot && slot->player_part() && slot->player_part()->get_level() == level) {
-        clear(slot, DAT_0072d2e0);
+        clear(slot, g_null_object_builder);
         builder->work = 0;
     }
 }
 
-void BuilderVehicle::FUN_0043a540(Level *level)
+void BuilderVehicle::own_leave_level(Level *level)
 {
-    FUN_004a6f70(level);
-    leave(this, field_19c, level);
-    leave(this, field_1a0, level);
-    leave(this, field_1f0, level);
-    leave(this, field_1f4, level);
+    Vehicle::own_leave_level(level);
+    leave(this, building_made, level);
+    leave(this, building_or_site, level);
+    leave(this, last_wall, level);
+    leave(this, new_wall, level);
 }
 
-void BuilderVehicle::FUN_0043a730(int a)
+void BuilderVehicle::own_leave_map(int a)
 {
-    FUN_0043f8a0();
-    FUN_004a6000(a);
+    redraw_changed_ground();
+    Vehicle::own_leave_map(a);
 }
 
 // Its state read. The facing is read twice, as it's written twice.
-int BuilderVehicle::FUN_0043a750(Stream *stream)
+int BuilderVehicle::own_read(Stream *stream)
 {
-    if (!FUN_004a6ff0(stream))
+    if (!Vehicle::own_read(stream))
         return 0;
     read_value(stream, work);
-    read_object(stream, field_19c);
-    read_object(stream, field_1a0);
-    read_value(stream, field_1a4);
-    read_value(stream, field_1a5);
-    read_value(stream, field_1a6);
-    read_value(stream, field_1a7);
-    read_value(stream, field_1a8);
-    read_value(stream, field_1a9);
-    read_value(stream, field_1aa);
-    read_value(stream, field_1ab);
+    read_object(stream, building_made);
+    read_object(stream, building_or_site);
+    read_value(stream, building_x);
+    read_value(stream, building_y);
+    read_value(stream, building_layer);
+    read_value(stream, building_direction);
+    read_value(stream, work_x);
+    read_value(stream, work_y);
+    read_value(stream, work_layer);
+    read_value(stream, work_heading);
     read_value(stream, animation_frames_left);
-    read_value(stream, field_1b0);
-    read_value(stream, field_1b4);
-    read_value(stream, field_1a7);
+    read_value(stream, animation_step);
+    read_value(stream, work_ticks);
+    read_value(stream, building_direction);
     read_value(stream, field_1b8);
-    if (!points.FUN_00438790(stream))
+    if (!points.read(stream))
         stream->status = STATUS_MISUSE;
-    read_position(stream, field_1d0);
-    read_position(stream, field_1d6);
-    if (!field_1dc.FUN_0044c290(stream))
+    read_position(stream, last_point);
+    read_position(stream, point_before_last);
+    if (!corners_to_change.FUN_0044c290(stream))
         stream->status = STATUS_MISUSE;
-    read_object(stream, field_1f0);
-    read_object(stream, field_1f4);
-    read_value(stream, field_1f8);
-    read_value(stream, field_1fc);
-    read_value(stream, field_200);
+    read_object(stream, last_wall);
+    read_object(stream, new_wall);
+    read_value(stream, corners_left);
+    read_value(stream, level_height);
+    read_value(stream, height_step);
     read_value(stream, field_204);
     read_value(stream, field_208);
-    read_value(stream, field_20c);
+    read_value(stream, corner_count);
     read_value(stream, field_210);
-    if (!field_214.read(stream))
+    if (!changed_area.read(stream))
         stream->status = STATUS_MISUSE;
     read_value(stream, point_index);
-    read_value(stream, field_228);
-    read_value(stream, field_22c);
-    read_value(stream, field_22d);
+    read_value(stream, bridge_height);
+    read_value(stream, bridge_start_way);
+    read_value(stream, bridge_end_way);
     for (int i = 0; i < 2; i++)
-        read_object(stream, field_230[i]);
+        read_object(stream, work_effects[i]);
     return 1;
 }
 
-int BuilderVehicle::FUN_0043ab20(Stream *stream)
+int BuilderVehicle::own_write(Stream *stream)
 {
-    if (!FUN_004a7400(stream))
+    if (!Vehicle::own_write(stream))
         return 0;
     write_value(stream, work);
-    stream->write_object(field_19c);
-    stream->write_object(field_1a0);
-    write_value(stream, field_1a4);
-    write_value(stream, field_1a5);
-    write_value(stream, field_1a6);
-    write_value(stream, field_1a7);
-    write_value(stream, field_1a8);
-    write_value(stream, field_1a9);
-    write_value(stream, field_1aa);
-    write_value(stream, field_1ab);
+    stream->write_object(building_made);
+    stream->write_object(building_or_site);
+    write_value(stream, building_x);
+    write_value(stream, building_y);
+    write_value(stream, building_layer);
+    write_value(stream, building_direction);
+    write_value(stream, work_x);
+    write_value(stream, work_y);
+    write_value(stream, work_layer);
+    write_value(stream, work_heading);
     write_value(stream, animation_frames_left);
-    write_value(stream, field_1b0);
-    write_value(stream, field_1b4);
-    write_value(stream, field_1a7);
+    write_value(stream, animation_step);
+    write_value(stream, work_ticks);
+    write_value(stream, building_direction);
     write_value(stream, field_1b8);
-    if (!points.FUN_00438870(stream))
+    if (!points.write(stream))
         stream->status = STATUS_MISUSE;
-    write_position(stream, field_1d0);
-    write_position(stream, field_1d6);
-    if (!field_1dc.FUN_0044c400(stream))
+    write_position(stream, last_point);
+    write_position(stream, point_before_last);
+    if (!corners_to_change.FUN_0044c400(stream))
         stream->status = STATUS_MISUSE;
-    stream->write_object(field_1f0);
-    stream->write_object(field_1f4);
-    write_value(stream, field_1f8);
-    write_value(stream, field_1fc);
-    write_value(stream, field_200);
+    stream->write_object(last_wall);
+    stream->write_object(new_wall);
+    write_value(stream, corners_left);
+    write_value(stream, level_height);
+    write_value(stream, height_step);
     write_value(stream, field_204);
     write_value(stream, field_208);
-    write_value(stream, field_20c);
+    write_value(stream, corner_count);
     write_value(stream, field_210);
-    if (!field_214.write(stream))
+    if (!changed_area.write(stream))
         stream->status = STATUS_MISUSE;
     write_value(stream, point_index);
-    write_value(stream, field_228);
-    write_value(stream, field_22c);
-    write_value(stream, field_22d);
+    write_value(stream, bridge_height);
+    write_value(stream, bridge_start_way);
+    write_value(stream, bridge_end_way);
     for (int i = 0; i < 2; i++)
-        stream->write_object(field_230[i]);
+        stream->write_object(work_effects[i]);
     return 1;
 }
 
-void BuilderVehicle::FUN_0043ae70(Class_0072eaac *cursors)
+void BuilderVehicle::own_set_cursors(CursorTable *cursors)
 {
-    FUN_004a9160(cursors);
+    Vehicle::own_set_cursors(cursors);
 }
 
 // Given to a player whose number isn't among its last one's friends, it
 // forgets its work
-void BuilderVehicle::FUN_0043ae80(PlayerPart *part, int b)
+void BuilderVehicle::own_change_player(PlayerPart *part, int b)
 {
     PlayerPart *own = player_part();
     if (!own->is_friend(part))
-        FUN_0043bce0(1);
-    FUN_004a7e20(part, b);
+        stop_work(1);
+    Vehicle::own_change_player(part, b);
 }
 
 void BuilderVehicle::FUN_0043aed0()
@@ -345,7 +345,7 @@ void BuilderVehicle::FUN_0043af70()
     CActive::FUN_00411e70();
     if (action_state == 0x44
         && (work == 3 || work == 4 || work == 7 || work == 8 || work == 9))
-        FUN_0044a350();
+        make_work_effects();
 }
 
 // Whether it has ground to put right when its work ends: not with a building,
@@ -356,19 +356,19 @@ void BuilderVehicle::FUN_0043af70()
 
 // --- its action -------------------------------------------------------------
 
-void BuilderVehicle::FUN_0043b860()
+void BuilderVehicle::own_take_up_action()
 {
     int action = asked_action.action;
     if (action >= 0x19 && action <= 0x1a) {
         if (action_state == 0 || action_state > 0x3e && action_state <= 0x47)
             FUN_0043b8b0();
         else
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
     } else {
         if (action_state >= 0x3f && action_state <= 0x47)
-            FUN_0043bce0(0);
+            stop_work(0);
         else
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
     }
 }
 
@@ -380,19 +380,19 @@ void BuilderVehicle::FUN_0043b8b0()
     action.action_object.object = 0;
     action.FUN_0043bc50(asked_action);
     asked_action.action = 0;
-    clear(asked_action.action_object.object, DAT_0072d2e0);
+    clear(asked_action.action_object.object, g_null_object_builder);
     switch (action.action) {
     case 0x1a:
-        if (work >= 2 && work <= 9 && FUN_0049bd90_s288()
+        if (work >= 2 && work <= 9 && has_work_points()
             && FUN_0043f570(tile_x(), tile_y(), layer())) {
             set_done(0);
             if (!is_working(this)) {
                 set_state(0x3f);
             } else {
-                FUN_0043f8a0();
+                redraw_changed_ground();
                 if (CHANGES_GROUND)
                     set_timed_flags(1);
-                FUN_0043c240();
+                end_work();
                 if (timed_flags & 0x20)
                     clear_flags(0x20);
                 set_state(0x46);
@@ -401,10 +401,10 @@ void BuilderVehicle::FUN_0043b8b0()
             set_done(1);
             set_state(0);
         } else {
-            FUN_0043f8a0();
+            redraw_changed_ground();
             if (CHANGES_GROUND)
                 set_timed_flags(1);
-            FUN_0043c240();
+            end_work();
             set_done(0);
             if (timed_flags & 0x20)
                 clear_flags(0x20);
@@ -416,15 +416,15 @@ void BuilderVehicle::FUN_0043b8b0()
             int z = layer();
             int y = tile_y();
             int x = tile_x();
-            if (field_1a0
-                && ((PlacedObject *)field_1a0)->FUN_0054a420(field_1a4, field_1a5, field_1a6,
-                                                             field_1a7, x, y, z)) {
+            if (building_or_site
+                && ((PlacedObject *)building_or_site)->FUN_0054a420(building_x, building_y, building_layer,
+                                                                    building_direction, x, y, z)) {
                 set_done(0);
                 if (!is_working(this)) {
                     set_state(0x3f);
                 } else {
-                    FUN_0043f8a0();
-                    FUN_0043c240();
+                    redraw_changed_ground();
+                    end_work();
                     if (timed_flags & 0x20)
                         clear_flags(0x20);
                     set_state(0x46);
@@ -433,8 +433,8 @@ void BuilderVehicle::FUN_0043b8b0()
                 set_done(1);
                 set_state(0);
             } else {
-                FUN_0043f8a0();
-                FUN_0043c240();
+                redraw_changed_ground();
+                end_work();
                 if (timed_flags & 0x20)
                     clear_flags(0x20);
                 set_done(0);
@@ -444,8 +444,8 @@ void BuilderVehicle::FUN_0043b8b0()
             set_done(1);
             set_state(0);
         } else {
-            FUN_0043f8a0();
-            FUN_0043c240();
+            redraw_changed_ground();
+            end_work();
             if (timed_flags & 0x20)
                 clear_flags(0x20);
             set_done(0);
@@ -456,7 +456,7 @@ void BuilderVehicle::FUN_0043b8b0()
     let_go(action.action_object.object);
 }
 
-void BuilderVehicle::FUN_0043bce0(int all)
+void BuilderVehicle::stop_work(int all)
 {
     switch (action_state) {
     case 0x3f:
@@ -468,10 +468,10 @@ void BuilderVehicle::FUN_0043bce0(int all)
     case 0x42:
     case 0x43:
     case 0x44:
-        FUN_0043f8a0();
+        redraw_changed_ground();
         if (CHANGES_GROUND)
             set_timed_flags(1);
-        FUN_0043c240();
+        end_work();
         if (timed_flags & 0x20)
             clear_flags(0x20);
         set_state(0x45);
@@ -485,31 +485,31 @@ void BuilderVehicle::FUN_0043bce0(int all)
     end_effects(this);
     if (all) {
         work = 0;
-        clear(field_19c, DAT_0072d2e0);
-        clear(field_1a0, DAT_0072d2e0);
-        points.FUN_00416040(0, -1, 1);
-        field_1d0.z = 0;
-        field_1d6.z = 0;
-        clear(field_1f0, DAT_0072d2e0);
-        clear(field_1f4, DAT_0072d2e0);
+        clear(building_made, g_null_object_builder);
+        clear(building_or_site, g_null_object_builder);
+        points.set_size_called(0, -1, 1);
+        last_point.z = 0;
+        point_before_last.z = 0;
+        clear(last_wall, g_null_object_builder);
+        clear(new_wall, g_null_object_builder);
         point_index = -1;
-        field_1b4 = -1;
+        work_ticks = -1;
         field_204 = 0;
         field_208 = 0;
     }
 }
 
-void BuilderVehicle::FUN_0043bf60()
+void BuilderVehicle::own_stop_action()
 {
-    FUN_004a8f40();
-    FUN_0043bce0(1);
+    Vehicle::own_stop_action();
+    stop_work(1);
 }
 
 // The first frame of a pair, and how many there are to the last
 #define PLAY(first, last)                                                                         \
     set_frame(this, 2, values()->first);                                                             \
     animation_frames_left = values()->last - values()->first;                                     \
-    field_1b0 = 1
+    animation_step = 1
 
 void BuilderVehicle::FUN_0043bf80()
 {
@@ -550,25 +550,25 @@ void BuilderVehicle::FUN_0043c0d0()
         if (!field_204 && !field_208) {
             PLAY(field_fc, field_100);
         } else {
-            FUN_0044a350();
+            make_work_effects();
             PLAY(field_12c, field_130);
         }
         break;
     case 3:
     case 4:
-        FUN_0044a350();
+        make_work_effects();
         PLAY(field_12c, field_130);
         break;
     case 7:
     case 8:
     case 9:
-        FUN_0044a350();
+        make_work_effects();
         PLAY(field_114, field_118);
         break;
     }
 }
 
-void BuilderVehicle::FUN_0043c240()
+void BuilderVehicle::end_work()
 {
     int first = 0;
     int last = 0;
@@ -605,10 +605,10 @@ void BuilderVehicle::FUN_0043c240()
     }
     set_frame(this, 2, first);
     if (first < last) {
-        field_1b0 = 1;
+        animation_step = 1;
         animation_frames_left = last - first;
     } else {
-        field_1b0 = -1;
+        animation_step = -1;
         animation_frames_left = first - last;
     }
 }
@@ -627,14 +627,14 @@ int BuilderVehicle::FUN_0043f570(int x, int y, int z)
             return 0;
         if (!is_beside(x, y, points.elements))
             return 0;
-        if (field_1b8 == 1 && field_1f0
-            && !((Building *)field_1f0)->FUN_0042d460(points.elements, x, y))
+        if (field_1b8 == 1 && last_wall
+            && !((Building *)last_wall)->FUN_0042d460(points.elements, x, y))
             return 0;
         return 1;
     }
     if (work == 3 || work == 4 || work == 9) {
         if (work == 3) {
-            if (field_1d6.z && x == field_1d6.x && y == field_1d6.y)
+            if (point_before_last.z && x == point_before_last.x && y == point_before_last.y)
                 return 1;
             if (!points.count)
                 return 0;
@@ -658,7 +658,7 @@ int BuilderVehicle::FUN_0043f570(int x, int y, int z)
         if (z)
             return 0;
         if (field_204 || field_208) {
-            if (absolute(x - field_1a8) <= 1 && absolute(y - field_1a9) <= 1)
+            if (absolute(x - work_x) <= 1 && absolute(y - work_y) <= 1)
                 return 1;
             return 0;
         }
@@ -685,23 +685,23 @@ static inline void set_rect(RECT &rect, int left, int top, int right, int bottom
 
 // The ground it was changing, shown as it is: 3 around a point, 4 more, in
 // the level's edges
-void BuilderVehicle::FUN_0043f8a0()
+void BuilderVehicle::redraw_changed_ground()
 {
     RECT edges;
     RECT near_edges;
     RECT tiles;
     switch (work) {
     case 3:
-        if (points.count > 0 && field_1b4 >= 0) {
+        if (points.count > 0 && work_ticks >= 0) {
             Position *point = points.elements;
             set_rect(tiles, point->x - 3, point->y - 3, point->x + 4,
                      point->y + 4);
             player_part()->get_level()->ground_changed(&tiles, 0);
-            FUN_00445750();
+            make_way_off();
         }
         break;
     case 4:
-        if (points.count > 0 && field_1b4 >= 0) {
+        if (points.count > 0 && work_ticks >= 0) {
             edges = player_part()->get_level()->edges;
             int x = points.elements->x;
             int y = points.elements->y;
@@ -719,13 +719,13 @@ void BuilderVehicle::FUN_0043f8a0()
                 bottom = edges.bottom - 1;
             set_rect(near_edges, left - 3, top - 3, right + 4, bottom + 4);
             player_part()->get_level()->ground_changed(&near_edges, 0);
-            FUN_00445750();
+            make_way_off();
         }
         break;
     case 5:
     case 6:
-        if ((field_204 || field_208) && field_1b4 >= 0)
-            player_part()->get_level()->ground_changed(&field_214, 0);
+        if ((field_204 || field_208) && work_ticks >= 0)
+            player_part()->get_level()->ground_changed(&changed_area, 0);
         break;
     }
 }
@@ -758,8 +758,8 @@ int __stdcall FUN_0043fae0(int work, PositionArray *list, const Position *last,
     int layer = own ? position->z >> 13 : 0;
     while (list->count) {
         Position *point = list->elements;
-        point->z = (WORD)FUN_0043fc90(work, point->x, point->y, layer, position,
-                                      edges, own, any);
+        point->z = (WORD)can_do_work_at(work, point->x, point->y, layer, position,
+                                        edges, own, any);
         if (list->elements->z
             && (list->count == 1 || distance(last, list->elements) >= 4))
             return 1;
@@ -768,7 +768,7 @@ int __stdcall FUN_0043fae0(int work, PositionArray *list, const Position *last,
     return 0;
 }
 
-void __stdcall FUN_0043fbe0(int work, PositionArray *list, Type_0042cb30 from, Type_0042cb30 to,
+void __stdcall FUN_0043fbe0(int work, PositionArray *list, PositionArgument from, PositionArgument to,
                             const Position *position, const RECT *edges, int own)
 {
     int layer = own ? position->z >> 13 : 0;
@@ -776,8 +776,8 @@ void __stdcall FUN_0043fbe0(int work, PositionArray *list, Type_0042cb30 from, T
     int count = list->count;
     for (int i = 0; i < count; i++) {
         Position *point = &list->elements[i];
-        point->z = (WORD)FUN_0043fc90(work, point->x, point->y, layer, position,
-                                      edges, own, 0);
+        point->z = (WORD)can_do_work_at(work, point->x, point->y, layer, position,
+                                        edges, own, 0);
     }
 }
 
@@ -786,12 +786,12 @@ static inline int kind(DWORD cell)
     return cell & 15;
 }
 
-int __stdcall FUN_0043fc90(int work, int x, int y, int layer, const Position *position,
-                           const RECT *edges, int own, int any)
+int __stdcall can_do_work_at(int work, int x, int y, int layer, const Position *position,
+                             const RECT *edges, int own, int any)
 {
     DWORD cell;
     if (!(any && work == 3
-          || (cell = g_tiles[y][x], (WORD)DAT_0073a890 & 1 << ground(cell, layer))
+          || (cell = g_tiles[y][x], (WORD)g_ground_kinds_to_stand & 1 << ground(cell, layer))
               && (layer || kind(cell) != 6))) {
         if (work != 4 || layer || kind(cell) != 11 && kind(cell) != 12)
             return 0;
@@ -825,60 +825,60 @@ int BuilderVehicle::FUN_00440040()
 {
     field_204 = 0;
     field_208 = 0;
-    if (FUN_0043ff80())
+    if (has_point_left())
         return 1;
-    if (!field_210 || field_1dc.count <= 0)
+    if (!field_210 || corners_to_change.count <= 0)
         return 0;
     field_210 = 0;
     if (work == 5) {
-        field_1a8 = (BYTE)tile_x();
-        field_1a9 = (BYTE)tile_y();
-    } else if (field_1d0.z != 0xffff
-               && (absolute((high_byte(position.x)) - field_1d0.x) == 1
-                   || absolute((high_byte(position.y)) - field_1d0.y) == 1)
-               && kind(g_tiles[field_1d0.y][field_1d0.x]) == 5) {
-        field_1a8 = (BYTE)field_1d0.x;
-        field_1a9 = (BYTE)field_1d0.y;
+        work_x = (BYTE)tile_x();
+        work_y = (BYTE)tile_y();
+    } else if (last_point.z != 0xffff
+               && (absolute((high_byte(position.x)) - last_point.x) == 1
+                   || absolute((high_byte(position.y)) - last_point.y) == 1)
+               && kind(g_tiles[last_point.y][last_point.x]) == 5) {
+        work_x = (BYTE)last_point.x;
+        work_y = (BYTE)last_point.y;
     } else {
-        field_1a8 = (BYTE)tile_x();
-        field_1a9 = (BYTE)tile_y();
+        work_x = (BYTE)tile_x();
+        work_y = (BYTE)tile_y();
     }
-    field_1aa = 0;
-    switch ((signed char)field_22d) {
+    work_layer = 0;
+    switch ((signed char)bridge_end_way) {
     case 0:
-        field_1ab = 0;
+        work_heading = 0;
         break;
     case 1:
-        field_1ab = 0x80;
+        work_heading = 0x80;
         break;
     case 2:
-        field_1ab = 0xc0;
+        work_heading = 0xc0;
         break;
     case 3:
-        field_1ab = 0x40;
+        work_heading = 0x40;
         break;
     default:
-        field_1ab = 0;
+        work_heading = 0;
         break;
     }
-    field_1ab = (BYTE)(field_1ab - (BYTE)values()->field_f0) & 0xe0;
+    work_heading = (BYTE)(work_heading - (BYTE)values()->field_f0) & 0xe0;
     field_208 = 1;
-    int count = field_20c = field_1dc.count;
-    field_1b4 = 100;
-    field_214.left = 0xff;
-    field_214.right = 0;
-    field_214.top = 0xff;
-    field_214.bottom = 0;
+    int count = corner_count = corners_to_change.count;
+    work_ticks = 100;
+    changed_area.left = 0xff;
+    changed_area.right = 0;
+    changed_area.top = 0xff;
+    changed_area.bottom = 0;
     for (int i = 0; i < count; i++) {
-        lower(field_214.left, field_1dc.elements[i].field_0);
-        raise(field_214.right, field_1dc.elements[i].field_0);
-        lower(field_214.top, field_1dc.elements[i].field_1);
-        raise(field_214.bottom, field_1dc.elements[i].field_1);
+        lower(changed_area.left, corners_to_change.elements[i].x);
+        raise(changed_area.right, corners_to_change.elements[i].x);
+        lower(changed_area.top, corners_to_change.elements[i].y);
+        raise(changed_area.bottom, corners_to_change.elements[i].y);
     }
-    field_214.left -= 3;
-    field_214.top -= 3;
-    field_214.right += 4;
-    field_214.bottom += 4;
+    changed_area.left -= 3;
+    changed_area.top -= 3;
+    changed_area.right += 4;
+    changed_area.bottom += 4;
     return 1;
 }
 
@@ -899,9 +899,9 @@ static __forceinline PuffSource *effect_of(PuffSource *&slot)
 static __forceinline void make_effect(BuilderVehicle *builder, PuffSource *&slot, int number,
                                       Position &position, Position &point, BYTE *angles)
 {
-    if (builder->mesh->FUN_005f0030(number, builder->heading, &point)) {
+    if (builder->mesh->position_of_slot(number, builder->heading, &point)) {
         if (slot)
-            slot->FUN_005461a0();
+            slot->end_with_last_puff();
         position.x = builder->position.x + point.x;
         position.y = builder->position.y + point.y;
         position.z = builder->position.z + point.z;
@@ -911,118 +911,118 @@ static __forceinline void make_effect(BuilderVehicle *builder, PuffSource *&slot
         let_go(slot);
         slot = effect;
         slot->make_from_entry(builder->values()->field_140);
-        slot->FUN_00546100();
-        effect_of(slot)->set_seen_by(builder->FUN_00477df0());
+        slot->show_to_seers_of_followed();
+        effect_of(slot)->set_seen_by(builder->players_seeing());
         slot->place_at(&position, angles, 1);
-        slot->FUN_005460e0();
-        slot->FUN_00545d80(builder);
+        slot->use_second_state();
+        slot->follow(builder);
     }
 }
 
-void BuilderVehicle::FUN_0044a350()
+void BuilderVehicle::make_work_effects()
 {
     if (values()->field_140 != -1) {
         Position point(0, 0, 0);
         Position position(0, 0, 0);
         BYTE angles[3];
         angles[2] = angles[1] = angles[0] = 0;
-        make_effect(this, field_230[0], 0x24, position, point, angles);
-        make_effect(this, field_230[1], 0x25, position, point, angles);
+        make_effect(this, work_effects[0], 0x24, position, point, angles);
+        make_effect(this, work_effects[1], 0x25, position, point, angles);
     }
 }
 
 // --- what the scripts ask of it ---------------------------------------------
 
-void BuilderVehicle::FUN_0044a5e0()
+void BuilderVehicle::own_put_building_down()
 {
-    FUN_00535e10(0x19);
+    ScriptedUnit::start_action(0x19);
 }
 
-void BuilderVehicle::FUN_0044a610()
+void BuilderVehicle::own_start_ground_work()
 {
-    FUN_00535e10(0x1a);
+    ScriptedUnit::start_action(0x1a);
 }
 
-int BuilderVehicle::FUN_0044a640()
+int BuilderVehicle::own_is_doing_work()
 {
     return work && (action_state == 0x3f || action_state == 0x40 || is_working(this));
 }
 
 // A building to put at a tile: one of the kind 0x19 is made the one that
 // goes with its place (0x42ff60)
-void BuilderVehicle::FUN_0044a6b0(int x, int y, int z, int facing, int entry)
+void BuilderVehicle::own_set_building_to_put(int x, int y, int z, int facing, int entry)
 {
     if (!is_in_level(x, y, z) || !FUN_00414e20(facing) || !FUN_00414e40(entry))
         return;
-    FUN_0043bce0(1);
-    field_1a4 = (BYTE)x;
-    field_1a5 = (BYTE)y;
-    field_1a7 = (BYTE)(facing << 6);
+    stop_work(1);
+    building_x = (BYTE)x;
+    building_y = (BYTE)y;
+    building_direction = (BYTE)(facing << 6);
     work = 1;
-    field_1a6 = (BYTE)z;
+    building_layer = (BYTE)z;
     if (values_of(entry)[0x7c / 4].word == 0x19)
-        entry = FUN_0042ff60(entry, field_1a6);
+        entry = FUN_0042ff60(entry, building_layer);
     MapObject *building = make_map_object(entry, player_part(), 1);
-    let_go(field_19c);
-    field_19c = building;
+    let_go(building_made);
+    building_made = building;
     int other = building->entry_values[0xac / 4];
     if (other != -1) {
         MapObject *second = make_map_object(other, player_part(), 1);
-        hold(field_1a0, second);
+        hold(building_or_site, second);
         let_go(second);
     } else {
-        hold(field_1a0, building);
+        hold(building_or_site, building);
     }
 }
 
-void BuilderVehicle::FUN_0044a880(int work)
+void BuilderVehicle::own_set_ground_work(int work)
 {
-    FUN_0043bce0(1);
+    stop_work(1);
     if (work >= 2 && work <= 9)
         this->work = (WORD)work;
 }
 
-int BuilderVehicle::FUN_0044a8d0()
+int BuilderVehicle::own_get_work()
 {
     return work;
 }
 
-int BuilderVehicle::FUN_0044a900()
+int BuilderVehicle::own_can_work_here()
 {
-    return FUN_00667c90_s277(tile_x(), tile_y(), layer());
+    return can_work_from(tile_x(), tile_y(), layer());
 }
 
-int BuilderVehicle::FUN_0044a960(int x, int y, int z)
+int BuilderVehicle::own_can_work_from(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
     if (work == 1) {
-        if (field_1a0)
-            return ((PlacedObject *)field_1a0)->FUN_0054a420(field_1a4, field_1a5, field_1a6,
-                                                             field_1a7, x, y, z);
+        if (building_or_site)
+            return ((PlacedObject *)building_or_site)->FUN_0054a420(building_x, building_y, building_layer,
+                                                                    building_direction, x, y, z);
     } else if (work >= 2 && work <= 9) {
         return FUN_0043f570(x, y, z);
     }
     return 0;
 }
 
-int BuilderVehicle::FUN_0044aee0()
+int BuilderVehicle::own_work_tile_y()
 {
-    return field_1a9;
+    return work_y;
 }
 
-int BuilderVehicle::FUN_0044af10()
+int BuilderVehicle::own_work_tile_layer()
 {
-    return field_1aa;
+    return work_layer;
 }
 
 // The points from one place to another, before they go to its list: one array
 // for each kind of work
-extern "C" BYTE DAT_0075e344;           // which have been made
+extern "C" BYTE g_points_made;          // which have been made
 
-POINTS(DAT_0075e300, FUN_0044b7b0)
-POINTS(DAT_0075e318, FUN_0044b7f0)
-POINTS(DAT_0075e330, FUN_0044b830)
+POINTS(g_narrow_tunnel_points, FUN_0044b7b0)
+POINTS(g_wide_tunnel_points, FUN_0044b7f0)
+POINTS(g_line_points, FUN_0044b830)
 
 // MFC's CopyElements
 static __forceinline void copy_elements(Position *to, const Position *from, int count)
@@ -1035,7 +1035,7 @@ static __forceinline void copy_elements(Position *to, const Position *from, int 
 static __forceinline void append(PositionArray *list, PositionArray &points)
 {
     int count = list->count;
-    list->FUN_00416040(count + points.count, -1, 1);
+    list->set_size_called(count + points.count, -1, 1);
     copy_elements(&list->elements[count], points.elements, points.count);
 }
 
@@ -1044,11 +1044,11 @@ static __forceinline void append(PositionArray *list, PositionArray &points)
     {                                                                                             \
         Position from(Position::unset);                                                           \
         Position to(Position::unset);                                                             \
-        find(*(Type_0042cb30 *)from.FUN_0044b790((WORD)(x), (WORD)(y), 1),                        \
-             *(Type_0042cb30 *)to.FUN_0044b790((WORD)(to_x), (WORD)(to_y), 1), list);             \
+        find(*(PositionArgument *)from.FUN_0044b790((WORD)(x), (WORD)(y), 1),                     \
+             *(PositionArgument *)to.FUN_0044b790((WORD)(to_x), (WORD)(to_y), 1), list);          \
     }
 
-int BuilderVehicle::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to_z)
+int BuilderVehicle::own_add_work_line(int x, int y, int z, int to_x, int to_y, int to_z)
 {
     if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
@@ -1064,11 +1064,11 @@ int BuilderVehicle::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             }
             return 0;
         }
-        NEED(DAT_0075e330, DAT_0075e344, 1, FUN_0044b830)
-        FUN_0043fa50(&DAT_0075e330, x, y, z, to_x, to_y, to_z);
-        append(&points, DAT_0075e330);
-        if (DAT_0075e330.count > 0)
-            DAT_0075e330.count = 0;
+        NEED(g_line_points, g_points_made, 1, FUN_0044b830)
+        FUN_0043fa50(&g_line_points, x, y, z, to_x, to_y, to_z);
+        append(&points, g_line_points);
+        if (g_line_points.count > 0)
+            g_line_points.count = 0;
         return 1;
     }
     if (ON_TILES) {
@@ -1083,20 +1083,20 @@ int BuilderVehicle::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         if (!points.count) {
             point_index = 0;
-            WAY(FUN_00443d40, x, y, to_x, to_y, &points)
+            WAY(plan_tunnel, x, y, to_x, to_y, &points)
             for (; point_index < points.count; point_index++) {
                 Position &point = points.elements[point_index];
                 if (point.z == 1 && !(g_tiles[point.y][point.x] & 0x80000))
                     return 1;
             }
-            points.FUN_00416040(0, -1, 1);
+            points.set_size_called(0, -1, 1);
             return 0;
         }
-        NEED(DAT_0075e318, DAT_0075e344, 2, FUN_0044b7f0)
-        WAY(FUN_00443d40, x, y, to_x, to_y, &DAT_0075e318)
-        append(&points, DAT_0075e318);
-        if (DAT_0075e318.count > 0)
-            DAT_0075e318.count = 0;
+        NEED(g_wide_tunnel_points, g_points_made, 2, FUN_0044b7f0)
+        WAY(plan_tunnel, x, y, to_x, to_y, &g_wide_tunnel_points)
+        append(&points, g_wide_tunnel_points);
+        if (g_wide_tunnel_points.count > 0)
+            g_wide_tunnel_points.count = 0;
         return 1;
     }
     if (work == 8) {
@@ -1104,28 +1104,28 @@ int BuilderVehicle::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         if (!points.count) {
             point_index = 0;
-            WAY(FUN_00444080, x, y, to_x, to_y, &points)
+            WAY(plan_narrow_tunnel, x, y, to_x, to_y, &points)
             for (; point_index < points.count; point_index++) {
                 Position &point = points.elements[point_index];
                 if (point.z == 1 && !(g_tiles[point.y][point.x] & 0x80000))
                     return 1;
             }
-            points.FUN_00416040(0, -1, 1);
+            points.set_size_called(0, -1, 1);
             return 0;
         }
-        NEED(DAT_0075e300, DAT_0075e344, 4, FUN_0044b7b0)
-        WAY(FUN_00444080, x, y, to_x, to_y, &DAT_0075e300)
+        NEED(g_narrow_tunnel_points, g_points_made, 4, FUN_0044b7b0)
+        WAY(plan_narrow_tunnel, x, y, to_x, to_y, &g_narrow_tunnel_points)
         int count = points.count;
-        array_set_size_step(&points, count + DAT_0075e300.count, -1, 1);
-        copy_elements(&points.elements[count], DAT_0075e300.elements, DAT_0075e300.count);
-        if (DAT_0075e300.count > 0)
-            DAT_0075e300.count = 0;
+        array_set_size_step(&points, count + g_narrow_tunnel_points.count, -1, 1);
+        copy_elements(&points.elements[count], g_narrow_tunnel_points.elements, g_narrow_tunnel_points.count);
+        if (g_narrow_tunnel_points.count > 0)
+            g_narrow_tunnel_points.count = 0;
         return 1;
     }
     return 0;
 }
 
-int BuilderVehicle::FUN_0044b8a0(int x, int y, int z)
+int BuilderVehicle::own_add_work_point(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
@@ -1134,8 +1134,8 @@ int BuilderVehicle::FUN_0044b8a0(int x, int y, int z)
         if (z == 1)
             return 0;
         Level *level = player_part()->get_level();
-        point.z = (WORD)FUN_0043fc90(work, point.x, point.y, z, &position,
-                                     &level->edges, 1, 0);
+        point.z = (WORD)can_do_work_at(work, point.x, point.y, z, &position,
+                                       &level->edges, 1, 0);
         if (!points.count && !point.z)
             return 0;
         add(&points, point);
@@ -1147,7 +1147,7 @@ int BuilderVehicle::FUN_0044b8a0(int x, int y, int z)
         if (z != 1)
             return 0;
         if (g_tiles[point.y][point.x] & 0x80000
-            || DAT_007b00a0[point.y][point.x] == 'A')
+            || g_tunnel_tile_looks[point.y][point.x] == 'A')
             return 0;
         point.z = 1;
         add(&points, point);
@@ -1158,7 +1158,7 @@ int BuilderVehicle::FUN_0044b8a0(int x, int y, int z)
     return 0;
 }
 
-int BuilderVehicle::FUN_0044bab0(int x, int y, int z)
+int BuilderVehicle::own_can_work_at_point(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
@@ -1166,33 +1166,33 @@ int BuilderVehicle::FUN_0044bab0(int x, int y, int z)
         if (z == 1)
             return 0;
         Level *level = player_part()->get_level();
-        return FUN_0043fc90(work, x, y, z, &position, &level->edges, 1, 0);
+        return can_do_work_at(work, x, y, z, &position, &level->edges, 1, 0);
     }
     if (ON_TILES)
         return 0;
     if (IN_TUNNELS) {
         if (z != 1 || g_tiles[(WORD)y][(WORD)x] & 0x80000)
             return 0;
-        return DAT_007b00a0[(WORD)y][(WORD)x] != 'A';
+        return g_tunnel_tile_looks[(WORD)y][(WORD)x] != 'A';
     }
     return 0;
 }
 
-void BuilderVehicle::FUN_0044bbd0()
+void BuilderVehicle::own_clear_work_points()
 {
     WORD work = this->work;
-    FUN_0043bce0(1);
+    stop_work(1);
     this->work = work;
 }
 
-int BuilderVehicle::FUN_0044bc10()
+int BuilderVehicle::own_work_point_x()
 {
     if (ON_SURFACE) {
         if (points.count > 0)
             return points.elements->x;
     } else if (ON_TILES) {
         if (field_204 || field_208)
-            return field_1a8;
+            return work_x;
         if (points.count > 0 && point_index < points.count)
             return points.elements[point_index].x;
     } else if (IN_TUNNELS) {
@@ -1202,14 +1202,14 @@ int BuilderVehicle::FUN_0044bc10()
     return tile_x();
 }
 
-int BuilderVehicle::FUN_0044bd10()
+int BuilderVehicle::own_work_point_y()
 {
     if (ON_SURFACE) {
         if (points.count > 0)
             return points.elements->y;
     } else if (ON_TILES) {
         if (field_204 || field_208)
-            return field_1a9;
+            return work_y;
         if (points.count > 0 && point_index < points.count)
             return points.elements[point_index].y;
     } else if (IN_TUNNELS) {
@@ -1219,7 +1219,7 @@ int BuilderVehicle::FUN_0044bd10()
     return tile_y();
 }
 
-int BuilderVehicle::FUN_0044be10()
+int BuilderVehicle::own_work_point_layer()
 {
     if (ON_SURFACE) {
         if (points.count > 0)
@@ -1236,7 +1236,7 @@ int BuilderVehicle::FUN_0044be10()
     return layer();
 }
 
-int BuilderVehicle::FUN_0044bec0()
+int BuilderVehicle::own_has_work_points()
 {
     if (ON_SURFACE)
         return points.count > 0;
@@ -1250,28 +1250,28 @@ int BuilderVehicle::FUN_0044bec0()
     return 0;
 }
 
-int BuilderVehicle::FUN_0044bf60()
+int BuilderVehicle::own_next_work_point()
 {
     if (ON_SURFACE) {
         int layer = position.z >> 13;
         if (points.count) {
-            field_1d6.copy(field_1d0);
-            field_1d0.copy(points.elements[0]);
-            field_1d0.z = 1;
+            point_before_last.copy(last_point);
+            last_point.copy(points.elements[0]);
+            last_point.z = 1;
             remove_first(&points);
             if (points.count) {
                 if (work == 2 && field_1b8 == 1) {
                     Level *level = player_part()->get_level();
-                    if (FUN_0043fae0(work, &points, &field_1d0, &position, &level->edges,
+                    if (FUN_0043fae0(work, &points, &last_point, &position, &level->edges,
                                      1, 1))
                         return 1;
                 } else {
                     while (points.count) {
                         Level *level = player_part()->get_level();
                         Position *point = &points.elements[0];
-                        point->z = (WORD)FUN_0043fc90(work, point->x,
-                                                      point->y, layer, &position,
-                                                      &level->edges, 1, 1);
+                        point->z = (WORD)can_do_work_at(work, point->x,
+                                                        point->y, layer, &position,
+                                                        &level->edges, 1, 1);
                         if (points.elements[0].z)
                             return 1;
                         remove_first(&points);
@@ -1283,7 +1283,7 @@ int BuilderVehicle::FUN_0044bf60()
         if (!field_204 && !field_208)
             point_index++;
         if (point_index >= points.count)
-            points.FUN_00416040(0, -1, 1);
+            points.set_size_called(0, -1, 1);
         return FUN_00440040();
     } else if (IN_TUNNELS) {
         point_index++;

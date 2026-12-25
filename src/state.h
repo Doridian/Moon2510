@@ -14,50 +14,50 @@
 #include "globals.h"
 
 extern "C" int g_game_state;
-extern "C" int DAT_009dcd60;            // 1 below state 4
-extern "C" int DAT_00740f18;
+extern "C" int g_cameras_move;          // 1 below state 4
+extern "C" int g_greatest_frame_rate;
 extern "C" int g_ticks_a_second;
 
 // What the money, the time and three others are divided by: the terrain's, or
 // a game's defaults
-extern "C" int DAT_0074119c;
-extern "C" int DAT_007411a0;
+extern "C" int g_resource_load;
+extern "C" int g_money_per_load;
 extern "C" int DAT_0074112c;
-extern "C" int DAT_00748e98;
+extern "C" int g_research_divisor;
 extern "C" int DAT_00748e9c;
 
-extern "C" int __stdcall FUN_0040af20(int run);     // the tick thread stopped (0), or started
+extern "C" int __stdcall run_tick_thread(int run);  // the tick thread stopped (0), or started
 extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall FUN_0040b2c0(int a, int b);
+extern "C" void __stdcall set_frame_rates(int a, int b);
 extern "C" void FUN_00414210();
 extern "C" void FUN_0054bf50();
-extern "C" void FUN_00553750();
+extern "C" void write_player_file();
 extern "C" int FUN_00571090();
 extern "C" void __stdcall clear_banner(Player *player);
 extern "C" void __stdcall set_race_banner(Player *player);
-extern "C" void FUN_005f01c0();
+extern "C" void free_level_meshes();
 extern "C" void FUN_005fca60();
-extern "C" int __stdcall FUN_006589d0(Level *level);
+extern "C" int __stdcall make_level_cameras(Level *level);
 extern "C" void __stdcall FUN_00658c30(Level *level);
-extern "C" int __stdcall FUN_00658e90(int state, int a);
-extern "C" void __stdcall FUN_00697de0(int state);
+extern "C" int __stdcall set_up_views(int state, int a);
+extern "C" void __stdcall state_changes(int state);
 
 // A handle that closes itself
-struct Type_004639c0 {
+struct OwnedHandle {
     __forceinline void close()
     {
-        HANDLE handle = field_0;
+        HANDLE handle = this->handle;
         if (handle) {
-            field_0 = 0;
+            this->handle = 0;
             CloseHandle(handle);
         }
     }
     void FUN_004639c0(int set);         // an event set or reset
 
-    HANDLE field_0;
+    HANDLE handle;
 };
 
-extern "C" Type_004639c0 DAT_00759f24;
+extern "C" OwnedHandle g_not_paused_event;
 
 static __forceinline void destroy_game()
 {
@@ -78,11 +78,11 @@ enum {
 // Everything of a game destroyed
 static __forceinline void destroy_all(int calls)
 {
-    FUN_00553750();
+    write_player_file();
     FUN_0054bf50();
-    FUN_00569460();
+    close_map();
     FUN_004691d0(0, 1);
-    FUN_00468ee0(0);
+    destroy_player(0);
     if (calls & CALLS_DESTROY)
         FUN_00468fd0(0);
     else
@@ -97,17 +97,17 @@ static __forceinline void enter(int state, int calls)
     if (state >= 4)
         destroy_all(calls);
     g_world_tick = state == 3 ? 0x2000 : 0x1800;
-    FUN_00658e90(state, 1);
-    DAT_009dcd60 = state < 4;
-    FUN_00697de0(state);
+    set_up_views(state, 1);
+    g_cameras_move = state < 4;
+    state_changes(state);
     if (calls & CALLS_EVENT)
-        DAT_00759f24.FUN_004639c0(1);
+        g_not_paused_event.FUN_004639c0(1);
     else
-        SetEvent(DAT_00759f24.field_0);
+        SetEvent(g_not_paused_event.handle);
     if (state == 4)
-        FUN_005f01c0();
-    FUN_0040b2c0(DAT_00740f18, state == 2 ? 1 : 5);
-    FUN_0040af20(state <= 3);
+        free_level_meshes();
+    set_frame_rates(g_greatest_frame_rate, state == 2 ? 1 : 5);
+    run_tick_thread(state <= 3);
 }
 
 static __forceinline void change(int state, int calls)
@@ -122,12 +122,12 @@ static __forceinline void change(int state, int calls)
 static __forceinline void leave()
 {
     if (g_game_state != 4) {
-        FUN_00469b20(4);
+        enter_game_state(4);
         g_game_state = 4;
     }
 }
 
-// 0x560c60 for a level, or all of them until one returns 0
+// Level::work_out_tiles for a level, or all of them until one returns 0
 static __forceinline int each_level(Level *level, int a)
 {
     Level *current = g_current_level;
@@ -135,7 +135,7 @@ static __forceinline int each_level(Level *level, int a)
     for (int i = 0; i < 4; i++) {
         if ((g_levels[i] == level && level) || (!level && g_levels[i])) {
             g_current_level = g_levels[i];
-            if (!g_current_level->FUN_00560c60(a)) {
+            if (!g_current_level->work_out_tiles(a)) {
                 break;
             }
             done = 1;
@@ -174,8 +174,8 @@ static __forceinline void put_in(Player *player)
     for (int i = 0; i < 4; i++)
         if (g_levels[i])
             g_levels[i]->FUN_0055d300(player);
-    if (!DAT_009d08c8)
-        FUN_00569bb0(player);
+    if (!g_shown_player)
+        set_map_player(player);
 }
 
 // How many levels there are
@@ -197,7 +197,7 @@ static __forceinline Player *make_player(int number, int colour, int race, int k
     player = player ? player->construct() : 0;
     if (!player->FUN_0046ce50(1 << number, colour, race, (kind == 16) + 1, b, name))
         return 0;
-    g_players[player->field_34] = player;
+    g_players[player->number_in_game] = player;
     if (called)
         FUN_00469a00(player);
     else
@@ -213,9 +213,9 @@ static __forceinline GameInterface *make_game(Player *player, int level)
     game = game ? game->construct() : 0;
     if (!g_interface)
         g_interface = game;
-    game->FUN_0047d650(player->part_in(level));
+    game->show_part(player->part_in(level));
     game->FUN_006ffb70();
-    FUN_00569bb0(player);
+    set_map_player(player);
     return game;
 }
 

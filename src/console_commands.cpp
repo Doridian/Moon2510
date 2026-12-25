@@ -1,8 +1,8 @@
 // The console's commands and variables of the game's own (0x401030 to
 // 0x4048a0): each is registered by a static constructor as the program
 // starts, by a name (in .rdata) and the function that does it, and says
-// whether it was (its int at 0x759db0 on). The functions work only in a game
-// with 0x759e68 set, which the first command sets, and never while 0x745420
+// whether it was (its int at g_play_music_added on). The functions work only in a game
+// with 0x759e68 set, which the first command sets, and never while g_game_state
 // is 2.
 #include <windows.h>
 #include <stdio.h>
@@ -34,30 +34,30 @@
         done = Command().record(name, handler)->add();                          \
     }
 
-extern "C" void __stdcall FUN_004018f0();
+extern "C" void __stdcall init_timer_command();
 extern "C" void __stdcall FUN_00402420(int value);
-extern "C" int __stdcall FUN_00402590();
+extern "C" int __stdcall editor_check_sub_buildings_command();
 extern "C" int __stdcall FUN_004027c0();
 extern "C" int __stdcall FUN_00402820(const char *text);
-extern "C" int __stdcall FUN_00402860(const char *text);
+extern "C" int __stdcall create_iff_command(const char *text);
 extern "C" int __stdcall FUN_00402ca0();
 extern "C" int __stdcall FUN_00402e40();
-extern "C" int __stdcall FUN_004030e0(int value);
+extern "C" int __stdcall switch_to_player_command(int value);
 extern "C" int __stdcall FUN_004031d0(const char *text);
 extern "C" int __stdcall FUN_00403280(int value);
-extern "C" int __stdcall FUN_004032c0(const char *text);
-extern "C" int __stdcall FUN_00403350(const char *text);
-extern "C" int __stdcall FUN_004033e0(const char *text);
-extern "C" int __stdcall FUN_00403480(const char *text);
-extern "C" int __stdcall FUN_00403530(const char *text);
-extern "C" int __stdcall FUN_004035e0(const char *text);
-extern "C" int __stdcall FUN_00403660(const char *text);
-extern "C" int __stdcall FUN_004036d0(const char *text);
-extern "C" int __stdcall FUN_00403780(const char *text);
-extern "C" int __stdcall FUN_00403820(const char *text);
-extern "C" int __stdcall FUN_00403890(const char *text);
-extern "C" int __stdcall FUN_00403910(const char *text);
-extern "C" int __stdcall FUN_00403990(const char *text);
+extern "C" int __stdcall weather_addrain_command(const char *text);
+extern "C" int __stdcall weather_addsnow_command(const char *text);
+extern "C" int __stdcall weather_addstorm_command(const char *text);
+extern "C" int __stdcall weather_addrainstorm_command(const char *text);
+extern "C" int __stdcall weather_addmeteorrain_command(const char *text);
+extern "C" int __stdcall weather_addwind_command(const char *text);
+extern "C" int __stdcall weather_removecloud_command(const char *text);
+extern "C" int __stdcall world_set_wind_command(const char *text);
+extern "C" int __stdcall world_add_wind_command(const char *text);
+extern "C" int __stdcall world_create_meteor_command(const char *text);
+extern "C" int __stdcall enable_research_command(const char *text);
+extern "C" int __stdcall enable_building_command(const char *text);
+extern "C" int __stdcall enable_units_limit_command(const char *text);
 extern "C" int __stdcall FUN_004039f0(const char *text);
 extern "C" int __stdcall FUN_00403a50(int value);
 extern "C" int __stdcall FUN_00403a90(int value);
@@ -73,18 +73,18 @@ extern "C" int __stdcall FUN_00404490();
 extern "C" int __stdcall FUN_00404540();
 extern "C" int __stdcall FUN_00404570();
 extern "C" int __stdcall FUN_004045a0();
-extern "C" void __stdcall FUN_00404910();
-extern "C" void __stdcall FUN_004b8930(int value);
+extern "C" void __stdcall quit_command();
+extern "C" void __stdcall play_music_command(int value);
 extern "C" void __stdcall LS_00607c80(int up);
 
 REGISTER(FUN_00401030, DAT_00759e64, add_int_function, DAT_00740860, FUN_004027c0)
-REGISTER(FUN_004010a0, DAT_00759e60, FUN_006f1080, DAT_00740870, FUN_00402820)
+REGISTER(FUN_004010a0, DAT_00759e60, set_int_text_function, DAT_00740870, FUN_00402820)
 REGISTER(FUN_00401110, DAT_00759e5c, add_int_function, DAT_00740880, FUN_00402ca0)
 REGISTER(FUN_00401180, DAT_00759e58, add_int_function, DAT_0074088c, FUN_00402e40)
-REGISTER(FUN_004011f0, DAT_00759e54, FUN_006f0ec0, DAT_00740898, FUN_00403280)
-REGISTER(FUN_00401260, DAT_00759e50, FUN_006f1080, DAT_007408ac, FUN_004039f0)
-REGISTER(FUN_004012d0, DAT_00759e4c, FUN_006f0ec0, DAT_007408bc, FUN_00403a50)
-REGISTER(FUN_00401340, DAT_00759e48, FUN_006f0ec0, DAT_007408c8, FUN_00403a90)
+REGISTER(FUN_004011f0, DAT_00759e54, set_int_int_function, DAT_00740898, FUN_00403280)
+REGISTER(FUN_00401260, DAT_00759e50, set_int_text_function, DAT_007408ac, FUN_004039f0)
+REGISTER(FUN_004012d0, DAT_00759e4c, set_int_int_function, DAT_007408bc, FUN_00403a50)
+REGISTER(FUN_00401340, DAT_00759e48, set_int_int_function, DAT_007408c8, FUN_00403a90)
 REGISTER(FUN_004013b0, DAT_00759e44, add_int_function, DAT_007408dc, FUN_00404540)
 REGISTER(FUN_00401420, DAT_00759e40, add_int_function, DAT_007408f0, FUN_00404570)
 REGISTER(FUN_00401490, DAT_00759e3c, add_int_function, DAT_00740904, FUN_00403ad0)
@@ -97,29 +97,46 @@ REGISTER(FUN_00401730, DAT_00759e24, add_int_function, DAT_00740970, FUN_0040449
 REGISTER(FUN_004017a0, DAT_00759e20, add_int_function, DAT_00740980, FUN_004045a0)
 REGISTER(FUN_00401810, DAT_00759e1c, add_int_function, DAT_00740990, FUN_00404400)
 REGISTER(FUN_00401880, DAT_00759e18, add_int_function, DAT_007409a0, FUN_00404370)
-REGISTER(FUN_00401940, DAT_00759e14, FUN_006f0600, DAT_007409ac, FUN_004018f0)
-REGISTER(FUN_00401b60, DAT_00759e04, add_int_function, DAT_007409e0, FUN_00402590)
-REGISTER(FUN_00401bd0, DAT_00759e00, FUN_006f0ec0, DAT_007409fc, FUN_004030e0)
-REGISTER(FUN_00401c40, DAT_00759dfc, FUN_006f0ec0, DAT_00740a0c, FUN_004030e0)
-REGISTER(FUN_00401cb0, DAT_00759df8, FUN_006f1080, DAT_00740a18, FUN_00402860)
-REGISTER(FUN_00401d20, DAT_00759df4, FUN_006f1080, DAT_00740a24, FUN_004031d0)
-REGISTER(FUN_00401d90, DAT_00759df0, FUN_006f1080, DAT_00740a30, FUN_004032c0)
-REGISTER(FUN_00401e00, DAT_00759dec, FUN_006f1080, DAT_00740a40, FUN_00403350)
-REGISTER(FUN_00401e70, DAT_00759de8, FUN_006f1080, DAT_00740a50, FUN_004033e0)
-REGISTER(FUN_00401ee0, DAT_00759de4, FUN_006f1080, DAT_00740a64, FUN_00403480)
-REGISTER(FUN_00401f50, DAT_00759de0, FUN_006f1080, DAT_00740a7c, FUN_00403530)
-REGISTER(FUN_00401fc0, DAT_00759ddc, FUN_006f1080, DAT_00740a94, FUN_004035e0)
-REGISTER(FUN_00402030, DAT_00759dd8, FUN_006f1080, DAT_00740aa4, FUN_00403660)
-REGISTER(FUN_004020a0, DAT_00759dd4, FUN_006f1080, DAT_00740ab8, FUN_004036d0)
-REGISTER(FUN_00402110, DAT_00759dd0, FUN_006f1080, DAT_00740ac8, FUN_00403780)
-REGISTER(FUN_00402180, DAT_00759dcc, FUN_006f1080, DAT_00740ad8, FUN_00403820)
-REGISTER(FUN_004021f0, DAT_00759dc8, FUN_006f1080, DAT_00740aec, FUN_00403890)
-REGISTER(FUN_00402260, DAT_00759dc4, FUN_006f1080, DAT_00740afc, FUN_00403910)
-REGISTER(FUN_004022d0, DAT_00759dc0, FUN_006f1080, DAT_00740b0c, FUN_00403990)
-REGISTER(FUN_00402340, DAT_00759dbc, FUN_006f1080, DAT_00740b20, FUN_00402820)
-REGISTER(FUN_004023b0, DAT_00759db8, FUN_006f07c0, DAT_00740b28, FUN_00402420)
-REGISTER(FUN_00402520, DAT_00759db0, FUN_006f07c0, DAT_00740b7c, FUN_004b8930)
-REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
+REGISTER(add_init_timer_command, g_init_timer_added, set_function, g_init_timer_name, init_timer_command)
+REGISTER(add_editor_check_sub_buildings_command, g_editor_check_sub_buildings_added, add_int_function,
+         g_editor_check_sub_buildings_name, editor_check_sub_buildings_command)
+REGISTER(add_switch_to_player_command, g_switch_to_player_added, set_int_int_function,
+         g_switch_to_player_name, switch_to_player_command)
+REGISTER(add_ai_local_command, g_ai_local_added, set_int_int_function, g_ai_local_name,
+         switch_to_player_command)
+REGISTER(add_create_iff_command, g_create_iff_added, set_int_text_function, g_create_iff_name,
+         create_iff_command)
+REGISTER(FUN_00401d20, DAT_00759df4, set_int_text_function, DAT_00740a24, FUN_004031d0)
+REGISTER(add_weather_addrain_command, g_weather_addrain_added, set_int_text_function, g_weather_addrain_name,
+         weather_addrain_command)
+REGISTER(add_weather_addsnow_command, g_weather_addsnow_added, set_int_text_function, g_weather_addsnow_name,
+         weather_addsnow_command)
+REGISTER(add_weather_addstorm_command, g_weather_addstorm_added, set_int_text_function,
+         g_weather_addstorm_name, weather_addstorm_command)
+REGISTER(add_weather_addrainstorm_command, g_weather_addrainstorm_added, set_int_text_function,
+         g_weather_addrainstorm_name, weather_addrainstorm_command)
+REGISTER(add_weather_addmeteorrain_command, g_weather_addmeteorrain_added, set_int_text_function,
+         g_weather_addmeteorrain_name, weather_addmeteorrain_command)
+REGISTER(add_weather_addwind_command, g_weather_addwind_added, set_int_text_function, g_weather_addwind_name,
+         weather_addwind_command)
+REGISTER(add_weather_removecloud_command, g_weather_removecloud_added, set_int_text_function,
+         g_weather_removecloud_name, weather_removecloud_command)
+REGISTER(add_world_set_wind_command, g_world_set_wind_added, set_int_text_function, g_world_set_wind_name,
+         world_set_wind_command)
+REGISTER(add_world_add_wind_command, g_world_add_wind_added, set_int_text_function, g_world_add_wind_name,
+         world_add_wind_command)
+REGISTER(add_world_create_meteor_command, g_world_create_meteor_added, set_int_text_function,
+         g_world_create_meteor_name, world_create_meteor_command)
+REGISTER(add_enable_research_command, g_enable_research_added, set_int_text_function, g_enable_research_name,
+         enable_research_command)
+REGISTER(add_enable_building_command, g_enable_building_added, set_int_text_function, g_enable_building_name,
+         enable_building_command)
+REGISTER(add_enable_units_limit_command, g_enable_units_limit_added, set_int_text_function,
+         g_enable_units_limit_name, enable_units_limit_command)
+REGISTER(FUN_00402340, DAT_00759dbc, set_int_text_function, DAT_00740b20, FUN_00402820)
+REGISTER(FUN_004023b0, DAT_00759db8, set_int_function, DAT_00740b28, FUN_00402420)
+REGISTER(add_play_music_command, g_play_music_added, set_int_function, g_play_music_name, play_music_command)
+REGISTER(add_quit_command, g_quit_added, set_function, g_quit_name, quit_command)
 
 // Three kept between 0 and 160
 #define REGISTER_RATE(function, done, record, name, handler)                    \
@@ -134,36 +151,36 @@ REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
 extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" int __stdcall FUN_00401900(int);
 extern "C" int __stdcall FUN_00401920(int);
-REGISTER_RATE(FUN_004019b0, DAT_00759e10, FUN_006f0980, DAT_007409b8,
+REGISTER_RATE(FUN_004019b0, DAT_00759e10, set_unsigned_function, DAT_007409b8,
               (void (__stdcall *)(unsigned))set_tick_rate)
-REGISTER_RATE(FUN_00401a40, DAT_00759e0c, FUN_006f0ec0, DAT_007409c4,
+REGISTER_RATE(FUN_00401a40, DAT_00759e0c, set_int_int_function, DAT_007409c4,
               FUN_00401900)
-REGISTER_RATE(FUN_00401ad0, DAT_00759e08, FUN_006f0ec0, DAT_007409d0,
+REGISTER_RATE(FUN_00401ad0, DAT_00759e08, set_int_int_function, DAT_007409d0,
               FUN_00401920)
 
 // Two variables, the second only if the first was taken
 extern "C" int DAT_00759db4;
-extern "C" int DAT_0074119c;
-extern "C" int DAT_007411a0;
+extern "C" int g_resource_load;
+extern "C" int g_money_per_load;
 extern "C" const char DAT_00740b5c[];
 extern "C" const char DAT_00740b40[];
 extern "C" void FUN_00402440()
 {
-    DAT_00759db4 = Command().add_int(DAT_00740b5c, DAT_0074119c)->add()
-                   && Command().add_int(DAT_00740b40, DAT_007411a0)->add();
+    DAT_00759db4 = Command().add_int(DAT_00740b5c, g_resource_load)->add()
+                   && Command().add_int(DAT_00740b40, g_money_per_load)->add();
 }
 
 // And the map view's bits, 0 at least, with a variable
 extern "C" int DAT_0078a090;
-extern "C" int DAT_009d08b8;
-extern "C" const char DAT_00749450[];
-extern "C" const char DAT_0074943c[];
+extern "C" int g_private_info_type;
+extern "C" const char g_world_map_flags_name[];
+extern "C" const char g_private_info_type_name[];
 extern "C" int __stdcall FUN_0055b450(int bits);
 extern "C" void FUN_0055b550()
 {
-    DAT_0078a090 = Command().FUN_006f0ec0(DAT_00749450, FUN_0055b450)
+    DAT_0078a090 = Command().set_int_int_function(g_world_map_flags_name, FUN_0055b450)
                        ->FUN_006f1460(-1)->add()
-                   && Command().add_int(DAT_0074943c, DAT_009d08b8)->add();
+                   && Command().add_int(g_private_info_type_name, g_private_info_type)->add();
 }
 
 // What the hint to ask for the cheats does: the map drawn upside down
@@ -251,13 +268,13 @@ extern "C" void LS_00401030()
 
     CHEAT(name_0, add_int_function, FUN_004027c0)
     CHEAT(name_1, add_int_function, LS_004029b0)
-    CHEAT(name_2, FUN_006f1080, FUN_00402820)
+    CHEAT(name_2, set_int_text_function, FUN_00402820)
     CHEAT(name_3, add_int_function, FUN_00402ca0)
     CHEAT(name_4, add_int_function, FUN_00402e40)
-    CHEAT(name_5, FUN_006f0ec0, FUN_00403280)
-    CHEAT(name_6, FUN_006f1080, FUN_004039f0)
-    CHEAT(name_7, FUN_006f0ec0, FUN_00403a50)
-    CHEAT(name_8, FUN_006f0ec0, FUN_00403a90)
+    CHEAT(name_5, set_int_int_function, FUN_00403280)
+    CHEAT(name_6, set_int_text_function, FUN_004039f0)
+    CHEAT(name_7, set_int_int_function, FUN_00403a50)
+    CHEAT(name_8, set_int_int_function, FUN_00403a90)
     CHEAT(name_9, add_int_function, FUN_00404540)
     CHEAT(name_10, add_int_function, FUN_00404570)
     CHEAT(name_11, add_int_function, FUN_00403ad0)
@@ -282,26 +299,26 @@ static __forceinline bool allowed()
     return g_game_state != 2 && DAT_00759e68 && g_interface;
 }
 
-extern "C" int DAT_00740f18;
+extern "C" int g_greatest_frame_rate;
 extern "C" int DAT_00740f1c;
 extern "C" int g_ticks_a_second;        // ticks a second
 extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall FUN_0040b2c0(int a, int b);
+extern "C" void __stdcall set_frame_rates(int a, int b);
 
-extern "C" void __stdcall FUN_004018f0()
+extern "C" void __stdcall init_timer_command()
 {
     set_tick_rate(g_ticks_a_second);
 }
 
 extern "C" int __stdcall FUN_00401900(int value)
 {
-    FUN_0040b2c0(value, DAT_00740f1c);
+    set_frame_rates(value, DAT_00740f1c);
     return 1;
 }
 
 extern "C" int __stdcall FUN_00401920(int value)
 {
-    FUN_0040b2c0(DAT_00740f18, value);
+    set_frame_rates(g_greatest_frame_rate, value);
     return 1;
 }
 
@@ -326,13 +343,13 @@ extern "C" int __stdcall FUN_004027c0()
 }
 
 // What the commands changed set back, as a game starts or ends
-extern "C" int DAT_007518cc;
+extern "C" int g_fog_mode;
 extern "C" int DAT_0076bf70;            // research done at once (src/research.cpp)
 extern "C" int DAT_0076bf74;
-extern "C" int DAT_00748e98;
+extern "C" int g_research_divisor;
 extern "C" int DAT_00748e9c;
 extern "C" int DAT_009db8c4;
-extern "C" int DAT_009d08b8;
+extern "C" int g_private_info_type;
 extern "C" int DAT_00a30898;
 
 extern "C" void __stdcall LS_00607c80(int up);     // src/camera.cpp
@@ -342,12 +359,12 @@ extern "C" void FUN_004027d0()
     DAT_00759e68 = 0;
     DAT_0076bf70 = 0;
     DAT_0076bf74 = 0;
-    DAT_00748e98 = 1;
+    g_research_divisor = 1;
     DAT_00748e9c = 1;
-    if (DAT_007518cc == 0)
-        DAT_007518cc = 1;
+    if (g_fog_mode == 0)
+        g_fog_mode = 1;
     DAT_009db8c4 = 0;
-    DAT_009d08b8 = 0;
+    g_private_info_type = 0;
     DAT_00a30898 = 0;
     LS_00607c80(0);
 }
@@ -381,7 +398,7 @@ extern "C" View *__stdcall get_view(int index)
     return view_of(index);
 }
 
-Camera *View::FUN_004030c0(int index)
+Camera *View::get_camera(int index)
 {
     if (index < 0)
         index = camera_index;
@@ -389,17 +406,17 @@ Camera *View::FUN_004030c0(int index)
 }
 
 // A camera's record, of a view's current camera
-static __forceinline Type_005fb9b0 *camera(View *view)
+static __forceinline CameraRecord *camera(View *view)
 {
     return &g_camera_records.elements[view->cameras[view->camera_index]->record_index];
 }
 
 // Whether a view's camera looks at the surface; -1 for the current view
-extern "C" int __stdcall FUN_00404130(int index)
+extern "C" int __stdcall is_camera_on_surface(int index)
 {
     if (index < -1 || index >= 3 || !view_of(index))
         return 0;
-    return camera(view_of(index))->field_84 == 0;
+    return camera(view_of(index))->layer == 0;
 }
 
 // --- the game ---------------------------------------------------------------
@@ -407,20 +424,20 @@ extern "C" int __stdcall FUN_00404130(int index)
 // The game's own player shown as another's part in the view's level, and
 // the interface told
 
-extern "C" int __stdcall FUN_004030e0(int number)
+extern "C" int __stdcall switch_to_player_command(int number)
 {
     if (allowed() && number >= 0 && number <= 15) {
         Player *player = g_players[number];
         if (player) {
-            int index = camera(view_of(-1))->field_88;
+            int index = camera(view_of(-1))->level_index;
             PlayerPart *part = player->part_in(index);
             if (part) {
-                g_interface->FUN_0047fe00(0);
-                g_interface->FUN_0047d650(part);
-                if (DAT_009d08c8)
-                    FUN_00569c70(DAT_009d08c8);
-                FUN_00569bb0(player);
-                FUN_0056b430(-1, -1, -1, -1, -1, 1);
+                g_interface->select_alone(0);
+                g_interface->show_part(part);
+                if (g_shown_player)
+                    forget_map_player(g_shown_player);
+                set_map_player(player);
+                redraw_map_area(-1, -1, -1, -1, -1, 1);
                 return 1;
             }
         }
@@ -441,7 +458,7 @@ extern "C" int __stdcall FUN_004031d0(const char *text)
             if (player) {
                 PlayerPart *part = player->part_in(level_index(g_current_level));
                 if (part) {
-                    part->FUN_004c9090(amount, 1);
+                    part->receive_money(amount, 1);
                     return 1;
                 }
             }
@@ -453,7 +470,7 @@ extern "C" int __stdcall FUN_004031d0(const char *text)
 extern "C" int __stdcall FUN_00403280(int amount)
 {
     if (allowed()) {
-        g_interface->get_part()->FUN_004c9090(amount, 1);
+        g_interface->get_part()->receive_money(amount, 1);
         return 1;
     }
     return 0;
@@ -470,9 +487,9 @@ extern "C" const char DAT_00740c88[];
 extern "C" const char DAT_00740c90[];
 extern "C" const char DAT_00740c9c[];
 extern "C" const char DAT_00740ca4[];
-extern "C" const char DAT_00740cb0[];
+extern "C" const char g_number_format[];
 
-extern "C" int __stdcall FUN_004032c0(const char *text)
+extern "C" int __stdcall weather_addrain_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e, f, g;
@@ -484,7 +501,7 @@ extern "C" int __stdcall FUN_004032c0(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403350(const char *text)
+extern "C" int __stdcall weather_addsnow_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e, f, g;
@@ -496,7 +513,7 @@ extern "C" int __stdcall FUN_00403350(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004033e0(const char *text)
+extern "C" int __stdcall weather_addstorm_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e, f, g, h;
@@ -508,7 +525,7 @@ extern "C" int __stdcall FUN_004033e0(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403480(const char *text)
+extern "C" int __stdcall weather_addrainstorm_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e, f, g, h, i;
@@ -520,7 +537,7 @@ extern "C" int __stdcall FUN_00403480(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403530(const char *text)
+extern "C" int __stdcall weather_addmeteorrain_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e, f, g, h, i, j;
@@ -532,7 +549,7 @@ extern "C" int __stdcall FUN_00403530(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004035e0(const char *text)
+extern "C" int __stdcall weather_addwind_command(const char *text)
 {
     if (allowed()) {
         int a, b, c, d, e;
@@ -544,7 +561,7 @@ extern "C" int __stdcall FUN_004035e0(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403660(const char *text)
+extern "C" int __stdcall weather_removecloud_command(const char *text)
 {
     if (allowed()) {
         int a, b;
@@ -557,7 +574,7 @@ extern "C" int __stdcall FUN_00403660(const char *text)
 }
 
 // The wind set, and changed from what it was
-extern "C" int __stdcall FUN_004036d0(const char *text)
+extern "C" int __stdcall world_set_wind_command(const char *text)
 {
     if (allowed()) {
         int x, y;
@@ -569,7 +586,7 @@ extern "C" int __stdcall FUN_004036d0(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403780(const char *text)
+extern "C" int __stdcall world_add_wind_command(const char *text)
 {
     if (allowed()) {
         int x, y;
@@ -581,7 +598,7 @@ extern "C" int __stdcall FUN_00403780(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403820(const char *text)
+extern "C" int __stdcall world_create_meteor_command(const char *text)
 {
     if (allowed()) {
         int a, b, c;
@@ -595,7 +612,7 @@ extern "C" int __stdcall FUN_00403820(const char *text)
 
 // --- the player -------------------------------------------------------------
 
-extern "C" int __stdcall FUN_00403890(const char *text)
+extern "C" int __stdcall enable_research_command(const char *text)
 {
     if (allowed()) {
         char name[256];
@@ -609,7 +626,7 @@ extern "C" int __stdcall FUN_00403890(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403910(const char *text)
+extern "C" int __stdcall enable_building_command(const char *text)
 {
     if (allowed()) {
         int level;
@@ -624,11 +641,11 @@ extern "C" int __stdcall FUN_00403910(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403990(const char *text)
+extern "C" int __stdcall enable_units_limit_command(const char *text)
 {
     if (allowed()) {
         int enabled;
-        if (sscanf(text, DAT_00740cb0, &enabled) == 1) {
+        if (sscanf(text, g_number_format, &enabled) == 1) {
             PlayerPart *part = g_interface->get_part();
             part->player->FUN_00473510(enabled);
             return 1;
@@ -641,7 +658,7 @@ extern "C" int __stdcall FUN_004039f0(const char *text)
 {
     if (allowed()) {
         int limit;
-        if (sscanf(text, DAT_00740cb0, &limit) == 1) {
+        if (sscanf(text, g_number_format, &limit) == 1) {
             PlayerPart *part = g_interface->get_part();
             part->player->FUN_00473520(limit);
             return 1;
@@ -671,7 +688,7 @@ extern "C" int __stdcall FUN_00403a90(int value)
 extern "C" int __stdcall FUN_00404540()
 {
     if (allowed()) {
-        DAT_00748e98 = 10;
+        g_research_divisor = 10;
         return 1;
     }
     return 0;
@@ -701,17 +718,17 @@ extern "C" int __stdcall FUN_004045a0()
 
 // KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
 // players' bits, a point, a layer and a radius
-extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y,
-                                       int layer, int radius);
-extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
-                                       int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y,
-                                       int layer, int radius, int kinds);
-extern "C" void __stdcall FUN_004d1800(Level *level, WORD players, int x, int y,
-                                       int layer, int radius);
+extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y,
+                                    int layer, int radius);
+extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y,
+                                      int layer, int radius, int a);
+extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y,
+                                    int layer, int radius, int kinds);
+extern "C" void __stdcall hide_area(Level *level, WORD players, int x, int y,
+                                    int layer, int radius);
 
-extern "C" float DAT_009dc854;          // the point
-extern "C" float DAT_009dc858;
+extern "C" float g_camera_point_x;      // the point
+extern "C" float g_camera_point_y;
 
 static __forceinline int within(int value, int low, int high)
 {
@@ -721,14 +738,14 @@ static __forceinline int within(int value, int low, int high)
 extern "C" int __stdcall FUN_00403ad0()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
-        Level *level = FUN_00469320(at_x, at_y);
+        Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends | 0x8000;
-            FUN_004d0920(level, ~players, at_x, at_y, 0, 8);
+            kill_area(level, ~players, at_x, at_y, 0, 8);
             return 1;
         }
     }
@@ -738,13 +755,13 @@ extern "C" int __stdcall FUN_00403ad0()
 extern "C" int __stdcall FUN_00403b90()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
-        Level *level = FUN_00469320(at_x, at_y);
+        Level *level = level_at_tile(at_x, at_y);
         if (level) {
-            FUN_004d0920(level, 0xffff, at_x, at_y, 0, 8);
+            kill_area(level, 0xffff, at_x, at_y, 0, 8);
             return 1;
         }
     }
@@ -786,25 +803,25 @@ extern "C" int __stdcall FUN_00403c30()
         if (IS_A(selected->array->elements[i], OBJECT_UNIT_LIST)) {
             while (((UnitList *)selected->array->elements[i])->FUN_004c2f70())
                 ((UnitList *)selected->array->elements[i])->FUN_004c2f70()
-                    ->FUN_004778d0(0, 0);
+                    ->tell_and_destroy(0, 0);
         } else
-            ((MapObject *)selected->array->elements[i])->FUN_004778d0(0, 0);
+            ((MapObject *)selected->array->elements[i])->tell_and_destroy(0, 0);
     }
-    g_interface->FUN_0047fe00(0);
+    g_interface->select_alone(0);
     return 1;
 }
 
 extern "C" int __stdcall FUN_00404200()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
-        Level *level = FUN_00469320(at_x, at_y);
+        Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends | 0x8000;
-            FUN_004d0ef0(level, ~players, at_x, at_y, 0, 8, 50);
+            damage_area(level, ~players, at_x, at_y, 0, 8, 50);
             return 1;
         }
     }
@@ -814,14 +831,14 @@ extern "C" int __stdcall FUN_00404200()
 extern "C" int __stdcall FUN_004042c0()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
-        Level *level = FUN_00469320(at_x, at_y);
+        Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends;
-            FUN_004d1560(level, players, at_x, at_y, 0, 8, 0);
+            show_area(level, players, at_x, at_y, 0, 8, 0);
             return 1;
         }
     }
@@ -831,8 +848,8 @@ extern "C" int __stdcall FUN_004042c0()
 extern "C" int __stdcall FUN_00404370()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
         g_current_level->FUN_00567fc0(at_x, at_y, 12, 100, 500, 100, 10, 10, 32, 53);
@@ -848,7 +865,7 @@ extern "C" int __stdcall FUN_00404400()
         int surface;
         View *view = current_view();
         if (view)
-            surface = camera(view)->field_84 == 0;
+            surface = camera(view)->layer == 0;
         else
             surface = 0;
         PlayerPart *part = g_interface->get_part();
@@ -861,14 +878,14 @@ extern "C" int __stdcall FUN_00404400()
 extern "C" int __stdcall FUN_00404490()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int at_x = within(x, g_current_level->edges.left, g_current_level->edges.right - 1);
         int at_y = within(y, g_current_level->edges.top, g_current_level->edges.bottom - 1);
-        Level *level = FUN_00469320(at_x, at_y);
+        Level *level = level_at_tile(at_x, at_y);
         if (level) {
             WORD players = g_interface->get_part()->friends;
-            FUN_004d1800(level, players, at_x, at_y, 0, 8);
+            hide_area(level, players, at_x, at_y, 0, 8);
             return 1;
         }
     }
@@ -881,7 +898,7 @@ extern "C" const WCHAR LSDAT_0075e994[];    // what's said when there's none
 
 // The first of some buildings that isn't joined to its other half shown and
 // selected
-extern "C" int __stdcall FUN_00402590()
+extern "C" int __stdcall editor_check_sub_buildings_command()
 {
     if (!g_current_level)
         return 0;
@@ -909,9 +926,9 @@ extern "C" int __stdcall FUN_00402590()
                     if (found != other->carried.count)
                         continue;
                 }
-                g_interface->FUN_0048b4b0(building->position.tile_x(), building->position.tile_y(),
-                                          building->position.layer());
-                FUN_004027b0()->FUN_00488d60(Held<MapObject>(building));
+                g_interface->show_tile(building->position.tile_x(), building->position.tile_y(),
+                                       building->position.layer());
+                FUN_004027b0()->left_clicked_object(Held<MapObject>(building));
                 return 1;
             }
         }
@@ -954,13 +971,13 @@ static __forceinline int surface_shown()
 {
     View *view = current_view();
     if (view)
-        return camera(view)->field_84 == 0;
+        return camera(view)->layer == 0;
     return 0;
 }
 
 // An object made at a tile for a player: its facing if it's given, its entry
 // and up to four of equipment, each with what goes in it after an @
-extern "C" int __stdcall FUN_00402860(const char *text)
+extern "C" int __stdcall create_iff_command(const char *text)
 {
     if (allowed()) {
         int facing = 0;
@@ -980,7 +997,7 @@ extern "C" int __stdcall FUN_00402860(const char *text)
             if (names[0][0] && (id = g_parameters.find_entry(names[0])) != -1 && number >= 0
                 && number <= 15) {
                 record.product = id;
-                int owned = g_parameters.groups.elements[id >> 16].field_4;
+                int owned = g_parameters.groups.elements[id >> 16].side;
                 record.shield = g_parameters.values(id)[0x68 / 4].word;
                 for (int i = 0; i + 1 < 5; i++) {
                     char *name = names[i + 1];
@@ -1011,27 +1028,27 @@ extern "C" int __stdcall FUN_00402860(const char *text)
                     if (part && x >= g_current_level->edges.left && x < g_current_level->edges.right
                         && y >= g_current_level->edges.top && y < g_current_level->edges.bottom) {
                         MapObject *object = make_from_record(&record, owned ? part : 0);
-                        object->FUN_0049bd80(x, y, !surface_shown(), facing, 1);
+                        object->put_at_tile(x, y, !surface_shown(), facing, 1);
                         object->give_up();
-                        record.FUN_004b9460();
+                        record.destruct_called();
                         return 1;
                     }
                 }
             }
         }
-        record.FUN_004b9460();
+        record.destruct_called();
     }
     return 0;
 }
 
-extern "C" BYTE DAT_008080a0[256][256];     // what's laid on the tiles, by layer
+extern "C" BYTE g_tiles_with_mines[256][256];  // what's laid on the tiles, by layer
 
 // Mines laid all round the point
 extern "C" int __stdcall FUN_00402e40()
 {
     if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
+        int x = (int)g_camera_point_x;
+        int y = (int)g_camera_point_y;
         int left = within(x - 12, g_current_level->edges.left, g_current_level->edges.right - 1);
         int right = within(x + 12, g_current_level->edges.left, g_current_level->edges.right - 1);
         int top = within(y - 12, g_current_level->edges.top, g_current_level->edges.bottom - 1);
@@ -1041,14 +1058,14 @@ extern "C" int __stdcall FUN_00402e40()
             Mine *mine = 0;
             int surface;
             if (get_view(-1))
-                surface = camera(get_view(-1))->field_84 == 0;
+                surface = camera(get_view(-1))->layer == 0;
             else
                 surface = 0;
             for (int at_y = top; at_y <= bottom; at_y++)
                 for (int at_x = left; at_x <= right; at_x++) {
-                    if (DAT_008080a0[at_y][at_x] & 8 << !surface)
+                    if (g_tiles_with_mines[at_y][at_x] & 8 << !surface)
                         continue;
-                    Mine *made = (Mine *)FUN_00461700(sizeof(Mine));
+                    Mine *made = (Mine *)allocate_object(sizeof(Mine));
                     made = made ? made->construct() : 0;
                     Mine *old = mine;
                     mine = made;
@@ -1056,7 +1073,7 @@ extern "C" int __stdcall FUN_00402e40()
                         old->give_up();
                     mine->make_from_entry(entry);
                     mine->FUN_00498110(g_interface->get_part());
-                    mine->FUN_0049bd80(at_x, at_y, !surface, 0, 1);
+                    mine->put_at_tile(at_x, at_y, !surface, 0, 1);
                 }
             if (mine)
                 mine->give_up();
@@ -1074,8 +1091,8 @@ extern "C" int __stdcall FUN_00403da0()
     OrderArray found;
     found.construct();
     RECT cells;
-    int layer = FUN_00404130(-1) == 0;
-    g_interface->FUN_004814b0(&cells);
+    int layer = is_camera_on_surface(-1) == 0;
+    g_interface->get_shown_cells(&cells);
     for (int y = cells.top; y <= cells.bottom; y++)
         for (int x = cells.left; x <= cells.right; x++) {
             if (!FUN_004819a0(x, y))
@@ -1086,12 +1103,12 @@ extern "C" int __stdcall FUN_00403da0()
                 CActive *unit = ((MapObject *)cell->elements[i])->vehicle();
                 if (!IS_A(unit, OBJECT_ACTIVE))
                     continue;
-                if (!unit->FUN_0054b6c0(g_interface->get_part()->player->player_bit))
+                if (!unit->is_seen_by(g_interface->get_part()->player->player_bit))
                     continue;
                 GameInterface *game = g_interface;
                 PlayerPart *part = unit->player_part();
                 PlayerPart *own = game->get_part();
-                if (!part || !(own->player->field_48 & part->player->player_bit))
+                if (!part || !(own->player->enemies & part->player->player_bit))
                     continue;
                 Position at = unit->position;
                 if (!corners(at.tile_x(), at.tile_y()) || at.layer() != layer)
@@ -1101,8 +1118,8 @@ extern "C" int __stdcall FUN_00403da0()
         }
     for (int i = 0; i < found.count; i++)
         if (found.elements[i]->flags & 2)
-            ((MapObject *)found.elements[i])->FUN_004778d0(0, 0);
-    set_vftable(&found, &Class_0072b374::vftable);
+            ((MapObject *)found.elements[i])->tell_and_destroy(0, 0);
+    set_vftable(&found, &OrderArrayBase::vftable);
     if (found.elements) {
         destruct_held(found.elements, found.count, (Inline *)0);
         deallocate(found.elements);
@@ -1110,7 +1127,7 @@ extern "C" int __stdcall FUN_00403da0()
     return 1;
 }
 
-extern "C" void __stdcall FUN_00404910()
+extern "C" void __stdcall quit_command()
 {
     PostQuitMessage(0);
 }

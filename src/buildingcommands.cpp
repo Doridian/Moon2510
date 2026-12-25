@@ -14,17 +14,17 @@
 
 #pragma inline_depth(255)
 
-extern "C" unsigned LSDAT_009f1b1c;     // the panels a mission does without, by the natives
-extern "C" void __stdcall FUN_00518410(WideText *name, int race);
-extern "C" WORD DAT_0075e91c[0x168];    // the commands' keys
+extern "C" unsigned g_forbidden_commands;  // the panels a mission does without, by the natives
+extern "C" void __stdcall name_by_race(WideText *name, int race);
+extern "C" WORD g_characters_by_key[0x168];  // the commands' keys
 
 // The texts with how far it is with selling itself or blowing itself up, and
 // what each does then, kept from the first use on; their destructors
 extern "C" BYTE LSDAT_0077f050;         // which have been made
-extern "C" WideText DAT_0075e250;
-extern "C" WideText LSDAT_0077f048;
-extern "C" WideText LSDAT_0077f044;
-extern "C" WideText LSDAT_0077f040;
+extern "C" WideText g_building_autodestruction_progress_text;
+extern "C" WideText g_command_autodestruction_cancel_description_text;
+extern "C" WideText g_command_sold_building_progress_text;
+extern "C" WideText g_command_cancel_sell_building_description_text;
 
 #define DESTROYED(text, name)                                                                     \
     extern "C" void name()                                                                        \
@@ -37,10 +37,10 @@ extern "C" WideText LSDAT_0077f040;
         }                                                                                         \
         text.buffer = 0;                                                                          \
     }
-DESTROYED(LSDAT_0077f040, LS_00439a90)
-DESTROYED(LSDAT_0077f044, LS_00439ac0)
-DESTROYED(LSDAT_0077f048, LS_00439af0)
-DESTROYED(DAT_0075e250, FUN_004378f0)
+DESTROYED(g_command_cancel_sell_building_description_text, LS_00439a90)
+DESTROYED(g_command_sold_building_progress_text, LS_00439ac0)
+DESTROYED(g_command_autodestruction_cancel_description_text, LS_00439af0)
+DESTROYED(g_building_autodestruction_progress_text, FUN_004378f0)
 
 #define NEED_TEXT(text, bit, destroyed)                                                           \
     if (!(LSDAT_0077f050 & bit)) {                                                                \
@@ -64,61 +64,64 @@ struct ShownCommand : MenuCommand {
     __forceinline ShownCommand(int command, const WCHAR *name, const WCHAR *description, int key)
     {
         command_type = command;
-        field_4 = 0;
+        has_second_name = 0;
         field_8 = 0;
         field_c = 0;
         field_10 = 1;
         if (name)
             command_name.assign(name);
-        field_18 = 0;
-        field_20 = key;
+        parameter = 0;
+        this->key = key;
         if (description)
-            field_24.assign(description);
+            this->description.assign(description);
     }
 };
 
 static __forceinline void add_shown(SelectionCommandArray *commands, int command,
                                     const WCHAR *name, const WCHAR *description)
 {
-    commands->add(ShownCommand(command, name, description, DAT_0075e91c[command]));
+    commands->add(ShownCommand(command, name, description, g_characters_by_key[command]));
 }
 
 // The seconds left until it blows itself up, to be stopped
 static __forceinline void list_self_destruction_progress(Building *building,
                                                          SelectionCommandArray *commands)
 {
-    int done = building->field_122 / g_ticks_a_second;
-    NEED_TEXT(DAT_0075e250, 1, FUN_004378f0)
-    NEED_TEXT(LSDAT_0077f048, 2, LS_00439af0)
+    int done = building->ticks_to_destruction / g_ticks_a_second;
+    NEED_TEXT(g_building_autodestruction_progress_text, 1, FUN_004378f0)
+    NEED_TEXT(g_command_autodestruction_cancel_description_text, 2, LS_00439af0)
     Text shown;
-    if (DAT_0075e250.buffer->length == 0) {
-        look_up_text(&DAT_0075e250, "translateBuildingAutodestructionProgress");
-        look_up_text(&LSDAT_0077f048, "translateCommandAutodestructionCancelDescription");
+    if (g_building_autodestruction_progress_text.buffer->length == 0) {
+        look_up_text(&g_building_autodestruction_progress_text, "translateBuildingAutodestructionProgress");
+        look_up_text(&g_command_autodestruction_cancel_description_text,
+                     "translateCommandAutodestructionCancelDescription");
     }
-    format_wide(&shown, DAT_0075e250.chars(), done);
+    format_wide(&shown, g_building_autodestruction_progress_text.chars(), done);
     add_shown(commands, COMMAND_BUILDING_AUTODESTRUCTION, shown.chars(),
-        LSDAT_0077f048.chars());
+        g_command_autodestruction_cancel_description_text.chars());
 }
 
 // The seconds left until it is sold, to be stopped
 static __forceinline void list_sale_progress(Building *building, SelectionCommandArray *commands)
 {
-    int done = building->field_122 / g_ticks_a_second;
-    NEED_TEXT(LSDAT_0077f044, 4, LS_00439ac0)
-    NEED_TEXT(LSDAT_0077f040, 8, LS_00439a90)
+    int done = building->ticks_to_destruction / g_ticks_a_second;
+    NEED_TEXT(g_command_sold_building_progress_text, 4, LS_00439ac0)
+    NEED_TEXT(g_command_cancel_sell_building_description_text, 8, LS_00439a90)
     Text shown;
-    if (LSDAT_0077f044.buffer->length == 0) {
-        look_up_text(&LSDAT_0077f044, "translateCommandSoldBuildingProgress");
-        look_up_text(&LSDAT_0077f040, "translateCommandCancelSellBuildingDescription");
+    if (g_command_sold_building_progress_text.buffer->length == 0) {
+        look_up_text(&g_command_sold_building_progress_text, "translateCommandSoldBuildingProgress");
+        look_up_text(&g_command_cancel_sell_building_description_text,
+                     "translateCommandCancelSellBuildingDescription");
     }
-    format_wide(&shown, LSDAT_0077f044.chars(), done);
-    add_shown(commands, COMMAND_SELL_BUILDING, shown.chars(), LSDAT_0077f040.chars());
+    format_wide(&shown, g_command_sold_building_progress_text.chars(), done);
+    add_shown(commands, COMMAND_SELL_BUILDING, shown.chars(),
+              g_command_cancel_sell_building_description_text.chars());
 }
 
 // Being sold, or the seconds left until it is, to be stopped
 static __forceinline void list_sale(Building *building, SelectionCommandArray *commands)
 {
-    if (building->LS_00415d20() > 0 && (building->entry_values[0xac / 4] != -1
+    if (building->get_recycle_percent() > 0 && (building->entry_values[0xac / 4] != -1
         || building->player_part()->player->race == RACE_LC
         && building->entry_values[0xc8 / 4] != -1)) {
         if (building->building_flags & 8) {
@@ -135,7 +138,7 @@ static __forceinline void list_lights(Building *building, SelectionCommandArray 
 {
     const char *name;
     const char *description;
-    switch (building->field_c6) {
+    switch (building->light_mode) {
     case 0:
         name = "translateCommandLightAuto";
         description = "translateCommandLightAutoDescription";
@@ -164,8 +167,8 @@ static __forceinline void list_weapon_change(Building *building, SelectionComman
                 armed = 1;
                 break;
             }
-        if ((armed || building->FUN_00410c90() || building->field_a4)
-            && building->building_kind != 0x22 && !(LSDAT_009f1b1c & 4))
+        if ((armed || building->find_better_shield() || building->is_shield_on)
+            && building->building_kind != 0x22 && !(g_forbidden_commands & 4))
             ADD(commands, COMMAND_CHANGE_WEAPON, "translateCommandChangeWeapon",
                 "translateCommandChangeWeaponDescription", 0)
     }
@@ -173,10 +176,10 @@ static __forceinline void list_weapon_change(Building *building, SelectionComman
 
 static __forceinline void list_research(Building *building, SelectionCommandArray *commands)
 {
-    if (!(LSDAT_009f1b1c & 2))
+    if (!(g_forbidden_commands & 2))
         ADD(commands, COMMAND_CONSTRUCTION, "translateCommandConstruction",
             "translateCommandConstructionDescription", 0)
-    if (!(LSDAT_009f1b1c & 1))
+    if (!(g_forbidden_commands & 1))
         ADD(commands, COMMAND_RESEARCH, "translateCommandResearch",
             "translateCommandResearchDescription", 0)
 }
@@ -185,7 +188,7 @@ static __forceinline void list_production(Building *building, SelectionCommandAr
 {
     const char *name;
     const char *description;
-    switch (building->field_1cc) {
+    switch (building->production_mode) {
     case 0:
     default:
         name = "translateCommandProductionNormal";
@@ -230,7 +233,7 @@ static __forceinline void list_teleport(Building *building, SelectionCommandArra
 {
     ADD(commands, COMMAND_SET_TELEPORT_DESTINATION, "translateCommandSetTeleportDestination",
         "translateCommandSetTeleportDestinationDescription", 0)
-    if (building->field_294)
+    if (building->linked_building)
         ADD(commands, COMMAND_SHOW_TELEPORT_DESTINATION, "translateCommandShowTeleportDestination",
             "translateCommandShowTeleportDestinationDescription", 0)
     ADD(commands, COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
@@ -247,7 +250,7 @@ static __forceinline void list_suppliers(Building *building, SelectionCommandArr
         "translateCommandSetSuppliersLandingZoneDescription", 0)
     ADD(commands, COMMAND_SHOW_ASSEMBLY_POINT, "translateCommandShowSuppliersLandingZone",
         "translateCommandShowSuppliersLandingZoneDescription", 0)
-    switch (building->field_2a0) {
+    switch (building->suppliers_response) {
     case 0:
     default:
         name = "translateCommandSetSuppliersResponseSlow";
@@ -268,7 +271,7 @@ static __forceinline void list_suppliers(Building *building, SelectionCommandArr
 static __forceinline void list_transport_centre(Building *building, SelectionCommandArray *commands)
 {
     if (building->player_part()->FUN_004cf2d0() > 1) {
-        if (building->field_2e8)
+        if (building->is_transport_centre_active)
             ADD(commands, COMMAND_TRANSPORT_CENTER_ACTIVE, "translateCommandTransportCenterActive",
                 "translateCommandTransportCenterActiveDescription", 0)
         else
@@ -276,7 +279,7 @@ static __forceinline void list_transport_centre(Building *building, SelectionCom
                 "translateCommandTransportCenterInactive",
                 "translateCommandTransportCenterInactiveDescription", 0)
     }
-    if (building->field_2e8 && building->player_part()->player->FUN_00472f60(building))
+    if (building->is_transport_centre_active && building->player_part()->player->FUN_00472f60(building))
         ADD(commands, COMMAND_CALL_TRANSPORTER, "translateCommandCallTransporter",
             "translateCommandCallTransporterDescription", 0)
     ADD(commands, COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
@@ -329,14 +332,14 @@ static __forceinline void list_headquarters(Building *building, SelectionCommand
                 continue;
             if (building->player_part()->is_friend(part_beside(building, i)))
                 continue;
-            if (building->player_part()->player->player_bit & g_players[i]->field_3e)
+            if (building->player_part()->player->player_bit & g_players[i]->lent_views)
                 continue;
             Text shown;
             Text about;
             Text player;
             Text format;
-            player.assign(g_players[i]->FUN_0046de30());
-            FUN_00518410(&player, building->player_part()->player->race);
+            player.assign(g_players[i]->name_characters());
+            name_by_race(&player, building->player_part()->player->race);
             look_up_text(&format, "translateCommandSpyPlayer_s");
             format_wide(&shown, format.chars(), player.chars());
             look_up_text(&format, "translateCommandSpyPlayer_sDescription");
@@ -385,7 +388,7 @@ void Building::list_commands(SelectionCommandArray *commands)
 {
     if (building_kind == BUILDING_WALL || building_kind == BUILDING_UNDER_COPULA)
         return;
-    if (building_kind == BUILDING_COPULA && field_25c == -1)
+    if (building_kind == BUILDING_COPULA && raising_ticks == -1)
         return;
     if (building_flags & 0x10)
         return;
@@ -466,7 +469,7 @@ void Building::list_commands(SelectionCommandArray *commands)
     if ((building_kind == BUILDING_POWER_PLANT || building_kind == BUILDING_SOLAR_POWER_PLANT
         || building_kind == BUILDING_BALLISTIC_CONTROL || building_kind == BUILDING_PLASMA_CONTROL)
         && entry_values[0xdc / 4] != -1 && carried.count < (int)entry_values[0xe0 / 4]
-        && FUN_0041ea40())
+        && has_room_to_carry())
         list_part(this, commands);
     if (building_kind == BUILDING_TELEPORT)
         list_teleport(this, commands);

@@ -28,9 +28,9 @@ enum {
 };
 
 extern "C" int DAT_00a3c950;            // whether the command was registered
-extern "C" int DAT_00a3c954;            // the briefing shown, by number
-extern "C" int DAT_00a3c958;            // the bits above
-extern "C" const char DAT_00751d20[];   // ShowBriefing
+extern "C" int g_shown_briefing;        // the briefing shown, by number
+extern "C" int g_shown_briefing_bits;   // the bits above
+extern "C" const char g_show_briefing_name[];  // ShowBriefing
 extern "C" const WCHAR DAT_00747eac[];   // the format of a number out of a count
 
 // A string passed by value: a copy, which who gets it lets go of
@@ -48,38 +48,38 @@ struct Type_00624a90 : public WideText {
     Type_00624a90(const WideText &text);
 };
 
-extern "C" int DAT_00a3c95c;            // how many goals are shown
-extern "C" int LSDAT_00a5db00;          // how many of a briefing's lines
-extern "C" const char DAT_00751d48[];   // the keys of the tabs' names: the briefings'
-extern "C" const char DAT_00751d30[];   // and the goals'
+extern "C" int g_shown_goal_count;      // how many goals are shown
+extern "C" int g_briefing_lines_shown;  // how many of a briefing's lines
+extern "C" const char g_dialog_briefings_key[];  // the keys of the tabs' names: the briefings'
+extern "C" const char g_dialog_goals_key[];  // and the goals'
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
 // The window filled, for a text of its own or (0 and 1) the mission's
-extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text);
-extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, Passed_briefing text);
+extern "C" int __stdcall fill_briefing(Dialog *dialog, int text);
+extern "C" void __stdcall show_briefing_text(Dialog *dialog, Passed_briefing text);
 extern "C" void __stdcall FUN_006253a0(Dialog *dialog);             // the goals shown again
 // A goal's text put in a window in lines as wide as the rectangle, which
 // ends up under them
-extern "C" void __stdcall FUN_006250d0(Dialog *window, Type_00624a90 text, RECT *rect);
+extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, RECT *rect);
 extern "C" int __stdcall open_briefing(const char *text);
 extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, int b);
 
 extern "C" void FUN_00624250()
 {
-    DAT_00a3c950 = Command().FUN_006f1080(DAT_00751d20, open_briefing)->add();
+    DAT_00a3c950 = Command().set_int_text_function(g_show_briefing_name, open_briefing)->add();
 }
 
 // The briefing opened. The natives that add one pass 0, the panel 1
 extern "C" int __stdcall open_briefing(const char *text)
 {
-    if (DAT_00a3c958 & BRIEFING_OPEN) {
-        DAT_00a3c958 |= BRIEFING_CHANGED;
+    if (g_shown_briefing_bits & BRIEFING_OPEN) {
+        g_shown_briefing_bits |= BRIEFING_CHANGED;
         return 1;
     }
-    DAT_00a3c954 = -1;
+    g_shown_briefing = -1;
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof(Dialog));
-    dialog = dialog ? dialog->FUN_00626db0(MAKEINTRESOURCE(0x88), 0) : 0;
+    dialog = dialog ? dialog->construct_from_resource(MAKEINTRESOURCE(0x88), 0) : 0;
     dialog->set_procedure(FUN_00624360, ADDRESS_WORD(text), 1, 0);
     dialog->give_up();
     return 1;
@@ -87,14 +87,14 @@ extern "C" int __stdcall open_briefing(const char *text)
 
 extern "C" void FUN_00624350()
 {
-    DAT_00a3c958 = 0;
+    g_shown_briefing_bits = 0;
 }
 
 // Which briefing of how many
 static __forceinline void show_number(Dialog *dialog, WideText &text, int count)
 {
-    format_wide(&text, DAT_00747eac, DAT_00a3c954 + 1, count);
-    dialog->FUN_0062afc0(0x55b, &text);
+    format_wide(&text, DAT_00747eac, g_shown_briefing + 1, count);
+    dialog->set_wide_text(0x55b, &text);
 }
 
 // A window made
@@ -136,11 +136,11 @@ static __forceinline GameFont *first_font(Look *look)
     look->states.find(0, found);
     int font = found.held->values.first();
     if (font < 0) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -170,13 +170,13 @@ static __forceinline void show_text(Dialog *page, Mission *mission, int index,
 {
     rect.left += size + size / 2;
     rect.right = tab.right - size;
-    FUN_006250d0(page, *mission->FUN_00624ab0(index), &rect);
+    show_goal_text(page, *mission->FUN_00624ab0(index), &rect);
 }
 
 // The window filled: a tab of the briefings, with the buttons to go through
 // them, or of one text by its key; and for the mission's (0, or 1 to start
 // at the goals) a tab of the goals
-extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
+extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
 {
     RECT tab = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
@@ -185,9 +185,9 @@ extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
     Mission *mission = g_current_level->mission;
     TabControl *tabs = (TabControl *)dialog->control(0x557);
     tabs->place_inside_frame(&tab);
-    Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
-    page->FUN_0063a510(0x10000001, &tab, 0);
-    look_up_text(&words, DAT_00751d48);
+    InnerDialog *page = made(&InnerDialog::construct_called);
+    page->make_inner_dialog(0x10000001, &tab, 0);
+    look_up_text(&words, g_dialog_briefings_key);
     if (!tabs->insert_page(0, page, words.buffer->text, 0)) {
         words.release();
         return 0;
@@ -198,16 +198,16 @@ extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
     rect = tab;
     rect.bottom -= height * 2;
     ListControl *list = made(&ListControl::construct);
-    list->FUN_006323a0(0x90804c45, &rect, page, 0x55a, 0);
+    list->make_list(0x90804c45, &rect, page, 0x55a, 0);
     RECT inside = list->inner_place();
-    LSDAT_00a5db00 = (inside.bottom - inside.top)
+    g_briefing_lines_shown = (inside.bottom - inside.top)
         / g_looks[LOOK_FONT]->found_font_first(0)->line();
     int half = size / 2;
     rect.top = rect.bottom + half;
     rect.bottom = rect.top + size;
     rect.left = tab.left + size;
     rect.right = rect.left + size * 2;
-    made(&TextControl::construct)->LS_00638770(g_empty_text, 0x90000000, &rect, page,
+    made(&TextControl::construct)->make_byte_text(g_empty_text, 0x90000000, &rect, page,
                                                       0x55b, 0);
     rect.left = rect.right + size;
     rect.right = rect.left + size;
@@ -238,19 +238,19 @@ extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
         WideText own;
         own.init();
         look_up_text(&own, WORD_ADDRESS(const char *, text));
-        FUN_00624ad0(page, own);
+        show_briefing_text(page, own);
         own.destroy();
         words.release();
         return 1;
     }
-    if (DAT_00a3c954 < 0 || DAT_00a3c954 >= mission->briefings.count)
-        DAT_00a3c954 = mission->briefings.count - 1;
+    if (g_shown_briefing < 0 || g_shown_briefing >= mission->briefings.count)
+        g_shown_briefing = mission->briefings.count - 1;
     show_number(dialog, words, mission->briefings.count);
-    if (DAT_00a3c954 >= 0)
-        FUN_00624ad0(page, *mission->FUN_00624580(DAT_00a3c954));
-    Class_0073c5d0 *goals = made(&Class_0073c5d0::FUN_0063a450);
-    goals->FUN_0063a510(0x10000001, &tab, 0);
-    look_up_text(&words, DAT_00751d30);
+    if (g_shown_briefing >= 0)
+        show_briefing_text(page, *mission->briefing_text(g_shown_briefing));
+    InnerDialog *goals = made(&InnerDialog::construct_called);
+    goals->make_inner_dialog(0x10000001, &tab, 0);
+    look_up_text(&words, g_dialog_goals_key);
     if (!tabs->insert_page(1, goals, words.buffer->text, 0)) {
         words.release();
         return 0;
@@ -259,15 +259,15 @@ extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
     height = g_looks[LOOK_GOAL]->width;
     rect.top = tab.top + height;
     rect.bottom = rect.top + height;
-    DAT_00a3c95c = 0;
-    for (int i = 0; i < mission->field_50.count; i++) {
-        if (mission->field_50.elements[i].field_8) {
+    g_shown_goal_count = 0;
+    for (int i = 0; i < mission->goals.count; i++) {
+        if (mission->goals.elements[i].is_enabled) {
             TextControl *mark = made(&TextControl::construct);
             rect.left = tab.left + height;
             rect.right = rect.left + height;
-            mark->LS_00638770(g_empty_text, 0x90000000, &rect, goals, 0,
+            mark->make_byte_text(g_empty_text, 0x90000000, &rect, goals, 0,
                                g_looks[LOOK_GOAL]);
-            int state = mission->field_50.elements[i].field_4;
+            int state = mission->goals.elements[i].state;
             if (state & GOAL_1) {
                 set_look(mark, GOAL_1);
                 mark->update();
@@ -276,10 +276,10 @@ extern "C" int __stdcall FUN_00624590(Dialog *dialog, int text)
                 mark->update();
             }
             show_text(goals, mission, i, tab, rect, height);
-            DAT_00a3c95c++;
+            g_shown_goal_count++;
         }
     }
-    tabs->FUN_00639e80(text != 0);
+    tabs->show_page(text != 0);
     words.release();
     return 1;
 }
@@ -290,10 +290,10 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
     text.init();
     switch (message) {
     case 1:
-        FUN_00624590(dialog, b);
-        DAT_00a3c958 |= BRIEFING_OPEN;
+        fill_briefing(dialog, b);
+        g_shown_briefing_bits |= BRIEFING_OPEN;
         if (!is_paused()) {
-            DAT_00a3c958 |= BRIEFING_PAUSED;
+            g_shown_briefing_bits |= BRIEFING_PAUSED;
             pause_game(!is_paused());
         }
         break;
@@ -301,31 +301,31 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         switch ((unsigned)a) {
         case IDOK:
             dialog->close(-1);
-            DAT_00a3c958 &= ~BRIEFING_OPEN;
+            g_shown_briefing_bits &= ~BRIEFING_OPEN;
             break;
         case 0x558: {
             Mission *mission = g_current_level->mission;
-            if (DAT_00a3c954 < mission->briefings.count - 1) {
-                DAT_00a3c954++;
+            if (g_shown_briefing < mission->briefings.count - 1) {
+                g_shown_briefing++;
                 show_number(dialog, text, mission->briefings.count);
             }
-            if (DAT_00a3c954 >= 0)
-                FUN_00624ad0(dialog, *mission->FUN_00624580(DAT_00a3c954));
+            if (g_shown_briefing >= 0)
+                show_briefing_text(dialog, *mission->briefing_text(g_shown_briefing));
             break;
         }
         case 0x559: {
             Mission *mission = g_current_level->mission;
-            if (DAT_00a3c954 > 0) {
-                DAT_00a3c954--;
+            if (g_shown_briefing > 0) {
+                g_shown_briefing--;
                 show_number(dialog, text, mission->briefings.count);
             }
-            if (DAT_00a3c954 >= 0)
-                FUN_00624ad0(dialog, *mission->FUN_00624580(DAT_00a3c954));
+            if (g_shown_briefing >= 0)
+                show_briefing_text(dialog, *mission->briefing_text(g_shown_briefing));
             break;
         }
         case 0x59b: {
             ListControl *list = (ListControl *)dialog->control(0x55a);
-            int line = list->first_line - LSDAT_00a5db00;
+            int line = list->first_line - g_briefing_lines_shown;
             if (line <= 0) {
                 line = 0;
                 enable(dialog, 0x59b, 0);
@@ -336,9 +336,9 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         case 0x59c: {
             ListControl *list = (ListControl *)dialog->control(0x55a);
-            int line = list->first_line + LSDAT_00a5db00;
-            if (list->texts.count - line <= LSDAT_00a5db00) {
-                line = list->texts.count - LSDAT_00a5db00;
+            int line = list->first_line + g_briefing_lines_shown;
+            if (list->texts.count - line <= g_briefing_lines_shown) {
+                line = list->texts.count - g_briefing_lines_shown;
                 enable(dialog, 0x59c, 0);
             }
             enable(dialog, 0x59b, 1);
@@ -354,21 +354,21 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         enable(dialog, 0x59b, first > 0);
         int lines = list->texts.count;
         Control *next = (Control *)dialog->control(0x59c);
-        next->enable(lines - first > LSDAT_00a5db00);
+        next->enable(lines - first > g_briefing_lines_shown);
         break;
     }
     case WM_TIMER:
-        if (DAT_00a3c958 & BRIEFING_CHANGED) {
-            DAT_00a3c958 &= ~BRIEFING_CHANGED;
+        if (g_shown_briefing_bits & BRIEFING_CHANGED) {
+            g_shown_briefing_bits &= ~BRIEFING_CHANGED;
             show_number(dialog, text, g_current_level->mission->briefings.count);
             FUN_006253a0(dialog);
         }
         break;
     case 2:
-        DAT_00a3c958 &= ~BRIEFING_OPEN;
-        if (DAT_00a3c958 & BRIEFING_PAUSED) {
+        g_shown_briefing_bits &= ~BRIEFING_OPEN;
+        if (g_shown_briefing_bits & BRIEFING_PAUSED) {
             pause_game(!is_paused());
-            DAT_00a3c958 &= ~BRIEFING_PAUSED;
+            g_shown_briefing_bits &= ~BRIEFING_PAUSED;
         }
         break;
     case WM_KEYDOWN:
@@ -376,7 +376,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         case VK_RETURN:
         case VK_ESCAPE:
             dialog->close(-1);
-            DAT_00a3c958 &= ~BRIEFING_OPEN;
+            g_shown_briefing_bits &= ~BRIEFING_OPEN;
         }
         break;
     }
@@ -385,18 +385,18 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
     return result;
 }
 
-WideText *Mission::FUN_00624580(int index)
+WideText *Mission::briefing_text(int index)
 {
     return &briefings.elements[index];
 }
 
 WideText *Mission::FUN_00624ab0(int index)
 {
-    return &field_50.elements[index].field_0;
+    return &goals.elements[index].goal_text;
 }
 
 // The copy constructor, out of line
-WideText *WideText::FUN_00624a90(const WideText *other)
+WideText *WideText::copy_construct(const WideText *other)
 {
     const WideText *text = *(const WideText *volatile *)&other;
     *(Buffer *volatile *)&buffer = 0;
@@ -417,17 +417,17 @@ extern "C" void __stdcall FUN_006253a0(Dialog *dialog)
     rect.top = tab.top + size;
     rect.bottom = rect.top + size;
     int shown = 0;
-    for (int i = 0; i < mission->field_50.count; i++) {
-        if (mission->field_50.elements[i].field_8) {
-            if (shown < DAT_00a3c95c) {
+    for (int i = 0; i < mission->goals.count; i++) {
+        if (mission->goals.elements[i].is_enabled) {
+            if (shown < g_shown_goal_count) {
                 next_line(rect);
             } else {
                 rect.left = tab.left + size;
                 rect.right = rect.left + size;
                 TextControl *mark = made(&TextControl::construct);
-                mark->LS_00638770(g_empty_text, 0x90000000, &rect, page, 0,
+                mark->make_byte_text(g_empty_text, 0x90000000, &rect, page, 0,
                                    g_looks[LOOK_GOAL]);
-                int state = mission->field_50.elements[i].field_4;
+                int state = mission->goals.elements[i].state;
                 if (state & GOAL_1) {
                     set_look(mark, GOAL_1);
                     mark->update();
@@ -440,41 +440,41 @@ extern "C" void __stdcall FUN_006253a0(Dialog *dialog)
             }
         }
     }
-    DAT_00a3c95c = shown;
+    g_shown_goal_count = shown;
 }
 
 // --- the credits ------------------------------------------------------------
 
-static Dialog *const DAT_0073b0e4 = 0;          // none
+static Dialog *const g_null_dialog_briefing = 0;  // none
 
 
 extern "C" void FUN_006255a0()
 {
-    if (DAT_00a3c968)
-        DAT_00a3c968->give_up();
+    if (g_credits_background)
+        g_credits_background->give_up();
 }
 
 extern "C" void FUN_00625580()
 {
-    DAT_00a3c968 = 0;
+    g_credits_background = 0;
     atexit(FUN_006255a0);
 }
 
 extern "C" void FUN_006255e0()
 {
-    if (!(DAT_00a3c960 & 1)) {
-        DAT_00a3c960 |= 1;
-        if (DAT_00a3c964)
-            DAT_00a3c964->give_up();
+    if (!(g_credits_window_released & 1)) {
+        g_credits_window_released |= 1;
+        if (g_credits_window)
+            g_credits_window->give_up();
     }
 }
 
 // The next of a text's lines this wide, into out; at: where it starts, then
 // where the next does, or 0 after the last
-extern "C" WideText *__stdcall LS_006300f0(WideText *out, const WideText *text,
-                                           int *at, int width, int whole);
+extern "C" WideText *__stdcall take_line_called(WideText *out, const WideText *text,
+                                                int *at, int width, int whole);
 
-extern "C" void __stdcall FUN_006250d0(Dialog *window, Type_00624a90 text, RECT *rect)
+extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, RECT *rect)
 {
     int at = 0;
     GameFont *font = first_font(g_looks[LOOK_TEXT]);
@@ -482,7 +482,7 @@ extern "C" void __stdcall FUN_006250d0(Dialog *window, Type_00624a90 text, RECT 
     do {
         WideText line;
         TextControl *shown = made(&TextControl::construct);
-        shown->make_text(LS_006300f0(&line, &text, &at, width, 1)->buffer->text, 0x90000000,
+        shown->make_text(take_line_called(&line, &text, &at, width, 1)->buffer->text, 0x90000000,
                          rect, window, 0xffff, 0);
         line.destroy();
         next_line(*rect);
@@ -492,34 +492,34 @@ extern "C" void __stdcall FUN_006250d0(Dialog *window, Type_00624a90 text, RECT 
 
 extern "C" void FUN_006255c0()
 {
-    DAT_00a3c964 = 0;
+    g_credits_window = 0;
     atexit(FUN_006255e0);
 }
 
 // The credits' window's procedure: Escape or a click ends them
-extern "C" int __stdcall FUN_00625900(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int a, int b)
 {
     if ((message == WM_KEYDOWN || message == WM_LBUTTONUP)
-        && ((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && DAT_00a3c96c & 1) {
+        && ((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
         dialog->close(-1);
-        if (DAT_00a3c968 && DAT_00a3c968->FUN_00546c50_s3())
-            DAT_00a3c968->close(-1);
-        Dialog *none = DAT_0073b0e4;
-        if (DAT_00a3c968)
-            DAT_00a3c968->give_up();
-        DAT_00a3c968 = none;
-        DAT_00a3c96c &= ~1;
-        WideText *text = DAT_00a3c97c;
+        if (g_credits_background && g_credits_background->is_window_open())
+            g_credits_background->close(-1);
+        Dialog *none = g_null_dialog_briefing;
+        if (g_credits_background)
+            g_credits_background->give_up();
+        g_credits_background = none;
+        g_credits_flags &= ~1;
+        WideText *text = g_credits_text;
         if (text) {
             text->destroy();
             deallocate(text);
-            DAT_00a3c97c = 0;
+            g_credits_text = 0;
         }
     }
     return default_dialog_procedure(dialog, message, a, b);
 }
 
-Class_0073b100 *Class_0073b100::FUN_00626560(unsigned flags)
+CreditsText *CreditsText::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -531,7 +531,7 @@ Class_0073b100 *Class_0073b100::FUN_00626560(unsigned flags)
 // The next line of the credits' file that says something: without the spaces
 // before it and the control characters after it, "//" comments passed over;
 // 0 at the end
-extern "C" WCHAR *__stdcall FUN_00626cd0(Stream *file, WCHAR *line)
+extern "C" WCHAR *__stdcall next_credits_line(Stream *file, WCHAR *line)
 {
     while (!(file->status & 1)) {
         Stream *read = file->read_wide_line(line, 0x104, '\n');

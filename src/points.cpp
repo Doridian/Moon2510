@@ -8,7 +8,7 @@
 static __forceinline void add(PositionArray *list, WORD x, WORD y)
 {
     int index = list->count;
-    list->FUN_00416040(index + 1, -1, 1);
+    list->set_size_called(index + 1, -1, 1);
     Position *point = &list->elements[index];
     point->x = x;
     point->y = y;
@@ -26,25 +26,25 @@ static __forceinline void on(WORD &at, int step)
 
 // From one tile to another in steps of about half a tile, each tile once and
 // no two that touch at a corner alone. For a width of 2, one more beside each
-extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int width,
+extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int width,
                                      PositionArray *list)
 {
     int first = 1;
     if (list->count > 0)
         list->count = 0;
-    WORD at_x = from.field_0, at_y = from.field_2;
-    from.field_0 = from.field_0 * 256 + 0x80;
-    from.field_2 = from.field_2 * 256 + 0x80;
-    to.field_0 = to.field_0 * 256 + 0x80;
-    to.field_2 = to.field_2 * 256 + 0x80;
-    WORD x = from.field_0, y = from.field_2;
-    int down = absolute(from.field_2 - to.field_2);
-    int across = absolute(from.field_0 - to.field_0);
+    WORD at_x = from.x, at_y = from.y;
+    from.x = from.x * 256 + 0x80;
+    from.y = from.y * 256 + 0x80;
+    to.x = to.x * 256 + 0x80;
+    to.y = to.y * 256 + 0x80;
+    WORD x = from.x, y = from.y;
+    int down = absolute(from.y - to.y);
+    int across = absolute(from.x - to.x);
     int length = across < down ? across / 2 + down : down / 2 + across;
     int step_x, step_y;
     if (length > 0) {
-        step_x = (to.field_0 - from.field_0) * 128 / length;
-        step_y = (to.field_2 - from.field_2) * 128 / length;
+        step_x = (to.x - from.x) * 128 / length;
+        step_y = (to.y - from.y) * 128 / length;
     } else {
         step_x = 0;
         step_y = 0;
@@ -54,7 +54,7 @@ extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int w
     if (width == 1) {
         do {
             if (steps == 0) {
-                if (at_x == to.field_0 >> 8 && at_y == to.field_2 >> 8 && !first)
+                if (at_x == to.x >> 8 && at_y == to.y >> 8 && !first)
                     return;
                 last = 1;
             } else
@@ -80,7 +80,7 @@ extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int w
     first = 1;
     do {
         if (steps == 0) {
-            if (at_x == to.field_0 >> 8 && at_y == to.field_2 >> 8 && !first)
+            if (at_x == to.x >> 8 && at_y == to.y >> 8 && !first)
                 break;
             last = 1;
         } else

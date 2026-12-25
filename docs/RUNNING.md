@@ -130,7 +130,7 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
   MPEG audio. Without them two things go wrong:
   - The music thread retries the graph forever, and the main thread
     stops in 0x674190, waiting with no timeout on a semaphore
-    (DAT_00a3d914). The game freezes on its first frame. With DirectShow
+    (g_channels_semaphore). The game freezes on its first frame. With DirectShow
     disabled it doesn't, but the link between the two threads hasn't been
     traced.
   - 0x677800 checks only its first `CoCreateInstance`. When `amstream`

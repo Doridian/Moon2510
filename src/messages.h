@@ -6,40 +6,40 @@
 #include "widgets.h"
 
 // A line held by an argument by value. The constructor, which VC6 calls where
-// it's pushed, is 0x65b360, whose address its name gives to tools/hook.py
-struct Type_0065b360 {
-    Type_0065b360(Class_0073bcb0 *line);
-    Type_0065b360 *construct(Class_0073bcb0 *line);
-    __forceinline ~Type_0065b360()
+// it's pushed, is construct, whose address its name gives to tools/hook.py
+struct MessageTextArgument {
+    MessageTextArgument(MessageText *line);
+    MessageTextArgument *construct(MessageText *line);
+    __forceinline ~MessageTextArgument()
     {
-        if (field_0)
-            field_0->give_up();
+        if (text)
+            text->give_up();
     }
 
-    Class_0073bcb0 *field_0;
+    MessageText *text;
 };
 
 // Their array
-class Class_0073c738 : public WindowArray<Class_0073bcb0> {
+class MessageTextArray : public WindowArray<MessageText> {
 public:
-    virtual Class_0073c738 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual MessageTextArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    void FUN_0065b5a0(int index, Type_0065b360 line, int count);   // MFC's InsertAt
-    __forceinline void insert(int index, const Type_0065b360 &line, int count);     // the same in line
+    void insert_at(int index, MessageTextArgument line, int count);  // MFC's InsertAt
+    __forceinline void insert(int index, const MessageTextArgument &line, int count);  // the same in line
 
     static const Vftable vftable;
 
 private:
-    static __forceinline void destroy(Class_0073bcb0 **lines, int count);
+    static __forceinline void destroy(MessageText **lines, int count);
     __forceinline void size(int size);
 };
 
-extern "C" Class_0073c738 DAT_00a3d1f0;
-extern "C" int DAT_0075207c;            // how many there can be
+extern "C" MessageTextArray g_message_texts;
+extern "C" int g_most_messages;         // how many there can be
 
 // A text cut into lines no wider than this in a font, by its words
-extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int a, GameFont *font,
-                                      LSClass_0074faa4 *lines);
+extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int a, GameFont *font,
+                                        WideTextList *lines);
 // A text shown, as many lines as it takes: 0 without the panel
 extern "C" int __stdcall show_message(const WCHAR *text);
 

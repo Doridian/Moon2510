@@ -6,11 +6,11 @@
 #include "sessiongame.h"
 #include "names.h"
 
-extern "C" int DAT_0074119c;            // the resources are shown in steps of the first,
-extern "C" int DAT_007411a0;            // as the second each
-extern "C" const WCHAR LSDAT_00770e30[];    // how a number is written
-extern "C" int __stdcall FUN_005602e0(const GUID *id, Type_00568f70 *header, unsigned version);
-extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...);
+extern "C" int g_resource_load;         // the resources are shown in steps of the first,
+extern "C" int g_money_per_load;        // as the second each
+extern "C" const WCHAR g_guest_number_format[];  // how a number is written
+extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
 // A control's tip, with a text where the control's is too long to be seen
 extern "C" void __stdcall FUN_00643fb0(TextControl *control, const WideText *text);
 
@@ -27,7 +27,7 @@ static __forceinline const char *title_of(const char *name)
     IndexRecord entry;
     entry.construct();
     if (!g_index.find_file(name, &entry)) {
-        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        ((HeldReference &)entry.archive_id).let_go_called();
         entry.entry_name.release();
         entry.entry_name.buffer = 0;
         return 0;
@@ -55,9 +55,9 @@ static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText 
             continue;
         box(page, CHOICE_TITLES_ID + shown)->set_shown(5);
         box(page, CHOICES_ID + shown)->set_shown(5);
-        page->FUN_0062af90(CHOICE_TITLES_ID + shown, choice_title(setup->game_script, slot));
+        page->set_text(CHOICE_TITLES_ID + shown, choice_title(setup->game_script, slot));
         text.assign(choice_state(setup->game_script, slot, choice(setup->game_script, slot)));
-        page->FUN_0062afc0(CHOICES_ID + shown, &text);
+        page->set_wide_text(CHOICES_ID + shown, &text);
         tip(page, CHOICES_ID + shown, &text);
         shown++;
     }
@@ -82,7 +82,7 @@ static __forceinline void show_places(GameSetup *setup, Dialog *page, int places
 
 // The host's game shown, by the bits of what changed in it (1 its kind, 2 its
 // map) and of the files the index has (0x10 the kind's, 0x40 and 0x20 the map's)
-void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned changed)
+void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned changed)
 {
     ByteText name;
     name.init();
@@ -94,7 +94,7 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned c
     if (changed & 1 || flags & 0x10) {
         RunningScript *old = game_script;
         if (old) {
-            old->FUN_006ce200();
+            old->end();
             deallocate(old);
             game_script = 0;
         }
@@ -111,7 +111,7 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned c
             }
             LoadedScript *script = load_script_by_path(path.buffer->text);
             if (script) {
-                Type_006ce670_0 nobody;
+                ScriptOwner nobody;
                 nobody.player = 0;
                 game_script = start_script_copy(script, nobody);
             }
@@ -123,27 +123,27 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned c
         tip(page, KINDS_ID, &text);
         GUID id = game->file_ids.elements[0];
         int i;
-        for (i = 0; i < field_110.count; i++)
-            if (field_110.elements[i] == id)
+        for (i = 0; i < listed_ids.count; i++)
+            if (listed_ids.elements[i] == id)
                 break;
-        if (i >= field_110.count && text.buffer->length) {
+        if (i >= listed_ids.count && text.buffer->length) {
             Text marked;
-            FUN_00407fa0(&marked, "translateUserGameTypeFormat", text.buffer->text);
+            format_language_text(&marked, "translateUserGameTypeFormat", text.buffer->text);
             text.ref(&marked);
         }
-        page->FUN_0062afc0(KINDS_ID, &text);
+        page->set_wide_text(KINDS_ID, &text);
     }
     if (!(changed & 0x10)) {
         text.assign(g_empty_wide_text);
-        page->FUN_0062afc0(KINDS_ID, &text);
+        page->set_wide_text(KINDS_ID, &text);
         tip(page, KINDS_ID, &text);
     }
     if ((changed & 2 || flags & 0x10) && changed & 0x20 && changed & 0x40) {
         GUID id = game->file_ids.elements[1];
-        if (!FUN_005602e0(&id, &chosen_map, 0)) {
+        if (!read_map_header(&id, &chosen_map, 0)) {
             changed &= ~0x60;
         } else {
-            if (!strlen(chosen_map.field_a4.buffer->text)) {
+            if (!strlen(chosen_map.land_name.buffer->text)) {
                 take_path(&path, game->file_ids.elements[1]);
                 ByteText part;
                 path.ref(path.right(&part, path.buffer->length
@@ -151,67 +151,67 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned c
                 part.release();
                 path.ref(path.left(&part, path.find('.', -1)));
                 part.release();
-                page->LS_00637670(MAPS_ID, &path);
+                page->set_byte_text(MAPS_ID, &path);
             } else {
-                page->LS_00637590(MAPS_ID, chosen_map.field_a4.buffer->text);
+                page->set_byte_characters(MAPS_ID, chosen_map.land_name.buffer->text);
             }
-            look_up_text(&text, chosen_map.field_b8.buffer->text);
-            page->FUN_0062afc0(TILES_ID, &text);
+            look_up_text(&text, chosen_map.tile_set_file.buffer->text);
+            page->set_wide_text(TILES_ID, &text);
             tip(page, TILES_ID, &text);
             const char *size;
-            if (chosen_map.header.field_1c <= 0x60)
+            if (chosen_map.header.land_width <= 0x60)
                 size = "translateEditorNewSmall";
-            else if (chosen_map.header.field_1c <= 0xa0)
+            else if (chosen_map.header.land_width <= 0xa0)
                 size = "translateEditorNewMedium";
-            else if (chosen_map.header.field_1c <= 0xc0)
+            else if (chosen_map.header.land_width <= 0xc0)
                 size = "translateEditorNewLarge";
             else
                 size = "translateEditorNewExtraLarge";
             look_up_text(&text, size);
-            page->FUN_0062afc0(SIZE_ID, &text);
-            int steps = chosen_map.header.field_18 / DAT_0074119c;
-            if (chosen_map.header.field_18 % DAT_0074119c)
+            page->set_wide_text(SIZE_ID, &text);
+            int steps = chosen_map.header.resources_left / g_resource_load;
+            if (chosen_map.header.resources_left % g_resource_load)
                 steps++;
-            format_wide(&text, LSDAT_00770e30, steps * DAT_007411a0);
-            page->FUN_0062afc0(RESOURCES_ID, &text);
-            format_wide(&text, LSDAT_00770e30, chosen_map.header.FUN_00568b50());
-            page->FUN_0062afc0(PLACES_TEXT_ID, &text);
+            format_wide(&text, g_guest_number_format, steps * g_money_per_load);
+            page->set_wide_text(RESOURCES_ID, &text);
+            format_wide(&text, g_guest_number_format, chosen_map.header.count_starts());
+            page->set_wide_text(PLACES_TEXT_ID, &text);
         }
     }
     unsigned has_map = changed & 0x40;
     if (!has_map || !(changed & 0x20)) {
         text.assign(g_empty_wide_text);
-        page->FUN_0062afc0(MAPS_ID, &text);
-        page->FUN_0062afc0(TILES_ID, &text);
-        page->FUN_0062afc0(SIZE_ID, &text);
-        page->FUN_0062afc0(RESOURCES_ID, &text);
-        page->FUN_0062afc0(PLACES_TEXT_ID, &text);
+        page->set_wide_text(MAPS_ID, &text);
+        page->set_wide_text(TILES_ID, &text);
+        page->set_wide_text(SIZE_ID, &text);
+        page->set_wide_text(RESOURCES_ID, &text);
+        page->set_wide_text(PLACES_TEXT_ID, &text);
         tip(page, TILES_ID, &text);
     }
-    if (!game_script || game->field_8 != (int)game_script->script.loaded->field_c0) {
+    if (!game_script || game->choices_size != (int)game_script->script.loaded->variables_size) {
         text.assign(g_empty_wide_text);
         for (int i = 0; i < CHOICES; i++)
             tip(page, CHOICES_ID + i, &text);
     } else {
-        memcpy(game_script->variables(), game->field_c, game_script->script.loaded->field_c0);
+        memcpy(game_script->variables(), game->choices, game_script->script.loaded->variables_size);
         show_choices(this, page, text);
     }
-    int places = changed & 0x20 && has_map && game_script ? chosen_map.header.FUN_00568b50() : 0;
+    int places = changed & 0x20 && has_map && game_script ? chosen_map.header.count_starts() : 0;
     int i;
-    show_places(this, page, places, i);
+    ::show_places(this, page, places, i);
     int chosen = game_script && call_script_event(game_script, EVENT_RACES);
     for (i = 0; i < PLACES; i++) {
         ComboBox *race = box(page, RACES_ID + i);
         if (race->list->control_flags & 0x4000) {
             if (!chosen)
-                race->select_line(chosen_map.header.starting_points[i].field_4 & 1
-                                       ? (int)chosen_map.header.starting_points[i].field_4 >> 2 & 3 : 0);
+                race->select_line(chosen_map.header.starting_points[i].start_flags & 1
+                                       ? (int)chosen_map.header.starting_points[i].start_flags >> 2 & 3 : 0);
             else
-                race->select_line((char)game->field_60[i]);
+                race->select_line((char)game->chosen_races[i]);
             race->enable(0);
         }
     }
-    ((Button *)page->control(BY_MAP_ID))->set_checked(game->field_0 & 1);
+    ((Button *)page->control(BY_MAP_ID))->set_checked(game->session_state & 1);
     flags &= ~0x10;
     text.release();
     text.buffer = 0;

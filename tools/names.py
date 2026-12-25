@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Our own names for what the original's strings don't name (docs/NAMING.md).
 
-  names.py check          config/lostsouls/names.tsv well-formed, its names free
-                          and in the style of their kind (CI)
+  names.py check          the table (config/lostsouls/names*.tsv) well-formed, its
+                          names free and in the style of their kind (CI)
   names.py find X..       what's named so: a name, an address of either game's
                           (0x569920), an address name (FUN_00569920) or a part
                           of one of those, with where src/ has it
@@ -11,7 +11,9 @@
   names.py rename X NAME  another name for what has one, in the table (what it
                           rests on may follow) and in the code
   names.py apply          the table's names into src/, hook/, port/ and docs/;
-                          run it again after merging code with address names
+                          run it again after merging code with address names;
+                          --renames FILE: other names for what src/ has a name
+                          for already, in the same step (lines as for take)
   names.py proof OLD NEW  whether two directories of objects are the same but
                           for the names (build/lostsouls/hook/obj/src before
                           and after, or the native build's)
@@ -51,7 +53,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 
 ROOT = game.ROOT
-TABLE = game.GAMES["lostsouls"].config / "names.tsv"
+CONFIG = game.GAMES["lostsouls"].config
+# one table in several files: the repository takes none over 512 KB (tools/guard.py)
+FILES = {
+    "names.tsv": "classes, structs and globals",
+    "names-functions.tsv": "functions outside classes, and those of several (*::)",
+    "names-members-1.tsv": "members of the classes (Class_) with the first game's vtable below 0x734000",
+    "names-members-2.tsv": "members of the classes (Class_) with the first game's vtable from 0x734000 on",
+    "names-members-3.tsv": "members of all other types",
+}
+TABLES = tuple(CONFIG / name for name in FILES)
 HELPER = ROOT / "tools" / "names_refs.cpp"
 OUT = ROOT / "build" / "names"
 TRIED = OUT / "tried"          # the text apply gave up on
@@ -85,6 +96,7 @@ class Row(NamedTuple):
     where: str          # Lost Souls' address, or +offset of a field
     basis: str          # what in the code it rests on
     line: int = 0
+    file: str = ""
 
     @property
     def owner(self) -> str:
@@ -94,10 +106,22 @@ class Row(NamedTuple):
     def token(self) -> str:
         return self.old.rpartition("::")[2]
 
+    @property
+    def home(self) -> str:
+        """The file it belongs in."""
+        if not self.owner:
+            return "names-functions.tsv" if self.kind == "function" else "names.tsv"
+        if self.owner == "*":
+            return "names-functions.tsv"
+        if m := re.match(r"Class_([0-9a-f]{8})", self.owner):
+            return "names-members-1.tsv" if m[1] < "00734000" else "names-members-2.tsv"
+        return "names-members-3.tsv"
+
 
 HEADER = """\
 # Our own names for what the original's strings don't name (docs/NAMING.md): the
-# developers' are in symbols.tsv and classes.tsv, with their evidence.
+# developers' are in symbols.tsv and classes.tsv, with their evidence. The table is
+# in several files, names*.tsv; this one has the {what}.
 # Columns: address name	name	kind	where	what in the code it rests on
 # address name: what the tables and tools go by, with the first game's address (FUN_,
 # DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); a member's has its
@@ -107,21 +131,22 @@ HEADER = """\
 """
 
 
-def read(path: Path = TABLE, errors: list[str] | None = None) -> list[Row]:
+def read(paths: Iterable[Path] = TABLES, errors: list[str] | None = None) -> list[Row]:
     out: list[Row] = []
-    if not path.exists():
-        return out
-    for n, line in enumerate(path.read_text().splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
+    for path in paths:
+        if not path.exists():
             continue
-        c = line.split("\t")
-        if len(c) != 5:
-            message = f"{path.name}:{n}: want 5 tab-separated columns"
-            if errors is None:
-                raise NamesError(message)
-            errors.append(message)
-            continue
-        out.append(Row(*c, n))
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.strip() or line.startswith("#"):
+                continue
+            c = line.split("\t")
+            if len(c) != 5:
+                message = f"{path.name}:{n}: want 5 tab-separated columns"
+                if errors is None:
+                    raise NamesError(message)
+                errors.append(message)
+                continue
+            out.append(Row(*c, n, path.name))
     return out
 
 
@@ -130,7 +155,14 @@ def order(row: Row) -> tuple[int, str]:
 
 
 def write(rows: Iterable[Row]) -> None:
-    TABLE.write_text(HEADER + "".join("\t".join(r[:5]) + "\n" for r in sorted(rows, key=order)))
+    by_file: dict[str, list[Row]] = {name: [] for name in FILES}
+    for r in rows:
+        by_file[r.home].append(r)
+    for name, what in FILES.items():
+        text = HEADER.format(what=what) + "".join("\t".join(r[:5]) + "\n" for r in sorted(by_file[name], key=order))
+        path = CONFIG / name
+        if not path.exists() or path.read_text() != text:
+            path.write_text(text)
 
 
 # --- between the two names ------------------------------------------------------
@@ -372,7 +404,7 @@ def problems(rows: list[Row]) -> list[str]:
     classes = {r.name for r in rows if r.kind == "class"}
     previous: Row | None = None
     for r in rows:
-        at = f"names.tsv:{r.line}: {r.old}"
+        at = f"{r.file}:{r.line}: {r.old}"
         if r.kind not in KINDS[:4]:
             out.append(f"{at}: kind {r.kind!r} isn't one of {', '.join(KINDS[:4])}")
             continue
@@ -390,11 +422,13 @@ def problems(rows: list[Row]) -> list[str]:
                 out.append(f"{at}: not an address name")
             if not re.fullmatch(r"[0-9a-f]{8}|-", r.where):
                 out.append(f"{at}: {r.where!r} isn't an address")
-        if previous is not None and order(previous) > order(r):
+        if r.file and r.file != r.home:
+            out.append(f"{at}: belongs in {r.home} (tools/names.py take, with no file, puts it there)")
+        if previous is not None and previous.file == r.file and order(previous) > order(r):
             out.append(f"{at}: not sorted (tools/names.py take, with no file, sorts)")
         previous = r
         if (other := seen.setdefault(r.old, r)) is not r:
-            out.append(f"{at}: also on line {other.line}")
+            out.append(f"{at}: also in {other.file}:{other.line}")
         if r.owner:
             other = inside.setdefault((r.owner, r.name), r)
         else:
@@ -404,14 +438,14 @@ def problems(rows: list[Row]) -> list[str]:
     for r in rows:
         for part in r.owner.split("::"):
             if part in classes:
-                out.append(f"names.tsv:{r.line}: {r.old}: a class goes by its address name here")
+                out.append(f"{r.file}:{r.line}: {r.old}: a class goes by its address name here")
         # an address name with two names is one function in several classes
         # that the linker folded: each class's name is said by itself
         if r.owner not in ("", "*") and (every := seen.get(f"*::{r.token}")):
-            out.append(f"names.tsv:{r.line}: {r.old}: line {every.line} names it for every class")
+            out.append(f"{r.file}:{r.line}: {r.old}: {every.file}:{every.line} names it for every class")
         # VUnit after a V in a symbol would be read as Unit, with a V before it
         if r.kind == "class" and r.name[0] in "UVT" and r.name[1:] in classes:
-            out.append(f"names.tsv:{r.line}: {r.name} and {r.name[1:]} can't be told apart in a symbol")
+            out.append(f"{r.file}:{r.line}: {r.name} and {r.name[1:]} can't be told apart in a symbol")
     return out
 
 
@@ -490,7 +524,7 @@ def references() -> set[Ref]:
         n = min(24, len(files))         # in pieces, the long files spread among them
         jobs = [[str(program), str(ROOT), "-", *files[i::n], "--", *flags] for i in range(n)]
         lines: set[str] = set()
-        with concurrent.futures.ThreadPoolExecutor(min(12, os.cpu_count() or 4)) as pool:
+        with concurrent.futures.ThreadPoolExecutor(min(12, len(os.sched_getaffinity(0)))) as pool:
             for found in pool.map(one, jobs):
                 lines.update(found)
         refs = {Ref(c[0], int(c[1]), c[2], c[3], c[4], c[5], c[6]) for c in (line.split("\t") for line in lines)}
@@ -877,6 +911,29 @@ def split(line: str, bare: str, continued: bool) -> list[str] | None:
     return None if more is None else [line[:at].rstrip(" "), *more]
 
 
+def reflowed(lines: list[str], n: int) -> int:
+    """Lines from n on, a // comment longer than WIDTH in the first: what's
+    too much goes to the next line, before what's there if the comment goes
+    on. How many lines are done, 0 if there's no room for it."""
+    line = lines[n]
+    masked = re.sub(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", lambda m: "_" * len(m[0]), line)
+    column = masked.find("//")
+    if column < 0 or line.lstrip().startswith("#") or line.endswith("\\") or WIDTH - column < 40:
+        return 0
+    at = line.rfind(" ", 0, WIDTH + 1)
+    if at < column + 20 or not line[column:].startswith("// ") or line[column + 3:column + 4] == " ":
+        return 0
+    head, rest = line[:at].rstrip(), line[at:].strip()
+    lead = " " * column + "// "
+    lines[n] = head
+    follows = lines[n + 1] if n + 1 < len(lines) else ""
+    if follows.startswith(lead) and follows[len(lead):len(lead) + 1].strip() and not follows.startswith(lead + "---"):
+        lines[n + 1] = lead + rest + " " + follows[len(lead):]
+    else:
+        lines.insert(n + 1, lead + rest)
+    return 1
+
+
 def wrapped(before: str, after: str) -> tuple[str, list[int]]:
     """The text with the lines that a renaming made longer than WIDTH in
     several, and the numbers of those it leaves: a macro's, a comment's, one
@@ -897,8 +954,17 @@ def wrapped(before: str, after: str) -> tuple[str, list[int]]:
         if parts is None:
             left.append(len(out) + 1)
         out += parts or [b]
+    done: list[int] = []
+    n = 0
+    while n < len(out):         # the comments: first those left, then what they push down
+        if len(out[n]) > WIDTH and (n + 1 in left or n in done):
+            count = len(out)
+            if reflowed(out, n):
+                done.append(n + 1)
+                left = [x + (len(out) - count if x > n + 1 else 0) for x in left if x != n + 1]
+        n += 1
     text = "\n".join(out)
-    if text.split() != after.split():
+    if [w for w in text.split() if w != "//"] != [w for w in after.split() if w != "//"]:
         raise NamesError("wrapping changed more than spaces")
     return text, left
 
@@ -984,10 +1050,87 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
     if wrong:
         raise NamesError("a macro or a template says one name for all the classes it's used with:\n  "
                          + "\n  ".join(f"{said} ({', '.join(places[:3])})" for said, places in wrong.items()))
+    comments = Comments(known, code, refs)
+    for p in sources():
+        file = str(p.relative_to(ROOT))
+        if p.parent.name in ("src", "hook") and (more := comments.edits(file, _text(file))):
+            have = {(e.start, e.end) for e in edits[file]}
+            edits[file] |= {e for e in more if (e.start, e.end) not in have}
     for file, e in edits.items():
         if file.endswith((".h", ".cpp")) and (ROOT / file).exists():
             e |= parameters(_text(file), e)
     return {f: sorted(e) for f, e in edits.items() if e}
+
+
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
+CODE_ADDRESS = re.compile(r"(?<![\w.+])0x([4-9a][0-9a-f]{5})(?![\w.])")
+# an address that's told, not gone to: what's made or destroyed there, a range, the other game's
+TOLD = re.compile(r"(?:vtables?|constructors?|destructors?|slots?|Lost Souls'(?: own)?|\bto|through|size|bits?|---)[\s(,:]*$")
+
+
+class Comments:
+    """What a comment says of the code by an address: field_4 without its
+    class, 0x423470."""
+
+    def __init__(self, known: Names, code: Code, refs: set[Ref]) -> None:
+        self.known, self.code = known, code
+        self.fields = {r.old: r.name for r in known.rows if r.owner and MEMBER.fullmatch(r.token)}
+        self.refs: dict[str, list[Ref]] = defaultdict(list)
+        for r in refs:
+            if r.kind in ("field", "method") and r.owner != "-" and MEMBER.fullmatch(r.name):
+                self.refs[r.file].append(r)
+        first: dict[int, list[Row]] = defaultdict(list)     # by the first game's address, which src/ gives
+        there: dict[int, set[str]] = defaultdict(set)       # by Lost Souls'
+        for r in known.rows:
+            # a Type_ has the address of one of its functions
+            if r.kind != "field" and not r.token.startswith("Type_") and (m := re.search(r"_00([0-9a-f]{6})(?:_s\d+)?$", r.token)):
+                first[int(m[1], 16)].append(r)
+            if re.fullmatch(r"[0-9a-f]{8}", r.where):
+                there[int(r.where, 16)].add(r.token)
+        self.at = {a: rows for a, rows in first.items() if len({r.token for r in rows}) == 1
+                   and there.get(a, {rows[0].token}) == {rows[0].token} and len({r.name for r in rows}) == 1}
+
+    def field(self, owner: str, token: str) -> str | None:
+        """Our name of a class's field or of one of its bases'."""
+        every = {n for c in (owner, *self.code.above(owner)) if (n := self.fields.get(f"{c}::{token}"))}
+        return every.pop() if len(every) == 1 else None
+
+    def edits(self, file: str, text: str) -> set[Edit]:
+        ends = [m.start() for m in re.finditer(r"^\}", text, re.M)]     # what's said together: a function or a class
+        near: dict[tuple[int, str], set[str]] = defaultdict(set)
+        for r in self.refs[file]:
+            near[bisect_right(ends, r.offset), r.name].add(self.field(self.known.old(r.owner), r.name) or r.name)
+        around: dict[int, str] = {}
+        for m in re.finditer(r"^(?:(?:class|struct|union)\b[^;\n]*?\b(\w+)\s*(?::[^;\n]*)?\{?[ \t]*$|\w[^;\n=]*?\b(\w+)::~?\w+\()", text, re.M):
+            around.setdefault(bisect_right(ends, m.start()), m[1] or m[2])
+        out: set[Edit] = set()
+        for comment in COMMENT.finditer(text):
+            if comment[0][0] != "/":
+                continue
+            here = bisect_right(ends, comment.start())
+            for m in re.finditer(r"(?<![\w:])(?:field|bits)_[0-9a-f]\w*", comment[0]):
+                before = re.sub(r"\s*\n\s*(?://)?\s*", " ", text[max(0, comment.start() + m.start() - 80):comment.start() + m.start()])
+                if of := re.search(r"([A-Za-z_]\w*)'s (?:own )?$", before):
+                    owner = self.known.old_class(of[1])
+                    name = self.field(owner, m[0]) if owner in self.code.members else None
+                else:
+                    every = near.get((here, m[0]), set())
+                    name = next(iter(every)) if len(every) == 1 else None
+                if name and name != m[0]:
+                    out.add(Edit(comment.start() + m.start(), comment.start() + m.end(), name))
+            for m in CODE_ADDRESS.finditer(comment[0]):
+                start = comment.start() + m.start()
+                rows = self.at.get(int(m[1], 16))
+                line = text[text.rfind("\n", 0, start) + 1:(text.find("\n", start) + 1 or len(text) + 1) - 1]
+                before = re.sub(r"\s*\n\s*(?://)?\s*", " ", text[max(0, start - 60):start])
+                if not rows or TOLD.search(before) or re.match(r"[\s/]*(?:to|-)\s", comment[0][m.end():]) or "---" in line \
+                        or rows[0].token in line or rows[0].name in line:
+                    continue
+                owners = {r.owner for r in rows}
+                owner = self.known.shown(next(iter(owners))) if len(owners) == 1 else ""
+                plain = not owner or owner == "*" or owner == self.known.shown(around.get(here, ""))
+                out.add(Edit(start, comment.start() + m.end(), rows[0].name if plain else f"{owner}::{rows[0].name}"))
+        return out
 
 
 MACRO = re.compile(r"^[ \t]*#[ \t]*define[ \t]+\w+\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)", re.M)
@@ -1329,13 +1472,34 @@ def find(what: str) -> list[str]:
     return out
 
 
+def renamed(lines: list[tuple[str, str, str]]) -> dict[tuple[str, str], str]:
+    """Another name for each of what has one, in the table where it's there;
+    what apply does with the code."""
+    others: dict[tuple[str, str], str] = {}
+    known = names()
+    rows = known.rows
+    for present, name, why in lines:
+        owner, _, last = present.rpartition("::")
+        key = known.old(present)
+        if any(r.old == key for r in rows) or present != key:       # in the table: its line too
+            rows = [r._replace(name=name, basis=why or r.basis)
+                    if r.old == key or r.token == key.rpartition("::")[2] and r.name == last else r for r in rows]
+        # what's in src/ is the present name still, so its class goes by the table as it was
+        others[known.old(owner) if owner else "-", last] = name
+    if rows != known.rows:
+        write(rows)
+        names.cache_clear()
+        print("names: the table has it; now the code")
+    return others
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check").add_argument("--code", action="store_true", help="against what src/ declares too (clang)")
     sub.add_parser("find").add_argument("what", nargs="+")
     sub.add_parser("take").add_argument("files", nargs="*", type=Path)
-    sub.add_parser("apply")
+    sub.add_parser("apply").add_argument("--renames", type=Path, help="lines: present name, new name, why")
     p = sub.add_parser("rename")
     p.add_argument("present")
     p.add_argument("name")
@@ -1360,20 +1524,14 @@ def main() -> None:
         print("\n".join(said))
         print(f"names: {len(read())} in the table, {len(said)} lines left out")
     elif args.command == "apply":
+        others = renamed([(c[0], c[1], " ".join(c[2:])) for c in
+                          (line.split("\t") for line in args.renames.read_text().splitlines() if line.strip())]
+                         if args.renames else [])
         bad = problems(read())
         if not bad:
-            apply()
+            apply(others)
     elif args.command == "rename":
-        known = names()
-        rows = {r.old: r for r in known.rows}
-        owner, _, present = args.present.rpartition("::")
-        key = known.old(args.present)
-        if key in rows or args.present != key:      # in the table: its line too
-            write([r._replace(name=args.name, basis=args.basis or r.basis)
-                   if r.old == key or r.token == key.rpartition("::")[2] and r.name == present else r for r in known.rows])
-            print("names: the table has it; now the code")
-        # what's in src/ is the present name still, so its class goes by the table as it was
-        apply({(known.old(owner) if owner else "-", present): args.name})
+        apply(renamed([(args.present, args.name, args.basis or "")]))
         names.cache_clear()
         bad = problems(read())
     else:

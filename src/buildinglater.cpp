@@ -15,13 +15,13 @@
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
-extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
+extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 class Class_00731158 { public: static const Vftable vftable; };
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_0072c740 = 0;
+static CountedObject *const g_null_object_building = 0;
 
 struct Edges : public RECT {
     __forceinline Edges(int left_, int top_, int right_, int bottom_)
@@ -62,22 +62,22 @@ static __forceinline int distance(int x, int y)
 // opens). One without the building it goes with (+0x294) forgets that one.
 int Building::LS_00430bf0(ScriptedUnit *vehicle)
 {
-    if (building_kind != BUILDING_RECYCLE_CENTER && (!field_294 || !(field_294->flags & 2))) {
-        clear(field_294, DAT_0072c740);
+    if (building_kind != BUILDING_RECYCLE_CENTER && (!linked_building || !(linked_building->flags & 2))) {
+        clear(linked_building, g_null_object_building);
         return 0;
     }
-    if (!is_on || (field_294 && !field_294->is_on))
+    if (!is_on || (linked_building && !linked_building->is_on))
         return 0;
     if (leaving_vehicle && leaving_vehicle != vehicle)
         return 0;
-    if (!field_298 && field_294 && field_294->state)
+    if (!field_298 && linked_building && linked_building->state)
         return 0;
     if (building_kind == BUILDING_RECYCLE_CENTER && state == 1)
         return -1;
     if (mesh->frames(1) > 1 && state != 5) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
-            field_294->state = 0x1c;
+            linked_building->state = 0x1c;
         }
         state = 5;
         state_ticks = mesh->frames(1);
@@ -87,7 +87,7 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
     if (mesh->frames(1) <= 1) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
-            field_294->state = 0x1c;
+            linked_building->state = 0x1c;
         }
     } else if (animation_frames[1] < mesh->frames(1) - 1) {
         return -1;
@@ -95,12 +95,12 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
     hold(leaving_vehicle, (CActive *)vehicle);
     state = 0x1a;
     if (building_kind != BUILDING_RECYCLE_CENTER) {
-        UnitCommand *command = (UnitCommand *)vehicle->field_fc.object;
+        UnitCommand *command = (UnitCommand *)vehicle->command_in_hand.object;
         if (command && command->type == COMMAND_ENTER && command->target_object == this
             && (!(vehicle->command_flags & 4) || vehicle->command_index == vehicle->commands.count - 1))
-            field_1d4 = 1;
+            exit_target_to_send = 1;
         else
-            field_1d4 = 0;
+            exit_target_to_send = 0;
     }
     return 1;
 }
@@ -114,7 +114,7 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
     int direction;
     int x = vehicle->position.tile_x();
     int y = vehicle->position.tile_y();
-    FUN_005e4480_s331(&point, &direction);
+    best_weapon_range(&point, &direction);
     int to_x = point.tile_x();
     int to_y = point.tile_y();
     if (leaving_vehicle != vehicle) {
@@ -157,9 +157,9 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
 // --- destroyed ----------------------------------------------------------------
 
 // Its recycle percent: its own (+0xc8), or the one its player has for its type
-int Building::LS_00434e50()
+int Building::own_recycle_percent()
 {
-    int own = CActive::LS_00415d20();
+    int own = CActive::get_recycle_percent();
     if (own != 0xff)
         return own;
     return player_part()->LS_004d1040(building_kind);
@@ -178,41 +178,41 @@ void Building::LS_00434e80()
         carried->room = 0;
         carried->count = 0;
         set_vftable(carried.words, &ObjectArray::vftable);
-        carried->FUN_0056cee0(this->carried.count, -1, 1);
+        carried->set_size(this->carried.count, -1, 1);
         CountedObject **from = this->carried.elements;
         CountedObject **to = carried->elements;
         for (int n = this->carried.count; n; n--, to++, from++)
             hold(*to, *from);
         for (int i = 0; i < carried->count; i++)
             ((Building *)carried->elements[i])->LS_00434e80();
-        if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && field_294)
-            field_294->LS_00434e80();
+        if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && linked_building)
+            linked_building->LS_00434e80();
         if (player_part()->player->race == RACE_LC && values()->field_c8 != -1
-            && values()->field_ac == -1) {
+            && values()->base_entry == -1) {
             if (!(((BYTE *)&position.z)[1] & 0xe0)) {
                 switch_off();
                 player_part()->LS_004ce970(this);
                 set_changed();
-            } else if (!field_294) {
-                FUN_0054a1c0(&position, 0, 0x7fff, 3);
+            } else if (!linked_building) {
+                take_hit(&position, 0, 0x7fff, 3);
             }
-        } else if (values()->field_ac != -1) {
+        } else if (values()->base_entry != -1) {
             if (leaving_vehicle)
-                leaving_vehicle->FUN_0054a1c0(&position, 0, 0x7fff, 3);
+                leaving_vehicle->take_hit(&position, 0, 0x7fff, 3);
             switch_off();
             Building *ruin =
-                (Building *)make_map_object(values()->field_ac, player_part(), 1);
-            ruin->set_seen_by(FUN_00477df0());
-            ruin->field_60 = field_60;
+                (Building *)make_map_object(values()->base_entry, player_part(), 1);
+            ruin->set_seen_by(players_seeing());
+            ruin->cover = cover;
             ruin->LS_0042b930(this);
-            ruin->FUN_0049bd80(position.tile_x(), position.tile_y(), position.layer(), heading, 1);
-            ruin->field_260 = position.z;
+            ruin->put_at_tile(position.tile_x(), position.tile_y(), position.layer(), heading, 1);
+            ruin->levelled_height = position.z;
             set_changed();
             ruin->give_up();
         } else {
-            FUN_0054a1c0(&position, 0, 0x7fff, 3);
+            take_hit(&position, 0, 0x7fff, 3);
         }
-        set_vftable(carried.words, &Class_0072bce4::vftable);
+        set_vftable(carried.words, &HeldObjectArrayBase::vftable);
         if (carried->elements) {
             destruct_held(carried->elements, carried->count, (Inline *)0);
             deallocate(carried->elements);
@@ -229,18 +229,18 @@ void Building::LS_00435120()
     Edges edges(0, 0, 0, 0);
     is_to_be_on = 1;
     building_kind = 0x24;
-    FUN_004180b0();
+    choose_tick_function();
     set_changed();
     if (leaving_vehicle)
-        leaving_vehicle->FUN_0054a1c0(&position, 0, 0x7fff, 3);
-    if (field_294 && values()->kind == 0x19)
-        field_294->FUN_0054a1c0(&position, 0, 0x7fff, 3);
+        leaving_vehicle->take_hit(&position, 0, 0x7fff, 3);
+    if (linked_building && values()->kind == 0x19)
+        linked_building->take_hit(&position, 0, 0x7fff, 3);
     int x = position.tile_x();
     int y = position.tile_y();
-    FUN_00547380(0, -1, -1, -1, -1);
-    FUN_0041a410(1, x, y, heading);
+    set_footprint_tiles(0, -1, -1, -1, -1);
+    set_tile_bits(1, x, y, heading);
     {
-        unsigned cells = FUN_00546c20(heading);
+        unsigned cells = footprint_at(heading);
         unsigned left = cells >> 30;
         unsigned up = cells >> 28 & 3;
         cells &= 0xffff;
@@ -248,7 +248,7 @@ void Building::LS_00435120()
         for (int down = 0; down < 4; down++)
             for (int along = 0; along < 4; along++) {
                 if (cell & cells)
-                    DAT_007e80a0[down - up + y][along - left + x] |= 0x8000;
+                    g_heights_taken[down - up + y][along - left + x] |= 0x8000;
                 cell >>= 1;
             }
     }
@@ -256,15 +256,15 @@ void Building::LS_00435120()
         hit_points = GetHP() * 50 / max_hp();
     else
         hit_points = GetHP();
-    field_3e = 50;
+    max_hit_points = 50;
     flags &= ~0x10;
     FUN_0041a7d0(x, y, 0, heading);
-    field_260 = position.z;
-    unsigned cells = FUN_00546c20(heading);
+    levelled_height = position.z;
+    unsigned cells = footprint_at(heading);
     unsigned left = cells >> 30;
     unsigned up = cells >> 28 & 3;
     unsigned __int64 rows;
-    FUN_0054a2d0(cells & 0xffff, &rows);
+    turned_footprint_rows(cells & 0xffff, &rows);
     edges_of_bits(rows, x - left - 1, y - up - 1, &edges);
     edges.left -= 2;
     edges.top -= 2;
@@ -274,19 +274,19 @@ void Building::LS_00435120()
 }
 
 // Let go to fall to the ground under it (its state 0x23)
-void Building::LS_00435370()
+void Building::let_fall()
 {
     int height = g_ground_height[position.tile_y()][position.tile_x()];
     state = 0x23;
-    field_260 = height;
+    levelled_height = height;
     state_ticks = 0;
     is_on = 1;
 }
 
 void Building::LS_004353b0()
 {
-    FUN_004a7da0_s61();
-    FUN_00476a20(0);
+    be_destroyed();
+    leave_map(0);
 }
 
 // --- its weapons of the kind 10 -----------------------------------------------
@@ -294,7 +294,7 @@ void Building::LS_004353b0()
 static __forceinline int looks_itself(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)
-        && ((Weapon *)object)->FUN_00455670() == 10;
+        && ((Weapon *)object)->firing_kind() == 10;
 }
 
 // Told to look for targets themselves or not; with 0xff, the other than the
@@ -308,10 +308,10 @@ void Building::LS_004353d0(BYTE how)
         if (!weapon)
             continue;
         if (looks_itself(weapon))
-            ((Weapon *)weapon)->FUN_00452990(how);
+            ((Weapon *)weapon)->set_seeks_targets(how);
         weapon = weapon->child(0);
         if (weapon && looks_itself(weapon))
-            ((Weapon *)weapon)->FUN_00452990(how);
+            ((Weapon *)weapon)->set_seeks_targets(how);
     }
 }
 
@@ -323,33 +323,33 @@ int Building::LS_00435480()
         if (!weapon)
             continue;
         if (looks_itself(weapon))
-            return ((Weapon *)weapon)->field_70;
+            return ((Weapon *)weapon)->seeks_targets;
         weapon = weapon->child(0);
         if (weapon && looks_itself(weapon))
-            return ((Weapon *)weapon)->field_70;
+            return ((Weapon *)weapon)->seeks_targets;
     }
     return 0;
 }
 
 // Whether a command is one it can be given
-int Building::LS_00439b50(int command)
+int Building::own_has_command(int command)
 {
     Room<SelectionCommandArray> commands;
     commands->elements = 0;
     commands->grow_by = 0;
     commands->room = 0;
     commands->count = 0;
-    commands->field_14 = (SelectionCommandArray::Order)FUN_00495e00;
+    commands->order = (SelectionCommandArray::Order)is_command_before;
     set_vftable(commands.words, &SelectionCommandArray::vftable);
-    FUN_00547ac0_s361(commands.operator->());
-    int found = commands->FUN_00477e00(command) != -1;
+    add_script_commands(commands.operator->());
+    int found = commands->index_of(command) != -1;
     set_vftable(commands.words, &Class_00731158::vftable);
     if (commands->elements) {
         MenuCommand *element = commands->elements;
         for (int n = commands->count; n; n--, element++) {
-            element->field_24.FUN_0051a310();
-            element->field_1c.FUN_0051a310();
-            element->command_name.FUN_0051a310();
+            element->description.release_called();
+            element->second_name.release_called();
+            element->command_name.release_called();
         }
         deallocate(commands->elements);
     }

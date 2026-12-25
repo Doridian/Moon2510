@@ -6,7 +6,7 @@
 #include "globals.h"
 #include "treepicture.h"
 
-extern "C" LightColour g_light_everywhere;  // the sun's light
+extern "C" LightColour g_sun_colour;        // the sun's light
 extern "C" Colour g_ground_light;       // the ground's
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 
@@ -23,7 +23,7 @@ int TreeMesh::draw_puff(const Puff *puff)
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    LightColour light = g_light_everywhere;
+    LightColour light = g_sun_colour;
     LightColour there;
     light_at((int)g_node_to_map.rows[3][0], (int)g_node_to_map.rows[3][1], &there);
     light.parts[0] = rounded((double)light.parts[0] * colour_scale);

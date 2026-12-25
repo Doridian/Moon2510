@@ -1,5 +1,5 @@
 // The small map objects (src/kinds.cpp has their kinds): two families on
-// the map object. Class_0072f50c (kind 2) is on another object, and carries
+// the map object. Mount (kind 2) is on another object, and carries
 // up to five itself; TimedEffect (kind 0x401) lasts a number of ticks.
 #ifndef E2150_OBJECTS_H
 #define E2150_OBJECTS_H
@@ -8,66 +8,66 @@
 
 class Level;
 
-class Class_0072f50c : public MapObject {
+class Mount : public MapObject {
 public:
-    virtual PlayerPart *FUN_0045e630();
-    virtual int FUN_0045e810(Angles *from, Angles *to);                  // turned towards
-    virtual int FUN_0045e980();
+    virtual PlayerPart *owner_part();
+    virtual int turn_towards(Angles *from, Angles *to);                  // turned towards
+    virtual int is_at_rest();
 
     static const Vftable vftable;
 
-    Class_0072f50c *construct();        // the constructor
+    Mount *construct();                 // the constructor
     void destruct();                    // the destructor
-    Class_0072f50c *FUN_0045db00(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0045dc30(int entry);   // slot 6: made of an entry
-    void FUN_0045dcc0(int a);           // slot 7
-    void FUN_0045dd10();                // its place and angles on what it's on
-    void FUN_0045dd90();                // slot 5: what's on it off it, and let go of
-    void FUN_0045de50();                // slots 14 and 15
-    void FUN_0045de90(Level *level);
-    int FUN_0045df00(Stream *stream);           // slot 1: read
-    int FUN_0045e070(Stream *stream);           // slot 2: written
-    MapObject *FUN_0045e1a0(int a);         // slot 27: the first object on it
-    int FUN_0045e1b0(MapObject *object, int a, int b); // slot 28: put on it
-    int FUN_0045e220(int a);            // slot 29: taken off it
-    void FUN_0045e210(MapObject *part, int b);         // slot 30: the same, by slot 29
-    MapObject *FUN_0045e280(int place);         // slot 33: one of the four more
-    int FUN_0045e290(MapObject *object, int place);         // slot 34: one of them put on it,
+    Mount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_make_from_entry(int entry);  // slot 6: made of an entry
+    void own_set_up(int a);             // slot 7
+    void update_place();                // its place and angles on what it's on
+    void own_release_held();            // slot 5: what's on it off it, and let go of
+    void own_release_all();             // slots 14 and 15
+    void own_leave_level(Level *level);
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    MapObject *own_child(int a);            // slot 27: the first object on it
+    int own_put_child(MapObject *object, int a, int b); // slot 28: put on it
+    int own_remove_ammunition_object(int a);  // slot 29: taken off it
+    void own_remove_child(MapObject *part, int b);     // slot 30: the same, by slot 29
+    MapObject *own_mounted_object(int place);   // slot 33: one of the four more
+    int own_mount_object(MapObject *object, int place);     // slot 34: one of them put on it,
                                         // in the first place free with -1
     int FUN_0045e320(MapObject *object, int place);         // slot 36: taken off
-    int FUN_0045e3b0(int place);        // slot 35: the same by its place, all with -1
-    void FUN_0045e480();                // slot 61
-    void FUN_0045e4a0();                // slot 63
+    int own_unmount_object(int place);  // slot 35: the same by its place, all with -1
+    void own_be_destroyed();            // slot 61
+    void own_leave_track();             // slot 63
     BYTE FUN_0045e640();                // its heading, with what it's on's
-    BYTE FUN_0045e660();                // the heading of what it's on
+    BYTE heading_of_mounted_on();       // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
-    MapObject *FUN_0045e4c0(int a, int b);          // slot 66: what its entry says it leaves, there
-    void FUN_0045e6e0(MapObject *part, Position *position);              // slots 31 and 32: the
-    void FUN_0045e740(MapObject *part, BYTE *a, BYTE *b);        // place on it, and its angles
-    int FUN_0045e770();                 // slot 39
-    BYTE FUN_0045e790(CountedObject *object);   // slot 17
+    MapObject *own_leave_remains(int a, int b);     // slot 66: what its entry says it leaves, there
+    void own_position_of_part(MapObject *part, Position *position);      // slots 31 and 32: the
+    void own_place_of_part(MapObject *part, BYTE *a, BYTE *b);   // place on it, and its angles
+    int own_sight_range();              // slot 39
+    BYTE own_answer_shot(CountedObject *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
-    int FUN_0045e7d0(int a);            // slot 40
-    WORD FUN_0045ea70();                // slot 58, the first object's
-    WORD FUN_0045ea90();                // slot 59, likewise
-    void FUN_0045eab0(int a);           // slot 20
-    WORD FUN_0045eae0();                // slot 44, of field_58's
+    int own_tick(int a);                // slot 40
+    WORD own_get_ammo();                // slot 58, the first object's
+    WORD own_max_ammo();                // slot 59, likewise
+    void own_set_lights(int a);         // slot 20
+    WORD own_players_seeing();          // slot 44, of turn_range's
 
-    MapObject *field_3c;                // the objects on it, held
-    MapObject *field_40[4];
+    MapObject *object_on_it;            // the objects on it, held
+    MapObject *mounts[4];
     MapObject *mounted_on;              // the unit or building it's on, through what's
-                                        // between (0x45dcc0)
-    BYTE field_54;                      // how far it turns in a tick (0x45e980)
-    BYTE field_55;
-    BYTE field_56;                      // the middle of its turn
-    BYTE field_57;                      // the heading it turns to
-    BYTE field_58;                      // how far it can turn: 0x80 all round
+                                        // between (own_set_up)
+    BYTE turn_speed;                    // how far it turns in a tick (is_at_rest)
+    BYTE barrel_speed;
+    BYTE middle_heading;                // the middle of its turn
+    BYTE wanted_heading;                // the heading it turns to
+    BYTE turn_range;                    // how far it can turn: 0x80 all round
     BYTE unknown_59[3];
-    int field_5c;                       // whether it turns all round
-    BYTE field_60;
-    BYTE field_61;
-    WORD field_62;                      // its place on what it's on
+    int turns_all_round;                // whether it turns all round
+    BYTE highest_tilt;
+    BYTE lowest_tilt;
+    WORD place_on_parent;               // its place on what it's on
     WORD field_64;
     WORD field_66;
 };
@@ -75,14 +75,14 @@ public:
 template <class T> class Held;
 
 // One that has something of its own to do, step by step (kind 0x402)
-class Class_0072e3d8 : public Class_0072f50c {
+class WorkingMount : public Mount {
 public:
     static const Vftable vftable;
 
-    Class_0072e3d8 *construct();        // the constructor
-    Class_0072e3d8 *FUN_0045bf10(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0045bf40(Stream *stream);           // slot 1: read
-    int FUN_0045bf80(Stream *stream);           // slot 2: written
+    WorkingMount *construct();          // the constructor
+    WorkingMount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
     // An animation begun, by the frames its entry gives, and a tick of one:
     // 0 once it's over
     void FUN_0045bfc0();
@@ -91,97 +91,97 @@ public:
     void FUN_0045c070();
     void FUN_0045c0b0();
     int FUN_0045c0e0();
-    int FUN_0045c120();                 // slot 202: whether there's an object in the first
+    int own_carries_load();             // slot 202: whether there's an object in the first
                                         // of the four places
     Held<MapObject> FUN_0045c140();         // what's in it taken out, held,
     void FUN_0045c1c0(MapObject *load);         // and put in
 
-    int field_68;                       // the ticks left
+    int work_ticks;                     // the ticks left
 };
 
 class TimedEffect : public PlacedObject {
 public:
-    virtual int FUN_0045c430(int ticks);    // how long it lasts, set
+    virtual int set_ticks(int ticks);       // how long it lasts, set
     virtual int FUN_0049bd90_s328();
 
     static const Vftable vftable;
 
     TimedEffect *construct();           // the constructor
     void destruct();                    // the destructor
-    TimedEffect *FUN_0045c2f0(unsigned flags);      // slot 3, the deleting destructor
-    int FUN_0045c330(unsigned entry);   // slot 6: made of an entry
-    int FUN_0045c350(Stream *stream);           // slot 1: read
-    int FUN_0045c3a0(Stream *stream);           // slot 2: written
-    int FUN_0045c400(int a);            // slot 40, a tick: 0 once its time is up
+    TimedEffect *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    int own_tick(int a);                // slot 40, a tick: 0 once its time is up
 
     int ticks_left;                     // the ticks left
-    int field_6c;                       // of how many
+    int all_ticks;                      // of how many
 };
 
 // With a position more (kind 0x100401)
-class Class_0072efe0 : public TimedEffect {
+class PlacedEffect : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    Class_0072efe0 *construct();        // the constructor
+    PlacedEffect *construct();          // the constructor
     void destruct();                    // the destructor
-    Class_0072efe0 *FUN_0045c480(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0045c4c0(Stream *stream);           // slot 1: read
-    int FUN_0045c500(Stream *stream);           // slot 2: written
+    PlacedEffect *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
     void FUN_0045c540(Position *position); // slot 321: its position more
 
     Position field_70;
 };
 
 // Between two others, held: seen while both are (vtable 0x73a350; a
-// building's +0x26c, 0x42c0d0)
-class Class_0073a350 : public Class_0072efe0 {
+// building's +0x26c, Building::switch_join)
+class LinkBeam : public PlacedEffect {
 public:
     static const Vftable vftable;
 
-    Class_0073a350 *construct();        // the constructor
-    Class_0073a350 *FUN_0055b030(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0055b0c0(Stream *stream);           // slot 1: read
-    int FUN_0055b170(Stream *stream);           // slot 2: written
-    int FUN_0055b1c0(int a);            // slot 40, a tick: 1, its ticks over and over
+    LinkBeam *construct();              // the constructor
+    LinkBeam *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    int own_tick(int a);                // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
-    int FUN_0055b400(WORD bits);        // slot 304: whether players see both
+    int own_is_seen_by(WORD bits);      // slot 304: whether players see both
     // From a building's place to another's, by their number: turned that way
     void FUN_0055b1e0(Building *to, Building *from, int slot);
 
-    PlacedObject *field_78;
-    PlacedObject *field_7c;
+    PlacedObject *first_object;
+    PlacedObject *second_object;
 };
 
 // The light between two objects (0x98 bytes, kind 0x2100401, from the pool
 // 0x460b30): what BuildingTransport builds with. Its position is one end, the
 // position more the other.
-class Class_0072c21c : public Class_0072efe0 {
+class BuildingBeam : public PlacedEffect {
 public:
     static const Vftable vftable;
 
-    Class_0072c21c *construct();        // the constructor
-    Class_0072c21c *FUN_00416bd0(unsigned flags);   // slot 3, the deleting destructor
-    void FUN_00416c60();                // slot 14
-    int FUN_00416cf0(Stream *stream);           // slot 1: read
-    int FUN_00416dd0(Stream *stream);           // slot 2: written
-    int FUN_00416e40(WORD players);     // slot 304: whether both are seen
+    BuildingBeam *construct();          // the constructor
+    BuildingBeam *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    void own_release_all();             // slot 14
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    int own_is_seen_by(WORD players);   // slot 304: whether both are seen
     void FUN_00416e90(MapObject *from, MapObject *to);
     void FUN_004171a0();                // moved with them
     void FUN_00417250();                // both let go of
 
-    MapObject *field_78;                // the one it comes from, held
-    Position field_7c;                  // where on it, by its mesh's slot 0x2d
+    MapObject *from_object;             // the one it comes from, held
+    Position from_place;                // where on it, by its mesh's slot 0x2d
     BYTE unknown_82[2];
-    MapObject *field_84;                // the one it goes to, held
-    Position field_88;                  // and where on that
+    MapObject *to_object;               // the one it goes to, held
+    Position to_place;                  // and where on that
     BYTE unknown_8e[2];
 };
 
 class PuffSource;
 
 // Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
-// (the bits of DAT_008080a0)
+// (the bits of g_tiles_with_mines)
 class GroundMark : public TimedEffect {
 public:
     virtual unsigned FUN_0045f590();    // the low four bits of its entry's flags
@@ -190,33 +190,33 @@ public:
 
     GroundMark *construct();            // the constructor
     void destruct();                    // the destructor
-    GroundMark *FUN_0045eb10(unsigned flags);       // slot 3, the deleting destructor
-    int FUN_0045eb50(unsigned entry);   // slot 6: made of an entry
-    void FUN_0045ebd0();                // its cell marked
-    int FUN_0045ec30(Stream *stream);           // slot 1: read
-    int FUN_0045ec70(Stream *stream);           // slot 2: written
-    void FUN_0045ecb0();                // slot 291
-    int FUN_0045ed20(int a);            // slot 40: a tick
+    GroundMark *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
+    void mark_cell();                   // its cell marked
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    void own_put_from_save();           // slot 291
+    int own_tick(int a);                // slot 40: a tick
     __forceinline int end();
 
     int field_70;
 };
 
 // The same on another object, held (kind 0x1020401)
-class Class_0072fed8 : public GroundMark {
+class HeldGroundMark : public GroundMark {
 public:
     static const Vftable vftable;
 
-    Class_0072fed8 *construct();        // the constructor
-    Class_0072fed8 *FUN_0045f5d0(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_0045f630(Stream *stream);           // slots 1 and 2: read, written
-    int FUN_0045f710(Stream *stream);
-    void FUN_0045f7e0();                // slot 14
-    int FUN_0045fa60(int a);            // slot 40: a tick, moved and turned with its object
+    HeldGroundMark *construct();        // the constructor
+    HeldGroundMark *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_read(Stream *stream);               // slots 1 and 2: read, written
+    int own_write(Stream *stream);
+    void own_release_all();             // slot 14
+    int own_tick(int a);                // slot 40: a tick, moved and turned with its object
     void FUN_0045f830(MapObject *object, int a);        // its object set
 
-    MapObject *field_74;                // the object
-    Position field_78;                  // where it was
+    MapObject *marked_object;           // the object
+    Position last_position;             // where it was
     BYTE unknown_7e[2];
     int field_80;
     BYTE field_84;
@@ -226,53 +226,53 @@ public:
 };
 
 // A piece thrown off, which may break into others (kind 0x40401)
-class Class_00730438 : public TimedEffect {
+class Debris : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    Class_00730438 *FUN_004620e0();     // the constructor
-    Class_00730438 *FUN_00462100(unsigned flags);   // slot 3, the deleting destructor
-    int FUN_00462160(unsigned entry);   // slot 6: made of an entry
-    int FUN_004621a0(Stream *stream);           // slot 1: read
-    int FUN_00462270(Stream *stream);           // slot 2: written
-    void FUN_004623b0();                // slot 14
-    void FUN_00462340(int a);           // slot 16: taken away
-    int FUN_00462400(int a);            // slot 40: a tick
-    void FUN_00462650(const Position *position, const Angles *facing);
+    Debris *construct_called();         // the constructor
+    Debris *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
+    void own_release_all();             // slot 14
+    void own_leave_map(int a);          // slot 16: taken away
+    int own_tick(int a);                // slot 40: a tick
+    void send_off(const Position *position, const Angles *facing);
                                         // put on the map and sent off, somewhat at random
-    void FUN_004628d0();                // the mark it leaves where it comes down, and
-    void FUN_004629a0();                // the pieces it breaks into
-    Class_00730438 *construct();        // 0x4620e0, inline
+    void leave_mark();                  // the mark it leaves where it comes down, and
+    void break_up();                    // the pieces it breaks into
+    Debris *construct();                // 0x4620e0, inline
 
-    int field_70;                       // how far it goes in a tick, along
-    int field_74;                       // and down the map,
-    int field_78;                       // and in all
-    int field_7c;                       // its slope, in 1/65536 of a 256th of a turn, and
-    int field_80;                       // what's taken off it each tick
-    int field_84;                       // the ticks until what's on the ground stops it too
-    PuffSource *field_88;               // the puffs it leaves behind it, held
+    int speed_x;                        // how far it goes in a tick, along
+    int speed_y;                        // and down the map,
+    int speed;                          // and in all
+    int slope;                          // its slope, in 1/65536 of a 256th of a turn, and
+    int slope_change;                   // what's taken off it each tick
+    int ticks_to_ground;                // the ticks until what's on the ground stops it too
+    PuffSource *puffs;                  // the puffs it leaves behind it, held
 };
 
 // 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, 0x47b4b0):
-// each an index of DAT_007452d0
-class Class_0072eaac {
+// each an index of g_cursor_ranks
+class CursorTable {
 public:
     static const Vftable vftable;
 
-    Class_0072eaac *construct();        // the constructor: as DAT_0072e9e0 has them
+    CursorTable *construct();           // the constructor: as DAT_0072e9e0 has them
     int FUN_0045c200(Stream *stream);           // slot 1: read
     int FUN_0045c230(Stream *stream);           // slot 2: written
-    void FUN_0045c270(const Class_0072eaac *other); // another's where they're higher by
+    void FUN_0045c270(const CursorTable *other); // another's where they're higher by
                                                     // the table
-    void FUN_0045c2b0(int value);       // all set
+    void set_all(int value);            // all set
     void destruct();                    // the destructor
 
     struct Values {
-        int field_0[63];
+        int cursor_by_target[63];
     };
 
     Vftable *field_0;                   // the vtable
-    Values field_4;
+    Values cursors;
 };
 
 // An object of the kind 0x801 (0x7c bytes), which a vehicle lays on the
@@ -285,27 +285,27 @@ public:
     int FUN_00498110(PlayerPart *part);         // whose it is, set; 1
     PlayerPart *FUN_00498130();         // and returned
     // Its own functions in the base's slots
-    Mine *FUN_00497ef0(unsigned flags);             // 3: the deleting destructor
-    int FUN_00497f20(Stream *stream);           // 1: read
-    int FUN_00497f80(Stream *stream);           // 2: written
-    int FUN_00498030(int x, int y, int z, BYTE facing, int a);   // 13: at a tile
-    void FUN_004980c0(int a);           // 16: taken away
+    Mine *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
+    int own_read(Stream *stream);               // 1: read
+    int own_write(Stream *stream);              // 2: written
+    int own_put_at_tile(int x, int y, int z, BYTE facing, int a);  // 13: at a tile
+    void own_leave_map(int a);          // 16: taken away
     int FUN_00498140(const Position *from, Position *out);              // 24: its place
-    int FUN_00498170(int a);            // 40, a tick: what's on it hit, and it's gone
-    WORD FUN_00498720();                // 44: the players who can see it
-    void FUN_00497ff0();                // 291
-    void FUN_004986c0(int a);           // 303
-    int FUN_00498700(WORD players);     // 304: whether one of these can
-    void FUN_00498730(WORD players);    // 309: these see it
+    int own_tick(int a);                // 40, a tick: what's on it hit, and it's gone
+    WORD own_players_seeing();          // 44: the players who can see it
+    void own_put_from_save();           // 291
+    void own_set_seen_by_player(int a);  // 303
+    int own_is_seen_by(WORD players);   // 304: whether one of these can
+    void own_seen_by_more(WORD players);  // 309: these see it
 
-    PlayerPart *field_68;               // its player's part
-    int field_6c;                       // the ticks until it looks what's on it: 6 at first
-    WORD field_70;
+    PlayerPart *owner_part;             // its player's part
+    int ticks_to_look;                  // the ticks until it looks what's on it: 6 at first
+    WORD seen_before;
 };
 
 // The pools' room for one of its size (src/pool.cpp)
-extern "C" void *__stdcall FUN_00461700(unsigned size);
-extern "C" void *__stdcall FUN_0045ff50(unsigned size);
+extern "C" void *__stdcall allocate_object(unsigned size);
+extern "C" void *__stdcall allocate_flash(unsigned size);
 extern "C" void *__stdcall allocate_effect(unsigned size);
 
 #endif

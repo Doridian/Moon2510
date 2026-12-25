@@ -16,17 +16,17 @@
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int g_ticks_a_second;            // ticks a second (20)
-extern "C" const Class_0072eaac::Values DAT_0072e9e0;
+extern "C" const CursorTable::Values DAT_0072e9e0;
 
 // The ticks until a weapon has all the ammunition it waits for
 static __forceinline int ticks_to_load(const Weapon *weapon)
 {
-    if (weapon->ammunition >= weapon->field_90)
-        return weapon->field_84;
-    int lacking = weapon->field_90 - weapon->ammunition;
+    if (weapon->ammunition >= weapon->ammunition_to_wait_for)
+        return weapon->loading_ticks;
+    int lacking = weapon->ammunition_to_wait_for - weapon->ammunition;
     if (lacking == 1)
-        return weapon->field_88;
-    return ((const Type_0044c910 *)weapon->entry_values)->field_84 * (lacking - 1) + weapon->field_88;
+        return weapon->shot_ticks;
+    return ((const WeaponValues *)weapon->entry_values)->shot_ticks * (lacking - 1) + weapon->shot_ticks;
 }
 
 // An array of positions a function keeps from one call to the next: made at
@@ -44,7 +44,7 @@ struct KeptPositions : public Room<PositionArray> {
     __forceinline ~KeptPositions()
     {
         PositionArray *array = operator->();
-        set_vftable(array, &Class_0072cd20::vftable);
+        set_vftable(array, &PositionArrayBase::vftable);
         if (array->elements) {
             deallocate(array->elements);
             array->elements = 0;
@@ -65,9 +65,9 @@ static __forceinline int waiting_need(Building *source, ObjectArray **buildings,
     int i = -1;
     while (List<ByDestructor>::next_live(*buildings, i)) {
         Building *building = (Building *)(*buildings)->elements[i];
-        if (building->field_118 && building->is_to_be_on && !(building->flags & 8)
+        if (building->seeks_source && building->is_to_be_on && !(building->flags & 8)
             && source->FUN_00420680(&building->position))
-            need += building->values()->field_d4;
+            need += building->values()->power_needed;
     }
     return need;
 }
@@ -75,17 +75,17 @@ static __forceinline int waiting_need(Building *source, ObjectArray **buildings,
 // --- the tiles between two --------------------------------------------------
 
 // The tiles on the line between two, each once
-extern "C" void __stdcall FUN_004123e0(PositionArray *tiles, Type_0042cb30 from, Type_0042cb30 to)
+extern "C" void __stdcall FUN_004123e0(PositionArray *tiles, PositionArgument from, PositionArgument to)
 {
     int first = 1;
     if (tiles->count > 0)
         tiles->count = 0;
-    WORD tile_x = from.field_0;
-    WORD tile_y = from.field_2;
-    WORD x = from.field_0 * 256 + 128;
-    WORD y = from.field_2 * 256 + 128;
-    WORD end_x = to.field_0 * 256 + 128;
-    WORD end_y = to.field_2 * 256 + 128;
+    WORD tile_x = from.x;
+    WORD tile_y = from.y;
+    WORD x = from.x * 256 + 128;
+    WORD y = from.y * 256 + 128;
+    WORD end_x = to.x * 256 + 128;
+    WORD end_y = to.y * 256 + 128;
     int down = size_of(y - end_y);
     int across = size_of(x - end_x);
     int length = across < down ? across / 2 + down : down / 2 + across;
@@ -243,11 +243,11 @@ void Building::FUN_0042cba0()
     static KeptPositions tiles;
     field_284 = 1;
     for (int n = 0; n < 2; n++) {
-        if (!field_270[n] || !field_278[n] || !field_268[n] || field_268[n]->count <= 0)
+        if (!joined_buildings[n] || !joins_on[n] || !joined_objects[n] || joined_objects[n]->count <= 0)
             continue;
         tiles.empty();
         int layer = position.layer();
-        line_between(tiles, this, field_270[n]);
+        line_between(tiles, this, joined_buildings[n]);
         int last = tiles->count - 1;
         int i;
         for (i = 1; i < last; i++) {
@@ -282,7 +282,7 @@ static __forceinline void find_coming(Held<CountedObject> &found, Held<Vehicle> 
     int bottom = tile->y + 1;
     for (int y = tile->y - 1; y <= bottom && !coming.object; y++)
         for (int x = left; x <= right; x++) {
-            FUN_005499b0(x, y, layer, &found.object);
+            standing_vehicle_on(x, y, layer, &found.object);
             if (found.object && IS_A(found.object, OBJECT_VEHICLE)
                 && ((Vehicle *)found.object)->FUN_004b2c10(TILE(i), layer)) {
                 start(coming.object, found.object);
@@ -303,10 +303,10 @@ int Building::FUN_0042d020(int index)
     Held<CActive> object(0, 0);
     int hit = 0;
     tiles.empty();
-    if (!field_270[index] || !field_278[index])
+    if (!joined_buildings[index] || !joins_on[index])
         return 0;
     int layer = position.layer();
-    line_between(tiles, this, field_270[index]);
+    line_between(tiles, this, joined_buildings[index]);
     int last = tiles->count - 1;
     for (int i = 1; i < last; i++) {
         FUN_00548d30(TILE(i), layer, (CountedObject **)&object.object);
@@ -359,7 +359,7 @@ int Building::FUN_0042dcf0(Building *other)
     for (int i = 1; i < last; i++) {
         if ((g_tiles[tiles->elements[i].y][tiles->elements[i].x] & 0x7000) == 0x4000) {
             Held<CActive> object(0, 0);
-            FUN_00549010(TILE(i), 0, (CountedObject **)&object.object);
+            first_object_on(TILE(i), 0, (CountedObject **)&object.object);
             if (object.object && keeps_apart(object.object))
                 return 1;
         }
@@ -369,11 +369,11 @@ int Building::FUN_0042dcf0(Building *other)
 }
 
 // The beams between it and another gone
-static __forceinline void end_beams(Class_0072cd50 *&list)
+static __forceinline void end_beams(BuildingArray *&list)
 {
     int i = -1;
     while (List<Inline>::next_live(list, i)) {
-        Held<Class_0073a350> beam((Class_0073a350 *)list->elements[i]);
+        Held<LinkBeam> beam((LinkBeam *)list->elements[i]);
         beam.object->FUN_0055b3f0();
     }
     if (list && list->count > 0) {
@@ -387,7 +387,7 @@ extern "C" BYTE DAT_0075e2e4;           // whether the tiles' array has been mad
 // The tiles between two buildings being joined
 POINTS(DAT_0075e2d0, FUN_0042cb60)
 
-void Building::FUN_0042c0d0(Building *other, int on, int a)
+void Building::switch_join(Building *other, int on, int a)
 {
     NEED(DAT_0075e2d0, DAT_0075e2e4, 1, FUN_0042cb60)
     KeptPositions &tiles = *(KeptPositions *)&DAT_0075e2d0;
@@ -395,19 +395,19 @@ void Building::FUN_0042c0d0(Building *other, int on, int a)
     tiles.empty();
     int place;
     for (place = 0; place < 2; place++)
-        if (field_270[place] == other)
+        if (joined_buildings[place] == other)
             break;
     if (place >= 2) {
         tiles.empty();
         return;
     }
-    field_278[place] = on;
+    joins_on[place] = on;
     int theirs;
     for (theirs = 0; theirs < 2; theirs++)
-        if (other->field_270[theirs] == this)
+        if (other->joined_buildings[theirs] == this)
             break;
     if (theirs < 2) {
-        other->field_278[theirs] = on;
+        other->joins_on[theirs] = on;
         int layer = position.layer();
         Position from(0, 0, 0);
         Position to(0, 0, 0);
@@ -435,24 +435,24 @@ void Building::FUN_0042c0d0(Building *other, int on, int a)
                 }
                 if (held_up) {
                     state = 0xe;
-                    field_280 |= 1 << place;
+                    held_up_joins |= 1 << place;
                 }
                 for (int n = 0; n < 2; n++) {
-                    Class_0073a350 *made = (Class_0073a350 *)FUN_00460d90(sizeof(Class_0073a350));
+                    LinkBeam *made = (LinkBeam *)FUN_00460d90(sizeof(LinkBeam));
                     made = made ? made->construct() : 0;
                     made->make_from_entry(values()->field_140);
                     made->FUN_0055b1e0(this, other, n);
                     made->give_up();
                 }
             } else {
-                field_280 &= ~(1 << place);
-                if (!field_280)
+                held_up_joins &= ~(1 << place);
+                if (!held_up_joins)
                     state = 0;
-                other->field_280 &= ~(1 << theirs);
-                if (!other->field_280)
+                other->held_up_joins &= ~(1 << theirs);
+                if (!other->held_up_joins)
                     other->state = 0;
-                end_beams(field_268[place]);
-                end_beams(other->field_268[theirs]);
+                end_beams(joined_objects[place]);
+                end_beams(other->joined_objects[theirs]);
             }
         changed:
             RECT edges;
@@ -498,18 +498,18 @@ extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges
     PositionArray *list = (PositionArray *)cells.words;
     Position cell(x >> 2, y >> 2, layer);
     int at = list->count;
-    list->FUN_00416040(at + 1, -1, 1);
+    list->set_size_called(at + 1, -1, 1);
     list->elements[at].assign(&cell);
     if ((x & 3) == 0) {
         if (x - 1 >= edges->left) {
             Position beside(cell.x - 1, cell.y, layer);
             at = list->count;
-            list->FUN_00416040(at + 1, -1, 1);
+            list->set_size_called(at + 1, -1, 1);
             list->elements[at].assign(&beside);
         }
     } else if ((x & 3) == 3 && x + 1 < edges->right) {
         at = list->count;
-        list->FUN_00416040(at + 1, -1, 1);
+        list->set_size_called(at + 1, -1, 1);
         list->elements[at].copy(Position(cell.x + 1, cell.y, layer));
     }
     int step = 0;
@@ -521,7 +521,7 @@ extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges
     }
     if (step) {
         at = list->count;
-        list->FUN_00416040(at + 1, -1, 1);
+        list->set_size_called(at + 1, -1, 1);
         list->elements[at].copy(Position(cell.x, cell.y + step, layer));
     }
     for (int i = 0; i < list->count; i++) {
@@ -546,10 +546,10 @@ extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges
 void Building::FUN_0042be60(CountedObject *object, Building *other)
 {
     for (int i = 0; i < 2; i++)
-        if (field_270[i] == other) {
-            if (!field_268[i])
-                field_268[i] = new_array((Class_0072cd50 *)0);
-            add_inline((ObjectArray *)field_268[i], object);        // the same shape
+        if (joined_buildings[i] == other) {
+            if (!joined_objects[i])
+                joined_objects[i] = new_array((BuildingArray *)0);
+            add_inline((ObjectArray *)joined_objects[i], object);   // the same shape
             return;
         }
 }
@@ -575,9 +575,9 @@ int Building::FUN_0042a640(int x, int y, int layer)
         return 0;
     if (has_doors(values()))
         return FUN_0042a790(x, y, layer, &position, heading);
-    if (building_kind == BUILDING_COPULA && field_238 && !(field_238->flags & 4)
-        && IS_A(field_238, OBJECT_BUILDING)) {
-        Building *building = (Building *)field_238;
+    if (building_kind == BUILDING_COPULA && raised_building && !(raised_building->flags & 4)
+        && IS_A(raised_building, OBJECT_BUILDING)) {
+        Building *building = (Building *)raised_building;
         if (has_doors(building->values()))
             return building->FUN_0042a790(x, y, layer, &position, heading);
     }
@@ -615,28 +615,28 @@ int Building::FUN_0042a790(int x, int y, int layer, const Position *position,
     return 0;
 }
 
-void Building::FUN_0042e850(Position *point, int *direction, int slot)
+void Building::next_exit_point(Position *point, int *direction, int slot)
 {
     Position offset(0, 0, 0);
     if (slot == -1) {
-        slot = field_1f4;
-        field_1f4 = field_1f4 == 0;
+        slot = next_exit_slot;
+        next_exit_slot = next_exit_slot == 0;
     }
     mesh->point_of_slot(slot + 0x14, heading, &offset);
     point->copy(position);
     point->add(offset);
-    *direction = mesh->mesh_slots[slot + 0x14].field_6;
+    *direction = mesh->mesh_slots[slot + 0x14].direction;
     *direction += heading;
     if (slot != 2) {
         DWORD tile = g_tiles[point->tile_y()][point->tile_x()];
         int layer = point->layer();
         if ((tile >> (layer * 3 + 12) & 7) == 4
-            || !(1 << ground(tile, layer) & (WORD)DAT_0073a890)) {
+            || !(1 << ground(tile, layer) & (WORD)g_ground_kinds_to_stand)) {
             mesh->point_of_slot((slot == 0) + 0x14, heading, &offset);
             if (offset.x != 0x8000) {
                 point->copy(position);
                 point->add(offset);
-                *direction = mesh->mesh_slots[(slot == 0) + 0x14].field_6;
+                *direction = mesh->mesh_slots[(slot == 0) + 0x14].direction;
                 *direction += heading;
             }
         }
@@ -667,7 +667,7 @@ void Building::FUN_0042ea30(int id, int on)
         production_queue.add_sized(id);
         if (state == 0) {
             state = 9;
-            field_1c8 = 0;
+            production_index = 0;
         }
         return;
     }
@@ -675,24 +675,24 @@ void Building::FUN_0042ea30(int id, int on)
     if (i == -1)
         return;
     if (state != 0) {
-        FUN_004107b0(0xb, 0);
-        if (state == 1 && i == field_1c8) {
+        say_message(0xb, 0);
+        if (state == 1 && i == production_index) {
             production_queue.remove_at(i);
-            field_1c8--;
-            if (field_1cc && last_of(&production_queue, id) != -1)
+            production_index--;
+            if (production_mode && last_of(&production_queue, id) != -1)
                 return;
-            player_part()->FUN_004c90d0(field_1ec, 6);
-            if (field_1c0 && field_1c4 > 0) {
-                player_part()->FUN_004c91c0(field_1c4);
-                field_1c4 = 0;
+            player_part()->refund(money_so_far, 6);
+            if (needs_units_limit && production_money > 0) {
+                player_part()->give_back_units_limit(production_money);
+                production_money = 0;
             }
             state = 9;
-            field_1c8++;
+            production_index++;
             return;
         }
-        if (i < field_1c8) {
+        if (i < production_index) {
             production_queue.remove_at(i);
-            field_1c8--;
+            production_index--;
             return;
         }
     }
@@ -702,17 +702,17 @@ void Building::FUN_0042ea30(int id, int on)
 // An object it's to work on (0x434e80's), held
 void Building::LS_0042b930(MapObject *object)
 {
-    hold(field_238, object);
-    field_25c = -1;
+    hold(raised_building, object);
+    raising_ticks = -1;
     field_248 = 0;
-    if (!(values()->field_134.bits_0 & 3)) {
+    if (!(values()->sides.bits_0 & 3)) {
         set_flags(0x20);
         state_ticks = 40;
         state = 0x15;
         return;
     }
     state = 0x13;
-    if (values()->field_134.bits_0 & 2) {
+    if (values()->sides.bits_0 & 2) {
         set_frame(2, mesh->frames(2) - 1);
         set_frame(1, 0);
     } else
@@ -730,9 +730,9 @@ int Building::FUN_00422db0()
             return supplier->FUN_00422db0();
         return 0;
     }
-    int need = field_18c + field_184;
+    int need = source_stock_taken + source_power_taken;
     need = waiting_need(this, player_part()->buildings_slot(), need);
-    need = waiting_need(this, player_part()->FUN_004cb620(), need);
+    need = waiting_need(this, player_part()->get_carried_buildings(), need);
     return need;
 }
 
@@ -779,10 +779,10 @@ void Building::FUN_004285a0(Shot *shot)
 
 // Its armour against each of the kinds, as 0x72e9e0 has them; other numbers
 // for those with a weapon taken down, and the kinds 0x10 and 0x1b
-void Building::FUN_0041eb80(Class_0072eaac *values)
+void Building::own_set_cursors(CursorTable *values)
 {
-    values->field_4 = DAT_0072e9e0;
-    int *value = values->field_4.field_0;
+    values->cursors = DAT_0072e9e0;
+    int *value = values->cursors.cursor_by_target;
     if (FUN_00415240()) {
         value[16] = 16;
         value[17] = 16;

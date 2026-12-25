@@ -31,23 +31,23 @@
 
 // --- the console's commands -----------------------------------------------------
 
-extern "C" const char DAT_00749898[];   // the three commands' names
-extern "C" const char DAT_0074988c[];
-extern "C" const char DAT_0074987c[];
-extern "C" const char DAT_0074a528[];   // two numbers
+extern "C" const char g_ai_load_script_name[];  // the three commands' names
+extern "C" const char g_ai_features_name[];
+extern "C" const char g_ai_dump_flags_name[];
+extern "C" const char g_two_numbers_format[];  // two numbers
 extern "C" const char DAT_0074a530[];   // the AI's +0x1c4 and +0x1c8, shown
 extern "C" const char DAT_007498bc[];   // three numbers
-extern "C" const char LSDAT_00763d7c[]; // the scripts' ending
-extern "C" int DAT_009d2970;            // whether the three commands were added
+extern "C" const char g_script_file_ending[]; // the scripts' ending
+extern "C" int g_ai_commands_added;     // whether the three commands were added
 
 extern "C" int __cdecl print_console(const char *format, ...);
 
 extern "C" void FUN_00578250()
 {
-    DAT_009d6978.field_2004 = DAT_009d6978.field_2008 = 0;
+    g_tiles_to_search.read_at = g_tiles_to_search.write_at = 0;
 }
 
-void PartAi::FUN_0058e010(int bits, int set)
+void PartAi::set_features(int bits, int set)
 {
     if (set)
         features |= bits & 0xfffffff2;
@@ -57,7 +57,7 @@ void PartAi::FUN_0058e010(int bits, int set)
 
 static __forceinline void enable_features(PlayerPart *part, unsigned features, int enable)
 {
-    if (DAT_00749874) {
+    if (g_ai_natives_work) {
         if (enable) {
             part->get_ai()->features |= features & 0xfffffff2;
             return;
@@ -65,7 +65,7 @@ static __forceinline void enable_features(PlayerPart *part, unsigned features, i
         part->get_ai()->features &= ~(features & 0xfffffff2);
         return;
     }
-    ReportScriptError_I(DAT_007498a8, part, features);
+    ReportScriptError_I(g_ai_enable_features_name, part, features);
 }
 
 static __forceinline PlayerPart *part_of(int number)
@@ -93,11 +93,11 @@ extern "C" int __stdcall FUN_005783a0(const char *text)
 extern "C" int __stdcall FUN_0058e050(const char *text)
 {
     int level, number;
-    if (sscanf(text, DAT_0074a528, &level, &number) == 2 && g_players[number]) {
+    if (sscanf(text, g_two_numbers_format, &level, &number) == 2 && g_players[number]) {
         PlayerPart *part = g_players[number]->part_in(level);
         if (part) {
             print_console(DAT_0074a530, part->get_ai()->features,
-                          part->get_ai()->field_1c8);
+                          part->get_ai()->features_2);
             return 1;
         }
     }
@@ -112,12 +112,12 @@ static __forceinline void set_script(PlayerPart *part, const char *name)
     path.init();
     path.assign(DAT_007498c8);
     path.append(name);
-    path.append(LSDAT_00763d7c);
+    path.append(g_script_file_ending);
     LoadedScript *script = load_script_by_path(path.buffer->text);
-    Type_006ce670_0 owner;
+    ScriptOwner owner;
     owner.player = ai->part;
-    ai->field_2c8 = start_script_copy(script, owner);
-    FUN_006ce4f0(ai->field_2c8);
+    ai->ai_script = start_script_copy(script, owner);
+    tick_script(ai->ai_script);
     if (script)
         script->release_reference();
     path.release();
@@ -128,7 +128,7 @@ static __forceinline void set_script(PlayerPart *part, const char *name)
 extern "C" void __stdcall FUN_0058db80(const char *text)
 {
     int number, level;
-    sscanf(text, DAT_0074a528, &level, &number);
+    sscanf(text, g_two_numbers_format, &level, &number);
     const char *name = text;
     while (*name && (*name >= '0' && *name <= '9' || *name == ','))
         name++;
@@ -138,13 +138,13 @@ extern "C" void __stdcall FUN_0058db80(const char *text)
 
 static __forceinline int add_commands()
 {
-    int added = Command().FUN_006f0b40(DAT_00749898, FUN_0058db80)->add();
+    int added = Command().set_text_function(g_ai_load_script_name, FUN_0058db80)->add();
     if (!added)
         return 0;
-    added = Command().FUN_006f1080(DAT_0074988c, FUN_005783a0)->add();
+    added = Command().set_int_text_function(g_ai_features_name, FUN_005783a0)->add();
     if (!added)
         return 0;
-    added = Command().FUN_006f1080(DAT_0074987c, FUN_0058e050)->add();
+    added = Command().set_int_text_function(g_ai_dump_flags_name, FUN_0058e050)->add();
     if (!added)
         return 0;
     return 1;
@@ -153,47 +153,47 @@ static __forceinline int add_commands()
 extern "C" void FUN_00578260()
 {
     if (add_commands())
-        DAT_009d2970 = 1;
+        g_ai_commands_added = 1;
     else
-        DAT_009d2970 = 0;
+        g_ai_commands_added = 0;
 }
 
 // --- where buildings fit ----------------------------------------------------------
 
 // A bit a tile, by y * 256 + x: taken by a building or one ordered, with
-// room to pass (0x57cbd0)
-extern "C" unsigned DAT_009d4978[256 * 256 / 32];
-extern "C" int DAT_009da988;            // whether those tiles are shown
+// room to pass (PartAi::mark_taken_tiles)
+extern "C" unsigned g_tiles_taken[256 * 256 / 32];
+extern "C" int g_taken_tiles_shown;     // whether those tiles are shown
 
 static __forceinline int is_taken(int tile)
 {
-    return DAT_009d4978[tile >> 5] & 1 << (tile & 31);
+    return g_tiles_taken[tile >> 5] & 1 << (tile & 31);
 }
 
 static __forceinline int can_stand(Building *building, const Position *position,
                                    int direction)
 {
-    return building->FUN_00428600(position, direction, 0);
+    return building->can_stand_at(position, direction, 0);
 }
 
 // Whether a building can stand at a point, turned as it has to be
-// (DAT_009da990), and off the tiles taken: what 0x428600 says
-extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const int *y)
+// (g_next_building_direction), and off the tiles taken: what Building::can_stand_at says
+extern "C" int __stdcall can_building_stand_turned(Building *building, const int *x, const int *y)
 {
-    Inline_004127b0 position;
-    position.field_0 = *x;
-    position.field_2 = *y;
-    position.field_4 = 0;
+    ClearedPosition position;
+    position.x = *x;
+    position.y = *y;
+    position.z = 0;
     int result = can_stand(building, (Position *)&position, 0);
-    DAT_009da990 = 0;
+    g_next_building_direction = 0;
     if (building->building_kind == BUILDING_WATER_BASE && !result) {
-        DAT_009da990 = 1;
+        g_next_building_direction = 1;
         result = can_stand(building, (Position *)&position, 1);
         if (!result) {
-            DAT_009da990 = 2;
+            g_next_building_direction = 2;
             result = can_stand(building, (Position *)&position, 2);
             if (!result) {
-                DAT_009da990 = 3;
+                g_next_building_direction = 3;
                 result = can_stand(building, (Position *)&position, 3);
             }
         }
@@ -201,7 +201,7 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
     if (result)
         for (int dx = -3; dx <= 3; dx++)
             for (int dy = -3; dy <= 3; dy++)
-                if (building->FUN_00548850(dx, dy) && is_taken((*y + dy) * 256 + *x + dx))
+                if (building->stands_on(dx, dy) && is_taken((*y + dy) * 256 + *x + dx))
                     return 0;
     if (result == 1 && building->building_kind == BUILDING_ENERGY_TRANSMITTER)
         result = 0;
@@ -209,37 +209,37 @@ extern "C" int __stdcall FUN_0057e240(Building *building, const int *x, const in
 }
 
 // A building and the one it's for
-struct Type_0057e380 {
-    Building *field_0;
-    Building *field_4;
+struct BuildingPair {
+    Building *building;
+    Building *building_to_join;
 };
 
-// What 0x41e4c0 says of a point for them
-extern "C" int __stdcall FUN_0057e380(const Type_0057e380 *pair, const int *x, const int *y)
+// What Building::can_carry_at says of a point for them
+extern "C" int __stdcall FUN_0057e380(const BuildingPair *pair, const int *x, const int *y)
 {
-    return pair->field_0->FUN_0041e4c0(pair->field_4, *x, *y, 0, 0, 0);
+    return pair->building->can_carry_at(pair->building_to_join, *x, *y, 0, 0, 0);
 }
 
 // --- its features -------------------------------------------------------------------
 
-void PartAi::FUN_00588000()
+void PartAi::give_waiting_commands()
 {
-    for (int i = 0; i < field_1f8.count; i++) {
-        Type_0058f7a0 *order = &field_1f8.elements[i];
-        if (!order->field_0)
-            part->player->FUN_00471870((UnitCommand *)order->field_4, part);
+    for (int i = 0; i < waiting_commands.count; i++) {
+        ObjectPair *order = &waiting_commands.elements[i];
+        if (!order->commanded)
+            part->player->FUN_00471870((UnitCommand *)order->command, part);
         else
-            ((CActive *)order->field_0)->give_command(
-                (UnitCommand *)order->field_4);
+            ((CActive *)order->commanded)->give_command(
+                (UnitCommand *)order->command);
     }
-    if (field_1f8.elements) {
-        Type_0058f7a0 *gone = field_1f8.elements;
-        for (int count = field_1f8.count; count; count--, gone++)
+    if (waiting_commands.elements) {
+        ObjectPair *gone = waiting_commands.elements;
+        for (int count = waiting_commands.count; count; count--, gone++)
             gone->destruct();
-        deallocate(field_1f8.elements);
-        field_1f8.elements = 0;
+        deallocate(waiting_commands.elements);
+        waiting_commands.elements = 0;
     }
-    field_1f8.count = field_1f8.room = 0;
+    waiting_commands.count = waiting_commands.room = 0;
 }
 
 
@@ -248,10 +248,10 @@ void PartAi::FUN_005881b0()
     if (part && part->get_ai()->features & 1) {
         features &= ~1;
         Player *owner = part->player;
-        if (owner && !g_interface->field_334) {
+        if (owner && !g_interface->is_defeated) {
             WideText text;
             text.init();
-            translate(&text, DAT_00749d64, owner->FUN_0046de30(), LAST_TEXT);
+            translate(&text, g_eliminated_message_key, owner->name_characters(), LAST_TEXT);
             // the cast goes when the dialogs take UTF-16
             show_message_box(text.buffer->text, 0, 0, 0, 0, 0, 1);
             text.release();
@@ -273,31 +273,31 @@ static __forceinline unsigned movement_of(MapObject *unit)
     return ((Movement *)&unit->entry_values[0x98 / 4])->kind;
 }
 
-CountedObject *PartAi::FUN_0057afd0(const PlacedObject *building)
+CountedObject *PartAi::find_free_builder(const PlacedObject *building)
 {
     if (part->player->race == RACE_LC) {
         // Not a builder: only whether there's room, for as many as it takes
-        if (building->field_54) {
+        if (building->is_one_tile) {
             if (field_e8 + 1 <= 6)
                 return (CountedObject *)1;
         } else if (field_e8 + 3 <= 6)
             return (CountedObject *)3;
         return 0;
     }
-    for (int i = 0; i < min(field_48.count, 1); i++) {
-        ScriptedUnit *unit = (ScriptedUnit *)field_48.elements[i];
-        if (!unit->field_fc.object && !unit->command) {
+    for (int i = 0; i < min(builders.count, 1); i++) {
+        ScriptedUnit *unit = (ScriptedUnit *)builders.elements[i];
+        if (!unit->command_in_hand.object && !unit->command) {
             int layer = unit->position.z >> 13;
             int y = high_byte(unit->position.y);
             int x = high_byte(unit->position.x);
             const unsigned &kind = movement_of(unit);
-            const BYTE &number = DAT_0089c8a0[layer][kind & 1][y][x];
+            const BYTE &number = g_region_numbers[layer][kind & 1][y][x];
             Counted *region
-                = (number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1]
-                          : Type_0063b4f0()).region;
+                = (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
+                          : HeldRegion()).region;
             if (region)
-                return field_48.elements[i];
-            List<Inline>::remove_at(&field_48, i);
+                return builders.elements[i];
+            List<Inline>::remove_at(&builders, i);
             i--;
         }
     }
@@ -309,14 +309,14 @@ static __forceinline int is_mount_802(MapObject *object)
     return (object->class_bits() & 0x802) == 0x802;
 }
 
-void PartAi::FUN_0058dd80(Building *unit)
+void PartAi::improve_mounts(Building *unit)
 {
     if (!(unit->flags & 2))
         return;
     for (int slot = 0; slot < 4; slot++) {
         unsigned first, second;
         int number = unit->ai_number;
-        part->player->FUN_0046def0()->FUN_00576f50(
+        part->player->get_research_ai()->choose_parts_for_slot(
             unit, slot, &first, &second, ((number & 0xffff) + ((number >> 16) + slot)) % 2 ? 2 : 1);
         MapObject *mount = unit->child(slot);
         if (mount && is_mount_802(mount))
@@ -333,7 +333,7 @@ void PartAi::FUN_0058dd80(Building *unit)
             command->field_1c = first;
             command->field_20 = second;
             hold(command->target_object, (CountedObject *)unit);
-            unit->player_part()->FUN_004c96e0(command);
+            unit->player_part()->carry_out_player_command(command);
             release(command);
         } else if (second != -1 && (!upper || upper->entry_id != second)) {
             UnitCommand *command = make_command(0x157);
@@ -341,7 +341,7 @@ void PartAi::FUN_0058dd80(Building *unit)
             command->parameters[1] = slot;
             command->field_1c = second;
             hold(command->target_object, (CountedObject *)unit);
-            unit->player_part()->FUN_004c96e0(command);
+            unit->player_part()->carry_out_player_command(command);
             release(command);
         }
     }
@@ -351,20 +351,20 @@ void PartAi::FUN_0058dd80(Building *unit)
 
 // The elements made and let go of by calls, as the inline SetSize and
 // InsertAt here have them
-static __forceinline void construct_plans(Type_0058f470 *elements, int count)
+static __forceinline void construct_plans(BuildingPlan *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
             elements->FUN_0057d380();
 }
-static __forceinline void destroy_plans(Type_0058f470 *elements, int count)
+static __forceinline void destroy_plans(BuildingPlan *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void set_size_plans(Class_0073ab80 *array, int size)
+static __forceinline void set_size_plans(BuildingPlanArray *array, int size)
 {
     if (size == 0) {
         if (array->elements) {
@@ -374,7 +374,7 @@ static __forceinline void set_size_plans(Class_0073ab80 *array, int size)
         }
         array->count = array->room = 0;
     } else if (!array->elements) {
-        array->elements = (Type_0058f470 *)allocate_cleared(size * sizeof(Type_0058f470));
+        array->elements = (BuildingPlan *)allocate_cleared(size * sizeof(BuildingPlan));
         construct_plans(array->elements, size);
         array->count = array->room = size;
     } else if (size <= array->room) {
@@ -390,8 +390,8 @@ static __forceinline void set_size_plans(Class_0073ab80 *array, int size)
             grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
         }
         int room = size < array->room + grow ? array->room + grow : size;
-        Type_0058f470 *data = (Type_0058f470 *)allocate_cleared(room * sizeof(Type_0058f470));
-        memcpy(data, array->elements, array->count * sizeof(Type_0058f470));
+        BuildingPlan *data = (BuildingPlan *)allocate_cleared(room * sizeof(BuildingPlan));
+        memcpy(data, array->elements, array->count * sizeof(BuildingPlan));
         construct_plans(&data[array->count], size - array->count);
         deallocate(array->elements);
         array->elements = data;
@@ -401,8 +401,8 @@ static __forceinline void set_size_plans(Class_0073ab80 *array, int size)
 }
 
 // MFC's InsertAt with a count of one
-static __forceinline void insert_plan(Class_0073ab80 *array, int index,
-                                      const Type_0058f470 &plan)
+static __forceinline void insert_plan(BuildingPlanArray *array, int index,
+                                      const BuildingPlan &plan)
 {
     int old_size = array->count;
     if (index >= old_size)
@@ -410,8 +410,8 @@ static __forceinline void insert_plan(Class_0073ab80 *array, int index,
     else {
         array->resize(old_size + 1);
         destroy_plans(&array->elements[old_size], 1);
-        FUN_0071eb10(&array->elements[index + 1], &array->elements[index],
-                     (old_size - index) * sizeof *array->elements);
+        move_bytes(&array->elements[index + 1], &array->elements[index],
+                   (old_size - index) * sizeof *array->elements);
         construct_plans(&array->elements[index], 1);
     }
     int count = 1;
@@ -420,24 +420,24 @@ static __forceinline void insert_plan(Class_0073ab80 *array, int index,
     }
 }
 
-Type_0058f470 *PartAi::FUN_0057ceb0(int priority)
+BuildingPlan *PartAi::add_plan(int priority)
 {
-    int index = field_1d0.count;
+    int index = building_plans.count;
     if (!priority) {
-        set_size_plans(&field_1d0, index + 1);
-        memset((void *)&field_1d0.elements[index], 0, sizeof(Type_0058f470));
-        return &field_1d0.elements[index];
+        set_size_plans(&building_plans, index + 1);
+        memset((void *)&building_plans.elements[index], 0, sizeof(BuildingPlan));
+        return &building_plans.elements[index];
     }
-    Type_0058f470 plan;
+    BuildingPlan plan;
     memset((void *)&plan, 0, sizeof plan);
     if (index > 0) {
-        insert_plan(&field_1d0, 1, plan);
-        memset((void *)&field_1d0.elements[1], 0, sizeof plan);
-        return &field_1d0.elements[1];
+        insert_plan(&building_plans, 1, plan);
+        memset((void *)&building_plans.elements[1], 0, sizeof plan);
+        return &building_plans.elements[1];
     }
-    insert_plan(&field_1d0, 0, plan);
-    memset((void *)&field_1d0.elements[0], 0, sizeof plan);
-    return &field_1d0.elements[0];
+    insert_plan(&building_plans, 0, plan);
+    memset((void *)&building_plans.elements[0], 0, sizeof plan);
+    return &building_plans.elements[0];
 }
 
 static __forceinline Building *building_at(ObjectArray **list, int index)
@@ -462,15 +462,15 @@ static __forceinline int may_build(PartAi *ai, int kind)
 {
     if (ai->building_name(kind)) {
         int entry = g_parameters.find_entry(ai->building_name(kind));
-        if (ai->part->FUN_004cf900()->FUN_0052e210(entry) >= 0)
+        if (ai->part->researched_items()->index_of_called(entry) >= 0)
             return 1;
     }
     return 0;
 }
 
-static __forceinline void swap_plans(Type_0058f470 &a, Type_0058f470 &b)
+static __forceinline void swap_plans(BuildingPlan &a, BuildingPlan &b)
 {
-    Type_0058f470 moved(a);
+    BuildingPlan moved(a);
     a = b;
     b = moved;
 }
@@ -488,28 +488,28 @@ int PartAi::want_building(int kind, int number, int c, int d, int priority)
 {
     if (!may_build(this, kind))
         return 0;
-    for (int i = 0; i < field_1d0.count; i++) {
-        Type_0058f470 *plan = &field_1d0.elements[i];
-        if ((plan->field_8 == number
+    for (int i = 0; i < building_plans.count; i++) {
+        BuildingPlan *plan = &building_plans.elements[i];
+        if ((plan->building_number == number
              || number == -1
-                 && (plan->field_4 == kind || plan->field_4 == 4 && kind == 1
-                     || plan->field_4 == 1 && kind == 4))
+                 && (plan->building_kind == kind || plan->building_kind == 4 && kind == 1
+                     || plan->building_kind == 1 && kind == 4))
             && plan->field_0 == 0) {
-            if (priority == 0xff && i && field_1d0.count > 1) {
-                swap_plans(field_1d0.elements[i], field_1d0.elements[1]);
+            if (priority == 0xff && i && building_plans.count > 1) {
+                swap_plans(building_plans.elements[i], building_plans.elements[1]);
             }
             return 1;
         }
     }
     if (number == -1)
         number = free_number(this, kind);
-    Type_0058f470 *plan = FUN_0057ceb0(priority);
-    plan->field_8 = number;
+    BuildingPlan *plan = add_plan(priority);
+    plan->building_number = number;
     plan->field_0 = 0;
-    plan->field_4 = kind;
+    plan->building_kind = kind;
     plan->field_18 = 0;
-    plan->field_10 = c;
-    plan->field_14 = d;
+    plan->near_x = c;
+    plan->near_y = d;
     return 1;
 }
 
@@ -529,7 +529,7 @@ static __forceinline int buildings_of_kind(PlayerPart *part, int kind)
 
 static __forceinline int its_turn(PlayerPart *part, unsigned tick)
 {
-    return (unsigned)part->get_level()->field_40 % 200 == tick;
+    return (unsigned)part->get_level()->mission_ticks % 200 == tick;
 }
 
 int PartAi::FUN_0057a430(int a)
@@ -537,41 +537,41 @@ int PartAi::FUN_0057a430(int a)
     if (!(features & 1))
         return 1;
     if (features & 8) {
-        if (part->player->field_4c != 2) {
+        if (part->player->control != 2) {
             features = 1;
-            field_1c8 = 0x80000000;
+            features_2 = 0x80000000;
         }
         features &= ~8;
-        if (!(part->get_level()->header.starting_points[part->player_number].field_4 & 1))
+        if (!(part->get_level()->header.starting_points[part->player_number].start_flags & 1))
             features &= ~0x100000;
     }
-    if (part->player->field_4c == 2 && features & 0x100000)
+    if (part->player->control == 2 && features & 0x100000)
         FUN_00582160();
-    if (part->player->field_4c != 2) {
+    if (part->player->control != 2) {
         if (its_turn(part, 25))
-            FUN_0057c510(0);
+            defend(0);
         if (its_turn(part, 75) && features & 0x20000000) {
             ObjectArray **list = part->buildings_slot();
             int i = -1;
             while (List<ByDeleting>::next_live_at(*list, i))
-                FUN_0058dd80(building_at(list, i));
+                improve_mounts(building_at(list, i));
         }
         if (its_turn(part, 125)) {
             if (ai_flags & 2 && features & 0x800) {
                 int count = buildings_of_kind(part, 0xf);
-                PlayerPart *enemy = FUN_00580650();
-                int wanted = enemy ? enemy->get_ai()->FUN_005785a0(0xf) : 0;
+                PlayerPart *enemy = enemy_part();
+                int wanted = enemy ? enemy->get_ai()->count_of_kind(0xf) : 0;
                 if (!wanted)
                     wanted = 1;
                 if (count < wanted)
                     want_building(0xf, -1, -1, -1, 0);
             }
             if (features & 0x1000)
-                part->player->FUN_0046def0()->FUN_00573ed0();
+                part->player->get_research_ai()->research_the_best();
         }
         if (its_turn(part, 175) && features & 2)
             for (int role = 0; role < 16; role++)
-                part->player->FUN_0046def0()->FUN_005759f0(role, 1);
+                part->player->get_research_ai()->record_for_role(role, 1);
     }
     return 1;
 }
@@ -581,14 +581,14 @@ int PartAi::FUN_0057a430(int a)
 static __forceinline void delete_elements(CountedObject **elements, int count)
 {
     for (; count; count--, elements++)
-        ((Type_00404820 *)elements)->FUN_00404820(0);
+        ((ArrayElement *)elements)->deleting_destructor(0);
 }
-static __forceinline void delete_elements(Type_0058edd0 *elements, int count)
+static __forceinline void delete_elements(OrderedBuilding *elements, int count)
 {
     for (; count; count--, elements++)
-        ((Type_00404820 *)elements)->FUN_00404820(0);
+        ((ArrayElement *)elements)->deleting_destructor(0);
 }
-static __forceinline void delete_elements(Type_0058f070 *elements, int count)
+static __forceinline void delete_elements(OrderedProduct *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -610,39 +610,39 @@ void PartAi::destruct()
 {
     set_vftable(this, &vftable);
     part = 0;
-    RunningScript *script = field_2c8;
+    RunningScript *script = ai_script;
     if (script) {
-        script->FUN_006ce200();
+        script->end();
         deallocate(script);
     }
-    field_2c8 = 0;
-    ((SortedNumberArray *)&field_2b0)->destruct();
-    field_20c.destruct();
-    field_1f8.destruct();
-    field_1e4.destruct();
-    field_1d0.destruct();
-    field_1b0.destruct();
-    field_19c.destruct();
-    field_188.destruct();
-    field_174.destruct();
-    field_160.destruct();
-    field_14c.destruct();
-    field_12c.destruct();
-    field_118.destruct();
-    field_104.destruct();
-    field_f0.destruct();
-    field_d4.destruct();
-    field_c0.destruct();
-    ::destruct(&field_ac, (Class_0072b374 *)0);
-    ::destruct(&field_98, (Class_00733ca0 *)0);
-    ::destruct(&field_84, (Class_00733ca0 *)0);
-    ::destruct(&field_70, (Class_00733ca0 *)0);
-    ::destruct(&field_5c, (Class_00733ca0 *)0);
-    ::destruct(&field_48, (Class_00733ca0 *)0);
-    ::destruct(&field_30, (Class_0073abc0 *)0);
-    ::destruct(&field_1c, (Class_0073abb0 *)0);
-    ::destruct(&field_8, (Class_0073abb0 *)0);
-    Class_0073d16c::destruct();
+    ai_script = 0;
+    ((SortedNumberArray *)&building_kinds_to_attack)->destruct();
+    buildings_to_attack.destruct();
+    waiting_commands.destruct();
+    wanted_units.destruct();
+    building_plans.destruct();
+    ship_defence_groups.destruct();
+    air_defence_groups.destruct();
+    defence_groups.destruct();
+    ship_attack_groups.destruct();
+    air_attack_groups.destruct();
+    attack_groups.destruct();
+    points_to_avoid.destruct();
+    quarter_points.destruct();
+    points_to_guard.destruct();
+    assembly_points.destruct();
+    vehicles_to_take_up.destruct();
+    repair_vehicles.destruct();
+    ::destruct(&enemies_near, (OrderArrayBase *)0);
+    ::destruct(&transporters, (VehicleArrayBase *)0);
+    ::destruct(&supply_vehicles, (VehicleArrayBase *)0);
+    ::destruct(&mine_layers, (VehicleArrayBase *)0);
+    ::destruct(&resource_vehicles, (VehicleArrayBase *)0);
+    ::destruct(&builders, (VehicleArrayBase *)0);
+    ::destruct(&ordered_units, (OrderedProductArrayInUse *)0);
+    ::destruct(&asked_buildings, (OrderedBuildingArrayInUse *)0);
+    ::destruct(&ordered_buildings, (OrderedBuildingArrayInUse *)0);
+    CountedRoot::destruct();
 }
 
 // --- what it lacks -------------------------------------------------------------------------
@@ -683,10 +683,10 @@ void PartAi::FUN_00580830()
             want_building(0x17, -1, 0xff, -1, 0);
         else {
             Building *building = numbered(part, 0x170000);
-            if (building && building->FUN_0042efe0() < 4) {
-                Type_0058f470 *plan = FUN_0057ceb0(0);
+            if (building && building->carried_count() < 4) {
+                BuildingPlan *plan = add_plan(0);
                 plan->field_0 = 1;
-                plan->field_8 = 0x170000;
+                plan->building_number = 0x170000;
                 plan->field_18 = 4;
             }
         }
@@ -698,7 +698,7 @@ static __forceinline int may_build_inline(PartAi *ai, int kind)
 {
     if (ai->building_name(kind)) {
         int entry = g_parameters.find_entry(ai->building_name(kind));
-        if (ai->part->FUN_004cf900()->index_of(entry) >= 0)
+        if (ai->part->researched_items()->index_of(entry) >= 0)
             return 1;
     }
     return 0;
@@ -726,31 +726,31 @@ void PartAi::FUN_0057c160()
     }
 }
 
-extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out);
 
 // A tile shown while they are
 static __forceinline void show_tile(int x, int y)
 {
-    if (DAT_009da988)
+    if (g_taken_tiles_shown)
         g_tiles[y][x] = g_tiles[y][x] & 0xf87fffff | 0x400000;
 }
 
-// An enemy kept in its field_ac, unless it's there
+// An enemy kept in its enemies_near, unless it's there
 static __forceinline void add_enemy(PartAi *ai, CountedObject *object)
 {
-    for (int i = 0; i < ai->field_ac.count; i++)
-        if (object == ai->field_ac.elements[i])
+    for (int i = 0; i < ai->enemies_near.count; i++)
+        if (object == ai->enemies_near.elements[i])
             return;
-    add(&ai->field_ac, object);
+    add(&ai->enemies_near, object);
 }
 
-void PartAi::FUN_0057be70(Building *building)
+void PartAi::look_for_enemies_near(Building *building)
 {
     int building_x = high_byte(building->position.x);
     int building_y = high_byte(building->position.y);
     for (int dx = -3; dx < 3; dx++)
         for (int dy = -3; dy < 3; dy++) {
-            if (!building->FUN_00548850(dx, dy))
+            if (!building->stands_on(dx, dy))
                 continue;
             for (int by_x = -2; by_x <= 2; by_x++)
                 for (int by_y = -2; by_y <= 2; by_y++) {
@@ -758,12 +758,12 @@ void PartAi::FUN_0057be70(Building *building)
                     int y = building_y + dy + by_y;
                     show_tile(x, y);
                     CountedObject *object = 0;
-                    FUN_005488c0(x, y, 0, &object);
+                    find_object_at(x, y, 0, &object);
                     if (object && IS_A(object, OBJECT_ACTIVE)) {
                         PlayerPart *part = ((MapObject *)object)->player_part();
                         if (this->part->is_enemy(part)) {
                             add_enemy(this, object);
-                            if (field_1c8 & 2)
+                            if (features_2 & 2)
                                 for (int i = 0; i < 6; i++)
                                     if (may_build_inline(this, i + 0x11)) {
                                         want_building(i + 0x11, i + 0x11,
@@ -802,7 +802,7 @@ static __forceinline void tile_at(Position *point, const Position &position)
     point->z = 0;
 }
 
-void PartAi::FUN_00578850(Position *point)
+void PartAi::find_middle(Position *point)
 {
     Building *building;
     if (!(building = numbered_by_call(part, 0x10000))
@@ -814,18 +814,18 @@ void PartAi::FUN_00578850(Position *point)
             tile_at(point, building_at(list, first)->position);
             return;
         }
-        for (int i = 0; i < field_48.count; i++)
-            if (!(field_48.elements[i]->flags & 2)) {
-                List<ByDeleting>::remove_at(&field_48, i);
+        for (int i = 0; i < builders.count; i++)
+            if (!(builders.elements[i]->flags & 2)) {
+                List<ByDeleting>::remove_at(&builders, i);
                 i--;
             }
-    if (field_48.count == 0) {
+    if (builders.count == 0) {
         Level *level = part->get_level();
         int number = part->player_number;
         int x, y;
-        if (level->header.starting_points[number].field_4 & 1) {
-            x = level->header.starting_points[number].field_0 + level->edges.left;
-            y = level->header.starting_points[number].field_1 + level->edges.top;
+        if (level->header.starting_points[number].start_flags & 1) {
+            x = level->header.starting_points[number].x + level->edges.left;
+            y = level->header.starting_points[number].y + level->edges.top;
         } else {
             x = (level->edges.left + level->edges.right) / 2;
             y = (level->edges.top + level->edges.bottom) / 2;
@@ -834,7 +834,7 @@ void PartAi::FUN_00578850(Position *point)
         point->y = y;
         point->z = 0;
     } else
-        tile_at(point, ((MapObject *)field_48.elements[0])->position);
+        tile_at(point, ((MapObject *)builders.elements[0])->position);
     } else
         tile_at(point, building->position);
 }
@@ -842,14 +842,14 @@ void PartAi::FUN_00578850(Position *point)
 // How many of a role it has ordered and wants, and its builders
 static __forceinline int role_count(PartAi *ai, int role)
 {
-    int have = ai->field_c0.count;
+    int have = ai->repair_vehicles.count;
     int ordered = 0;
     int i;
-    for (i = 0; i < ai->field_30.count; i++)
-        if (ai->field_30.elements[i].field_4 == role)
+    for (i = 0; i < ai->ordered_units.count; i++)
+        if (ai->ordered_units.elements[i].role == role)
             ordered++;
-    for (i = 0; i < ai->field_1e4.count; i++)
-        if (ai->field_1e4.elements[i].field_4 == role)
+    for (i = 0; i < ai->wanted_units.count; i++)
+        if (ai->wanted_units.elements[i].role == role)
             ordered++;
     return ordered + have;
 }
@@ -866,22 +866,22 @@ static __forceinline void add_plain(A *array, const E &entry)
 // A unit of a role wanted
 static __forceinline void want_unit(PartAi *ai, int role)
 {
-    Type_0057d6b0 unit;
-    unit.field_4 = role;
+    WantedUnit unit;
+    unit.role = role;
     unit.field_0 = -1;
-    add_plain(&ai->field_1e4, unit);
+    add_plain(&ai->wanted_units, unit);
 }
 
-void PartAi::FUN_00580330()
+void PartAi::plan_builders()
 {
     if (!(ai_flags & 2))
         return;
-    if (part->player->FUN_0046def0()->FUN_005759f0(0xc, 0) == -1)
+    if (part->player->get_research_ai()->record_for_role(0xc, 0) == -1)
         return;
     int i;
-    for (i = 0; i < field_c0.count; i++)
-        if (!(field_c0.elements[i]->flags & 2)) {
-            List<Inline>::remove_at(&field_c0, i);
+    for (i = 0; i < repair_vehicles.count; i++)
+        if (!(repair_vehicles.elements[i]->flags & 2)) {
+            List<Inline>::remove_at(&repair_vehicles, i);
             i--;
         }
     int wanted = (size_of(*part->buildings_slot()) + 8) / 8;
@@ -893,7 +893,7 @@ void PartAi::FUN_00580330()
 
 // --- the regions about a building ----------------------------------------------------------
 
-extern "C" Class_0073ac10 DAT_009d0950; // the regions the present search has seen
+extern "C" RegionSet g_searched_regions; // the regions the present search has seen
 extern "C" BYTE DAT_009d0948;           // bit 0: that map ended
 
 // Whether there's a way from one region to another
@@ -903,23 +903,23 @@ extern "C" void FUN_0057eb20()
 {
     if (!(DAT_009d0948 & 1)) {
         DAT_009d0948 |= 1;
-        DAT_009d0950.destruct();
+        g_searched_regions.destruct();
     }
 }
 
 extern "C" void FUN_0057eae0()
 {
-    set_vftable(&DAT_009d0950, &Class_0073ac10::vftable);
-    DAT_009d0950.field_4 = 0;
-    DAT_009d0950.field_8 = 17;
-    DAT_009d0950.field_c = 0;
-    DAT_009d0950.field_10 = 0;
-    DAT_009d0950.field_14 = 0;
-    DAT_009d0950.field_18 = 10;
+    set_vftable(&g_searched_regions, &RegionSet::vftable);
+    g_searched_regions.buckets = 0;
+    g_searched_regions.bucket_count = 17;
+    g_searched_regions.count = 0;
+    g_searched_regions.free_entries = 0;
+    g_searched_regions.blocks = 0;
+    g_searched_regions.block_entries = 10;
     atexit(FUN_0057eb20);
 }
 
-Class_0073ac10 *Class_0073ac10::deleting_destructor(unsigned flags)
+RegionSet *RegionSet::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -933,15 +933,15 @@ static __forceinline Counted *region_at(int x, int y, int layer)
 #ifdef PORT
     int number = region_number_at(x, y, layer, 0);
 #else
-    int number = DAT_0089c8a0[layer][0][y][x];
+    int number = g_region_numbers[layer][0][y][x];
 #endif
-    return (number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1]
-                   : Type_0063b4f0()).region;
+    return (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
+                   : HeldRegion()).region;
 }
 
 // Whether a region can be come to from the tiles in a building's row and
 // column (0: there's nowhere to go, so yes)
-extern "C" int __stdcall FUN_0057ebb0(const Building *building, Counted *target)
+extern "C" int __stdcall is_region_reached_from_building(const Building *building, Counted *target)
 {
     if (!target)
         return 1;
@@ -952,20 +952,20 @@ extern "C" int __stdcall FUN_0057ebb0(const Building *building, Counted *target)
     int layer = building->position.z >> 13;
     for (int column = x - 3; column < x + 3; column++) {
         Counted *region = region_at(column, y, layer);
-        if (region && !DAT_009d0950.lookup(region)) {
+        if (region && !g_searched_regions.lookup(region)) {
             if (region == target || region_distance(region, target))
                 return 1;
-            DAT_009d0950.at(region) = 0;
+            g_searched_regions.at(region) = 0;
         }
     }
     for (int row = y - 3; row < y + 3; row++) {
         Counted *region = region_at(x, row, layer);
         if (region == target)
             return 1;
-        if (region && !DAT_009d0950.lookup(region)) {
+        if (region && !g_searched_regions.lookup(region)) {
             if (region_distance(region, target))
                 return 1;
-            DAT_009d0950.at(region) = 0;
+            g_searched_regions.at(region) = 0;
         }
     }
     return 0;
@@ -975,7 +975,7 @@ extern "C" int __stdcall FUN_0057ebb0(const Building *building, Counted *target)
 
 static __forceinline void set_taken(int tile)
 {
-    unsigned *word = &DAT_009d4978[tile >> 5];
+    unsigned *word = &g_tiles_taken[tile >> 5];
     *word = *word | 1 << (tile & 31);
 }
 
@@ -992,13 +992,13 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
     int dx, dy;
     for (dx = -3; dx < 3; dx++)
         for (dy = -3; dy < 3; dy++)
-            if (building->FUN_00548850(dx, dy))
+            if (building->stands_on(dx, dy))
                 count++;
     if (count == 1) {
         // one tile: those about it
         for (dx = -3; dx < 3; dx++)
             for (dy = -3; dy < 3; dy++)
-                if (building->FUN_00548850(dx, dy))
+                if (building->stands_on(dx, dy))
                     for (int i = -1; i <= 1; i++)
                         for (int j = -1; j <= 1; j++)
                             TAKE_TILE(x + dx + i, y + dy + j)
@@ -1010,7 +1010,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int a)
     int wide = (is_6 || is_8) && part->player->race == RACE_UCS;
     for (dx = -3; dx < 3; dx++)
         for (dy = -3; dy < 3; dy++) {
-            if (!building->FUN_00548850(dx, dy))
+            if (!building->stands_on(dx, dy))
                 continue;
             int i, j;
             if (is_4) {
@@ -1042,7 +1042,7 @@ static __forceinline int is_blocked(Building *building, int x, int y)
 {
     for (int dx = -3; dx <= 3; dx++)
         for (int dy = -3; dy <= 3; dy++)
-            if (building->FUN_00548850(dx, dy) && is_taken((y + dy) * 256 + x + dx))
+            if (building->stands_on(dx, dy) && is_taken((y + dy) * 256 + x + dx))
                 return 1;
     return 0;
 }
@@ -1050,13 +1050,13 @@ static __forceinline int is_blocked(Building *building, int x, int y)
 // The resources in the 7 by 7 tiles about a point a mine can stand at, and
 // the point moved, a tile at a time, while that takes in a row with some
 // for one with none; 0 if it can't stand there
-extern "C" int __stdcall FUN_0057e3b0(Building *building, int *x, int *y)
+extern "C" int __stdcall resources_about_point(Building *building, int *x, int *y)
 {
-    Inline_004127b0 position;
-    position.field_0 = *x;
-    position.field_2 = *y;
-    position.field_4 = 0;
-    if (!building->FUN_00428600((Position *)&position, 0, 0))
+    ClearedPosition position;
+    position.x = *x;
+    position.y = *y;
+    position.z = 0;
+    if (!building->can_stand_at((Position *)&position, 0, 0))
         return 0;
     int sum = 0;
     int i;
@@ -1069,10 +1069,10 @@ extern "C" int __stdcall FUN_0057e3b0(Building *building, int *x, int *y)
             lost += g_resources[*y - 3][*x + i];
             gained += g_resources[*y + 4][*x + i];
         }
-        position.field_0 = *x;
-        position.field_2 = *y + 1;
+        position.x = *x;
+        position.y = *y + 1;
         if (lost == 0 && gained > 0
-            && building->FUN_00428600((Position *)&position, 0, 0)
+            && building->can_stand_at((Position *)&position, 0, 0)
             && !is_blocked(building, *x, *y + 1)) {
             ++*y;
             continue;
@@ -1083,9 +1083,9 @@ extern "C" int __stdcall FUN_0057e3b0(Building *building, int *x, int *y)
             gained += g_resources[*y - 4][*x + i];
             lost += g_resources[*y + 3][*x + i];
         }
-        position.field_2 = *y - 1;
+        position.y = *y - 1;
         if (gained > 0 && lost == 0
-            && building->FUN_00428600((Position *)&position, 0, 0)
+            && building->can_stand_at((Position *)&position, 0, 0)
             && !is_blocked(building, *x, *y - 1)) {
             --*y;
             continue;
@@ -1094,10 +1094,10 @@ extern "C" int __stdcall FUN_0057e3b0(Building *building, int *x, int *y)
             left += g_resources[*y + i][*x - 3];
             right += g_resources[*y + i][*x + 4];
         }
-        position.field_0 = *x + 1;
-        position.field_2 = *y;
+        position.x = *x + 1;
+        position.y = *y;
         if (left == 0 && right > 0
-            && building->FUN_00428600((Position *)&position, 0, 0)
+            && building->can_stand_at((Position *)&position, 0, 0)
             && !is_blocked(building, *x + 1, *y)) {
             ++*x;
             continue;
@@ -1108,9 +1108,9 @@ extern "C" int __stdcall FUN_0057e3b0(Building *building, int *x, int *y)
             gained += g_resources[*y + i][*x - 4];
             lost += g_resources[*y + i][*x + 3];
         }
-        position.field_0 = *x - 1;
+        position.x = *x - 1;
         if (gained > 0 && lost == 0
-            && building->FUN_00428600((Position *)&position, 0, 0)
+            && building->can_stand_at((Position *)&position, 0, 0)
             && !is_blocked(building, *x - 1, *y)) {
             --*x;
             continue;
@@ -1131,20 +1131,20 @@ static __forceinline Counted *region_of(MapObject *unit)
     int y = high_byte(unit->position.y);
     int x = high_byte(unit->position.x);
     const unsigned &kind = movement_of(unit);
-    const BYTE &number = DAT_0089c8a0[layer][kind & 1][y][x];
-    return (number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1]
-                   : Type_0063b4f0()).region;
+    const BYTE &number = g_region_numbers[layer][kind & 1][y][x];
+    return (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
+                   : HeldRegion()).region;
 }
 
 // Two held objects changed about
 static __forceinline void swap_held(CountedObject *&a, CountedObject *&b)
 {
-    Held_0073d150 moved;
-    moved.field_0 = a;
-    if (moved.field_0)
-        ++moved.field_0->references;
+    HeldElement moved;
+    moved.object = a;
+    if (moved.object)
+        ++moved.object->references;
     assign_held(a, b);
-    assign_held(b, moved.field_0);
+    assign_held(b, moved.object);
 }
 
 // How many of a role are ordered and wanted, and how many it has
@@ -1153,11 +1153,11 @@ static __forceinline int role_count(PartAi *ai, int role, const VehicleArray &ow
     int have = owned.count;
     int ordered = 0;
     int i;
-    for (i = 0; i < ai->field_30.count; i++)
-        if (ai->field_30.elements[i].field_4 == role)
+    for (i = 0; i < ai->ordered_units.count; i++)
+        if (ai->ordered_units.elements[i].role == role)
             ordered++;
-    for (i = 0; i < ai->field_1e4.count; i++)
-        if (ai->field_1e4.elements[i].field_4 == role)
+    for (i = 0; i < ai->wanted_units.count; i++)
+        if (ai->wanted_units.elements[i].role == role)
             ordered++;
     return ordered + have;
 }
@@ -1166,17 +1166,17 @@ static __forceinline int ordered_count(PartAi *ai, int role)
 {
     int ordered = 0;
     int i;
-    for (i = 0; i < ai->field_30.count; i++)
-        if (ai->field_30.elements[i].field_4 == role)
+    for (i = 0; i < ai->ordered_units.count; i++)
+        if (ai->ordered_units.elements[i].role == role)
             ordered++;
-    for (i = 0; i < ai->field_1e4.count; i++)
-        if (ai->field_1e4.elements[i].field_4 == role)
+    for (i = 0; i < ai->wanted_units.count; i++)
+        if (ai->wanted_units.elements[i].role == role)
             ordered++;
     return ordered;
 }
 
 // A unit of a role wanted, SetSize out of line
-static __forceinline void add_called(Class_0073ab70 *array, const Type_0057d6b0 &unit)
+static __forceinline void add_called(WantedUnitArray *array, const WantedUnit &unit)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -1184,10 +1184,10 @@ static __forceinline void add_called(Class_0073ab70 *array, const Type_0057d6b0 
 }
 static __forceinline void add_unit(PartAi *ai, int role, int kind)
 {
-    Type_0057d6b0 unit;
-    unit.field_4 = role;
+    WantedUnit unit;
+    unit.role = role;
     unit.field_0 = kind;
-    add_called(&ai->field_1e4, unit);
+    add_called(&ai->wanted_units, unit);
 }
 
 // MFC's RemoveAt with a count of one, as a function given the array (as a
@@ -1207,15 +1207,15 @@ static __forceinline void remove_plain(A *array, int index)
 void PartAi::FUN_0057fc50()
 {
     int count = 0;
-    for (int i = 0; i < field_48.count; i++) {
-        if (!(field_48.elements[i]->flags & 2) || field_48.elements[i]->flags & 0x4000000) {
-            remove_plain(&field_48, i);
+    for (int i = 0; i < builders.count; i++) {
+        if (!(builders.elements[i]->flags & 2) || builders.elements[i]->flags & 0x4000000) {
+            remove_plain(&builders, i);
             i--;
-        } else if (region_of((MapObject *)field_48.elements[i]))
+        } else if (region_of((MapObject *)builders.elements[i]))
             count++;
-        else if (i == 0 && field_48.count > 1) {
-            // The first is the one 0x57afd0 tries: another in its place
-            swap_held(field_48.elements[0], field_48.elements[1]);
+        else if (i == 0 && builders.count > 1) {
+            // The first is the one find_free_builder tries: another in its place
+            swap_held(builders.elements[0], builders.elements[1]);
             i = -1;
         }
     }
@@ -1223,16 +1223,17 @@ void PartAi::FUN_0057fc50()
         want_unit(this, 7);
 }
 
-void PartAi::FUN_00581a30()
+void PartAi::plan_transporters()
 {
     int units = 0;
-    for (int unit = 0; unit < field_14c.count; unit++)
-        units += ((UnitList *)field_14c.elements[unit])->units.count;
-    units += FUN_00586250(&field_1b0) + FUN_00586250(&field_188) + FUN_00586250(&field_174);
+    for (int unit = 0; unit < attack_groups.count; unit++)
+        units += ((UnitList *)attack_groups.elements[unit])->units.count;
+    units += units_in_groups(&ship_defence_groups) + units_in_groups(&defence_groups)
+        + units_in_groups(&ship_attack_groups);
     int wanted = (units + 9) / 10;
     int count = buildings_of_kind(part, 0x10);
     if (count) {
-        if (features & 0x100 && role_count(this, 6, field_84) < 2) {
+        if (features & 0x100 && role_count(this, 6, supply_vehicles) < 2) {
             add_unit(this, 6, 0x10);
             ai_flags &= ~8;
         } else
@@ -1240,9 +1241,9 @@ void PartAi::FUN_00581a30()
         int i;
         // (the original's: the one moved down to a removed one's place isn't
         // looked at)
-        for (i = 0; i < field_84.count; i++)
-            if (!(field_84.elements[i]->flags & 2))
-                List<ByDestructor>::remove_at(&field_84, i);
+        for (i = 0; i < supply_vehicles.count; i++)
+            if (!(supply_vehicles.elements[i]->flags & 2))
+                List<ByDestructor>::remove_at(&supply_vehicles, i);
     }
     if (features & 0x80 && count < (wanted + 4) / 5) {
         want_building(0x10, -1, -1, -1, 0);
@@ -1257,26 +1258,26 @@ static __forceinline int at_most(int value, int limit)
     return value < limit ? value : limit;
 }
 
-// Its enemy's part in the level (0x580650, inline)
+// Its enemy's part in the level (PartAi::enemy_part, inline)
 static __forceinline PlayerPart *enemy_of(PartAi *ai)
 {
-    if (ai->field_ec >= 0 && ai->features & 0x8000000) {
+    if (ai->chosen_enemy >= 0 && ai->features & 0x8000000) {
         Level *level = ai->part->get_level();
-        Player *enemy = g_players[ai->field_ec];
+        Player *enemy = g_players[ai->chosen_enemy];
         return enemy->part_in(level_index(level));
     }
     return 0;
 }
 
-void PartAi::FUN_00581de0()
+void PartAi::plan_defences()
 {
     if (features & 0x1000000) {
         int count = buildings_of_kind(part, 0xb) + buildings_of_kind(part, 0xd);
         int wanted = 0;
         PlayerPart *enemy = enemy_of(this);
         if (enemy) {
-            wanted = at_most(enemy->get_ai()->FUN_005785a0(0xd), 2)
-                + enemy->get_ai()->FUN_005785a0(0xb);
+            wanted = at_most(enemy->get_ai()->count_of_kind(0xd), 2)
+                + enemy->get_ai()->count_of_kind(0xb);
         }
         if (!wanted)
             wanted = 1;
@@ -1290,8 +1291,8 @@ void PartAi::FUN_00581de0()
         int wanted = 0;
         PlayerPart *enemy = enemy_of(this);
         if (enemy) {
-            wanted = enemy->get_ai()->FUN_005785a0(0xd)
-                + enemy->get_ai()->FUN_005785a0(0xc);
+            wanted = enemy->get_ai()->count_of_kind(0xd)
+                + enemy->get_ai()->count_of_kind(0xc);
         }
         if (wanted <= 1)
             wanted = 2;
@@ -1303,9 +1304,9 @@ void PartAi::FUN_00581de0()
     if (features & 0x4000000) {
         int count = buildings_of_kind(part, 0xe);
         int wanted = 0;
-        PlayerPart *enemy = FUN_00580650();
+        PlayerPart *enemy = enemy_part();
         if (enemy)
-            wanted = enemy->get_ai()->FUN_005785a0(0xe);
+            wanted = enemy->get_ai()->count_of_kind(0xe);
         if (count < wanted)
             want_building(0xe, -1, -1, -1, 0);
     }
@@ -1314,7 +1315,7 @@ void PartAi::FUN_00581de0()
 // What a building of its or a unit aims at, kept in its field_ac
 static __forceinline CountedObject *aim_of(CountedObject *unit)
 {
-    return ((CActive *)unit)->FUN_0040de10();
+    return ((CActive *)unit)->own_get_last_shooter();
 }
 
 static __forceinline int is_unit_101(CountedObject *object)
@@ -1325,75 +1326,75 @@ static __forceinline int is_unit_101(CountedObject *object)
 // The best shield the part's player has for a building
 static __forceinline int shield_for(PlayerPart *part, Building *building)
 {
-    return part->player->get_research()->FUN_0052d690(building->entry_id);
+    return part->player->get_research()->best_shield_for(building->entry_id);
 }
 
-void PartAi::FUN_0057c510(int a)
+void PartAi::defend(int a)
 {
     if (!(features & 0x2000))
         return;
     if (!a)
-        set_size(&field_ac, 0, (ByDeleting *)0);
+        set_size(&enemies_near, 0, (ByDeleting *)0);
     ObjectArray **list = part->buildings_slot();
     int i = -1;
     while (List<ByDeleting>::next_live_at(*list, i)) {
         Building *building = building_at(list, i);
-        FUN_0057be70(building);
-        CountedObject *aim = building->FUN_0040de10();
+        look_for_enemies_near(building);
+        CountedObject *aim = building->own_get_last_shooter();
         if (aim && is_unit_101(aim)) {
-            if (field_1c8 & 0x40) {
+            if (features_2 & 0x40) {
                 int shield = shield_for(part, building);
                 if (shield != building->shield_entry) {
                     UnitCommand *command = make_command(0x158);
-                    command->field_18 = shield;
+                    command->parameter = shield;
                     hold(command->target_object, (CountedObject *)building);
-                    building->player_part()->FUN_004c96e0(command);
+                    building->player_part()->carry_out_player_command(command);
                     release(command);
                 }
             }
             add_enemy(this, aim);
         }
     }
-    for (i = 0; i < field_5c.count; i++) {
-        CountedObject *aim = aim_of(field_5c.elements[i]);
+    for (i = 0; i < resource_vehicles.count; i++) {
+        CountedObject *aim = aim_of(resource_vehicles.elements[i]);
         if (aim && is_unit_101(aim))
             add_enemy(this, aim);
     }
-    for (i = 0; i < field_48.count; i++) {
-        CountedObject *aim = aim_of(field_48.elements[i]);
+    for (i = 0; i < builders.count; i++) {
+        CountedObject *aim = aim_of(builders.elements[i]);
         if (aim && is_unit_101(aim))
             add_enemy(this, aim);
     }
-    if (field_ac.count > 0) {
+    if (enemies_near.count > 0) {
         // The first attacked by its groups
         UnitCommand *command = make_command(COMMAND_ATTACK);
         command->parameters[0] = 0;
         command->parameters[1] = 0;
         command->parameters[2] = 0;
-        hold(command->target_object, field_ac.elements[0]);
-        if (part->player->field_4c != 2) {
-            UnitListArray **groups = part->FUN_004cc930();
+        hold(command->target_object, enemies_near.elements[0]);
+        if (part->player->control != 2) {
+            UnitListArray **groups = part->groups_slot();
             int n = -1;
             while (List<ByDeleting>::next_live_at(*groups, n))
                 if ((*groups)->elements[n]->native_flags & 0x40000000)
                     (*groups)->elements[n]->FUN_004c2820(command);
-        } else if (field_188.count) {
+        } else if (defence_groups.count) {
             int n;
-            for (n = 0; n < field_188.count; n++)
-                field_188.elements[n]->FUN_004c2820(command);
+            for (n = 0; n < defence_groups.count; n++)
+                defence_groups.elements[n]->FUN_004c2820(command);
             if (a)
-                for (n = 0; n < field_14c.count; n++)
-                    field_14c.elements[n]->FUN_004c2820(command);
+                for (n = 0; n < attack_groups.count; n++)
+                    attack_groups.elements[n]->FUN_004c2820(command);
         }
         release(command);
     }
-    for (i = 0; i < field_104.count; i++)
-        if (field_188.count > i + 1) {
+    for (i = 0; i < points_to_guard.count; i++)
+        if (defence_groups.count > i + 1) {
             UnitCommand *command = make_command(COMMAND_MOVE);
-            command->parameters[0] = (BYTE)field_104.elements[i].x;
-            command->parameters[1] = (BYTE)field_104.elements[i].y;
-            command->parameters[2] = (BYTE)field_104.elements[i].z;
-            field_188.elements[i + 1]->give_command(command);
+            command->parameters[0] = (BYTE)points_to_guard.elements[i].x;
+            command->parameters[1] = (BYTE)points_to_guard.elements[i].y;
+            command->parameters[2] = (BYTE)points_to_guard.elements[i].z;
+            defence_groups.elements[i + 1]->give_command(command);
             release(command);
         }
 }
@@ -1418,12 +1419,12 @@ static __forceinline void forget(A *array, Level *level, Release *)
     }
 }
 
-static __forceinline void remove_order(Class_0073ab60 *array, int index)
+static __forceinline void remove_order(ObjectPairArray *array, int index)
 {
     int move = array->count - (index + 1);
-    Type_0058f7a0 *gone = &array->elements[index];
+    ObjectPair *gone = &array->elements[index];
     for (int count = 1; count; count--, gone++)
-        gone->~Type_0058f7a0();
+        gone->~ObjectPair();
     if (move)
         memcpy(&array->elements[index], &array->elements[index + 1], move * sizeof *array->elements);
     array->count--;
@@ -1431,31 +1432,31 @@ static __forceinline void remove_order(Class_0073ab60 *array, int index)
 
 void PartAi::FUN_00579ca0(Level *level)
 {
-    forget(&field_48, level, (ByDeleting *)0);
-    forget(&field_5c, level, (ByDeleting *)0);
-    forget(&field_70, level, (ByDeleting *)0);
-    forget(&field_84, level, (ByDestructor *)0);
-    forget(&field_98, level, (ByDestructor *)0);
-    forget(&field_ac, level, (ByDestructor *)0);
-    forget(&field_c0, level, (ByDestructor *)0);
-    forget(&field_d4, level, (Inline *)0);
+    forget(&builders, level, (ByDeleting *)0);
+    forget(&resource_vehicles, level, (ByDeleting *)0);
+    forget(&mine_layers, level, (ByDeleting *)0);
+    forget(&supply_vehicles, level, (ByDestructor *)0);
+    forget(&transporters, level, (ByDestructor *)0);
+    forget(&enemies_near, level, (ByDestructor *)0);
+    forget(&repair_vehicles, level, (ByDestructor *)0);
+    forget(&vehicles_to_take_up, level, (Inline *)0);
     int i = 0;
-    while (i < field_1f8.count) {
-        if (field_1f8.elements[i].field_0 && is_in(field_1f8.elements[i].field_0, level)
-            || field_1f8.elements[i].field_4
-                && ((UnitCommand *)field_1f8.elements[i].field_4)->target_object
-                && ((CActive *)((UnitCommand *)field_1f8.elements[i].field_4)->target_object)
+    while (i < waiting_commands.count) {
+        if (waiting_commands.elements[i].commanded && is_in(waiting_commands.elements[i].commanded, level)
+            || waiting_commands.elements[i].command
+                && ((UnitCommand *)waiting_commands.elements[i].command)->target_object
+                && ((CActive *)((UnitCommand *)waiting_commands.elements[i].command)->target_object)
                     ->player_part()
-                && is_in(((UnitCommand *)field_1f8.elements[i].field_4)->target_object, level))
-            remove_order(&field_1f8, i);
+                && is_in(((UnitCommand *)waiting_commands.elements[i].command)->target_object, level))
+            remove_order(&waiting_commands, i);
         else
             i++;
     }
     i = 0;
-    while (i < field_20c.count) {
-        if (field_20c.elements[i] && ((CActive *)field_20c.elements[i])->player_part()
-            && is_in(field_20c.elements[i], level))
-            List<Inline>::remove_at(&field_20c, i);
+    while (i < buildings_to_attack.count) {
+        if (buildings_to_attack.elements[i] && ((CActive *)buildings_to_attack.elements[i])->player_part()
+            && is_in(buildings_to_attack.elements[i], level))
+            List<Inline>::remove_at(&buildings_to_attack, i);
         else
             i++;
     }
@@ -1466,18 +1467,18 @@ void PartAi::FUN_00579ca0(Level *level)
 // The search begun from a tile
 static __forceinline void begin_search(int tile)
 {
-    DAT_009d6978.field_2008 = 0;
-    memset(&DAT_009d8988, 0, sizeof DAT_009d8988);
-    DAT_009d6978.field_2004 = 0x800;
-    DAT_009d6978.field_0[0x800] = tile;
+    g_tiles_to_search.write_at = 0;
+    memset(&g_tiles_searched, 0, sizeof g_tiles_searched);
+    g_tiles_to_search.read_at = 0x800;
+    g_tiles_to_search.field_0[0x800] = tile;
 }
 
 static __forceinline void search_on(int x, int y)
 {
     int tile = y * 256 + x;
-    if (!DAT_009d8988.has(tile)) {
-        DAT_009d8988.add(tile);
-        DAT_009d6978.put(y << 16 | x);
+    if (!g_tiles_searched.has(tile)) {
+        g_tiles_searched.add(tile);
+        g_tiles_to_search.put(y << 16 | x);
     }
 }
 
@@ -1513,19 +1514,19 @@ static __forceinline RECT inside(Level *level)
     return tiles;
 }
 
-int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
-                         int (__stdcall *right)(Building *object, const int *x,
-                                                const int *y),
-                         int reached)
+int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
+                       int (__stdcall *right)(Building *object, const int *x,
+                                              const int *y),
+                       int reached)
 {
-    DAT_009da990 = 0;
+    g_next_building_direction = 0;
     RECT tiles = inside(part->get_level());
     FUN_005786b0();
     int from = y << 16 | x;
     for (int pass = 1; pass >= 0; pass--) {
         begin_search(from);
         do {
-            int tile = DAT_009d6978.take();
+            int tile = g_tiles_to_search.take();
             x = tile & 0xffff;
             y = tile >> 16;
             if (pass != 0 && !region_at(x, y, 0) && (g_tiles[y][x] & 0x7000) != 0x4000)
@@ -1534,8 +1535,8 @@ int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
                 int comes = 0;
                 if (part->player->race == RACE_LC)
                     comes = 1;
-                for (int i = 0; i < field_48.count; i++) {
-                    if (!(field_48.elements[i]->flags & 2))
+                for (int i = 0; i < builders.count; i++) {
+                    if (!(builders.elements[i]->flags & 2))
                         continue;
                     // (the original's: both are the tile's own, not the builder's)
                     Counted *own = region_at(x, y, 0);
@@ -1554,7 +1555,7 @@ int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
                 }
             }
             search_about(x, y, tiles);
-        } while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008);
+        } while (g_tiles_to_search.read_at != g_tiles_to_search.write_at);
     }
     return 0;
 }
@@ -1562,13 +1563,13 @@ int PartAi::FUN_00582f30(Building *object, int x, int y, int *out_x, int *out_y,
 // Its starting point in the level: -1 without
 static __forceinline int start_x(Level *level, int number)
 {
-    return level->header.starting_points[number].field_4 & 1
-        ? level->header.starting_points[number].field_0 + level->edges.left : -1;
+    return level->header.starting_points[number].start_flags & 1
+        ? level->header.starting_points[number].x + level->edges.left : -1;
 }
 static __forceinline int start_y(Level *level, int number)
 {
-    return level->header.starting_points[number].field_4 & 1
-        ? level->header.starting_points[number].field_1 + level->edges.top : -1;
+    return level->header.starting_points[number].start_flags & 1
+        ? level->header.starting_points[number].y + level->edges.top : -1;
 }
 
 static __forceinline void mark(PartAi *ai, Building *building, int a)
@@ -1579,17 +1580,17 @@ static __forceinline void mark(PartAi *ai, Building *building, int a)
 
 // The tiles taken by its buildings, those of others that it leads to and those
 // ordered; the starting point too, if asked
-void PartAi::FUN_0057cbd0(int a)
+void PartAi::mark_taken_tiles(int a)
 {
     Level *level = part->get_level();
     MissionHeader::Start *start = &level->header.starting_points[part->player_number];
-    int x = start->field_4 & 1 ? start->field_0 : -1;
+    int x = start->start_flags & 1 ? start->x : -1;
     if (x >= 0)
         x += level->edges.left;
-    int y = start->field_4 & 1 ? start->field_1 : -1;
+    int y = start->start_flags & 1 ? start->y : -1;
     if (y >= 0)
         y += level->edges.top;
-    if (field_1c8 & 0x400)
+    if (features_2 & 0x400)
         for (int dx = -2; dx < 2; dx++)
             for (int dy = -2; dy < 2; dy++)
                 TAKE_TILE(x + dx, y + dy)
@@ -1600,14 +1601,14 @@ void PartAi::FUN_0057cbd0(int a)
         mark(this, building, a);
         int kind = building->building_kind;
         if (kind == 1 || kind == 2 || kind == 0xe || kind == 0xf)
-            for (int n = 0; n < building->FUN_0042efe0(); n++)
+            for (int n = 0; n < building->carried_count(); n++)
                 mark(this, (Building *)building->carried.elements[n], a);
     }
     ObjectArray **others = part->FUN_004cb630();
     i = -1;
     while (List<ByDeleting>::next_live_at(*others, i)) {
         Building *building = building_at(others, i);
-        Building *other = (Building *)building->field_238;
+        Building *other = (Building *)building->raised_building;
         int building_x = high_byte(building->position.x);
         int building_y = high_byte(building->position.y);
         if (other)
@@ -1615,9 +1616,9 @@ void PartAi::FUN_0057cbd0(int a)
         else
             mark_building_tiles(building, building_x, building_y, a);
     }
-    Class_00730a68 *orders = part->FUN_004cb650();
+    OrderedVehicleArray *orders = part->FUN_004cb650();
     for (int n = 0; n < orders->count; n++)
-        if (orders->elements[n].field_8 == part && orders->elements[n].command) {
+        if (orders->elements[n].paying_part == part && orders->elements[n].command) {
             UnitCommand *command = orders->elements[n].command;
             Building *building
                 = (Building *)make_map_object(command->field_1c, part, 1);
@@ -1627,7 +1628,7 @@ void PartAi::FUN_0057cbd0(int a)
         }
 }
 
-void PartAi::LS_00580870(int *x, int *y)
+void PartAi::find_reachable_start(int *x, int *y)
 {
     Level *level = part->get_level();
     *x = start_x(level, part->player_number);
@@ -1635,15 +1636,15 @@ void PartAi::LS_00580870(int *x, int *y)
     RECT tiles = inside(level);
     begin_search(*y << 16 | *x);
     do {
-        int tile = DAT_009d6978.take();
+        int tile = g_tiles_to_search.take();
         *x = tile & 0xffff;
         *y = tile >> 16;
         int what = g_tiles[*y][*x];
         int ground = 1 << (what & 0xf);
-        if ((ground & (WORD)DAT_0073a890 || ground & DAT_0073a894) && !(what & 0x7000))
+        if ((ground & (WORD)g_ground_kinds_to_stand || ground & g_water_kinds) && !(what & 0x7000))
             break;
         search_about(*x, *y, tiles);
-    } while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008);
+    } while (g_tiles_to_search.read_at != g_tiles_to_search.write_at);
 }
 
 int PartAi::LS_00580da0(MapObject *unit)
@@ -1666,20 +1667,20 @@ int PartAi::LS_00580da0(MapObject *unit)
     return far_off <= (players > 9) * 2 + 1;
 }
 
-int PartAi::LS_00580e60(int player)
+int PartAi::send_hero_guards(int player)
 {
     Player *owner = g_players[player];
     if (!owner)
         return 0;
     if (owner->part_in(level_index(part->get_level()))) {
-        CountedObject *hero = owner->FUN_004735b0(0);
+        CountedObject *hero = owner->get_script_unit(0);
         if (!hero || LS_00580da0((MapObject *)hero))
             return 0;
-        for (int i = 0; i < field_98.count; i++) {
+        for (int i = 0; i < transporters.count; i++) {
             UnitCommand *command;
-            if (((CActive *)field_98.elements[i])->LS_00557310_s310()) {
+            if (((CActive *)transporters.elements[i])->carries_unit()) {
                 int x, y;
-                LS_00580870(&x, &y);
+                find_reachable_start(&x, &y);
                 command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
@@ -1687,24 +1688,24 @@ int PartAi::LS_00580e60(int player)
                 command = make_command(COMMAND_TRANSPORTER_GET_UNIT);
                 hold(command->target_object, hero);
             }
-            ((CActive *)field_98.elements[i])->give_command(command);
+            ((CActive *)transporters.elements[i])->give_command(command);
             release(command);
         }
     }
     return 1;
 }
 
-void PartAi::LS_005820a0()
+void PartAi::want_hero_guards()
 {
     int count = 0;
-    for (int i = 0; i < field_98.count; i++) {
-        if (!(field_98.elements[i]->flags & 2)) {
-            List<Inline>::remove_at(&field_98, i);
+    for (int i = 0; i < transporters.count; i++) {
+        if (!(transporters.elements[i]->flags & 2)) {
+            List<Inline>::remove_at(&transporters, i);
             i--;
         } else
             count++;
     }
-    if (field_1c8 & 0x200 && ai_flags & 2 && ordered_count(this, 15) + count < 4)
+    if (features_2 & 0x200 && ai_flags & 2 && ordered_count(this, 15) + count < 4)
         want_unit(this, 15);
 }
 
@@ -1719,7 +1720,7 @@ void PartAi::LS_00583d10()
     if (!(features & 0x200) || !count)
         return;
     int number = 0;
-    for (int n = 0; n < field_84.count; n++) {
+    for (int n = 0; n < supply_vehicles.count; n++) {
         Building *building = 0;
         ListSlot *buildings = (ListSlot *)part->buildings_slot();
         int at = -1;
@@ -1729,40 +1730,40 @@ void PartAi::LS_00583d10()
                 break;
             }
         number = (number + 1) % count;
-        if (building && ((CActive *)field_84.elements[n])->FUN_0049bd90_s253() != building) {
+        if (building && ((CActive *)supply_vehicles.elements[n])->get_loading_building() != building) {
             UnitCommand *command = make_command(COMMAND_SET_TRANSPORTER_SUPPLY_CENTER);
             command->parameters[0] = 0;
             command->parameters[1] = 0;
             command->parameters[2] = 0;
             hold(command->target_object, (CountedObject *)building);
-            ((CActive *)field_84.elements[n])->give_command(command);
+            ((CActive *)supply_vehicles.elements[n])->give_command(command);
             release(command);
         }
     }
 }
 
-int PartAi::LS_00586400(CActive *vehicle, UnitListArray *first,
-                        UnitListArray *second)
+int PartAi::put_in_group_without_repairer(CActive *vehicle, UnitListArray *first,
+                                          UnitListArray *second)
 {
     int i;
     for (i = 0; i < first->count; i++)
-        if (!first->elements[i]->LS_004c56a0() && first->elements[i]->units.count
+        if (!first->elements[i]->has_repair_vehicle() && first->elements[i]->units.count
             && !(first->elements[i]->native_flags & 0x10)) {
             vehicle->set_leader(first->elements[i], 1);
             return 1;
         }
     for (i = 0; i < second->count; i++)
-        if (!second->elements[i]->LS_004c56a0() && second->elements[i]->units.count) {
+        if (!second->elements[i]->has_repair_vehicle() && second->elements[i]->units.count) {
             vehicle->set_leader(second->elements[i], 1);
             return 1;
         }
     for (i = 0; i < second->count; i++)
-        if (!second->elements[i]->LS_004c56a0()) {
+        if (!second->elements[i]->has_repair_vehicle()) {
             vehicle->set_leader(second->elements[i], 1);
             return 1;
         }
     for (i = 0; i < first->count; i++)
-        if (!first->elements[i]->LS_004c56a0()) {
+        if (!first->elements[i]->has_repair_vehicle()) {
             vehicle->set_leader(first->elements[i], 1);
             return 1;
         }
@@ -1773,7 +1774,7 @@ int PartAi::LS_00586400(CActive *vehicle, UnitListArray *first,
 
 // One plan let go of and the rest moved down
 template <class Release>
-static __forceinline void remove_plan(Class_0073ab80 *array, int index, Release *)
+static __forceinline void remove_plan(BuildingPlanArray *array, int index, Release *)
 {
     int move = array->count - index - 1;
     CountedObject **gone = &array->elements[index].field_c;
@@ -1787,16 +1788,16 @@ static __forceinline void remove_plan(Class_0073ab80 *array, int index, Release 
 // Every player's buildings in the level, and what it has ordered, taken
 static __forceinline void take_all(PartAi *ai, int kind)
 {
-    memset(DAT_009d4978, 0, sizeof DAT_009d4978);
+    memset(g_tiles_taken, 0, sizeof g_tiles_taken);
     for (int i = 0; i < 16; i++) {
         Player *player = g_players[i];
         if (!player)
             continue;
         PlayerPart *part = player->part_in(ai->part->get_level_index());
         if (part)
-            part->get_ai()->FUN_0057cbd0(kind);
+            part->get_ai()->mark_taken_tiles(kind);
     }
-    ai->FUN_0057cbd0(kind);
+    ai->mark_taken_tiles(kind);
 }
 
 // A kind's place not found: it isn't looked for again for 16 times
@@ -1812,34 +1813,34 @@ typedef int (__stdcall *Right)(Building *object, const int *x, const int *y);
 
 int PartAi::carry_out_plans()
 {
-    int plans = field_1d0.count;
+    int plans = building_plans.count;
     for (int i = 0; i < plans; i++) {
-        Type_0058f470 *plan = &field_1d0.elements[i];
+        BuildingPlan *plan = &building_plans.elements[i];
         if (plan->field_0 == 1) {
-            Building *building = numbered_by_call(part, plan->field_8);
+            Building *building = numbered_by_call(part, plan->building_number);
             if (!building) {
-                remove_plan(&field_1d0, i, (Inline *)0);
+                remove_plan(&building_plans, i, (Inline *)0);
                 return 1;
             }
             int entry = building->entry_values[0xdc / 4];
             if (entry == -1) {
-                remove_plan(&field_1d0, i, (Inline *)0);
+                remove_plan(&building_plans, i, (Inline *)0);
                 return 1;
             }
             Building *made = (Building *)make_map_object(entry, part, 1);
-            if (!FUN_0057afd0(made)) {
+            if (!find_free_builder(made)) {
                 release(made);
                 return 1;
             }
-            if (building->FUN_0042efe0() >= plan->field_18) {
-                remove_plan(&field_1d0, i, (Inline *)0);
+            if (building->carried_count() >= plan->field_18) {
+                remove_plan(&building_plans, i, (Inline *)0);
                 release(made);
                 return 1;
             }
-            int wanted = plan->field_18 - building->FUN_0042efe0();
+            int wanted = plan->field_18 - building->carried_count();
             int asked = 0;
-            for (int n = 0; n < field_1c.count; n++)
-                if (field_1c.elements[n].field_c == plan->field_8 && --wanted == 0) {
+            for (int n = 0; n < asked_buildings.count; n++)
+                if (asked_buildings.elements[n].building_number == plan->building_number && --wanted == 0) {
                     asked = 1;
                     break;
                 }
@@ -1847,108 +1848,108 @@ int PartAi::carry_out_plans()
                 release(made);
                 continue;
             }
-            Type_0057e380 pair;
-            pair.field_0 = building;
-            pair.field_4 = made;
+            BuildingPair pair;
+            pair.building = building;
+            pair.building_to_join = made;
             int x = high_byte(building->position.x);
             int y = high_byte(building->position.y);
-            take_all(this, plan->field_8 >> 16);
+            take_all(this, plan->building_number >> 16);
             int out_x, out_y;
-            if (field_220[plan->field_4] == 0
-                && FUN_00582f30((Building *)&pair, x, y, &out_x, &out_y, (Right)FUN_0057e380, 1)) {
-                FUN_0057ae90(plan->field_8, (WORD)out_x, (WORD)out_y);
+            if (plan_failures[plan->building_kind] == 0
+                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)FUN_0057e380, 1)) {
+                FUN_0057ae90(plan->building_number, (WORD)out_x, (WORD)out_y);
                 release(made);
                 continue;
             }
-            count_failure(field_220[plan->field_4]);
-            remove_plan(&field_1d0, i, (Inline *)0);
+            count_failure(plan_failures[plan->building_kind]);
+            remove_plan(&building_plans, i, (Inline *)0);
             release(made);
             return 1;
         } else if (plan->field_0 == 0) {
-            int entry = g_parameters.find_entry(building_name(plan->field_4));
-            if (numbered_by_call(part, plan->field_8)) {
-                remove_plan(&field_1d0, i, (ByDestructor *)0);
+            int entry = g_parameters.find_entry(building_name(plan->building_kind));
+            if (numbered_by_call(part, plan->building_number)) {
+                remove_plan(&building_plans, i, (ByDestructor *)0);
                 return 1;
             }
             int ordered = 0;
-            for (int n = 0; n < field_8.count; n++)
-                if (field_8.elements[n].field_c == plan->field_8) {
+            for (int n = 0; n < ordered_buildings.count; n++)
+                if (ordered_buildings.elements[n].building_number == plan->building_number) {
                     ordered = 1;
                     break;
                 }
             if (ordered)
                 continue;
             Building *made = (Building *)make_map_object(entry, part, 1);
-            if (!FUN_0057afd0(made)) {
+            if (!find_free_builder(made)) {
                 release(made);
                 return 1;
             }
-            Inline_004127b0 point;
-            if (plan->field_10 != -1 && plan->field_14 != -1) {
-                point.field_0 = plan->field_10;
-                point.field_2 = plan->field_14;
+            ClearedPosition point;
+            if (plan->near_x != -1 && plan->near_y != -1) {
+                point.x = plan->near_x;
+                point.y = plan->near_y;
                 // The second race's kind 1 stands on its tile either way
-                if (plan->field_4 == 1 && part->player->race == RACE_ED) {
-                    point.field_0--;
-                    point.field_4 = 0;
-                    DAT_009da990 = 0;
+                if (plan->building_kind == 1 && part->player->race == RACE_ED) {
+                    point.x--;
+                    point.z = 0;
+                    g_next_building_direction = 0;
                     if (can_stand(made, (Position *)&point, 0)) {
-                        FUN_0057b1c0(point.field_0, point.field_2, entry, plan->field_8);
+                        order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
                     }
-                    point.field_0 = plan->field_10;
-                    point.field_2 = plan->field_14 + 1;
-                    DAT_009da990 = 1;
+                    point.x = plan->near_x;
+                    point.y = plan->near_y + 1;
+                    g_next_building_direction = 1;
                     if (can_stand(made, (Position *)&point, 1)) {
-                        FUN_0057b1c0(point.field_0, point.field_2, entry, plan->field_8);
+                        order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
                     }
                 }
-            } else if (plan->field_8 >> 16 == 7 && plan->field_8 - 0x70000 > 0) {
+            } else if (plan->building_number >> 16 == 7 && plan->building_number - 0x70000 > 0) {
                 // The kind 7 by the kind 6 of its number
-                Building *building = numbered_by_call(part, plan->field_8 - 0x10000);
+                Building *building = numbered_by_call(part, plan->building_number - 0x10000);
                 if (building) {
-                    point.field_0 = high_byte(building->position.x);
-                    point.field_2 = high_byte(building->position.y);
+                    point.x = high_byte(building->position.x);
+                    point.y = high_byte(building->position.y);
                 } else
-                    FUN_00578850((Position *)&point);
-            } else if (field_1c8 & 4) {
+                    find_middle((Position *)&point);
+            } else if (features_2 & 4) {
                 Level *level = part->get_level();
                 int number = part->player_number;
-                if (level->header.starting_points[number].field_4 & 1) {
-                    point.field_0 = level->header.starting_points[number].field_0 + level->edges.left;
-                    point.field_2 = level->header.starting_points[number].field_1 + level->edges.top;
+                if (level->header.starting_points[number].start_flags & 1) {
+                    point.x = level->header.starting_points[number].x + level->edges.left;
+                    point.y = level->header.starting_points[number].y + level->edges.top;
                 } else {
-                    point.field_0 = (level->edges.right + level->edges.left) / 2;
-                    point.field_2 = (level->edges.bottom + level->edges.top) / 2;
+                    point.x = (level->edges.right + level->edges.left) / 2;
+                    point.y = (level->edges.bottom + level->edges.top) / 2;
                 }
-                point.field_4 = 0;
+                point.z = 0;
             } else
-                FUN_00578850((Position *)&point);
-            if (DAT_009da988) {
+                find_middle((Position *)&point);
+            if (g_taken_tiles_shown) {
                 for (int x = 0; x < 256; x++)
                     for (int y = 0; y < 256; y++)
                         g_tiles[y][x] &= 0xf83fffff;
             }
-            take_all(this, plan->field_8 >> 16);
-            if (field_220[plan->field_4] == 0) {
+            take_all(this, plan->building_number >> 16);
+            if (plan_failures[plan->building_kind] == 0) {
                 Right right;
                 if (made->building_kind == BUILDING_MINE || made->building_kind == BUILDING_MINE_LC
                     || made->building_kind == BUILDING_MINE_TRANSPORT_LC)
-                    right = (Right)FUN_0057e3b0;
+                    right = (Right)resources_about_point;
                 else
-                    right = (Right)FUN_0057e240;
+                    right = (Right)can_building_stand_turned;
                 int out_x, out_y;
-                if (FUN_00582f30(made, point.field_0, point.field_2, &out_x, &out_y, right, 1)) {
-                    FUN_0057b1c0(out_x, out_y, entry, plan->field_8);
+                if (find_place(made, point.x, point.y, &out_x, &out_y, right, 1)) {
+                    order_building(out_x, out_y, entry, plan->building_number);
                     release(made);
                     return 1;
                 }
             }
-            count_failure(field_220[plan->field_4]);
-            remove_plan(&field_1d0, i, (Inline *)0);
+            count_failure(plan_failures[plan->building_kind]);
+            remove_plan(&building_plans, i, (Inline *)0);
             release(made);
             return 1;
         }
@@ -1987,18 +1988,18 @@ static __forceinline int working_of_kind(PlayerPart *part, int kind)
 static __forceinline int wanted_mines(PartAi *ai)
 {
     int wanted;
-    PlayerPart *enemy = ai->FUN_00580650();
+    PlayerPart *enemy = ai->enemy_part();
     if (!enemy)
         wanted = 2;
     else {
-        wanted = enemy->get_ai()->FUN_005785a0(8);
-        wanted += enemy->get_ai()->FUN_005785a0(7);
+        wanted = enemy->get_ai()->count_of_kind(8);
+        wanted += enemy->get_ai()->count_of_kind(7);
         if (wanted < 2)
             wanted = 2;
     }
     if (wanted < 3 && ai->part->player->race == RACE_LC)
         wanted = 3;
-    if (ai->part->player->race != RACE_LC && ai->field_5c.count == 0)
+    if (ai->part->player->race != RACE_LC && ai->resource_vehicles.count == 0)
         wanted = 1;
     return wanted;
 }
@@ -2015,7 +2016,7 @@ static __forceinline void send_to(CountedObject *unit, int type, Building *build
     release(command);
 }
 
-void PartAi::FUN_00581020()
+void PartAi::plan_income()
 {
     int i;
     switch (part->player->race) {
@@ -2031,7 +2032,7 @@ void PartAi::FUN_00581020()
         return;
     case 2: {
         int mines = working_of_kind(part, 6);
-        int refineries = count_of_kind(part, 7);
+        int refineries = ::count_of_kind(part, 7);
         if (features & 0x10) {
             if (mines < wanted_mines(this)) {
                 want_building(6, -1, -1, -1, 0xff);
@@ -2040,8 +2041,8 @@ void PartAi::FUN_00581020()
             if (mines && refineries)
                 ai_flags |= 1;
             int ordered = 0;
-            for (i = 0; i < field_8.count; i++)
-                if (field_8.elements[i].field_c >> 16 == 7)
+            for (i = 0; i < ordered_buildings.count; i++)
+                if (ordered_buildings.elements[i].building_number >> 16 == 7)
                     ordered++;
             if (ordered + refineries < mines) {
                 want_building(7, -1, -1, -1, 0xff);
@@ -2050,14 +2051,14 @@ void PartAi::FUN_00581020()
         }
         // (the original's: the one moved down to a removed one's place isn't
         // looked at)
-        for (i = 0; i < field_5c.count; i++)
-            if (!(field_5c.elements[i]->flags & 2))
-                List<ByDestructor>::remove_at(&field_5c, i);
+        for (i = 0; i < resource_vehicles.count; i++)
+            if (!(resource_vehicles.elements[i]->flags & 2))
+                List<ByDestructor>::remove_at(&resource_vehicles, i);
         if (features & 0x20) {
-            if (ordered_count(this, 0) + field_5c.count < refineries * 2) {
+            if (ordered_count(this, 0) + resource_vehicles.count < refineries * 2) {
                 add_unit(this, 0, 7);
                 ai_flags &= ~2;
-            } else if (field_5c.count > 0)
+            } else if (resource_vehicles.count > 0)
                 ai_flags |= 2;
         } else
             ai_flags |= 2;
@@ -2065,44 +2066,44 @@ void PartAi::FUN_00581020()
             return;
         int mine = 0;
         int refinery = 0;
-        for (i = 0; i < field_5c.count; i++) {
+        for (i = 0; i < resource_vehicles.count; i++) {
             Building *from = numbered_by_call(part, mine + 0x60000);
             Building *to = numbered_by_call(part, refinery + 0x70000);
             mine = (mine + 1) % mines;
             refinery = (refinery + 1) % refineries;
-            if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s209() != to)
-                send_to(field_5c.elements[i], 0x1c, to);
-            if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s204() != from)
-                send_to(field_5c.elements[i], 0x1a, from);
+            if (((CActive *)resource_vehicles.elements[i])->get_receiving_building() != to)
+                send_to(resource_vehicles.elements[i], 0x1c, to);
+            if (((CActive *)resource_vehicles.elements[i])->get_source_building() != from)
+                send_to(resource_vehicles.elements[i], 0x1a, from);
         }
         return;
     }
     case 1: {
-        int refineries = count_of_kind(part, 7);
+        int refineries = ::count_of_kind(part, 7);
         if (features & 0x10 && refineries < wanted_mines(this)) {
             want_building(7, -1, 0xff, -1, 0);
             ai_flags &= ~1;
         } else
             ai_flags |= 1;
-        for (i = 0; i < field_5c.count; i++)
-            if (!(field_5c.elements[i]->flags & 2))
-                List<ByDeleting>::remove_at(&field_5c, i);
+        for (i = 0; i < resource_vehicles.count; i++)
+            if (!(resource_vehicles.elements[i]->flags & 2))
+                List<ByDeleting>::remove_at(&resource_vehicles, i);
         if (features & 0x20) {
-            if (ordered_count(this, 1) + field_5c.count < refineries * 4) {
+            if (ordered_count(this, 1) + resource_vehicles.count < refineries * 4) {
                 add_unit(this, 1, 7);
                 ai_flags &= ~2;
-            } else if (field_5c.count > 0)
+            } else if (resource_vehicles.count > 0)
                 ai_flags |= 2;
         } else
             ai_flags |= 2;
         if (!(features & 0x40) || refineries < 1)
             return;
         int refinery = 0;
-        for (i = 0; i < field_5c.count; i++) {
+        for (i = 0; i < resource_vehicles.count; i++) {
             Building *to = numbered_by_call(part, refinery + 0x70000);
             refinery = (refinery + 1) % refineries;
-            if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s183() != to)
-                send_to(field_5c.elements[i], 0x1c, to);
+            if (((CActive *)resource_vehicles.elements[i])->get_harvest_building() != to)
+                send_to(resource_vehicles.elements[i], 0x1c, to);
         }
         return;
     }
@@ -2115,7 +2116,7 @@ void PartAi::FUN_00581020()
 // the first of the list, or 0
 static __forceinline Building *enemy_building(PartAi *ai, int kind)
 {
-    Player *enemy = g_players[ai->field_ec];
+    Player *enemy = g_players[ai->chosen_enemy];
     Level *level = ai->part->get_level();
     if (!enemy)
         return 0;
@@ -2159,7 +2160,7 @@ static __forceinline int is_full(const UnitListArray *groups, int most, int shar
 static __forceinline Building *if_reached(Building *target, Counted *region,
                                           int pass)
 {
-    if (pass && (!region || !FUN_0057ebb0(target, region)))
+    if (pass && (!region || !is_region_reached_from_building(target, region)))
         return 0;
     return target;
 }
@@ -2171,52 +2172,53 @@ static __forceinline void to_tile(UnitCommand *command, const Building *target)
     command->parameters[2] = (BYTE)(target->position.z >> 13);
 }
 
-extern "C" int __stdcall FUN_00565a50(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
-                                      unsigned kind);
+extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
+                                             unsigned kind);
 
 void PartAi::FUN_0057f040()
 {
     if (!(features & 0x4000))
         return;
-    FUN_0057e850();
+    choose_enemy();
     FUN_00580b30();
-    if (field_ec < 0)
+    if (chosen_enemy < 0)
         return;
     int share = 1;
     if (features & 0x10000000)
         share = 2;
     int at_limit = 0;
-    if (part->player->LS_0054c0a0()) {
+    if (part->player->has_units_limit()) {
         Player *player = part->player;
-        int limit = player->FUN_006320b0();
-        if (player->FUN_004734c0() < limit / 10)
+        int limit = player->get_units_limit();
+        if (player->units_limit_left() < limit / 10)
             at_limit = 1;
     }
-    if ((is_full(&field_14c, field_140, share) || is_full(&field_174, field_148, share)
-         || is_full(&field_160, field_144, share))
+    if ((is_full(&attack_groups, attack_group_units, share)
+         || is_full(&ship_attack_groups, ship_attack_group_units, share)
+         || is_full(&air_attack_groups, air_attack_group_units, share))
             && (!(next_random() & 7) || features & 0x10000000)
         || at_limit) {
-        DAT_009d0950.remove_all();
+        g_searched_regions.remove_all();
         Counted *region = 0;
-        UnitList *group = field_14c.elements[0];
+        UnitList *group = attack_groups.elements[0];
         if (group->units.count) {
-            int layer = group->FUN_004c6770();
-            int y = group->FUN_004c6750();
-            int x = group->FUN_004c6730();
+            int layer = group->first_unit_layer();
+            int y = group->first_unit_y();
+            int x = group->first_unit_x();
             region = region_at(x, y, layer);
         }
-        while (field_20c.count && !(field_20c.elements[0]->flags & 2))
-            List<ByDestructor>::remove_at(&field_20c, 0);
+        while (buildings_to_attack.count && !(buildings_to_attack.elements[0]->flags & 2))
+            List<ByDestructor>::remove_at(&buildings_to_attack, 0);
         // First only what the first group can come to, then anything
         Building *target = 0;
         for (int pass = 1; pass >= 0; pass--) {
             if (target)
                 break;
-            if (field_20c.count)
-                target = if_reached((Building *)field_20c.elements[0], region, pass);
+            if (buildings_to_attack.count)
+                target = if_reached((Building *)buildings_to_attack.elements[0], region, pass);
             // (the original's: with kinds to look for, that one isn't kept)
-            for (int i = 0; i < field_2b0.count; i++) {
-                target = if_reached(enemy_building(this, field_2b0.elements[i]), region, pass);
+            for (int i = 0; i < building_kinds_to_attack.count; i++) {
+                target = if_reached(enemy_building(this, building_kinds_to_attack.elements[i]), region, pass);
                 if (target)
                     break;
             }
@@ -2232,10 +2234,10 @@ void PartAi::FUN_0057f040()
         }
         if (!target) {
             // One of its units
-            Player *enemy = g_players[field_ec];
+            Player *enemy = g_players[chosen_enemy];
             Level *level = part->get_level();
             if (enemy) {
-                VehicleArray **units = enemy->part_in(level_index(level))->FUN_004cd390();
+                VehicleArray **units = enemy->part_in(level_index(level))->vehicles_slot();
                 int i = -1;
                 if (List<ByDestructor>::next_live(*units, i))
                     target = (Building *)(*units)->elements[0];
@@ -2244,25 +2246,25 @@ void PartAi::FUN_0057f040()
         if (target) {
             UnitCommand *command = make_command(COMMAND_MOVE);
             to_tile(command, target);
-            field_2a8.x = command->parameters[0];
-            field_2a8.y = command->parameters[1];
-            field_2a8.z = command->parameters[2];
-            send_groups(&field_14c, command);
-            send_groups(&field_174, command);
-            send_groups(&field_160, command);
+            attack_point.x = command->parameters[0];
+            attack_point.y = command->parameters[1];
+            attack_point.z = command->parameters[2];
+            send_groups(&attack_groups, command);
+            send_groups(&ship_attack_groups, command);
+            send_groups(&air_attack_groups, command);
             if (features & 0x10000000) {
                 UnitCommand *second = make_command(COMMAND_MOVE);
                 to_tile(second, target);
-                send_groups(&field_188, second);
-                send_groups(&field_1b0, second);
-                send_groups(&field_19c, second);
+                send_groups(&defence_groups, second);
+                send_groups(&ship_defence_groups, second);
+                send_groups(&air_defence_groups, second);
                 release(second);
             }
             release(command);
         }
         features &= ~0x10000000;
     }
-    if (field_1c8 & 0x400 && !LS_00580e60(field_ec) && !LS_00580e60(part->player_number)) {
+    if (features_2 & 0x400 && !send_hero_guards(chosen_enemy) && !send_hero_guards(part->player_number)) {
         // Its enemy's hero or its own not fetched: an ally's, else anyone's
         int fetched = 0;
         int i;
@@ -2271,52 +2273,52 @@ void PartAi::FUN_0057f040()
             if (!player)
                 continue;
             PlayerPart *part = player->part_in(level_index(this->part->get_level()));
-            if (part && this->part->player->field_48 & part->player->player_bit
-                && (fetched = LS_00580e60(i)) != 0)
+            if (part && this->part->player->enemies & part->player->player_bit
+                && (fetched = send_hero_guards(i)) != 0)
                 break;
         }
         if (fetched)
             for (i = 0; i < 16; i++) {
                 Player *player = g_players[i];
                 if (player && player->part_in(level_index(part->get_level()))
-                    && LS_00580e60(i))
+                    && send_hero_guards(i))
                     break;
             }
     }
-    if (field_14c.count && field_14c.elements[0]->units.count
-        && field_2a8.x != (WORD)0x8000) {
-        int x = field_14c.elements[0]->FUN_004c6730();
-        int y = field_14c.elements[0]->FUN_004c6750();
-        int layer = field_14c.elements[0]->FUN_004c6770();
-        int to_x = (short)field_2a8.x;
-        int to_y = (short)field_2a8.y;
-        int to_layer = (short)field_2a8.z;
-        int there = FUN_00565a50(x, y, layer, &to_x, &to_y, &to_layer, 0);
-        Inline_004127b0 home;
-        FUN_00578850((Position *)&home);
-        to_x = home.field_0;
-        to_y = home.field_2;
-        to_layer = home.field_4;
-        int back = FUN_00565a50(x, y, layer, &to_x, &to_y, &to_layer, 0);
+    if (attack_groups.count && attack_groups.elements[0]->units.count
+        && attack_point.x != (WORD)0x8000) {
+        int x = attack_groups.elements[0]->first_unit_x();
+        int y = attack_groups.elements[0]->first_unit_y();
+        int layer = attack_groups.elements[0]->first_unit_layer();
+        int to_x = (short)attack_point.x;
+        int to_y = (short)attack_point.y;
+        int to_layer = (short)attack_point.z;
+        int there = distance_by_regions(x, y, layer, &to_x, &to_y, &to_layer, 0);
+        ClearedPosition home;
+        find_middle((Position *)&home);
+        to_x = home.x;
+        to_y = home.y;
+        to_layer = home.z;
+        int back = distance_by_regions(x, y, layer, &to_x, &to_y, &to_layer, 0);
         if (there < back) {
             int far_off = length_of(magnitude(to_x - x), magnitude(to_y - y),
                                     magnitude(to_layer - layer));
             if (far_off > 5) {
-                tell_groups(&field_14c, 0x4a);
+                tell_groups(&attack_groups, 0x4a);
                 return;
             }
         }
     }
-    tell_groups(&field_14c, 0x4b);
+    tell_groups(&attack_groups, 0x4b);
 }
 
 // --- its tick ------------------------------------------------------------------------------------
 
-extern "C" unsigned DAT_00749878;       // what of the computer player runs, a bit each
+extern "C" unsigned g_ai_parts_running;  // what of the computer player runs, a bit each
 
 static __forceinline int its_turn(PlayerPart *part, unsigned every, unsigned tick)
 {
-    return (unsigned)part->get_level()->field_40 % every == tick;
+    return (unsigned)part->get_level()->mission_ticks % every == tick;
 }
 
 // The units some groups at home have room for
@@ -2332,8 +2334,8 @@ static __forceinline int room_in(const UnitListArray *groups, int most)
 static __forceinline int called_count(PartAi *ai, int role)
 {
     int called = 0;
-    for (int i = 0; i < ai->field_1e4.count; i++)
-        if (ai->field_1e4.elements[i].field_4 == role)
+    for (int i = 0; i < ai->wanted_units.count; i++)
+        if (ai->wanted_units.elements[i].role == role)
             called++;
     return called;
 }
@@ -2348,133 +2350,133 @@ static __forceinline void want_up_to(PartAi *ai, int role, int wanted)
 
 static __forceinline int may_make(PartAi *ai, int role, unsigned bit)
 {
-    return ai->part->player->FUN_0046def0()->FUN_005759f0(role, 0) != -1
-           && DAT_00749878 & bit && ai->ai_flags & 2;
+    return ai->part->player->get_research_ai()->record_for_role(role, 0) != -1
+           && g_ai_parts_running & bit && ai->ai_flags & 2;
 }
 
 static __forceinline void make_groups(PartAi *ai)
 {
     ai->features &= ~4;
-    ai->FUN_00579230(&ai->field_14c, 3);
-    ai->FUN_00579230(&ai->field_160, 3);
-    ai->FUN_00579230(&ai->field_174, 1);
-    ai->FUN_00579230(&ai->field_188, 1);
-    ai->FUN_00579230(&ai->field_19c, 1);
-    ai->FUN_00579230(&ai->field_1b0, 0);
+    ai->set_group_count(&ai->attack_groups, 3);
+    ai->set_group_count(&ai->air_attack_groups, 3);
+    ai->set_group_count(&ai->ship_attack_groups, 1);
+    ai->set_group_count(&ai->defence_groups, 1);
+    ai->set_group_count(&ai->air_defence_groups, 1);
+    ai->set_group_count(&ai->ship_defence_groups, 0);
 }
 
 // How many of the groups that a role's unit goes with have units and lack it
 #define LACKING(count_, role, has)                                                      \
     int count_ = 0;                                                                     \
     int n;                                                                              \
-    if (!part->player->FUN_0046def0()->FUN_00577000(role)) {                            \
-        for (n = 0; n < field_14c.count; n++)                                           \
-            if (!field_14c.elements[n]->has() && field_14c.elements[n]->units.count)     \
+    if (!part->player->get_research_ai()->FUN_00577000(role)) {                         \
+        for (n = 0; n < attack_groups.count; n++)                                       \
+            if (!attack_groups.elements[n]->has() && attack_groups.elements[n]->units.count) \
                 count_++;                                                               \
     } else {                                                                            \
-        for (n = 0; n < field_160.count; n++)                                           \
-            if (!field_160.elements[n]->has() && field_160.elements[n]->units.count)     \
+        for (n = 0; n < air_attack_groups.count; n++)                                   \
+            if (!air_attack_groups.elements[n]->has() && air_attack_groups.elements[n]->units.count) \
                 count_++;                                                               \
     }
 
 void PartAi::FUN_00582160()
 {
-    if (!DAT_00749878)
+    if (!g_ai_parts_running)
         return;
     int i;
-    if (field_1c8 & 1 && (unsigned)part->get_level()->field_40 >= 3) {
+    if (features_2 & 1 && (unsigned)part->get_level()->mission_ticks >= 3) {
         // The units it began with
-        field_1c8 &= ~1;
-        VehicleArray **units = part->FUN_004cd390();
+        features_2 &= ~1;
+        VehicleArray **units = part->vehicles_slot();
         i = -1;
         while (List<ByDeleting>::next_live_at(*units, i))
             assign_made_unit((CActive *)(*units)->elements[i], 0);
-        part->player->FUN_0046def0()->FUN_00576e90();
+        part->player->get_research_ai()->choose_all_records();
     }
     if (features & 4)
         make_groups(this);
-    if (field_2c8)
-        FUN_006ce4f0(field_2c8);
-    if (field_1c8 & 0x400)
-        for (i = 0; i < field_98.count; i++) {
-            if (!((CActive *)field_98.elements[i])->LS_00557310_s310())
+    if (ai_script)
+        tick_script(ai_script);
+    if (features_2 & 0x400)
+        for (i = 0; i < transporters.count; i++) {
+            if (!((CActive *)transporters.elements[i])->carries_unit())
                 continue;
-            UnitCommand *current = (UnitCommand *)((ScriptedUnit *)field_98.elements[i])->field_fc.object;
+            UnitCommand *current = (UnitCommand *)((ScriptedUnit *)transporters.elements[i])->command_in_hand.object;
             if (current)
                 current->references++;
             if (!current || current->type != COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT) {
                 int x, y;
-                LS_00580870(&x, &y);
+                find_reachable_start(&x, &y);
                 UnitCommand *command = make_command(COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT);
                 command->parameters[0] = (BYTE)x;
                 command->parameters[1] = (BYTE)y;
-                ((CActive *)field_98.elements[i])->give_command(command);
+                ((CActive *)transporters.elements[i])->give_command(command);
                 release(command);
             }
             if (current)
                 release(current);
         }
-    FUN_00588000();
-    if (its_turn(part, 200, 25) && DAT_00749878 & 1)
-        FUN_0057c510(0);
-    if (its_turn(part, field_2a4, 50) && DAT_00749878 & 2)
+    give_waiting_commands();
+    if (its_turn(part, 200, 25) && g_ai_parts_running & 1)
+        defend(0);
+    if (its_turn(part, build_interval, 50) && g_ai_parts_running & 2)
         FUN_0057f040();
-    if (its_turn(part, 200, 65) && DAT_00749878 & 4 && ai_flags & 2
+    if (its_turn(part, 200, 65) && g_ai_parts_running & 4 && ai_flags & 2
         && features & 0x20000000) {
         ListSlot *list = (ListSlot *)part->buildings_slot();
         i = -1;
         while (list->next(&i))
-            FUN_0058dd80(building_at(&list->array, i));
+            improve_mounts(building_at(&list->array, i));
     }
-    if (its_turn(part, 200, 10) && DAT_00749878 & 8)
-        FUN_00581020();
-    if (its_turn(part, 20, 5) && DAT_00749878 & 0x10)
-        for (i = 0; i < field_1e4.count; i++)
-            if (FUN_0057b690(-1, field_1e4.elements[i].field_0, field_1e4.elements[i].field_4)) {
-                int move = field_1e4.count - i - 1;
+    if (its_turn(part, 200, 10) && g_ai_parts_running & 8)
+        plan_income();
+    if (its_turn(part, 20, 5) && g_ai_parts_running & 0x10)
+        for (i = 0; i < wanted_units.count; i++)
+            if (FUN_0057b690(-1, wanted_units.elements[i].field_0, wanted_units.elements[i].role)) {
+                int move = wanted_units.count - i - 1;
                 if (move)
-                    memcpy(&field_1e4.elements[i], &field_1e4.elements[i + 1],
-                           move * sizeof *field_1e4.elements);
-                field_1e4.count--;
+                    memcpy(&wanted_units.elements[i], &wanted_units.elements[i + 1],
+                           move * sizeof *wanted_units.elements);
+                wanted_units.count--;
                 i--;
             }
-    if (its_turn(part, 200, 125) && DAT_00749878 & 0x20) {
+    if (its_turn(part, 200, 125) && g_ai_parts_running & 0x20) {
         LS_00583d10();
         if (ai_flags & 2)
-            FUN_00581a30();
+            plan_transporters();
     }
-    if (its_turn(part, 200, 150) && DAT_00749878 & 0x40 && ai_flags & 2) {
-        if (features & 0x800 && FUN_005785a0(0xf) < FUN_005806b0())
+    if (its_turn(part, 200, 150) && g_ai_parts_running & 0x40 && ai_flags & 2) {
+        if (features & 0x800 && count_of_kind(0xf) < FUN_005806b0())
             want_building(0xf, -1, -1, -1, 0);
         if (features & 0x1000)
-            part->player->FUN_0046def0()->FUN_00573ed0();
+            part->player->get_research_ai()->research_the_best();
     }
-    if (its_turn(part, 200, 175) && DAT_00749878 & 0x80) {
+    if (its_turn(part, 200, 175) && g_ai_parts_running & 0x80) {
         FUN_0057fc50();
-        FUN_00580330();
+        plan_builders();
         FUN_00580070();
         FUN_00586280();
-        LS_005820a0();
+        want_hero_guards();
         FUN_00580830();
     }
-    if (its_turn(part, 200, 185) && DAT_00749878 & 0x100)
-        FUN_00581de0();
-    if (its_turn(part, 20, 10) && DAT_00749878 & 0x200)
+    if (its_turn(part, 200, 185) && g_ai_parts_running & 0x100)
+        plan_defences();
+    if (its_turn(part, 20, 10) && g_ai_parts_running & 0x200)
         carry_out_plans();
-    if (its_turn(part, 200, 198) && DAT_00749878 & 0x400 && ai_flags & 2)
+    if (its_turn(part, 200, 198) && g_ai_parts_running & 0x400 && ai_flags & 2)
         FUN_0057c160();
     // The groups' units
     if (features & 0x200000 && may_make(this, 8, 0x800)) {
-        int room = room_in(&field_14c, field_140);
-        want_up_to(this, 8, room + room_in(&field_188, field_140));
+        int room = room_in(&attack_groups, attack_group_units);
+        want_up_to(this, 8, room + room_in(&defence_groups, attack_group_units));
     }
     if (features & 0x400000 && may_make(this, 0xd, 0x1000)) {
-        int room = room_in(&field_174, field_148);
-        want_up_to(this, 0xd, room + room_in(&field_1b0, field_148));
+        int room = room_in(&ship_attack_groups, ship_attack_group_units);
+        want_up_to(this, 0xd, room + room_in(&ship_defence_groups, ship_attack_group_units));
     }
     if (features & 0x800000 && may_make(this, 0xb, 0x2000)) {
-        int room = room_in(&field_160, field_144);
-        want_up_to(this, 0xb, room + room_in(&field_19c, field_144));
+        int room = room_in(&air_attack_groups, air_attack_group_units);
+        want_up_to(this, 0xb, room + room_in(&air_defence_groups, air_attack_group_units));
     }
     // What goes with them (the original's: the first of these never has its turn)
     if (its_turn(part, 10, 10) && features & 0x20000 && may_make(this, 2, 0x4000)) {
@@ -2487,15 +2489,15 @@ void PartAi::FUN_00582160()
     } else if (its_turn(part, 20, 8) && features & 0x40000 && may_make(this, 4, 0x8000)) {
         LACKING(lacking, 3, FUN_0049bd90_s132)
         want_up_to(this, 4, lacking);
-    } else if (its_turn(part, 20, 11) && field_1c8 & 0x100 && may_make(this, 0xe, 0x8000)) {
-        LACKING(lacking, 0xe, LS_004c56a0)
+    } else if (its_turn(part, 20, 11) && features_2 & 0x100 && may_make(this, 0xe, 0x8000)) {
+        LACKING(lacking, 0xe, has_repair_vehicle)
         if (ordered_count(this, 0xe) < lacking && !called_count(this, 0xe))
             want_unit(this, 0xe);
     }
-    if (its_turn(part, 400, 191) && DAT_00749878 & 0x80) {
-        part->player->FUN_0046def0()->FUN_005759f0(8, 1);
-        part->player->FUN_0046def0()->FUN_005759f0(0xd, 1);
-        part->player->FUN_0046def0()->FUN_005759f0(0xb, 1);
+    if (its_turn(part, 400, 191) && g_ai_parts_running & 0x80) {
+        part->player->get_research_ai()->record_for_role(8, 1);
+        part->player->get_research_ai()->record_for_role(0xd, 1);
+        part->player->get_research_ai()->record_for_role(0xb, 1);
     }
 }
 
@@ -2504,15 +2506,15 @@ void PartAi::FUN_00582160()
 static __forceinline void add_held(VehicleArray *array, CountedObject *object)
 {
     int index = array->count;
-    array->FUN_0056cee0(index + 1, -1, 1);
+    array->set_size(index + 1, -1, 1);
     hold(array->elements[index], object);
 }
 
 // The order a unit comes from, by who makes it: its place, or -1
 static __forceinline int order_of(PartAi *ai, CountedObject *maker)
 {
-    for (int i = 0; i < ai->field_30.count; i++)
-        if (ai->field_30.elements[i].field_0 == maker)
+    for (int i = 0; i < ai->ordered_units.count; i++)
+        if (ai->ordered_units.elements[i].maker == maker)
             return i;
     return -1;
 }
@@ -2522,13 +2524,13 @@ static __forceinline void remove_unit_order(PartAi *ai, CountedObject *maker)
     int index = order_of(ai, maker);
     if (index == -1)
         return;
-    Type_0058f070 *order = &ai->field_30.elements[index];
-    int move = ai->field_30.count - index - 1;
-    order->~Type_0058f070();
+    OrderedProduct *order = &ai->ordered_units.elements[index];
+    int move = ai->ordered_units.count - index - 1;
+    order->~OrderedProduct();
     if (move)
-        memcpy(&ai->field_30.elements[index], &ai->field_30.elements[index + 1],
-               move * sizeof *ai->field_30.elements);
-    ai->field_30.count--;
+        memcpy(&ai->ordered_units.elements[index], &ai->ordered_units.elements[index + 1],
+               move * sizeof *ai->ordered_units.elements);
+    ai->ordered_units.count--;
 }
 
 // What finds the resources a miner starts at (src/ai.cpp)
@@ -2536,30 +2538,30 @@ extern "C" int __stdcall FUN_005850f0(int unused, const int *x, const int *y);
 
 void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
 {
-    if (field_1c8 & 1)
+    if (features_2 & 1)
         return;
-    if (part->player->field_4c != 2) {
+    if (part->player->control != 2) {
         if (maker)
-            add_held(&field_d4, vehicle);
+            add_held(&vehicles_to_take_up, vehicle);
         return;
     }
     if (features & 4)
         make_groups(this);
     int index;
     if (IS_A(vehicle, OBJECT_BUILDER))
-        add_held(&field_48, vehicle);
+        add_held(&builders, vehicle);
     else if (IS_A(vehicle, OBJECT_REPAIR_VEHICLE)) {
-        if (vehicle->LS_00557310_s245() || vehicle->LS_00557310_s244())
-            LS_00586400(vehicle, &field_14c, &field_188);
+        if (vehicle->can_capture_buildings() || vehicle->can_capture_vehicles())
+            put_in_group_without_repairer(vehicle, &attack_groups, &defence_groups);
         else
-            add_held(&field_c0, vehicle);
+            add_held(&repair_vehicles, vehicle);
     } else if (IS_A(vehicle, OBJECT_MINELAYER))
-        add_held(&field_70, vehicle);
+        add_held(&mine_layers, vehicle);
     else if ((vehicle->class_bits() & 0x4c00101) == 0x4c00101) {
-        add_held(&field_5c, vehicle);
+        add_held(&resource_vehicles, vehicle);
         int x, y;
-        if (FUN_00582f30(0, high_byte(vehicle->position.x),
-                         high_byte(vehicle->position.y), &x, &y, (Right)FUN_005850f0, 0)) {
+        if (find_place(0, high_byte(vehicle->position.x),
+                       high_byte(vehicle->position.y), &x, &y, (Right)FUN_005850f0, 0)) {
             UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
@@ -2573,19 +2575,19 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         index = order_of(this, maker);
         if (index == -1)
             return;
-        Building *building = numbered_by_call(part, field_30.elements[index].field_14);
+        Building *building = numbered_by_call(part, ordered_units.elements[index].building_number);
         if (building)
             send_to(vehicle, 0x1c, building);
     } else if (IS_A(vehicle, OBJECT_SUPPLY_VEHICLE)) {
-        add_held(&field_84, vehicle);
+        add_held(&supply_vehicles, vehicle);
         index = order_of(this, maker);
         if (index == -1)
             return;
-        Building *building = numbered_by_call(part, field_30.elements[index].field_14);
+        Building *building = numbered_by_call(part, ordered_units.elements[index].building_number);
         if (building)
             send_to(vehicle, 0x2d, building);
     } else if (IS_A(vehicle, OBJECT_CARRIER)) {
-        add_held(&field_5c, vehicle);
+        add_held(&resource_vehicles, vehicle);
         index = order_of(this, maker);
         if (index == -1)
             return;
@@ -2602,46 +2604,48 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
                 break;
             }
         }
-        Building *building = numbered_by_call(part, field_30.elements[index].field_14);
+        Building *building = numbered_by_call(part, ordered_units.elements[index].building_number);
         if (building)
             send_to(vehicle, 0x1c, building);
         if (mine)
             send_to(vehicle, 0x1a, mine);
     } else if (IS_A(vehicle, OBJECT_TRANSPORTER))
-        add_held(&field_98, vehicle);
+        add_held(&transporters, vehicle);
     else {
         MapObject *mount = vehicle->child(0);
         if (mount && (mount->class_bits() & 0x802) == 0x802) {
             switch (vehicle->entry_values[0x98 / 4] >> 3 & 7) {
             case 0:
             case 1:
-                if (!FUN_00583ca0(vehicle, &field_14c, &field_188))
-                    FUN_00583e10(vehicle, &field_14c, &field_188);
+                if (!FUN_00583ca0(vehicle, &attack_groups, &defence_groups))
+                    FUN_00583e10(vehicle, &attack_groups, &defence_groups);
                 break;
             case 2:
-                if (!FUN_00583ca0(vehicle, &field_174, &field_1b0))
-                    FUN_00583e10(vehicle, &field_174, &field_1b0);
+                if (!FUN_00583ca0(vehicle, &ship_attack_groups, &ship_defence_groups))
+                    FUN_00583e10(vehicle, &ship_attack_groups, &ship_defence_groups);
                 break;
             case 3:
             case 4:
             case 5:
-                if (!FUN_00583ca0(vehicle, &field_160, &field_19c))
-                    FUN_00583e10(vehicle, &field_160, &field_19c);
+                if (!FUN_00583ca0(vehicle, &air_attack_groups, &air_defence_groups))
+                    FUN_00583e10(vehicle, &air_attack_groups, &air_defence_groups);
                 break;
             }
         } else if (!(vehicle->entry_values[0x98 / 4] & 0x1000)) {
             switch (vehicle->entry_values[0x98 / 4] >> 3 & 7) {
             case 0:
             case 1:
-                FUN_00583bf0(&field_14c, &field_188, vehicle, field_140);
+                put_in_smaller_group(&attack_groups, &defence_groups, vehicle, attack_group_units);
                 break;
             case 2:
-                FUN_00583bf0(&field_174, &field_1b0, vehicle, field_148);
+                put_in_smaller_group(&ship_attack_groups, &ship_defence_groups, vehicle,
+                                     ship_attack_group_units);
                 break;
             case 3:
             case 4:
             case 5:
-                FUN_00583bf0(&field_160, &field_19c, vehicle, field_144);
+                put_in_smaller_group(&air_attack_groups, &air_defence_groups, vehicle,
+                                     air_attack_group_units);
                 break;
             }
         }

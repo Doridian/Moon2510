@@ -8,17 +8,17 @@ class Stream;
 
 // The game that's set up (0x70 bytes), as it's sent and as a list of
 // sessions keeps it
-struct Type_0063b7f0 {
+struct SessionSettings {
     int FUN_0063b7f0(Stream *stream);           // written, and read: 0 if the stream's bad
     int FUN_0063b960(Stream *stream);
 
-    int field_0;
+    int session_state;
     int field_4;
-    int field_8;                        // field_c's size
-    BYTE *field_c;                      // the choices, as the game type's script keeps them
+    int choices_size;                   // choices's size
+    BYTE *choices;                      // the choices, as the game type's script keeps them
     IdArray file_ids;                   // ids of files
-    int field_24[15];                   // a player's each
-    BYTE field_60[15];
+    int players_values[15];             // a player's each
+    BYTE chosen_races[15];
 };
 
 #endif

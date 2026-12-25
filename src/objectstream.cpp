@@ -14,34 +14,34 @@
 
 // --- the numbers read ------------------------------------------------------------
 
-Class_0073d004 *Class_0073d004::FUN_006ef060()
+ObjectKey *ObjectKey::FUN_006ef060()
 {
-    field_4 = 0;
-    field_8 = 0;
+    object_number = 0;
+    object = 0;
     set_vftable(this, &vftable);
     return this;
 }
 
 // Lost Souls' order: by the number, unsigned
-extern "C" int __stdcall FUN_006ef7e0(const Class_0073d004 *a, const Class_0073d004 *b)
+extern "C" int __stdcall FUN_006ef7e0(const ObjectKey *a, const ObjectKey *b)
 {
-    return a->field_4 < b->field_4;
+    return a->object_number < b->object_number;
 }
 
 // MFC's ConstructElements and DestructElements
-inline void construct_elements(Class_0073d004 *elements, int count)
+inline void construct_elements(ObjectKey *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
-        new (elements) Class_0073d004;
+        new (elements) ObjectKey;
 }
-inline void destruct_elements(Class_0073d004 *elements, int count)
+inline void destruct_elements(ObjectKey *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-void LSClass_0075aa7c::FUN_006ef800(int size, int step, int free)
+void ReadObjectArray::set_size(int size, int step, int free)
 {
     array_set_size(this, size, step, free);
 }
@@ -55,7 +55,7 @@ static __forceinline int lower_bound(A *array, K key)
     int high = array->count;
     while (low < high) {
         int middle = (high + low) / 2;
-        if (array->field_14(&array->elements[middle], key))
+        if (array->comes_before(&array->elements[middle], key))
             low = middle + 1;
         else
             high = middle;
@@ -63,24 +63,24 @@ static __forceinline int lower_bound(A *array, K key)
     return low;
 }
 
-int LSClass_0075aa7c::FUN_006efa40(const Class_0073d004 *entry)
+int ReadObjectArray::add_in_order(const ObjectKey *entry)
 {
     int at = lower_bound(this, entry);
     int old = count;
     if (at < old) {
-        FUN_006ef800(old + 1, -1, 1);
+        set_size(old + 1, -1, 1);
         destruct_elements(&elements[old], 1);
-        FUN_0071eb10((void *)&elements[at + 1], &elements[at], (old - at) * sizeof *elements);
+        move_bytes((void *)&elements[at + 1], &elements[at], (old - at) * sizeof *elements);
         construct_elements(&elements[at], 1);
     } else {
-        FUN_006ef800(at + 1, -1, 1);
+        set_size(at + 1, -1, 1);
     }
     elements[at] = *entry;
     return at;
 }
 
 // Every element destroyed, the room given back
-static __forceinline void remove_all(LSClass_0075aa7c *array)
+static __forceinline void remove_all(ReadObjectArray *array)
 {
     if (array->elements) {
         destruct_elements(array->elements, array->count);
@@ -89,14 +89,14 @@ static __forceinline void remove_all(LSClass_0075aa7c *array)
     }
 }
 
-static __forceinline void destruct(LSClass_0075aa7c *array)
+static __forceinline void destruct(ReadObjectArray *array)
 {
-    set_vftable(array, &LSClass_0075aaac::vftable);
+    set_vftable(array, &ReadObjectArrayBase::vftable);
     remove_all(array);
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_0075aa7c *LSClass_0075aa7c::deleting_destructor(unsigned flags)
+ReadObjectArray *ReadObjectArray::deleting_destructor(unsigned flags)
 {
     destruct(this);
     if (flags & 1)
@@ -104,7 +104,7 @@ LSClass_0075aa7c *LSClass_0075aa7c::deleting_destructor(unsigned flags)
     return this;
 }
 
-int LSClass_0075aa7c::FUN_006ef660(ObjectStream *stream)
+int ReadObjectArray::FUN_006ef660(ObjectStream *stream)
 {
     int count = 0;
     int step = 0;
@@ -116,31 +116,31 @@ int LSClass_0075aa7c::FUN_006ef660(ObjectStream *stream)
     room = 0;
     this->count = 0;
     for (int i = 0; i < count; i++) {
-        Class_0073d004 entry;
-        if (!((Class_0073d004 *)&entry)->Class_0073d004::FUN_00404120(stream))
+        ObjectKey entry;
+        if (!((ObjectKey *)&entry)->ObjectKey::read(stream))
             stream->status = STATUS_MISUSE;
         int at = this->count;
-        FUN_006ef800(at + 1, -1, 1);
+        set_size(at + 1, -1, 1);
         elements[at] = entry;
     }
     return 1;
 }
 
-int LSClass_0075aa7c::FUN_006ef760(ObjectStream *stream)
+int ReadObjectArray::FUN_006ef760(ObjectStream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++)
-        if (!elements[i].FUN_00404120_s2(stream))
+        if (!elements[i].write(stream))
             stream->status = STATUS_MISUSE;
     return 1;
 }
 
 // --- the objects written -----------------------------------------------------------
 
-static __forceinline void destruct(LSClass_0075aa8c *array)
+static __forceinline void destruct(StreamObjectArray *array)
 {
-    set_vftable(array, &LSClass_0075aa9c::vftable);
+    set_vftable(array, &StreamObjectArrayBase::vftable);
     if (array->elements) {
         deallocate(array->elements);
         array->elements = 0;
@@ -148,7 +148,7 @@ static __forceinline void destruct(LSClass_0075aa8c *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_0075aa8c *LSClass_0075aa8c::deleting_destructor(unsigned flags)
+StreamObjectArray *StreamObjectArray::deleting_destructor(unsigned flags)
 {
     destruct(this);
     if (flags & 1)
@@ -156,7 +156,7 @@ LSClass_0075aa8c *LSClass_0075aa8c::deleting_destructor(unsigned flags)
     return this;
 }
 
-int LSClass_0075aa8c::FUN_006ef3b0(ObjectStream *stream)
+int StreamObjectArray::FUN_006ef3b0(ObjectStream *stream)
 {
     int count = 0;
     int step = 0;
@@ -174,31 +174,31 @@ int LSClass_0075aa8c::FUN_006ef3b0(ObjectStream *stream)
         CountedObject *object;
         stream->read_object(&object);
         int at = this->count;
-        FUN_00496090(at + 1, -1, 1);
+        set_size(at + 1, -1, 1);
         elements[at] = object;
     }
     return 1;
 }
 
 // Where the object is among those written, or -1; added in its place
-static __forceinline int find(LSClass_0075aa8c *array, CountedObject *object)
+static __forceinline int find(StreamObjectArray *array, CountedObject *object)
 {
     int at = lower_bound(array, object);
-    if (at < array->count && !array->field_14(&object, array->elements[at]))
+    if (at < array->count && !array->comes_before(&object, array->elements[at]))
         return at;
     return -1;
 }
 
-static __forceinline void add(LSClass_0075aa8c *array, CountedObject *object)
+static __forceinline void add(StreamObjectArray *array, CountedObject *object)
 {
     int at = lower_bound(array, object);
     int old = array->count;
     if (at < old) {
-        array->FUN_00496090(old + 1, -1, 1);
-        FUN_0071eb10(&array->elements[at + 1], &array->elements[at], (old - at) * sizeof *array->elements);
+        array->set_size(old + 1, -1, 1);
+        move_bytes(&array->elements[at + 1], &array->elements[at], (old - at) * sizeof *array->elements);
         array->elements[at] = 0;
     } else {
-        array->FUN_00496090(at + 1, -1, 1);
+        array->set_size(at + 1, -1, 1);
     }
     array->elements[at] = object;
 }
@@ -211,14 +211,14 @@ static __forceinline void write_object(ObjectStream *stream, CountedObject *obje
         return;
     }
     write_value(stream, ADDRESS_WORD(object));
-    if (find(&stream->field_34, object) >= 0)
+    if (find(&stream->written_objects, object) >= 0)
         return;
-    add(&stream->field_34, object);
+    add(&stream->written_objects, object);
     if (write_by_kind(stream, object) && !object->write(stream))
         stream->status = STATUS_MISUSE;
 }
 
-int LSClass_0075aa8c::FUN_006ef460(ObjectStream *stream)
+int StreamObjectArray::FUN_006ef460(ObjectStream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -235,12 +235,12 @@ Stream *Stream::write_object(CountedObject *object)
 
 // --- an object read ----------------------------------------------------------------
 
-static __forceinline int find(LSClass_0075aa7c *array, const Class_0073d004 &key)
+static __forceinline int find(ReadObjectArray *array, const ObjectKey &key)
 {
     int at = lower_bound(array, &key);
     if (at < array->count) {
-        Class_0073d004 entry(key.field_4, key.field_8);
-        if (!array->field_14(&entry, &array->elements[at]))
+        ObjectKey entry(key.object_number, key.object);
+        if (!array->comes_before(&entry, &array->elements[at]))
             return at;
     }
     return -1;
@@ -257,17 +257,17 @@ Stream *Stream::read_object(CountedObject **object)
     } else {
         int at;
         {
-            Class_0073d004 key(number, 0);
-            at = find(&stream->field_4c, key);
+            ObjectKey key(number, 0);
+            at = find(&stream->read_objects, key);
             set_vftable(&key, &ArrayRoot::vftable);
         }
         if (at >= 0) {
-            *object = stream->field_4c.elements[at].field_8;
+            *object = stream->read_objects.elements[at].object;
         } else {
             *object = read_by_kind(stream);
             if (*object) {
-                Class_0073d004 entry(number, *object);
-                stream->field_4c.FUN_006efa40(&entry);
+                ObjectKey entry(number, *object);
+                stream->read_objects.add_in_order(&entry);
                 set_vftable(&entry, &ArrayRoot::vftable);
                 if (!(*object)->read(stream)) {
                     if (*object) {
@@ -292,27 +292,27 @@ read:
 
 __forceinline void ObjectStream::construct()
 {
-    FUN_006f3db0();
-    field_34.elements = 0;
-    field_34.grow_by = 0;
-    field_34.room = 0;
-    field_34.count = 0;
-    field_34.field_14 = FUN_00495f50;
-    set_vftable(&field_34, &LSClass_0075aa8c::vftable);
-    field_4c.elements = 0;
-    field_4c.grow_by = 0;
-    field_4c.room = 0;
-    field_4c.count = 0;
-    field_4c.field_14 = FUN_006ef7e0;
-    set_vftable(&field_4c, &LSClass_0075aa7c::vftable);
+    Stream::construct_called();
+    written_objects.elements = 0;
+    written_objects.grow_by = 0;
+    written_objects.room = 0;
+    written_objects.count = 0;
+    written_objects.comes_before = FUN_00495f50;
+    set_vftable(&written_objects, &StreamObjectArray::vftable);
+    read_objects.elements = 0;
+    read_objects.grow_by = 0;
+    read_objects.room = 0;
+    read_objects.count = 0;
+    read_objects.comes_before = FUN_006ef7e0;
+    set_vftable(&read_objects, &ReadObjectArray::vftable);
     set_vftable(this, &vftable);
 }
 
 // Over a stream that is open: at its length and place
 __forceinline int ObjectStream::open(Stream *stream)
 {
-    field_30 = stream;
-    if (!start(stream->mode, stream->field_24, stream->length))
+    this->stream = stream;
+    if (!start(stream->mode, stream->data_start, stream->length))
         return 0;
     mode = stream->mode;
     status = stream->status;
@@ -325,18 +325,18 @@ __forceinline void ObjectStream::end()
 {
 #ifdef PORT
     // What failed here only: the file under it isn't whole either
-    if (!Stream::FUN_006f3f60() && field_30 && field_30->mode & MODE_WRITE && field_30->good())
-        field_30->status = STATUS_FAILED;
+    if (!Stream::own_finish() && stream && stream->mode & MODE_WRITE && stream->good())
+        stream->status = STATUS_FAILED;
 #else
-    Stream::FUN_006f3f60();
+    Stream::own_finish();
 #endif
-    if (field_30) {
-        field_30->mode &= ~MODE_LEVEL;
-        field_30->FUN_006f3da0();
+    if (stream) {
+        stream->mode &= ~MODE_LEVEL;
+        stream->finish();
         take_state();
-        if (field_30)
-            field_30->deleting_destructor(1);
-        field_30 = 0;
+        if (stream)
+            stream->deleting_destructor(1);
+        stream = 0;
     }
 }
 
@@ -344,49 +344,49 @@ __forceinline void ObjectStream::destruct()
 {
     set_vftable(this, &vftable);
     end();
-    ::destruct(&field_4c);
-    ::destruct(&field_34);
-    FUN_006f3e00();
+    ::destruct(&read_objects);
+    ::destruct(&written_objects);
+    Stream::destruct_called();
 }
 
-ObjectStream *ObjectStream::FUN_006eece0()
+ObjectStream *ObjectStream::construct_called()
 {
-    FUN_006f3db0();
-    field_30 = 0;
-    field_34.elements = 0;
-    field_34.grow_by = 0;
-    field_34.room = 0;
-    field_34.count = 0;
-    field_34.field_14 = FUN_00495f50;
-    set_vftable(&field_34, &LSClass_0075aa8c::vftable);
-    field_4c.elements = 0;
-    field_4c.grow_by = 0;
-    field_4c.room = 0;
-    field_4c.count = 0;
-    field_4c.field_14 = FUN_006ef7e0;
-    set_vftable(&field_4c, &LSClass_0075aa7c::vftable);
+    Stream::construct_called();
+    stream = 0;
+    written_objects.elements = 0;
+    written_objects.grow_by = 0;
+    written_objects.room = 0;
+    written_objects.count = 0;
+    written_objects.comes_before = FUN_00495f50;
+    set_vftable(&written_objects, &StreamObjectArray::vftable);
+    read_objects.elements = 0;
+    read_objects.grow_by = 0;
+    read_objects.room = 0;
+    read_objects.count = 0;
+    read_objects.comes_before = FUN_006ef7e0;
+    set_vftable(&read_objects, &ReadObjectArray::vftable);
     set_vftable(this, &vftable);
     return this;
 }
 
-ObjectStream *ObjectStream::FUN_006eee00(Stream *stream)
+ObjectStream *ObjectStream::construct_on(Stream *stream)
 {
     construct();
     open(stream);
     return this;
 }
 
-int ObjectStream::FUN_006eee80(Stream *stream)
+int ObjectStream::attach(Stream *stream)
 {
     return open(stream);
 }
 
-void ObjectStream::FUN_006eeed0()
+void ObjectStream::destruct_called()
 {
     destruct();
 }
 
-ObjectStream *ObjectStream::FUN_006eed30(unsigned flags)
+ObjectStream *ObjectStream::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -394,29 +394,29 @@ ObjectStream *ObjectStream::FUN_006eed30(unsigned flags)
     return this;
 }
 
-int ObjectStream::FUN_006eef90()
+int ObjectStream::own_finish()
 {
     end();
     return 1;
 }
 
-int ObjectStream::FUN_006eefe0(void *data, int *size, int offset)
+int ObjectStream::own_read_block(void *data, int *size, int offset)
 {
-    int status = field_30->FUN_0071f1df(data, size, offset);
+    int status = stream->read_block(data, size, offset);
     take_state();
     return status;
 }
 
-int ObjectStream::FUN_006ef010(const void *data, int *size, int offset)
+int ObjectStream::own_write_block(const void *data, int *size, int offset)
 {
-    int status = field_30->FUN_0071f1df_s3(data, size, offset);
+    int status = stream->write_block(data, size, offset);
     take_state();
     return status;
 }
 
-int ObjectStream::FUN_006ef040()
+int ObjectStream::own_flush_file()
 {
-    int status = field_30->FUN_0071f1df_s4();
+    int status = stream->flush_file();
     take_state();
     return status;
 }

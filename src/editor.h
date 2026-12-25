@@ -20,14 +20,15 @@
 #include <stdlib.h>
 
 // The null object its slots are cleared with
-static CountedObject *const DAT_0073cd98 = 0;
+static CountedObject *const g_null_object_editor = 0;
 
 // What the editor does with the mouse, in its state's bits (g_editor_bits)
 enum {
-    EDIT_KEEP = 4,                      // the list of objects isn't to be chosen from (0x6c3c90)
+    EDIT_KEEP = 4,                      // the list of objects isn't to be chosen from
+                                        // (MapEditor::show_points)
     EDIT_SMALL = 0x40000,               // the brush's force: 10 and 5,
     EDIT_LARGE = 0x100000,              // 20 and 15,
-    EDIT_MIDDLE = 0x800000              // or 15 and 10 (0x6a76b0)
+    EDIT_MIDDLE = 0x800000              // or 15 and 10 (MapEditor::change_brush_force)
 };
 extern "C" unsigned g_editor_bits;
 
@@ -57,42 +58,42 @@ enum {
 extern "C" DWORD g_tiles[256][256];
 extern "C" CountedObject *g_editor_commands[5];  // the commands to do at the next tick, held
 extern "C" Dialog *g_editor_preview;            // the dialog it has open, held, or 0
-extern "C" WideTextArray DAT_00a40260;           // the maps the dialog to open one lists (0x6b37e0):
-extern "C" ByteTextArray DAT_00a40278;           // their titles, and their files' names
-extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
+extern "C" WideTextArray g_map_titles;           // the maps the dialog to open one lists (open_map_dialog):
+extern "C" ByteTextArray g_map_files;            // their titles, and their files' names
+extern "C" RECT g_flooded_area;                 // the tiles water has run over (find_water)
 extern "C" ByteText g_editor_file_name;
 extern "C" WideText g_editor_level_name;
 extern "C" int g_editor_kinds_set;
-extern "C" const GUID DAT_0091c8a8;             // the level's tiles, in the index
-extern "C" int DAT_00a469e8;
+extern "C" const GUID g_terrain_file_id;        // the level's tiles, in the index
+extern "C" int g_edited_player;
 extern "C" WORD g_kept_heights[256][256];       // by tile: heights kept, or the tiles seen
 extern "C" int DAT_00a66a20;
-extern "C" int DAT_00a66a24;            // 1: the mouse is on no tile
-extern "C" int DAT_00a66a28;
-extern "C" int DAT_00a66a2c;                    // the console's variable for a single player's map
+extern "C" int g_editor_mouse_is_off_map;  // 1: the mouse is on no tile
+extern "C" int g_brush_is_corner;
+extern "C" int g_editor_singleplayer;           // the console's variable for a single player's map
 extern "C" int g_paint_over_kinds[8];           // by terrain kind: whether it's to be painted over
 extern "C" int g_brush_size;                    // the brush's size, 0 to 4
 extern "C" int DAT_00753b84;
 
-extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2
-extern "C" DWORD DAT_0091c8b8[256][256];        // the cells' tiles
-extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer
+extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
+extern "C" DWORD g_cell_tiles[256][256];        // the cells' tiles
+extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, by layer
 extern "C" WORD g_ground_height[256][256];      // and the ground's
 extern "C" WORD g_water_height[256][256];       // the water's, bits 0 to 12
 
-extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, unsigned layer);
+extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer);
 
-extern "C" int DAT_0074119c;            // the resources to money: divided by it,
-extern "C" int DAT_007411a0;            // and multiplied
+extern "C" int g_resource_load;         // the resources to money: divided by it,
+extern "C" int g_money_per_load;        // and multiplied
 extern "C" int g_land_random_state;     // the editor's random numbers
 
-extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tiles, int direction);
-extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y);
+extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction);
+extern "C" int __stdcall lay_corner_kind(int kind, int second, int x, int y);
 
 // A point's terrain kind
 static __forceinline int kind_at(int x, int y)
 {
-    return DAT_008780a0[y][x] & 7;
+    return g_terrain_kinds[y][x] & 7;
 }
 
 static __forceinline int land_random()
@@ -125,7 +126,7 @@ static __forceinline int random_bit(unsigned bits)
 static __forceinline void tell_map(unsigned what, int x, int y, int layer)
 {
     if (g_map_level == g_current_level)
-        FUN_0056a730(what, x, y, layer);
+        redraw_map_tile(what, x, y, layer);
 }
 
 // A view's camera, and whether it shows the surface
@@ -136,7 +137,7 @@ static __forceinline Camera *camera(const View *view)
 
 static __forceinline int surface(const Camera *camera)
 {
-    return g_camera_records.elements[camera->record_index].field_84 == 0;
+    return g_camera_records.elements[camera->record_index].layer == 0;
 }
 
 // Whether the current view shows the surface: 0 without one
@@ -157,7 +158,7 @@ const DWORD TUNNEL = 0x80000;           // a tile's bit: a tunnel
 
 static __forceinline void set_kind(int x, int y, int kind)
 {
-    DAT_008780a0[y][x] = DAT_008780a0[y][x] & ~7 | (BYTE)kind;
+    g_terrain_kinds[y][x] = g_terrain_kinds[y][x] & ~7 | (BYTE)kind;
     tell_map(8, x, y, 0);
 }
 
@@ -167,7 +168,7 @@ static __forceinline void set_ground(int x, int y, int height)
     int old = g_ground_height[y][x];
     g_ground_height[y][x] = height;
     tell_map(2, x, y, 0);
-    DAT_0095c8b8[0][y][x] += height - old;
+    g_heights_reached[0][y][x] += height - old;
 }
 
 const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
@@ -177,7 +178,7 @@ const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
 static __forceinline int starting_x(Level *level, int player)
 {
     const MissionHeader::Start &start = level->header.starting_points[player];
-    int x = !(start.field_4 & 1) ? -1 : start.field_0;
+    int x = !(start.start_flags & 1) ? -1 : start.x;
     if (x >= 0)
         x += level->edges.left;
     return x;
@@ -186,7 +187,7 @@ static __forceinline int starting_x(Level *level, int player)
 static __forceinline int starting_y(Level *level, int player)
 {
     const MissionHeader::Start &start = level->header.starting_points[player];
-    int y = !(start.field_4 & 1) ? -1 : start.field_1;
+    int y = !(start.start_flags & 1) ? -1 : start.y;
     if (y >= 0)
         y += level->edges.top;
     return y;
@@ -199,7 +200,7 @@ static __forceinline void set_start(Level *level, int player, int x, int y)
         x -= level->edges.left;
         y -= level->edges.top;
     }
-    level->header.FUN_00568b00(player, x, y);
+    level->header.set_start(player, x, y);
 }
 
 // What of some tiles is to be worked out again (redraw_tiles)
@@ -253,8 +254,8 @@ static __forceinline void name_level()
     g_editor_level_name.to_bytes(&bytes);
     name.copy(&bytes);
     Level *level = g_current_level;
-    level->field_18.assign(name.buffer->text);
-    look_up_text(&level->field_1c, level->field_18.buffer->text);
+    level->name_key.assign(name.buffer->text);
+    look_up_text(&level->title, level->name_key.buffer->text);
     name.release();
     bytes.release();
 }
@@ -263,14 +264,14 @@ static __forceinline void name_level()
 // end of its file's name, which tiles is made
 static __forceinline int kinds_set_in_use(ByteText &tiles)
 {
-    g_index.name_of_id(&tiles, &DAT_0091c8a8);
+    g_index.name_of_id(&tiles, &g_terrain_file_id);
     int dot = tiles.find_last('.', -1);
     return atoi(&tiles.own_char(dot - 1)) - 1;
 }
 
 static __forceinline UnitCommand *new_command()
 {
-    UnitCommand *command = (UnitCommand *)FUN_004614b0(ROOM_OF(UnitCommand, 0x28));
+    UnitCommand *command = (UnitCommand *)allocate_command(ROOM_OF(UnitCommand, 0x28));
     return command ? command->FUN_00455a60() : 0;
 }
 
@@ -319,7 +320,7 @@ public:
     __forceinline void read_entries(class IndexedFile &file);
     __forceinline void take_entry(const char *line);
     __forceinline void take_unit(const char *line, unsigned sort, int race);
-    int FUN_006a3c20(int a);            // slot 7: its tick, a command done
+    int tick(int a);                    // slot 7: its tick, a command done
     __forceinline void do_command(UnitCommand *command);
     __forceinline void begin_level();
     __forceinline void make_map(struct New_map *map);
@@ -356,7 +357,7 @@ public:
     __forceinline void settle_ground();
     __forceinline void change_number(Dialog *window, int more);
     void menu_command(int id);          // a command of the menu
-    void FUN_006c1190(Dialog *window, int page);            // a page of the panel shown
+    void show_page_called(Dialog *window, int page);        // a page of the panel shown
     int window_message(Dialog *window, unsigned message, int id, int param);
                                         // slot 24: its windows' procedure
     int mouse_over_tile(const Position *position, BYTE keys);      // slot 15: the mouse over a tile
@@ -368,12 +369,12 @@ public:
     __forceinline int make_tunnels_page(const RECT &area, int is_wide, WideText &text);
     __forceinline int make_generator_page(const RECT &area, int is_wide, WideText &text);
     __forceinline int make_view_page(const RECT &area, int is_wide, WideText &text);
-    SIZE FUN_006b8bf0(Window *window, RECT area, int count, unsigned flags, int own_ids,
+    SIZE make_buttons(Window *window, RECT area, int count, unsigned flags, int own_ids,
                       int first_id, int named, int first, int by_rows, int fewer,
                       const WCHAR *caption, const WCHAR *format, int gap);     // rows of buttons made
-    SIZE FUN_006bb600(Window *window, RECT area);           // and those of what's put at random
+    SIZE make_group_buttons(Window *window, RECT area);     // and those of what's put at random
     void fill_panel();                  // and what they show set
-    void FUN_006aa750(RECT tiles);      // the marks under the brush moved to some tiles
+    void move_marks(RECT tiles);        // the marks under the brush moved to some tiles
     __forceinline void remove_marks();
     __forceinline void place_footprint(RECT &tiles);
     __forceinline void mark_footprint(const RECT &tiles);
@@ -386,7 +387,7 @@ public:
     __forceinline void drop_held();
     __forceinline void show_page(int page);
     void settle_objects(RECT *tiles);   // what stands on tiles whose ground has changed put at its height
-    void FUN_006c33d0(Position at);            // what an entry is put with, at a tile
+    void put_point(Position at);               // what an entry is put with, at a tile
     int FUN_006c5360(int player);
     void add_noise(int times, float amount, float factor, int flat);       // heights by noise
     void kinds_by_height(RECT tiles);   // kinds by height, in the whole level
@@ -398,7 +399,7 @@ public:
     void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
     void view_changes();                // told before a view changes its level or its layer
     void FUN_006a1c30();                // the destructor
-    MapEditor *FUN_006a1c00(unsigned flags);        // slot 3: the deleting destructor
+    MapEditor *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     void object_clicked(Held<MapObject> clicked);       // slot 27: the left button on an object
     void remove_player(int player);     // a player and what it has in the level gone
     void remove_building(Building *building);       // a building gone, and those it carries
@@ -409,10 +410,10 @@ public:
     int put_chosen(Position tile);      // what's chosen put on a tile: whether it could be
     __forceinline int put_with_text(const Position &tile, ByteText &text);
     __forceinline void add_player(const Position &tile);
-    int FUN_006c3d80(RECT tiles, int a, unsigned mode);
+    int limit_slopes(RECT tiles, int a, unsigned mode);
     void refresh_buildings(PlayerPart *part);   // a player's buildings brought up to date
     void show_points();                 // the points of the level shown as objects
-    void FUN_006bd650(int what, int race);     // the lines of the panel's list made again
+    void list_entries(int what, int race);     // the lines of the panel's list made again
     void redraw_tiles(RECT tiles, unsigned what);   // tiles changed: what's drawn of them again
     void mark_at(int x, int y);         // inline: what's held at the mouse marked at a tile
     void show_chosen();                 // what's chosen shown in the window beside the panel
@@ -425,12 +426,12 @@ public:
     int height_step;                    // its force, for the heights
     RECT preview_place;                 // where the dialog it opens goes
     int height_shape;
-    int field_898;                      // 8 at first
+    int heights_brush_tiles;            // 8 at first
     int noise_force;                    // the brush's force, for the noise and the slopes
     int heights_brush;                  // the brush's size in the heights' mode (0x200)
-    int heights_changed;                // 0 at first, and after the heights changed (0x6a5fe0)
+    int heights_changed;                // 0 at first, and after the heights changed (tile_clicked)
     int kind_button;                    // the terrain's kind whose button is pressed
-    int field_8ac;                      // the brush's size in tiles, of the other modes,
+    int kinds_brush_tiles;              // the brush's size in tiles, of the other modes,
     int kinds_brush;                    // and its index in the kinds' mode (0x100)
     int laid_brush;                     // which of two things is shown at the mouse
     int race;
@@ -464,31 +465,31 @@ public:
     int tunnel_set;                     // the tunnels' looks: which sixteen,
     unsigned tunnel_looks;              // and which of those, by bit: one of them at random
     int tunnel_size;
-    int field_f8c;                      // whether the tunnels under the brush are marked
+    int marks_tunnels;                  // whether the tunnels under the brush are marked
     int shows_tunnels;                  // whether the view shows what's under the ground
     int field_f94;                      // whether the button 0x52c is pressed
-    char field_f98[4][0x20];            // the entries' names of what's laid from tile to tile
+    char laid_entry_names[4][0x20];     // the entries' names of what's laid from tile to tile
     int laid;                           // and which of them is chosen
     CountedObject *held_object;         // the object put with the mouse, held
-    ByteTextArray field_1020;           // names: eight lists
-    ByteTextArray field_1034;
-    ByteTextArray field_1048;
-    ByteTextArray field_105c;
-    ByteTextArray field_1070;
-    ByteTextArray field_1084;
-    ByteTextArray field_1098;
+    ByteTextArray race_1_buildings;     // names: eight lists
+    ByteTextArray race_2_buildings;
+    ByteTextArray race_3_buildings;
+    ByteTextArray race_1_units;
+    ByteTextArray race_2_units;
+    ByteTextArray race_3_units;
+    ByteTextArray neutral_objects;
     ByteTextArray field_10ac;
     CountedObject *point_objects[16];   // the starting points' objects, by player, held
     int field_1100;
-    int field_1104;                     // the entry of the points' objects
+    int point_entry;                    // the entry of the points' objects
     int marker;
     int last_x;                         // the tile of the last step,
     int last_y;
     int buttons;                        // and the mouse's buttons
     RECT field_1118;                    // tiles, empty at first,
-    RECT field_1128;                    // those marked under the brush,
+    RECT marked_tiles;                  // those marked under the brush,
     RECT field_1138;
-    BYTE brush_shape[30][30];           // the brush's shape (0x6a8180), one more each way
+    BYTE brush_shape[30][30];           // the brush's shape (shape_brush), one more each way
     BYTE unknown_14cc[8];
     Dialog *pages[9];                   // its windows, held
     int page;                           // the panel's state

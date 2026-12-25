@@ -8,21 +8,21 @@
 #include "port.h"
 #include "objectkind.h"
 
-extern "C" const char DAT_00749bcc[];   // GetNumberOfBuildings
-extern "C" const char DAT_00749be4[];   // GetNumberOfUnits
+extern "C" const char g_get_number_of_buildings_name[];  // GetNumberOfBuildings
+extern "C" const char g_get_number_of_units_name[];  // GetNumberOfUnits
 
 // With three integers: nothing counted, 0
 extern "C" int __stdcall GetNumberOfBuildings_456(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
-        ReportScriptError_III(DAT_00749bcc, 0, a, b, c);
+        ReportScriptError_III(g_get_number_of_buildings_name, 0, a, b, c);
     return 0;
 }
 
 extern "C" int __stdcall GetNumberOfUnits_459(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
-        ReportScriptError_III(DAT_00749be4, 0, a, b, c);
+        ReportScriptError_III(g_get_number_of_units_name, 0, a, b, c);
     return 0;
 }
 
@@ -34,7 +34,7 @@ extern "C" int __stdcall GetNumberOfBuildings_458(PlayerPart *player)
         if (buildings)
             return buildings->count;
     } else {
-        ReportScriptError_V(DAT_00749bcc, 0);
+        ReportScriptError_V(g_get_number_of_buildings_name, 0);
     }
     return 0;
 }
@@ -64,7 +64,7 @@ extern "C" int __stdcall GetNumberOfBuildings_457(PlayerPart *player, int kind)
         }
         return count;
     }
-    ReportScriptError_I(DAT_00749bcc, 0, kind);
+    ReportScriptError_I(g_get_number_of_buildings_name, 0, kind);
     return 0;
 }
 
@@ -96,7 +96,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
         }
         return count;
     }
-    ReportScriptError_V(DAT_00749be4, 0);
+    ReportScriptError_V(g_get_number_of_units_name, 0);
     return 0;
 }
 
@@ -132,8 +132,8 @@ extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
         ReportScriptError_X(string, player, SHOWN_ADDRESS(other));                           \
     }
 
-GIVE_ALL_NATIVE(GiveAllUnitsTo_466, DAT_00749ba0, 0xc00101)
-GIVE_ALL_NATIVE(GiveAllBuildingsTo_464, DAT_00749bb0, 0x10101)
+GIVE_ALL_NATIVE(GiveAllUnitsTo_466, g_give_all_units_to_name, 0xc00101)
+GIVE_ALL_NATIVE(GiveAllBuildingsTo_464, g_give_all_buildings_to_name, 0x10101)
 
 // How many of the player's units there are of the kinds the mask asks for:
 // the walk of GetNumberOfUnits_461, each unit's class tested against the
@@ -180,7 +180,7 @@ extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
                             asked = mask & 0x4000;
                         else if (object->FUN_0049bd90_s132())
                             asked = mask & 0x10000;
-                        else if (object->FUN_0049bd90_s119())
+                        else if (object->weapon_count())
                             asked = mask & 0x2000;
                         else
                             asked = mask & 0x1000;
@@ -213,6 +213,6 @@ extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
         }
         return count;
     }
-    ReportScriptError_I(DAT_00749be4, 0, mask);
+    ReportScriptError_I(g_get_number_of_units_name, 0, mask);
     return 0;
 }

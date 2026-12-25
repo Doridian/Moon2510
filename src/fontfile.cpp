@@ -1,4 +1,4 @@
-// A font made as a file with fonts has it (0x65de70), rewritten in Lost Souls
+// A font made as a file with fonts has it (GameFont::load), rewritten in Lost Souls
 // for characters of UTF-16: Windows says how wide each is and, for that takes
 // long, the widths are kept in files of the data directory's FontsCache.
 #include <windows.h>
@@ -11,10 +11,10 @@
 #include "names.h"
 
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" float DAT_00a3d2dc;          // the height a dialog's units are scaled by
-extern "C" WCHAR *LSDAT_00a6017c;       // room for a text's characters,
-extern "C" int LSDAT_00a60180;          // and for how many
-extern "C" const char LSDAT_00771484[]; // the setting: whether the widths are kept
+extern "C" float g_dialog_unit_scale;   // the height a dialog's units are scaled by
+extern "C" WCHAR *g_text_characters_room;  // room for a text's characters,
+extern "C" int g_text_room_length;      // and for how many
+extern "C" const char g_use_fonts_cache_name[]; // the setting: whether the widths are kept
 extern "C" const char LSDAT_00771494[]; // the files they are kept in,
 extern "C" const char LSDAT_007714a8[]; // and a new one's name
 extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *out);
@@ -38,7 +38,7 @@ extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, in
         do {
             ObjectStream stream;
             IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof *file);
-            stream.FUN_006eee00(file ? file->FUN_006f5730(name.buffer->text, MODE_READ) : 0);
+            stream.construct_on(file ? file->construct_opened(name.buffer->text, MODE_READ) : 0);
             ByteText text;
             text.buffer = 0;
             text.init();
@@ -60,14 +60,14 @@ extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, in
                 if (its_height == height && its_weight == weight && its_italic == italic
                     && strcmp(its_font, font) == 0) {
                     stream.read(widths, CHARACTERS * sizeof *widths);
-                    stream.FUN_006eeed0();
+                    stream.destruct_called();
                     name.release();
                     return 1;
                 }
             } else {
                 text.release();
             }
-            stream.FUN_006eeed0();
+            stream.destruct_called();
         } while (!g_index.find_next(search, &name));
         g_index.find_close(search);
     }
@@ -85,9 +85,9 @@ extern "C" void __stdcall LS_0066fd80(const int *widths, short height, short wei
     Stream *opened = 0;
     if (file) {
         g_index.next_numbered_name(&name, LSDAT_007714a8);
-        opened = file->FUN_006f5730(name.buffer->text, MODE_WRITE);
+        opened = file->construct_opened(name.buffer->text, MODE_WRITE);
     }
-    stream.FUN_006eee00(opened);
+    stream.construct_on(opened);
     if (file)
         name.release();
     int magic = MAGIC_WIDTHS;
@@ -104,7 +104,7 @@ extern "C" void __stdcall LS_0066fd80(const int *widths, short height, short wei
         stream.write(text.buffer->text, length);
     text.release();
     stream.write(widths, CHARACTERS * sizeof *widths);
-    stream.FUN_006eeed0();
+    stream.destruct_called();
 }
 
 // A text the program has, by its number
@@ -124,9 +124,9 @@ extern "C" void __stdcall LS_0066f940(HDC dc, int *widths, int height, int weigh
 {
     ByteText key;
     program_text(&key, SETTINGS_KEY);
-    Type_005f4bf0 settings(key.buffer->text);
+    SettingsKey settings(key.buffer->text);
     key.release();
-    int keep = settings.read_or(LSDAT_00771484, 1);
+    int keep = settings.read_or(g_use_fonts_cache_name, 1);
     if (keep && LS_0066fb70(widths, height, weight, italic, charset, font))
         return;
     for (int i = 0; i < CHARACTERS - 1; i++)
@@ -149,74 +149,74 @@ int GameFont::load(Stream *stream, int length)
     char font[260];
     stream->read(font, length);
     font[length] = 0;
-    if (LSDAT_00a60180 < 260) {
-        if (LSDAT_00a6017c) {
-            deallocate(LSDAT_00a6017c);
-            LSDAT_00a6017c = 0;
+    if (g_text_room_length < 260) {
+        if (g_text_characters_room) {
+            deallocate(g_text_characters_room);
+            g_text_characters_room = 0;
         }
-        LSDAT_00a6017c = (WCHAR *)allocate_cleared(260 * sizeof(WCHAR));
-        LSDAT_00a60180 = 260;
+        g_text_characters_room = (WCHAR *)allocate_cleared(260 * sizeof(WCHAR));
+        g_text_room_length = 260;
     }
     // (nothing reads it)
-    MultiByteToWideChar(0, 0, font, -1, LSDAT_00a6017c, 260);
+    MultiByteToWideChar(0, 0, font, -1, g_text_characters_room, 260);
     short weight;
     BYTE italic;
     stream->read(&length, 2);           // its height, in a dialog's units
     stream->read(&weight, 2);
     stream->read(&italic, 1);
-    stream->read(&field_52064, 1);
-    stream->read(&field_52065, 1);
-    stream->read(&field_48, 4);
-    stream->read(&field_4c, 4);
+    stream->read(&shadow_x, 1);
+    stream->read(&shadow_y, 1);
+    stream->read(&text_colour, 4);
+    stream->read(&shadow_colour, 4);
     if (!stream->good())
         return 0;
     ByteText key;
     program_text(&key, SETTINGS_KEY);
-    Type_005f4bf0 settings(key.buffer->text);
+    SettingsKey settings(key.buffer->text);
     key.release();
-    int height = (int)((short)length * DAT_00a3d2dc);
+    int height = (int)((short)length * g_dialog_unit_scale);
     ByteText name;
     program_text(&name, CHARSET);
     int charset = settings.read_or(name.buffer->text, 1);
     name.release();
-    field_4 = CreateFontA(-(short)height, 0, 0, 0, weight, italic, 0, 0, charset, 0, 0, 0, 0, font);
-    SelectObject(field_0, field_4);
-    GetTextMetricsA(field_0, &field_8);
-    field_52070 = (BYTE)field_8.tmAscent;
-    field_52071 = (BYTE)field_8.tmDescent;
+    windows_font = CreateFontA(-(short)height, 0, 0, 0, weight, italic, 0, 0, charset, 0, 0, 0, 0, font);
+    SelectObject(device_context, windows_font);
+    GetTextMetricsA(device_context, &text_metrics);
+    ascent = (BYTE)text_metrics.tmAscent;
+    descent = (BYTE)text_metrics.tmDescent;
     int *widths = (int *)allocate_cleared(CHARACTERS * sizeof(int));
     if (!widths)
         return 0;
-    LS_0066f940(field_0, widths, height, weight, italic, charset, font);
-    white_on_black(field_0);
-    field_40 = 0;
+    LS_0066f940(device_context, widths, height, weight, italic, charset, font);
+    white_on_black(device_context);
+    glyph_bitmap = 0;
     widths[0xf0] = widths[0x20];
-    field_58 = 0;
+    widest_glyph = 0;
     int all = 0;
     for (int i = 1; i < CHARACTERS; i++) {
         int width = ++widths[i];
         all += width;
-        if (field_58 < width)
-            field_58 = width;
+        if (widest_glyph < width)
+            widest_glyph = width;
         glyphs[i].glyph_width = (BYTE)widths[i];
     }
-    field_52068 = 0;
-    line_height = field_8.tmHeight;
-    field_5206c = (field_8.tmHeight + size(field_52065)) * (all + size(field_52064) * (CHARACTERS - 1));
-    glyphs[0].field_3 = 0xffff;
+    last_texture = 0;
+    line_height = text_metrics.tmHeight;
+    glyphs_area = (text_metrics.tmHeight + size(shadow_y)) * (all + size(shadow_x) * (CHARACTERS - 1));
+    glyphs[0].texture_index = 0xffff;
     glyphs[0].glyph_width = (BYTE)widths[0];
-    field_50060[0] = 1;
-    glyphs[1].glyph_width = (BYTE)(field_58 - GetTextCharacterExtra(field_0));
+    drawn_glyphs[0] = 1;
+    glyphs[1].glyph_width = (BYTE)(widest_glyph - GetTextCharacterExtra(device_context));
     // How a character's bits are read
-    field_44 = (BITMAPINFO *)allocate_cleared(sizeof(BITMAPINFOHEADER) + 2 * sizeof(RGBQUAD));
-    white_on_black(field_0);
-    SetTextAlign(field_0, 0x820);
-    field_44->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    field_44->bmiHeader.biWidth = field_58;
-    field_44->bmiHeader.biHeight = field_8.tmHeight;
-    field_44->bmiHeader.biPlanes = 1;
-    field_44->bmiHeader.biBitCount = 1;
-    field_44->bmiHeader.biCompression = BI_RGB;
+    bitmap_format = (BITMAPINFO *)allocate_cleared(sizeof(BITMAPINFOHEADER) + 2 * sizeof(RGBQUAD));
+    white_on_black(device_context);
+    SetTextAlign(device_context, 0x820);
+    bitmap_format->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bitmap_format->bmiHeader.biWidth = widest_glyph;
+    bitmap_format->bmiHeader.biHeight = text_metrics.tmHeight;
+    bitmap_format->bmiHeader.biPlanes = 1;
+    bitmap_format->bmiHeader.biBitCount = 1;
+    bitmap_format->bmiHeader.biCompression = BI_RGB;
     deallocate(widths);
     return 1;
 }

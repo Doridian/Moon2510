@@ -1,4 +1,4 @@
-// What a level makes by steps at a place (Class_00732c88), each with its
+// What a level makes by steps at a place (TimedSteps), each with its
 // time, its direction and its distance, from an entry of the parameters.
 #include <windows.h>
 #include "effects.h"
@@ -14,7 +14,7 @@ extern "C" float g_sines[256];
 extern "C" float g_cosines[256];
 
 // The pools (src/pool.cpp)
-extern "C" void *__stdcall FUN_0045ff50(unsigned size);
+extern "C" void *__stdcall allocate_flash(unsigned size);
 extern "C" void *__stdcall FUN_00460410(unsigned size);
 extern "C" void *__stdcall allocate_effect(unsigned size);
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
@@ -37,24 +37,24 @@ static __forceinline void round_to(float value, int *whole)
 #endif
 }
 
-__forceinline Class_00732c88 *Class_00732c88::construct()
+__forceinline TimedSteps *TimedSteps::construct()
 {
     CountedObject::construct();
-    field_16.clear();
-    field_1c.heading = 0;
-    field_1c.field_1 = 0;
-    field_1c.field_2 = 0;
+    place.clear();
+    facing.heading = 0;
+    facing.tilt = 0;
+    facing.roll = 0;
     set_vftable(this, &vftable);
-    field_10 = 0;
+    entry_values = 0;
     return this;
 }
 
-Class_00732c88 *Class_00732c88::FUN_004b7cd0()
+TimedSteps *TimedSteps::construct_called()
 {
     return construct();
 }
 
-Class_00732c88 *Class_00732c88::FUN_004b7d00(unsigned flags)
+TimedSteps *TimedSteps::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -63,79 +63,79 @@ Class_00732c88 *Class_00732c88::FUN_004b7d00(unsigned flags)
     return this;
 }
 
-void Class_00732c88::FUN_004b7d30(int entry, Level *level, const Position *position,
-                                  const Angles *facing, WORD bits)
+void TimedSteps::FUN_004b7d30(int entry, Level *level, const Position *position,
+                              const Angles *facing, WORD bits)
 {
     if (!level && (level = g_current_level) == 0)
         return;
-    field_c = entry;
-    field_10 = (Type_004b7d30 *)g_parameters.values_by_id(entry);
-    if (!field_10)
+    entry_id = entry;
+    entry_values = (Type_004b7d30 *)g_parameters.values_by_id(entry);
+    if (!entry_values)
         return;
-    field_16.copy(*position);
-    field_1c.heading = facing->heading;
-    field_1c.field_1 = facing->field_1;
-    field_1c.field_2 = facing->field_2;
-    field_14 = bits;
-    field_20 = 0;
-    if (field_10->field_48[0].field_0 != -1) {
-        field_24 = field_10->field_48[0].field_4;
-        field_28 = 0;
+    place.copy(*position);
+    this->facing.heading = facing->heading;
+    this->facing.tilt = facing->tilt;
+    this->facing.roll = facing->roll;
+    player_bits = bits;
+    ticks = 0;
+    if (entry_values->field_48[0].field_0 != -1) {
+        next_step_tick = entry_values->field_48[0].field_4;
+        step = 0;
         level->FUN_005687b0(this);
     }
 }
 
-int Class_00732c88::FUN_004b7de0(Stream *stream)
+int TimedSteps::own_read(Stream *stream)
 {
     if (!CountedObject::read(stream))
         return 0;
-    read_entry_id(stream, (int *)&field_c);
-    field_10 = (Type_004b7d30 *)g_parameters.values_by_id(field_c);
-    if (!field_10)
+    read_entry_id(stream, (int *)&entry_id);
+    entry_values = (Type_004b7d30 *)g_parameters.values_by_id(entry_id);
+    if (!entry_values)
         return 0;
-    if (!field_16.read(stream))
+    if (!place.read(stream))
         stream->status = STATUS_MISUSE;
-    if (!field_1c.read(stream))
+    if (!facing.read(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, field_20);
-    read_value(stream, field_24);
-    read_value(stream, field_28);
+    read_value(stream, ticks);
+    read_value(stream, next_step_tick);
+    read_value(stream, step);
     return 1;
 }
 
-int Class_00732c88::FUN_004b7ea0(Stream *stream)
+int TimedSteps::own_write(Stream *stream)
 {
     if (!CountedObject::write(stream))
         return 0;
-    write_entry_id(stream, field_c);
-    if (!field_16.write(stream))
+    write_entry_id(stream, entry_id);
+    if (!place.write(stream))
         stream->status = STATUS_MISUSE;
-    if (!field_1c.write(stream))
+    if (!facing.write(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, field_20);
-    write_value(stream, field_24);
-    write_value(stream, field_28);
+    write_value(stream, ticks);
+    write_value(stream, next_step_tick);
+    write_value(stream, step);
     return 1;
 }
 
 // A step's: made, then the next, if there's one, waited for
 #define STEP(i)                                                                 \
-    FUN_004b8190(level, field_10->field_48[i].field_0, field_10->field_48[i].field_8, \
-                 field_10->field_48[i].field_c)
+    FUN_004b8190(level, entry_values->field_48[i].field_0, entry_values->field_48[i].field_8, \
+                 entry_values->field_48[i].field_c)
 
 #define NEXT(i)                                                                 \
-    if (field_10->field_48[i].field_0 == -1)                                    \
+    if (entry_values->field_48[i].field_0 == -1)                                \
         return 0;                                                               \
-    field_28 = i;                                                               \
-    field_24 = field_10->field_48[i].field_4
+    step = i;                                                                   \
+    next_step_tick = entry_values->field_48[i].field_4
 
-int Class_00732c88::FUN_004b7f40(Level *level)
+int TimedSteps::FUN_004b7f40(Level *level)
 {
-    if (field_20++ != field_24)
+    if (ticks++ != next_step_tick)
         return 1;
-    int now = field_20 - 1;
-    while (field_24 == now) {
-        switch (field_28) {
+    int now = ticks - 1;
+    while (next_step_tick == now) {
+        switch (step) {
         case 0:
             STEP(0);
             NEXT(1);
@@ -174,24 +174,24 @@ int Class_00732c88::FUN_004b7f40(Level *level)
     return 1;
 }
 
-static __forceinline Class_00732c88 *new_steps()
+static __forceinline TimedSteps *new_steps()
 {
-    Class_00732c88 *steps = (Class_00732c88 *)FUN_00460ff0(sizeof(Class_00732c88));
+    TimedSteps *steps = (TimedSteps *)FUN_00460ff0(sizeof(TimedSteps));
     return steps ? steps->construct() : 0;
 }
 
-void Class_00732c88::FUN_004b8190(Level *level, int entry, int direction, int distance)
+void TimedSteps::FUN_004b8190(Level *level, int entry, int direction, int distance)
 {
     DWORD kind = g_parameters.values_by_id(entry)->word;
     if ((kind & 0x20401) == 0x20401) {
         Position position(0, 0, 0);
         FUN_004b8470(level, direction, distance, &position);
-        GroundMark *mark = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
-        mark->set_seen_by(field_14);
-        mark->place_at(&position, &field_1c.heading, 1);
-        mark->FUN_0045ebd0();
+        mark->set_seen_by(player_bits);
+        mark->place_at(&position, &facing.heading, 1);
+        mark->mark_cell();
         release(mark);
     } else if ((kind & 0x80401) == 0x80401) {
         Position position(0, 0, 0);
@@ -199,50 +199,50 @@ void Class_00732c88::FUN_004b8190(Level *level, int entry, int direction, int di
         PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
         trail = trail ? trail->construct() : 0;
         trail->make_from_entry(entry);
-        trail->set_seen_by(field_14);
-        trail->place_at(&position, &field_1c.heading, 1);
+        trail->set_seen_by(player_bits);
+        trail->place_at(&position, &facing.heading, 1);
         release(trail);
     } else if ((kind & 0x40401) == 0x40401) {
         Position position(0, 0, 0);
         FUN_004b8470(level, direction, distance, &position);
         Angles facing;
-        facing.heading = field_1c.heading;
-        facing.field_1 = field_1c.field_1;
-        facing.field_2 = field_1c.field_2;
+        facing.heading = this->facing.heading;
+        facing.tilt = this->facing.tilt;
+        facing.roll = this->facing.roll;
         facing.heading += direction;
-        Class_00730438 *piece = (Class_00730438 *)FUN_00460410(sizeof(Class_00730438));
-        piece = piece ? piece->FUN_004620e0() : 0;
+        Debris *piece = (Debris *)FUN_00460410(sizeof(Debris));
+        piece = piece ? piece->construct_called() : 0;
         piece->make_from_entry(entry);
-        piece->set_seen_by(field_14);
-        piece->FUN_00462650(&position, &facing);
+        piece->set_seen_by(player_bits);
+        piece->send_off(&position, &facing);
         release(piece);
     } else if ((kind & 0x10004) == 0x10004) {
         Position position(0, 0, 0);
         FUN_004b8470(level, direction, distance, &position);
-        Class_00732c88 *steps = new_steps();
-        steps->FUN_004b7d30(entry, level, &position, &field_1c, field_14);
+        TimedSteps *steps = new_steps();
+        steps->FUN_004b7d30(entry, level, &position, &facing, player_bits);
         release(steps);
     }
 }
 
-void Class_00732c88::FUN_004b8470(Level *level, BYTE direction, int distance,
-                                  Position *position)
+void TimedSteps::FUN_004b8470(Level *level, BYTE direction, int distance,
+                              Position *position)
 {
     if (distance > 0) {
-        int angle = (BYTE)(field_1c.heading + direction);
+        int angle = (BYTE)(facing.heading + direction);
         distance = distance * 0x100 / 4;
         float length = (float)distance;
         // To the right and down
         round_to(sine(angle) * length, &distance);
         int down;
         round_to(cosine(angle) * length, &down);
-        position->x = field_16.x + distance;
-        position->y = field_16.y - down;
-        position->z = field_16.z;
+        position->x = place.x + distance;
+        position->y = place.y - down;
+        position->z = place.z;
         int tile_x = position->tile_x(), tile_y = position->tile_y();
         if (tile_x < level->edges.left || tile_x >= level->edges.right
             || tile_y < level->edges.top || tile_y >= level->edges.bottom)
-            position->copy(field_16);
+            position->copy(place);
     } else
-        position->copy(field_16);
+        position->copy(place);
 }

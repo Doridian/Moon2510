@@ -21,7 +21,7 @@ Window *Control::construct()
     return this;
 }
 
-Control *Control::FUN_0062b030(unsigned flags)
+Control *Control::own_deleting_destructor(unsigned flags)
 {
     destroy_control(this);
     if (flags & 1)
@@ -29,21 +29,21 @@ Control *Control::FUN_0062b030(unsigned flags)
     return this;
 }
 
-int Control::FUN_0062b080(unsigned flags, const RECT *rect, Look *look,
-                          Window *window, int id, unsigned where)
+int Control::make(unsigned flags, const RECT *rect, Look *look,
+                  Window *window, int id, unsigned where)
 {
-    field_60 = id;
-    field_58 = window;
+    this->id = id;
+    this->window = window;
     control_flags = flags;
     RECT place = *rect;
     if (!(where & 0x10)) {
         to_pixels(place);
         OffsetRect(&place, window->inner_place().left, window->inner_place().top);
     }
-    FUN_00667a40(&place, look, where & 0x1f);
-    Window::FUN_0065f100(&place, look);
+    cut_to_look_size(&place, look, where & 0x1f);
+    Window::open_window(&place, look);
     control_flags |= 0x8000;
-    ((Dialog *)window)->FUN_00629220(this);
+    ((Dialog *)window)->add_child(this);
     if (!(flags & 0x4000))
         update();
     return 1;
@@ -53,14 +53,14 @@ __forceinline void close_control(Control *control)
 {
     int captured;
     control->control_flags &= ~0x8000;
-    if (control->field_5c) {
-        if (control->field_5c->FUN_00546c50_s3())
-            control->field_5c->FUN_0063aa60();
-        clear_slot(control->field_5c);
+    if (control->tip) {
+        if (control->tip->is_window_open())
+            control->tip->close_tip();
+        clear_slot(control->tip);
     }
-    if (control->parent()->FUN_005463a0_s28(&captured) == control)
-        control->parent()->FUN_005e4480(0, 0);
-    ((Dialog *)control->field_58)->FUN_00629300(control);
+    if (control->parent()->focus_child(&captured) == control)
+        control->parent()->set_focus_child(0, 0);
+    ((Dialog *)control->window)->remove_child(control);
 }
 
 void Control::close()
@@ -68,7 +68,7 @@ void Control::close()
     close_control(this);
 }
 
-int Control::FUN_0062b210()
+int Control::own_is_window_open()
 {
     return control_flags & 0x8000;
 }
@@ -88,17 +88,17 @@ __forceinline int key_of(const WCHAR *text)
     return -1;
 }
 
-int Control::FUN_0062b320()
+int Control::get_id()
 {
-    return field_60;
+    return id;
 }
 
-int Control::FUN_0062b330()
+int Control::own_state()
 {
     return control_flags & 0x4000 ? -1 : control_flags & 0x3fff;
 }
 
-void Control::FUN_0062b350(unsigned bits, int set)
+void Control::change_flags(unsigned bits, int set)
 {
     set_bits(set ? bits | control_flags : ~bits & control_flags);
 }
@@ -112,14 +112,14 @@ unsigned Control::set_shown(int show)
         if (bits & 0x4000)
             goto same;
         control_flags = bits | 0x4000;
-        if (field_5c)
-            field_5c->turn(0);
+        if (tip)
+            tip->turn(0);
     } else {
         if (!(bits & 0x4000))
             goto same;
         control_flags = bits & ~0x4000;
-        if (field_5c)
-            field_5c->turn(1);
+        if (tip)
+            tip->turn(1);
     }
     update();
     return control_flags & 0x4000;
@@ -127,94 +127,94 @@ same:
     return ~bits >> 14 & 1;
 }
 
-void Control::FUN_0062b4b0(ControlTip *tip)
+void Control::set_tip(ControlTip *tip)
 {
     if (tip)
-        assign_window(field_5c, tip);
+        assign_window(this->tip, tip);
     else
-        clear_slot(field_5c);
+        clear_slot(this->tip);
 }
 
-const WCHAR *Control::FUN_0062b510()
+const WCHAR *Control::get_shown_text()
 {
     return g_empty_wide_text;
 }
 
-int Control::FUN_0062b520(int x, int y, int keys)
+int Control::own_left_pressed(int x, int y, int keys)
 {
     return send(WM_LBUTTONDOWN, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b580(int x, int y, int keys)
+int Control::own_left_released(int x, int y, int keys)
 {
     return send(WM_LBUTTONUP, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b5e0(int x, int y, int keys)
+int Control::own_right_pressed(int x, int y, int keys)
 {
     return send(WM_RBUTTONDOWN, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b640(int x, int y, int keys)
+int Control::own_right_released(int x, int y, int keys)
 {
     return send(WM_RBUTTONUP, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b6a0(int x, int y, int keys)
+int Control::own_pressed_anywhere(int x, int y, int keys)
 {
     return send(0x210, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b700(int x, int y, int keys)
+int Control::own_double_clicked(int x, int y, int keys)
 {
     return send(WM_LBUTTONDBLCLK, MAKELPARAM(x, y));
 }
 
-int Control::FUN_0062b760(int key, int b)
+int Control::own_key_pressed(int key, int b)
 {
     return send(WM_KEYDOWN, key);
 }
 
-int Control::FUN_0062b7a0(int key, int b)
+int Control::own_key_released(int key, int b)
 {
     return send(WM_KEYUP, key);
 }
 
 int Control::FUN_0062b7e0(int a)
 {
-    parent()->FUN_005e4480(this, a);
+    parent()->set_focus_child(this, a);
     return 1;
 }
 
-Control *Control::FUN_0062b810(int id)
+Control *Control::with_id(int id)
 {
-    return field_60 == id ? this : 0;
+    return this->id == id ? this : 0;
 }
 
 void Control::get_text(WideText *out)
 {
-    out->assign(FUN_0062b510());
+    out->assign(get_shown_text());
 }
 
-void Control::FUN_0062b8a0(const WCHAR *text)
+void Control::set_text_called(const WCHAR *text)
 {
-    FUN_005463a0_s37(text);
+    set_shown_text(text);
 }
 
 void Control::set_text(const WideText *text)
 {
-    FUN_005463a0_s37(text->buffer->text);
+    set_shown_text(text->buffer->text);
 }
 
 
-Window *Control::FUN_0062bd70(int x, int y)
+Window *Control::own_window_at(int x, int y)
 {
     if (contains(x, y) && !(control_flags & 0x4000))
         return this;
     return 0;
 }
 
-Class_0073bb84 *Class_0073bb84::FUN_0062b910(unsigned flags)
+ButtonPart *ButtonPart::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -225,29 +225,29 @@ Class_0073bb84 *Class_0073bb84::FUN_0062b910(unsigned flags)
 
 // --- texts -------------------------------------------------------------------------------
 
-__forceinline void Class_0073ba34::construct_text()
+__forceinline void LabelledControl::construct_text()
 {
     construct_control(this);
     keep_vftable(this, &Control::vftable);
-    field_68.buffer = 0;
-    field_68.init();
+    label.buffer = 0;
+    label.init();
 }
 
-// 0x62b940, inline
-__forceinline int Class_0073ba34::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
-                                               Look *look, Window *window,
-                                               int id, unsigned where)
+// make_labelled, inline
+__forceinline int LabelledControl::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
+                                                Look *look, Window *window,
+                                                int id, unsigned where)
 {
-    field_68.assign(text);
-    return FUN_0062b080(flags, rect, look, window, id, where);
+    label.assign(text);
+    return make(flags, rect, look, window, id, where);
 }
 
-int Class_0073ba34::FUN_0062b940(const WCHAR *text, unsigned flags, const RECT *rect,
-                                 Look *look, Window *window, int id,
-                                 unsigned where)
+int LabelledControl::make_labelled(const WCHAR *text, unsigned flags, const RECT *rect,
+                                   Look *look, Window *window, int id,
+                                   unsigned where)
 {
-    field_68.assign(text);
-    return FUN_0062b080(flags, rect, look, window, id, where);
+    label.assign(text);
+    return make(flags, rect, look, window, id, where);
 }
 
 // How a text is set, of slot 12's bits: 4 and 8 where across, 1 and 2 where
@@ -266,28 +266,28 @@ __forceinline unsigned set_as(DWORD bits)
     return as;
 }
 
-unsigned Class_0073ba34::FUN_0062b9d0()
+unsigned LabelledControl::own_text_flags()
 {
     return control_flags >> 18 & 0x40 | set_as(control_flags);
 }
 
-int Class_0073ba34::FUN_0062ba20(const WCHAR *text)
+int LabelledControl::own_set_shown_text(const WCHAR *text)
 {
-    field_68.assign(text);
+    label.assign(text);
     update();
     return 1;
 }
 
-const WCHAR *Class_0073ba34::FUN_0062baa0()
+const WCHAR *LabelledControl::FUN_0062baa0()
 {
-    return field_68.buffer->text;
+    return label.buffer->text;
 }
 
-Class_0073ba34 *Class_0073ba34::FUN_0062bd00(unsigned flags)
+LabelledControl *LabelledControl::own_deleting_destructor(unsigned flags)
 {
     keep_vftable(this, &vftable);
-    field_68.release();
-    field_68.buffer = 0;
+    label.release();
+    label.buffer = 0;
     destroy_control(this);
     if (flags & 1)
         deallocate(this);
@@ -328,11 +328,11 @@ int TextControl::make_text(const WCHAR *text, unsigned flags, const RECT *rect,
         look = g_looks[2];
     unsigned where = in_pixels(flags);
     own |= text_bits(flags);
-    field_68.assign(text);
-    return FUN_0062b080(own, rect, look, window, id, where);
+    label.assign(text);
+    return Control::make(own, rect, look, window, id, where);
 }
 
-unsigned Class_0073ba34::FUN_0062bc60(unsigned style)
+unsigned LabelledControl::text_bits_of_style(unsigned style)
 {
     return text_bits(style);
 }
@@ -349,14 +349,14 @@ int Class_0073bc08::FUN_0062bda0(int x, int y, int keys)
     return 0x10f;
 }
 
-Class_0073bcb0 *Class_0073bcb0::construct()
+MessageText *MessageText::construct()
 {
     construct_text();
     set_vftable(this, &vftable);
     return this;
 }
 
-unsigned Class_0073bcb0::FUN_0062bdf0()
+unsigned MessageText::FUN_0062bdf0()
 {
     return (control_flags & 0x1000000 | 0x800000) >> 18 | set_as(control_flags);
 }
@@ -366,20 +366,20 @@ unsigned Class_0073bcb0::FUN_0062bdf0()
 __forceinline void destroy_image(ImageControl *image)
 {
     keep_vftable(image, &ImageControl::vftable);
-    if (image->field_84)
-        image->field_84->release_reference();
+    if (image->texture)
+        image->texture->release_reference();
     destroy_control(image);
 }
 
 ImageControl *ImageControl::construct()
 {
     construct_control(this);
-    field_84 = 0;
+    texture = 0;
     keep_vftable(this, &vftable);
     return this;
 }
 
-ImageControl *ImageControl::FUN_0062be60(unsigned flags)
+ImageControl *ImageControl::own_deleting_destructor(unsigned flags)
 {
     destroy_image(this);
     if (flags & 1)
@@ -387,10 +387,10 @@ ImageControl *ImageControl::FUN_0062be60(unsigned flags)
     return this;
 }
 
-int ImageControl::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
-                               Window *window, int id)
+int ImageControl::make_image_by_name(const WCHAR *file, unsigned flags, int a, const RECT *rect,
+                                     Window *window, int id)
 {
-    Type_0063ac90 texture;
+    HeldTexture texture;
     if (file && *file) {
         if (!wcschr(file, '\\') && !wcschr(file, '.')) {
             ByteText path;
@@ -401,8 +401,8 @@ int ImageControl::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const R
             {
                 ByteText held;
                 held.copy(&bytes);
-                set_texture(texture.field_0,
-                            FUN_005ece90(resource_name(&path, 0x1606, g_empty_text, held.buffer)->chars()));
+                set_texture(texture.texture,
+                            find_texture(resource_name(&path, 0x1606, g_empty_text, held.buffer)->chars()));
                 path.release();
                 held.release();
             }
@@ -416,92 +416,92 @@ int ImageControl::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const R
             {
                 ByteText held;
                 held.copy(&bytes);
-                set_texture(texture.field_0, FUN_005ece90(held.chars()));
+                set_texture(texture.texture, find_texture(held.chars()));
                 held.release();
             }
             bytes.release();
             name.release();
         }
-        if (texture.field_0)
-            keep_texture(texture.field_0);
+        if (texture.texture)
+            keep_texture(texture.texture);
     }
-    return FUN_0062c020(texture, flags, a, rect, window, id);
+    return make_image(texture, flags, a, rect, window, id);
 }
 
-int ImageControl::FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour,
-                               const RECT *rect, Window *window, int id)
+int ImageControl::make_image(HeldTexture texture, unsigned flags, unsigned colour,
+                             const RECT *rect, Window *window, int id)
 {
-    hold_texture(field_84, texture.field_0);
-    if (field_84 != 0 && field_84->texture_images.count != 1) {
-        field_78.field_0 = flags >> 4 & 0xf;
-        field_78.field_4 = flags & 0xf;
-        field_78.field_8 = flags >> 8 & 0xf;
-        if (field_78.field_8 == 0)
-            field_78.field_8 = 1;
+    hold_texture(this->texture, texture.texture);
+    if (this->texture != 0 && this->texture->texture_images.count != 1) {
+        image_parts.columns = flags >> 4 & 0xf;
+        image_parts.rows = flags & 0xf;
+        image_parts.layers = flags >> 8 & 0xf;
+        if (image_parts.layers == 0)
+            image_parts.layers = 1;
     } else {
-        field_78.field_0 = field_78.field_4 = field_78.field_8 = 1;
+        image_parts.columns = image_parts.rows = image_parts.layers = 1;
     }
     float whole = (float)(flags & 0x8000000 ? 0x10 : 0xff);
-    field_68.field_0 = (float)(colour >> 24) / whole;
-    field_68.field_4 = (float)(colour >> 8 & 0xff) / whole;
-    field_68.field_8 = (float)(colour >> 16 & 0xff) / whole;
-    field_68.field_c = (float)(colour & 0xff) / whole;
-    if (!FUN_0062b080(flags >> 3 & 0x10000 | bits(flags), rect, 0, window, id, in_pixels(flags)))
+    shown_part.left = (float)(colour >> 24) / whole;
+    shown_part.right = (float)(colour >> 8 & 0xff) / whole;
+    shown_part.top = (float)(colour >> 16 & 0xff) / whole;
+    shown_part.bottom = (float)(colour & 0xff) / whole;
+    if (!make(flags >> 3 & 0x10000 | bits(flags), rect, 0, window, id, in_pixels(flags)))
         return 0;
-    if (field_84)
-        return FUN_0062c260();
+    if (this->texture)
+        return remake_image();
     return 1;
 }
 
-void ImageControl::FUN_0062c1b0(Texture *texture, const ShownPart *part, const ImageParts *parts)
+void ImageControl::change_image(Texture *texture, const ShownPart *part, const ImageParts *parts)
 {
     if (texture)
-        hold_texture(field_84, texture);
+        hold_texture(this->texture, texture);
     else {
         Texture *none = 0;
-        set_texture(field_84, none);
+        set_texture(this->texture, none);
     }
     if (part) {
-        field_68 = *part;
+        shown_part = *part;
     }
-    if (field_84->texture_images.count != 1) {
+    if (this->texture->texture_images.count != 1) {
         if (parts)
-            field_78 = *parts;
+            image_parts = *parts;
         else
-            field_78.field_0 = field_78.field_4 = field_78.field_8 = 1;
+            image_parts.columns = image_parts.rows = image_parts.layers = 1;
     }
-    FUN_0062c260();
+    remake_image();
 }
 
-int ImageControl::FUN_0062c260()
+int ImageControl::remake_image()
 {
-    return set_tiled_image(field_84, &field_68, &field_78, ~control_flags >> 16 & 1, 0);
+    return set_tiled_image(texture, &shown_part, &image_parts, ~control_flags >> 16 & 1, 0);
 }
 
 // --- movies ------------------------------------------------------------------------------
 
-Class_0073b3c8 *Class_0073b3c8::construct()
+MovieControl *MovieControl::construct()
 {
     construct_control(this);
-    field_84 = 0;
+    texture = 0;
     set_vftable(this, &ImageControl::vftable);
-    field_88.construct();
+    movie_player.construct();
     keep_vftable(this, &vftable);
     return this;
 }
 
-Class_0073b3c8 *Class_0073b3c8::FUN_0062c2b0(unsigned flags)
+MovieControl *MovieControl::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    field_88.destruct();
+    movie_player.destruct();
     destroy_image(this);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colour,
-                                 const RECT *rect, Window *window, int id)
+int MovieControl::make_movie(const char *file, unsigned flags, unsigned colour,
+                             const RECT *rect, Window *window, int id)
 {
     ByteText bytes;
     WideText none;
@@ -511,44 +511,45 @@ int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colo
     {
         WideText held;
         held.copy(&none);
-        made = FUN_0062bec0(held.chars(), flags & ~0x8010000, colour ? colour : 0xffbf, rect, window, id);
+        made = make_image_by_name(held.chars(), flags & ~0x8010000, colour ? colour : 0xffbf, rect, window,
+                                  id);
         held.release();
     }
     none.release();
     bytes.release();
     if (!made)
         return 0;
-    FUN_0062c1b0(FUN_005ecb00(256, 256, 1, 0, 0), 0, 0);
-    field_84->texture_images.elements[field_84->image(0, 0, 0)].FUN_0061ac90(0);
+    change_image(make_texture(256, 256, 1, 0, 0), 0, 0);
+    texture->texture_images.elements[texture->image(0, 0, 0)].fill(0);
     if (flags & 0x10000)
         control_flags |= 0x20000;
     if (file && *file) {
         ByteText name;
         ByteText path;
-        int opened = field_88.FUN_00677800(
+        int opened = movie_player.open(
             find_file_path(&path, resource_name(&name, 0x1701, g_empty_text, file)->chars())->chars());
         path.release();
         path.buffer = 0;
         name.release();
-        if (!opened || !field_88.FUN_00678720(flags & 0x8000000 ? 0 : 1))
+        if (!opened || !movie_player.set_running(flags & 0x8000000 ? 0 : 1))
             return 0;
     }
     return 1;
 }
 
-void Class_0073b3c8::FUN_0062c490(int a)
+void MovieControl::own_draw_window(int a)
 {
-    if (!field_88.FUN_006776f0(field_84)) {
+    if (!movie_player.show_picture(texture)) {
         if (control_flags & 0x20000) {
-            if (!field_88.FUN_00678720(1))
+            if (!movie_player.set_running(1))
                 send(0x13, 0);
             else
-                field_88.FUN_006787b0(0);
+                movie_player.set_place(0);
         }
-        if (!(control_flags & 0x20000) || !field_88.FUN_006776f0(field_84))
+        if (!(control_flags & 0x20000) || !movie_player.show_picture(texture))
             send(0x13, 0);
     }
-    Window::FUN_00667640(a);
+    Window::draw_window(a);
 }
 
 // --- buttons -----------------------------------------------------------------------------
@@ -556,11 +557,11 @@ void Class_0073b3c8::FUN_0062c490(int a)
 Button *Button::construct()
 {
     construct_text();
-    field_6c = 0;
-    field_70[0] = 0;
-    field_70[1] = 0;
-    field_70[2] = 0;
-    field_70[3] = 0;
+    inner_button = 0;
+    button_parts[0] = 0;
+    button_parts[1] = 0;
+    button_parts[2] = 0;
+    button_parts[3] = 0;
     set_vftable(this, &vftable);
     return this;
 }
@@ -578,15 +579,15 @@ __forceinline void place_in(RECT &place, unsigned style, Window *window)
 __forceinline void place_part(Button *button, int index, const RECT &place,
                               Look *look)
 {
-    Class_0073bb84 *part = new_part<Class_0073bb84>();
-    if (button->field_70[index])
-        button->field_70[index]->release_reference();
-    button->field_70[index] = part;
-    part->field_58 = button;
-    part->Window::FUN_0065f100(&place, look);
+    ButtonPart *part = new_part<ButtonPart>();
+    if (button->button_parts[index])
+        button->button_parts[index]->release_reference();
+    button->button_parts[index] = part;
+    part->control = button;
+    part->Window::open_window(&place, look);
 }
 
-int Button::LS_00639840(const WCHAR *text, unsigned style, unsigned extended,
+int Button::make_extended(const WCHAR *text, unsigned style, unsigned extended,
                                  const RECT *rect, Window *window, int id,
                                  Look *look)
 {
@@ -639,7 +640,7 @@ known:
     if (!(own & 0x70000)) {
         // A frame around others, which its text is in the top of
         SIZE size;
-        field_80 = -1;
+        key = -1;
         place = *rect;
         place_in(place, style, window);
         if (text_look && text) {
@@ -664,32 +665,32 @@ known:
             place.left += width(look->freed_piece(0, 3)) * 2;
         place.right = size.cx + place.left;
         if (text && *text && text_look) {
-            Class_0073ba34 *label = (Class_0073ba34 *)allocate_cleared(sizeof(Class_0073ba34));
+            LabelledControl *label = (LabelledControl *)allocate_cleared(sizeof(LabelledControl));
             if (label) {
                 label->Control::construct();
-                label->field_68.buffer = 0;
-                label->field_68.init();
-                set_vftable(label, &Class_0073ba34::vftable);
+                label->label.buffer = 0;
+                label->label.init();
+                set_vftable(label, &LabelledControl::vftable);
             } else
                 label = 0;
-            assign_window_called(field_6c, (Button *)label);
-            field_6c->set_and_make(text, bits(style) | 0x40000000, &place, text_look, window, 0,
-                                   0x10);
-            ((Dialog *)window)->FUN_00629300(field_6c);
-            field_68.assign(g_empty_wide_text);
+            assign_window_called(inner_button, (Button *)label);
+            inner_button->set_and_make(text, bits(style) | 0x40000000, &place, text_look, window, 0,
+                                       0x10);
+            ((Dialog *)window)->remove_child(inner_button);
+            this->label.assign(g_empty_wide_text);
         }
         // Its top, on both sides of the text
         place.top += half;
         place.bottom = edge->height + place.top;
         int index = 2;
         place.left = inner_place().left;
-        place.right = field_6c ? field_6c->screen_place.left : inner_place().right;
+        place.right = inner_button ? inner_button->screen_place.left : inner_place().right;
         if (place.right != place.left) {
             index = 3;
             place_part(this, 2, place, edge);
         }
-        if (field_6c) {
-            place.left = field_6c->screen_place.right;
+        if (inner_button) {
+            place.left = inner_button->screen_place.right;
             place.right = inner_place().right;
             if (place.right != place.left)
                 place_part(this, index, place, edge);
@@ -702,12 +703,12 @@ known:
         corner = g_looks[look->held_values(0, 2)[3]];
         place.right = screen_place.right;
         place.left = place.right - corner->width;
-        Class_0073bb84 *part = new_part<Class_0073bb84>();
-        take(field_70[1], part);
-        part->field_58 = this;
-        part->Window::FUN_0065f100(&place, corner);
+        ButtonPart *part = new_part<ButtonPart>();
+        take(button_parts[1], part);
+        part->control = this;
+        part->Window::open_window(&place, corner);
     } else {
-        field_80 = key_of(text);
+        key = key_of(text);
         const WCHAR *words = apart || style & BS_ICON ? g_empty_wide_text : text;
         unsigned where = in_pixels(style);
         if (!set_and_make(words, own | 0x48000000, rect, look, window, id,
@@ -733,35 +734,35 @@ known:
                     own |= 0x10000000;
                 else if (down == 0xc00)
                     own |= 0x8000000;
-                Class_0073ba34 *label = (Class_0073ba34 *)allocate_cleared(sizeof(Class_0073ba34));
+                LabelledControl *label = (LabelledControl *)allocate_cleared(sizeof(LabelledControl));
                 if (label) {
                     label->construct_text();
-                    set_vftable(label, &Class_0073ba34::vftable);
+                    set_vftable(label, &LabelledControl::vftable);
                 } else
                     label = 0;
-                assign_window(field_6c, label);
-                field_6c->set_and_make(text, own, &place, text_look, window, 0, 0x10);
+                assign_window(inner_button, label);
+                inner_button->set_and_make(text, own, &place, text_look, window, 0, 0x10);
                 Dialog *in = (Dialog *)window;
-                in->FUN_00629300(field_6c);
+                in->remove_child(inner_button);
                 // Moved as far as the window has to slide
-                field_6c->move_by(in->screen_place.left - in->shown_place().left,
-                                  in->screen_place.top - in->shown_place().top);
+                inner_button->move_by(in->screen_place.left - in->shown_place().left,
+                                      in->screen_place.top - in->shown_place().top);
             }
-            field_68.assign(g_empty_wide_text);
+            label.assign(g_empty_wide_text);
         }
     }
-    if (field_6c) {
-        field_6c->change_bits(0x3fff, 0);
-        field_6c->change_bits(control_flags & 0x3fff, 1);
+    if (inner_button) {
+        inner_button->change_bits(0x3fff, 0);
+        inner_button->change_bits(control_flags & 0x3fff, 1);
     }
     if (!(own & 0x70000))
         update();
     return 1;
 }
 
-void Button::FUN_0062c5c0()
+void Button::own_close()
 {
-    clear_slot(field_6c);
+    clear_slot(inner_button);
     close_control(this);
 }
 
@@ -775,46 +776,46 @@ void Button::set_checked(int pressed)
     change_both(8, pressed);
 }
 
-int Button::FUN_0062d580()
+int Button::own_is_grouped()
 {
     return (control_flags & 0x70000) == 0x40000;
 }
 
-int Button::FUN_0062d5a0(const WCHAR *text)
+int Button::own_set_shown_text(const WCHAR *text)
 {
-    field_80 = control_flags & 0x70000 ? key_of(text) : -1;
-    if (field_6c) {
-        field_6c->FUN_005463a0_s37(text);
+    key = control_flags & 0x70000 ? key_of(text) : -1;
+    if (inner_button) {
+        inner_button->set_shown_text(text);
         return 1;
     }
-    field_68.assign(text);
+    label.assign(text);
     update();
     return 1;
 }
 
 // The text of the button in it, a copy; its own without one
-STATIC_TEXT(DAT_00a3c988, FUN_0062d750)
-extern "C" BYTE DAT_00a3c98c;           // whether it's made
+STATIC_TEXT(g_combo_button_text, FUN_0062d750)
+extern "C" BYTE g_own_get_shown_text_statics;  // whether it's made
 
-const WCHAR *Button::FUN_0062d690()
+const WCHAR *Button::own_get_shown_text()
 {
-    START_STATIC(DAT_00a3c988, DAT_00a3c98c, 1, FUN_0062d750)
-    if (field_6c) {
-        DAT_00a3c988.assign(field_6c->FUN_0062b510());
-        return DAT_00a3c988.chars();
+    START_STATIC(g_combo_button_text, g_own_get_shown_text_statics, 1, FUN_0062d750)
+    if (inner_button) {
+        g_combo_button_text.assign(inner_button->get_shown_text());
+        return g_combo_button_text.chars();
     }
-    return field_68.chars();
+    return label.chars();
 }
 
-int Button::FUN_0062d780(int x, int y)
+int Button::own_contains(int x, int y)
 {
     RECT whole = { 0, 0, 0, 0 };
     if (control_flags & 1 || !(control_flags & 0x70000))
         return 0;
-    if ((int)(control_flags & 0x70000) < 0x30000 || !field_6c)
+    if ((int)(control_flags & 0x70000) < 0x30000 || !inner_button)
         return Window::contains(x, y);
     // Its text's place and its own
-    whole = field_6c->rect();
+    whole = inner_button->rect();
     if (screen_place.left < whole.left)
         whole.left = screen_place.left;
     if (screen_place.right > whole.right)
@@ -823,80 +824,80 @@ int Button::FUN_0062d780(int x, int y)
     return PtInRect(&whole, point);
 }
 
-int Button::FUN_0062d820(int x, int y, int keys)
+int Button::own_left_pressed(int x, int y, int keys)
 {
     if (!(control_flags & 4)) {
         change_both(4, 1);
         look->play_let_go(state());
-        parent()->FUN_005e4480(this, 1);
+        parent()->set_focus_child(this, 1);
     }
     return 1;
 }
 
-int Button::FUN_0062d9c0(int x, int y, int keys)
+int Button::own_left_released(int x, int y, int keys)
 {
-    int id = field_60;
+    int id = this->id;
     change_both_called(4, 0);
-    parent()->FUN_005e4480(0, 0);
+    parent()->set_focus_child(0, 0);
     if (contains(x, y)) {
         if (control_flags & 0x80000) {
             if ((control_flags & 0x70000) == 0x30000) {
-                if (field_6c)
-                    field_6c->change_bits_called(8, ~control_flags & 8);
+                if (inner_button)
+                    inner_button->change_bits_called(8, ~control_flags & 8);
                 change_bits_called(8, ~control_flags & 8);
             } else if ((control_flags & 0x70000) == 0x40000) {
                 if (control_flags & 8)
                     return 1;
                 // The others of its group turned off
                 int index;
-                Control *other = ((Dialog *)field_58)->FUN_0062adb0(this, &index);
+                Control *other = ((Dialog *)window)->first_of_group(this, &index);
                 do {
-                    if (other->FUN_0049bd90_s39() == FUN_0049bd90_s39()) {
-                        if (((Button *)other)->field_6c)
-                            ((Button *)other)->field_6c->FUN_0062b350(8, 0);
-                        other->FUN_0062b350(8, 0);
+                    if (other->is_grouped() == is_grouped()) {
+                        if (((Button *)other)->inner_button)
+                            ((Button *)other)->inner_button->change_flags(8, 0);
+                        other->change_flags(8, 0);
                     }
-                    Dialog *window = (Dialog *)field_58;
+                    Dialog *window = (Dialog *)this->window;
                     if (++index >= window->children.count)
                         break;
                     other = (Control *)window->children.elements[index];
                     if (other->control_flags & 0x80000000)
                         break;
                 } while (other);
-                if (field_6c)
-                    field_6c->change_bits_called(8, 1);
-                FUN_0062b350(8, 1);
+                if (inner_button)
+                    inner_button->change_bits_called(8, 1);
+                change_flags(8, 1);
             }
         }
         if (id != -1) {
-            Sound *sound = look->FUN_0062dc70(state());
+            Sound *sound = look->state_sound(state());
             if (sound)
-                FUN_006756a0(sound);
-            FUN_0062e230(0, 0);
+                play_sound(sound);
+            send_called(0, 0);
         }
     }
     return 1;
 }
 
-Sound *Look::FUN_0062dc70(WORD state)
+Sound *Look::state_sound(WORD state)
 {
     HeldReference found;
     found.held = 0;
     states.find(state, found);
-    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
+    int sound = found.held->values.values ? found.held->values.values[1] : -1;
     if (sound < 0) {
         found.let_go();
         return 0;
     }
-    Sound *made = DAT_00a3d31c[sound];
+    Sound *made = g_look_sound_elements[sound];
     found.let_go();
     return made;
 }
 
-int Button::FUN_0062dd10(int x, int y, int keys)
+int Button::own_mouse_moved(int x, int y, int keys)
 {
     int captured;
-    if (parent()->FUN_005463a0_s28(&captured) != this || !captured)
+    if (parent()->focus_child(&captured) != this || !captured)
         return -1;
     if (contains(x, y))
         change_both(4, 1);
@@ -905,36 +906,36 @@ int Button::FUN_0062dd10(int x, int y, int keys)
     return -1;
 }
 
-int Button::FUN_0062df00(int key, int b)
+int Button::own_key_pressed(int key, int b)
 {
-    return FUN_005463a0_s35(key);
+    return press_by_key(key);
 }
 
-int Button::FUN_0062df20(int key, int b)
+int Button::own_key_released(int key, int b)
 {
-    return FUN_00667c90_s18((screen_place.right + screen_place.left) / 2,
-                            (screen_place.bottom + screen_place.top) / 2, 0);
+    return left_released((screen_place.right + screen_place.left) / 2,
+                         (screen_place.bottom + screen_place.top) / 2, 0);
 }
 
-int Button::FUN_0062df50(int key)
+int Button::own_press_by_key(int key)
 {
     if (control_flags & 0x4001
-        || (field_80 == -1 || key != field_80) && (!(control_flags & 0x20000) || key != VK_RETURN))
+        || (this->key == -1 || key != this->key) && (!(control_flags & 0x20000) || key != VK_RETURN))
         return 0;
     if (!(control_flags & 4)) {
         change_both(4, 1);
         look->play_let_go(state());
-        parent()->FUN_005e4480(this, 0);
+        parent()->set_focus_child(this, 0);
     }
     return 1;
 }
 
-Window *Button::FUN_0062e120(int index)
+Window *Button::own_child_window(int index)
 {
-    if (field_6c) {
+    if (inner_button) {
         if (index == 0)
-            return field_6c;
+            return inner_button;
         index--;
     }
-    return field_70[index] && index < 4 ? field_70[index] : 0;
+    return button_parts[index] && index < 4 ? button_parts[index] : 0;
 }

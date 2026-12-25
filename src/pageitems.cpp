@@ -1,5 +1,5 @@
 // The pages of items (src/pages.h, ItemPage): their items' texts, tips,
-// meshes and bars filled again, and their arrows and room (0x4e5790 to
+// meshes and bars filled again, and their arrows and room (ItemPage::make_arrows to
 // 0x4ed490; Lost Souls' 0x4e4fa0 to 0x4ecc50)
 #include <windows.h>
 #include <string.h>
@@ -7,13 +7,13 @@
 #include "widgets.h"
 #include "window.h"
 
-extern "C" int DAT_00781454;            // 1 while the statistics are open
-extern "C" int DAT_0078143c;            // the console's: the pictures looked at as these say
-extern "C" float DAT_00746554;
-extern "C" float DAT_00746558;
-extern "C" float DAT_0074655c;
-extern "C" float DAT_00746560;
-extern "C" float DAT_00781440;
+extern "C" int g_statistics_open;       // 1 while the statistics are open
+extern "C" int g_animbutton_useconsole;  // the console's: the pictures looked at as these say
+extern "C" float g_animbutton_x;
+extern "C" float g_animbutton_y;
+extern "C" float g_animbutton_z;
+extern "C" float g_animbutton_beta;
+extern "C" float g_animbutton_alpha;
 extern "C" float g_screen_scale;        // the interface's scale
 extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
                                    int most, int a);
@@ -22,7 +22,7 @@ extern "C" const WCHAR g_empty_wide_text[];  // and one of UTF-16
 
 // Whether its tips are on: it's the page shown, and the statistics aren't
 // open, or don't matter to it
-#define TIPS_ON (tabs()->current() && tabs()->current() == this && (!DAT_00781454 || FUN_0071f1df_s57()))
+#define TIPS_ON (tabs()->current() && tabs()->current() == this && (!g_statistics_open || has_tips_over_statistics()))
 
 #define A_LINE(texts, item, has, in_tip, line_of)                              \
     if (has() && in_tip() && texts.elements[item].buffer->length) {            \
@@ -36,20 +36,20 @@ extern "C" const WCHAR g_empty_wide_text[];  // and one of UTF-16
 // has for its second and third texts
 #define TIP_TEXT(item)                                                         \
     tip.assign(g_empty_wide_text);                                             \
-    if (FUN_0071f1df()) {                                                      \
-        line.ref(&field_c0.elements[item]);                                    \
-        wrap_text(&line, field_240 * 2, g_looks[19], -1, 0);                   \
+    if (has_item_names()) {                                                    \
+        line.ref(&names.elements[item]);                                       \
+        wrap_text(&line, item_text_width * 2, g_looks[19], -1, 0);             \
         tip.append(line.buffer->text);                                         \
     }                                                                          \
-    A_LINE(field_e8, item, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)    \
-    A_LINE(field_fc, item, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
+    A_LINE(second_texts, item, has_second_text, has_tip_line, get_tip_line)         \
+    A_LINE(third_texts, item, has_third_text, has_third_tip_line, get_third_tip_line)
 
 // A tip made with new_tip() first: its text and its button are looked up after that
 static __forceinline void open_tip(ControlTip *tip, const WCHAR *text, MeshButton *button, int on)
 {
-    tip->FUN_0063a7c0(text, button, 0, 0, 0);
+    tip->make_for_control(text, button, 0, 0, 0);
     if (!on)
-        tip->FUN_0063ac10(0);
+        tip->set_on(0);
 }
 
 // --- its arrows and its room ------------------------------------------------
@@ -62,15 +62,15 @@ static __forceinline Button *new_button()
 
 // Its arrows made at the end of its room, as big as a whole number of the
 // pieces of their looks; then how many items there's room for, and how big
-int ItemPage::FUN_004e5790(const RECT *rect)
+int ItemPage::make_arrows(const RECT *rect)
 {
     RECT place = { 0, 0, 0, 0 };
     if (rect->right - rect->left > rect->bottom - rect->top)
-        field_94 = 1;
+        is_across = 1;
     else
-        field_94 = 0;
+        is_across = 0;
     int width, height;
-    if (field_94) {
+    if (is_across) {
         Look *look = g_looks[42];
         width = look->width;
         int edges = look->height;
@@ -90,7 +90,7 @@ int ItemPage::FUN_004e5790(const RECT *rect)
         width = ((rect->right - rect->left) / 2 - edges) / step * step + edges;
     }
     Look *look;
-    if (field_94) {
+    if (is_across) {
         look = g_looks[42];
         place.right = rect->right;
         place.left = place.right - width;
@@ -103,9 +103,9 @@ int ItemPage::FUN_004e5790(const RECT *rect)
         place.bottom = rect->bottom;
         place.top = place.bottom - height;
     }
-    field_a0 = new_button();
-    field_a0->make_button(g_empty_text, 0x90000000, &place, this, 0x6010, look);
-    if (field_94) {
+    back_button = new_button();
+    back_button->make_button(g_empty_text, 0x90000000, &place, this, 0x6010, look);
+    if (is_across) {
         look = g_looks[41];
         place.right = rect->right;
         place.left = place.right - width;
@@ -118,10 +118,10 @@ int ItemPage::FUN_004e5790(const RECT *rect)
         place.bottom = rect->bottom;
         place.top = place.bottom - height;
     }
-    field_a4 = new_button();
-    field_a4->make_button(g_empty_text, 0x90000000, &place, this, 0x6011, look);
+    forward_button = new_button();
+    forward_button->make_button(g_empty_text, 0x90000000, &place, this, 0x6011, look);
     items_place.left = rect->left;
-    if (field_94) {
+    if (is_across) {
         items_place.right = rect->right - width;
         items_place.top = rect->top;
         items_place.bottom = rect->bottom;
@@ -130,38 +130,39 @@ int ItemPage::FUN_004e5790(const RECT *rect)
         items_place.top = rect->top;
         items_place.bottom = rect->bottom - height;
     }
-    if (field_94) {
+    if (is_across) {
         items_place.left += (int)(g_screen_scale * 4.0f) / 2;
         items_place.right += (int)(g_screen_scale * -4.0f);
     } else {
         items_place.top += (int)(g_screen_scale * 4.0f) / 2;
         items_place.bottom += (int)(g_screen_scale * -4.0f);
     }
-    FUN_00547ac0(&items_place);
-    field_b8 = items_place.left - rect->left;
-    field_bc = items_place.top - rect->top;
-    if (field_94) {
+    take_item_room(&items_place);
+    items_left = items_place.left - rect->left;
+    items_top = items_place.top - rect->top;
+    if (is_across) {
         int each = items_place.bottom - (int)(g_screen_scale * -4.0f) - items_place.top;
         items_shown = (items_place.right - (int)(g_screen_scale * 4.0f) - items_place.left) / each;
         if (!items_shown)
             items_shown = 1;
-        field_22c = ((1 - items_shown) * (int)(g_screen_scale * 4.0f) + items_place.right - items_place.left)
+        item_width = ((1 - items_shown) * (int)(g_screen_scale * 4.0f) + items_place.right - items_place.left)
             / items_shown;
-        field_230 = items_place.bottom - items_place.top;
-        if (field_22c > field_230 * 5 / 4)
-            field_22c = field_230 * 5 / 4;
+        item_height = items_place.bottom - items_place.top;
+        if (item_width > item_height * 5 / 4)
+            item_width = item_height * 5 / 4;
     } else {
         int gap = (int)(g_screen_scale * -4.0f);
         items_shown = (items_place.bottom - items_place.top + gap) / (items_place.right - gap - items_place.left);
         if (!items_shown)
             items_shown = 1;
-        field_22c = items_place.right - items_place.left;
-        field_230 = ((1 - items_shown) * (int)(g_screen_scale * 4.0f) - items_place.top + items_place.bottom)
+        item_width = items_place.right - items_place.left;
+        item_height = ((1 - items_shown) * (int)(g_screen_scale * 4.0f) - items_place.top
+                       + items_place.bottom)
             / items_shown;
-        if (field_230 > field_22c * 5 / 4)
-            field_230 = field_22c * 5 / 4;
+        if (item_height > item_width * 5 / 4)
+            item_height = item_width * 5 / 4;
     }
-    field_240 = field_22c;
+    item_text_width = item_width;
     item_count = 0;
     first_item = 0;
     return 1;
@@ -172,65 +173,65 @@ int ItemPage::FUN_004e5790(const RECT *rect)
 // One item's button: pressed or not, its meshes, made the first time it's
 // shown, and how they're looked at
 #define SHOW_MESHES(i)                                                         \
-    if (FUN_0071f1df_s49())                                                    \
-        item_buttons.elements[i]->set_checked(field_110.elements[first_item + i]); \
-    if (!field_180.elements[first_item + i]) {                                 \
-        const Type_004e4970 *&shown = field_16c.elements[first_item + i];      \
+    if (has_kept_buttons())                                                    \
+        item_buttons.elements[i]->set_checked(pressed_marks.elements[first_item + i]); \
+    if (!meshes_loaded.elements[first_item + i]) {                             \
+        const MeshPose *&shown = item_poses.elements[first_item + i];          \
         shown =                                                                \
-            FUN_0071f1df_s55(first_item + i, &field_158.elements[(first_item + i) * 9]); \
-        field_180.elements[first_item + i] = 1;                                \
+            get_item_meshes(first_item + i, &item_meshes.elements[(first_item + i) * 9]); \
+        meshes_loaded.elements[first_item + i] = 1;                            \
     }                                                                          \
-    Mesh **meshes = field_158.elements;                                        \
-    if (DAT_0078143c)                                                          \
-        item_buttons.elements[i]->FUN_0062ec80(                                \
-            &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),   \
-            DAT_0074655c, DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);\
+    Mesh **meshes = item_meshes.elements;                                      \
+    if (g_animbutton_useconsole)                                               \
+        item_buttons.elements[i]->set_meshes(                                  \
+            &meshes[(first_item + i) * 9], item_colour(first_item + i),        \
+            g_animbutton_z, g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);\
     else {                                                                     \
-        const Type_004e4970 *look = field_16c.elements[first_item + i];        \
+        const MeshPose *look = item_poses.elements[first_item + i];            \
         if (look)                                                              \
-            item_buttons.elements[i]->FUN_0062ec80(                            \
-                &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
-                look->field_0[2], look->field_0[0], look->field_0[1], look->field_0[3],\
-                look->field_0[4]);                                             \
+            item_buttons.elements[i]->set_meshes(                              \
+                &meshes[(first_item + i) * 9], item_colour(first_item + i),\
+                look->numbers[2], look->numbers[0], look->numbers[1], look->numbers[3],\
+                look->numbers[4]);                                             \
         else                                                                   \
-            item_buttons.elements[i]->FUN_0062ec80(                            \
-                &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
+            item_buttons.elements[i]->set_meshes(                              \
+                &meshes[(first_item + i) * 9], item_colour(first_item + i),\
                 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);                                 \
     }
 
 // Its second and third texts, where they aren't in its tip, and its bars:
 // hidden below 0
 #define SHOW_TEXTS_AND_BARS(i)                                                 \
-    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43()))      \
-        field_1bc.elements[i]->set_text(&field_e8.elements[first_item + i]);   \
-    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46()))      \
-        field_1d0.elements[i]->set_text(&field_fc.elements[first_item + i]);   \
-    if (FUN_0071f1df_s58() && i < field_1f8.count) {                           \
-        if (field_124.elements[first_item + i] < 0)                            \
-            field_1f8.elements[i]->set_shown(0);                               \
+    if (has_second_text() && !(g_items_have_tips && has_tip_line()))           \
+        second_text_controls.elements[i]->set_text(&second_texts.elements[first_item + i]); \
+    if (has_third_text() && !(g_items_have_tips && has_third_tip_line()))      \
+        third_text_controls.elements[i]->set_text(&third_texts.elements[first_item + i]); \
+    if (has_first_bar_now() && i < first_bars.count) {                         \
+        if (first_bar_values.elements[first_item + i] < 0)                     \
+            first_bars.elements[i]->set_shown(0);                              \
         else {                                                                 \
-            field_1f8.elements[i]->set_shown(5);                               \
-            field_1f8.elements[i]->set_value(field_124.elements[first_item + i]);       \
+            first_bars.elements[i]->set_shown(5);                              \
+            first_bars.elements[i]->set_value(first_bar_values.elements[first_item + i]); \
         }                                                                      \
     }                                                                          \
-    if (FUN_0071f1df_s59() && i < field_20c.count) {                           \
-        if (field_138.elements[first_item + i] < 0)                            \
-            field_20c.elements[i]->set_shown(0);                               \
+    if (has_second_bar_now() && i < second_bars.count) {                       \
+        if (second_bar_values.elements[first_item + i] < 0)                    \
+            second_bars.elements[i]->set_shown(0);                             \
         else {                                                                 \
-            field_20c.elements[i]->set_shown(5);                               \
-            field_20c.elements[i]->set_value(field_138.elements[first_item + i]);       \
+            second_bars.elements[i]->set_shown(5);                             \
+            second_bars.elements[i]->set_value(second_bar_values.elements[first_item + i]); \
         }                                                                      \
     }
 
-STATIC_TEXT(DAT_00781130, FUN_004e77d0)
-STATIC_TEXT(DAT_0078112c, FUN_004e77a0)
-STATIC_TEXT(DAT_00781128, FUN_004e7770)
-STATIC_TEXT(DAT_00781124, FUN_004e7740)
-STATIC_TEXT(DAT_00781120, FUN_004e7710)
-extern "C" BYTE DAT_00781134;
+STATIC_TEXT(g_shown_item_tip_text, destruct_shown_item_tip_text)
+STATIC_TEXT(g_shown_item_tip_line, destruct_shown_item_tip_line)
+STATIC_TEXT(g_shown_item_own_text, destruct_shown_item_own_text)
+STATIC_TEXT(g_shown_item_name_text, destruct_shown_item_name_text)
+STATIC_TEXT(g_shown_item_former_text, destruct_shown_item_former_text)
+extern "C" BYTE g_show_from_first_statics;
 
 // Its items shown from the first again
-void ItemPage::FUN_004e6bb0()
+void ItemPage::show_from_first()
 {
     int on = 0;
     if (g_items_have_tips) {
@@ -240,30 +241,31 @@ void ItemPage::FUN_004e6bb0()
     for (int i = 0; i < items_shown; i++) {
         SHOW_MESHES(i)
         if (g_items_have_tips) {
-            START_STATIC(DAT_00781130, DAT_00781134, 1, FUN_004e77d0)
-            START_STATIC(DAT_0078112c, DAT_00781134, 2, FUN_004e77a0)
-            WideText &tip = DAT_00781130;
-            WideText &line = DAT_0078112c;
+            START_STATIC(g_shown_item_tip_text, g_show_from_first_statics, 1, destruct_shown_item_tip_text)
+            START_STATIC(g_shown_item_tip_line, g_show_from_first_statics, 2, destruct_shown_item_tip_line)
+            WideText &tip = g_shown_item_tip_text;
+            WideText &line = g_shown_item_tip_line;
             TIP_TEXT(first_item + i)
             ControlTip *made = new_tip();
             open_tip(made, tip.buffer->text, item_buttons.elements[i], on);
             item_tips.add_window(made);
         }
-        if (FUN_0071f1df_s65() && first_item + i < field_d4.count
-            && field_d4.elements[first_item + i].buffer->length) {
-            START_STATIC(DAT_00781128, DAT_00781134, 4, FUN_004e7770)
-            DAT_00781128.ref(&field_d4.elements[first_item + i]);
-            wrap_text(&DAT_00781128, field_240, g_looks[52], -1, 1);
-            item_names.elements[i]->set_text(&DAT_00781128);
-        } else if (!g_items_have_tips || !FUN_0071f1df()) {
-            START_STATIC(DAT_00781124, DAT_00781134, 8, FUN_004e7740)
-            DAT_00781124.ref(&field_c0.elements[first_item + i]);
-            wrap_text(&DAT_00781124, field_240, g_looks[52], -1, 0);
-            item_names.elements[i]->set_text(&DAT_00781124);
-        } else if (FUN_0071f1df_s65() && i < item_names.count && item_names.elements[i]) {
-            START_STATIC(DAT_00781120, DAT_00781134, 0x10, FUN_004e7710)
-            item_names.elements[i]->get_text(&DAT_00781120);
-            if (DAT_00781120.buffer->length) {
+        if (has_own_tips() && first_item + i < own_tip_texts.count
+            && own_tip_texts.elements[first_item + i].buffer->length) {
+            START_STATIC(g_shown_item_own_text, g_show_from_first_statics, 4, destruct_shown_item_own_text)
+            g_shown_item_own_text.ref(&own_tip_texts.elements[first_item + i]);
+            wrap_text(&g_shown_item_own_text, item_text_width, g_looks[52], -1, 1);
+            item_names.elements[i]->set_text(&g_shown_item_own_text);
+        } else if (!g_items_have_tips || !has_item_names()) {
+            START_STATIC(g_shown_item_name_text, g_show_from_first_statics, 8, destruct_shown_item_name_text)
+            g_shown_item_name_text.ref(&names.elements[first_item + i]);
+            wrap_text(&g_shown_item_name_text, item_text_width, g_looks[52], -1, 0);
+            item_names.elements[i]->set_text(&g_shown_item_name_text);
+        } else if (has_own_tips() && i < item_names.count && item_names.elements[i]) {
+            START_STATIC(g_shown_item_former_text, g_show_from_first_statics, 0x10,
+                         destruct_shown_item_former_text)
+            item_names.elements[i]->get_text(&g_shown_item_former_text);
+            if (g_shown_item_former_text.buffer->length) {
                 WideText empty;
                 empty.init();
                 item_names.elements[i]->set_text(&empty);
@@ -272,30 +274,30 @@ void ItemPage::FUN_004e6bb0()
         }
         SHOW_TEXTS_AND_BARS(i)
     }
-    if (FUN_0071f1df_s48() && field_14c != -1)
-        FUN_004eccd0(field_14c, field_150, field_154);
+    if (has_progress_bar() && progress_item != -1)
+        show_progress_bar(progress_item, progress_whole, progress_left);
 }
 
-STATIC_TEXT(DAT_00781118, FUN_004e8530)
-STATIC_TEXT(DAT_00781114, FUN_004e8500)
-STATIC_TEXT(DAT_00781110, FUN_004e84d0)
-STATIC_TEXT(DAT_0078110c, FUN_004e84a0)
-extern "C" BYTE DAT_0078111c;
+STATIC_TEXT(g_filled_item_tip_text, destruct_filled_item_tip_text)
+STATIC_TEXT(g_filled_item_tip_line, destruct_filled_item_tip_line)
+STATIC_TEXT(g_filled_item_own_text, destruct_filled_item_own_text)
+STATIC_TEXT(g_filled_item_former_text, destruct_filled_item_former_text)
+extern "C" BYTE g_finish_filling_statics;
 
 // Its items filled again: shown from where it was, as far as there are items
-void ItemPage::FUN_004e7800()
+void ItemPage::finish_filling()
 {
-    if (item_count - field_23c < items_shown) {
-        field_23c = item_count - items_shown;
-        if (field_23c < 0)
-            field_23c = 0;
+    if (item_count - first_after_filling < items_shown) {
+        first_after_filling = item_count - items_shown;
+        if (first_after_filling < 0)
+            first_after_filling = 0;
     }
-    if (field_23c != first_item) {
-        first_item = field_23c;
+    if (first_after_filling != first_item) {
+        first_item = first_after_filling;
         int on = 0;
         if (g_items_have_tips) {
             on = TIPS_ON;
-            CLOSE_TIPS_BY(item_tips, FUN_006cde90())
+            CLOSE_TIPS_BY(item_tips, let_go_called())
         }
         int count = items_shown;
         if (first_item + count >= item_count)
@@ -303,32 +305,36 @@ void ItemPage::FUN_004e7800()
         for (int i = 0; i < count; i++) {
             SHOW_MESHES(i)
             if (g_items_have_tips) {
-                START_STATIC(DAT_00781118, DAT_0078111c, 1, FUN_004e8530)
-                START_STATIC(DAT_00781114, DAT_0078111c, 2, FUN_004e8500)
-                WideText &tip = DAT_00781118;
-                WideText &line = DAT_00781114;
+                START_STATIC(g_filled_item_tip_text, g_finish_filling_statics, 1,
+                             destruct_filled_item_tip_text)
+                START_STATIC(g_filled_item_tip_line, g_finish_filling_statics, 2,
+                             destruct_filled_item_tip_line)
+                WideText &tip = g_filled_item_tip_text;
+                WideText &line = g_filled_item_tip_line;
                 TIP_TEXT(first_item + i)
                 ControlTip *made = new_tip();
                 open_tip(made, tip.buffer->text, item_buttons.elements[i], on);
                 item_tips.add_window(made);
             }
-            if (FUN_0071f1df_s65() && first_item + i < field_d4.count
-                && field_d4.elements[first_item + i].buffer->length) {
-                START_STATIC(DAT_00781110, DAT_0078111c, 4, FUN_004e84d0)
-                DAT_00781110.ref(&field_d4.elements[first_item + i]);
-                wrap_text(&DAT_00781110, field_240, g_looks[52], -1, 1);
-                item_names.elements[i]->set_text(&DAT_00781110);
-            } else if (!g_items_have_tips || !FUN_0071f1df()) {
+            if (has_own_tips() && first_item + i < own_tip_texts.count
+                && own_tip_texts.elements[first_item + i].buffer->length) {
+                START_STATIC(g_filled_item_own_text, g_finish_filling_statics, 4,
+                             destruct_filled_item_own_text)
+                g_filled_item_own_text.ref(&own_tip_texts.elements[first_item + i]);
+                wrap_text(&g_filled_item_own_text, item_text_width, g_looks[52], -1, 1);
+                item_names.elements[i]->set_text(&g_filled_item_own_text);
+            } else if (!g_items_have_tips || !has_item_names()) {
                 WideText name;
                 name.init();
-                name.ref(&field_c0.elements[first_item + i]);
-                wrap_text(&name, field_240, g_looks[52], -1, 0);
+                name.ref(&names.elements[first_item + i]);
+                wrap_text(&name, item_text_width, g_looks[52], -1, 0);
                 item_names.elements[i]->set_text(&name);
                 name.release();
-            } else if (FUN_0071f1df_s65() && i < item_names.count && item_names.elements[i]) {
-                START_STATIC(DAT_0078110c, DAT_0078111c, 8, FUN_004e84a0)
-                item_names.elements[i]->get_text(&DAT_0078110c);
-                if (DAT_0078110c.buffer->length) {
+            } else if (has_own_tips() && i < item_names.count && item_names.elements[i]) {
+                START_STATIC(g_filled_item_former_text, g_finish_filling_statics, 8,
+                             destruct_filled_item_former_text)
+                item_names.elements[i]->get_text(&g_filled_item_former_text);
+                if (g_filled_item_former_text.buffer->length) {
                     WideText empty;
                     empty.init();
                     item_names.elements[i]->set_text(&empty);
@@ -337,74 +343,75 @@ void ItemPage::FUN_004e7800()
             }
             SHOW_TEXTS_AND_BARS(i)
         }
-        if (FUN_0071f1df_s48() && field_14c != -1)
-            FUN_004eccd0(field_14c, field_150, field_154);
+        if (has_progress_bar() && progress_item != -1)
+            show_progress_bar(progress_item, progress_whole, progress_left);
     }
     enable_arrows();
 }
 
-STATIC_TEXT(DAT_007810dc, FUN_004ec250)
-STATIC_TEXT(DAT_007810d8, FUN_004ec220)
-STATIC_TEXT(DAT_007810d4, FUN_004ec1f0)
-STATIC_TEXT(DAT_007810d0, FUN_004ec1c0)
-STATIC_TEXT(DAT_007810cc, FUN_004ec190)
-extern "C" BYTE DAT_007810e0;
+STATIC_TEXT(g_renamed_item_tip_text, destruct_renamed_item_tip_text)
+STATIC_TEXT(g_renamed_item_tip_line, destruct_renamed_item_tip_line)
+STATIC_TEXT(g_renamed_item_own_text, destruct_renamed_item_own_text)
+STATIC_TEXT(g_renamed_item_name_text, destruct_renamed_item_name_text)
+STATIC_TEXT(g_renamed_item_former_text, destruct_renamed_item_former_text)
+extern "C" BYTE g_set_item_name_statics;
 
 // An item's name changed: under its button, or in its tip
-void ItemPage::FUN_004eb8f0(int index, WideText *text)
+void ItemPage::set_item_name(int index, WideText *text)
 {
-    if (index >= field_c0.count)
+    if (index >= names.count)
         return;
     int on = g_items_have_tips && TIPS_ON;
-    field_c0.elements[index].ref(text);
+    names.elements[index].ref(text);
     if (index < first_item || index >= items_shown + first_item
         || index - first_item >= item_buttons.count)
         return;
-    if (FUN_0071f1df_s42() && index >= field_e8.count)
+    if (has_second_text() && index >= second_texts.count)
         return;
-    if (FUN_0071f1df_s45() && index >= field_fc.count)
+    if (has_third_text() && index >= third_texts.count)
         return;
     MeshButton *button = item_buttons.elements[index - first_item];
     if (g_items_have_tips) {
         if (index - first_item < item_tips.count && item_tips.elements[index - first_item]
-            && item_tips.elements[index - first_item]->FUN_00546c50_s3()) {
-            item_tips.elements[index - first_item]->FUN_0063aa60();
+            && item_tips.elements[index - first_item]->is_window_open()) {
+            item_tips.elements[index - first_item]->close_tip();
             let_go(item_tips.elements[index - first_item]);
         }
-        START_STATIC(DAT_007810dc, DAT_007810e0, 1, FUN_004ec250)
-        START_STATIC(DAT_007810d8, DAT_007810e0, 2, FUN_004ec220)
-        WideText &tip = DAT_007810dc;
-        WideText &line = DAT_007810d8;
+        START_STATIC(g_renamed_item_tip_text, g_set_item_name_statics, 1, destruct_renamed_item_tip_text)
+        START_STATIC(g_renamed_item_tip_line, g_set_item_name_statics, 2, destruct_renamed_item_tip_line)
+        WideText &tip = g_renamed_item_tip_text;
+        WideText &line = g_renamed_item_tip_line;
         tip.assign(g_empty_wide_text);
-        if (FUN_0071f1df()) {
+        if (has_item_names()) {
             line.ref(text);
-            wrap_text(&line, field_240 * 2, g_looks[19], -1, 0);
+            wrap_text(&line, item_text_width * 2, g_looks[19], -1, 0);
             tip.append(line.buffer->text);
         }
-        A_LINE(field_e8, index, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)
-        A_LINE(field_fc, index, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
+        A_LINE(second_texts, index, has_second_text, has_tip_line, get_tip_line)
+        A_LINE(third_texts, index, has_third_text, has_third_tip_line, get_third_tip_line)
         ControlTip *made = new_tip();
         open_tip(made, tip.buffer->text, button, on);
         assign_window(item_tips.elements[index - first_item], made);
     }
-    if (FUN_0071f1df_s65() && index < field_d4.count
-        && field_d4.elements[index].buffer->length) {
-        START_STATIC(DAT_007810d4, DAT_007810e0, 4, FUN_004ec1f0)
-        DAT_007810d4.ref(&field_d4.elements[index]);
-        wrap_text(&DAT_007810d4, field_240, g_looks[52], -1, 1);
+    if (has_own_tips() && index < own_tip_texts.count
+        && own_tip_texts.elements[index].buffer->length) {
+        START_STATIC(g_renamed_item_own_text, g_set_item_name_statics, 4, destruct_renamed_item_own_text)
+        g_renamed_item_own_text.ref(&own_tip_texts.elements[index]);
+        wrap_text(&g_renamed_item_own_text, item_text_width, g_looks[52], -1, 1);
         if (index - first_item < item_names.count && item_names.elements[index - first_item])
-            item_names.elements[index - first_item]->set_text(&DAT_007810d4);
-    } else if (!g_items_have_tips || !FUN_0071f1df()) {
-        START_STATIC(DAT_007810d0, DAT_007810e0, 8, FUN_004ec1c0)
-        DAT_007810d0.ref(text);
-        wrap_text(&DAT_007810d0, field_240, g_looks[52], -1, 0);
+            item_names.elements[index - first_item]->set_text(&g_renamed_item_own_text);
+    } else if (!g_items_have_tips || !has_item_names()) {
+        START_STATIC(g_renamed_item_name_text, g_set_item_name_statics, 8, destruct_renamed_item_name_text)
+        g_renamed_item_name_text.ref(text);
+        wrap_text(&g_renamed_item_name_text, item_text_width, g_looks[52], -1, 0);
         if (index - first_item < item_names.count && item_names.elements[index - first_item])
-            item_names.elements[index - first_item]->set_text(&DAT_007810d0);
-    } else if (FUN_0071f1df_s65() && index - first_item < item_names.count
+            item_names.elements[index - first_item]->set_text(&g_renamed_item_name_text);
+    } else if (has_own_tips() && index - first_item < item_names.count
                && item_names.elements[index - first_item]) {
-        START_STATIC(DAT_007810cc, DAT_007810e0, 0x10, FUN_004ec190)
-        item_names.elements[index - first_item]->get_text(&DAT_007810cc);
-        if (DAT_007810cc.buffer->length) {
+        START_STATIC(g_renamed_item_former_text, g_set_item_name_statics, 0x10,
+                     destruct_renamed_item_former_text)
+        item_names.elements[index - first_item]->get_text(&g_renamed_item_former_text);
+        if (g_renamed_item_former_text.buffer->length) {
             WideText empty;
             empty.init();
             item_names.elements[index - first_item]->set_text(&empty);
@@ -413,41 +420,41 @@ void ItemPage::FUN_004eb8f0(int index, WideText *text)
     }
 }
 
-STATIC_TEXT(DAT_007810a8, FUN_004ecca0)
-STATIC_TEXT(DAT_007810a4, FUN_004ecc70)
-extern "C" BYTE DAT_007810ac;
+STATIC_TEXT(g_third_text_tip_text, destruct_third_text_tip_text)
+STATIC_TEXT(g_third_text_tip_line, destruct_third_text_tip_line)
+extern "C" BYTE g_set_third_text_statics;
 
 // Its third text changed: beside its button, or in its tip
-void ItemPage::FUN_004ec680(int index, WideText *text)
+void ItemPage::set_third_text(int index, WideText *text)
 {
-    field_fc.elements[index].ref(text);
+    third_texts.elements[index].ref(text);
     if (index < first_item || index >= items_shown + first_item)
         return;
-    if (!g_items_have_tips || !FUN_0071f1df_s46()) {
-        field_1d0.elements[index - first_item]->set_text(&field_fc.elements[index]);
+    if (!g_items_have_tips || !has_third_tip_line()) {
+        third_text_controls.elements[index - first_item]->set_text(&third_texts.elements[index]);
         return;
     }
     int on = TIPS_ON;
     if (item_tips.elements[index - first_item]
-        && item_tips.elements[index - first_item]->FUN_00546c50_s3())
-        item_tips.elements[index - first_item]->FUN_0063aa60();
+        && item_tips.elements[index - first_item]->is_window_open())
+        item_tips.elements[index - first_item]->close_tip();
     let_go(item_tips.elements[index - first_item]);
-    START_STATIC(DAT_007810a8, DAT_007810ac, 1, FUN_004ecca0)
-    START_STATIC(DAT_007810a4, DAT_007810ac, 2, FUN_004ecc70)
-    WideText &tip = DAT_007810a8;
-    WideText &line = DAT_007810a4;
+    START_STATIC(g_third_text_tip_text, g_set_third_text_statics, 1, destruct_third_text_tip_text)
+    START_STATIC(g_third_text_tip_line, g_set_third_text_statics, 2, destruct_third_text_tip_line)
+    WideText &tip = g_third_text_tip_text;
+    WideText &line = g_third_text_tip_line;
     TIP_TEXT(index)
     ControlTip *made = new_tip();
     open_tip(made, tip.buffer->text, item_buttons.elements[index - first_item], on);
     assign_window(item_tips.elements[index - first_item], made);
 }
 
-STATIC_TEXT(DAT_0078109c, FUN_004edc80)
-STATIC_TEXT(DAT_00781098, FUN_004edc50)
-extern "C" BYTE DAT_007810a0;
+STATIC_TEXT(g_item_tip_text, destruct_item_tip_text)
+STATIC_TEXT(g_item_tip_line, destruct_item_tip_line)
+extern "C" BYTE g_make_tips_statics;
 
 // Its tips made again
-void ItemPage::FUN_004ed490()
+void ItemPage::make_tips()
 {
     int on = g_items_have_tips && TIPS_ON;
     CLOSE_TIPS_CALLED(item_tips)
@@ -458,10 +465,10 @@ void ItemPage::FUN_004ed490()
     if (end >= item_count)
         end = item_count;
     for (; i < end; i++) {
-        START_STATIC(DAT_0078109c, DAT_007810a0, 1, FUN_004edc80)
-        START_STATIC(DAT_00781098, DAT_007810a0, 2, FUN_004edc50)
-        WideText &tip = DAT_0078109c;
-        WideText &line = DAT_00781098;
+        START_STATIC(g_item_tip_text, g_make_tips_statics, 1, destruct_item_tip_text)
+        START_STATIC(g_item_tip_line, g_make_tips_statics, 2, destruct_item_tip_line)
+        WideText &tip = g_item_tip_text;
+        WideText &line = g_item_tip_line;
         TIP_TEXT(i)
         ControlTip *made = new_tip();
         open_tip(made, tip.buffer->text, item_buttons.elements[i - first_item], on);
@@ -471,15 +478,15 @@ void ItemPage::FUN_004ed490()
 
 // --- an item added -----------------------------------------------------------
 
-extern "C" float DAT_00746564;
-extern "C" float DAT_00781444;
-extern "C" float DAT_00781448;
+extern "C" float g_animbutton_speed_alpha;
+extern "C" float g_animbutton_speed_beta;
+extern "C" float g_animbutton_speed_phi;
 
-STATIC_TEXT(DAT_007810f0, FUN_004eb8c0)
-STATIC_TEXT(DAT_007810ec, FUN_004eb890)
-STATIC_TEXT(DAT_007810e8, FUN_004eb860)
-STATIC_TEXT(DAT_007810e4, FUN_004eb830)
-extern "C" BYTE DAT_007810f4;
+STATIC_TEXT(g_added_item_tip_text, destruct_added_item_tip_text)
+STATIC_TEXT(g_added_item_tip_line, destruct_added_item_tip_line)
+STATIC_TEXT(g_added_item_own_text, destruct_added_item_own_text)
+STATIC_TEXT(g_added_item_name_text, destruct_added_item_name_text)
+extern "C" BYTE g_add_item_statics;
 
 static __forceinline ProgressBar *new_bar()
 {
@@ -491,17 +498,17 @@ static __forceinline void add_string(Strings &texts, const WideText *text)
 {
     const WCHAR *chars = text->buffer->text;
     int index = texts.count;
-    ((LSClass_0074facc *)&texts)->FUN_004095a0(index + 1, -1, 1);
+    ((WideTextArrayInUse *)&texts)->set_size(index + 1, -1, 1);
     texts.elements[index].assign(chars);
 }
 
 // The line of a second or third text, on a line of its own
 #define LINE_ADDED(text_, has, in_tip, line_of)                                \
     if (has() && in_tip() && text_->buffer->length) {                          \
-        if (DAT_007810f0.buffer->length)                                       \
-            DAT_007810f0.append((WCHAR)'\n');                                  \
-        line_of(text_, &DAT_007810ec);                                         \
-        DAT_007810f0.append(DAT_007810ec.buffer->text);                        \
+        if (g_added_item_tip_text.buffer->length)                              \
+            g_added_item_tip_text.append((WCHAR)'\n');                         \
+        line_of(text_, &g_added_item_tip_line);                                \
+        g_added_item_tip_text.append(g_added_item_tip_line.buffer->text);      \
     }
 
 // The second bar of an item added
@@ -510,30 +517,30 @@ static __forceinline void add_second_bar(ItemPage *page, int value_2, const RECT
 {
     RECT place;
     ProgressBar *bar = new_bar();
-    if (g_items_have_tips && page->FUN_0071f1df()) {
+    if (g_items_have_tips && page->has_item_names()) {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
         int beside = 0;
-        if (page->FUN_0071f1df_s58())
-            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        if (page->has_first_bar_now())
+            beside = page->first_bar_look()->height - (int)(g_screen_scale * -2.0f);
         place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
     } else {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
         int beside = 0;
-        if (page->FUN_0071f1df_s58())
-            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-        int height = page->FUN_0071f1df_s62()->height;
+        if (page->has_first_bar_now())
+            beside = page->first_bar_look()->height - (int)(g_screen_scale * -2.0f);
+        int height = page->first_bar_look()->height;
         place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-    place.bottom = page->FUN_0071f1df_s63()->height + place.top;
-    bar->FUN_00630a10(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
-                      page->item_count + 0x647f, page->FUN_0071f1df_s63());
+    place.bottom = page->second_bar_look()->height + place.top;
+    bar->make_progress_bar(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->mesh_window,
+                           page->item_count + 0x647f, page->second_bar_look());
     bar->set_range(0, 100);
     if (value_2 >= 0)
         bar->set_value(value_2);
-    int index = page->field_20c.count;
-    page->field_20c.set_size(index + 1);
-    page->field_20c.elements[index] = bar;
+    int index = page->second_bars.count;
+    page->second_bars.set_size(index + 1);
+    page->second_bars.elements[index] = bar;
 }
 
 // How far it is, as a bar
@@ -542,23 +549,23 @@ static __forceinline void add_first_bar(ItemPage *page, int value, const RECT &i
 {
     RECT place;
     ProgressBar *bar = new_bar();
-    if (g_items_have_tips && page->FUN_0071f1df()) {
+    if (g_items_have_tips && page->has_item_names()) {
         int margin = (int)(g_screen_scale * -2.0f);
         place.left = inside.left - margin;
         place.top = inside.top - margin;
     } else {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
-        int height = page->FUN_0071f1df_s62()->height;
+        int height = page->first_bar_look()->height;
         place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-    place.bottom = page->FUN_0071f1df_s62()->height + place.top;
-    bar->FUN_00630a10(value < 0 ? 0x80800000 : 0x90800000, &place, button->field_84,
-                      page->item_count + 0x63ff, page->FUN_0071f1df_s62());
+    place.bottom = page->first_bar_look()->height + place.top;
+    bar->make_progress_bar(value < 0 ? 0x80800000 : 0x90800000, &place, button->mesh_window,
+                           page->item_count + 0x63ff, page->first_bar_look());
     bar->set_range(0, 100);
     if (value >= 0)
         bar->set_value(value);
-    page->field_1f8.add(bar);
+    page->first_bars.add(bar);
 }
 
 // A text at the lower right
@@ -575,9 +582,9 @@ static __forceinline void add_right_text(ItemPage *page, WideText *third, const 
     line.right -= margin;
     line.top = line.bottom - size.cy - margin;
     TextControl *label = new_label();
-    label->make_text(third->buffer->text, 0x90000002, &line, button->field_84,
+    label->make_text(third->buffer->text, 0x90000002, &line, button->mesh_window,
                      page->item_count + 0x637f, g_looks[52]);
-    page->field_1d0.add(label);
+    page->third_text_controls.add(label);
 }
 
 // A text at the lower left
@@ -593,9 +600,9 @@ static __forceinline void add_left_text(ItemPage *page, WideText *second, const 
     line.left += (int)(g_screen_scale * 2.0f);
     line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
     TextControl *label = new_label();
-    label->make_text(second->buffer->text, 0x90000000, &line, button->field_84,
+    label->make_text(second->buffer->text, 0x90000000, &line, button->mesh_window,
                      page->item_count + 0x62ff, g_looks[52]);
-    page->field_1bc.add(label);
+    page->second_text_controls.add(label);
 }
 
 // Its name, or the text its page gives it instead
@@ -603,47 +610,47 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
                                    const RECT &inside, const SIZE &size, MeshButton *button)
 {
     RECT line;
-    if (page->FUN_0071f1df_s65() && tip->buffer->length) {
+    if (page->has_own_tips() && tip->buffer->length) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
-        DAT_007810e8.ref(tip);
-        wrap_text(&DAT_007810e8, page->field_240, g_looks[52], -1, 1);
-        label->make_text(DAT_007810e8.buffer->text,
+        page->item_text_width = inside.right - inside.left;
+        START_STATIC(g_added_item_own_text, g_add_item_statics, 4, destruct_added_item_own_text)
+        g_added_item_own_text.ref(tip);
+        wrap_text(&g_added_item_own_text, page->item_text_width, g_looks[52], -1, 1);
+        label->make_text(g_added_item_own_text.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
-                             : 0x9000000c, &line, button->field_84,
+                             : 0x9000000c, &line, button->mesh_window,
                          page->item_count + 0x627f, g_looks[52]);
         page->item_names.add(label);
-    } else if (!g_items_have_tips || !page->FUN_0071f1df()) {
+    } else if (!g_items_have_tips || !page->has_item_names()) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
-        DAT_007810e4.ref(name);
-        wrap_text(&DAT_007810e4, page->field_240, g_looks[52], -1, 0);
-        label->make_text(DAT_007810e4.buffer->text,
+        page->item_text_width = inside.right - inside.left;
+        START_STATIC(g_added_item_name_text, g_add_item_statics, 8, destruct_added_item_name_text)
+        g_added_item_name_text.ref(name);
+        wrap_text(&g_added_item_name_text, page->item_text_width, g_looks[52], -1, 0);
+        label->make_text(g_added_item_name_text.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
-                             : 0x9000000c, &line, button->field_84,
+                             : 0x9000000c, &line, button->mesh_window,
                          page->item_count + 0x627f, g_looks[52]);
         page->item_names.add(label);
-    } else if (page->FUN_0071f1df_s65()) {
+    } else if (page->has_own_tips()) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
+        page->item_text_width = inside.right - inside.left;
         WideText empty;
         empty.init();
         label->make_text(empty.buffer->text, page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
-                         &line, button->field_84, page->item_count + 0x627f, g_looks[52]);
+                         &line, button->mesh_window, page->item_count + 0x627f, g_looks[52]);
         empty.release();
         page->item_names.add(label);
     }
@@ -652,9 +659,9 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
 // An item added: what it is kept, and if there's room for it to be shown its
 // button, its texts, its tip and its bars made. value and value_2: its bars',
 // hidden below 0
-int ItemPage::FUN_004ea200(WideText *name, WideText *second,
-                           WideText *third, WideText *tip, int value,
-                           int value_2)
+int ItemPage::add_item(WideText *name, WideText *second,
+                       WideText *third, WideText *tip, int value,
+                       int value_2)
 {
     RECT all = { 0, 0, 0, 0 };
     int on = 0;
@@ -663,34 +670,34 @@ int ItemPage::FUN_004ea200(WideText *name, WideText *second,
     Window *window = tabs() ? (Window *)tabs() : this;
     window->place_inside_frame(&all);
     RECT room;
-    room.left = field_b8 + all.left;
+    room.left = items_left + all.left;
     room.right = items_place.right - items_place.left + room.left;
-    room.top = field_bc + all.top;
+    room.top = items_top + all.top;
     room.bottom = items_place.bottom - items_place.top + room.top;
 
-    field_110.add(0);
-    add_string(field_c0, name);
-    if (FUN_0071f1df_s65())
-        add_string(field_d4, tip);
-    if (FUN_0071f1df_s42())
-        add_string(field_e8, second);
-    if (FUN_0071f1df_s45())
-        add_string(field_fc, third);
-    if (FUN_0071f1df_s58())
-        field_124.add(value);
-    if (FUN_0071f1df_s59())
-        field_138.add(value_2);
+    pressed_marks.add(0);
+    add_string(names, name);
+    if (has_own_tips())
+        add_string(own_tip_texts, tip);
+    if (has_second_text())
+        add_string(second_texts, second);
+    if (has_third_text())
+        add_string(third_texts, third);
+    if (has_first_bar_now())
+        first_bar_values.add(value);
+    if (has_second_bar_now())
+        second_bar_values.add(value_2);
     for (int i = 9; i; i--) {
-        int index = field_158.count;
-        field_158.FUN_005259a0(index + 1, -1, 1);
-        Mesh *&slot = field_158.elements[index];
+        int index = item_meshes.count;
+        item_meshes.set_mesh_count(index + 1, -1, 1);
+        Mesh *&slot = item_meshes.elements[index];
         Mesh *old = slot;
         slot = 0;
         if (old)
             old->release_reference();
     }
-    field_16c.add(0);
-    field_180.add(0);
+    item_poses.add(0);
+    meshes_loaded.add(0);
     item_count++;
     if (item_count > items_shown)
         return item_count - 1;
@@ -698,88 +705,88 @@ int ItemPage::FUN_004ea200(WideText *name, WideText *second,
     RECT place = { 0, 0, 0, 0 };
     RECT inside = { 0, 0, 0, 0 };
     RECT line = { 0, 0, 0, 0 };
-    SIZE size = LS_00678500(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
+    SIZE size = measure_byte_text(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
     int number = item_count - 1;
     if (number < 0)
         number = 0;
-    if (!field_94) {
-        place.left = (room.right - field_22c - room.left) / 2 + room.left;
-        place.top = (field_230 - (int)(g_screen_scale * -4.0f)) * number + room.top;
-        place.right = field_22c + place.left;
-        place.bottom = field_230 + place.top;
+    if (!is_across) {
+        place.left = (room.right - item_width - room.left) / 2 + room.left;
+        place.top = (item_height - (int)(g_screen_scale * -4.0f)) * number + room.top;
+        place.right = item_width + place.left;
+        place.bottom = item_height + place.top;
     } else {
-        place.left = (field_22c - (int)(g_screen_scale * -4.0f)) * number + room.left;
-        place.right = field_22c + place.left;
-        place.top = (room.bottom - field_230 - room.top) / 2 + room.top;
-        place.bottom = field_230 + place.top;
+        place.left = (item_width - (int)(g_screen_scale * -4.0f)) * number + room.left;
+        place.right = item_width + place.left;
+        place.top = (room.bottom - item_height - room.top) / 2 + room.top;
+        place.bottom = item_height + place.top;
     }
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
     button = button ? button->construct() : 0;
-    button->FUN_0062e490(FUN_0071f1df_s49() ? 0x90001003 : 0x90000000, &place, this,
-                         item_count + 0x61ff, 0);
-    field_16c.elements[item_count - 1] =
-        FUN_0071f1df_s55(item_count - 1, &field_158.elements[(item_count - 1) * 9]);
-    field_180.elements[item_count - 1] = 1;
-    if (DAT_0078143c)
-        button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
-                             FUN_0071f1df_s56(item_count - 1), DAT_0074655c, DAT_00746554,
-                             DAT_00746558, DAT_00781440, DAT_00746560);
+    button->make_mesh_button(has_kept_buttons() ? 0x90001003 : 0x90000000, &place, this,
+                             item_count + 0x61ff, 0);
+    item_poses.elements[item_count - 1] =
+        get_item_meshes(item_count - 1, &item_meshes.elements[(item_count - 1) * 9]);
+    meshes_loaded.elements[item_count - 1] = 1;
+    if (g_animbutton_useconsole)
+        button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+                           item_colour(item_count - 1), g_animbutton_z, g_animbutton_x,
+                           g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
     else {
-        const Type_004e4970 *look = field_16c.elements[item_count - 1];
+        const MeshPose *look = item_poses.elements[item_count - 1];
         if (look)
-            button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
-                                 FUN_0071f1df_s56(item_count - 1), look->field_0[2],
-                                 look->field_0[0], look->field_0[1], look->field_0[3],
-                                 look->field_0[4]);
+            button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+                               item_colour(item_count - 1), look->numbers[2],
+                               look->numbers[0], look->numbers[1], look->numbers[3],
+                               look->numbers[4]);
         else
-            button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
-                                 FUN_0071f1df_s56(item_count - 1), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+            button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+                               item_colour(item_count - 1), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
-    if (DAT_0078143c)
-        button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    if (g_animbutton_useconsole)
+        button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        button->FUN_0062ed00(FUN_0071f1df_s54(item_count - 1), 0.0f, 0.0f);
+        button->set_turning(turning_speed(item_count - 1), 0.0f, 0.0f);
     item_buttons.add(button);
     button->place_inside_frame(&inside);
 
     if (g_items_have_tips) {
-        START_STATIC(DAT_007810f0, DAT_007810f4, 1, FUN_004eb8c0)
-        START_STATIC(DAT_007810ec, DAT_007810f4, 2, FUN_004eb890)
-        DAT_007810f0.assign(g_empty_wide_text);
-        if (FUN_0071f1df()) {
-            DAT_007810ec.ref(name);
-            wrap_text(&DAT_007810ec, field_240 * 2, g_looks[19], -1, 0);
-            DAT_007810f0.append(DAT_007810ec.buffer->text);
+        START_STATIC(g_added_item_tip_text, g_add_item_statics, 1, destruct_added_item_tip_text)
+        START_STATIC(g_added_item_tip_line, g_add_item_statics, 2, destruct_added_item_tip_line)
+        g_added_item_tip_text.assign(g_empty_wide_text);
+        if (has_item_names()) {
+            g_added_item_tip_line.ref(name);
+            wrap_text(&g_added_item_tip_line, item_text_width * 2, g_looks[19], -1, 0);
+            g_added_item_tip_text.append(g_added_item_tip_line.buffer->text);
         }
-        LINE_ADDED(second, FUN_0071f1df_s42, FUN_0071f1df_s43, FUN_0071f1df_s44)
-        LINE_ADDED(third, FUN_0071f1df_s45, FUN_0071f1df_s46, FUN_0071f1df_s47)
+        LINE_ADDED(second, has_second_text, has_tip_line, get_tip_line)
+        LINE_ADDED(third, has_third_text, has_third_tip_line, get_third_tip_line)
         ControlTip *made = new_tip();
-        open_tip(made, DAT_007810f0.buffer->text, button, on);
+        open_tip(made, g_added_item_tip_text.buffer->text, button, on);
         item_tips.add_window(made);
     }
 
     // Its name, or the text its page gives it instead
     add_name(this, name, tip, inside, size, button);
 
-    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43()))
+    if (has_second_text() && !(g_items_have_tips && has_tip_line()))
         add_left_text(this, second, inside, size, button);
-    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46()))
+    if (has_third_text() && !(g_items_have_tips && has_third_tip_line()))
         add_right_text(this, third, inside, size, button);
 
-    if (FUN_0071f1df_s58() && FUN_0071f1df_s62())
+    if (has_first_bar_now() && first_bar_look())
         add_first_bar(this, value, inside, button);
-    if (FUN_0071f1df_s59() && FUN_0071f1df_s63() && (!FUN_0071f1df_s58() || FUN_0071f1df_s62()))
+    if (has_second_bar_now() && second_bar_look() && (!has_first_bar_now() || first_bar_look()))
         add_second_bar(this, value_2, inside, button);
     return item_count - 1;
 }
 
 // --- its controls made again -------------------------------------------------
 
-STATIC_TEXT(DAT_00781104, FUN_004ea1d0)
-STATIC_TEXT(DAT_00781100, FUN_004ea1a0)
-STATIC_TEXT(DAT_007810fc, FUN_004ea170)
-STATIC_TEXT(DAT_007810f8, FUN_004ea140)
-extern "C" BYTE DAT_00781108;
+STATIC_TEXT(g_made_item_tip_text, destruct_made_item_tip_text)
+STATIC_TEXT(g_made_item_tip_line, destruct_made_item_tip_line)
+STATIC_TEXT(g_made_item_own_text, destruct_made_item_own_text)
+STATIC_TEXT(g_made_item_name_text, destruct_made_item_name_text)
+extern "C" BYTE g_make_item_controls_statics;
 
 // The second bar, beside the first at the top or above it at the bottom
 static __forceinline void make_second_bar(ItemPage *page, int i, const RECT &inside,
@@ -787,30 +794,30 @@ static __forceinline void make_second_bar(ItemPage *page, int i, const RECT &ins
 {
     RECT place;
     ProgressBar *bar = new_bar();
-    if (g_items_have_tips && page->FUN_0071f1df()) {
+    if (g_items_have_tips && page->has_item_names()) {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
         int beside = 0;
-        if (page->FUN_0071f1df_s58())
-            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
+        if (page->has_first_bar_now())
+            beside = page->first_bar_look()->height - (int)(g_screen_scale * -2.0f);
         place.top = inside.top - (int)(g_screen_scale * -2.0f) + beside;
     } else {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
         int beside = 0;
-        if (page->FUN_0071f1df_s58())
-            beside = page->FUN_0071f1df_s62()->height - (int)(g_screen_scale * -2.0f);
-        int height = page->FUN_0071f1df_s62()->height;
+        if (page->has_first_bar_now())
+            beside = page->first_bar_look()->height - (int)(g_screen_scale * -2.0f);
+        int height = page->first_bar_look()->height;
         place.top = (int)(g_screen_scale * -2.0f) - height - beside + inside.bottom;
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-    place.bottom = page->FUN_0071f1df_s63()->height + place.top;
-    bar->FUN_00630a10(page->field_138.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                      button->field_84, i - page->first_item + 0x6480, page->FUN_0071f1df_s63());
+    place.bottom = page->second_bar_look()->height + place.top;
+    bar->make_progress_bar(page->second_bar_values.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
+                           button->mesh_window, i - page->first_item + 0x6480, page->second_bar_look());
     bar->set_range(0, 100);
-    if (page->field_138.elements[i] >= 0)
-        bar->set_value(page->field_138.elements[i]);
-    int index = page->field_20c.count;
-    page->field_20c.set_size(index + 1);
-    page->field_20c.elements[index] = bar;
+    if (page->second_bar_values.elements[i] >= 0)
+        bar->set_value(page->second_bar_values.elements[i]);
+    int index = page->second_bars.count;
+    page->second_bars.set_size(index + 1);
+    page->second_bars.elements[index] = bar;
 }
 
 // How far it is, as a bar
@@ -819,23 +826,23 @@ static __forceinline void make_first_bar(ItemPage *page, int i, const RECT &insi
 {
     RECT place;
     ProgressBar *bar = new_bar();
-    if (g_items_have_tips && page->FUN_0071f1df()) {
+    if (g_items_have_tips && page->has_item_names()) {
         int margin = (int)(g_screen_scale * -2.0f);
         place.left = inside.left - margin;
         place.top = inside.top - margin;
     } else {
         place.left = inside.left - (int)(g_screen_scale * -2.0f);
-        int height = page->FUN_0071f1df_s62()->height;
+        int height = page->first_bar_look()->height;
         place.top = (int)(g_screen_scale * -2.0f) - height + inside.bottom;
     }
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
-    place.bottom = page->FUN_0071f1df_s62()->height + place.top;
-    bar->FUN_00630a10(page->field_124.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
-                      button->field_84, i - page->first_item + 0x6400, page->FUN_0071f1df_s62());
+    place.bottom = page->first_bar_look()->height + place.top;
+    bar->make_progress_bar(page->first_bar_values.elements[i] < 0 ? 0x80800000 : 0x90800000, &place,
+                           button->mesh_window, i - page->first_item + 0x6400, page->first_bar_look());
     bar->set_range(0, 100);
-    if (page->field_124.elements[i] >= 0)
-        bar->set_value(page->field_124.elements[i]);
-    page->field_1f8.add(bar);
+    if (page->first_bar_values.elements[i] >= 0)
+        bar->set_value(page->first_bar_values.elements[i]);
+    page->first_bars.add(bar);
 }
 
 // A text at the lower right
@@ -852,9 +859,9 @@ static __forceinline void make_right_text(ItemPage *page, int i, const RECT &ins
     line.right -= margin;
     line.top = line.bottom - size.cy - margin;
     TextControl *label = new_label();
-    label->make_text(page->field_fc.elements[i].buffer->text, 0x90000002, &line,
-                     button->field_84, i - page->first_item + 0x6380, g_looks[52]);
-    page->field_1d0.add(label);
+    label->make_text(page->third_texts.elements[i].buffer->text, 0x90000002, &line,
+                     button->mesh_window, i - page->first_item + 0x6380, g_looks[52]);
+    page->third_text_controls.add(label);
 }
 
 // A text at the lower left
@@ -870,9 +877,9 @@ static __forceinline void make_left_text(ItemPage *page, int i, const RECT &insi
     line.left += (int)(g_screen_scale * 2.0f);
     line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
     TextControl *label = new_label();
-    label->make_text(page->field_e8.elements[i].buffer->text, 0x90000000, &line,
-                     button->field_84, i - page->first_item + 0x6300, g_looks[52]);
-    page->field_1bc.add(label);
+    label->make_text(page->second_texts.elements[i].buffer->text, 0x90000000, &line,
+                     button->mesh_window, i - page->first_item + 0x6300, g_looks[52]);
+    page->second_text_controls.add(label);
 }
 
 // Its name, or the text its page gives it instead
@@ -880,47 +887,47 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
                                     MeshButton *button)
 {
     RECT line;
-    if (page->FUN_0071f1df_s65() && i < page->field_d4.count
-        && page->field_d4.elements[i].buffer->length) {
+    if (page->has_own_tips() && i < page->own_tip_texts.count
+        && page->own_tip_texts.elements[i].buffer->length) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810fc, DAT_00781108, 4, FUN_004ea170)
-        DAT_007810fc.ref(&page->field_d4.elements[i]);
-        wrap_text(&DAT_007810fc, page->field_240, g_looks[52], -1, 1);
-        label->make_text(DAT_007810fc.buffer->text,
+        page->item_text_width = inside.right - inside.left;
+        START_STATIC(g_made_item_own_text, g_make_item_controls_statics, 4, destruct_made_item_own_text)
+        g_made_item_own_text.ref(&page->own_tip_texts.elements[i]);
+        wrap_text(&g_made_item_own_text, page->item_text_width, g_looks[52], -1, 1);
+        label->make_text(g_made_item_own_text.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
-    } else if (!g_items_have_tips || !page->FUN_0071f1df()) {
+    } else if (!g_items_have_tips || !page->has_item_names()) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
-        START_STATIC(DAT_007810f8, DAT_00781108, 8, FUN_004ea140)
-        DAT_007810f8.ref(&page->field_c0.elements[i]);
-        wrap_text(&DAT_007810f8, page->field_240, g_looks[52], -1, 0);
-        label->make_text(DAT_007810f8.buffer->text,
+        page->item_text_width = inside.right - inside.left;
+        START_STATIC(g_made_item_name_text, g_make_item_controls_statics, 8, destruct_made_item_name_text)
+        g_made_item_name_text.ref(&page->names.elements[i]);
+        wrap_text(&g_made_item_name_text, page->item_text_width, g_looks[52], -1, 0);
+        label->make_text(g_made_item_name_text.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
-    } else if (page->FUN_0071f1df_s65()) {
+    } else if (page->has_own_tips()) {
         line.left = inside.left;
         line.right = inside.right;
         line.top = inside.top;
         line.bottom = inside.top + size.cy * 4;
         TextControl *label = new_label();
-        page->field_240 = inside.right - inside.left;
+        page->item_text_width = inside.right - inside.left;
         WideText empty;
         empty.init();
         label->make_text(empty.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->field_84, i - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
         empty.release();
         page->item_names.add(label);
     }
@@ -928,22 +935,22 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
 
 // The controls of the items it shows closed, and made again: buttons, texts,
 // tips and bars
-void ItemPage::FUN_004e8a80()
+void ItemPage::make_item_controls()
 {
     item_names.close_all();
-    if (FUN_0071f1df_s42())
-        field_1bc.close_all();
-    if (FUN_0071f1df_s45())
-        field_1d0.close_all();
-    if (FUN_0071f1df_s58() || FUN_0071f1df_s60())
-        field_1f8.close_all();
-    if (FUN_0071f1df_s59() || FUN_0071f1df_s61())
-        field_20c.close_all();
-    CLOSE_TIPS_BY(item_tips, FUN_006cde90())
-    if (field_220) {
-        field_220->close();
-        field_220 = 0;
-        field_224 = -1;
+    if (has_second_text())
+        second_text_controls.close_all();
+    if (has_third_text())
+        third_text_controls.close_all();
+    if (has_first_bar_now() || has_first_bar())
+        first_bars.close_all();
+    if (has_second_bar_now() || has_second_bar())
+        second_bars.close_all();
+    CLOSE_TIPS_BY(item_tips, let_go_called())
+    if (progress_bar) {
+        progress_bar->close();
+        progress_bar = 0;
+        progress_place = -1;
     }
     item_buttons.close_all();
 
@@ -954,65 +961,65 @@ void ItemPage::FUN_004e8a80()
     Window *window = tabs() ? (Window *)tabs() : this;
     window->place_inside_frame(&all);
     RECT room;
-    room.left = field_b8 + all.left;
+    room.left = items_left + all.left;
     room.right = items_place.right - items_place.left + room.left;
-    room.top = field_bc + all.top;
+    room.top = items_top + all.top;
     room.bottom = items_place.bottom - items_place.top + room.top;
 
     int end = items_shown + first_item;
     if (end >= item_count)
         end = item_count;
     for (int i = first_item; i < end; i++) {
-        if (!field_180.elements[i]) {
-            field_16c.elements[i] = FUN_0071f1df_s55(i, &field_158.elements[i * 9]);
-            field_180.elements[i] = 1;
+        if (!meshes_loaded.elements[i]) {
+            item_poses.elements[i] = get_item_meshes(i, &item_meshes.elements[i * 9]);
+            meshes_loaded.elements[i] = 1;
         }
         RECT place = { 0, 0, 0, 0 };
         RECT inside = { 0, 0, 0, 0 };
         RECT line = { 0, 0, 0, 0 };
-        SIZE size = LS_00678500(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
-        if (field_94) {
-            place.left = (field_22c - (int)(g_screen_scale * -4.0f)) * (i - first_item) + room.left;
-            place.right = field_22c + place.left;
-            place.top = (room.bottom - field_230 - room.top) / 2 + room.top;
-            place.bottom = field_230 + place.top;
+        SIZE size = measure_byte_text(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
+        if (is_across) {
+            place.left = (item_width - (int)(g_screen_scale * -4.0f)) * (i - first_item) + room.left;
+            place.right = item_width + place.left;
+            place.top = (room.bottom - item_height - room.top) / 2 + room.top;
+            place.bottom = item_height + place.top;
         } else {
-            place.left = (room.right - field_22c - room.left) / 2 + room.left;
-            place.right = field_22c + place.left;
-            place.top = (field_230 - (int)(g_screen_scale * -4.0f)) * (i - first_item) + room.top;
-            place.bottom = field_230 + place.top;
+            place.left = (room.right - item_width - room.left) / 2 + room.left;
+            place.right = item_width + place.left;
+            place.top = (item_height - (int)(g_screen_scale * -4.0f)) * (i - first_item) + room.top;
+            place.bottom = item_height + place.top;
         }
         MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
         button = button ? button->construct() : 0;
-        button->FUN_0062e490(FUN_0071f1df_s49() ? 0x90001003 : 0x90000000, &place, this,
-                             i - first_item + 0x6200, 0);
-        if (FUN_0071f1df_s49())
-            button->set_checked(field_110.elements[i]);
-        if (DAT_0078143c)
-            button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i), DAT_0074655c,
-                                 DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);
+        button->make_mesh_button(has_kept_buttons() ? 0x90001003 : 0x90000000, &place, this,
+                                 i - first_item + 0x6200, 0);
+        if (has_kept_buttons())
+            button->set_checked(pressed_marks.elements[i]);
+        if (g_animbutton_useconsole)
+            button->set_meshes(&item_meshes.elements[i * 9], item_colour(i), g_animbutton_z,
+                               g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
         else {
-            const Type_004e4970 *look = field_16c.elements[i];
+            const MeshPose *look = item_poses.elements[i];
             if (look)
-                button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i),
-                                     look->field_0[2], look->field_0[0], look->field_0[1],
-                                     look->field_0[3], look->field_0[4]);
+                button->set_meshes(&item_meshes.elements[i * 9], item_colour(i),
+                                   look->numbers[2], look->numbers[0], look->numbers[1],
+                                   look->numbers[3], look->numbers[4]);
             else
-                button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i), 2.0f, 0.0f,
-                                     0.0f, 0.0f, 1.0f);
+                button->set_meshes(&item_meshes.elements[i * 9], item_colour(i), 2.0f, 0.0f,
+                                   0.0f, 0.0f, 1.0f);
         }
-        if (DAT_0078143c)
-            button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+        if (g_animbutton_useconsole)
+            button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
         else
-            button->FUN_0062ed00(FUN_0071f1df_s54(i), 0.0f, 0.0f);
+            button->set_turning(turning_speed(i), 0.0f, 0.0f);
         item_buttons.add(button);
         button->place_inside_frame(&inside);
 
         if (g_items_have_tips) {
-            START_STATIC(DAT_00781104, DAT_00781108, 1, FUN_004ea1d0)
-            START_STATIC(DAT_00781100, DAT_00781108, 2, FUN_004ea1a0)
-            WideText &tip = DAT_00781104;
-            WideText &line = DAT_00781100;
+            START_STATIC(g_made_item_tip_text, g_make_item_controls_statics, 1, destruct_made_item_tip_text)
+            START_STATIC(g_made_item_tip_line, g_make_item_controls_statics, 2, destruct_made_item_tip_line)
+            WideText &tip = g_made_item_tip_text;
+            WideText &line = g_made_item_tip_line;
             TIP_TEXT(i)
             ControlTip *made = new_tip();
             open_tip(made, tip.buffer->text, item_buttons.elements[i - first_item], on);
@@ -1022,17 +1029,17 @@ void ItemPage::FUN_004e8a80()
         // Its name, or the text its page gives it instead
         make_name(this, i, inside, size, button);
 
-        if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43()))
+        if (has_second_text() && !(g_items_have_tips && has_tip_line()))
             make_left_text(this, i, inside, size, button);
-        if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46()))
+        if (has_third_text() && !(g_items_have_tips && has_third_tip_line()))
             make_right_text(this, i, inside, size, button);
 
-        if (FUN_0071f1df_s58() && FUN_0071f1df_s62() && i < field_124.count)
+        if (has_first_bar_now() && first_bar_look() && i < first_bar_values.count)
             make_first_bar(this, i, inside, button);
-        if (FUN_0071f1df_s59() && FUN_0071f1df_s63()
-            && (!FUN_0071f1df_s58() || FUN_0071f1df_s62()) && i < field_138.count)
+        if (has_second_bar_now() && second_bar_look()
+            && (!has_first_bar_now() || first_bar_look()) && i < second_bar_values.count)
             make_second_bar(this, i, inside, button);
     }
-    if (FUN_0071f1df_s48() && field_14c != -1)
-        FUN_004eccd0(field_14c, field_150, field_154);
+    if (has_progress_bar() && progress_item != -1)
+        show_progress_bar(progress_item, progress_whole, progress_left);
 }

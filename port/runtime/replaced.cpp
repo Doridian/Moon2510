@@ -14,31 +14,31 @@ extern "C" int original_pixels()
 
 // Tells Windows what to call at a crash, which writes the original's
 // addresses into a file. The system's own dump says more.
-struct Type_006f3310 {
-    Type_006f3310 *construct(int);
+struct CrashHandler {
+    CrashHandler *construct(int);
 };
-Type_006f3310 *Type_006f3310::construct(int) { return this; }
+CrashHandler *CrashHandler::construct(int) { return this; }
 extern "C" void FUN_006f32d0() {}       // where it finds OutputDebugStringA, kept as the program starts
 
 // What the processor can do, for the routines in assembler: there are none
 // here, so nothing is said to be there
-struct Type_006f2f30 {
-    Type_006f2f30 *construct();
+struct ProcessorCheck {
+    ProcessorCheck *construct();
 };
-Type_006f2f30 *Type_006f2f30::construct() { return this; }
+ProcessorCheck *ProcessorCheck::construct() { return this; }
 
 // The films on a texture, by DirectShow: the menus' and the credits'
 // (src/widgets.h) and the console's (src/film.h). None yet: no file opens,
 // which the game takes as it does a film that isn't there
 class Texture;
-struct Type_00677620 {
+struct MoviePlayer {
     void destruct();
-    int FUN_006776f0(Texture *);
-    int FUN_00677800(const char *);
-    int FUN_00678720(int);
-    float FUN_00678770();
-    int FUN_006787b0(float);
-    void FUN_00678800();
+    int show_picture(Texture *);
+    int open(const char *);
+    int set_running(int);
+    float get_place();
+    int set_place(float);
+    void close();
 };
 static int no_film(const char *file)
 {
@@ -46,24 +46,24 @@ static int no_film(const char *file)
     return 0;
 }
 
-void Type_00677620::destruct() {}                           // the destructor
-int Type_00677620::FUN_006776f0(Texture *) { return 0; }            // its next picture: it's over
-int Type_00677620::FUN_00677800(const char *file) { return no_film(file); } // a file opened
-int Type_00677620::FUN_00678720(int) { return 0; }          // run, or stopped
-float Type_00677620::FUN_00678770() { return 0; }           // where in it it is
-int Type_00677620::FUN_006787b0(float) { return 0; }        // and put there
-void Type_00677620::FUN_00678800() {}                       // closed
+void MoviePlayer::destruct() {}                             // the destructor
+int MoviePlayer::show_picture(Texture *) { return 0; }              // its next picture: it's over
+int MoviePlayer::open(const char *file) { return no_film(file); } // a file opened
+int MoviePlayer::set_running(int) { return 0; }             // run, or stopped
+float MoviePlayer::get_place() { return 0; }                // where in it it is
+int MoviePlayer::set_place(float) { return 0; }             // and put there
+void MoviePlayer::close() {}                                // closed
 
-struct Type_006790b0 {
+struct ShownFilm {
     void show_frame();
-    int FUN_00678890(const char *);
-    int FUN_00678df0(float);
-    int FUN_00678e40(int);
+    int open(const char *);
+    int set_place(float);
+    int set_running(int);
 };
-void Type_006790b0::show_frame() {}                         // its next picture drawn
-int Type_006790b0::FUN_00678890(const char *file) { return no_film(file); } // one shown
-int Type_006790b0::FUN_00678df0(float) { return 0; }        // at a part of it
-int Type_006790b0::FUN_00678e40(int) { return 0; }          // going on, or held still
+void ShownFilm::show_frame() {}                             // its next picture drawn
+int ShownFilm::open(const char *file) { return no_film(file); } // one shown
+int ShownFilm::set_place(float) { return 0; }               // at a part of it
+int ShownFilm::set_running(int) { return 0; }               // going on, or held still
 
 extern "C" {
 
@@ -96,9 +96,9 @@ void FUN_005c2830() {}                          // and let go of
 // --- the movies --------------------------------------------------------------------
 // None yet: the game goes on as it does where they can't be shown
 
-int FUN_005c24c0() { return 0; }                // whether they can,
-int FUN_005c25a0(const char *) { return 0; }    // one shown,
-int FUN_005c2570() { return 0; }                // and the window back
+int can_show_films() { return 0; }              // whether they can,
+int show_film(const char *) { return 0; }       // one shown,
+int restore_window_after_film() { return 0; }   // and the window back
 
 // --- the other renderers -------------------------------------------------------------
 // Direct3D's and Glide's find no device: OpenGL's is the only one
@@ -112,7 +112,7 @@ int FUN_005c21a0(int width, int height, int, int)
 }
 int FUN_005c14b0() { return 0; }                // Direct3D started,
 void FUN_005c1bf0() {}                          // its devices found,
-void FUN_005c1540() {}                          // its objects let go of
+void release_direct3d() {}                      // its objects let go of
 void FUN_005e4490() {}                          // Glide's found
 
 }
@@ -125,25 +125,25 @@ void FUN_005e4490() {}                          // Glide's found
 extern "C" {
 extern __int64 DAT_00a3e770;            // these are src/turns.h's and src/turns.cpp's
 extern __int64 DAT_00a3e768;
-extern int DAT_00a3e9d4;
+extern int g_ticks_a_turn;
 extern int DAT_00a3e9c0;
 extern int DAT_00a3e75c;
-extern int DAT_00a3e844;
-extern int DAT_00a3e848;
-extern int DAT_00a3e9d0;
+extern int g_ticks_left_in_turn;
+extern int g_next_order_number;
+extern int g_ticks_between_messages;
 extern __int64 DAT_00a3e9c8;
 extern unsigned __int64 DAT_00a3e778;
 extern __int64 DAT_00a3e760;
 extern int DAT_00a3e758;
-extern int DAT_00a3e7d8;
+extern int g_ticks_allowed_late;
 extern int DAT_00a3e7cc;
 extern unsigned __int64 DAT_00a3e818;
 extern unsigned __int64 DAT_00a3e810;
 extern unsigned __int64 DAT_00a3e808;
 extern DWORD g_turn_flags;
 extern DWORD g_own_player;
-extern WORD DAT_00a3ea1c;
-extern int DAT_00a3e840;
+extern WORD g_places_without_machine;
+extern int g_ticks_to_next_message;
 }
 
 struct Type_0067d410 {
@@ -154,25 +154,25 @@ Type_0067d410 *Type_0067d410::construct()
 {
     DAT_00a3e770 = 2000000;             // times are in tenths of microseconds
     DAT_00a3e768 = 2000000;
-    DAT_00a3e9d4 = 5;
+    g_ticks_a_turn = 5;
     DAT_00a3e9c0 = 5;
     DAT_00a3e75c = 5;
-    DAT_00a3e844 = 5;
-    DAT_00a3e848 = 0;
-    DAT_00a3e9d0 = 40;
+    g_ticks_left_in_turn = 5;
+    g_next_order_number = 0;
+    g_ticks_between_messages = 40;
     DAT_00a3e9c8 = 20000000;
     DAT_00a3e778 = 100000000;
     DAT_00a3e760 = 1000000;
     DAT_00a3e758 = 2;
-    DAT_00a3e7d8 = 10;
+    g_ticks_allowed_late = 10;
     DAT_00a3e7cc = 6000;
     DAT_00a3e818 = 450000000;
     DAT_00a3e810 = 1800000000;
     DAT_00a3e808 = 900000000;
     g_turn_flags = 0;
     g_own_player = 0;
-    DAT_00a3ea1c = 0;
-    DAT_00a3e840 = 0x7fffffff;
+    g_places_without_machine = 0;
+    g_ticks_to_next_message = 0x7fffffff;
     return this;
 }
 void Type_0067d410::destruct() {}

@@ -16,23 +16,23 @@
 
 // The objects to draw this frame, in the order they're drawn in (vtable
 // 0x73ad48)
-class Class_0073ad48 {
+class DrawnObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual DrawnObjectArray *FUN_005d9d20(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_006c5cd0(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     // MFC's Add
     __forceinline void add(MapObject *object)
     {
         int index = count;
         if (index >= count)
-            FUN_006c5cd0(index + 1, -1, 1);
+            set_size(index + 1, -1, 1);
         elements[index] = object;
     }
 
@@ -43,9 +43,9 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-extern "C" Class_0073ad48 g_seen_objects; // the meshes, the nearest first,
-extern "C" Class_0073ad48 g_seen_effects; // the trees,
-extern "C" Class_0073ad48 g_seen_first_effects; // and those of three kinds (0x5d36b0)
+extern "C" DrawnObjectArray g_seen_objects; // the meshes, the nearest first,
+extern "C" DrawnObjectArray g_seen_effects; // the trees,
+extern "C" DrawnObjectArray g_seen_first_effects; // and those of three kinds (TreeMesh::is_drawn_first)
 
 // qsort's: which is further from the camera
 extern "C" int nearer_first(const void *a, const void *b);
@@ -66,34 +66,34 @@ extern "C" void draw_test_pictures();
 
 // --- the light ---------------------------------------------------------------------------
 
-// A day's, in six parts of it (0x5cff70), and what each part has
+// A day's, in six parts of it (set_day_light), and what each part has
 #define PARTS 6
 extern "C" float DAT_009db4e0[PARTS][3];
 extern "C" float DAT_009db498[PARTS][3];
-extern "C" float DAT_009db740[PARTS][3];    // the light everywhere,
-extern "C" float DAT_009db6f8[PARTS][3];    // the sun's,
-extern "C" float DAT_009db528[PARTS][3];    // the fog's colour,
-extern "C" float DAT_009db450[PARTS][3];    // and where the sun is
-extern "C" float DAT_009db698[PARTS][4];    // the rain's and the snow's colours
-extern "C" float DAT_009db638[PARTS][4];    // (src/rainsnow.cpp)
-extern "C" float DAT_009db5d8[PARTS][4];
-extern "C" float DAT_009db578[PARTS][4];
-extern "C" float DAT_009db7c0[PARTS];       // the fog's three numbers (src/terrain.cpp)
-extern "C" float DAT_009db7a8[PARTS];
-extern "C" float DAT_009db790[PARTS];
+extern "C" float g_ambient_light_colours[PARTS][3];  // the light everywhere,
+extern "C" float g_sun_light_colours[PARTS][3];  // the sun's,
+extern "C" float g_fog_colours[PARTS][3];   // the fog's colour,
+extern "C" float g_light_sun_directions[PARTS][3];  // and where the sun is
+extern "C" float g_rain_colours[PARTS][4];  // the rain's and the snow's colours
+extern "C" float g_rain_end_colours[PARTS][4];  // (src/rainsnow.cpp)
+extern "C" float g_snow_colours[PARTS][4];
+extern "C" float g_snow_end_colours[PARTS][4];
+extern "C" float g_fog_a[PARTS];            // the fog's three numbers (src/terrain.cpp)
+extern "C" float g_fog_b[PARTS];
+extern "C" float g_fog_c[PARTS];
 
 // Now
-extern "C" float DAT_009db7f0[3];       // the fog's colour
+extern "C" float g_fog_colour[3];       // the fog's colour
 extern "C" LightColour g_ambient_light;  // the light everywhere, as an object takes it,
-extern "C" LightColour DAT_009dcfe8;    // and as the hour has it, kept while an object changes it
-extern "C" int DAT_007501a8;            // the angle the sun stands at at its highest, 256 to a turn
+extern "C" LightColour g_scene_ambient_light;  // and as the hour has it, kept while an object changes it
+extern "C" int g_sun_light_angle;       // the angle the sun stands at at its highest, 256 to a turn
                                         // (Graph.SunLightAngle)
 
 // The sun, for the shadows
 extern "C" int g_sun_direction;         // the direction it shines in, 256 a turn,
 extern "C" float g_shadow_length;       // and how far a shadow goes for a height of 1
-extern "C" int DAT_009db894;            // where it is, as the shadows' pictures are made by
-extern "C" int DAT_009db8ec;            // the shadows are of a picture for testing
+extern "C" int g_sun_place;             // where it is, as the shadows' pictures are made by
+extern "C" int g_tests_shadows;         // the shadows are of a picture for testing
 
 // An image of a texture, by its number (Texture::image), held while
 // its pixels are used
@@ -101,13 +101,13 @@ struct HeldImage {
     __forceinline HeldImage(Texture *texture, unsigned number)
         : held(texture), index(texture->image(number))
     {
-        held->field_8++;
-        pixels = held->texture_images.elements[index].field_2c;
+        held->writers++;
+        pixels = held->texture_images.elements[index].pixels;
     }
     __forceinline ~HeldImage()
     {
-        if (--held->field_8 == 0)
-            held->texture_images.elements[index].FUN_0061aaf0();
+        if (--held->writers == 0)
+            held->texture_images.elements[index].forget_upload();
     }
 
     Texture *held;
@@ -119,13 +119,13 @@ struct HeldImage {
 
 // --- the view ----------------------------------------------------------------------------
 
-extern "C" int DAT_009db8d0;            // the mouse is in the view that's drawn
-extern "C" int DAT_009db570;            // what's under it is looked for
+extern "C" int g_mouse_in_drawn_view;   // the mouse is in the view that's drawn
+extern "C" int g_looks_under_mouse;     // what's under it is looked for
 
 // The record of the current view's camera
-__forceinline Type_005fb9b0 &view_camera()
+__forceinline CameraRecord &view_camera()
 {
-    return g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30];
+    return g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index];
 }
 
 // --- the node's matrix -------------------------------------------------------------------
@@ -141,8 +141,8 @@ extern "C" float g_screen_middle_y;
 
 extern "C" int g_node_direction;        // the direction it faces, and 0x40
 extern "C" int g_barrel_tilt;           // its barrel's angle
-extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
-extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
+extern "C" int g_view_turn;             // what a unit's slot 41 gives: another angle
+extern "C" int g_image_over_view;       // an image drawn over all that has one's place, or 0
 extern "C" int g_camera_direction;      // the camera's direction,
 extern "C" int g_camera_tilt;           // how far it looks down, 256 a turn both,
 extern "C" float g_depth_step;          // and how near depths can be to each other
@@ -262,7 +262,7 @@ static __forceinline void place_object(const MapObject *object, int height)
     float y = object->position.y * (1 / 256.0f);
     float x = object->position.x * (1 / 256.0f);
     put_node(x, y, z);
-    turn_node(object->heading, -object->field_2b & 0xff, object->field_2c);
+    turn_node(object->heading, -object->tilt & 0xff, object->roll);
 }
 
 // Its height, without the layer it's in

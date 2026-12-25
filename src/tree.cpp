@@ -18,7 +18,7 @@ TreeMesh *TreeMesh::construct()
     return this;
 }
 
-TreeMesh *TreeMesh::FUN_005c2920(unsigned flags)
+TreeMesh *TreeMesh::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     array_destruct(&children);
@@ -51,7 +51,7 @@ static __forceinline TreeMesh *new_tree()
     return made ? made->construct() : 0;
 }
 
-int TreeMesh::FUN_005c9470(Stream *stream)
+int TreeMesh::own_read_mesh_header(Stream *stream)
 {
     if (!Mesh::ReadMeshHeader(stream))
         return 0;
@@ -98,7 +98,7 @@ int TreeMesh::FUN_005c9470(Stream *stream)
         if (!stream->read(name, length)->good())
             return 0;
         name[length] = 0;
-        set_texture(texture, FUN_005ece90(name));
+        set_texture(texture, find_texture(name));
         deallocate(name);
     }
 
@@ -119,9 +119,9 @@ int TreeMesh::FUN_005c9470(Stream *stream)
     if (!stream->write(&(field), sizeof(field))->good())                                    \
         return 0
 
-int TreeMesh::FUN_005c9bf0(Stream *stream)
+int TreeMesh::own_write_mesh(Stream *stream)
 {
-    if (!Mesh::FUN_005efdc0(stream))
+    if (!Mesh::write_mesh(stream))
         return 0;
     WRITE(effect);
     WRITE(light_type);
@@ -154,7 +154,7 @@ int TreeMesh::FUN_005c9bf0(Stream *stream)
     if (!stream->write(mesh_name.chars(), length)->good())
         return 0;
     if (texture) {
-        const char *name = texture->field_5c.chars();
+        const char *name = texture->texture_name.chars();
         unsigned size = strlen(name);
         WRITE(size);
         if (!stream->write(name, size)->good())
@@ -167,7 +167,7 @@ int TreeMesh::FUN_005c9bf0(Stream *stream)
     unsigned count = children.count;
     WRITE(count);
     for (unsigned i = 0; i < count; i++)
-        if (!children.elements[i]->FUN_005efdc0(stream))
+        if (!children.elements[i]->write_mesh(stream))
             return 0;
     return 1;
 }

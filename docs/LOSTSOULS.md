@@ -166,8 +166,8 @@ is known of a class only one game has.
 **No class changed its base.** 279 pairs have paired bases and 98 none in
 either game. In the other 17 one game's code doesn't show the base, or shows
 one further off, and the slots agree with the other game's. So Lost Souls
-settles 15 of the first game's, among them: Class_0073c5d0 is on 0073b1bc,
-MeshButton on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
+settles 15 of the first game's, among them: InnerDialog is on 0073b1bc,
+MeshButton on 0073b264, ComboList on 0073b8b0, and 00733ce4,
 00733da8, 007348b4 and 00734e68 on 0073c5d0.
 
 ### The sizes
@@ -181,7 +181,7 @@ of an object that only holds the class.
 | --- | --- | --- |
 | MapObject, a map object: 0x44 to 0x3c | -8 | 13 more by the same: the map object's fields move, their own don't |
 | CActive, CActive, and the vehicles and buildings on it | 0 | they took the 8 bytes back: 0xf4 in both |
-| Window, the root of the windows and controls: 0x38 to 0x5c in Class_0073bb84, the smallest on it | +36 | 17 by that alone |
+| Window, the root of the windows and controls: 0x38 to 0x5c in ButtonPart, the smallest on it | +36 | 17 by that alone |
 | Dialog, a window with children: 0x68 to 0x90 | +40 | 18 by that alone |
 | GameInterface: 0x81c to 0x870 | +84 | MapEditor by the same |
 | Player, a player: 0x22c to 0x2f0 | +196 | |

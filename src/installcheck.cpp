@@ -8,8 +8,8 @@
 // The archives' ids, in their names' order (the last one's is the one asked for)
 extern "C" const GUID g_archive_ids[14];
 
-struct Type_00700870 {
-    Type_00700870 *construct(int what);     // the constructor
+struct InstallCheck {
+    InstallCheck *construct(int what);      // the constructor
 };
 
 // The strings of the resources
@@ -22,7 +22,7 @@ struct Type_00700870 {
 
 // 0: whether the machine's settings have the archives' path; 1: whether the
 // archives there are have their ids. If not it says so and ends the program.
-Type_00700870 *Type_00700870::construct(int what)
+InstallCheck *InstallCheck::construct(int what)
 {
     BOOL good = FALSE;
     char value[MAX_PATH];                   // and the archives' directory, and the title

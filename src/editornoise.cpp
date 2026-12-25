@@ -1,6 +1,6 @@
 // The map editor's ground made by itself: heights whose waves fall off with
 // their length by a power, made as a spectrum at random and turned into a
-// field by a Fourier transform (0x6b63e0, 0x6b69d0, 0x6ba8f0).
+// field by a Fourier transform (add_fractal_ground, fourier_transform, MapEditor::roughen_kinds).
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -128,7 +128,7 @@ extern "C" int __stdcall add_fractal_ground(const char *text, int flat)
     for (int i = 0; i < 3; i++) {
         View *view = view_by_index(i);
         if (view)
-            camera(view)->FUN_0065b060(-1, -1, 1);
+            camera(view)->look_at(-1, -1, 1);
     }
     deallocate(field);
     return 1;
@@ -226,13 +226,13 @@ void MapEditor::roughen_kinds(float smooth)
         }
     for (y = level->edges.top; y < level->edges.bottom - 1; y++)
         for (x = level->edges.left; x < level->edges.right - 1; x++)
-            DAT_008780a0[y][x] &= ~8;
+            g_terrain_kinds[y][x] &= ~8;
     for (y = level->edges.top; y < level->edges.bottom - 1; y += 8)
         for (x = level->edges.left; x < level->edges.right - 1; x += 8) {
             int at_x = x + (int)(land_random() * (8 / 32767.0f));
             int at_y = y + (int)(land_random() * (8 / 32767.0f));
             if (at_x < level->edges.right - 1 && at_y < level->edges.bottom - 1)
-                DAT_008780a0[at_y][at_x] |= 8;
+                g_terrain_kinds[at_y][at_x] |= 8;
         }
     deallocate(field);
 }
@@ -352,11 +352,11 @@ static __forceinline void copy_outwards(const Level *level, const int &border)
 const float MIDDLE_HEIGHT = 2048.0f;    // what the random ground goes up and down from,
 const float TOP_HEIGHT = 12800.0f;      // and the highest there can be
 
-// The console's command of 0x7543e0: the level's border made as the ground
+// The console's command of g_editor_create_margins_name: the level's border made as the ground
 // inside it. The text has its width in tiles and, if the ground is to be made
 // rough there, how smooth and how high: then random ground is mixed in, twice
 // as far from the edges
-extern "C" void __stdcall FUN_006b9be0(const char *text)
+extern "C" void __stdcall editor_create_margins_command(const char *text)
 {
     int border = 2;
     float smooth = -1.0f, factor = -1.0f;

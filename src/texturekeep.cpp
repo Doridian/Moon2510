@@ -1,4 +1,4 @@
-// The dialogs' textures, held in DAT_009dc3b8 until nothing else holds them
+// The dialogs' textures, held in g_kept_textures until nothing else holds them
 // (src/keeptextures.h).
 #include <windows.h>
 #include "renderer.h"
@@ -25,7 +25,7 @@ static __forceinline void destruct_elements(Texture **elements, int count)
         Texture *texture = *elements;
         if (texture && --texture->references == 0) {
             if (texture->texture_images.count > 0) {
-                int index = g_texture_table.FUN_005ec990(texture->name());
+                int index = g_texture_table.find_name(texture->name());
                 int move = g_texture_table.count - index - 1;
                 if (move)
                     memcpy(&g_texture_table.elements[index], &g_texture_table.elements[index + 1],
@@ -49,24 +49,24 @@ extern "C" void __cdecl FUN_005ec750()
     if (DAT_009dc39c & 1)
         return;
     DAT_009dc39c |= 1;
-    set_vftable(&DAT_009dc3b8, &Class_0073ae40::vftable);
-    if (DAT_009dc3b8.elements) {
-        let_go(DAT_009dc3b8.elements, DAT_009dc3b8.count);
-        deallocate(DAT_009dc3b8.elements);
-        DAT_009dc3b8.elements = 0;
+    set_vftable(&g_kept_textures, &TextureArray::vftable);
+    if (g_kept_textures.elements) {
+        let_go(g_kept_textures.elements, g_kept_textures.count);
+        deallocate(g_kept_textures.elements);
+        g_kept_textures.elements = 0;
     }
-    set_vftable(&DAT_009dc3b8, &ArrayRoot::vftable);
+    set_vftable(&g_kept_textures, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ec720()
 {
-    set_vftable(&DAT_009dc3b8, &Class_0073ae40::vftable);
-    DAT_009dc3b8.elements = 0;
-    DAT_009dc3b8.count = DAT_009dc3b8.room = DAT_009dc3b8.grow_by = 0;
+    set_vftable(&g_kept_textures, &TextureArray::vftable);
+    g_kept_textures.elements = 0;
+    g_kept_textures.count = g_kept_textures.room = g_kept_textures.grow_by = 0;
     atexit(FUN_005ec750);
 }
 
-Class_0073ae40 *Class_0073ae40::deleting_destructor(unsigned flags)
+TextureArray *TextureArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
@@ -81,25 +81,25 @@ Class_0073ae40 *Class_0073ae40::deleting_destructor(unsigned flags)
 }
 
 // The ones nothing else holds let go of: the last takes such a one's place
-extern "C" void FUN_005ed700()
+extern "C" void drop_unused_textures()
 {
-    for (int i = 0; i < DAT_009dc3b8.count; i++) {
-        Texture *&slot = DAT_009dc3b8.elements[i];
+    for (int i = 0; i < g_kept_textures.count; i++) {
+        Texture *&slot = g_kept_textures.elements[i];
         if (slot->references != 1)
             continue;
         if (slot)
             slot->release_reference();
         slot = 0;
-        if (i < DAT_009dc3b8.count - 1) {
-            Texture *last = DAT_009dc3b8.elements[DAT_009dc3b8.count - 1];
-            Texture *old = DAT_009dc3b8.elements[i];
-            DAT_009dc3b8.elements[i] = last;
+        if (i < g_kept_textures.count - 1) {
+            Texture *last = g_kept_textures.elements[g_kept_textures.count - 1];
+            Texture *old = g_kept_textures.elements[i];
+            g_kept_textures.elements[i] = last;
             if (last)
                 last->references++;
             i--;
             if (old)
                 give_up(old);
         }
-        array_set_size(&DAT_009dc3b8, DAT_009dc3b8.count - 1);
+        array_set_size(&g_kept_textures, g_kept_textures.count - 1);
     }
 }

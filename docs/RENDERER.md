@@ -9,7 +9,7 @@ It isn't a class. It's a table of global function pointers, 0x9dcfac to
 0x9dd190, all `__stdcall`, with no object and no context argument. The start
 of each backend fills it with its own functions: Direct3D's 0x5b67e0,
 Glide's 0x5da010, OpenGL's 0x5f0530. 0x5fdcf0 starts the one the chosen
-device names (`Class_0073acdc` +0xc: 1 OpenGL through 0x5f4d50, 2 Glide
+device names (`GraphicsDevice` +0xc: 1 OpenGL through 0x5f4d50, 2 Glide
 through 0x5e4a20, 3 Direct3D through 0x5b6790). The devices come from each
 backend's enumeration (OpenGL's 0x5f4bf0 and 0x5f3e20, Glide's 0x5e4490)
 into the array at 0x9dcfd0.
@@ -23,29 +23,29 @@ once.
 
 | Global | |
 | --- | --- |
-| `DAT_009dd038`, `DAT_009dd040` | half the width |
-| `DAT_009dd034` | the same; negated by Direct3D and Glide |
-| `DAT_009dd03c` | half the height |
+| `g_half_screen_width`, `DAT_009dd040` | half the width |
+| `g_projection_scale_y` | the same; negated by Direct3D and Glide |
+| `g_half_screen_height` | half the height |
 | `g_colour_scale` | a colour's largest value: 1, or 255 under Glide |
 | `g_texture_scale` | what texture coordinates are multiplied by: 1, or 256 under Glide |
-| `DAT_009dd0c4` | 1 under Glide |
-| `DAT_009dd0d8` | the gamma slot works; 0 under OpenGL |
+| `g_is_glide` | 1 under Glide |
+| `g_can_set_gamma` | the gamma slot works; 0 under OpenGL |
 
 ## Coordinates
 
 A point is x and y in pixels and z the depth, 0 near to 1 far. There is no
 w: OpenGL's textures aren't corrected for perspective. A vertex's y goes up
 from the bottom under OpenGL and down from the top under the others, which
-the sign of `DAT_009dd034` tells the camera's matrix. The rectangle's slot
+the sign of `g_projection_scale_y` tells the camera's matrix. The rectangle's slot
 always takes y down from the top.
 
 ## Formats
 
-- **Vertex** (`Type_005f3510`, 0x40 bytes): x, y, z; red, green, blue,
+- **Vertex** (`ScreenVertex`, 0x40 bytes): x, y, z; red, green, blue,
   alpha (0 to `g_colour_scale`); 4 bytes not known; u, v; whether it's clipped
   (its faces aren't drawn); the map's lights' red, green, blue; the map's
-  brightness; the sun's light on it. The transforms fill `DAT_009dcf68`, up
-  to 50000. The kept faces' are 150000 in `DAT_009dcf50`.
+  brightness; the sun's light on it. The transforms fill `g_drawn_vertices`, up
+  to 50000. The kept faces' are 150000 in `g_kept_vertices`.
 - **Texture** (`TextureImage`): 32 bits a pixel, red in the low byte,
   alpha in the high, the levels one after another from the largest.
   Without the flags 0x70 it has no alpha. It repeats.
@@ -53,7 +53,7 @@ always takes y down from the top.
   while it's wider than 32 and has another.
 - **The .tex's flags** (`Texture` +0x44): 8 u moves by a quarter
   every 8 ticks; 0x20 by 1/64 every tick; 0x40 not lit by the sun, and
-  left out unless `DAT_00751244` is set; 0x80 its faces are kept, and drawn
+  left out unless `g_draw_flag_40_faces` is set; 0x80 its faces are kept, and drawn
   at the frame's end.
 - **Fog** a vertex: 0 all fog, 255 none. Direct3D has it in the specular
   colour's alpha. OpenGL ignores it everywhere.

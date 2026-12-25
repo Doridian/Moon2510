@@ -13,10 +13,10 @@ void Player::LS_0046e880(Level *level, int a)
     PlayerPart *part = parts[index];
     if (!part)
         return;
-    int count = field_29c.count;
+    int count = special_tab_units.count;
     for (int i = 0; i < count;) {
-        if (((MapObject *)field_29c.elements[i])->player_part() == part) {
-            List<Inline>::remove_at(&field_29c, i);
+        if (((MapObject *)special_tab_units.elements[i])->player_part() == part) {
+            List<Inline>::remove_at(&special_tab_units, i);
             count--;
         } else {
             i++;

@@ -17,27 +17,27 @@
 #include "objectkind.h"
 
 // The natives' names, the original's strings, which their reports give
-extern "C" const char DAT_00749aa4[];   // AddMoney
-extern "C" const char DAT_00749ab0[];   // SetMoney
-extern "C" const char DAT_00749abc[];   // GetMoney
-extern "C" const char DAT_00749ac8[];   // GetMoneyCollectedByNow
-extern "C" const char DAT_00749ae0[];   // GetMoneySentToBase
-extern "C" const char DAT_00749b08[];   // EnableSendingToBase
-extern "C" const char DAT_00749b1c[];   // EnableMilitaryUnitsLimit
-extern "C" const char DAT_00749b38[];   // SetMilitaryUnitsLimit
-extern "C" const char DAT_00749b50[];   // GetMilitaryUnitsLimit
-extern "C" const char DAT_00749b70[];   // SetScriptData
-extern "C" const char DAT_00749b80[];   // GetScriptData
-extern "C" const char DAT_00749e18[];   // GetIFF
-extern "C" const char DAT_00749e2c[];   // EnableResearch
-extern "C" const char DAT_00749e48[];   // EnableBuilding
-extern "C" const char DAT_00749c18[];   // GetStartingPointX
-extern "C" const char DAT_00749c2c[];   // GetStartingPointY
-extern "C" const char DAT_00749e74[];   // ChooseEnemy
-extern "C" const char DAT_00749b68[];   // SetAlly
+extern "C" const char g_add_money_name[];  // AddMoney
+extern "C" const char g_set_money_name[];  // SetMoney
+extern "C" const char g_get_money_name[];  // GetMoney
+extern "C" const char g_get_money_collected_by_now_name[];  // GetMoneyCollectedByNow
+extern "C" const char g_get_money_sent_to_base_name[];  // GetMoneySentToBase
+extern "C" const char g_enable_sending_to_base_name[];  // EnableSendingToBase
+extern "C" const char g_enable_military_units_limit_name[];  // EnableMilitaryUnitsLimit
+extern "C" const char g_set_military_units_limit_name[];  // SetMilitaryUnitsLimit
+extern "C" const char g_get_military_units_limit_name[];  // GetMilitaryUnitsLimit
+extern "C" const char g_set_script_data_name[];  // SetScriptData
+extern "C" const char g_get_script_data_name[];  // GetScriptData
+extern "C" const char g_get_iff_name[];  // GetIFF
+extern "C" const char g_enable_research_name_2[];  // EnableResearch
+extern "C" const char g_enable_building_name_2[];  // EnableBuilding
+extern "C" const char g_get_starting_point_x_name[];  // GetStartingPointX
+extern "C" const char g_get_starting_point_y_name[];  // GetStartingPointY
+extern "C" const char g_choose_enemy_name[];  // ChooseEnemy
+extern "C" const char g_set_ally_name[];  // SetAlly
 
-extern "C" const char DAT_00749e20[];   // GetNumber
-extern "C" const char DAT_00749e6c[];   // GetRace
+extern "C" const char g_get_number_name[];  // GetNumber
+extern "C" const char g_get_race_name[];  // GetRace
 
 extern "C" void __stdcall AddMoney(PlayerPart *player, int amount)
 {
@@ -45,7 +45,7 @@ extern "C" void __stdcall AddMoney(PlayerPart *player, int amount)
         player->FUN_004c9220(amount);
         return;
     }
-    ReportScriptError_I(DAT_00749aa4, 0, amount);
+    ReportScriptError_I(g_add_money_name, 0, amount);
 }
 
 extern "C" void __stdcall SetMoney(PlayerPart *player, int amount)
@@ -54,14 +54,14 @@ extern "C" void __stdcall SetMoney(PlayerPart *player, int amount)
         player->FUN_004c9250(amount);
         return;
     }
-    ReportScriptError_I(DAT_00749ab0, 0, amount);
+    ReportScriptError_I(g_set_money_name, 0, amount);
 }
 
 extern "C" int __stdcall GetMoney(PlayerPart *player)
 {
     if (player)
         return player->FUN_004c9280();
-    ReportScriptError_V(DAT_00749abc, 0);
+    ReportScriptError_V(g_get_money_name, 0);
     return 0;
 }
 
@@ -69,7 +69,7 @@ extern "C" int __stdcall GetMoneyCollectedByNow(PlayerPart *player)
 {
     if (player)
         return player->statistics.money_by_reason[0];
-    ReportScriptError_V(DAT_00749ac8, 0);
+    ReportScriptError_V(g_get_money_collected_by_now_name, 0);
     return 0;
 }
 
@@ -77,7 +77,7 @@ extern "C" int __stdcall GetMoneySentToBase(PlayerPart *player)
 {
     if (player)
         return player->statistics.money_by_reason[14];
-    ReportScriptError_V(DAT_00749ae0, 0);
+    ReportScriptError_V(g_get_money_sent_to_base_name, 0);
     return 0;
 }
 
@@ -87,7 +87,7 @@ extern "C" void __stdcall EnableSendingToBase(PlayerPart *player, int enabled)
         player->FUN_004cf960(enabled);
         return;
     }
-    ReportScriptError_V(DAT_00749b08, 0);
+    ReportScriptError_V(g_enable_sending_to_base_name, 0);
 }
 
 extern "C" void __stdcall EnableMilitaryUnitsLimit(PlayerPart *player, int enabled)
@@ -96,7 +96,7 @@ extern "C" void __stdcall EnableMilitaryUnitsLimit(PlayerPart *player, int enabl
         player->player->FUN_00473510(enabled);
         return;
     }
-    ReportScriptError_V(DAT_00749b1c, 0);
+    ReportScriptError_V(g_enable_military_units_limit_name, 0);
 }
 
 extern "C" void __stdcall SetMilitaryUnitsLimit(PlayerPart *player, int limit)
@@ -105,14 +105,14 @@ extern "C" void __stdcall SetMilitaryUnitsLimit(PlayerPart *player, int limit)
         player->player->FUN_00473520(limit);
         return;
     }
-    ReportScriptError_V(DAT_00749b38, 0);
+    ReportScriptError_V(g_set_military_units_limit_name, 0);
 }
 
 extern "C" int __stdcall GetMilitaryUnitsLimit(PlayerPart *player)
 {
     if (player)
-        return player->player->FUN_006320b0();
-    ReportScriptError_V(DAT_00749b50, 0);
+        return player->player->get_units_limit();
+    ReportScriptError_V(g_get_military_units_limit_name, 0);
     return 0;
 }
 
@@ -120,7 +120,7 @@ extern "C" int __stdcall GetNumber(PlayerPart *player)
 {
     if (player)
         return player->player_number;
-    ReportScriptError_V(DAT_00749e20, 0);
+    ReportScriptError_V(g_get_number_name, 0);
     return 0;
 }
 
@@ -128,12 +128,12 @@ extern "C" int __stdcall GetRace(PlayerPart *player)
 {
     if (player)
         return player->player->race;
-    ReportScriptError_V(DAT_00749e6c, 0);
+    ReportScriptError_V(g_get_race_name, 0);
     return 0;
 }
 
-extern "C" const char DAT_00749dc0[];   // SetName
-extern "C" const char DAT_00749dc8[];   // GetName
+extern "C" const char g_set_name_name[];  // SetName
+extern "C" const char g_get_name_name[];  // GetName
 
 // The string table's copy of a text (DAT_00a66d2c: added if it isn't there)
 
@@ -142,19 +142,19 @@ extern "C" void __stdcall SetName(PlayerPart *player, const char *name)
     if (player && name) {
         Player *whole = player->player;
         if (whole)
-            whole->FUN_0046ddc0(FUN_006eda90(name));
+            whole->FUN_0046ddc0(kept_text(name));
         return;
     }
-    ReportScriptError_S(DAT_00749dc0, player, name);
+    ReportScriptError_S(g_set_name_name, player, name);
 }
 
 extern "C" const WCHAR *__stdcall GetName(PlayerPart *player)
 {
     if (player) {
         if (player->player)
-            return player->player->FUN_0046de30();
+            return player->player->name_characters();
     } else {
-        ReportScriptError_V(DAT_00749dc8, 0);
+        ReportScriptError_V(g_get_name_name, 0);
     }
     return 0;
 }
@@ -163,25 +163,25 @@ extern "C" int __stdcall GetIFF(PlayerPart *player)
 {
     if (player)
         return player->player->player_bit;
-    ReportScriptError_V(DAT_00749e18, 0);
+    ReportScriptError_V(g_get_iff_name, 0);
     return 0;
 }
 
 extern "C" int __stdcall GetScriptData(PlayerPart *player, int index)
 {
     if (player)
-        return player->player->field_19c[index];
-    ReportScriptError_I(DAT_00749b80, 0, index);
+        return player->player->script_data[index];
+    ReportScriptError_I(g_get_script_data_name, 0, index);
     return 0;
 }
 
 extern "C" void __stdcall SetScriptData(PlayerPart *player, int index, int value)
 {
     if (player) {
-        player->player->field_19c[index] = value;
+        player->player->script_data[index] = value;
         return;
     }
-    ReportScriptError_II(DAT_00749b70, 0, index, value);
+    ReportScriptError_II(g_set_script_data_name, 0, index, value);
 }
 
 extern "C" void __stdcall EnableResearch(PlayerPart *player, const char *name, int enabled)
@@ -190,7 +190,7 @@ extern "C" void __stdcall EnableResearch(PlayerPart *player, const char *name, i
         player->FUN_004cf940(name, enabled);
         return;
     }
-    ReportScriptError_SI(DAT_00749e2c, 0, name, enabled);
+    ReportScriptError_SI(g_enable_research_name_2, 0, name, enabled);
 }
 
 extern "C" void __stdcall EnableBuilding(PlayerPart *player, const char *name, int enabled)
@@ -199,7 +199,7 @@ extern "C" void __stdcall EnableBuilding(PlayerPart *player, const char *name, i
         player->FUN_004cf920(name, enabled);
         return;
     }
-    ReportScriptError_SI(DAT_00749e48, 0, name, enabled);
+    ReportScriptError_SI(g_enable_building_name_2, 0, name, enabled);
 }
 
 // -1 if the player's starting point isn't set
@@ -209,14 +209,14 @@ extern "C" int __stdcall GetStartingPointX(PlayerPart *player)
         Level *level = player->get_level();
         if (level) {
             int n = player->player_number;
-            int x = !(level->header.starting_points[n].field_4 & 1) ? -1 : level->header.starting_points[n].field_0;
+            int x = !(level->header.starting_points[n].start_flags & 1) ? -1 : level->header.starting_points[n].x;
             if (x >= 0)
                 x += level->edges.left;
             return x;
         }
         return 0;
     }
-    ReportScriptError_V(DAT_00749c18, 0);
+    ReportScriptError_V(g_get_starting_point_x_name, 0);
     return 0;
 }
 
@@ -226,14 +226,14 @@ extern "C" int __stdcall GetStartingPointY(PlayerPart *player)
         Level *level = player->get_level();
         if (level) {
             int n = player->player_number;
-            int y = !(level->header.starting_points[n].field_4 & 1) ? -1 : level->header.starting_points[n].field_1;
+            int y = !(level->header.starting_points[n].start_flags & 1) ? -1 : level->header.starting_points[n].y;
             if (y >= 0)
                 y += level->edges.top;
             return y;
         }
         return 0;
     }
-    ReportScriptError_V(DAT_00749c2c, 0);
+    ReportScriptError_V(g_get_starting_point_y_name, 0);
     return 0;
 }
 
@@ -242,22 +242,22 @@ extern "C" void __stdcall ChooseEnemy(PlayerPart *player, PlayerPart *enemy)
     if (player && enemy && player != enemy) {
         int number = enemy->player_number;
         if (g_players[number])
-            player->get_ai()->field_ec = number;
+            player->get_ai()->chosen_enemy = number;
         return;
     }
     // the message prints the enemy as a 32-bit word, as the original does
-    ReportScriptError_X(DAT_00749e74, player, SHOWN_ADDRESS(enemy));
+    ReportScriptError_X(g_choose_enemy_name, player, SHOWN_ADDRESS(enemy));
 }
 
 // The player's command of this type about the other player, carried out
-// at once (FUN_004c96e0)
+// at once (carry_out_player_command)
 static inline void diplomacy(WORD type, PlayerPart *player, PlayerPart *other)
 {
-    UnitCommand *command = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+    UnitCommand *command = (UnitCommand *)allocate_command(sizeof(UnitCommand));
     command = command ? command->construct(type) : 0;
     command->parameters[0] = (BYTE)number_of(player);
     command->parameters[1] = (BYTE)number_of(other);
-    player->FUN_004c96e0(command);
+    player->carry_out_player_command(command);
     command->give_up();
 }
 
@@ -267,7 +267,7 @@ extern "C" void __stdcall SetEnemy(PlayerPart *player, PlayerPart *enemy)
         diplomacy(0x159, player, enemy);
         return;
     }
-    ReportScriptError_X(DAT_00749a8c, player, SHOWN_ADDRESS(enemy));
+    ReportScriptError_X(g_set_enemy_name, player, SHOWN_ADDRESS(enemy));
 }
 
 extern "C" void __stdcall SetAlly(PlayerPart *player, PlayerPart *ally)
@@ -276,7 +276,7 @@ extern "C" void __stdcall SetAlly(PlayerPart *player, PlayerPart *ally)
         diplomacy(0x15b, player, ally);
         return;
     }
-    ReportScriptError_X(DAT_00749b68, player, SHOWN_ADDRESS(ally));
+    ReportScriptError_X(g_set_ally_name, player, SHOWN_ADDRESS(ally));
 }
 
 extern "C" void __stdcall SetNeutral(PlayerPart *player, PlayerPart *other)
@@ -285,12 +285,12 @@ extern "C" void __stdcall SetNeutral(PlayerPart *player, PlayerPart *other)
         diplomacy(0x15a, player, other);
         return;
     }
-    ReportScriptError_X(DAT_00749a98, player, SHOWN_ADDRESS(other));
+    ReportScriptError_X(g_set_neutral_name, player, SHOWN_ADDRESS(other));
 }
 
 extern "C" void __stdcall AIEnableFeatures(PlayerPart *player, unsigned features, int enable)
 {
-    if (player && DAT_00749874) {
+    if (player && g_ai_natives_work) {
         if (enable) {
             player->get_ai()->features |= features & 0xfffffff2;
             return;
@@ -298,7 +298,7 @@ extern "C" void __stdcall AIEnableFeatures(PlayerPart *player, unsigned features
         player->get_ai()->features &= ~(features & 0xfffffff2);
         return;
     }
-    ReportScriptError_I(DAT_007498a8, player, features);
+    ReportScriptError_I(g_ai_enable_features_name, player, features);
 }
 
 // The methods behind them
@@ -319,22 +319,22 @@ void PlayerPart::FUN_004c9250(int amount)
 
 void Player::FUN_00473510(int enabled)
 {
-    field_64 = enabled;
+    has_units_limit_set = enabled;
 }
 
 void Player::FUN_00473520(int limit)
 {
-    field_68 = limit;
+    units_limit = limit;
 }
 
-int Player::LS_0054c0a0()
+int Player::has_units_limit()
 {
-    return field_64;
+    return has_units_limit_set;
 }
 
-int Player::FUN_006320b0()
+int Player::get_units_limit()
 {
-    return field_68;
+    return units_limit;
 }
 
 void PlayerPart::FUN_004cf920(const char *name, int enabled)
@@ -357,13 +357,13 @@ PartAi *PlayerPart::get_ai()
     return ai;
 }
 
-extern "C" const char DAT_00749af4[];   // GetMoneySentToOrbit
+extern "C" const char g_get_money_sent_to_orbit_name[];  // GetMoneySentToOrbit
 
 extern "C" int __stdcall GetMoneySentToOrbit_440(PlayerPart *player)
 {
     if (player)
-        return player->player->field_88;
-    ReportScriptError_V(DAT_00749af4, 0);
+        return player->player->money_sent_to_orbit;
+    ReportScriptError_V(g_get_money_sent_to_orbit_name, 0);
     return 0;
 }
 
@@ -376,7 +376,7 @@ extern "C" void __stdcall FUN_0058db20(PlayerPart *player, int a)
 extern "C" void __stdcall FUN_0058d2b0(PlayerPart *player, int a)
 {
     if (player && a >= 0 && a < 32)
-        player->get_ai()->field_140 = a;
+        player->get_ai()->attack_group_units = a;
 }
 
 extern "C" int __stdcall FUN_0058e180(PlayerPart *player)
@@ -386,7 +386,7 @@ extern "C" int __stdcall FUN_0058e180(PlayerPart *player)
     return 0;
 }
 
-extern "C" const char DAT_00749d54[];   // IsPointLocated
+extern "C" const char g_is_point_located_name[];  // IsPointLocated
 
 // Whether the point (in tiles, in layer 0 or 1) is in the level and not
 // marked with the player's bit
@@ -398,21 +398,21 @@ extern "C" int __stdcall IsPointLocated_450(PlayerPart *player, int x, int y, in
         pt.x = x;
         pt.y = y;
         if (PtInRect(edges, pt))
-            return (DAT_00767f70[layer][y / 4][x / 4] & player->player->player_bit) == 0;
+            return (g_unseen_cells[layer][y / 4][x / 4] & player->player->player_bit) == 0;
     }
-    ReportScriptError_III(DAT_00749d54, player, x, y, layer);
+    ReportScriptError_III(g_is_point_located_name, player, x, y, layer);
     return 0;
 }
 
-extern "C" const char DAT_00749b90[];   // GetScriptUnit
+extern "C" const char g_get_script_unit_name[];  // GetScriptUnit
 
 extern "C" CountedObject *__stdcall GetScriptUnit_467(PlayerPart *player, int number)
 {
     if (player) {
         Player *owner = player->player;
-        return owner->FUN_004735b0(number);
+        return owner->get_script_unit(number);
     }
-    ReportScriptError_I(DAT_00749b90, 0, number);
+    ReportScriptError_I(g_get_script_unit_name, 0, number);
     return 0;
 }
 
@@ -427,7 +427,7 @@ static inline int level_index_of(PlayerPart *player)
     return -1;
 }
 
-// Only for the part 0x47e0a0 gives: its arguments and its level's index to
+// Only for the part GameInterface::get_part gives: its arguments and its level's index to
 // 0x5725c0
 extern "C" void __stdcall FUN_005884b0(PlayerPart *player, int a, int b, int c, int d, int e,
                                        int f)
@@ -437,21 +437,21 @@ extern "C" void __stdcall FUN_005884b0(PlayerPart *player, int a, int b, int c, 
 }
 
 // The player's AI's arrays at +0x14c and +0x188, with an index below 32, to
-// the AI's 0x579230 (which acts only while its player's +0x48 is 2)
+// the AI's PartAi::set_group_count (which acts only while its player's +0x48 is 2)
 extern "C" void __stdcall FUN_0058d340(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_14c, index);
+        player->get_ai()->set_group_count(&player->get_ai()->attack_groups, index);
 }
 
 extern "C" void __stdcall FUN_0058d400(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_188, index);
+        player->get_ai()->set_group_count(&player->get_ai()->defence_groups, index);
 }
 
-extern "C" const char DAT_00749d80[];   // Defeat
-extern "C" const char DAT_00749d88[];   // the key of the text Defeat shows its own player
+extern "C" const char g_defeat_name[];  // Defeat
+extern "C" const char g_defeat_message_key[];  // the key of the text Defeat shows its own player
 extern "C" int g_game_state;            // 2: Defeat shows its text with 0x699970
 extern "C" void __stdcall send_game_line(int a);
 extern "C" void __stdcall FUN_00699970(const WCHAR *text);
@@ -472,9 +472,9 @@ extern "C" void __stdcall Defeat(PlayerPart *player)
             player->get_level()->mission->field_78 = 0;
             WideText text;
             text.init();
-            look_up_text(&text, DAT_00749d88);
-            if (player->get_ai()->field_1c8 & 0x80000000) {
-                player->get_ai()->field_1c8 &= 0x7fffffff;
+            look_up_text(&text, g_defeat_message_key);
+            if (player->get_ai()->features_2 & 0x80000000) {
+                player->get_ai()->features_2 &= 0x7fffffff;
                 send_game_line(0);
             }
             if (g_game_state == 2)
@@ -484,19 +484,19 @@ extern "C" void __stdcall Defeat(PlayerPart *player)
             text.release();
         } else {
             Player *owner = player->player;
-            if (owner && !g_interface->field_334) {
+            if (owner && !g_interface->is_defeated) {
                 WideText text;
                 text.init();
-                translate(&text, DAT_00749d64, owner->FUN_0046de30(), LAST_TEXT);
+                translate(&text, g_eliminated_message_key, owner->name_characters(), LAST_TEXT);
                 show_message_box(text.buffer->text, 0, 0, 0, 0, 0, 1);
                 text.release();
             }
         }
     } else
-        ReportScriptError_V(DAT_00749d80, player);
+        ReportScriptError_V(g_defeat_name, player);
 }
 
-extern "C" const char LSDAT_00763d7c[];  // the suffix of the AI's scripts
+extern "C" const char g_script_file_ending[];  // the suffix of the AI's scripts
 
 // The player's AI given a script, by its name, to run
 extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name)
@@ -507,12 +507,12 @@ extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name)
         path.init();
         path.assign(DAT_007498c8);
         path.append(name);
-        path.append(LSDAT_00763d7c);
+        path.append(g_script_file_ending);
         LoadedScript *script = load_script_by_path(path.buffer->text);
-        Type_006ce670_0 owner;
+        ScriptOwner owner;
         owner.player = ai->part;
-        ai->field_2c8 = start_script_copy(script, owner);
-        FUN_006ce4f0(ai->field_2c8);
+        ai->ai_script = start_script_copy(script, owner);
+        tick_script(ai->ai_script);
         if (script)
             script->release_reference();
         path.release();
@@ -523,36 +523,36 @@ extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name)
 extern "C" void __stdcall FUN_0058d380(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_174, index);
+        player->get_ai()->set_group_count(&player->get_ai()->ship_attack_groups, index);
 }
 
 extern "C" void __stdcall FUN_0058d3c0(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_160, index);
+        player->get_ai()->set_group_count(&player->get_ai()->air_attack_groups, index);
 }
 
 extern "C" void __stdcall FUN_0058d440(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_1b0, index);
+        player->get_ai()->set_group_count(&player->get_ai()->ship_defence_groups, index);
 }
 
 extern "C" void __stdcall FUN_0058d480(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
-        player->get_ai()->FUN_00579230(&player->get_ai()->field_19c, index);
+        player->get_ai()->set_group_count(&player->get_ai()->air_defence_groups, index);
 }
 
 // The AI's +0x2a4, when above 200
 extern "C" void __stdcall FUN_0058dfc0(PlayerPart *player, int value)
 {
     if (player && value > 200)
-        player->get_ai()->field_2a4 = value;
+        player->get_ai()->build_interval = value;
 }
 
-extern "C" const char DAT_00749da0[];   // Victory
-extern "C" const char DAT_00749da8[];   // the key of the text Victory shows
+extern "C" const char g_victory_name[];  // Victory
+extern "C" const char g_victory_message_key[];  // the key of the text Victory shows
 
 // The player's victory, for the part the game object gives: its mission's
 // +0x78 set and a text shown, the music for a victory shared or alone (the AI's bit 0 at +0x1c4 is only tested)
@@ -563,14 +563,14 @@ extern "C" void __stdcall Victory(PlayerPart *player)
             player->get_level()->mission->field_78 = 1;
             WideText text;
             text.init();
-            look_up_text(&text, DAT_00749da8);
-            if (player->get_ai()->field_1c8 & 0x80000000) {
-                player->get_ai()->field_1c8 &= 0x7fffffff;
+            look_up_text(&text, g_victory_message_key);
+            if (player->get_ai()->features_2 & 0x80000000) {
+                player->get_ai()->features_2 &= 0x7fffffff;
                 int another = 0;
                 for (int i = 0; i < 16; i++)
                     if (g_players[i]
                         && g_players[i]->part_in(player->get_level_index())
-                        && g_players[i]->part_in(player->get_level_index())->player->field_4c != 2
+                        && g_players[i]->part_in(player->get_level_index())->player->control != 2
                         && !(g_players[i]->part_in(player->get_level_index())->get_ai()->features & 1))
                         another = 1;
                 send_game_line(another ? 1 : 2);
@@ -582,7 +582,7 @@ extern "C" void __stdcall Victory(PlayerPart *player)
             text.release();
         }
     } else
-        ReportScriptError_V(DAT_00749da0, player);
+        ReportScriptError_V(g_victory_name, player);
 }
 
 extern "C" void __stdcall FUN_005727c0(int a, int b, int c, int d, int e, int f, int level, int g,
@@ -638,13 +638,13 @@ extern "C" CountedObject *__stdcall FUN_005885f0(PlayerPart *player, int x, int 
 extern "C" void __stdcall FUN_0058d2e0(PlayerPart *player, int a)
 {
     if (player && a >= 0 && a < 32)
-        player->get_ai()->field_144 = a;
+        player->get_ai()->air_attack_group_units = a;
 }
 
 extern "C" void __stdcall FUN_0058d310(PlayerPart *player, int a)
 {
     if (player && a >= 0 && a < 32)
-        player->get_ai()->field_148 = a;
+        player->get_ai()->ship_attack_group_units = a;
 }
 
 // The other player's bit among this part's
@@ -671,7 +671,7 @@ extern "C" int __stdcall GetMoneySentToOrbit_1003(PlayerPart *player)
 {
     if (player)
         return player->player->FUN_004739b0();
-    ReportScriptError_V(DAT_00749af4, 0);
+    ReportScriptError_V(g_get_money_sent_to_orbit_name, 0);
     return 0;
 }
 
@@ -710,7 +710,7 @@ extern "C" void __stdcall FUN_00572340(int number, int level)
     FUN_004695b0(g_players[0], 1);
 }
 
-extern "C" const char DAT_00749e3c[];   // AddResearch
+extern "C" const char g_add_research_name[];  // AddResearch
 
 extern "C" void __stdcall AddResearch(PlayerPart *player, const char *name)
 {
@@ -718,29 +718,29 @@ extern "C" void __stdcall AddResearch(PlayerPart *player, const char *name)
         int index = g_parameters.FUN_004ba6b0(name);
         if (index != -1) {
             player->player->FUN_0046e170(index);
-            if (player->player->field_4c == 2)
-                player->player->FUN_0046def0()->FUN_00576e90();
+            if (player->player->control == 2)
+                player->player->get_research_ai()->choose_all_records();
         }
     } else
-        ReportScriptError_S(DAT_00749e3c, 0, name);
+        ReportScriptError_S(g_add_research_name, 0, name);
 }
 
 extern "C" void __stdcall FUN_0058db40(PlayerPart *player, PlayerPart *other)
 {
     if (player && other) {
         player->player->FUN_0046f960(other->player);
-        if (player->player->field_4c == 2)
-            player->player->FUN_0046def0()->FUN_00576e90();
+        if (player->player->control == 2)
+            player->player->get_research_ai()->choose_all_records();
     }
 }
 
-extern "C" const char DAT_00749bf8[];   // AIEnable
-extern "C" const char DAT_00749c04[];   // AIEnableFeatures2
+extern "C" const char g_ai_enable_name[];  // AIEnable
+extern "C" const char g_ai_enable_features2_name[];  // AIEnableFeatures2
 
 // The AI's bit 20 at +0x1c4
 extern "C" void __stdcall AIEnable(PlayerPart *player, int enable)
 {
-    if (player && DAT_00749874) {
+    if (player && g_ai_natives_work) {
         if (enable) {
             player->get_ai()->features |= 0x100000;
             return;
@@ -748,24 +748,24 @@ extern "C" void __stdcall AIEnable(PlayerPart *player, int enable)
         player->get_ai()->features &= ~0x100000;
         return;
     }
-    ReportScriptError_I(DAT_00749bf8, player, enable);
+    ReportScriptError_I(g_ai_enable_name, player, enable);
 }
 
 // As AIEnableFeatures, for the AI's +0x1c8 (bits 1 to 30)
 extern "C" void __stdcall AIEnableFeatures2(PlayerPart *player, unsigned features, int enable)
 {
-    if (player && DAT_00749874) {
+    if (player && g_ai_natives_work) {
         if (enable) {
-            player->get_ai()->field_1c8 |= features & 0x7ffffffe;
+            player->get_ai()->features_2 |= features & 0x7ffffffe;
             return;
         }
-        player->get_ai()->field_1c8 &= ~(features & 0xfffffffe);
+        player->get_ai()->features_2 &= ~(features & 0xfffffffe);
         return;
     }
-    ReportScriptError_I(DAT_00749c04, player, features);
+    ReportScriptError_I(g_ai_enable_features2_name, player, features);
 }
 
-extern "C" const char DAT_00749e58[];   // CreateDefaultUnit
+extern "C" const char g_create_default_unit_name[];  // CreateDefaultUnit
 extern "C" const char DAT_007498dc[];   // the names CreateDefaultUnit makes from, by race
 extern "C" const char DAT_007498e4[];
 extern "C" const char DAT_007498ec[];
@@ -787,26 +787,26 @@ extern "C" void __stdcall CreateDefaultUnit(PlayerPart *player, int x, int y, in
             break;
         }
     } else
-        ReportScriptError_III(DAT_00749e58, 0, x, y, a);
+        ReportScriptError_III(g_create_default_unit_name, 0, x, y, a);
 }
 
 extern "C" int __stdcall FUN_0058dff0(PlayerPart *player)
 {
     if (player)
-        return player->get_ai()->field_2a4;
+        return player->get_ai()->build_interval;
     return 0;
 }
 
 extern "C" void __stdcall FUN_0058d980(PlayerPart *player, int value)
 {
     if (player)
-        player->get_ai()->field_2b0.add(value);
+        player->get_ai()->building_kinds_to_attack.add(value);
 }
 
 extern "C" void __stdcall FUN_0058dad0(PlayerPart *player)
 {
     if (player)
-        player->get_ai()->field_2b0.set_size(0);
+        player->get_ai()->building_kinds_to_attack.set_size(0);
 }
 
 // A point of the AI's, by its index: the array grown to it first
@@ -824,15 +824,15 @@ extern "C" void __stdcall FUN_0058dad0(PlayerPart *player)
             ReportScriptError_V(string, 0);                                             \
     }
 
-SET_POINT_NATIVE(SetPointToAssemble, DAT_00749dd0, field_f0)
-SET_POINT_NATIVE(SetPointToGuard, DAT_00749de4, field_104)
-SET_POINT_NATIVE(SetPointToQuarter, DAT_00749df4, field_118)
-SET_POINT_NATIVE(SetPointToAvoid, DAT_00749e08, field_12c)
+SET_POINT_NATIVE(SetPointToAssemble, DAT_00749dd0, assembly_points)
+SET_POINT_NATIVE(SetPointToGuard, DAT_00749de4, points_to_guard)
+SET_POINT_NATIVE(SetPointToQuarter, DAT_00749df4, quarter_points)
+SET_POINT_NATIVE(SetPointToAvoid, DAT_00749e08, points_to_avoid)
 
 extern "C" void __stdcall FUN_0058d8f0(PlayerPart *player)
 {
     if (player)
-        player->get_ai()->field_20c.remove_all();
+        player->get_ai()->buildings_to_attack.remove_all();
 }
 
 extern "C" void __stdcall GetScriptUnit_468(PlayerPart *player, int number, CountedObject *object)
@@ -841,26 +841,26 @@ extern "C" void __stdcall GetScriptUnit_468(PlayerPart *player, int number, Coun
         player->player->LS_00475090(number, object, 0);
         return;
     }
-    ReportScriptError_I(DAT_00749b90, 0, number);
+    ReportScriptError_I(g_get_script_unit_name, 0, number);
 }
 
-extern "C" const char DAT_00749ba0[];   // GiveAllUnitsTo
-extern "C" const char DAT_00749bb0[];   // GiveAllBuildingsTo
-extern "C" const char DAT_00749bc4[];   // GiveTo
+extern "C" const char g_give_all_units_to_name[];  // GiveAllUnitsTo
+extern "C" const char g_give_all_buildings_to_name[];  // GiveAllBuildingsTo
+extern "C" const char g_give_to_name[];  // GiveTo
 
 // These two overloads only report a missing player
 extern "C" void __stdcall GiveAllUnitsTo_465(PlayerPart *player, PlayerPart *other, int a,
                                              int b, int c)
 {
     if (!player || !other)
-        ReportScriptError_X2(DAT_00749ba0, player, SHOWN_ADDRESS(other), a, b, c);
+        ReportScriptError_X2(g_give_all_units_to_name, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
 extern "C" void __stdcall GiveAllBuildingsTo_463(PlayerPart *player, PlayerPart *other,
                                                  int a, int b, int c)
 {
     if (!player || !other)
-        ReportScriptError_X2(DAT_00749bb0, player, SHOWN_ADDRESS(other), a, b, c);
+        ReportScriptError_X2(g_give_all_buildings_to_name, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
 // A unit to the other player (slot 360, ChangePlayer's)
@@ -870,7 +870,7 @@ extern "C" void __stdcall GiveTo(PlayerPart *player, PlayerPart *other, CActive 
         unit->ChangePlayer(other, 1);
         return;
     }
-    ReportScriptError_XX(DAT_00749bc4, player, SHOWN_ADDRESS(other), SHOWN_ADDRESS(unit));
+    ReportScriptError_XX(g_give_to_name, player, SHOWN_ADDRESS(other), SHOWN_ADDRESS(unit));
 }
 
 // As IsPointLocated_450, in layer 0
@@ -882,9 +882,9 @@ extern "C" int __stdcall IsPointLocated_449(PlayerPart *player, int x, int y)
         pt.x = x;
         pt.y = y;
         if (PtInRect(edges, pt))
-            return (DAT_00767f70[0][y / 4][x / 4] & player->player->player_bit) == 0;
+            return (g_unseen_cells[0][y / 4][x / 4] & player->player->player_bit) == 0;
     }
-    ReportScriptError_III(DAT_00749d54, player, x, y, 0);
+    ReportScriptError_III(g_is_point_located_name, player, x, y, 0);
     return 0;
 }
 
@@ -897,7 +897,7 @@ static inline void give_to_groups(UnitListArray &groups, UnitCommand *command)
             groups.elements[i]->give_command(command);
 }
 
-extern "C" const char DAT_0074a510[];   // Attack
+extern "C" const char g_attack_name[];  // Attack
 
 // The AI's groups sent to a point (a move, type 7)
 extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer)
@@ -913,14 +913,14 @@ extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
-            give_to_groups(ai->field_14c, command);
-            give_to_groups(ai->field_160, command);
-            give_to_groups(ai->field_174, command);
+            give_to_groups(ai->attack_groups, command);
+            give_to_groups(ai->air_attack_groups, command);
+            give_to_groups(ai->ship_attack_groups, command);
             release(command);
             return;
         }
     }
-    ReportScriptError_III(DAT_0074a510, player, x, y, layer);
+    ReportScriptError_III(g_attack_name, player, x, y, layer);
 }
 
 // The AI's groups sent to attack an object (type 8)
@@ -933,16 +933,16 @@ extern "C" void __stdcall Attack_421(PlayerPart *player, CountedObject *target)
         command->parameters[1] = 0;
         command->parameters[2] = 0;
         hold(command->target_object, target);
-        give_to_groups(ai->field_14c, command);
-        give_to_groups(ai->field_160, command);
-        give_to_groups(ai->field_174, command);
+        give_to_groups(ai->attack_groups, command);
+        give_to_groups(ai->air_attack_groups, command);
+        give_to_groups(ai->ship_attack_groups, command);
         release(command);
         return;
     }
-    ReportScriptError_X(DAT_0074a510, player, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_attack_name, player, SHOWN_ADDRESS(target));
 }
 
-extern "C" const char DAT_0074a518[];   // RussianAttack
+extern "C" const char g_russian_attack_name[];  // RussianAttack
 
 // As Attack_422, to all six of the AI's arrays
 extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, int layer)
@@ -958,17 +958,17 @@ extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, in
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
             command->parameters[2] = (BYTE)layer;
-            give_to_groups(ai->field_14c, command);
-            give_to_groups(ai->field_160, command);
-            give_to_groups(ai->field_174, command);
-            give_to_groups(ai->field_188, command);
-            give_to_groups(ai->field_19c, command);
-            give_to_groups(ai->field_1b0, command);
+            give_to_groups(ai->attack_groups, command);
+            give_to_groups(ai->air_attack_groups, command);
+            give_to_groups(ai->ship_attack_groups, command);
+            give_to_groups(ai->defence_groups, command);
+            give_to_groups(ai->air_defence_groups, command);
+            give_to_groups(ai->ship_defence_groups, command);
             release(command);
             return;
         }
     }
-    ReportScriptError_III(DAT_0074a518, player, x, y, layer);
+    ReportScriptError_III(g_russian_attack_name, player, x, y, layer);
 }
 
 // As Attack_421, to all six
@@ -981,25 +981,25 @@ extern "C" void __stdcall RussianAttack_420(PlayerPart *player, CountedObject *t
         command->parameters[1] = 0;
         command->parameters[2] = 0;
         hold(command->target_object, target);
-        give_to_groups(ai->field_14c, command);
-        give_to_groups(ai->field_160, command);
-        give_to_groups(ai->field_174, command);
-        give_to_groups(ai->field_188, command);
-        give_to_groups(ai->field_19c, command);
-        give_to_groups(ai->field_1b0, command);
+        give_to_groups(ai->attack_groups, command);
+        give_to_groups(ai->air_attack_groups, command);
+        give_to_groups(ai->ship_attack_groups, command);
+        give_to_groups(ai->defence_groups, command);
+        give_to_groups(ai->air_defence_groups, command);
+        give_to_groups(ai->ship_defence_groups, command);
         release(command);
         return;
     }
-    ReportScriptError_X(DAT_0074a518, player, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_russian_attack_name, player, SHOWN_ADDRESS(target));
 }
 
 // An object made from its names (0x588800) put at a point through its slot
 // 13; returned if its bit 2 at +4 is then set, else 0. As 0x588630, it's an
 // equivalent for the reference taken and given back at once.
-extern "C" CountedObject *__stdcall FUN_00588740(PlayerPart *player, int x, int y, int a,
-                                                 const char *s1, const char *s2,
-                                                 const char *s3, const char *s4,
-                                                 const char *s5, const char *s6)
+extern "C" CountedObject *__stdcall native_put_at_tile(PlayerPart *player, int x, int y, int a,
+                                                       const char *s1, const char *s2,
+                                                       const char *s3, const char *s4,
+                                                       const char *s5, const char *s6)
 {
     MapObject *object =
         static_cast<MapObject *>(FUN_00588800(player, s1, s2, s3, s4, s5, s6, -1));
@@ -1007,7 +1007,7 @@ extern "C" CountedObject *__stdcall FUN_00588740(PlayerPart *player, int x, int 
         return 0;
     object->references++;
     release(object);
-    object->FUN_0049bd80(x, y, a, 0, 1);
+    object->put_at_tile(x, y, a, 0, 1);
     if (object->flags & 4) {
         release(object);
         return object;
@@ -1035,24 +1035,24 @@ extern "C" int __stdcall FUN_00572a60()
 {
     for (int i = 0; i < 16; i++) {
         Player *player = g_players[i];
-        if (player && player->field_4c == 1)
-            return player->field_88;
+        if (player && player->control == 1)
+            return player->money_sent_to_orbit;
     }
     return 0;
 }
 
-// The other player's bit in this one's +0x42 or +0x44
+// Whether the other player is among this one's neutrals, or its enemies
 extern "C" int __stdcall IsNeutral(PlayerPart *player, PlayerPart *other)
 {
     if (player && other)
-        return player->player->field_46 & other->player->player_bit;
+        return player->player->neutrals & other->player->player_bit;
     return 0;
 }
 
 extern "C" int __stdcall IsEnemy(PlayerPart *player, PlayerPart *other)
 {
     if (player && other)
-        return player->player->field_48 & other->player->player_bit;
+        return player->player->enemies & other->player->player_bit;
     return 0;
 }
 
@@ -1062,9 +1062,9 @@ extern "C" PlayerPart *__stdcall FUN_0058e1b0(PlayerPart *player)
 {
     if (player) {
         PartAi *ai = player->get_ai();
-        if (ai->field_ec >= 0) {
+        if (ai->chosen_enemy >= 0) {
             Level *level = player->get_level();
-            Player *chosen = g_players[ai->field_ec];
+            Player *chosen = g_players[ai->chosen_enemy];
             if (chosen) {
                 int index;
                 for (index = 0; index < 4; index++)
@@ -1085,7 +1085,7 @@ extern "C" PlayerPart *__stdcall FUN_0058e1b0(PlayerPart *player)
 extern "C" void __stdcall FUN_0058d690(PlayerPart *player, CountedObject *object)
 {
     if (player && object) {
-        Class_0073ab50 *objects = &player->get_ai()->field_20c;
+        CountedObjectArray *objects = &player->get_ai()->buildings_to_attack;
         int index = objects->count;
         objects->set_size(index + 1);
         hold(objects->elements[index], object);
@@ -1102,25 +1102,25 @@ extern "C" void __stdcall LS_00588e40(PlayerPart *player, int number, CountedObj
         player->player->LS_00475090(number, object, a);
         return;
     }
-    ReportScriptError_I(DAT_00749b90, 0, number);
+    ReportScriptError_I(g_get_script_unit_name, 0, number);
 }
 
-extern "C" const char LSDAT_007689b8[]; // GetSideColor
-extern "C" const char LSDAT_007689c8[]; // SetSideColor
-extern "C" const char LSDAT_00768a04[]; // EnableCommand
-extern "C" const char LSDAT_00768a14[]; // IsCommandEnabled
-extern "C" const char LSDAT_00768a28[]; // IsCommandDisabled
-extern "C" const char LSDAT_00768a3c[]; // SetBuildingTypeRecyclePercent
-extern "C" const char LSDAT_00768a5c[]; // GetBuildingTypeRecyclePercent
-extern "C" const char LSDAT_00768a7c[]; // SetDefaultUnitsRecyclePercent
-extern "C" const char LSDAT_00768a9c[]; // GetDefaultUnitsRecyclePercent
-extern "C" const char LSDAT_00768aec[]; // AddUnitToSpecialTab
+extern "C" const char g_get_side_colour_name[]; // GetSideColor
+extern "C" const char g_set_side_colour_name[]; // SetSideColor
+extern "C" const char g_enable_command_name[]; // EnableCommand
+extern "C" const char g_is_command_enabled_name[]; // IsCommandEnabled
+extern "C" const char g_is_command_disabled_name[]; // IsCommandDisabled
+extern "C" const char g_set_building_type_recycle_percent_name[]; // SetBuildingTypeRecyclePercent
+extern "C" const char g_get_building_type_recycle_percent_name[]; // GetBuildingTypeRecyclePercent
+extern "C" const char g_set_default_units_recycle_percent_name[]; // SetDefaultUnitsRecyclePercent
+extern "C" const char g_get_default_units_recycle_percent_name[]; // GetDefaultUnitsRecyclePercent
+extern "C" const char g_add_unit_to_special_tab_name[]; // AddUnitToSpecialTab
 
 extern "C" int __stdcall GetSideColor(PlayerPart *player)
 {
     if (player)
         return player->player->colour;
-    ReportScriptError_V(LSDAT_007689b8, 0);
+    ReportScriptError_V(g_get_side_colour_name, 0);
     return 0;
 }
 
@@ -1131,7 +1131,7 @@ extern "C" void __stdcall SetSideColor(PlayerPart *player, int color)
             player->player->colour = color;
         return;
     }
-    ReportScriptError_V(LSDAT_007689c8, 0);
+    ReportScriptError_V(g_set_side_colour_name, 0);
 }
 
 extern "C" void __stdcall EnableCommand(PlayerPart *player, int type, int enabled)
@@ -1140,14 +1140,14 @@ extern "C" void __stdcall EnableCommand(PlayerPart *player, int type, int enable
         player->enable_command_type(type, enabled);
         return;
     }
-    ReportScriptError_II(LSDAT_00768a04, 0, type, enabled);
+    ReportScriptError_II(g_enable_command_name, 0, type, enabled);
 }
 
 extern "C" int __stdcall IsCommandEnabled(PlayerPart *player, int type)
 {
     if (player)
         return player->LS_004d0f60(type);
-    ReportScriptError_I(LSDAT_00768a14, 0, type);
+    ReportScriptError_I(g_is_command_enabled_name, 0, type);
     return 0;
 }
 
@@ -1155,7 +1155,7 @@ extern "C" int __stdcall IsCommandDisabled(PlayerPart *player, int type)
 {
     if (player)
         return player->LS_004d0ed0(type);
-    ReportScriptError_I(LSDAT_00768a28, 0, type);
+    ReportScriptError_I(g_is_command_disabled_name, 0, type);
     return 0;
 }
 
@@ -1166,14 +1166,14 @@ extern "C" void __stdcall SetBuildingTypeRecyclePercent(PlayerPart *player, int 
         player->LS_004d0ff0(type, percent);
         return;
     }
-    ReportScriptError_II(LSDAT_00768a3c, 0, type, percent);
+    ReportScriptError_II(g_set_building_type_recycle_percent_name, 0, type, percent);
 }
 
 extern "C" int __stdcall GetBuildingTypeRecyclePercent(PlayerPart *player, int type)
 {
     if (player)
         return player->LS_004d1040(type);
-    ReportScriptError_I(LSDAT_00768a5c, 0, type);
+    ReportScriptError_I(g_get_building_type_recycle_percent_name, 0, type);
     return 0;
 }
 
@@ -1183,14 +1183,14 @@ extern "C" void __stdcall SetDefaultUnitsRecyclePercent(PlayerPart *player, int 
         player->LS_004d1070(percent);
         return;
     }
-    ReportScriptError_I(LSDAT_00768a7c, 0, percent);
+    ReportScriptError_I(g_set_default_units_recycle_percent_name, 0, percent);
 }
 
 extern "C" int __stdcall GetDefaultUnitsRecyclePercent(PlayerPart *player)
 {
     if (player)
         return player->LS_004d1080();
-    ReportScriptError_V(LSDAT_00768a9c, 0);
+    ReportScriptError_V(g_get_default_units_recycle_percent_name, 0);
     return 0;
 }
 
@@ -1204,18 +1204,18 @@ extern "C" void __stdcall AddUnitToSpecialTab(PlayerPart *player, CountedObject 
         player->player->LS_00475560(unit, added, place);
         return;
     }
-    ReportScriptError_X(LSDAT_00768aec, player, SHOWN_ADDRESS(unit));
+    ReportScriptError_X(g_add_unit_to_special_tab_name, player, SHOWN_ADDRESS(unit));
 }
 
 extern "C" void __stdcall LS_005913f0(PlayerPart *player, int value)
 {
     if (player && value >= 0)
-        player->field_2c8 = value;
+        player->starting_place_distance = value;
 }
 
 extern "C" int __stdcall LS_00591410(PlayerPart *player)
 {
     if (player)
-        return player->field_2c8;
+        return player->starting_place_distance;
     return 0;
 }

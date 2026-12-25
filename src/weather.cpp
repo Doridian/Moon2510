@@ -48,17 +48,17 @@ static __forceinline void limit_strength(int &strength)
 
 void Weather::FUN_0056dcf0()
 {
-    field_8->FUN_00568090();
+    level->FUN_00568090();
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         WeatherEffect *effect = effects.elements;
         effect += i;
-        switch (effect->field_4) {
+        switch (effect->kind) {
         case 0:
-            FUN_0056ee40(effect, 1);
+            step_rain_or_snow(effect, 1);
             break;
         case 1:
-            FUN_0056ee40(effect, 1);
+            step_rain_or_snow(effect, 1);
             break;
         }
     }
@@ -66,11 +66,11 @@ void Weather::FUN_0056dcf0()
 
 void Weather::FUN_0056dd30(Level *level)
 {
-    field_8 = level;
+    this->level = level;
 }
 
-void Weather::FUN_0056e270(int x, int y, int radius, int grow, int stay, int fade,
-                           int strength, int number)
+void Weather::add_rain(int x, int y, int radius, int grow, int stay, int fade,
+                       int strength, int number)
 {
     if (radius < 4)
         radius = 4;
@@ -81,30 +81,30 @@ void Weather::FUN_0056e270(int x, int y, int radius, int grow, int stay, int fad
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.field_4 = 0;
-    effect.field_c = x >> 2;
-    effect.field_10 = y >> 2;
-    effect.field_14 = radius >> 2;
-    effect.field_18 = grow;
-    effect.field_1c = stay;
-    effect.field_20 = fade;
-    effect.field_24 = strength * 255 / 10;
-    effect.field_34 = effect.field_18 + effect.field_1c;
-    effect.field_38 = effect.field_18 + effect.field_1c + effect.field_20;
-    effect.field_3c = 0;
-    effect.field_40 = 0;
-    effect.field_44 = 0;
-    effect.field_48 = 40;
-    effect.field_4c = 0;
-    effect.field_54 = 0;
-    effect.field_58 = 0;
+    effect.kind = 0;
+    effect.centre_x = x >> 2;
+    effect.centre_y = y >> 2;
+    effect.radius = radius >> 2;
+    effect.growing_ticks = grow;
+    effect.staying_ticks = stay;
+    effect.fading_ticks = fade;
+    effect.full_strength = strength * 255 / 10;
+    effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
+    effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
+    effect.phase = 0;
+    effect.last_step_ticks = 0;
+    effect.ticks_so_far = 0;
+    effect.next_step_tick = 40;
+    effect.strength_now = 0;
+    effect.drift_x = 0;
+    effect.drift_y = 0;
     if (number == -1)
-        effect.field_8 = field_20++;
+        effect.number = next_number++;
     else
-        effect.field_8 = number;
+        effect.number = number;
     effects.add(effect);
-    field_24++;
-    FUN_0056f0a0();
+    rain_count++;
+    find_overlaps();
 }
 
 void Weather::FUN_0056e3f0(int x, int y, int radius, int grow, int stay, int fade,
@@ -119,31 +119,31 @@ void Weather::FUN_0056e3f0(int x, int y, int radius, int grow, int stay, int fad
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.field_4 = 1;
-    effect.field_c = x >> 2;
-    effect.field_10 = y >> 2;
-    effect.field_14 = radius >> 2;
-    effect.field_18 = grow;
-    effect.field_1c = stay;
-    effect.field_20 = fade;
-    effect.field_24 = strength * 255 / 10;
-    effect.field_34 = effect.field_18 + effect.field_1c;
-    effect.field_38 = effect.field_18 + effect.field_1c + effect.field_20;
-    effect.field_3c = 0;
-    effect.field_40 = 0;
-    effect.field_44 = 0;
-    effect.field_48 = 60;
-    effect.field_4c = 0;
-    effect.field_54 = 0;
-    effect.field_58 = 0;
-    effect.field_8 = field_20++;
+    effect.kind = 1;
+    effect.centre_x = x >> 2;
+    effect.centre_y = y >> 2;
+    effect.radius = radius >> 2;
+    effect.growing_ticks = grow;
+    effect.staying_ticks = stay;
+    effect.fading_ticks = fade;
+    effect.full_strength = strength * 255 / 10;
+    effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
+    effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
+    effect.phase = 0;
+    effect.last_step_ticks = 0;
+    effect.ticks_so_far = 0;
+    effect.next_step_tick = 60;
+    effect.strength_now = 0;
+    effect.drift_x = 0;
+    effect.drift_y = 0;
+    effect.number = next_number++;
     effects.add(effect);
-    field_28++;
-    FUN_0056f0a0();
+    snow_count++;
+    find_overlaps();
 }
 
-void Weather::FUN_0056e550(int x, int y, int radius, int grow, int stay, int fade,
-                           int strength, int second, int number)
+void Weather::add_storm(int x, int y, int radius, int grow, int stay, int fade,
+                        int strength, int second, int number)
 {
     limit_radius(radius);
     limit_time(grow);
@@ -152,36 +152,36 @@ void Weather::FUN_0056e550(int x, int y, int radius, int grow, int stay, int fad
     limit_strength(strength);
     limit_strength(second);
     WeatherEffect effect;
-    effect.field_4 = 2;
-    effect.field_c = x;
-    effect.field_10 = y;
-    effect.field_14 = radius;
-    effect.field_18 = grow;
-    effect.field_1c = stay;
-    effect.field_20 = fade;
-    effect.field_24 = strength;
-    effect.field_28 = second;
-    effect.field_34 = effect.field_18 + effect.field_1c;
-    effect.field_38 = effect.field_18 + effect.field_1c + effect.field_20;
-    effect.field_3c = 0;
-    effect.field_40 = 0;
-    effect.field_44 = 0;
-    effect.field_48 = 20;
-    effect.field_4c = 0;
+    effect.kind = 2;
+    effect.centre_x = x;
+    effect.centre_y = y;
+    effect.radius = radius;
+    effect.growing_ticks = grow;
+    effect.staying_ticks = stay;
+    effect.fading_ticks = fade;
+    effect.full_strength = strength;
+    effect.second_strength = second;
+    effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
+    effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
+    effect.phase = 0;
+    effect.last_step_ticks = 0;
+    effect.ticks_so_far = 0;
+    effect.next_step_tick = 20;
+    effect.strength_now = 0;
     if (number == -1)
-        effect.field_8 = field_20++;
+        effect.number = next_number++;
     else
-        effect.field_8 = number;
+        effect.number = number;
     effects.add(effect);
-    field_2c++;
+    storm_count++;
 }
 
 void Weather::FUN_0056e6a0(int x, int y, int radius, int grow, int stay, int fade,
                            int rain, int strength, int second)
 {
-    int number = field_20++;
-    FUN_0056e270(x, y, radius, grow, stay, fade, rain, number);
-    FUN_0056e550(x, y, radius, grow, stay, fade, strength, second, number);
+    int number = next_number++;
+    add_rain(x, y, radius, grow, stay, fade, rain, number);
+    add_storm(x, y, radius, grow, stay, fade, strength, second, number);
 }
 
 void Weather::FUN_0056e710(int x, int y, int radius, int grow, int stay, int fade,
@@ -202,33 +202,33 @@ void Weather::FUN_0056e710(int x, int y, int radius, int grow, int stay, int fad
             angle = 0x40;
     }
     WeatherEffect effect;
-    effect.field_4 = 3;
-    effect.field_c = x;
-    effect.field_10 = y;
-    effect.field_14 = radius;
-    effect.field_18 = grow;
-    effect.field_1c = stay;
-    effect.field_20 = fade;
-    effect.field_24 = strength;
-    effect.field_28 = second;
+    effect.kind = 3;
+    effect.centre_x = x;
+    effect.centre_y = y;
+    effect.radius = radius;
+    effect.growing_ticks = grow;
+    effect.staying_ticks = stay;
+    effect.fading_ticks = fade;
+    effect.full_strength = strength;
+    effect.second_strength = second;
     if (direction != -1)
-        effect.field_2c = direction;
+        effect.direction = direction;
     else
-        effect.field_2c = random_below(256);
+        effect.direction = random_below(256);
     if (angle != -1)
-        effect.field_30 = angle;
+        effect.fall_angle = angle;
     else
-        effect.field_30 = random_below(17) + 0x30;
-    effect.field_34 = effect.field_18 + effect.field_1c;
-    effect.field_38 = effect.field_18 + effect.field_1c + effect.field_20;
-    effect.field_3c = 0;
-    effect.field_40 = 0;
-    effect.field_44 = 0;
-    effect.field_48 = 20;
-    effect.field_4c = 0;
-    effect.field_8 = field_20++;
+        effect.fall_angle = random_below(17) + 0x30;
+    effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
+    effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
+    effect.phase = 0;
+    effect.last_step_ticks = 0;
+    effect.ticks_so_far = 0;
+    effect.next_step_tick = 20;
+    effect.strength_now = 0;
+    effect.number = next_number++;
     effects.add(effect);
-    field_30++;
+    meteor_rain_count++;
 }
 
 void Weather::FUN_0056e910(int grow, int stay, int fade, int strength, int direction)
@@ -238,25 +238,25 @@ void Weather::FUN_0056e910(int grow, int stay, int fade, int strength, int direc
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.field_4 = 4;
-    effect.field_18 = grow;
-    effect.field_1c = stay;
-    effect.field_20 = fade;
-    effect.field_24 = strength;
-    effect.field_2c = direction & 0xff;
-    effect.field_34 = effect.field_18 + effect.field_1c;
-    effect.field_38 = effect.field_18 + effect.field_1c + effect.field_20;
-    effect.field_3c = 0;
-    effect.field_40 = 0;
-    effect.field_44 = 0;
-    effect.field_48 = 90;
-    effect.field_4c = 0;
-    effect.field_8 = field_20++;
+    effect.kind = 4;
+    effect.growing_ticks = grow;
+    effect.staying_ticks = stay;
+    effect.fading_ticks = fade;
+    effect.full_strength = strength;
+    effect.direction = direction & 0xff;
+    effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
+    effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
+    effect.phase = 0;
+    effect.last_step_ticks = 0;
+    effect.ticks_so_far = 0;
+    effect.next_step_tick = 90;
+    effect.strength_now = 0;
+    effect.number = next_number++;
     effects.add(effect);
-    field_34++;
+    wind_count++;
 }
 
-void Weather::FUN_0056ec00(int x, int y, int strength)
+void Weather::strike_lightning(int x, int y, int strength)
 {
     Position position(0, 0, 0);
     if (strength > 10)
@@ -264,7 +264,7 @@ void Weather::FUN_0056ec00(int x, int y, int strength)
     position.x = (x << 8) + 0x80;
     position.y = (y << 8) + 0x80;
     position.z = FUN_004a2f70(x, y, 0);
-    FUN_0056fe20(&position, (field_64 - 1) * strength / 10);
+    FUN_0056fe20(&position, (lightning_entry_count - 1) * strength / 10);
 }
 
 // From above a tile's ground or water, 0x1000 up but no higher than 0x1f00
@@ -282,36 +282,36 @@ void Weather::FUN_0056ec80(int x, int y, int strength)
         from.z = 0x1f00;
     else
         from.z = height + 0x1000;
-    FUN_0056ff90(&from, &to, (field_6c - 1) * strength / 10);
+    FUN_0056ff90(&from, &to, (meteor_count - 1) * strength / 10);
 }
 
-int Weather::FUN_0056ed40()
+int Weather::is_bad_weather()
 {
-    return field_24 > 0 || field_28 > 0 || field_2c > 0;
+    return rain_count > 0 || snow_count > 0 || storm_count > 0;
 }
 
-int Weather::FUN_0056ed60()
+int Weather::is_raining()
 {
-    return field_24 > 0;
+    return rain_count > 0;
 }
 
-int Weather::FUN_0056ed70()
+int Weather::is_snowing()
 {
-    return field_28 > 0;
+    return snow_count > 0;
 }
 
-int Weather::FUN_0056ed80(int x, int y)
+int Weather::is_tile_in_effect(int x, int y)
 {
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         const WeatherEffect *effect = &effects.elements[i];
-        if (effect->field_4 == 0 || effect->field_4 == 1) {
-            int dx = effect->field_c - (x >> 2), dy = effect->field_10 - (y >> 2);
-            if ((int)sqrt(dy * dy + dx * dx) <= effect->field_14)
+        if (effect->kind == 0 || effect->kind == 1) {
+            int dx = effect->centre_x - (x >> 2), dy = effect->centre_y - (y >> 2);
+            if ((int)sqrt(dy * dy + dx * dx) <= effect->radius)
                 return 1;
-        } else if (effect->field_4 == 2) {
-            int dx = effect->field_c - x, dy = effect->field_10 - y;
-            if ((int)sqrt(dy * dy + dx * dx) <= effect->field_14)
+        } else if (effect->kind == 2) {
+            int dx = effect->centre_x - x, dy = effect->centre_y - y;
+            if ((int)sqrt(dy * dy + dx * dx) <= effect->radius)
                 return 1;
         }
     }
@@ -321,128 +321,128 @@ int Weather::FUN_0056ed80(int x, int y)
 // An effect's strength by its ticks: growing to the full, then fading
 static __forceinline int strength_now(const WeatherEffect *effect)
 {
-    switch (effect->field_3c) {
+    switch (effect->phase) {
     case 0:
-        if (effect->field_44 <= effect->field_18)
-            return effect->field_24 * effect->field_44 / effect->field_18;
+        if (effect->ticks_so_far <= effect->growing_ticks)
+            return effect->full_strength * effect->ticks_so_far / effect->growing_ticks;
     case 1:
-        return effect->field_24;
+        return effect->full_strength;
     case 2:
-        return (effect->field_38 - effect->field_44) * effect->field_24 / effect->field_20;
+        return (effect->end_tick - effect->ticks_so_far) * effect->full_strength / effect->fading_ticks;
     }
     return 0;
 }
 
-void Weather::FUN_0056ee40(WeatherEffect *effect, int again)
+void Weather::step_rain_or_snow(WeatherEffect *effect, int again)
 {
     int moved = 0;
-    int x = effect->field_c;
-    int y = effect->field_10;
-    int wind_x = field_8->field_f0, wind_y = field_8->field_f4;
-    int ticks = effect->field_44 - effect->field_40;
-    effect->field_54 += wind_x * ticks / 4;
-    effect->field_58 += wind_y * ticks / 4;
-    int step = effect->field_54 >> 10;
+    int x = effect->centre_x;
+    int y = effect->centre_y;
+    int wind_x = level->wind_x, wind_y = level->wind_y;
+    int ticks = effect->ticks_so_far - effect->last_step_ticks;
+    effect->drift_x += wind_x * ticks / 4;
+    effect->drift_y += wind_y * ticks / 4;
+    int step = effect->drift_x >> 10;
     if ((step < 0 ? -step : step) >= 1) {
-        effect->field_c = step + x;
-        if (effect->field_54 > 0)
-            effect->field_54 -= 1024;
+        effect->centre_x = step + x;
+        if (effect->drift_x > 0)
+            effect->drift_x -= 1024;
         else
-            effect->field_54 += 1024;
+            effect->drift_x += 1024;
         moved = 1;
     }
-    step = effect->field_58 >> 10;
+    step = effect->drift_y >> 10;
     if ((step < 0 ? -step : step) >= 1) {
-        effect->field_10 = step + y;
-        if (effect->field_58 > 0)
-            effect->field_58 -= 1024;
+        effect->centre_y = step + y;
+        if (effect->drift_y > 0)
+            effect->drift_y -= 1024;
         else
-            effect->field_58 += 1024;
+            effect->drift_y += 1024;
         moved = 1;
     }
-    if (moved && !again && effect->field_4c > 0)
-        FUN_0056f1b0(x, y, effect->field_14, -effect->field_4c);
+    if (moved && !again && effect->strength_now > 0)
+        add_to_cells(x, y, effect->radius, -effect->strength_now);
     int strength = strength_now(effect);
     if (again)
-        FUN_0056f1b0(effect->field_c, effect->field_10, effect->field_14, strength);
-    else if (moved || strength != effect->field_4c)
-        FUN_0056f3d0(effect->field_c, effect->field_10, effect->field_14, strength);
-    effect->field_4c = strength;
+        add_to_cells(effect->centre_x, effect->centre_y, effect->radius, strength);
+    else if (moved || strength != effect->strength_now)
+        FUN_0056f3d0(effect->centre_x, effect->centre_y, effect->radius, strength);
+    effect->strength_now = strength;
 }
 
 void Weather::FUN_0056efe0(WeatherEffect *effect)
 {
-    switch (effect->field_4) {
+    switch (effect->kind) {
     case 0:
-        FUN_0056f1b0(effect->field_c, effect->field_10, effect->field_14, -effect->field_4c);
-        field_24--;
-        if (field_24 == 0 && field_28 == 0)
-            field_8->FUN_00568090();
+        add_to_cells(effect->centre_x, effect->centre_y, effect->radius, -effect->strength_now);
+        rain_count--;
+        if (rain_count == 0 && snow_count == 0)
+            level->FUN_00568090();
         break;
     case 1:
-        FUN_0056f1b0(effect->field_c, effect->field_10, effect->field_14, -effect->field_4c);
-        field_28--;
-        if (field_24 == 0 && field_28 == 0)
-            field_8->FUN_00568090();
+        add_to_cells(effect->centre_x, effect->centre_y, effect->radius, -effect->strength_now);
+        snow_count--;
+        if (rain_count == 0 && snow_count == 0)
+            level->FUN_00568090();
         break;
     case 2:
-        field_2c--;
+        storm_count--;
         break;
     case 3:
-        field_30--;
+        meteor_rain_count--;
         break;
     case 4:
-        field_34--;
+        wind_count--;
         break;
     }
 }
 
-// Whether any of the rains and snows overlap, each one's in field_50; the
+// Whether any of the rains and snows overlap, each one's in does_overlap; the
 // cells are made again a while after they do, and at once when they stop
-int Weather::FUN_0056f0a0()
+int Weather::find_overlaps()
 {
     int overlap = 0;
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         WeatherEffect *effect = effects.elements;
         effect += i;
-        if (effect->field_4 == 0 || effect->field_4 == 1) {
-            effect->field_50 = 0;
+        if (effect->kind == 0 || effect->kind == 1) {
+            effect->does_overlap = 0;
             for (int j = 0; j < count; j++) {
                 if (j == i)
                     continue;
                 const WeatherEffect *effects = this->effects.elements;
-                if (effects[j].field_4 != 0 && effects[j].field_4 != 1)
+                if (effects[j].kind != 0 && effects[j].kind != 1)
                     continue;
-                int dy = effects[i].field_10 - effects[j].field_10;
-                int dx = effects[i].field_c - effects[j].field_c;
-                if ((int)sqrt(dx * dx + dy * dy) < effects[i].field_14 + effects[j].field_14) {
+                int dy = effects[i].centre_y - effects[j].centre_y;
+                int dx = effects[i].centre_x - effects[j].centre_x;
+                if ((int)sqrt(dx * dx + dy * dy) < effects[i].radius + effects[j].radius) {
                     overlap = 1;
-                    this->effects.elements[i].field_50 = 1;
+                    this->effects.elements[i].does_overlap = 1;
                     break;
                 }
             }
         }
     }
-    if (field_38 && !overlap)
-        field_3c = 1;
-    field_38 = overlap;
+    if (has_overlaps && !overlap)
+        cells_to_be_made = 1;
+    has_overlaps = overlap;
     if (overlap)
-        field_40 = field_24 > 0 ? 40 : 60;
+        cell_ticks_left = rain_count > 0 ? 40 : 60;
     return overlap;
 }
 
 // One effect sent on: from growing or staying to fading, or halfway to the
 // end of that
-static __forceinline void send_on(Class_0073aa14 *effects, int index)
+static __forceinline void send_on(WeatherEffectArray *effects, int index)
 {
-    int &ticks = effects->elements[index].field_44;
-    if (ticks < effects->elements[index].field_34) {
-        ticks = effects->elements[index].field_34;
-        effects->elements[index].field_48 = effects->elements[index].field_44 + 1;
-    } else if (ticks < effects->elements[index].field_38) {
-        ticks += (effects->elements[index].field_38 - ticks) / 2;
-        effects->elements[index].field_48 = effects->elements[index].field_44 + 1;
+    int &ticks = effects->elements[index].ticks_so_far;
+    if (ticks < effects->elements[index].fade_tick) {
+        ticks = effects->elements[index].fade_tick;
+        effects->elements[index].next_step_tick = effects->elements[index].ticks_so_far + 1;
+    } else if (ticks < effects->elements[index].end_tick) {
+        ticks += (effects->elements[index].end_tick - ticks) / 2;
+        effects->elements[index].next_step_tick = effects->elements[index].ticks_so_far + 1;
     }
 }
 
@@ -452,18 +452,18 @@ void Weather::FUN_0056ea30(int x, int y)
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         const WeatherEffect *effect = &effects.elements[i];
-        if (effect->field_4 == 0 || effect->field_4 == 1) {
-            int dx = effect->field_c - (x >> 2), dy = effect->field_10 - (y >> 2);
-            if ((int)sqrt(dy * dy + dx * dx) <= effect->field_14
-                && effect->field_38 - effect->field_44 > longest) {
-                longest = effect->field_38 - effect->field_44;
+        if (effect->kind == 0 || effect->kind == 1) {
+            int dx = effect->centre_x - (x >> 2), dy = effect->centre_y - (y >> 2);
+            if ((int)sqrt(dy * dy + dx * dx) <= effect->radius
+                && effect->end_tick - effect->ticks_so_far > longest) {
+                longest = effect->end_tick - effect->ticks_so_far;
                 best = i;
             }
-        } else if (effect->field_4 == 2) {
-            int dx = effect->field_c - x, dy = effect->field_10 - y;
-            if ((int)sqrt(dy * dy + dx * dx) <= effect->field_14
-                && effect->field_38 - effect->field_44 > longest) {
-                longest = effect->field_38 - effect->field_44;
+        } else if (effect->kind == 2) {
+            int dx = effect->centre_x - x, dy = effect->centre_y - y;
+            if ((int)sqrt(dy * dy + dx * dx) <= effect->radius
+                && effect->end_tick - effect->ticks_so_far > longest) {
+                longest = effect->end_tick - effect->ticks_so_far;
                 best = i;
             }
         }
@@ -473,7 +473,7 @@ void Weather::FUN_0056ea30(int x, int y)
     // the other half of a storm has the same number
     int other = -1;
     for (int j = 0; j < count; j++) {
-        if (j != best && effects.elements[j].field_8 == effects.elements[best].field_8) {
+        if (j != best && effects.elements[j].number == effects.elements[best].number) {
             other = j;
             break;
         }
@@ -487,10 +487,10 @@ void Weather::FUN_0056ea30(int x, int y)
 
 // By radius and row, from a radius above the middle to one below: the
 // columns a circle has there, first and last, 32 the middle
-extern "C" int DAT_0075a158[32][64][2];
+extern "C" int g_circle_columns[32][64][2];
 
 // By grid cell, how much it rains or snows there
-extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
+extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 
 // By an effect's second strength, tenths a lightning or meteor's own is one
 // of: twenty to pick from
@@ -499,11 +499,11 @@ extern "C" int DAT_0074947c[11][20];
 // By angle, 0 to 255: the sine, the cosine and the tangent
 extern "C" float g_cosines[256];
 extern "C" float g_sines[256];
-extern "C" float DAT_00a69500[256];
+extern "C" float g_tangents[256];
 
 static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
 static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
-static __forceinline float tangent(int angle) { return DAT_00a69500[angle]; }
+static __forceinline float tangent(int angle) { return g_tangents[angle]; }
 
 // To the nearest whole number, as the FPU rounds
 static __forceinline void round_to(float value, int *whole)
@@ -536,12 +536,12 @@ static __forceinline int share(int column, int row, int x, int y, int radius, in
     return beyond;
 }
 
-void Weather::FUN_0056f1b0(int x, int y, int radius, int strength)
+void Weather::add_to_cells(int x, int y, int radius, int strength)
 {
     if (strength > 0xff)
         strength = 0xff;
     int beyond = strength * 50 / 100, edge = strength * 75 / 100;
-    RECT edges = field_8->edges;
+    RECT edges = level->edges;
     int left = edges.left >> 2;
     if (x - radius >= left)
         left = x - radius;
@@ -555,7 +555,7 @@ void Weather::FUN_0056f1b0(int x, int y, int radius, int strength)
     if (bottom >= edges.bottom >> 2)
         bottom = (edges.bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius + y - row];
+        const int *span = g_circle_columns[radius][radius + y - row];
         int column = span[0] + x - 32;
         if (column < left)
             column = left;
@@ -563,13 +563,13 @@ void Weather::FUN_0056f1b0(int x, int y, int radius, int strength)
         if (last > right)
             last = right;
         for (; column <= last; column++) {
-            int amount = DAT_0078b09c[row][column]
+            int amount = g_cell_darkness[row][column]
                          + share(column, row, x, y, radius, strength, edge, beyond);
             if (amount < 0)
                 amount = 0;
             else if (amount > 0xff)
                 amount = 0xff;
-            DAT_0078b09c[row][column] = amount;
+            g_cell_darkness[row][column] = amount;
         }
     }
 }
@@ -579,7 +579,7 @@ void Weather::FUN_0056f3d0(int x, int y, int radius, int strength)
     if (strength > 0xff)
         strength = 0xff;
     int beyond = strength * 50 / 100, edge = strength * 75 / 100;
-    RECT edges = field_8->edges;
+    RECT edges = level->edges;
     int left = edges.left >> 2;
     if (x - radius >= left)
         left = x - radius;
@@ -593,7 +593,7 @@ void Weather::FUN_0056f3d0(int x, int y, int radius, int strength)
     if (bottom >= edges.bottom >> 2)
         bottom = (edges.bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius + y - row];
+        const int *span = g_circle_columns[radius][radius + y - row];
         int column = span[0] + x - 32;
         if (column < left)
             column = left;
@@ -601,7 +601,7 @@ void Weather::FUN_0056f3d0(int x, int y, int radius, int strength)
         if (last > right)
             last = right;
         for (; column <= last; column++)
-            DAT_0078b09c[row][column] =
+            g_cell_darkness[row][column] =
                 share(column, row, x, y, radius, strength, edge, beyond);
     }
 }
@@ -609,13 +609,13 @@ void Weather::FUN_0056f3d0(int x, int y, int radius, int strength)
 // A random place in an effect's circle, in tiles
 static __forceinline void random_place(const WeatherEffect *effect, int *x, int *y)
 {
-    int tiles = next_random() % (effect->field_14 + 1);
+    int tiles = next_random() % (effect->radius + 1);
     int angle = random_below(256);
     float distance = (float)tiles;
     round_to(sine(angle) * distance, x);
     round_to(cosine(angle) * distance, y);
-    *x += effect->field_c;
-    *y = effect->field_10 - *y;
+    *x += effect->centre_x;
+    *y = effect->centre_y - *y;
 }
 
 // How strong the next one is, in tenths of the strongest
@@ -628,7 +628,7 @@ void Weather::FUN_0056f8d0(WeatherEffect *effect)
 {
     RECT edges = {0, 0, 0, 0};
     Position position(0, 0, 0);
-    edges = field_8->edges;
+    edges = level->edges;
     int x, y;
     random_place(effect, &x, &y);
     if (x < edges.left || x >= edges.right || y < edges.top || y >= edges.bottom)
@@ -638,14 +638,14 @@ void Weather::FUN_0056f8d0(WeatherEffect *effect)
     position.z = height;
     position.x = (x << 8) + 0x80;
     position.y = (y << 8) + 0x80;
-    FUN_0056fe20(&position, next_strength(effect->field_28) * (field_64 - 1) / 10);
+    FUN_0056fe20(&position, next_strength(effect->second_strength) * (lightning_entry_count - 1) / 10);
 }
 
 void Weather::FUN_0056fab0(WeatherEffect *effect)
 {
     RECT edges = {0, 0, 0, 0};
     Position to(0, 0, 0), from(0, 0, 0);
-    edges = field_8->edges;
+    edges = level->edges;
     int x, y;
     random_place(effect, &x, &y);
     if (x < edges.left || x >= edges.right || y < edges.top || y >= edges.bottom)
@@ -655,8 +655,8 @@ void Weather::FUN_0056fab0(WeatherEffect *effect)
     int water = g_water_height[y][x] & 0x1fff;
     int ground = g_ground_height[y][x];
     to.z = ground >= water ? ground : water;
-    int direction = random_below(8) + effect->field_2c - 4;
-    int angle = random_below(4) + effect->field_30 - 4;
+    int direction = random_below(8) + effect->direction - 4;
+    int angle = random_below(4) + effect->fall_angle - 4;
     int distance;
     if (angle != 0 && angle != 0x80)
         round_to(4096.0f / tangent(angle), &distance);
@@ -682,7 +682,7 @@ void Weather::FUN_0056fab0(WeatherEffect *effect)
     else
         from.z = to.z + 0x1000;
     FUN_0056ff90(&from, &to,
-                 next_strength(effect->field_28) * (field_6c - 1) / 10);
+                 next_strength(effect->second_strength) * (meteor_count - 1) / 10);
 }
 
 void Weather::FUN_00570120(int *x, int *y, int *height, const RECT *edges)
@@ -720,9 +720,9 @@ static __forceinline void limit_wind(int &wind, int change)
 void Weather::FUN_00570260()
 {
     int x = random_below(3) - 1, y = random_below(3) - 1;
-    limit_wind(field_50, x);
-    limit_wind(field_54, y);
-    field_8->change_wind(field_50, field_54);
+    limit_wind(own_wind_x, x);
+    limit_wind(own_wind_y, y);
+    level->change_wind(own_wind_x, own_wind_y);
 }
 
 // The units in the cells: covered where it snows, bit by bit, up to what
@@ -730,12 +730,12 @@ void Weather::FUN_00570260()
 int Weather::FUN_0056f5c0()
 {
     int some = 0;
-    RECT edges = field_8->edges;
+    RECT edges = level->edges;
     int left = edges.left >> 2, top = edges.top >> 2;
     int right = (edges.right - 1) >> 2, bottom = (edges.bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
         for (int column = left; column <= right; column++) {
-            int amount = DAT_0078b09c[row][column];
+            int amount = g_cell_darkness[row][column];
             int step = amount / 50;
             CellArray **cell = &g_cells[row * GRID_WIDTH + column];
             if (step > 0) {
@@ -747,10 +747,10 @@ int Weather::FUN_0056f5c0()
                         || unit->position.layer())
                         continue;
                     some = 1;
-                    if (unit->field_60 + step > most)
-                        unit->field_60 = most;
+                    if (unit->cover + step > most)
+                        unit->cover = most;
                     else
-                        unit->field_60 += step;
+                        unit->cover += step;
                 }
             } else {
                 int index = -1;
@@ -759,12 +759,12 @@ int Weather::FUN_0056f5c0()
                     if ((unit->class_bits() & 0x401) == 0x401 || unit->parent
                         || unit->position.layer())
                         continue;
-                    int cover = unit->field_60;
+                    int cover = unit->cover;
                     if (cover > 3) {
                         some = 1;
-                        unit->field_60 = cover - 3;
+                        unit->cover = cover - 3;
                     } else
-                        unit->field_60 = 0;
+                        unit->cover = 0;
                 }
             }
         }
@@ -776,7 +776,7 @@ int Weather::FUN_0056f5c0()
 // strong it is
 static __forceinline int next_one(int ticks, const WeatherEffect *effect)
 {
-    int middle = ticks / (effect->field_14 * effect->field_4c);
+    int middle = ticks / (effect->radius * effect->strength_now);
     if (middle > 1)
         return random_below(middle) + middle / 2;
     return 1;
@@ -784,64 +784,64 @@ static __forceinline int next_one(int ticks, const WeatherEffect *effect)
 
 int Weather::FUN_0056dd40(int)
 {
-    int overlap = field_38 || field_3c;
+    int overlap = has_overlaps || cells_to_be_made;
     int again = 0;
-    if (overlap && field_40-- <= 0) {
+    if (overlap && cell_ticks_left-- <= 0) {
         again = 1;
-        field_3c = 0;
-        field_40 = field_24 > 0 ? 40 : 60;
-        field_8->FUN_00568090();
+        cells_to_be_made = 0;
+        cell_ticks_left = rain_count > 0 ? 40 : 60;
+        level->FUN_00568090();
     }
     int blow = 0;
     int wind_x = 0, wind_y = 0;
-    if (field_34 > 0 && field_4c-- <= 0) {
+    if (wind_count > 0 && wind_ticks_left-- <= 0) {
         blow = 1;
-        field_4c = 90;
-        field_8->set_wind(0, 0);
+        wind_ticks_left = 90;
+        level->set_wind(0, 0);
     }
     int count = effects.count;
     for (int i = 0; i < count; i++) {
-        if (overlap && (effects.elements[i].field_4 == 0 || effects.elements[i].field_4 == 1)) {
-            effects.elements[i].field_44++;
+        if (overlap && (effects.elements[i].kind == 0 || effects.elements[i].kind == 1)) {
+            effects.elements[i].ticks_so_far++;
             if (!again)
                 continue;
-        } else if (effects.elements[i].field_4 == 4) {
-            effects.elements[i].field_44++;
+        } else if (effects.elements[i].kind == 4) {
+            effects.elements[i].ticks_so_far++;
             if (!blow)
                 continue;
         } else {
-            effects.elements[i].field_44++;
-            if (effects.elements[i].field_44 != effects.elements[i].field_48)
+            effects.elements[i].ticks_so_far++;
+            if (effects.elements[i].ticks_so_far != effects.elements[i].next_step_tick)
                 continue;
         }
-        if (effects.elements[i].field_44 < effects.elements[i].field_18)
-            effects.elements[i].field_3c = 0;
-        else if (effects.elements[i].field_44 < effects.elements[i].field_34)
-            effects.elements[i].field_3c = 1;
-        else if (effects.elements[i].field_44 < effects.elements[i].field_38)
-            effects.elements[i].field_3c = 2;
+        if (effects.elements[i].ticks_so_far < effects.elements[i].growing_ticks)
+            effects.elements[i].phase = 0;
+        else if (effects.elements[i].ticks_so_far < effects.elements[i].fade_tick)
+            effects.elements[i].phase = 1;
+        else if (effects.elements[i].ticks_so_far < effects.elements[i].end_tick)
+            effects.elements[i].phase = 2;
         else {
             FUN_0056efe0(&effects.elements[i]);
             effects.remove_at(i);
             i--;
             count--;
-            FUN_0056f0a0();
+            find_overlaps();
             continue;
         }
         WeatherEffect *effect = &effects.elements[i];
         int ticks;
-        switch (effect->field_4) {
+        switch (effect->kind) {
         case 0:
-            FUN_0056ee40(effect, again);
+            step_rain_or_snow(effect, again);
             ticks = 40;
             break;
         case 1:
-            FUN_0056ee40(effect, again);
+            step_rain_or_snow(effect, again);
             ticks = 60;
             break;
         case 2:
-            effect->field_4c = strength_now(effect);
-            if (effect->field_4c == 0)
+            effect->strength_now = strength_now(effect);
+            if (effect->strength_now == 0)
                 ticks = 20;
             else {
                 FUN_0056f8d0(effect);
@@ -849,8 +849,8 @@ int Weather::FUN_0056dd40(int)
             }
             break;
         case 3:
-            effect->field_4c = strength_now(effect);
-            if (effect->field_4c == 0)
+            effect->strength_now = strength_now(effect);
+            if (effect->strength_now == 0)
                 ticks = 20;
             else {
                 FUN_0056fab0(effect);
@@ -858,18 +858,18 @@ int Weather::FUN_0056dd40(int)
             }
             break;
         case 4: {
-            effect->field_4c = strength_now(effect);
-            float strength = (float)effect->field_4c;
-            wind_x += (int)(sine(effect->field_2c) * strength);
-            wind_y -= (int)(cosine(effect->field_2c) * strength);
+            effect->strength_now = strength_now(effect);
+            float strength = (float)effect->strength_now;
+            wind_x += (int)(sine(effect->direction) * strength);
+            wind_y -= (int)(cosine(effect->direction) * strength);
             ticks = 90;
             break;
         }
         default:
             ticks = 1;
         }
-        effects.elements[i].field_40 = effects.elements[i].field_44;
-        effects.elements[i].field_48 = effects.elements[i].field_44 + ticks;
+        effects.elements[i].last_step_ticks = effects.elements[i].ticks_so_far;
+        effects.elements[i].next_step_tick = effects.elements[i].ticks_so_far + ticks;
     }
     if (blow) {
         int total = (int)sqrt(wind_x * wind_x + wind_y * wind_y);
@@ -883,23 +883,23 @@ int Weather::FUN_0056dd40(int)
             wind_x = 0;
             wind_y = 0;
         }
-        field_8->set_wind(wind_x, wind_y, strength);
+        level->set_wind(wind_x, wind_y, strength);
     }
-    if (field_48-- <= 0) {
-        field_48 = 60;
-        if (field_28 > 0 || field_44)
-            field_44 = FUN_0056f5c0();
+    if (cell_check_ticks-- <= 0) {
+        cell_check_ticks = 60;
+        if (snow_count > 0 || had_snow)
+            had_snow = FUN_0056f5c0();
     }
-    if (field_58-- <= 0) {
-        field_58 = 20;
+    if (wind_change_ticks-- <= 0) {
+        wind_change_ticks = 20;
         FUN_00570260();
     }
     int time = g_world_tick >> 6 & 0xff;
-    if ((time ^ field_5c) & ~3) {
-        field_5c = time;
-        int light = field_8->FUN_00568340();
-        if (light != field_8->field_ec)
-            field_8->FUN_005681b0(light);
+    if ((time ^ last_light_time) & ~3) {
+        last_light_time = time;
+        int light = level->FUN_00568340();
+        if (light != level->daylight)
+            level->FUN_005681b0(light);
     }
     return 1;
 }
@@ -928,12 +928,12 @@ static __forceinline void destruct_elements(WeatherEffect *effects, int count)
         effects->deleting_destructor(0);
 }
 
-void Class_0073aa14::FUN_005704c0(int size, int grow, int release)
+void WeatherEffectArray::set_size(int size, int grow, int release)
 {
     resize(this, elements, size, grow, release);
 }
 
-Class_0073aa14 *Class_0073aa14::deleting_destructor(unsigned flags)
+WeatherEffectArray *WeatherEffectArray::deleting_destructor(unsigned flags)
 {
     destruct_array(this, &Class_0073aa24::vftable, elements);
     if (flags & 1)
@@ -943,32 +943,32 @@ Class_0073aa14 *Class_0073aa14::deleting_destructor(unsigned flags)
 
 WeatherEffect *WeatherEffect::FUN_00570790(const WeatherEffect &other)
 {
-    field_4 = other.field_4;
-    field_8 = other.field_8;
-    field_c = other.field_c;
-    field_10 = other.field_10;
-    field_14 = other.field_14;
-    field_18 = other.field_18;
-    field_1c = other.field_1c;
-    field_20 = other.field_20;
-    field_24 = other.field_24;
-    field_28 = other.field_28;
-    field_2c = other.field_2c;
-    field_30 = other.field_30;
-    field_34 = other.field_34;
-    field_38 = other.field_38;
-    field_3c = other.field_3c;
-    field_40 = other.field_40;
-    field_44 = other.field_44;
-    field_48 = other.field_48;
-    field_4c = other.field_4c;
-    field_50 = other.field_50;
-    field_54 = other.field_54;
-    field_58 = other.field_58;
+    kind = other.kind;
+    number = other.number;
+    centre_x = other.centre_x;
+    centre_y = other.centre_y;
+    radius = other.radius;
+    growing_ticks = other.growing_ticks;
+    staying_ticks = other.staying_ticks;
+    fading_ticks = other.fading_ticks;
+    full_strength = other.full_strength;
+    second_strength = other.second_strength;
+    direction = other.direction;
+    fall_angle = other.fall_angle;
+    fade_tick = other.fade_tick;
+    end_tick = other.end_tick;
+    phase = other.phase;
+    last_step_ticks = other.last_step_ticks;
+    ticks_so_far = other.ticks_so_far;
+    next_step_tick = other.next_step_tick;
+    strength_now = other.strength_now;
+    does_overlap = other.does_overlap;
+    drift_x = other.drift_x;
+    drift_y = other.drift_y;
     return this;
 }
 
-int Class_0073aa14::FUN_00570350(Stream *stream)
+int WeatherEffectArray::FUN_00570350(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -976,17 +976,17 @@ int Class_0073aa14::FUN_00570350(Stream *stream)
     for (int i = 0; i < count; i++) {
         WeatherEffect effect;
         set_vftable(&effect, &DAT_0073a9ec);
-        if (!effect.FUN_0056d4a0(stream))
+        if (!effect.read(stream))
             stream->status = STATUS_MISUSE;
         int index = this->count;
-        FUN_005704c0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index].FUN_00570790(effect);
         set_vftable(&effect, &ArrayRoot::vftable);
     }
     return 1;
 }
 
-int Class_0073aa14::FUN_00570440(Stream *stream)
+int WeatherEffectArray::FUN_00570440(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++)
@@ -995,57 +995,57 @@ int Class_0073aa14::FUN_00570440(Stream *stream)
     return 1;
 }
 
-int WeatherEffect::FUN_0056d4a0(Stream *stream)
+int WeatherEffect::read(Stream *stream)
 {
-    read_value(stream, field_4);
-    read_value(stream, field_8);
-    read_value(stream, field_c);
-    read_value(stream, field_10);
-    read_value(stream, field_14);
-    read_value(stream, field_18);
-    read_value(stream, field_1c);
-    read_value(stream, field_20);
-    read_value(stream, field_24);
-    read_value(stream, field_28);
-    read_value(stream, field_2c);
-    read_value(stream, field_30);
-    read_value(stream, field_34);
-    read_value(stream, field_38);
-    read_value(stream, field_3c);
-    read_value(stream, field_40);
-    read_value(stream, field_44);
-    read_value(stream, field_48);
-    read_value(stream, field_4c);
-    read_value(stream, field_50);
-    read_value(stream, field_54);
-    read_value(stream, field_58);
+    read_value(stream, kind);
+    read_value(stream, number);
+    read_value(stream, centre_x);
+    read_value(stream, centre_y);
+    read_value(stream, radius);
+    read_value(stream, growing_ticks);
+    read_value(stream, staying_ticks);
+    read_value(stream, fading_ticks);
+    read_value(stream, full_strength);
+    read_value(stream, second_strength);
+    read_value(stream, direction);
+    read_value(stream, fall_angle);
+    read_value(stream, fade_tick);
+    read_value(stream, end_tick);
+    read_value(stream, phase);
+    read_value(stream, last_step_ticks);
+    read_value(stream, ticks_so_far);
+    read_value(stream, next_step_tick);
+    read_value(stream, strength_now);
+    read_value(stream, does_overlap);
+    read_value(stream, drift_x);
+    read_value(stream, drift_y);
     return 1;
 }
 
 int WeatherEffect::FUN_0056d620(Stream *stream)
 {
-    write_value(stream, field_4);
-    write_value(stream, field_8);
-    write_value(stream, field_c);
-    write_value(stream, field_10);
-    write_value(stream, field_14);
-    write_value(stream, field_18);
-    write_value(stream, field_1c);
-    write_value(stream, field_20);
-    write_value(stream, field_24);
-    write_value(stream, field_28);
-    write_value(stream, field_2c);
-    write_value(stream, field_30);
-    write_value(stream, field_34);
-    write_value(stream, field_38);
-    write_value(stream, field_3c);
-    write_value(stream, field_40);
-    write_value(stream, field_44);
-    write_value(stream, field_48);
-    write_value(stream, field_4c);
-    write_value(stream, field_50);
-    write_value(stream, field_54);
-    write_value(stream, field_58);
+    write_value(stream, kind);
+    write_value(stream, number);
+    write_value(stream, centre_x);
+    write_value(stream, centre_y);
+    write_value(stream, radius);
+    write_value(stream, growing_ticks);
+    write_value(stream, staying_ticks);
+    write_value(stream, fading_ticks);
+    write_value(stream, full_strength);
+    write_value(stream, second_strength);
+    write_value(stream, direction);
+    write_value(stream, fall_angle);
+    write_value(stream, fade_tick);
+    write_value(stream, end_tick);
+    write_value(stream, phase);
+    write_value(stream, last_step_ticks);
+    write_value(stream, ticks_so_far);
+    write_value(stream, next_step_tick);
+    write_value(stream, strength_now);
+    write_value(stream, does_overlap);
+    write_value(stream, drift_x);
+    write_value(stream, drift_y);
     return 1;
 }
 
@@ -1056,27 +1056,27 @@ Weather *Weather::construct()
     SavedObject::construct();
     construct_array(&effects);
     set_vftable(this, &vftable);
-    field_8 = 0;
-    field_20 = 0;
-    field_24 = 0;
-    field_28 = 0;
-    field_2c = 0;
-    field_30 = 0;
-    field_34 = 0;
-    field_38 = 0;
-    field_3c = 0;
-    field_40 = 0;
-    field_44 = 0;
-    field_48 = 60;
-    field_60 = g_parameters.FUN_004ba710(0x11);
-    field_64 = g_parameters.groups.elements[field_60 >> 16].entry_count;
-    field_68 = g_parameters.FUN_004ba710(0x12);
-    field_6c = g_parameters.groups.elements[field_68 >> 16].entry_count;
-    field_50 = 0;
-    field_54 = 0;
-    field_4c = 90;
-    field_58 = 20;
-    field_5c = -1;
+    level = 0;
+    next_number = 0;
+    rain_count = 0;
+    snow_count = 0;
+    storm_count = 0;
+    meteor_rain_count = 0;
+    wind_count = 0;
+    has_overlaps = 0;
+    cells_to_be_made = 0;
+    cell_ticks_left = 0;
+    had_snow = 0;
+    cell_check_ticks = 60;
+    lightning_entries = g_parameters.FUN_004ba710(0x11);
+    lightning_entry_count = g_parameters.groups.elements[lightning_entries >> 16].entry_count;
+    meteor_entries = g_parameters.FUN_004ba710(0x12);
+    meteor_count = g_parameters.groups.elements[meteor_entries >> 16].entry_count;
+    own_wind_x = 0;
+    own_wind_y = 0;
+    wind_ticks_left = 90;
+    wind_change_ticks = 20;
+    last_light_time = -1;
     return this;
 }
 
@@ -1087,7 +1087,7 @@ void Weather::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-Weather *Weather::FUN_0056d8d0(unsigned flags)
+Weather *Weather::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct_array(&effects, &Class_0073aa24::vftable, effects.elements);
@@ -1097,58 +1097,58 @@ Weather *Weather::FUN_0056d8d0(unsigned flags)
     return this;
 }
 
-int Weather::FUN_0056d9b0(Stream *stream)
+int Weather::own_read(Stream *stream)
 {
-    if (!SavedObject::FUN_006ffb90(stream))
+    if (!SavedObject::read(stream))
         return 0;
-    stream->read_object((CountedObject **)&field_8);
+    stream->read_object((CountedObject **)&level);
     if (!(&effects)->FUN_00570350(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, field_20);
-    read_value(stream, field_24);
-    read_value(stream, field_28);
-    read_value(stream, field_2c);
-    read_value(stream, field_30);
-    read_value(stream, field_34);
-    read_value(stream, field_38);
-    read_value(stream, field_3c);
-    read_value(stream, field_40);
-    read_value(stream, field_44);
-    read_value(stream, field_48);
-    read_value(stream, field_4c);
-    read_value(stream, field_50);
-    read_value(stream, field_54);
-    read_value(stream, field_58);
-    read_value(stream, field_5c);
-    field_60 = g_parameters.FUN_004ba710(0x11);
-    field_64 = g_parameters.groups.elements[field_60 >> 16].entry_count;
-    field_68 = g_parameters.FUN_004ba710(0x12);
-    field_6c = g_parameters.groups.elements[field_68 >> 16].entry_count;
+    read_value(stream, next_number);
+    read_value(stream, rain_count);
+    read_value(stream, snow_count);
+    read_value(stream, storm_count);
+    read_value(stream, meteor_rain_count);
+    read_value(stream, wind_count);
+    read_value(stream, has_overlaps);
+    read_value(stream, cells_to_be_made);
+    read_value(stream, cell_ticks_left);
+    read_value(stream, had_snow);
+    read_value(stream, cell_check_ticks);
+    read_value(stream, wind_ticks_left);
+    read_value(stream, own_wind_x);
+    read_value(stream, own_wind_y);
+    read_value(stream, wind_change_ticks);
+    read_value(stream, last_light_time);
+    lightning_entries = g_parameters.FUN_004ba710(0x11);
+    lightning_entry_count = g_parameters.groups.elements[lightning_entries >> 16].entry_count;
+    meteor_entries = g_parameters.FUN_004ba710(0x12);
+    meteor_count = g_parameters.groups.elements[meteor_entries >> 16].entry_count;
     return 1;
 }
 
-int Weather::FUN_0056db40(Stream *stream)
+int Weather::own_write(Stream *stream)
 {
-    if (!SavedObject::FUN_006ffbb0(stream))
+    if (!SavedObject::write(stream))
         return 0;
-    stream->write_object((CountedObject *)field_8);
+    stream->write_object((CountedObject *)level);
     if (!(&effects)->FUN_00570440(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, field_20);
-    write_value(stream, field_24);
-    write_value(stream, field_28);
-    write_value(stream, field_2c);
-    write_value(stream, field_30);
-    write_value(stream, field_34);
-    write_value(stream, field_38);
-    write_value(stream, field_3c);
-    write_value(stream, field_40);
-    write_value(stream, field_44);
-    write_value(stream, field_48);
-    write_value(stream, field_4c);
-    write_value(stream, field_50);
-    write_value(stream, field_54);
-    write_value(stream, field_58);
-    write_value(stream, field_5c);
+    write_value(stream, next_number);
+    write_value(stream, rain_count);
+    write_value(stream, snow_count);
+    write_value(stream, storm_count);
+    write_value(stream, meteor_rain_count);
+    write_value(stream, wind_count);
+    write_value(stream, has_overlaps);
+    write_value(stream, cells_to_be_made);
+    write_value(stream, cell_ticks_left);
+    write_value(stream, had_snow);
+    write_value(stream, cell_check_ticks);
+    write_value(stream, wind_ticks_left);
+    write_value(stream, own_wind_x);
+    write_value(stream, own_wind_y);
+    write_value(stream, wind_change_ticks);
+    write_value(stream, last_light_time);
     return 1;
 }

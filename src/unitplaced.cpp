@@ -26,8 +26,8 @@ __forceinline void Vehicle::take_route(int x, int y)
     for (int left = 0; left < 0x10; left += 8) {
         if (!(route & 0xff << left))
             break;
-        FUN_004b22f0(1, x, y, ((int)(route >> left) & 15) - 1,
-                     ((int)(route >> (left + 4)) & 15) - 1, 1);
+        occupy_heights(1, x, y, ((int)(route >> left) & 15) - 1,
+                       ((int)(route >> (left + 4)) & 15) - 1, 1);
         step(x, y, (int)((unsigned __int64)way >> step_at) & 7);
         step_at += 3;
     }
@@ -46,34 +46,34 @@ __forceinline int Vehicle::cut_route()
     return count;
 }
 
-void Vehicle::FUN_004a7810()
+void Vehicle::own_put_from_save()
 {
-    FUN_00535630();
-    if (FUN_00468ec0())
-        player_part()->FUN_004cb670(this, 0, 0);
+    ScriptedUnit::own_put_from_save();
+    if (is_one_level_file())
+        player_part()->add_vehicle(this, 0, 0);
     if (flags & 4 && !(flags & 0x8000000)) {
         int x = tile_x();
         int y = tile_y();
         int place = layer();
-        FUN_00547ad0(flies() ? 0x20 : 0x10, x, y, place, 1);
+        show_on_tile(flies() ? 0x20 : 0x10, x, y, place, 1);
         if (!(flags & 0x20000) || (BYTE)occupant(x, y, place) != 4) {
             int count;
             if (flies() && !(flags & 0x20000) && !(flags & 0xc0000)) {
                 if (route < 0x10)
                     // the order of these four is the game's
-                    FUN_004b22f0(1, top_half(x, y),
-                                 ((int)route & 15) - 1, x, y, 1);
+                    occupy_heights(1, top_half(x, y),
+                                   ((int)route & 15) - 1, x, y, 1);
                 else
                     take_route(x, y);
                 count = cut_route();
             } else {
-                FUN_00547380(IsMoving() ? 1 : ((flags & 0x1800000) != 0) + 2, x, y, place, 1);
+                set_footprint_tiles(IsMoving() ? 1 : ((flags & 0x1800000) != 0) + 2, x, y, place, 1);
                 if (flags & 0x2000 && (!flies() || flags & 0x20000)) {
                     int next_x = x;
                     int next_y = y;
                     step(next_x, next_y, (int)way & 7);
                     if (!(flags & 0x20000) || (BYTE)occupant(next_x, next_y, place) != 4)
-                        FUN_00547380(1, next_x, next_y, place, 0);
+                        set_footprint_tiles(1, next_x, next_y, place, 0);
                 }
                 if (flags & 0x2000 && flies() && !(flags & 0x20000))
                     take_route(x, y);
@@ -84,7 +84,7 @@ void Vehicle::FUN_004a7810()
                 way = way & 0x3f | (__int64)0xc000000 << 32;
             } else {
                 way = way & 7 | (__int64)0x4000000 << 32;
-                field_130 = field_130 & 7 | (__int64)0x4000000 << 32;
+                kept_way = kept_way & 7 | (__int64)0x4000000 << 32;
             }
             return;
         }
@@ -148,17 +148,17 @@ void UnitList::FUN_004c15a0(WideText *out)
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
         key.make(DAT_007457f0);
-        key.append(g_parameters.entry_by_id(id)->field_4);
+        key.append(g_parameters.entry_by_id(id)->name);
         if (!look_up_text(out, key.buffer->text))
             empty_text(*out);
         key.release();
     } else {
         empty_text(*out);
     }
-    if (field_158 > 0) {
+    if (list_number > 0) {
         WideText number;
         number.init();
-        format_wide(&number, DAT_00746510, field_158 + 1);
+        format_wide(&number, DAT_00746510, list_number + 1);
         out->append(number.buffer->text);
         number.release();
     }
@@ -232,8 +232,8 @@ void Scenery::FUN_004c0710()
         g_tiles[y + 1][x] &= ~TO_UP_RIGHT;
     if (is_open(x - 1, y) && is_open(x, y + 1))
         g_tiles[y + 1][x] &= ~TO_UP_LEFT;
-    if (field_68 != 0xff) {
-        switch ((signed char)field_68) {
+    if (way != 0xff) {
+        switch ((signed char)way) {
         case 0:
             g_tiles[y][x] |= TO_UP;
             break;
@@ -259,23 +259,23 @@ extern "C" const WCHAR g_empty_wide_text[];  // no text
 
 static __forceinline int has(RunningScript *script, int slot)
 {
-    return script->script.loaded->handlers.elements[slot].field_0 != 0;
+    return script->script.loaded->handlers.elements[slot].function != 0;
 }
 
-void UnitList::FUN_004c2f90(SelectionCommandArray *commands)
+void UnitList::own_add_script_commands(SelectionCommandArray *commands)
 {
     if (!script)
         return;
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = has(script, i)
-            ? script->script.loaded->FUN_006cfa00(i, script->variables()) : g_empty_wide_text;
+            ? script->script.loaded->present_state_text(i, script->variables()) : g_empty_wide_text;
         if (!name || !*name)
             continue;
         const WCHAR *second = has(script, i) ? script->script.loaded->FUN_006cfb20(i) : g_empty_wide_text;
         const WCHAR *description = has(script, i) ? script->script.loaded->FUN_006cfb60(i)
                                                     : g_empty_wide_text;
-        int d = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 1 : 0;
-        int c = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 2 : 0;
+        int d = has(script, i) ? script->script.loaded->get_handler_flags(i) & 1 : 0;
+        int c = has(script, i) ? script->script.loaded->get_handler_flags(i) & 2 : 0;
         int key = has(script, i) ? script->script.loaded->FUN_006cfba0(i) : 0;
         MenuCommand made;
         commands->add(*made.set(i, 0, key, name, second, description, c, d));

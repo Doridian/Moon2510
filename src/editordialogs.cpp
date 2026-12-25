@@ -1,4 +1,4 @@
-// The map editor's dialogs and its menu's commands (0x6c0e80, 0x6c5070).
+// The map editor's dialogs and its menu's commands (MapEditor::menu_command, MapEditor::open_preview).
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,32 +10,32 @@
 
 extern "C" const char DAT_00754418[];   // teren%d
 extern "C" const char g_empty_text[];   // no text
-extern "C" const char DAT_007544c0[];   // teren8
-extern "C" const char DAT_007544c8[];   // "translateEditorNoname"
+extern "C" const char g_teren8_name[];  // teren8
+extern "C" const char g_editor_noname_key[];  // "translateEditorNoname"
 extern "C" UnitCommand *g_kinds_command;    // the command a dialog gives as it's closed: the
 extern "C" UnitCommand *g_new_map_command;  // kinds' dialog, and the new map's
 extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer);
-extern "C" void FUN_006545c0();
+extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" void show_level_name();
 
 extern "C" int g_screen_width;          // the screen's width
 extern "C" unsigned g_panels_shown;     // bit 4: its place is found again each time
-extern "C" const char DAT_007544e4[];   // "translateEditorInvalidName"
+extern "C" const char g_editor_invalid_name_key[];  // "translateEditorInvalidName"
 extern "C" const GUID g_no_guid;        // no id
 
 typedef int(__stdcall *DialogProcedure)(Dialog *dialog, unsigned message, int id, int param);
 
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int a);
-extern "C" int __stdcall FUN_0051a020(Dialog *window, unsigned message, int a, int b);
-extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int id, int param);
 extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param);
 
 // A dialog of the resources opened, for its procedure to keep
 static __forceinline void open_dialog(int resource, DialogProcedure procedure)
 {
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof(Dialog));
-    dialog = dialog ? dialog->FUN_00626db0(MAKEINTRESOURCE(resource), 0) : 0;
+    dialog = dialog ? dialog->construct_from_resource(MAKEINTRESOURCE(resource), 0) : 0;
     dialog->set_procedure(procedure, 0, 1, 0);
     dialog->give_up();
 }
@@ -63,7 +63,7 @@ static __forceinline int chosen_kinds(Dialog *dialog)
 // The eighth set's button, shown only if the game's files have it
 static __forceinline void show_eighth(Dialog *dialog)
 {
-    GUID id = *FUN_00465e80(0x1104, g_empty_text, DAT_007544c0);
+    GUID id = *FUN_00465e80(0x1104, g_empty_text, g_teren8_name);
     int there = memcmp(&id, &g_no_guid, sizeof(GUID));
     ((Button *)dialog->control(0x478))->set_shown(there ? 5 : 0);
 }
@@ -84,7 +84,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
                 map->kind = is_pressed(dialog, 0x55b) ? 1 : 0;
             else if (is_pressed(dialog, 0x47b))
                 map->kind = 2;
-            map->base = ((Class_0073b690 *)dialog->control(0x492))->field_98;
+            map->base = ((Slider *)dialog->control(0x492))->slider_value;
             if (is_pressed(dialog, 0x46d)) {
                 map->width = 0x60;
                 map->height = 0x60;
@@ -104,8 +104,8 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
                 map->width = 0x40;
                 map->height = 0x40;
             }
-            dialog->FUN_0062aec0(0x47e, &g_editor_file_name);
-            dialog->LS_006374c0(0x46b, &g_editor_level_name);
+            dialog->get_byte_text(0x47e, &g_editor_file_name);
+            dialog->get_wide_text(0x46b, &g_editor_level_name);
             if (!g_editor_level_name.buffer->length) {
                 WideText name;
                 g_editor_file_name.to_wide(&name);
@@ -114,7 +114,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
             }
             g_new_map_command = new_command();
             g_new_map_command->type = COMMAND_NEW_MAP;
-            g_new_map_command->field_18 = ADDRESS_WORD(map);
+            g_new_map_command->parameter = ADDRESS_WORD(map);
             dialog->close(-1);
             break;
         }
@@ -131,7 +131,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
         }
         break;
     case 1: {
-        Class_0073b690 *height = (Class_0073b690 *)dialog->control(0x492);
+        Slider *height = (Slider *)dialog->control(0x492);
         height->set_range(0, 0x3200, 0);
         height->field_88 = 0x100;
         height->field_8c = 0x100;
@@ -145,8 +145,8 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
         press(dialog, 0x55b, 1);
         WideText name;
         name.init();
-        look_up_text(&name, DAT_007544c8);
-        dialog->FUN_0062afc0(0x46b, &name);
+        look_up_text(&name, g_editor_noname_key);
+        dialog->set_wide_text(0x46b, &name);
         show_eighth(dialog);
         g_new_map_command = 0;
         dialog->set_shown(5);
@@ -172,18 +172,18 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
             int kinds = chosen_kinds(dialog);
             g_kinds_command = new_command();
             g_kinds_command->type = COMMAND_KINDS;
-            g_kinds_command->field_18 = kinds;
+            g_kinds_command->parameter = kinds;
             int is_set = 1;
             if (is_pressed(dialog, 0x47d))
-                g_current_level->header.field_14 = is_pressed(dialog, 0x55b) ? 1 : 0;
+                g_current_level->header.liquid = is_pressed(dialog, 0x55b) ? 1 : 0;
             else if (is_pressed(dialog, 0x47b))
-                g_current_level->header.field_14 = 2;
+                g_current_level->header.liquid = 2;
             else
                 is_set = 0;
             if (is_set && g_map_level == g_current_level)
-                FUN_0056b430(-1, -1, -1, -1, -1, 1);
-            dialog->LS_006374c0(0x46b, &g_editor_level_name);
-            dialog->FUN_0062aec0(0x46c, &g_editor_file_name);
+                redraw_map_area(-1, -1, -1, -1, -1, 1);
+            dialog->get_wide_text(0x46b, &g_editor_level_name);
+            dialog->get_byte_text(0x46c, &g_editor_file_name);
             if (!g_editor_level_name.buffer->length) {
                 WideText name, copy;
                 g_editor_file_name.to_wide(&name);
@@ -193,7 +193,7 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
                 name.release();
             }
             name_level();
-            FUN_006545c0();
+            show_level_name();
             dialog->close(-1);
             break;
         }
@@ -210,15 +210,15 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         }
         break;
     case 1: {
-        Class_0073b690 *height = (Class_0073b690 *)dialog->control(0x492);
+        Slider *height = (Slider *)dialog->control(0x492);
         height->set_range(0, 0x1ffe, 0);
         height->field_88 = 0x1ff;
         height->field_8c = 0x1ff;
-        height->set_value(g_current_level->field_2c);
+        height->set_value(g_current_level->map_base_height);
         ByteText tiles;
         g_editor_kinds_set = kinds_set_in_use(tiles);
         press(dialog, g_editor_kinds_set + 0x471, 1);
-        switch (g_current_level->header.field_14) {
+        switch (g_current_level->header.liquid) {
         case 0:
             press(dialog, 0x47d, 1);
             press(dialog, 0x55b, 0);
@@ -232,8 +232,8 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
             press(dialog, 0x55b, 0);
             break;
         }
-        dialog->FUN_0062afc0(0x46b, &g_editor_level_name);
-        dialog->LS_00637670(0x46c, &g_editor_file_name);
+        dialog->set_wide_text(0x46b, &g_editor_level_name);
+        dialog->set_byte_text(0x46c, &g_editor_file_name);
         show_eighth(dialog);
         g_kinds_command = 0;
         dialog->set_shown(5);
@@ -244,12 +244,12 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         if (g_kinds_command)
             queue_command(g_kinds_command);
         else
-            FUN_006abd00(g_current_level, g_current_level->edges, 0);
+            ground_changed_in(g_current_level, g_current_level->edges, 0);
         break;
     case 0x114:
-        g_current_level->field_2c = param;
+        g_current_level->map_base_height = param;
         if (g_map_level == g_current_level)
-            FUN_0056b430(-1, -1, -1, -1, -1, 1);
+            redraw_map_area(-1, -1, -1, -1, -1, 1);
         return 1;
     }
     return default_dialog_procedure(dialog, message, id, param);
@@ -263,10 +263,10 @@ void MapEditor::menu_command(int id)
         if (!check_starting_points(1) || !check_objects(0))
             break;
         if (g_editor_file_name.buffer->length) {
-            if (!DAT_00a66a2c && g_editor_file_name.own_char(0) == '!') {
+            if (!g_editor_singleplayer && g_editor_file_name.own_char(0) == '!') {
                 WideText text;
                 text.init();
-                look_up_text(&text, DAT_007544e4);
+                look_up_text(&text, g_editor_invalid_name_key);
                 show_message_box(text.buffer->text, 0, 0, 0, 0, 0, 0);
                 text.release();
                 break;
@@ -285,7 +285,7 @@ void MapEditor::menu_command(int id)
         open_dialog(0x80, new_map_dialog);
         break;
     case 0x9da1:
-        open_dialog(0x7f, FUN_006b37e0);
+        open_dialog(0x7f, open_map_dialog);
         break;
     case 0x9da3:
         open_dialog(0x81, level_properties_dialog);
@@ -314,15 +314,15 @@ void MapEditor::open_preview(int style)
     }
     if (g_editor_preview) {
         g_editor_preview->close(-1);
-        set_window(g_editor_preview, (Dialog *)DAT_0073cd98);
+        set_window(g_editor_preview, (Dialog *)g_null_object_editor);
     }
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof(Dialog));
-    dialog = dialog ? dialog->FUN_00626e10(style | 0x400101, &preview_place, 0) : 0;
+    dialog = dialog ? dialog->construct_made(style | 0x400101, &preview_place, 0) : 0;
     if (g_editor_preview)
         g_editor_preview->give_up();
     g_editor_preview = dialog;
-    dialog->set_procedure(FUN_0051a020, 0, 0, 0);
-    place = g_editor_preview->FUN_00629fb0();
+    dialog->set_procedure(statistics_dialog_message, 0, 0, 0);
+    place = g_editor_preview->shown_place_called();
     RECT edge = (*g_looks)->found_piece_freed(0, 1);        // the frame's sides left out
     place.top += edge.bottom - edge.top;
     edge = (*g_looks)->found_piece_freed(0, 2);
@@ -332,5 +332,5 @@ void MapEditor::open_preview(int style)
     place.left = place.right - place.bottom + place.top;
     MeshButton *view = (MeshButton *)allocate_cleared(sizeof(MeshButton));
     view = view ? view->construct() : 0;
-    view->FUN_0062e490(0x90000000, &place, g_editor_preview, 0x3e8, g_looks[20]);
+    view->make_mesh_button(0x90000000, &place, g_editor_preview, 0x3e8, g_looks[20]);
 }

@@ -2,14 +2,17 @@
 
 What the original's strings name has the developers' name
 (docs/ANALYSIS.md, "Naming things"). Everything else gets a descriptive one
-of ours, in `config/lostsouls/names.tsv`, or keeps its address name
+of ours, in `config/lostsouls/names*.tsv`, or keeps its address name
 (`FUN_0046ded0`, `Class_00730a1c::field_30`) until somebody has read it.
 
 ## The table
 
-`names.tsv` has a line for each name: the address name, ours, its kind,
+`names*.tsv` has a line for each name: the address name, ours, its kind,
 Lost Souls' address or the field's offset, and what in the code it rests on.
-It is the one place that ties a name of ours to an address.
+It is the one place that ties a name of ours to an address. It's in several
+files because the guard takes none over 512 KB: `names.tsv` (classes, globals),
+`names-functions.tsv`, and `names-members-1.tsv` to `-3` by whose member it is;
+`take` puts each line where it belongs.
 
 **The address name stays the key.** The tables in `config/`, the tools'
 output and old notes go by it, before and after a renaming, so a better name
@@ -22,6 +25,7 @@ command line take either name (`make equivcheck FN=Player::part_in`).
 | `tools/names.py find X` | what's named so: a name, `0x46ded0` (either game's address), `FUN_0046ded0` |
 | `tools/names.py take FILE` | lines `present name`, `new name`, `what it rests on`, with tabs between, into the table; it says which it refused and why |
 | `tools/names.py apply` | the table's names into `src/`, `hook/`, `port/` and `docs/` |
+| `tools/names.py apply --renames FILE` | the same, and better names for what has one, lines as for `take` |
 | `tools/names.py rename OLD NEW WHY` | a better name for one that has one, in the table and in the code |
 | `tools/names.py proof OLD NEW` | whether two directories of objects are the same but for the names |
 | `make names-check` | the table is well-formed (CI) |
@@ -40,9 +44,12 @@ Code that still says a renamed thing's address name doesn't compile, and
 over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
 both sides have made the same change (`git merge -s ours`).
 
+In `src/`'s comments `field_4` and `0x423470` become names too, where the class
+or function around them says which is meant.
+
 Lines a longer name takes over 110 characters are wrapped at a comma or an
-operator, the rest under its parenthesis; `apply` lists those it leaves
-(macros, comments, no such place).
+operator, the rest under its parenthesis, a comment's at a space; `apply` lists
+those it leaves (macros, no such place).
 
 ## Style
 
@@ -60,6 +67,8 @@ operator, the rest under its parenthesis; `apply` lists those it leaves
   for a base's slot is another function, so it has another name:
   `own_<slot name>` (`own_read`, `own_tick`), unless it does something that
   has a better one.
+- `x_called` is `x` out of line: the original has the function inline in most
+  places and calls it in some, and which it is where has to be said.
 - What a file's or an area's code sets a released reference to is
   `g_null_object_<area>`: there are many, all 0 for good.
 - A field that says how many is `count` or `x_count`, not `size`; a pointer

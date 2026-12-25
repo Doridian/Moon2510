@@ -1,6 +1,6 @@
 // The AddBriefing overloads that format their text (docs/HOOK.md, "The
 // views"): the format and up to six more arguments, UTF-16 strings as they are and
-// integers in decimal (0x736e3c), to 0x6fead0; then the text added to the
+// integers in decimal (int_to_text), to 0x6fead0; then the text added to the
 // mission's briefings, as AddBriefing_733 adds one. Written by a script from
 // the natives' bindings.
 #include <windows.h>
@@ -8,7 +8,7 @@
 #include "view.h"
 #include "scripterror.h"
 
-extern "C" const char DAT_0074a6ac[];   // AddBriefing
+extern "C" const char g_add_briefing_name[];  // AddBriefing
 extern "C" void __stdcall open_briefing(const char *text);
 
 // The level the current view's camera looks at, or 0 without a view, by the
@@ -16,8 +16,8 @@ extern "C" void __stdcall open_briefing(const char *text);
 static __forceinline Level *viewed_level()
 {
     if (get_view(-1))
-        return g_levels[g_camera_records.elements[get_view(-1)->FUN_004030c0(-1)->record_index]
-                                .field_88];
+        return g_levels[g_camera_records.elements[get_view(-1)->get_camera(-1)->record_index]
+                                .level_index];
     return 0;
 }
 
@@ -30,7 +30,7 @@ static __forceinline void report_text(Mission *mission, const WCHAR *chars)
     wide.to_bytes(&bytes);
     ByteText shown;
     shown.copy(&bytes);
-    ReportScriptError_S(DAT_0074a6ac, mission, shown.chars());
+    ReportScriptError_S(g_add_briefing_name, mission, shown.chars());
     shown.buffer->less();
     if (shown.buffer->unused())
         deallocate(shown.buffer);

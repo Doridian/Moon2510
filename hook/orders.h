@@ -18,12 +18,12 @@ struct UnitRef {
 const WORD NO_CELL = 0xFFFF;
 // Not a unit but a player: rank is its number (g_players). Its order is
 // carried out by its part in the current level, as the diplomacy natives'
-// are (FUN_004c96e0): research (0x116) and the other player commands.
+// are (carry_out_player_command): research (0x116) and the other player commands.
 const WORD PLAYER_CELL = 0xFFFE;
 
 // Not a command but the harness's own: the campaign's mission to go to, its
 // number in the params' first word, left for the campaign's next tick as
-// the globe's dialog leaves it when it closes (0x572320, from 0x66be30).
+// the globe's dialog leaves it when it closes (start_chosen_mission, from 0x66be30).
 // The click comes at no particular tick; this one comes at its order's.
 const WORD MISSION_ORDER = 0xFFFF;
 

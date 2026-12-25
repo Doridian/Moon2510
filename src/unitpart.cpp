@@ -6,7 +6,7 @@
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_00739ebc = 0;
+static CountedObject *const g_null_object_unit_part = 0;
 
 extern "C" int __stdcall FUN_00477450(Stream *stream, Position *position);
 extern "C" int __stdcall FUN_004774e0(Stream *stream, const Position *position);
@@ -18,7 +18,7 @@ UnitPart *UnitPart::construct()
     return this;
 }
 
-UnitPart *UnitPart::FUN_0055ae70(unsigned flags)
+UnitPart *UnitPart::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -35,24 +35,24 @@ int UnitPart::FUN_0055aea0(PlacedObject *owner)
     return 1;
 }
 
-int UnitPart::FUN_0055aed0(int x, int y, int layer, int d, int flags)
+int UnitPart::own_put_at_tile(int x, int y, int layer, int d, int flags)
 {
     BYTE directions[3] = {0, 0, 0};
     Position position((x << 8) + 0x80, (y << 8) + 0x80, layer << 13);
     MapObject::place_at(&position, directions, 1);
     if (flags & 1)
-        FUN_00561850(this, -1, -1);
+        put_in_grid(this, -1, -1);
     return 0;
 }
 
-void UnitPart::FUN_0055af40()
+void UnitPart::own_release_held()
 {
     if (parent)
         ((PlacedObject *)parent)->FUN_00548560(this, -1);
-    FUN_004769e0();
+    MapObject::own_release_held();
 }
 
-int UnitPart::FUN_0055af60(Stream *stream)
+int UnitPart::own_read(Stream *stream)
 {
     if (!CountedObject::read(stream))
         return 0;
@@ -61,7 +61,7 @@ int UnitPart::FUN_0055af60(Stream *stream)
     return 1;
 }
 
-int UnitPart::FUN_0055afa0(Stream *stream)
+int UnitPart::own_write(Stream *stream)
 {
     if (!CountedObject::write(stream))
         return 0;
@@ -70,10 +70,10 @@ int UnitPart::FUN_0055afa0(Stream *stream)
     return 1;
 }
 
-void UnitPart::FUN_0055afe0()
+void UnitPart::take_off_map()
 {
     if (flags & 1) {
-        FUN_00561ad0(this, -1, -1);
+        take_from_grid(this, -1, -1);
         flags &= ~1;
     }
 }

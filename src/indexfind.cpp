@@ -10,7 +10,7 @@
 
 // --- searches ---------------------------------------------------------------------
 
-typedef Class_0073d0dc::Element Search;
+typedef FileSearchArray::Element Search;
 
 enum { NO_SEARCH = -2, NO_MORE = -1 };
 
@@ -19,33 +19,33 @@ inline void construct_elements(Search *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++) {
-        elements->field_0.buffer = 0;
-        elements->field_0.init();
+        elements->pattern.buffer = 0;
+        elements->pattern.init();
     }
 }
 inline void destruct_elements(Search *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->field_0.deleting_destructor(0);
+        elements->pattern.deleting_destructor(0);
 }
 
 // A search closed: once those after it are too, its place and theirs go
-static __forceinline int close(Class_0073d0dc *searches, int search)
+static __forceinline int close(FileSearchArray *searches, int search)
 {
     if (search < 0 || search >= searches->count
-        || searches->elements[search].field_4 < Class_0073d0dc::FIRST)
+        || searches->elements[search].position < FileSearchArray::FIRST)
         return NO_SEARCH;
-    searches->elements[search].field_4 = Class_0073d0dc::CLOSED;
+    searches->elements[search].position = FileSearchArray::CLOSED;
     int count = searches->count;
     for (int i = search; i < count; i++)
-        if (searches->elements[i].field_4 != Class_0073d0dc::CLOSED)
+        if (searches->elements[i].position != FileSearchArray::CLOSED)
             return NO_MORE;
     // MFC's RemoveAt
     count -= search;
     int after = searches->count - count - search;
     Search *closed = &searches->elements[search];
     for (int n = count; n; n--, closed++)
-        closed->field_0.destroy();
+        closed->pattern.destroy();
     if (after)
         memcpy(&searches->elements[search], &searches->elements[search + count],
                after * sizeof(Search));
@@ -53,22 +53,22 @@ static __forceinline int close(Class_0073d0dc *searches, int search)
     return NO_MORE;
 }
 
-int Type_006f6940::find_first(const char *pattern, ByteText *out)
+int NameIndex::find_first(const char *pattern, ByteText *out)
 {
     int search = 0;
-    for (; search < field_4c.count; search++)
-        if (field_4c.elements[search].field_4 == Class_0073d0dc::FIRST)
+    for (; search < searches.count; search++)
+        if (searches.elements[search].position == FileSearchArray::FIRST)
             break;
-    if (search == field_4c.count)
-        array_set_size(&field_4c, search + 1);
-    field_4c.elements[search].field_0.assign(pattern);
-    field_4c.elements[search].field_4 = field_0.field_c ? Class_0073d0dc::FIRST : 0;
+    if (search == searches.count)
+        array_set_size(&searches, search + 1);
+    searches.elements[search].pattern.assign(pattern);
+    searches.elements[search].position = names.count ? FileSearchArray::FIRST : 0;
     if (!find_next(search, out))
         return search;
-    return close(&field_4c, search);
+    return close(&searches, search);
 }
 
-int Type_006f6940::find_next(int search, ByteText *out)
+int NameIndex::find_next(int search, ByteText *out)
 {
     ByteText name;
     name.init();
@@ -77,19 +77,19 @@ int Type_006f6940::find_next(int search, ByteText *out)
     entry.entry_name.init();
     entry.archive_id = 0;
     int result = NO_SEARCH;
-    if (search >= 0 && search < field_4c.count
-        && field_4c.elements[search].field_4 >= Class_0073d0dc::FIRST) {
+    if (search >= 0 && search < searches.count
+        && searches.elements[search].position >= FileSearchArray::FIRST) {
         for (;;) {
-            Search *place = &field_4c.elements[search];
-            if (!place->field_4) {
+            Search *place = &searches.elements[search];
+            if (!place->position) {
                 result = NO_MORE;
                 break;
             }
-            NameEntry *found = field_0.next((NameEntry **)&place->field_4);
-            name.ref(&found->field_8);
-            entry.FUN_006f6890(&found->field_c);
-            if (FUN_006f8320(name.buffer->text,
-                             field_4c.elements[search].field_0.buffer->text)) {
+            NameEntry *found = names.next((NameEntry **)&place->position);
+            name.ref(&found->name);
+            entry.assign_called(&found->record);
+            if (matches(name.buffer->text,
+                        searches.elements[search].pattern.buffer->text)) {
                 out->ref(&name);
                 result = 0;
                 break;
@@ -101,9 +101,9 @@ int Type_006f6940::find_next(int search, ByteText *out)
     return result;
 }
 
-int Type_006f6940::find_close(int search)
+int NameIndex::find_close(int search)
 {
-    return close(&field_4c, search);
+    return close(&searches, search);
 }
 
 // Whether a string is before another, which is the callee's
@@ -122,7 +122,7 @@ public:
     int (__stdcall *field_14)(const ByteText *a, ByteText b);               // whether a is before b
 };
 
-ByteText *Type_006f6940::next_numbered_name(ByteText *out, const char *pattern)
+ByteText *NameIndex::next_numbered_name(ByteText *out, const char *pattern)
 {
     // the numbers there are, sorted
     LSClass_0075abd4 numbers;
@@ -163,23 +163,23 @@ ByteText *Type_006f6940::next_numbered_name(ByteText *out, const char *pattern)
                         high = middle;
                 }
                 ByteText value;
-                value.FUN_00624a90(&text);
+                value.copy_construct(&text);
                 int size = numbers.count;
                 if (low < size) {
-                    numbers.FUN_004095a0(size + 1, -1, 1);
+                    numbers.set_size(size + 1, -1, 1);
                     destruct_strings(&numbers.elements[size], 1);
-                    FUN_0071eb10(&numbers.elements[low + 1], &numbers.elements[low],
-                                 (size - low) * sizeof *numbers.elements);
+                    move_bytes(&numbers.elements[low + 1], &numbers.elements[low],
+                               (size - low) * sizeof *numbers.elements);
                     construct_strings(&numbers.elements[low], 1);
                 } else {
-                    numbers.FUN_004095a0(low + 1, -1, 1);
+                    numbers.set_size(low + 1, -1, 1);
                 }
                 numbers.elements[low].ref(&value);
                 value.release();
                 text.release();
             }
         } while (!find_next(search, &name));
-        close(&field_4c, search);
+        close(&searches, search);
     }
     if (numbers.count) {
         name.assign(pattern);
@@ -204,7 +204,7 @@ ByteText *Type_006f6940::next_numbered_name(ByteText *out, const char *pattern)
     out->buffer = name.buffer;
     out->buffer->references++;
     name.release();
-    set_vftable(&numbers, &Class_0072b690::vftable);
+    set_vftable(&numbers, &ByteTextList::vftable);
     if (numbers.elements) {
         destruct_strings(numbers.elements, numbers.count);
         deallocate(numbers.elements);
@@ -214,44 +214,44 @@ ByteText *Type_006f6940::next_numbered_name(ByteText *out, const char *pattern)
 
 // --- names taken out -----------------------------------------------------------------
 
-void Type_006f6940::remove_file(const char *name)
+void NameIndex::remove_file(const char *name)
 {
     IndexRecord entry;
     entry.init();
     IndexRecord held;
     held.init();
-    Class_0072b690 names;               // an archive's
+    ByteTextList names;                 // an archive's
     names.construct();
     ByteText other;
     other.init();
-    if (!field_0.lookup(name, &entry)) {
+    if (!this->names.lookup(name, &entry)) {
         other.release();
         names.destruct();
         held.destruct();
         entry.destruct();
         return;
     }
-    if (entry.field_10 == VALUE_ARCHIVE) {
-        names.FUN_004095a0(0, -1, 1);
-        NameEntry *position = field_0.field_c ? (NameEntry *)-1 : 0;
+    if (entry.value == VALUE_ARCHIVE) {
+        names.set_size(0, -1, 1);
+        NameEntry *position = this->names.NameTable::count ? (NameEntry *)-1 : 0;
         while (position) {
-            NameEntry *next = field_0.next(&position);
-            other.ref(&next->field_8);
-            held.FUN_006f6890(&next->field_c);
-            if (held.field_18 == entry.field_18) {
+            NameEntry *next = this->names.next(&position);
+            other.ref(&next->name);
+            held.assign_called(&next->record);
+            if (held.file_index == entry.file_index) {
                 int index = names.count;
-                names.FUN_004095a0(index + 1, -1, 1);
+                names.set_size(index + 1, -1, 1);
                 names.elements[index].assign(other.buffer->text);
                 if (held.archive_id)
-                    field_1c.remove(held.archive_id->field_8);
+                    ids.remove(held.archive_id->id);
             }
         }
         for (int i = 0; i < names.count; i++)
-            field_0.remove(names.elements[i].buffer->text);
+            this->names.remove(names.elements[i].buffer->text);
     } else {
-        field_0.remove(name);
+        this->names.remove(name);
         if (entry.archive_id)
-            field_1c.remove(entry.archive_id->field_8);
+            ids.remove(entry.archive_id->id);
     }
     other.release();
     names.destruct();
@@ -260,7 +260,7 @@ void Type_006f6940::remove_file(const char *name)
 }
 
 // The name whose file is the one name is in, all of it
-ByteText *Type_006f6940::FUN_006f7ba0(ByteText *out, const char *name)
+ByteText *NameIndex::name_of_file(ByteText *out, const char *name)
 {
     IndexRecord entry;
     entry.init();
@@ -268,13 +268,13 @@ ByteText *Type_006f6940::FUN_006f7ba0(ByteText *out, const char *name)
     held.init();
     ByteText whole;
     whole.init();
-    if (g_index.find_file(name, &entry) && entry.field_8 != -1) {
-        NameEntry *position = field_0.field_c ? (NameEntry *)-1 : 0;
+    if (g_index.find_file(name, &entry) && entry.size != -1) {
+        NameEntry *position = names.count ? (NameEntry *)-1 : 0;
         while (position) {
-            NameEntry *next = field_0.next(&position);
-            whole.ref(&next->field_8);
-            held.FUN_006f6890(&next->field_c);
-            if (held.field_18 == entry.field_18 && held.field_8 == -1)
+            NameEntry *next = names.next(&position);
+            whole.ref(&next->name);
+            held.assign_called(&next->record);
+            if (held.file_index == entry.file_index && held.size == -1)
                 break;
         }
         whole.give_part(out);
@@ -291,7 +291,7 @@ ByteText *Type_006f6940::FUN_006f7ba0(ByteText *out, const char *name)
 
 GUID *ArchiveId::FUN_006fc3c0()
 {
-    return &field_8;
+    return &id;
 }
 
 IndexRecord *IndexRecord::FUN_006fe2c0(unsigned flags)
@@ -303,17 +303,17 @@ IndexRecord *IndexRecord::FUN_006fe2c0(unsigned flags)
     return this;
 }
 
-Type_0073d0ec *Type_0073d0ec::LS_007153b0(const Type_0073d0ec *other)
+NameFile *NameFile::assign(const NameFile *other)
 {
     path.ref(&other->path);
-    field_4 = other->field_4;
-    field_8 = other->field_8;
+    alignment = other->alignment;
+    stamp = other->stamp;
     return this;
 }
 
-inline void construct_elements(Type_0073d0ec *elements, int count)
+inline void construct_elements(NameFile *elements, int count)
 {
-    memset((void *)elements, 0, count * sizeof(Type_0073d0ec));
+    memset((void *)elements, 0, count * sizeof(NameFile));
     for (; count; count--, elements++) {
         if (elements) {
             elements->path.buffer = 0;
@@ -321,7 +321,7 @@ inline void construct_elements(Type_0073d0ec *elements, int count)
         }
     }
 }
-inline void destruct_elements(Type_0073d0ec *elements, int count)
+inline void destruct_elements(NameFile *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->path.release();
@@ -329,29 +329,29 @@ inline void destruct_elements(Type_0073d0ec *elements, int count)
     }
 }
 
-void Class_0073d0ec::LS_00715520(int size, int step, int free)
+void NameFileArray::set_size(int size, int step, int free)
 {
     array_set_size_step(this, size, step, free);
 }
 
 // --- a name's id and stamp ----------------------------------------------------------
 
-int Class_0073d0fc::FUN_006fdb10(GUID id, ByteText *name)
+int IdTable::look_up(GUID id, ByteText *name)
 {
-    Type_0073d0fc *entry = find(id);
+    IdEntry *entry = find(id);
     if (!entry)
         return 0;
-    name->ref(&entry->field_18);
+    name->ref(&entry->name);
     return 1;
 }
 
-ByteText *Type_006f6940::name_of_id(ByteText *out, const GUID *id)
+ByteText *NameIndex::name_of_id(ByteText *out, const GUID *id)
 {
     ByteText name;
     name.init();
-    Type_0073d0fc *entry = field_1c.find(*id);
+    IdEntry *entry = ids.find(*id);
     if (entry) {
-        name.ref(&entry->field_18);
+        name.ref(&entry->name);
         return name.give_part(out);
     }
     out->make(g_empty_text);
@@ -360,26 +360,26 @@ ByteText *Type_006f6940::name_of_id(ByteText *out, const GUID *id)
 }
 
 // The stamp of the file the name is in: 0 without one
-__int64 Type_006f6940::stamp_of(const char *name)
+__int64 NameIndex::stamp_of(const char *name)
 {
     IndexRecord entry;
     entry.entry_name.buffer = 0;
     entry.entry_name.init();
     entry.archive_id = 0;
     __int64 stamp = 0;
-    if (field_0.lookup(name, &entry)) {
-        if (entry.field_0 & ENTRY_ELSEWHERE) {
-            Type_0073d0ec file;
-            file.FUN_006f7790(&files.elements[entry.field_18]);
+    if (names.lookup(name, &entry)) {
+        if (entry.entry_flags & ENTRY_ELSEWHERE) {
+            NameFile file;
+            file.copy_construct(&files.elements[entry.file_index]);
             bool by_id = file.path.own()[0] == '>';
             file.path.release();
-            Type_0073d0ec held;
-            held.FUN_006f7790(&files.elements[entry.field_18]);
+            NameFile held;
+            held.copy_construct(&files.elements[entry.file_index]);
             if (by_id) {
                 ByteText other;
-                GUID id = FUN_006fcc20(held.path.buffer->text + 1);
+                GUID id = text_to_guid(held.path.buffer->text + 1);
                 other.init();
-                if (field_1c.FUN_006fdb10(id, &other))
+                if (ids.look_up(id, &other))
                     stamp = stamp_of(other.buffer->text);
                 other.release();
             } else {
@@ -387,10 +387,10 @@ __int64 Type_006f6940::stamp_of(const char *name)
             }
             held.path.release();
         } else {
-            const Type_0073d0ec *holds = &files.elements[entry.field_18];
-            Type_0073d0ec file;
+            const NameFile *holds = &files.elements[entry.file_index];
+            NameFile file;
             file.path.copy(&holds->path);
-            stamp = holds->field_8;
+            stamp = holds->stamp;
             file.path.release();
         }
     }
@@ -429,17 +429,17 @@ static __forceinline void destroy_map(M *map)
     set_vftable(map, &ArrayRoot::vftable);
 }
 
-void Type_006f6940::destruct()
+void NameIndex::destruct()
 {
     destroy_array(&field_64);
-    field_60.destroy();
-    destroy_array(&field_4c);
+    data_directory.destroy();
+    destroy_array(&searches);
     destroy_array(&files);
-    destroy_map(&field_1c);
-    destroy_map(&field_0);
+    destroy_map(&ids);
+    destroy_map(&names);
 }
 
-Class_0073d10c *Class_0073d10c::deleting_destructor(unsigned flags)
+NameTable *NameTable::deleting_destructor(unsigned flags)
 {
     destroy_map(this);
     if (flags & 1)
@@ -447,7 +447,7 @@ Class_0073d10c *Class_0073d10c::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073d0fc *Class_0073d0fc::deleting_destructor(unsigned flags)
+IdTable *IdTable::deleting_destructor(unsigned flags)
 {
     destroy_map(this);
     if (flags & 1)
@@ -455,7 +455,7 @@ Class_0073d0fc *Class_0073d0fc::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073d0ec *Class_0073d0ec::deleting_destructor(unsigned flags)
+NameFileArray *NameFileArray::deleting_destructor(unsigned flags)
 {
     destroy_array(this);
     if (flags & 1)
@@ -463,7 +463,7 @@ Class_0073d0ec *Class_0073d0ec::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073d0dc *Class_0073d0dc::deleting_destructor(unsigned flags)
+FileSearchArray *FileSearchArray::deleting_destructor(unsigned flags)
 {
     destroy_array(this);
     if (flags & 1)

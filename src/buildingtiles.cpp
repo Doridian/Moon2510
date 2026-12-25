@@ -15,16 +15,16 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 
-extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
+extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 // What stands or flies on a tile at a height in tiles, into a slot
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
 // The ground's height by tile, its low 12 bits in halves
-extern "C" WORD DAT_007c00a0[256][256];
+extern "C" WORD g_height_halves[256][256];
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_0072c740 = 0;
+static CountedObject *const g_null_object_building = 0;
 
 // How high the footprint's cell is, turned to a facing
 static __forceinline int cell_height(const Mesh *mesh, int facing, int along, int down)
@@ -47,8 +47,8 @@ static __forceinline int cell_height(const Mesh *mesh, int facing, int along, in
 void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
 {
     if (!what
-        && ((building_flags & 0x10 && values()->field_ac != -1)
-            || (building_kind == BUILDING_COPULA && state == 0x17 && field_25c != -1)))
+        && ((building_flags & 0x10 && values()->base_entry != -1)
+            || (building_kind == BUILDING_COPULA && state == 0x17 && raising_ticks != -1)))
         return;
     if (layer == -1 || y == -1 || x == -1) {
         x = position.tile_x();
@@ -57,7 +57,7 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
     }
     if (direction == -1)
         direction = heading;
-    unsigned cells = FUN_00546c20(direction);
+    unsigned cells = footprint_at(direction);
     int cell = 0x8000;
     int left = x - (cells >> 30);
     int up = cells >> 28 & 3;
@@ -70,8 +70,8 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
             for (along = 0; along < 4; along++) {
                 if (cell & cells) {
                     int height = cell_height(mesh, direction >> 6, along, down);
-                    FUN_0054bcf0(0, left + along, top + down, layer, height);
-                    FUN_00547ad0(0x40, left + along, top + down, layer, 0);
+                    set_tile_occupant(0, left + along, top + down, layer, height);
+                    show_on_tile(0x40, left + along, top + down, layer, 0);
                 }
                 cell >>= 1;
             }
@@ -81,8 +81,8 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
             for (along = 0; along < 4; along++) {
                 if (cell & cells) {
                     int height = cell_height(mesh, direction >> 6, along, down);
-                    FUN_0054bcf0(what, left + along, top + down, layer, height);
-                    FUN_00547ad0(0x40, left + along, top + down, layer, 1);
+                    set_tile_occupant(what, left + along, top + down, layer, height);
+                    show_on_tile(0x40, left + along, top + down, layer, 1);
                     if (height > highest) {
                         highest = height;
                         x = left + along;
@@ -91,13 +91,13 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
                 }
                 cell >>= 1;
             }
-        field_104.x = (WORD)(x * 0x100 + 0x80);
-        field_104.y = (WORD)(y * 0x100 + 0x80);
-        field_104.z = (WORD)(position.z + highest);
+        target_point.x = (WORD)(x * 0x100 + 0x80);
+        target_point.y = (WORD)(y * 0x100 + 0x80);
+        target_point.z = (WORD)(position.z + highest);
     }
     unsigned __int64 rows;
     RECT edges = { 0, 0, 0, 0 };
-    FUN_0054a2d0(cells, &rows);
+    turned_footprint_rows(cells, &rows);
     edges_of_bits(rows, left - 1, top - 1, &edges);
     edges.left -= 2;
     edges.top -= 2;
@@ -112,7 +112,7 @@ __forceinline void hit_at(int x, int y, int height, CountedObject *&found)
     object_at_height(x, y, height, &found);
     if (found) {
         CActive *unit = (CActive *)found;
-        unit->FUN_0054a1c0(&unit->position, 0, 0x7fff, 3);
+        unit->take_hit(&unit->position, 0, 0x7fff, 3);
     }
 }
 
@@ -125,7 +125,7 @@ __forceinline void drive_off(Building *building, int x, int y, int height,
     if (found) {
         Vehicle *vehicle = (Vehicle *)found;
         if (!vehicle->IsMoving()
-            || building->FUN_005487b0(vehicle->field_11c, vehicle->field_11d, 0)) {
+            || building->footprint_bits_at(vehicle->destination_x, vehicle->destination_y, 0)) {
             UnitCommand *command = make_command(COMMAND_MOVE);
             command->parameters[1] = (BYTE)y;
             command->parameters[0] = (BYTE)(x + 5);
@@ -144,7 +144,7 @@ void Building::FUN_0041aef0(int a, int by)
     int y = position.tile_y();
     CountedObject *found = 0;
     if (a && building_flags & 0x10) {
-        int base = (position.z - 2 * (DAT_007c00a0[y][x] & 0xfff)) / 64;
+        int base = (position.z - 2 * (g_height_halves[y][x] & 0xfff)) / 64;
         if (base > 14)
             return;
         unsigned cells = mesh->turned_footprints[heading >> 6];
@@ -156,7 +156,7 @@ void Building::FUN_0041aef0(int a, int by)
                 if (cell & (cells & 0xffff)) {
                     int at_x = left + along;
                     int at_y = top + down;
-                    if (DAT_007e80a0[at_y][at_x] & 0x7fff) {
+                    if (g_heights_taken[at_y][at_x] & 0x7fff) {
                         int highest = (cell_height(mesh, heading >> 6, along, down) >> 6) + base;
                         if (highest > 14)
                             highest = 14;
@@ -170,7 +170,7 @@ void Building::FUN_0041aef0(int a, int by)
                 cell >>= 1;
             }
     } else {
-        int base = (position.z - 2 * (DAT_007c00a0[y][x] & 0xfff)) / 64;
+        int base = (position.z - 2 * (g_height_halves[y][x] & 0xfff)) / 64;
         if (base < 1 || base > 16)
             return;
         int count;
@@ -198,7 +198,7 @@ void Building::FUN_0041aef0(int a, int by)
                 if (cell & (cells & 0xffff)) {
                     int at_x = left + along;
                     int at_y = top + down;
-                    if (DAT_007e80a0[at_y][at_x] & 0x7fff) {
+                    if (g_heights_taken[at_y][at_x] & 0x7fff) {
                         int up = cell_height(mesh, heading >> 6, along, down) >> 6;
                         if (up + base > 14)
                             up = 14 - base;
@@ -220,10 +220,10 @@ void Building::FUN_0041aef0(int a, int by)
 // another it has there
 static __forceinline void find_edges_around(Building *building, PlacedObject *print, RECT &edges)
 {
-    unsigned cells = print->FUN_00546c20(building->heading);
+    unsigned cells = print->footprint_at(building->heading);
     unsigned __int64 rows;
     edges.left = edges.top = edges.right = edges.bottom = 0;
-    FUN_0054a2d0(cells & 0xffff, &rows);
+    turned_footprint_rows(cells & 0xffff, &rows);
     int left = building->position.tile_x() - (cells >> 30);
     int top = building->position.tile_y() - (cells >> 28 & 3);
     edges_of_bits(rows, left - 1, top - 1, &edges);
@@ -254,52 +254,52 @@ __forceinline void Building::forget(Building *other)
     int i;
     if (other) {
         for (i = 0; i < 2; i++)
-            if (field_270[i] == other) {
-                clear(field_270[i], DAT_0072c740);
+            if (joined_buildings[i] == other) {
+                clear(joined_buildings[i], g_null_object_building);
                 break;
             }
     } else {
         for (i = 0; i < 2; i++)
-            clear(field_270[i], DAT_0072c740);
+            clear(joined_buildings[i], g_null_object_building);
     }
 }
 
 // Slot 16: taken off the map, and what its kind does at that undone
-void Building::FUN_00420860(int a)
+void Building::own_leave_map(int a)
 {
     int i;
     if (building_kind == BUILDING_LASER_WALL)
         for (i = 0; i < 2; i++)
-            if (field_270[i]) {
-                if (field_278[i])
-                    FUN_0042c0d0(field_270[i], 0, 0);
-                Building *other = field_270[i];
+            if (joined_buildings[i]) {
+                if (joins_on[i])
+                    switch_join(joined_buildings[i], 0, 0);
+                Building *other = joined_buildings[i];
                 for (int j = 0; j < 2; j++)
-                    if (other->field_270[j] == this) {
-                        clear(other->field_270[j], DAT_0072c740);
+                    if (other->joined_buildings[j] == this) {
+                        clear(other->joined_buildings[j], g_null_object_building);
                         break;
                     }
-                forget(field_270[i]);
+                forget(joined_buildings[i]);
             }
     for (i = 0; i < 2; i++)
-        if (field_124[i]) {
-            field_124[i]->FUN_005461a0();
-            clear(field_124[i], DAT_0072c740);
+        if (puff_sources[i]) {
+            puff_sources[i]->end_with_last_puff();
+            clear(puff_sources[i], g_null_object_building);
         }
     FUN_0041baa0(0);
     if (building_kind == BUILDING_SUPPLY_CENTER) {
         int index = -1;
-        while (List<ByDestructor>::next_live(field_2a4, index))
-            ((SupplyVehicle *)field_2a4->elements[index])->FUN_0054dd60(this);
-        empty(field_2a4);
+        while (List<ByDestructor>::next_live(supply_units, index))
+            ((SupplyVehicle *)supply_units->elements[index])->FUN_0054dd60(this);
+        empty(supply_units);
         player_part()->FUN_004cec10(this, &waiting_orders);
         player_part()->FUN_004cec10(this, &field_2c0);
-        waiting_orders.FUN_00438ab0(0, -1, 1);
-        field_2c0.FUN_00438ab0(0, -1, 1);
+        waiting_orders.set_size(0, -1, 1);
+        field_2c0.set_size(0, -1, 1);
     }
     if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
         || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) && carrier) {
-        carrier->FUN_0041ee30(this);
+        carrier->stop_carrying(this);
         hold(carrier, (Building *)0);
     }
     if (building_kind == BUILDING_HEADQUARTERS && field_2ef != -1) {
@@ -307,14 +307,14 @@ void Building::FUN_00420860(int a)
         field_2ef = -1;
     }
     if (building_kind == BUILDING_SILO) {
-        if (field_228 && field_228->flags & 2)
+        if (shot_in_silo && shot_in_silo->flags & 2)
             shot()->FUN_004a1010();
-        clear(field_228, DAT_0072c740);
+        clear(shot_in_silo, g_null_object_building);
     }
     if (building_kind == BUILDING_SPACE_STATION) {
         if (money_transport)
-            money_transport->FUN_00476a20(0);
-        clear(money_transport, DAT_0072c740);
+            money_transport->leave_map(0);
+        clear(money_transport, g_null_object_building);
     }
     if (building_kind == BUILDING_TELEPORT) {
         Position position(0, 0, 0);
@@ -323,7 +323,7 @@ void Building::FUN_00420860(int a)
         int x = position.tile_x();
         int y = position.tile_y();
         int layer = position.layer();
-        if (field_294 && field_294->is_on)
+        if (linked_building && linked_building->is_on)
             close_tile(this, x, y, layer);
     }
     if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
@@ -336,32 +336,32 @@ void Building::FUN_00420860(int a)
     }
     if ((building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
         || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) && state == 1
-        && field_1bc != -1 && field_1c0 && field_1c4 > 0) {
-        player_part()->FUN_004c91c0(field_1c4);
-        field_1c4 = 0;
+        && record_being_made != -1 && needs_units_limit && production_money > 0) {
+        player_part()->give_back_units_limit(production_money);
+        production_money = 0;
     }
     if (building_kind == BUILDING_COPULA) {
         player_part()->FUN_004cc440(this);
-        if (state_ticks > 0 && field_238) {
+        if (state_ticks > 0 && raised_building) {
             RECT edges;
-            find_edges_around(this, (PlacedObject *)field_238, edges);
+            find_edges_around(this, (PlacedObject *)raised_building, edges);
             player_part()->get_level()->ground_changed(&edges, position.layer());
         }
     }
     ++references;
     if (building_kind == BUILDING_WALL) {
-        FUN_0040d610(a);
-        FUN_0041a410(0, position.tile_x(), position.tile_y(), heading);
+        CActive::own_leave_map(a);
+        set_tile_bits(0, position.tile_x(), position.tile_y(), heading);
         int x = position.tile_x();
         int y = position.tile_y();
-        unsigned cells = FUN_00546c20(heading);
+        unsigned cells = footprint_at(heading);
         int left = cells >> 30;
         int up = cells >> 28 & 3;
         int cell = 0x8000;
         for (int down = 0; down < 4; down++)
             for (int along = 0; along < 4; along++) {
                 if (cell & cells & 0xffff)
-                    DAT_007e80a0[y - up + down][x - left + along] &= ~0x8000;
+                    g_heights_taken[y - up + down][x - left + along] &= ~0x8000;
                 cell >>= 1;
             }
         RECT edges;
@@ -369,9 +369,9 @@ void Building::FUN_00420860(int a)
         player_part()->get_level()->ground_changed(&edges, position.layer() > 1 ? 0 : position.layer());
     } else {
         int shown = flags & 4;
-        FUN_0040d610(a);
+        CActive::own_leave_map(a);
         if (shown)
-            FUN_00547380(0, -1, -1, -1, -1);
+            set_footprint_tiles(0, -1, -1, -1, -1);
     }
     give_up();
 }

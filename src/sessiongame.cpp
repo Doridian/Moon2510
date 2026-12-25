@@ -7,13 +7,13 @@
 #include "names.h"
 #include "serial.h"
 
-extern "C" GUID DAT_00a3d160;           // the program's id: another one is another version
+extern "C" GUID g_program_id;           // the program's id: another one is another version
 extern "C" int DAT_00a3d158;            // sent with it
 extern "C" const GUID g_no_guid;         // the null id
 
 extern "C" void FUN_0063b700()
 {
-    DAT_00a3d160 = file_id("LostSouls.exe", false);
+    g_program_id = file_id("LostSouls.exe", false);
 }
 
 static __forceinline void write_int(Stream *stream, int value)
@@ -21,21 +21,21 @@ static __forceinline void write_int(Stream *stream, int value)
     stream->write(&value, sizeof value);
 }
 
-int Type_0063b7f0::FUN_0063b7f0(Stream *stream)
+int SessionSettings::FUN_0063b7f0(Stream *stream)
 {
-    stream->write(&DAT_00a3d160, sizeof DAT_00a3d160);
+    stream->write(&g_program_id, sizeof g_program_id);
     write_int(stream, DAT_00a3d158);
-    write_int(stream, field_0);
+    write_int(stream, session_state);
     int i;
     for (i = 0; i < 15; i++)
-        write_int(stream, field_24[i]);
+        write_int(stream, players_values[i]);
     for (i = 0; i < 15; i++) {
-        BYTE value = field_60[i];
+        BYTE value = chosen_races[i];
         stream->write(&value, sizeof value);
     }
-    write_int(stream, field_8);
-    if (field_8 && field_c)
-        stream->write(field_c, field_8);
+    write_int(stream, choices_size);
+    if (choices_size && choices)
+        stream->write(choices, choices_size);
     write_int(stream, field_4);
     write_int(stream, file_ids.count);
     for (i = 0; i < file_ids.count; i++) {
@@ -45,22 +45,22 @@ int Type_0063b7f0::FUN_0063b7f0(Stream *stream)
     return stream->good();
 }
 
-int Type_0063b7f0::FUN_0063b960(Stream *stream)
+int SessionSettings::FUN_0063b960(Stream *stream)
 {
-    stream->read(&DAT_00a3d160, sizeof DAT_00a3d160);
+    stream->read(&g_program_id, sizeof g_program_id);
     stream->read(&DAT_00a3d158, sizeof DAT_00a3d158);
-    stream->read(&field_0, sizeof field_0);
+    stream->read(&session_state, sizeof session_state);
     int count;
     for (count = 0; count < 15; count++)
-        stream->read(&field_24[count], sizeof field_24[count]);
+        stream->read(&players_values[count], sizeof players_values[count]);
     for (count = 0; count < 15; count++)
-        stream->read(&field_60[count], sizeof field_60[count]);
-    stream->read(&field_8, sizeof field_8);
-    if (field_8) {
-        if (field_c)
-            deallocate(field_c);
-        field_c = (BYTE *)allocate_cleared(field_8);
-        stream->read(field_c, field_8);
+        stream->read(&chosen_races[count], sizeof chosen_races[count]);
+    stream->read(&choices_size, sizeof choices_size);
+    if (choices_size) {
+        if (choices)
+            deallocate(choices);
+        choices = (BYTE *)allocate_cleared(choices_size);
+        stream->read(choices, choices_size);
     }
     stream->read(&field_4, sizeof field_4);
     stream->read(&count, sizeof count);
@@ -71,15 +71,15 @@ int Type_0063b7f0::FUN_0063b960(Stream *stream)
     return stream->good();
 }
 
-MissionHeader *MissionHeader::FUN_0063f860(const MissionHeader *other)
+MissionHeader *MissionHeader::copy_construct(const MissionHeader *other)
 {
-    field_0.copy(&other->field_0);
-    field_4 = other->field_4;
-    field_14 = other->field_14;
-    field_18 = other->field_18;
-    field_1c = other->field_1c;
-    field_1e = other->field_1e;
-    field_20 = other->field_20;
+    mission_name.copy(&other->mission_name);
+    land_id = other->land_id;
+    liquid = other->liquid;
+    resources_left = other->resources_left;
+    land_width = other->land_width;
+    land_height = other->land_height;
+    header_flags = other->header_flags;
     memcpy(starting_points, other->starting_points, sizeof starting_points);
     return this;
 }
@@ -98,7 +98,7 @@ static __forceinline ByteText *path_of(ByteText *out, GUID id)
 // Which of the game's files the index hasn't got here, and its id: 1, 2 or 4
 // the first three, 8 one of the field_4 next, 0x10 another; 0 when it has
 // them all. Which of the first three it has is said in the bits.
-int GameSetup::FUN_0063ff70(const Type_0063b7f0 *game, unsigned *found, GUID *missing)
+int GameSetup::find_missing_file(const SessionSettings *game, unsigned *found, GUID *missing)
 {
     ByteText unused;
     unused.init();

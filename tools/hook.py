@@ -167,10 +167,12 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
                    for h in d.glob("*.h")), default=0)
 
+    named = max((t.stat().st_mtime for t in names.TABLES if t.exists()), default=0)
+
     def compile_one(cpp: Path) -> Path:
         obj = outdir / (cpp.stem + ".obj")
         if obj.exists() and obj.stat().st_mtime > max(cpp.stat().st_mtime, headers):
-            if names.TABLE.exists() and names.TABLE.stat().st_mtime > obj.stat().st_mtime:
+            if named > obj.stat().st_mtime:
                 names.restore(obj)
             return obj
         compile_to(cpp, flags, obj)

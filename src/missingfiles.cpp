@@ -8,7 +8,7 @@
 #include "index.h"
 
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" int LSDAT_00a5e43c;          // 0 the menu isn't drawn yet, 1 it is, 2 it's asked
+extern "C" int g_missing_files_state;   // 0 the menu isn't drawn yet, 1 it is, 2 it's asked
 extern "C" const char LSDAT_007713b8[]; // every file of a directory
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
@@ -77,13 +77,13 @@ extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, i
             ByteText key;
     key.buffer = 0;
             program_text(&key, SETTINGS_KEY);
-            Type_005f4bf0 settings(key.buffer->text);
+            SettingsKey settings(key.buffer->text);
             key.release();
             ByteText name;
     name.buffer = 0;
             program_text(&name, SAY_IT);
             DWORD value = 0;
-            RegSetValueExA(settings.field_0, name.buffer->text, 0, REG_DWORD,
+            RegSetValueExA(settings.player_key, name.buffer->text, 0, REG_DWORD,
                            (const BYTE *)&value, sizeof value);
             name.release();
         }
@@ -94,17 +94,17 @@ extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, i
 
 extern "C" void __stdcall LS_00666f00()
 {
-    if (LSDAT_00a5e43c == 0) {
-        LSDAT_00a5e43c = 1;
+    if (g_missing_files_state == 0) {
+        g_missing_files_state = 1;
         return;
     }
-    if (LSDAT_00a5e43c != 1)
+    if (g_missing_files_state != 1)
         return;
-    LSDAT_00a5e43c = 2;
+    g_missing_files_state = 2;
     ByteText key;
     key.buffer = 0;
     program_text(&key, SETTINGS_KEY);
-    Type_005f4bf0 settings(key.buffer->text);
+    SettingsKey settings(key.buffer->text);
     key.release();
     ByteText name;
     name.buffer = 0;
@@ -114,12 +114,12 @@ extern "C" void __stdcall LS_00666f00()
     if (say) {
         Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
         if (dialog)
-            dialog = dialog->FUN_00626d60();
+            dialog = dialog->construct();
         dialog->make_from_resource((const char *)(size_t)DIALOG, g_looks[58]);
         dialog->set_procedure(LS_00666d10, 0, 1, 0);
-        dialog->FUN_00629d30((dialog->screen_place.left - dialog->screen_place.right + g_screen_width) / 2,
-                             (dialog->screen_place.top - dialog->screen_place.bottom + g_screen_height) / 2,
-                             -1);
+        dialog->move_to((dialog->screen_place.left - dialog->screen_place.right + g_screen_width) / 2,
+                        (dialog->screen_place.top - dialog->screen_place.bottom + g_screen_height) / 2,
+                        -1);
         dialog->set_shown(5);
         if (--dialog->references == 0)
             dialog->deleting_destructor(1);

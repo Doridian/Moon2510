@@ -14,14 +14,14 @@ extern "C" void deallocate(void *block)
     free(block);
 }
 
-extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
+extern "C" void *move_bytes(void *to, const void *from, unsigned size)
 {
     return memmove(to, from, size);
 }
 
 // atexit: what ends the static objects. The port's process ends without:
 // they only give back memory.
-extern "C" int FUN_0071e4c5(void (*)()) { return 0; }
+extern "C" int register_exit(void (*)()) { return 0; }
 
 // --- threads ----------------------------------------------------------------------
 

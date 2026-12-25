@@ -2,39 +2,39 @@
 #include <windows.h>
 #include "renderer.h"
 
-Class_0073acdc *Class_0073acdc::construct()
+GraphicsDevice *GraphicsDevice::construct()
 {
     Counted::construct();
-    field_8.buffer = 0;
-    field_8.init();
-    field_10 = 0;
-    field_14 = 0;
-    field_1c = 0;
+    name.buffer = 0;
+    name.init();
+    modes = 0;
+    mode = 0;
+    monitor = 0;
     set_vftable(this, &vftable);
     return this;
 }
 
 // A device's and a mode's deleting destructors
-Class_0073acdc *Class_0073acdc::FUN_005e4950(unsigned flags)
+GraphicsDevice *GraphicsDevice::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_14)
-        field_14->less();
-    if (field_10)
-        field_10->less();
-    field_8.release();
-    field_8.buffer = 0;
+    if (mode)
+        mode->less();
+    if (modes)
+        modes->less();
+    name.release();
+    name.buffer = 0;
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073ac88 *Class_0073ac88::FUN_005e49d0(unsigned flags)
+GraphicsMode *GraphicsMode::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_24)
-        field_24->less();
+    if (next)
+        next->less();
     destruct();
     if (flags & 1)
         deallocate(this);

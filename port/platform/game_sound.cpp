@@ -25,30 +25,30 @@
 #include "../../src/view.h"
 
 extern "C" int DAT_00a3e150;            // the console has its variables
-extern "C" int DAT_00a3e154;            // the frames
-extern "C" int DAT_00a3e15c;            // whether there's sound
-extern "C" int DAT_00a3e160;            // the track is played again when it ends
-extern "C" int DAT_00a3e164;            // a track is to start
-extern "C" int DAT_00a3e168;            // the one playing is to stop,
-extern "C" int DAT_00a3e16c;            // at once
-extern "C" int DAT_00a3e170;            // one plays
-extern "C" int DAT_00a3e174;            // units are heard that aren't seen
-extern "C" int DAT_00752670;            // whether units talk
-extern "C" int DAT_00752674;            // whether the units' sounds are heard
-extern "C" int DAT_00752678;            // how loud, of 255: tracks,
-extern "C" int DAT_0075267c;            // the one playing, as it fades,
-extern "C" int DAT_00752680;            // the units' sounds,
-extern "C" int DAT_00752684;            // what they say,
-extern "C" int DAT_00752688;            // what the parts do,
-extern "C" int DAT_0075268c;            // the interface
-extern "C" int DAT_00752690;            // and the weather
+extern "C" int g_sound_frame;           // the frames
+extern "C" int g_has_sound;             // whether there's sound
+extern "C" int g_track_repeats;         // the track is played again when it ends
+extern "C" int g_track_to_start;        // a track is to start
+extern "C" int g_track_to_stop;         // the one playing is to stop,
+extern "C" int g_track_to_stop_at_once;  // at once
+extern "C" int g_track_plays;           // one plays
+extern "C" int g_unseen_units_heard;    // units are heard that aren't seen
+extern "C" int g_units_talk;            // whether units talk
+extern "C" int g_unit_sounds_heard;     // whether the units' sounds are heard
+extern "C" int g_track_volume;          // how loud, of 255: tracks,
+extern "C" int g_playing_track_volume;  // the one playing, as it fades,
+extern "C" int g_unit_volume;           // the units' sounds,
+extern "C" int g_speech_volume;         // what they say,
+extern "C" int g_effects_volume;        // what the parts do,
+extern "C" int g_interface_volume;      // the interface
+extern "C" int g_weather_volume;        // and the weather
 extern "C" int g_game_state;            // the game's state: 4 and up, no level is shown
-extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];   // the clouds: how thick it falls
+extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
 extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right);
-extern "C" int __stdcall FUN_00674740(const char *file);
+extern "C" int __stdcall play_track_next(const char *file);
 extern "C" int __stdcall FUN_00675630(const char *name);
-extern "C" int __stdcall FUN_00675680();
+extern "C" int __stdcall stop_track_at_once();
 
 namespace {
 
@@ -64,21 +64,21 @@ class PlayedSound : public platform::Source {
 public:
     explicit PlayedSound(Sound *sound) : sound(sound)
     {
-        sound->field_4++;
-        sound->field_28++;
+        sound->references++;
+        sound->playing_count++;
     }
     ~PlayedSound() override
     {
-        if (--sound->field_28 == 0)
-            sound->FUN_00676910();
+        if (--sound->playing_count == 0)
+            sound->free_samples();
         sound->release_reference();
     }
-    const int16_t *samples(int from) override { return sound->field_20 + from; }
-    int length() override { return sound->field_10; }
-    int tail() override { return sound->field_18; }
+    const int16_t *samples(int from) override { return sound->samples + from; }
+    int length() override { return sound->sample_count; }
+    int tail() override { return sound->loop_margin; }
     bool go_on(int *position) override
     {
-        *position = sound->field_14;
+        *position = sound->loop_start;
         return true;
     }
     const void *identity() override { return sound; }
@@ -112,23 +112,23 @@ void give_samples(void *, int16_t *samples, int frames) { mixer->mix(samples, fr
 
 // --- a sound's slots, but for those of src/soundfiles.cpp -----------------------------
 
-int Class_0073cbd4::FUN_00670ed0(int *position)
+int SoundSamples::loop_position(int *position)
 {
-    *position = field_14;
+    *position = loop_start;
     return 1;
 }
 
-short *Class_0073cbd4::FUN_00670ef0(int position)
+short *SoundSamples::samples_from(int position)
 {
-    return field_20 + position;
+    return samples + position;
 }
 
-Class_0073cbd4 *Class_0073cbd4::deleting_destructor(unsigned flags)
+SoundSamples *SoundSamples::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0073cbd4::vftable);
-    if (field_20)
-        deallocate(field_20);
-    field_8.destroy();
+    set_vftable(this, &SoundSamples::vftable);
+    if (samples)
+        deallocate(samples);
+    file_name.destroy();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -142,14 +142,14 @@ Class_0073cbd4 *Class_0073cbd4::deleting_destructor(unsigned flags)
 
 static __forceinline int add_settings()
 {
-    ADDED(Command().FUN_006f1080("Sound.Track.Play", FUN_00674740))
-    ADDED(Command().add_int_function("Sound.Track.Stop", FUN_00675680))
-    ADDED(Command().add_int("Sound.Track.Volume", DAT_00752678)->limits(0, 255))
-    ADDED(Command().add_int("Sound.Track.Loop", DAT_00a3e160)->limits(0, 1))
-    ADDED(Command().add_int("Sound.Talks", DAT_00752670)->limits(0, 1))
-    ADDED(Command().add_int("Sound.FX", DAT_00752674)->limits(0, 1))
-    ADDED(Command().FUN_006f1080("Sound.test", FUN_00675630))
-    ADDED(Command().add_int("Sound.AllUnitsAudible", DAT_00a3e174)->limits(0, 1))
+    ADDED(Command().set_int_text_function("Sound.Track.Play", play_track_next))
+    ADDED(Command().add_int_function("Sound.Track.Stop", stop_track_at_once))
+    ADDED(Command().add_int("Sound.Track.Volume", g_track_volume)->limits(0, 255))
+    ADDED(Command().add_int("Sound.Track.Loop", g_track_repeats)->limits(0, 1))
+    ADDED(Command().add_int("Sound.Talks", g_units_talk)->limits(0, 1))
+    ADDED(Command().add_int("Sound.FX", g_unit_sounds_heard)->limits(0, 1))
+    ADDED(Command().set_int_text_function("Sound.test", FUN_00675630))
+    ADDED(Command().add_int("Sound.AllUnitsAudible", g_unseen_units_heard)->limits(0, 1))
     return 1;
 }
 
@@ -180,13 +180,13 @@ extern "C" int __stdcall play_on_channel(uintptr_t owner, Sound *sound, int left
 {
     if (!sound || !mixer)
         return 0;
-    if (!sound->field_24 && !sound->FUN_006765b0())
+    if (!sound->is_loaded && !sound->load_file())
         return 0;
     return mixer->play(new PlayedSound(sound), owner, left, right, again == 1);
 }
 
 // A sound played again and again; if it plays already, only how loud
-extern "C" int __stdcall FUN_006724d0(uintptr_t owner, Sound *sound, int left, int right)
+extern "C" int __stdcall play_repeated(uintptr_t owner, Sound *sound, int left, int right)
 {
     if (sound && mixer && mixer->keep(sound, owner, left, right))
         return 1;
@@ -198,31 +198,31 @@ extern "C" int __stdcall FUN_006724d0(uintptr_t owner, Sound *sound, int left, i
 static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
                                    int lot)
 {
-    Type_00676bd0 *pack = sounds->elements[which].field_0;
-    return pack ? pack->FUN_006773b0(volume, lot) : 0;
+    SoundPack *pack = sounds->elements[which].pack;
+    return pack ? pack->choose_sound(volume, lot) : 0;
 }
 
 // What an object does heard, by its bits: the first four once each, the
 // others for as long as they're set
-extern "C" void __stdcall FUN_00673ea0(MapObject *object, BYTE does, int left, int right)
+extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
-    if (!DAT_00752674)
+    if (!g_unit_sounds_heard)
         return;
-    MessageSoundArray *sounds = object->field_18;
+    MessageSoundArray *sounds = object->message_sounds;
     if (!sounds)
         return;
     unsigned volume = 100;
 #define ONCE(bit, which)                                                        \
     if (does & bit) {                                                           \
         Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        play_on_channel(0, sound, DAT_00752680 * volume * left / 51200,         \
-                        DAT_00752680 * volume * right / 51200, 0);              \
+        play_on_channel(0, sound, g_unit_volume * volume * left / 51200,        \
+                        g_unit_volume * volume * right / 51200, 0);             \
     }
 #define ALL_ALONG(bit, which)                                                   \
     if (does & bit) {                                                           \
         Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        FUN_006724d0((uintptr_t)object, sound, DAT_00752680 * volume * left / 51200,  \
-                     DAT_00752680 * volume * right / 51200);                    \
+        play_repeated((uintptr_t)object, sound, g_unit_volume * volume * left / 51200, \
+                      g_unit_volume * volume * right / 51200);                  \
     }
     ONCE(1, 0)
     ONCE(2, 1)
@@ -241,12 +241,12 @@ extern "C" void __stdcall FUN_00673ea0(MapObject *object, BYTE does, int left, i
 static void change_track()
 {
     if (mixer->track_plays()) {
-        if (DAT_00a3e168) {
+        if (g_track_to_stop) {
             int64_t steps = (platform::clock_now() - faded) / (platform::CLOCK_RATE / 200);
             faded += steps * (platform::CLOCK_RATE / 200);
-            DAT_0075267c -= (int)min(steps, (int64_t)255) + 1;
-            if (DAT_0075267c <= 0 || DAT_00a3e16c) {
-                DAT_0075267c = 0;
+            g_playing_track_volume -= (int)min(steps, (int64_t)255) + 1;
+            if (g_playing_track_volume <= 0 || g_track_to_stop_at_once) {
+                g_playing_track_volume = 0;
                 mixer->end_track();
             }
         } else {
@@ -254,16 +254,16 @@ static void change_track()
         }
     }
     if (!mixer->track_plays()) {
-        DAT_00a3e170 = 0;
-        DAT_00a3e168 = 0;
-        DAT_00a3e16c = 0;
-        if ((DAT_00a3e160 || DAT_00a3e164) && !track_file.empty()) {
-            DAT_00a3e164 = 0;
-            DAT_0075267c = DAT_00752678 / 2;
+        g_track_plays = 0;
+        g_track_to_stop = 0;
+        g_track_to_stop_at_once = 0;
+        if ((g_track_repeats || g_track_to_start) && !track_file.empty()) {
+            g_track_to_start = 0;
+            g_playing_track_volume = g_track_volume / 2;
             ByteText path;
             PlayedTrack *track = new PlayedTrack;
-            if (track->open(find_file_path(&path, track_file.c_str())->chars(), DAT_00a3e158)) {
-                DAT_00a3e170 = 1;
+            if (track->open(find_file_path(&path, track_file.c_str())->chars(), g_sample_rate)) {
+                g_track_plays = 1;
                 faded = platform::clock_now();
                 mixer->play(track, 0, 64, 64, true);
             } else {
@@ -275,28 +275,28 @@ static void change_track()
             path.destroy();
         }
     }
-    mixer->track_volume(DAT_0075267c * 32767 / 255);
+    mixer->track_volume(g_playing_track_volume * 32767 / 255);
 }
 
 // A frame's sounds: what's near where the current view looks, the rain and
 // the wind
-extern "C" void __stdcall FUN_00674190(int start)
+extern "C" void __stdcall play_frame_sounds(int start)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return;
-    DAT_00a3e154++;
+    g_sound_frame++;
     mixer->begin_frame(start != 0);
     change_track();
     if (g_game_state < 4 && g_view_index >= 0) {
         const RECT &edges = g_current_level->edges;
-        int x = (int)g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].look_at[0];
+        int x = (int)g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].look_at[0];
         unsigned from_x = max(x - 20, edges.left) >> 2;
         unsigned to_x = min(x + 24, edges.right) >> 2;
-        int y = (int)g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].look_at[1];
+        int y = (int)g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].look_at[1];
         unsigned from_y = max(y - 20, edges.top) >> 2;
         unsigned to_y = min(y + 24, edges.bottom) >> 2;
         WORD player = (WORD)g_interface->get_part()->player->player_bit;
-        unsigned layer = g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].field_84 != 0;
+        unsigned layer = g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].layer != 0;
         int clouds = 0;
         for (unsigned column = from_x; column < to_x; column++)
             for (unsigned row = from_y; row < to_y; row++) {
@@ -304,9 +304,9 @@ extern "C" void __stdcall FUN_00674190(int start)
                 while (List<ByDestructor>::next_live(g_cells[row * GRID_WIDTH + column],
                                                      index)) {
                     CActive *unit = (CActive *)((MapObject *)
-                        g_cells[row * GRID_WIDTH + column]->elements[index])->FUN_004775b0(1);
+                        g_cells[row * GRID_WIDTH + column]->elements[index])->visit_once(1);
                     if (unit && unit->position.z >> 13 == layer
-                        && (unit->FUN_0054b6c0(player) || DAT_00a3e174)) {
+                        && (unit->is_seen_by(player) || g_unseen_units_heard)) {
                         BYTE does = unit->FUN_00477850();
                         float left, right;
                         FUN_005fb6c0(unit->position.x * (1.0f / 256),
@@ -314,33 +314,33 @@ extern "C" void __stdcall FUN_00674190(int start)
                                      (unit->position.z & 0x1fff) * (1.0f / 256), &left,
                                      &right);
                         if (does)
-                            FUN_00673ea0(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
+                            play_object_sounds(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
                         for (int weapon = 0; weapon < 4; weapon++) {
                             MapObject *part = unit->child(weapon);
                             if (part) {
                                 does = part->FUN_00477850();
                                 if (does)
-                                    FUN_00673ea0(part, does, (int)(left * 127.0f),
-                                                 (int)(right * 127.0f));
+                                    play_object_sounds(part, does, (int)(left * 127.0f),
+                                                       (int)(right * 127.0f));
                             }
                         }
                     }
                 }
                 for (int a = 0; a < 4; a++)
                     for (int b = 0; b < 4; b++)
-                        clouds += DAT_0078b09c[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
+                        clouds += g_cell_darkness[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
             }
-        if (g_current_level->FUN_00568110() && DAT_00752690 > 0) {
+        if (g_current_level->FUN_00568110() && g_weather_volume > 0) {
             float rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
             if (rain > 0.0f) {
-                int volume = (int)(DAT_00752690 * rain);
-                FUN_006724d0(1, rain_sound, volume / 2, -(volume / 2));
+                int volume = (int)(g_weather_volume * rain);
+                play_repeated(1, rain_sound, volume / 2, -(volume / 2));
             }
         }
-        float wind = g_current_level->field_f8 * (1.0f / 15);
-        if (wind != 0.0f && DAT_00752690 > 0) {
-            int volume = (int)(DAT_00752690 * wind);
-            FUN_006724d0(2, wind_sound, volume / 2, volume / 2);
+        float wind = g_current_level->wind_strength * (1.0f / 15);
+        if (wind != 0.0f && g_weather_volume > 0) {
+            int volume = (int)(g_weather_volume * wind);
+            play_repeated(2, wind_sound, volume / 2, volume / 2);
         }
     }
     mixer->end_frame();
@@ -348,11 +348,11 @@ extern "C" void __stdcall FUN_00674190(int start)
 }
 
 // A track to be played next, by its file's name: 0 if there's none such
-extern "C" int __stdcall FUN_00674740(const char *file)
+extern "C" int __stdcall play_track_next(const char *file)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return 0;
-    if (DAT_00752678) {
+    if (g_track_volume) {
         ByteText path;
         platform::FileInfo found;
         bool there = platform::file_info(find_file_path(&path, file)->chars(), &found);
@@ -360,8 +360,8 @@ extern "C" int __stdcall FUN_00674740(const char *file)
         if (!there)
             return 0;
         track_file = file;
-        DAT_00a3e168 = 1;
-        DAT_00a3e164 = 1;
+        g_track_to_stop = 1;
+        g_track_to_start = 1;
     }
     return 1;
 }
@@ -373,29 +373,29 @@ extern "C" int __stdcall FUN_00674740(const char *file)
 extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
-        DAT_00a3e158 = 0;
+        g_sample_rate = 0;
         return 0;
     }
-    DAT_00a3e158 = speed;
+    g_sample_rate = speed;
     delete mixer;
     mixer = new platform::Mixer((int)ours);
     if (!platform::open_sound(speed, give_samples, 0)) {
         platform::log_line("no sound: %s", platform::last_error());
         delete mixer;
         mixer = 0;
-        DAT_00a3e15c = 0;
+        g_has_sound = 0;
         return 0;
     }
-    DAT_00a3e15c = 1;
-    rain_sound = FUN_006762a0("special\\rain.wav");
-    wind_sound = FUN_006762a0("special\\wind.wav");
+    g_has_sound = 1;
+    rain_sound = load_sound("special\\rain.wav");
+    wind_sound = load_sound("special\\wind.wav");
     return 1;
 }
 
 extern "C" void FUN_00672360()
 {
     platform::close_sound();
-    DAT_00a3e15c = 0;
+    g_has_sound = 0;
     delete mixer;
     mixer = 0;
     if (rain_sound)
@@ -408,58 +408,58 @@ extern "C" void FUN_00672360()
 
 // --- what the rest of the game calls ---------------------------------------------------------
 
-extern "C" int __stdcall FUN_00675530(int, MessageSoundArray *voice, int message, int lot)
+extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return 0;
-    if (!DAT_00752670 || !DAT_00752684)
+    if (!g_units_talk || !g_speech_volume)
         return 1;
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, lot);
-    volume = DAT_00752684 * volume / 200;
+    volume = g_speech_volume * volume / 200;
     return play_on_channel(0, sound, volume, volume, 0);
 }
 
-extern "C" int __stdcall FUN_006755b0(MessageSoundArray *voice, int message)
+extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return 0;
-    if (!DAT_00752670 || !DAT_00752688)
+    if (!g_units_talk || !g_effects_volume)
         return 1;
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, 0);
-    volume = DAT_00752688 * volume / 200;
+    volume = g_effects_volume * volume / 200;
     return play_on_channel(0, sound, volume, volume, 0);
 }
 
 // A file played again and again, for a test
 extern "C" int __stdcall FUN_00675630(const char *name)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return 0;
-    Sound *sound = FUN_006762a0(name);
-    sound->field_18 = 110248;
-    sound->field_14 = 110248;
+    Sound *sound = load_sound(name);
+    sound->loop_margin = 110248;
+    sound->loop_start = 110248;
     int played = play_on_channel(0, sound, 127, 127, 1);
     sound->release_reference();
     return played;
 }
 
 // The track ended at once
-extern "C" int __stdcall FUN_00675680()
+extern "C" int __stdcall stop_track_at_once()
 {
-    DAT_00a3e168 = 1;
-    DAT_00a3e16c = 1;
-    DAT_00a3e164 = 0;
+    g_track_to_stop = 1;
+    g_track_to_stop_at_once = 1;
+    g_track_to_start = 0;
     return 1;
 }
 
 // A sound of the interface's
-extern "C" int __stdcall FUN_006756a0(Sound *sound)
+extern "C" int __stdcall play_sound(Sound *sound)
 {
-    if (!DAT_00a3e15c)
+    if (!g_has_sound)
         return 0;
-    return play_on_channel(0, sound, DAT_0075268c / 2, DAT_0075268c / 2, 0);
+    return play_on_channel(0, sound, g_interface_volume / 2, g_interface_volume / 2, 0);
 }
 
 // A sound at one of the six volumes the player has set
@@ -468,22 +468,22 @@ extern "C" void __stdcall LS_00689fb0(Sound *sound, int kind)
     int volume = 0;
     switch (kind) {
     case 0:
-        volume = DAT_00752678 / 2;
+        volume = g_track_volume / 2;
         break;
     case 1:
-        volume = DAT_00752680 / 2;
+        volume = g_unit_volume / 2;
         break;
     case 2:
-        volume = DAT_00752684 / 2;
+        volume = g_speech_volume / 2;
         break;
     case 3:
-        volume = DAT_00752688 / 2;
+        volume = g_effects_volume / 2;
         break;
     case 4:
-        volume = DAT_0075268c / 2;
+        volume = g_interface_volume / 2;
         break;
     case 5:
-        volume = DAT_00752690 / 2;
+        volume = g_weather_volume / 2;
         break;
     }
     play_on_channel(0, sound, volume, volume, 0);

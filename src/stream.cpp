@@ -3,7 +3,7 @@
 #include <string.h>
 #include "stream.h"
 
-Class_0073d070 *Class_0073d070::deleting_destructor(unsigned flags)
+StreamRoot *StreamRoot::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -11,20 +11,20 @@ Class_0073d070 *Class_0073d070::deleting_destructor(unsigned flags)
     return this;
 }
 
-int Class_0073d070::FUN_006f3da0()
+int StreamRoot::finish()
 {
     status = 0;
     mode = 0;
     return 1;
 }
 
-Stream *Stream::FUN_006f3db0()
+Stream *Stream::construct_called()
 {
     construct();
     return this;
 }
 
-Stream *Stream::FUN_006f3dd0(unsigned flags)
+Stream *Stream::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -32,7 +32,7 @@ Stream *Stream::FUN_006f3dd0(unsigned flags)
     return this;
 }
 
-void Stream::FUN_006f3e00()
+void Stream::destruct_called()
 {
     destruct();
 }
@@ -52,7 +52,7 @@ int Stream::start(unsigned mode, int offset, int length)
                 buffer_end = (this->mode & MODE_READ) ? 0 : buffer_size;
                 buffer_position = 0;
                 buffer_start = 0;
-                field_24 = offset;
+                data_start = offset;
                 this->length = length;
                 if (!(mode & MODE_LEVEL))
                     return 1;
@@ -82,7 +82,7 @@ int Stream::start(unsigned mode, int offset, int length)
     return 0;
 }
 
-int Stream::FUN_006f3f60()
+int Stream::own_finish()
 {
     end_zlib();
     if (zlib_buffer)
@@ -104,7 +104,7 @@ int Stream::FUN_006f3f60()
     return 0;
 }
 
-void Stream::FUN_006f4030(int flush)
+void Stream::fill_buffer(int flush)
 {
     unsigned mode = this->mode;
     if (mode & MODE_LEVEL) {
@@ -119,7 +119,7 @@ void Stream::FUN_006f4030(int flush)
                 status = STATUS_END;
                 return;
             }
-            status = FUN_0071f1df(zlib_buffer, (int *)&zlib->avail_in, -1);
+            status = read_block(zlib_buffer, (int *)&zlib->avail_in, -1);
             if (status)
                 return;
         }
@@ -147,11 +147,11 @@ void Stream::FUN_006f4030(int flush)
         status = STATUS_END;
         return;
     }
-    status = FUN_0071f1df(buffer, &buffer_end,
-        (mode & MODE_SEEK) || field_24 + buffer_start == 0 ? field_24 + buffer_start : -1);
+    status = read_block(buffer, &buffer_end,
+        (mode & MODE_SEEK) || data_start + buffer_start == 0 ? data_start + buffer_start : -1);
 }
 
-Stream *Stream::FUN_006f4190(char *c)
+Stream *Stream::read_byte(char *c)
 {
     if (good()) {
         if (!(mode & MODE_READ)) {
@@ -159,7 +159,7 @@ Stream *Stream::FUN_006f4190(char *c)
             return this;
         }
         if (buffer_position == buffer_end)
-            FUN_006f4030(Z_NO_FLUSH);
+            fill_buffer(Z_NO_FLUSH);
         if (good()) {
             *c = buffer[buffer_position];
             buffer_position++;
@@ -179,7 +179,7 @@ Stream *Stream::read_line(char *text, int size, char end)
             return this;
         }
         if (buffer_position == buffer_end)
-            FUN_006f4030(Z_NO_FLUSH);
+            fill_buffer(Z_NO_FLUSH);
         if (good()) {
             int at;
             do {
@@ -199,7 +199,7 @@ Stream *Stream::read_line(char *text, int size, char end)
                 buffer_position += length + (buffer[at] == end && length < n ? 1 : 0);
                 if (buffer[at] == end && length < n)
                     return this;
-                FUN_006f4030(Z_NO_FLUSH);
+                fill_buffer(Z_NO_FLUSH);
                 size -= n;
             } while (good() && size);
             if (status == STATUS_END && buffer[at] != end)
@@ -284,11 +284,11 @@ Stream *Stream::read(void *data, unsigned size)
             status = STATUS_MISUSE;
         } else {
             if (buffer_position == buffer_end)
-                FUN_006f4030(Z_NO_FLUSH);
+                fill_buffer(Z_NO_FLUSH);
             if (good()) {
                 do {
                     if (buffer_position == buffer_end)
-                        FUN_006f4030(Z_NO_FLUSH);
+                        fill_buffer(Z_NO_FLUSH);
                     unsigned n = buffer_end - buffer_position;
                     if ((int)size <= (int)n)
                         n = size;
@@ -304,7 +304,7 @@ Stream *Stream::read(void *data, unsigned size)
     return this;
 }
 
-void Stream::FUN_006f4660(int offset, int origin)
+void Stream::seek(int offset, int origin)
 {
     if ((mode & MODE_READ) && ((mode & MODE_SEEK) || !offset && !origin)) {
         int at = 0;
@@ -354,7 +354,7 @@ void Stream::flush_buffer(int flush)
             }
             for (;;) {
                 int n = buffer_size - room;
-                status = FUN_0071f1df_s3(zlib_buffer, &n, -1);
+                status = write_block(zlib_buffer, &n, -1);
                 memcpy(zlib_buffer, zlib_buffer + n, buffer_size - zlib->avail_out - n);
                 zlib->next_out = zlib_buffer + (buffer_size - zlib->avail_out - n);
                 zlib->avail_out += n;
@@ -370,12 +370,12 @@ void Stream::flush_buffer(int flush)
         buffer_start += buffer_position - zlib->avail_in;
         buffer_position = zlib->avail_in;
         if (flush)
-            FUN_0071f1df_s4();
+            flush_file();
         return;
     }
     while (buffer_position && (mode & 3) && !status) {
         int n = buffer_position;
-        status = FUN_0071f1df_s3(buffer, &n, (mode & MODE_SEEK) ? buffer_start : -1);
+        status = write_block(buffer, &n, (mode & MODE_SEEK) ? buffer_start : -1);
         memcpy(buffer, buffer + n, buffer_position - n);
         buffer_start += n;
         buffer_position -= n;
@@ -384,10 +384,10 @@ void Stream::flush_buffer(int flush)
         mode = this->mode;
     }
     if (flush)
-        FUN_0071f1df_s4();
+        flush_file();
 }
 
-Stream *Stream::FUN_006f4910(char c)
+Stream *Stream::write_byte(char c)
 {
     if (good()) {
         if (!(mode & MODE_WRITE)) {
@@ -433,7 +433,7 @@ Stream *Stream::write(const void *data, unsigned size)
     return this;
 }
 
-Stream *Stream::FUN_006f4a60()
+Stream *Stream::restart_zlib()
 {
     if (!(mode & MODE_LEVEL))
         return this;
@@ -464,13 +464,13 @@ Stream *Stream::FUN_006f4a60()
 
 // --- a file ----------------------------------------------------------------
 
-FileStream *FileStream::FUN_006f4b70()
+FileStream *FileStream::construct_called()
 {
     construct();
     return this;
 }
 
-FileStream *FileStream::FUN_006f4ba0(unsigned flags)
+FileStream *FileStream::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -478,24 +478,24 @@ FileStream *FileStream::FUN_006f4ba0(unsigned flags)
     return this;
 }
 
-FileStream *FileStream::FUN_006f4bf0(const char *path, unsigned mode, int offset, int length)
+FileStream *FileStream::construct_opened(const char *path, unsigned mode, int offset, int length)
 {
     construct();
-    FUN_006f4c80(path, mode, offset, length);
+    open(path, mode, offset, length);
     return this;
 }
 
-void FileStream::FUN_006f4c40()
+void FileStream::destruct_called()
 {
     destruct();
 }
 
-int FileStream::FUN_006f4c80(const char *path, unsigned mode, int offset, int length)
+int FileStream::open(const char *path, unsigned mode, int offset, int length)
 {
     if (!start(mode, offset, length))
         return 0;
     if (this->mode & MODE_WRITE)
-        FUN_006f5120(path);
+        make_directories_called(path);
     mode = this->mode;
     file = CreateFileA(path, (mode & MODE_READ) ? GENERIC_READ : GENERIC_WRITE,
         mode & MODE_READ ? FILE_SHARE_READ : 0, 0,
@@ -509,7 +509,7 @@ int FileStream::FUN_006f4c80(const char *path, unsigned mode, int offset, int le
                 this->length = size - offset;
             if (!offset || !(this->mode & MODE_READ)
                 || SetFilePointer(file, offset, 0, FILE_BEGIN) != (DWORD)-1) {
-                field_34 = 0;
+                text_kind = 0;
                 if ((this->mode & MODE_TEXT) && (this->mode & MODE_READ))
                     find_mark();
                 return good();
@@ -520,12 +520,12 @@ int FileStream::FUN_006f4c80(const char *path, unsigned mode, int offset, int le
     return 0;
 }
 
-int FileStream::FUN_006f4d80()
+int FileStream::own_finish()
 {
     return close();
 }
 
-int FileStream::FUN_006f4dc0(void *data, int *size, int offset)
+int FileStream::own_read_block(void *data, int *size, int offset)
 {
     if (offset >= 0 && SetFilePointer(file, offset, 0, FILE_BEGIN) == (DWORD)-1) {
         *size = 0;
@@ -542,7 +542,7 @@ int FileStream::FUN_006f4dc0(void *data, int *size, int offset)
         for (i = 0; i < (int)got - 1; i++) {
             if (text[i] == '\r' && text[i + 1] == '\n') {
                 text[i] = '\n';
-                FUN_0071eb10(text + i + 1, text + i + 2, got - i - 2);
+                move_bytes(text + i + 1, text + i + 2, got - i - 2);
                 got--;
             }
         }
@@ -619,12 +619,12 @@ failed:
     return STATUS_FAILED;
 }
 
-int FileStream::FUN_006f5100()
+int FileStream::own_flush_file()
 {
     return FlushFileBuffers(file) ? STATUS_GOOD : STATUS_FAILED;
 }
 
-extern "C" int __stdcall FUN_006f5120(const char *path)
+extern "C" int __stdcall make_directories_called(const char *path)
 {
     const char *at = path;
     if (path[0] == '\\' && path[1] == '\\') {
@@ -651,7 +651,7 @@ extern "C" int __stdcall FUN_006f5120(const char *path)
 
 // --- memory ----------------------------------------------------------------
 
-Class_0073d0a0 *Class_0073d0a0::FUN_006f5210(unsigned flags)
+BufferStream *BufferStream::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -659,73 +659,73 @@ Class_0073d0a0 *Class_0073d0a0::FUN_006f5210(unsigned flags)
     return this;
 }
 
-Class_0073d0a0 *Class_0073d0a0::FUN_006f5250(unsigned char **data, int *size, unsigned mode, int length, int step)
+BufferStream *BufferStream::construct_opened(unsigned char **data, int *size, unsigned mode, int length, int step)
 {
     Stream::construct();
-    field_30 = 0;
-    field_34 = 0;
+    buffer_place = 0;
+    size_place = 0;
     set_vftable(this, &vftable);
     open(data, size, mode, length, step);
     return this;
 }
 
-void Class_0073d0a0::FUN_006f52f0()
+void BufferStream::destruct_called()
 {
     destruct();
 }
 
-int Class_0073d0a0::FUN_006f5320(unsigned char **data, int *size, unsigned mode, int length, int step)
+int BufferStream::open_buffer(unsigned char **data, int *size, unsigned mode, int length, int step)
 {
     return open(data, size, mode, length, step);
 }
 
-int Class_0073d0a0::FUN_006f53a0()
+int BufferStream::own_finish()
 {
-    return Stream::FUN_006f3f60();
+    return Stream::own_finish();
 }
 
-int Class_0073d0a0::FUN_006f53b0(void *data, int *size, int offset)
+int BufferStream::own_read_block(void *data, int *size, int offset)
 {
     if (offset < 0)
-        offset = field_38;
-    if (*size + offset > *field_34)
-        *size = *field_34 - offset;
-    memcpy(data, *field_30 + offset, *size);
-    field_38 += *size;
+        offset = data_end;
+    if (*size + offset > *size_place)
+        *size = *size_place - offset;
+    memcpy(data, *buffer_place + offset, *size);
+    data_end += *size;
     return *size == 0;
 }
 
-int Class_0073d0a0::FUN_006f5410(const void *data, int *size, int offset)
+int BufferStream::own_write_block(const void *data, int *size, int offset)
 {
     if (offset == -1)
-        offset = *field_34;
-    if (*size + offset > field_38) {
-        if (!field_3c)
+        offset = *size_place;
+    if (*size + offset > data_end) {
+        if (!buffer_step)
             return STATUS_FAILED;
-        unsigned char *grown = (unsigned char *)allocate_cleared(field_3c + field_38);
+        unsigned char *grown = (unsigned char *)allocate_cleared(buffer_step + data_end);
         if (!grown)
             return STATUS_FAILED;
-        memcpy(grown, *field_30, field_38);
-        if (*field_30)
-            deallocate(*field_30);
-        *field_30 = grown;
-        field_38 += field_3c;
+        memcpy(grown, *buffer_place, data_end);
+        if (*buffer_place)
+            deallocate(*buffer_place);
+        *buffer_place = grown;
+        data_end += buffer_step;
     }
-    memcpy(*field_30 + offset, data, *size);
-    if (offset + *size > *field_34)
-        *field_34 = offset + *size;
+    memcpy(*buffer_place + offset, data, *size);
+    if (offset + *size > *size_place)
+        *size_place = offset + *size;
     return STATUS_GOOD;
 }
 
 // --- a file through the index -----------------------------------------------
 
-IndexedFile *IndexedFile::FUN_006f54f0()
+IndexedFile *IndexedFile::construct_called()
 {
     construct();
     return this;
 }
 
-IndexedFile *IndexedFile::FUN_006f5530(unsigned flags)
+IndexedFile *IndexedFile::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -733,14 +733,14 @@ IndexedFile *IndexedFile::FUN_006f5530(unsigned flags)
     return this;
 }
 
-IndexedFile *IndexedFile::FUN_006f5730(const char *name, unsigned mode)
+IndexedFile *IndexedFile::construct_opened(const char *name, unsigned mode)
 {
     construct();
     open(name, mode);
     return this;
 }
 
-void IndexedFile::FUN_006f5910()
+void IndexedFile::destruct_called()
 {
     destruct();
 }
@@ -751,12 +751,13 @@ int IndexedFile::open(const char *name, unsigned mode)
     entry.init();
     unsigned how = MODE_READ;
     if (mode & MODE_WRITE) {
-        field_38.assign(name);
+        written_name.assign(name);
         ByteText directory;
-        directory.buffer = DAT_00759fb8.buffer;
+        directory.buffer = g_data_directory.buffer;
         directory.buffer->references++;
         ByteText path;
-        int result = FUN_006f4c80(join_strings(&path, &directory, &field_38)->buffer->text, mode, 0, -1);
+        int result = FileStream::open(join_strings(&path, &directory, &written_name)->buffer->text, mode, 0,
+                                      -1);
         path.release();
         path.buffer = 0;
         directory.release();
@@ -770,46 +771,46 @@ int IndexedFile::open(const char *name, unsigned mode)
         return 0;
     }
     bool whole;
-    if (!entry.field_4 && entry.field_8 == -1 && !entry.field_0) {
+    if (!entry.offset && entry.size == -1 && !entry.entry_flags) {
         how = mode;
         whole = true;
     } else {
         whole = false;
-        field_3c = entry.field_8;
+        data_size = entry.size;
     }
-    if (entry.field_0 & 1)
+    if (entry.entry_flags & 1)
         how |= 0x6000;
-    if (!FUN_006f4c80(file, how, entry.field_4, entry.field_8)) {
+    if (!FileStream::open(file, how, entry.offset, entry.size)) {
         entry.release();
         return 0;
     }
     // an archive's member isn't opened as text: its mark is looked for here
     if (whole)
-        field_3c = length;
+        data_size = length;
     else if ((mode & MODE_TEXT) && find_mark())
-        field_3c -= 2;
+        data_size -= 2;
     entry.release();
     return 1;
 }
 
-int IndexedFile::FUN_006f5bf0()
+int IndexedFile::own_finish()
 {
     if (good() && (mode & MODE_WRITE)) {
         int result = close();
         if (result == 1) {
             ByteText directory;
-            directory.buffer = DAT_00759fb8.buffer;
+            directory.buffer = g_data_directory.buffer;
             directory.buffer->references++;
-            g_index.FUN_006f8570(directory.buffer->text, field_38.buffer->text);
+            g_index.add_file(directory.buffer->text, written_name.buffer->text);
             directory.release();
             return 1;
         }
 #ifndef PORT                            // (the one there was before is still there)
         ByteText directory;
-        directory.buffer = DAT_00759fb8.buffer;
+        directory.buffer = g_data_directory.buffer;
         directory.buffer->references++;
         ByteText path;
-        DeleteFileA(join_strings(&path, &directory, &field_38)->buffer->text);
+        DeleteFileA(join_strings(&path, &directory, &written_name)->buffer->text);
         path.release();
         path.buffer = 0;
         directory.release();
@@ -820,7 +821,7 @@ int IndexedFile::FUN_006f5bf0()
     return close();
 }
 
-int Stream::FUN_006f7250()
+int Stream::can_read()
 {
     if (!good())
         return 0;
@@ -829,13 +830,13 @@ int Stream::FUN_006f7250()
         return 0;
     }
     if (buffer_position == buffer_end)
-        FUN_006f4030(0);
+        fill_buffer(0);
     if (!good())
         return 0;
     return 1;
 }
 
-int Stream::FUN_006f72b0()
+int Stream::can_write()
 {
     if (!good())
         return 0;
@@ -851,7 +852,7 @@ int Stream::FUN_006f72b0()
 }
 
 // Text up to the character or size characters of UTF-16; the one before it
-// dropped too if it's a "\r" before a "\n". As 0x6f4200 does for bytes.
+// dropped too if it's a "\r" before a "\n". As read_line does for bytes.
 Stream *Stream::read_wide_line(WCHAR *text, unsigned size, WCHAR end)
 {
     if (!size)
@@ -864,10 +865,10 @@ Stream *Stream::read_wide_line(WCHAR *text, unsigned size, WCHAR end)
         return this;
     }
     if (buffer_position == buffer_end)
-        FUN_006f4030(Z_NO_FLUSH);
+        fill_buffer(Z_NO_FLUSH);
     while (good()) {
         while (good() && buffer_end < buffer_position + 2)
-            FUN_006f4030(Z_NO_FLUSH);
+            fill_buffer(Z_NO_FLUSH);
         int start = buffer_position;
         unsigned count = (unsigned)(buffer_end - start) >> 1;
         if (count > size)
@@ -899,12 +900,12 @@ Stream *Stream::read_wide_line(WCHAR *text, unsigned size, WCHAR end)
 
 // The root's slots, which every class that has none of its own keeps: what
 // kind it is, none; and read from a stream, which does nothing
-unsigned Class_0073d004::class_bits()
+unsigned ObjectKey::class_bits()
 {
     return 0;
 }
 
-int Class_0073d004::FUN_00404120(Stream *)
+int ObjectKey::read(Stream *)
 {
     return 1;
 }

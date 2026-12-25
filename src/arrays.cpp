@@ -14,8 +14,8 @@
 class __declspec(novtable) Class_00733be4 {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int read(int a);
+    virtual int write(int a);
     virtual Class_00733be4 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -37,8 +37,8 @@ static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
 static __forceinline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
-        elements->field_11c.release();
-        elements->field_11c.buffer = 0;
+        elements->player_name.release();
+        elements->player_name.buffer = 0;
     }
 }
 
@@ -52,19 +52,19 @@ static __forceinline void construct_elements(PartStatistics *elements, int count
 
 // --- the destructors ------------------------------------------------------------
 
-Class_00733bc4 *Class_00733bc4::deleting_destructor(unsigned flags)
+MessageTimeArray *MessageTimeArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_00733bd4::vftable, elements, flags);
 }
 
-void Class_00733bc4::destruct()
+void MessageTimeArray::destruct()
 {
     destruct_array(this, &Class_00733bd4::vftable, elements);
 }
 
 void OrderArray::destruct()
 {
-    destruct_array(this, &Class_0072b374::vftable, (CountedObject **)0);
+    destruct_array(this, &OrderArrayBase::vftable, (CountedObject **)0);
 }
 
 CellArray *CellArray::deleting_destructor(unsigned flags)
@@ -79,25 +79,25 @@ UnitListArray *UnitListArray::deleting_destructor(unsigned flags)
 
 VehicleArray *VehicleArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_00733ca0::vftable, (CountedObject **)0, flags);
+    return delete_array(this, &VehicleArrayBase::vftable, (CountedObject **)0, flags);
 }
 
-Class_00730a58 *Class_00730a58::deleting_destructor(unsigned flags)
+MoneyTransferArray *MoneyTransferArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_00730a78::vftable, elements, flags);
 }
 
-void Class_00730a58::destruct()
+void MoneyTransferArray::destruct()
 {
     destruct_array(this, &Class_00730a78::vftable, elements);
 }
 
-Class_00730a68 *Class_00730a68::deleting_destructor(unsigned flags)
+OrderedVehicleArray *OrderedVehicleArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_00730a88::vftable, elements, flags);
 }
 
-void Class_00730a68::destruct()
+void OrderedVehicleArray::destruct()
 {
     destruct_array(this, &Class_00730a88::vftable, elements);
 }
@@ -116,35 +116,35 @@ void ResearchQueue::destruct()
 
 OrderedVehicle *OrderedVehicle::deleting_destructor(unsigned flags)
 {
-    *(const Vftable *volatile *)this = &Class_00730a18::vftable;
-    let_go(field_c);
+    *(const Vftable *volatile *)this = &OrbitOrderVtable::vftable;
+    let_go(ordered_by);
     let_go(command);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-static CountedObject *const DAT_00730a14 = 0;      // no object
+static CountedObject *const g_null_object_player = 0;  // no object
 
-OrderedVehicle *OrderedVehicle::FUN_0046b430()
+OrderedVehicle *OrderedVehicle::construct_empty()
 {
     command = 0;
-    field_c = 0;
-    *(const Vftable *volatile *)this = &Class_00730a18::vftable;
-    clear(command, DAT_00730a14);
-    field_8 = 0;
-    clear(field_c, DAT_00730a14);
-    field_10 = 0;
-    field_14 = 0;
-    field_18 = 0;
-    field_1c = 0;
-    field_20 = 0;
+    ordered_by = 0;
+    *(const Vftable *volatile *)this = &OrbitOrderVtable::vftable;
+    clear(command, g_null_object_player);
+    paying_part = 0;
+    clear(ordered_by, g_null_object_player);
+    room_taken = 0;
+    cost = 0;
+    is_paid = 0;
+    payment_reason = 0;
+    wait_ticks = 0;
     field_30 = 0;
     field_2c = 0;
     field_28 = 0;
     field_24 = 0;
-    field_34 = 0;
-    field_38 = 0;
+    travel_ticks = 0;
+    vehicle_count = 0;
     return this;
 }
 
@@ -153,19 +153,19 @@ extern "C" Stream *__stdcall FUN_0046b730(Stream *stream,
                                           const OrderedVehicle *order)
 {
     stream->write_object(order->command);
-    stream->write_object((CountedObject *)order->field_8);
-    stream->write_object(order->field_c);
-    write_value(stream, order->field_10);
-    write_value(stream, order->field_14);
-    write_value(stream, order->field_18);
-    write_value(stream, order->field_1c);
-    write_value(stream, order->field_20);
+    stream->write_object((CountedObject *)order->paying_part);
+    stream->write_object(order->ordered_by);
+    write_value(stream, order->room_taken);
+    write_value(stream, order->cost);
+    write_value(stream, order->is_paid);
+    write_value(stream, order->payment_reason);
+    write_value(stream, order->wait_ticks);
     write_value(stream, order->field_24);
     write_value(stream, order->field_28);
     write_value(stream, order->field_2c);
     write_value(stream, order->field_30);
-    write_value(stream, order->field_34);
-    write_value(stream, order->field_38);
+    write_value(stream, order->travel_ticks);
+    write_value(stream, order->vehicle_count);
     return stream;
 }
 
@@ -173,24 +173,24 @@ extern "C" Stream *__stdcall FUN_0046b830(Stream *stream, OrderedVehicle *order)
 {
     clear(order->command, 0);
     stream->read_object((CountedObject **)&order->command);
-    stream->read_object((CountedObject **)&order->field_8);
-    clear(order->field_c, 0);
-    stream->read_object(&order->field_c);
-    read_value(stream, order->field_10);
-    read_value(stream, order->field_14);
-    read_value(stream, order->field_18);
-    read_value(stream, order->field_1c);
-    read_value(stream, order->field_20);
+    stream->read_object((CountedObject **)&order->paying_part);
+    clear(order->ordered_by, 0);
+    stream->read_object(&order->ordered_by);
+    read_value(stream, order->room_taken);
+    read_value(stream, order->cost);
+    read_value(stream, order->is_paid);
+    read_value(stream, order->payment_reason);
+    read_value(stream, order->wait_ticks);
     read_value(stream, order->field_24);
     read_value(stream, order->field_28);
     read_value(stream, order->field_2c);
     read_value(stream, order->field_30);
     if (save_is_at_least(10, 1)) {
-        read_value(stream, order->field_34);
-        read_value(stream, order->field_38);
+        read_value(stream, order->travel_ticks);
+        read_value(stream, order->vehicle_count);
     } else {
-        order->field_34 = 0;
-        order->field_38 = 0;
+        order->travel_ticks = 0;
+        order->vehicle_count = 0;
     }
     return stream;
 }
@@ -206,29 +206,29 @@ __forceinline void assign(PartStatistics &to, const PartStatistics &from)
     to.field_40[0] = from.field_40[0];
     to.field_40[1] = from.field_40[1];
     to.field_40[2] = from.field_40[2];
-    to.field_4c = from.field_4c;
-    to.field_50 = from.field_50;
-    to.field_54 = from.field_54;
-    to.field_58 = from.field_58;
-    to.field_5c = from.field_5c;
-    to.field_60 = from.field_60;
-    to.field_64 = from.field_64;
-    to.field_68 = from.field_68;
+    to.shields_bought = from.shields_bought;
+    to.research_done = from.research_done;
+    to.vehicles_made = from.vehicles_made;
+    to.vehicles_made_kind_2 = from.vehicles_made_kind_2;
+    to.vehicles_made_kind_3 = from.vehicles_made_kind_3;
+    to.vehicles_lost = from.vehicles_lost;
+    to.vehicles_lost_kind_1 = from.vehicles_lost_kind_1;
+    to.vehicles_lost_kind_2 = from.vehicles_lost_kind_2;
     for (i = 0; i < 16; i++)
-        to.field_6c[i] = from.field_6c[i];
+        to.buildings_destroyed_by_player[i] = from.buildings_destroyed_by_player[i];
     for (i = 0; i < 16; i++)
-        to.field_ac[i] = from.field_ac[i];
+        to.vehicles_destroyed_by_player[i] = from.vehicles_destroyed_by_player[i];
     for (i = 0; i < 9; i++)
-        to.field_ec[i] = from.field_ec[i];
-    to.field_110 = from.field_110;
-    to.field_114 = from.field_114;
-    to.field_118 = from.field_118;
-    share(to.field_11c, from.field_11c);
+        to.vehicles_by_rank[i] = from.vehicles_by_rank[i];
+    to.score = from.score;
+    to.buildings_destroyed = from.buildings_destroyed;
+    to.vehicles_destroyed = from.vehicles_destroyed;
+    share(to.player_name, from.player_name);
     to.field_120 = from.field_120;
     to.field_124 = from.field_124;
     to.field_128 = from.field_128;
-    to.field_12c = from.field_12c;
-    to.field_130 = from.field_130;
+    to.player_number = from.player_number;
+    to.race = from.race;
     to.field_134 = from.field_134;
     to.field_138 = from.field_138;
     to.field_13c = from.field_13c;
@@ -242,8 +242,8 @@ PartStatistics *PartStatistics::FUN_0046b270(const PartStatistics *from)
 
 PartStatistics *PartStatistics::deleting_destructor(unsigned flags)
 {
-    field_11c.release();
-    field_11c.buffer = 0;
+    player_name.release();
+    player_name.buffer = 0;
     if (flags & 1)
         deallocate(this);
     return this;
@@ -251,17 +251,17 @@ PartStatistics *PartStatistics::deleting_destructor(unsigned flags)
 
 // --- the arrays' sizes ----------------------------------------------------------------
 
-void Class_00730970::FUN_0046abb0(int size, int grow, int release)
+void PartStatisticsArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-void Class_00733bc4::FUN_0046ae60(int size, int grow, int release)
+void MessageTimeArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-void Class_00730a58::FUN_004741c0(int size, int grow, int release)
+void MoneyTransferArray::set_size_called(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -277,7 +277,7 @@ __forceinline void write_sizes(Stream *stream, A *array)
     write_value(stream, array->grow_by);
 }
 
-int Class_00730970::FUN_0046a430(Stream *stream)
+int PartStatisticsArray::FUN_0046a430(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -298,15 +298,15 @@ int Class_00730970::FUN_0046a430(Stream *stream)
         record.construct();
         FUN_005267a0(stream, &record);
         int index = count;
-        FUN_0046abb0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index].FUN_0046b270(&record);
-        record.field_11c.release();
-        record.field_11c.buffer = 0;
+        record.player_name.release();
+        record.player_name.buffer = 0;
     }
     return 1;
 }
 
-int Class_00730970::FUN_0046a550(Stream *stream)
+int PartStatisticsArray::FUN_0046a550(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -314,7 +314,7 @@ int Class_00730970::FUN_0046a550(Stream *stream)
     return 1;
 }
 
-int Class_00733bc4::FUN_004d1bb0(Stream *stream)
+int MessageTimeArray::FUN_004d1bb0(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -322,28 +322,28 @@ int Class_00733bc4::FUN_004d1bb0(Stream *stream)
     read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
-        Type_0046ae60 message;
+        MessageTime message;
         read_value(stream, message.field_0);
         read_value(stream, message.field_4);
         int index = count;
-        FUN_0046ae60(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = message;
     }
     return 1;
 }
 
-int Class_00733bc4::FUN_004d1c80(Stream *stream)
+int MessageTimeArray::FUN_004d1c80(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
-        const Type_0046ae60 &message = elements[i];
+        const MessageTime &message = elements[i];
         write_value(stream, message.field_0);
         write_value(stream, message.field_4);
     }
     return 1;
 }
 
-int Class_00730a58::FUN_004739d0(Stream *stream)
+int MoneyTransferArray::FUN_004739d0(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -351,27 +351,27 @@ int Class_00730a58::FUN_004739d0(Stream *stream)
     read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
-        Type_00473630 money;
-        read_value(stream, money.field_0);
-        read_value(stream, money.field_4);
-        read_value(stream, money.field_8);
-        read_value(stream, money.field_c);
+        MoneyTransfer money;
+        read_value(stream, money.money_left);
+        read_value(stream, money.money_each_time);
+        read_value(stream, money.ticks_between);
+        read_value(stream, money.ticks_to_next);
         int index = count;
-        FUN_004741c0(index + 1, -1, 1);
+        set_size_called(index + 1, -1, 1);
         elements[index] = money;
     }
     return 1;
 }
 
-int Class_00730a58::FUN_00473ae0(Stream *stream)
+int MoneyTransferArray::FUN_00473ae0(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
-        const Type_00473630 &money = elements[i];
-        write_value(stream, money.field_0);
-        write_value(stream, money.field_4);
-        write_value(stream, money.field_8);
-        write_value(stream, money.field_c);
+        const MoneyTransfer &money = elements[i];
+        write_value(stream, money.money_left);
+        write_value(stream, money.money_each_time);
+        write_value(stream, money.ticks_between);
+        write_value(stream, money.ticks_to_next);
     }
     return 1;
 }
@@ -380,16 +380,16 @@ int Class_00730a58::FUN_00473ae0(Stream *stream)
 
 static __forceinline void construct(PendingOrder *order)
 {
-    order->field_4 = 0;
-    construct_array(&order->field_8);
-    order->field_1c.construct();
+    order->command = 0;
+    construct_array(&order->objects);
+    order->record.construct();
 }
 
 static __forceinline void destruct(PendingOrder *order)
 {
-    order->field_1c.FUN_004b9460();
-    destruct_array(&order->field_8, &Class_0072b374::vftable, (CountedObject **)0);
-    let_go(order->field_4);
+    order->record.destruct_called();
+    destruct_array(&order->objects, &OrderArrayBase::vftable, (CountedObject **)0);
+    let_go(order->command);
 }
 
 static __forceinline void construct_elements(PendingOrder *elements, int count)
@@ -405,16 +405,16 @@ static __forceinline void construct_elements(PendingOrder *elements, int count)
 static __forceinline void destruct_elements(PendingOrder *elements, int count)
 {
     for (; count; count--, elements++) {
-        elements->field_1c.FUN_004b9460();
-        destruct_array(&elements->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
-        let_go(elements->field_4);
+        elements->record.destruct_called();
+        destruct_array(&elements->objects, &OrderArrayBase::vftable, (ArrayElement *)0);
+        let_go(elements->command);
     }
 }
 
-static __forceinline void destruct_elements(Type_00404820 *elements, int count)
+static __forceinline void destruct_elements(ArrayElement *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_00404820(0);
+        elements->deleting_destructor(0);
 }
 
 static __forceinline void copy_slot(CountedObject **to, CountedObject *const *from)
@@ -439,28 +439,28 @@ static __forceinline void copy_elements(CountedObject **to, CountedObject *const
 // The objects of one order given to another: MFC's Copy
 static __forceinline void copy_objects(OrderArray *to, const OrderArray *from)
 {
-    to->FUN_0056cee0(from->count, -1, 1);
+    to->set_size(from->count, -1, 1);
     copy_elements(to->elements, from->elements, from->count);
 }
 
 static __forceinline void assign(PendingOrder *to, const PendingOrder *from)
 {
-    to->field_0 = from->field_0;
-    UnitCommand *old = to->field_4;
-    to->field_4 = from->field_4;
-    if (from->field_4)
-        ++from->field_4->references;
+    to->kind = from->kind;
+    UnitCommand *old = to->command;
+    to->command = from->command;
+    if (from->command)
+        ++from->command->references;
     release(old);
-    copy_objects(&to->field_8, &from->field_8);
-    to->field_1c = from->field_1c;
+    copy_objects(&to->objects, &from->objects);
+    to->record = from->record;
 }
 
 PendingOrder *PendingOrder::FUN_004c7260(const PendingOrder *from)
 {
-    field_0 = from->field_0;
-    hold(field_4, from->field_4);
-    copy_objects(&field_8, &from->field_8);
-    field_1c = from->field_1c;
+    kind = from->kind;
+    hold(command, from->command);
+    copy_objects(&objects, &from->objects);
+    record = from->record;
     return this;
 }
 
@@ -482,39 +482,39 @@ Class_00733be4 *Class_00733be4::deleting_destructor(unsigned flags)
     return delete_array(this, &Class_00733be4::vftable, elements, flags);
 }
 
-void Class_00733bb4::destruct()
+void PendingOrderArray::destruct()
 {
     destruct_array(this, &Class_00733be4::vftable, elements);
 }
 
 // The orders being carried out: 0x4c86b0's (src/partorders.cpp), let go of
 // when the game ends
-extern "C" Class_00733bb4 DAT_0076cfc0;
+extern "C" PendingOrderArray g_carried_out_orders;
 
 void __cdecl FUN_004c8f10()
 {
-    set_vftable(&DAT_0076cfc0, &Class_00733be4::vftable);
-    if (DAT_0076cfc0.elements) {
-        PendingOrder *gone = DAT_0076cfc0.elements;
-        int count = DAT_0076cfc0.count;
+    set_vftable(&g_carried_out_orders, &Class_00733be4::vftable);
+    if (g_carried_out_orders.elements) {
+        PendingOrder *gone = g_carried_out_orders.elements;
+        int count = g_carried_out_orders.count;
         if (count)
             for (; count; count--, gone++) {
-                gone->field_1c.FUN_004b9460();
-                destruct_array(&gone->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
-                let_go(gone->field_4);
+                gone->record.destruct_called();
+                destruct_array(&gone->objects, &OrderArrayBase::vftable, (ArrayElement *)0);
+                let_go(gone->command);
             }
-        deallocate(DAT_0076cfc0.elements);
-        DAT_0076cfc0.elements = 0;
+        deallocate(g_carried_out_orders.elements);
+        g_carried_out_orders.elements = 0;
     }
-    set_vftable(&DAT_0076cfc0, &ArrayRoot::vftable);
+    set_vftable(&g_carried_out_orders, &ArrayRoot::vftable);
 }
 
-Class_00733bb4 *Class_00733bb4::deleting_destructor(unsigned flags)
+PendingOrderArray *PendingOrderArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_00733be4::vftable, elements, flags);
 }
 
-void Class_00733bb4::FUN_004d22b0(int size, int grow, int release)
+void PendingOrderArray::set_size(int size, int grow, int release)
 {
     if (grow != -1)
         grow_by = grow;
@@ -522,9 +522,9 @@ void Class_00733bb4::FUN_004d22b0(int size, int grow, int release)
         if (elements) {
             PendingOrder *gone = elements;
             for (int count = this->count; count; count--, gone++) {
-                gone->field_1c.FUN_004b9460();
-                gone->field_8.destruct();
-                let_go(gone->field_4);
+                gone->record.destruct_called();
+                gone->objects.destruct();
+                let_go(gone->command);
             }
             deallocate(elements);
             elements = 0;
@@ -536,20 +536,20 @@ void Class_00733bb4::FUN_004d22b0(int size, int grow, int release)
 }
 
 // The order added to a part's: MFC's Add
-static __forceinline void add_order(Class_00733bb4 *orders, const PendingOrder *order)
+static __forceinline void add_order(PendingOrderArray *orders, const PendingOrder *order)
 {
     int index = orders->count;
-    orders->FUN_004d22b0(index + 1, -1, 1);
+    orders->set_size(index + 1, -1, 1);
     assign(&orders->elements[index], order);
 }
 
 void PlayerPart::FUN_004c99a0(const ProductionRecord *record)
 {
     PendingOrder order;
-    field_108 = 1;
+    has_waiting_order = 1;
     ::construct(&order);
-    order.field_0 = 1;
-    order.field_1c = *record;
+    order.kind = 1;
+    order.record = *record;
     add_order(&pending_orders, &order);
     ::destruct(&order);
 }
@@ -557,10 +557,10 @@ void PlayerPart::FUN_004c99a0(const ProductionRecord *record)
 void PlayerPart::FUN_004c9d00(const ProductionRecord *record)
 {
     PendingOrder order;
-    field_108 = 1;
+    has_waiting_order = 1;
     ::construct(&order);
-    order.field_0 = 2;
-    order.field_1c = *record;
+    order.kind = 2;
+    order.record = *record;
     add_order(&pending_orders, &order);
     ::destruct(&order);
 }
@@ -568,18 +568,18 @@ void PlayerPart::FUN_004c9d00(const ProductionRecord *record)
 void PlayerPart::FUN_004c9fb0(UnitCommand *command, ListSlot *objects)
 {
     PendingOrder order;
-    field_108 = 1;
+    has_waiting_order = 1;
     ::construct(&order);
-    order.field_0 = 0;
-    hold(order.field_4, command);
+    order.kind = 0;
+    hold(order.command, command);
     int i = -1;
     while (List<Inline>::next_live(objects->array, i))
-        add(&order.field_8, objects->array->elements[i]);
+        add(&order.objects, objects->array->elements[i]);
     add_order(&pending_orders, &order);
     ::destruct(&order);
 }
 
-int Class_00733bb4::FUN_004d1d20(Stream *stream)
+int PendingOrderArray::FUN_004d1d20(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -598,12 +598,12 @@ int Class_00733bb4::FUN_004d1d20(Stream *stream)
     for (int i = 0; i < size; i++) {
         PendingOrder order;
         construct(&order);
-        read_value(stream, order.field_0);
-        clear(order.field_4, 0);
-        stream->read_object((CountedObject **)&order.field_4);
-        if (!(&order.field_8)->FUN_004045d0(stream))
+        read_value(stream, order.kind);
+        clear(order.command, 0);
+        stream->read_object((CountedObject **)&order.command);
+        if (!(&order.objects)->read(stream))
             stream->status = STATUS_MISUSE;
-        if (!(&order.field_1c)->FUN_004b9490(stream))
+        if (!(&order.record)->FUN_004b9490(stream))
             stream->status = STATUS_MISUSE;
         add_order(this, &order);
         ::destruct(&order);
@@ -611,42 +611,42 @@ int Class_00733bb4::FUN_004d1d20(Stream *stream)
     return 1;
 }
 
-int Class_00733bb4::FUN_004d2070(Stream *stream)
+int PendingOrderArray::FUN_004d2070(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
         PendingOrder *order = &elements[i];
-        write_value(stream, order->field_0);
-        stream->write_object(order->field_4);
-        if (!order->field_8.FUN_00404720(stream))
+        write_value(stream, order->kind);
+        stream->write_object(order->command);
+        if (!order->objects.write(stream))
             stream->status = STATUS_MISUSE;
-        if (!order->field_1c.FUN_004b9550(stream))
+        if (!order->record.FUN_004b9550(stream))
             stream->status = STATUS_MISUSE;
     }
     return 1;
 }
 
 // Numbers' SetSize, which the game calls wherever it isn't inline
-void NumberArray::FUN_006c5cd0(int size, int grow, int release)
+void NumberArray::set_size_called(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
 OrderArray *OrderArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072b374::vftable, (CountedObject **)0, flags);
+    return delete_array(this, &OrderArrayBase::vftable, (CountedObject **)0, flags);
 }
 
-Type_00404820 *Type_00404820::FUN_00404820(unsigned flags)
+ArrayElement *ArrayElement::deleting_destructor(unsigned flags)
 {
-    if (field_0)
-        field_0->give_up();
+    if (object)
+        object->give_up();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int NumberArray::FUN_00409530(Stream *stream)
+int NumberArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -656,13 +656,13 @@ int NumberArray::FUN_00409530(Stream *stream)
 
 // --- constructors where they weren't inlined --------------------------------------------
 
-OrderArray *OrderArray::FUN_00486b20()
+OrderArray *OrderArray::construct_called()
 {
     construct_array(this);
     return this;
 }
 
-Class_00730aa8 *Class_00730aa8::construct()
+TransportArray *TransportArray::construct()
 {
     construct_array(this);
     return this;

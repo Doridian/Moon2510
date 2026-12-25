@@ -19,14 +19,14 @@
 #include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_007377e0 = 0;
+static CountedObject *const g_null_object_supply = 0;
 
-// Where the unit it's going to is (0x54ed70 finds it, x returned)
-extern "C" Position DAT_00789cec;
+// Where the unit it's going to is (SupplyVehicle::own_unit_to_supply_x finds it, x returned)
+extern "C" Position g_supplied_unit_position;
 
 extern "C" void FUN_0054c4d0()
 {
-    DAT_00789cec.copy(Position(0, 0, 0));
+    g_supplied_unit_position.copy(Position(0, 0, 0));
 }
 
 // The states: turning for the building or the unit, going there, going
@@ -49,11 +49,11 @@ enum {
 static __forceinline void construct(SupplyRequest *element)
 {
     element->supplied_unit = 0;
-    array_construct(&element->field_c);
-    set_vftable(&element->field_c, &Class_007377e4::vftable);
+    array_construct(&element->ammunition);
+    set_vftable(&element->ammunition, &AmmunitionLoadArray::vftable);
 }
 
-static __forceinline void destruct(Class_007377e4 *array)
+static __forceinline void destruct(AmmunitionLoadArray *array)
 {
     set_vftable(array, &Class_0072cd80::vftable);
     if (array->elements) {
@@ -65,13 +65,13 @@ static __forceinline void destruct(Class_007377e4 *array)
 
 static __forceinline void destruct(SupplyRequest *element)
 {
-    destruct(&element->field_c);
+    destruct(&element->ammunition);
     let_go(element->supplied_unit);
 }
 
 static __forceinline void destruct_out_of_line(SupplyRequest *element)
 {
-    element->field_c.destruct();
+    element->ammunition.destruct();
     FUN_00497010((CountedObject **)&element->supplied_unit);
 }
 
@@ -89,11 +89,11 @@ static __forceinline void destruct_elements(SupplyRequest *elements, int count)
         destruct(elements);
 }
 
-static __forceinline void assign(Class_007377e4 *array, const Class_007377e4 *from)
+static __forceinline void assign(AmmunitionLoadArray *array, const AmmunitionLoadArray *from)
 {
-    array->FUN_004bd970(from->count, -1, 1);
-    Type_0054f070 *to = array->elements;
-    const Type_0054f070 *element = from->elements;
+    array->set_size(from->count, -1, 1);
+    AmmunitionLoad *to = array->elements;
+    const AmmunitionLoad *element = from->elements;
     for (int n = from->count; n; n--, to++, element++)
         *to = *element;
 }
@@ -101,9 +101,9 @@ static __forceinline void assign(Class_007377e4 *array, const Class_007377e4 *fr
 static __forceinline void assign(SupplyRequest *element, const SupplyRequest *from)
 {
     hold(element->supplied_unit, from->supplied_unit);
-    element->field_4 = from->field_4;
-    element->field_8 = from->field_8;
-    assign(&element->field_c, &from->field_c);
+    element->urgency = from->urgency;
+    element->asked_tick = from->asked_tick;
+    assign(&element->ammunition, &from->ammunition);
 }
 
 SupplyRequest *SupplyRequest::construct()
@@ -125,7 +125,7 @@ SupplyRequest *SupplyRequest::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_007377e4 *Class_007377e4::deleting_destructor(unsigned flags)
+AmmunitionLoadArray *AmmunitionLoadArray::deleting_destructor(unsigned flags)
 {
     ::destruct(this);
     if (flags & 1)
@@ -133,7 +133,7 @@ Class_007377e4 *Class_007377e4::deleting_destructor(unsigned flags)
     return this;
 }
 
-int Class_007377e4::FUN_0054f070(Stream *stream)
+int AmmunitionLoadArray::FUN_0054f070(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -147,26 +147,26 @@ int Class_007377e4::FUN_0054f070(Stream *stream)
     }
     this->count = room = 0;
     for (int i = 0; i < count; i++) {
-        Type_0054f070 element;
-        read_value(stream, element.field_0);
-        read_entry_id(stream, &element.field_4);
-        read_value(stream, element.field_8);
+        AmmunitionLoad element;
+        read_value(stream, element.weapon_number);
+        read_entry_id(stream, &element.ammunition_entry);
+        read_value(stream, element.amount);
         int index = this->count;
-        FUN_004bd970(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = element;
     }
     return 1;
 }
 
-int Class_007377e4::FUN_0054f160(Stream *stream)
+int AmmunitionLoadArray::FUN_0054f160(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
-        const Type_0054f070 *element = &elements[i];
-        write_value(stream, element->field_0);
-        write_entry_id(stream, element->field_4);
-        write_value(stream, element->field_8);
+        const AmmunitionLoad *element = &elements[i];
+        write_value(stream, element->weapon_number);
+        write_entry_id(stream, element->ammunition_entry);
+        write_value(stream, element->amount);
     }
     return 1;
 }
@@ -175,7 +175,7 @@ int Class_007377e4::FUN_0054f160(Stream *stream)
     if (!(&part)->slot(stream)) \
         stream->status = STATUS_MISUSE
 
-int Class_00737dc0::FUN_0054f220(Stream *stream)
+int SupplyRequestArray::FUN_0054f220(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -196,37 +196,37 @@ int Class_00737dc0::FUN_0054f220(Stream *stream)
         SupplyRequest &element = *(SupplyRequest *)room;
         construct(&element);
         read_object(stream, element.supplied_unit);
-        read_value(stream, element.field_4);
-        read_value(stream, element.field_8);
-        STREAM_PART(element.field_c, FUN_0054f070);
+        read_value(stream, element.urgency);
+        read_value(stream, element.asked_tick);
+        STREAM_PART(element.ammunition, FUN_0054f070);
         int index = this->count;
-        FUN_0054f500(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         assign(&elements[index], &element);
         destruct(&element);
     }
     return 1;
 }
 
-int Class_00737dc0::FUN_0054f430(Stream *stream)
+int SupplyRequestArray::FUN_0054f430(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
         SupplyRequest *element = &elements[i];
         stream->write_object(element->supplied_unit);
-        write_value(stream, element->field_4);
-        write_value(stream, element->field_8);
-        STREAM_PART(element->field_c, FUN_0054f160);
+        write_value(stream, element->urgency);
+        write_value(stream, element->asked_tick);
+        STREAM_PART(element->ammunition, FUN_0054f160);
     }
     return 1;
 }
 
-void Class_00737dc0::FUN_0054f500(int size, int grow, int release)
+void SupplyRequestArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-Class_00737dc0 *Class_00737dc0::deleting_destructor(unsigned flags)
+SupplyRequestArray *SupplyRequestArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_00737dd0::vftable);
     if (elements) {
@@ -246,20 +246,20 @@ SupplyVehicle *SupplyVehicle::construct()
 {
     Vehicle::construct();
     start(loading_building, 0);
-    field_19c.copy(Position(0, 0, 0));
-    field_1a6.copy(Position(0, 0, 0));
-    start(field_1ac, 0);
+    loading_place.copy(Position(0, 0, 0));
+    waiting_tile.copy(Position(0, 0, 0));
+    start(last_loading_building, 0);
     array_construct(&units_to_supply);
-    set_vftable(&units_to_supply, &Class_00737dc0::vftable);
+    set_vftable(&units_to_supply, &SupplyRequestArray::vftable);
     set_vftable(this, &vftable);
-    field_c2 |= 0x10;
-    field_1cc = 0;
+    weapon_flags |= 0x10;
+    journey = 0;
     next_unit = -1;
-    FUN_004b6d80(0);
+    own_set_followed(0);
     return this;
 }
 
-SupplyVehicle *SupplyVehicle::FUN_0054c590(unsigned flags)
+SupplyVehicle *SupplyVehicle::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     set_vftable(&units_to_supply, &Class_00737dd0::vftable);
@@ -271,7 +271,7 @@ SupplyVehicle *SupplyVehicle::FUN_0054c590(unsigned flags)
         units_to_supply.elements = 0;
     }
     set_vftable(&units_to_supply, &ArrayRoot::vftable);
-    let_go(field_1ac);
+    let_go(last_loading_building);
     let_go(loading_building);
     destruct();
     if (flags & 1)
@@ -279,57 +279,57 @@ SupplyVehicle *SupplyVehicle::FUN_0054c590(unsigned flags)
     return this;
 }
 
-int SupplyVehicle::FUN_0054c760(Stream *stream)
+int SupplyVehicle::own_read(Stream *stream)
 {
-    if (!FUN_004a6ff0(stream))
+    if (!Vehicle::own_read(stream))
         return 0;
     read_object(stream, loading_building);
-    STREAM_PART(field_19c, read);
-    read_value(stream, field_1a2);
+    STREAM_PART(loading_place, read);
+    read_value(stream, loading_angle);
     read_value(stream, field_1a4);
-    STREAM_PART(field_1a6, read);
-    read_object(stream, field_1ac);
+    STREAM_PART(waiting_tile, read);
+    read_object(stream, last_loading_building);
     STREAM_PART(units_to_supply, FUN_0054f220);
     read_value(stream, next_unit);
-    read_value(stream, field_1c8);
-    read_value(stream, field_1cc);
-    read_value(stream, field_1d0);
-    read_value(stream, field_1d4);
-    read_value(stream, field_1d8);
-    read_value(stream, field_1da);
+    read_value(stream, ammunition_count);
+    read_value(stream, journey);
+    read_value(stream, supply_wait_ticks);
+    read_value(stream, animation_frames_left);
+    read_value(stream, animation_step);
+    read_value(stream, end_height);
     return 1;
 }
 
-int SupplyVehicle::FUN_0054c900(Stream *stream)
+int SupplyVehicle::own_write(Stream *stream)
 {
-    if (!FUN_004a7400(stream))
+    if (!Vehicle::own_write(stream))
         return 0;
     stream->write_object(loading_building);
-    STREAM_PART(field_19c, write);
-    write_value(stream, field_1a2);
+    STREAM_PART(loading_place, write);
+    write_value(stream, loading_angle);
     write_value(stream, field_1a4);
-    STREAM_PART(field_1a6, write);
-    stream->write_object(field_1ac);
+    STREAM_PART(waiting_tile, write);
+    stream->write_object(last_loading_building);
     STREAM_PART(units_to_supply, FUN_0054f430);
     write_value(stream, next_unit);
-    write_value(stream, field_1c8);
-    write_value(stream, field_1cc);
-    write_value(stream, field_1d0);
-    write_value(stream, field_1d4);
-    write_value(stream, field_1d8);
-    write_value(stream, field_1da);
+    write_value(stream, ammunition_count);
+    write_value(stream, journey);
+    write_value(stream, supply_wait_ticks);
+    write_value(stream, animation_frames_left);
+    write_value(stream, animation_step);
+    write_value(stream, end_height);
     return 1;
 }
 
-void SupplyVehicle::FUN_0054ca70()
+void SupplyVehicle::own_put_from_save()
 {
-    FUN_004a7810();
+    Vehicle::own_put_from_save();
 }
 
-void SupplyVehicle::FUN_0054ca80()
+void SupplyVehicle::own_release_all()
 {
-    clear(loading_building, DAT_007377e0);
-    clear(field_1ac, DAT_007377e0);
+    clear(loading_building, g_null_object_supply);
+    clear(last_loading_building, g_null_object_supply);
     if (units_to_supply.elements) {
         SupplyRequest *element = units_to_supply.elements;
         for (int n = units_to_supply.count; n; n--, element++)
@@ -339,22 +339,22 @@ void SupplyVehicle::FUN_0054ca80()
     }
     units_to_supply.count = units_to_supply.room = 0;
     next_unit = -1;
-    FUN_004a6ef0();
+    Vehicle::own_release_all();
 }
 
-void SupplyVehicle::FUN_0054cb60(Level *level)
+void SupplyVehicle::own_leave_level(Level *level)
 {
-    FUN_004a6f70(level);
+    Vehicle::own_leave_level(level);
     if (loading_building && loading_building->player_part()->get_level() == level)
-        clear(loading_building, DAT_007377e0);
-    if (field_1ac && field_1ac->player_part()->get_level() == level)
-        clear(field_1ac, DAT_007377e0);
+        clear(loading_building, g_null_object_supply);
+    if (last_loading_building && last_loading_building->player_part()->get_level() == level)
+        clear(last_loading_building, g_null_object_supply);
     int count = units_to_supply.count;
     int i;
     for (i = 0; i < count; i++) {
         CActive *unit = units_to_supply.elements[i].supplied_unit;
         if (unit && unit->player_part()->get_level() == level)
-            clear(units_to_supply.elements[i].supplied_unit, DAT_007377e0);
+            clear(units_to_supply.elements[i].supplied_unit, g_null_object_supply);
     }
     for (i = 0; i < count; i++)
         if (units_to_supply.elements[i].supplied_unit)
@@ -368,33 +368,33 @@ void SupplyVehicle::FUN_0054cce0()
     FUN_005358a0();
 }
 
-void SupplyVehicle::FUN_0054ccf0(Class_0072eaac *cursors)
+void SupplyVehicle::own_set_cursors(CursorTable *cursors)
 {
-    FUN_004a9160(cursors);
-    cursors->field_4.field_0[51] = 0x2a;
-    cursors->field_4.field_0[52] = 0x2a;
+    Vehicle::own_set_cursors(cursors);
+    cursors->cursors.cursor_by_target[51] = 0x2a;
+    cursors->cursors.cursor_by_target[52] = 0x2a;
 }
 
-void SupplyVehicle::FUN_0054cd20(int a)
+void SupplyVehicle::own_leave_map(int a)
 {
     if (a != 1) {
-        FUN_0054d950();
+        give_back_units();
         if (loading_building) {
-            loading_building->FUN_00431220(this);
-            clear(loading_building, DAT_007377e0);
+            loading_building->remove_waiting_unit(this);
+            clear(loading_building, g_null_object_supply);
         }
     }
-    FUN_004a6000(a);
+    Vehicle::own_leave_map(a);
 }
 
-void SupplyVehicle::FUN_0054cd90(PlayerPart *part, int b)
+void SupplyVehicle::own_change_player(PlayerPart *part, int b)
 {
-    FUN_0054d950();
+    give_back_units();
     if (loading_building) {
-        loading_building->FUN_00431220(this);
-        clear(loading_building, DAT_007377e0);
+        loading_building->remove_waiting_unit(this);
+        clear(loading_building, g_null_object_supply);
     }
-    FUN_004a7e20(part, b);
+    Vehicle::own_change_player(part, b);
 }
 
 // --- its action ---------------------------------------------------------------
@@ -415,11 +415,11 @@ __forceinline void SupplyVehicle::lower()
 {
     DWORD frame = entry_values[0xd4 / 4];
     if (frame > entry_values[0xd0 / 4]) {
-        field_1d8 = 1;
-        field_1d4 = frame - animation_frames[2];
+        animation_step = 1;
+        animation_frames_left = frame - animation_frames[2];
     } else {
-        field_1d8 = -1;
-        field_1d4 = animation_frames[2] - frame;
+        animation_step = -1;
+        animation_frames_left = animation_frames[2] - frame;
     }
 }
 
@@ -429,18 +429,18 @@ static __forceinline void show_frame(SupplyVehicle *unit, int frame)
         unit->animation_frames[2] = (BYTE)frame;
 }
 
-int SupplyVehicle::FUN_0054ce00()
+int SupplyVehicle::own_carry_out_action()
 {
-    if (FUN_004a7ef0())
+    if (Vehicle::own_carry_out_action())
         return 1;
     SupplyRequest *to;
     BYTE angle;
     WORD height;
     switch (action_state) {
     case STATE_TURN:
-        if (field_1cc == 1) {
-            height = field_19c.z;
-            angle = field_1a2;
+        if (journey == 1) {
+            height = loading_place.z;
+            angle = loading_angle;
         } else {
             if (flies() || next_unit == -1 || next_unit >= units_to_supply.count ||
                 !units_to_supply.elements[next_unit].supplied_unit)
@@ -450,41 +450,41 @@ int SupplyVehicle::FUN_0054ce00()
             to = current();
             if (to)
                 to->supplied_unit->FUN_005463a0_s342(30);
-            height = field_1da;
+            height = end_height;
         }
         turn_in_place(angle, height);
         set_action_state(STATE_GO);
         return 1;
     case STATE_GO:
     case STATE_GO_ONLY:
-        if (FUN_004a90d0())
+        if (tick_move())
             return 1;
         if (flies())
             FUN_004a9150();
         set_done(0);
         if (action_state == STATE_GO) {
-            if (field_1cc == 1) {
-                field_1d0 = 40;
+            if (journey == 1) {
+                supply_wait_ticks = 40;
                 set_action_state(STATE_LOAD);
                 return 1;
             }
             to = current();
             if (to)
                 to->supplied_unit->FUN_005463a0_s342(mesh->frames(2) * 2 + 60);
-            field_1d8 = 1;
-            field_1d4 = entry_values[0xcc / 4] - animation_frames[2];
+            animation_step = 1;
+            animation_frames_left = entry_values[0xcc / 4] - animation_frames[2];
             set_action_state(STATE_DOWN);
             return 1;
         }
         break;
     case STATE_LOAD:
-        if (field_1d0 > 0) {
-            --field_1d0;
+        if (supply_wait_ticks > 0) {
+            --supply_wait_ticks;
             set_action_state(STATE_LOAD);
             return 1;
         }
         if (loading_building && loading_building->is_on == 0) {
-            field_1d0 = 40;
+            supply_wait_ticks = 40;
             set_action_state(STATE_LOAD);
             return 1;
         }
@@ -492,35 +492,35 @@ int SupplyVehicle::FUN_0054ce00()
             if (units_to_supply.count > 0) {
                 SupplyRequest *element = units_to_supply.elements;
                 for (int n = units_to_supply.count; n; n--, element++) {
-                    element->field_c.destruct();
+                    element->ammunition.destruct();
                     let_go(element->supplied_unit);
                 }
                 units_to_supply.count = 0;
             }
         } else {
             loading_building->FUN_00431d10(this);
-            hold(field_1ac, loading_building);
+            hold(last_loading_building, loading_building);
         }
-        field_1cc = 0;
+        journey = 0;
         set_done(1);
         set_action_state(0);
         return 1;
     case STATE_DOWN:
-        if (field_1d4 > 0) {
-            --field_1d4;
-            show_frame(this, field_1d8 + animation_frames[2]);
+        if (animation_frames_left > 0) {
+            --animation_frames_left;
+            show_frame(this, animation_step + animation_frames[2]);
         } else {
-            field_1d0 = 30;
+            supply_wait_ticks = 30;
             set_action_state(STATE_DELIVER);
         }
         return 1;
     case STATE_DELIVER:
-        if (field_1d0-- <= 0) {
+        if (supply_wait_ticks-- <= 0) {
             FUN_0054e490();
             lower();
             set_action_state(STATE_UP);
         } else {
-            if (FUN_0054da20(&field_1da)) {
+            if (is_at_unit(&end_height)) {
                 set_action_state(STATE_DELIVER);
                 return 1;
             }
@@ -530,9 +530,9 @@ int SupplyVehicle::FUN_0054ce00()
         return 1;
     case STATE_UP:
     case STATE_UP_FIRST:
-        if (field_1d4 > 0) {
-            --field_1d4;
-            show_frame(this, field_1d8 + animation_frames[2]);
+        if (animation_frames_left > 0) {
+            --animation_frames_left;
+            show_frame(this, animation_step + animation_frames[2]);
         } else {
             if (action_state == STATE_UP) {
                 set_done(1);
@@ -543,7 +543,7 @@ int SupplyVehicle::FUN_0054ce00()
         }
         return 1;
     case STATE_STOP:
-        field_1cc = 0;
+        journey = 0;
         break;
     default:
         return 0;
@@ -553,14 +553,14 @@ int SupplyVehicle::FUN_0054ce00()
     return 1;
 }
 
-void SupplyVehicle::FUN_0054d350()
+void SupplyVehicle::own_take_up_action()
 {
     int action = asked_action.action;
     if (action >= 0x17 && action <= 0x18) {
         if (action_state == 0 || (action_state >= STATE_TURN && action_state <= STATE_STOP))
             FUN_0054d430();
         else
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
     } else {
         if (action_state >= STATE_TURN && action_state <= STATE_STOP) {
             switch (action_state) {
@@ -579,7 +579,7 @@ void SupplyVehicle::FUN_0054d350()
                 break;
             }
         } else {
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
         }
     }
 }
@@ -590,36 +590,36 @@ void SupplyVehicle::FUN_0054d430()
     action.action_object.object = 0;
     action.FUN_0043bc50(asked_action);
     asked_action.action = 0;
-    clear(asked_action.action_object.object, DAT_007377e0);
+    clear(asked_action.action_object.object, g_null_object_supply);
     switch (action.action) {
     case 0x18:
         if (next_unit == -1)
             break;
         if (next_unit < units_to_supply.count && units_to_supply.elements[next_unit].supplied_unit &&
-            FUN_0054da20(&field_1da)) {
-            if (field_1cc == 2 && action_state == STATE_TURN)
+            is_at_unit(&end_height)) {
+            if (journey == 2 && action_state == STATE_TURN)
                 break;
             if (action_state == STATE_GO || action_state == STATE_DOWN || action_state == STATE_DELIVER ||
                 action_state == STATE_UP)
                 break;
             if (action_state != STATE_UP_FIRST) {
                 set_state(STATE_TURN);
-                field_1cc = 2;
+                journey = 2;
             } else {
                 lower();
                 set_state(STATE_UP_FIRST);
-                field_1cc = 2;
+                journey = 2;
             }
         } else if (action_state != STATE_DOWN && action_state != STATE_DELIVER &&
                    action_state != STATE_UP && action_state != STATE_UP_FIRST) {
             set_done(1);
             set_state(0);
-            field_1cc = 0;
+            journey = 0;
         } else {
             lower();
             set_done(0);
             set_state(STATE_UP);
-            field_1cc = 0;
+            journey = 0;
         }
         break;
     case 0x17:
@@ -641,41 +641,41 @@ void SupplyVehicle::FUN_0054d430()
         }
         if (next_unit != -1)
             break;
-        if (loading_building && (BYTE)tile_x() == (BYTE)high_byte(field_19c.x) &&
-            (BYTE)tile_y() == (BYTE)high_byte(field_19c.y) &&
-            !((field_19c.z ^ position.z) & 0xe000)) {
-            if (field_1cc == 1 && action_state == STATE_TURN)
+        if (loading_building && (BYTE)tile_x() == (BYTE)high_byte(loading_place.x) &&
+            (BYTE)tile_y() == (BYTE)high_byte(loading_place.y) &&
+            !((loading_place.z ^ position.z) & 0xe000)) {
+            if (journey == 1 && action_state == STATE_TURN)
                 break;
             if (action_state == STATE_GO || action_state == STATE_LOAD)
                 break;
             if (action_state != STATE_DOWN && action_state != STATE_DELIVER && action_state != STATE_UP &&
                 action_state != STATE_UP_FIRST) {
                 set_state(STATE_TURN);
-                field_1cc = 1;
+                journey = 1;
             } else {
                 lower();
                 set_state(STATE_UP_FIRST);
-                field_1cc = 1;
+                journey = 1;
             }
         } else if (action_state != STATE_DOWN && action_state != STATE_DELIVER &&
                    action_state != STATE_UP && action_state != STATE_UP_FIRST) {
             set_done(1);
             set_state(0);
-            field_1cc = 0;
+            journey = 0;
         } else {
             lower();
             set_done(0);
             set_state(STATE_UP);
-            field_1cc = 0;
+            journey = 0;
         }
         break;
     }
     release(action.action_object.object);
 }
 
-void SupplyVehicle::FUN_0054d830()
+void SupplyVehicle::own_stop_action()
 {
-    FUN_004a8f40();
+    Vehicle::own_stop_action();
     switch (action_state) {
     case STATE_TURN:
     case STATE_LOAD:
@@ -691,11 +691,11 @@ void SupplyVehicle::FUN_0054d830()
         set_state(STATE_UP);
         break;
     }
-    field_1cc = 0;
-    clear(field_1ac, DAT_007377e0);
+    journey = 0;
+    clear(last_loading_building, g_null_object_supply);
     if (loading_building) {
-        loading_building->FUN_00431220(this);
-        clear(loading_building, DAT_007377e0);
+        loading_building->remove_waiting_unit(this);
+        clear(loading_building, g_null_object_supply);
     }
 }
 
@@ -705,28 +705,28 @@ __forceinline void SupplyVehicle::give_back()
 {
     int count = units_to_supply.count;
     for (int i = 0; i < count; i++) {
-        if (field_1ac && field_1ac->flags & 2) {
+        if (last_loading_building && last_loading_building->flags & 2) {
             if (units_to_supply.elements[i].supplied_unit)
-                field_1ac->FUN_00431740(this, units_to_supply.elements[i].supplied_unit,
-                                        units_to_supply.elements[i].field_8);
+                last_loading_building->FUN_00431740(this, units_to_supply.elements[i].supplied_unit,
+                                                    units_to_supply.elements[i].asked_tick);
         } else {
             CActive *unit = units_to_supply.elements[i].supplied_unit;
             if (unit)
                 player_part()->FUN_004ceff0((Building *)this, unit,
-                                            units_to_supply.elements[i].field_8);
+                                            units_to_supply.elements[i].asked_tick);
         }
     }
 }
 
-void SupplyVehicle::FUN_0054d950()
+void SupplyVehicle::give_back_units()
 {
     give_back();
-    units_to_supply.FUN_0054f500(0, -1, 1);
-    clear(field_1ac, DAT_007377e0);
+    units_to_supply.set_size(0, -1, 1);
+    clear(last_loading_building, g_null_object_supply);
     next_unit = -1;
 }
 
-int SupplyVehicle::FUN_0054da20(WORD *height)
+int SupplyVehicle::is_at_unit(WORD *height)
 {
     SupplyRequest *to = current();
     if (to && to->supplied_unit->flags & 2 && to->supplied_unit->flags & 4) {
@@ -740,7 +740,7 @@ int SupplyVehicle::FUN_0054da20(WORD *height)
             *height = point.z + 0x30;
             return 1;
         }
-        return to->supplied_unit->FUN_0054a3e0(tile_x(), tile_y(), layer());
+        return to->supplied_unit->distance_to_footprint(tile_x(), tile_y(), layer());
     }
     return 0;
 }
@@ -755,25 +755,26 @@ int SupplyVehicle::FUN_0054db40(Building *building)
         if (players != building->player_part()->player->player_bit)
             return 0;
         if (loading_building)
-            loading_building->FUN_00431220(this);
+            loading_building->remove_waiting_unit(this);
         hold(loading_building, building);
         loading_building->FUN_00431170(this);
         if (flies()) {
             int facing;
-            loading_building->FUN_004310b0(&field_19c, &facing);
-            field_1a2 = (BYTE)facing;
+            loading_building->FUN_004310b0(&loading_place, &facing);
+            loading_angle = (BYTE)facing;
         } else {
-            loading_building->FUN_0054a5c0(&position, entry_values[38] >> 3 & 7, &field_19c);
-            field_19c.z = field_19c.z == 0
-                                    ? g_ground_height[field_19c.y][field_19c.x]
+            loading_building->FUN_0054a5c0(&position, entry_values[38] >> 3 & 7, &loading_place);
+            loading_place.z = loading_place.z == 0
+                                    ? g_ground_height[loading_place.y][loading_place.x]
                                     : 0x800;
-            field_19c.y = field_19c.y * 0x100 + 0x80;
-            field_19c.x = field_19c.x * 0x100 + 0x80;
-            field_1a2 = loading_building->FUN_0054b2a0(high_byte(field_19c.x), high_byte(field_19c.y),
-                                     field_19c.z >> 13) &
+            loading_place.y = loading_place.y * 0x100 + 0x80;
+            loading_place.x = loading_place.x * 0x100 + 0x80;
+            loading_angle = loading_building->FUN_0054b2a0(high_byte(loading_place.x),
+                                                           high_byte(loading_place.y),
+                                     loading_place.z >> 13) &
                         0xe0;
         }
-        loading_building->FUN_004346e0(&field_1a6);
+        loading_building->get_exit_target(&waiting_tile);
         if (action_state == STATE_TURN || action_state == STATE_GO)
             set_state(STATE_GO_ONLY);
         else if (action_state == STATE_LOAD)
@@ -784,8 +785,8 @@ int SupplyVehicle::FUN_0054db40(Building *building)
 
 void SupplyVehicle::FUN_0054dd60(Building *building)
 {
-    clear(loading_building, DAT_007377e0);
-    FUN_00535960(8);
+    clear(loading_building, g_null_object_supply);
+    call_script_event(8);
 }
 
 void SupplyVehicle::FUN_0054ddb0(int *room)
@@ -795,10 +796,10 @@ void SupplyVehicle::FUN_0054ddb0(int *room)
     int i;
     for (i = 0; i < count; i++) {
         if (loading_building) {
-            int items = units_to_supply.elements[i].field_c.count;
+            int items = units_to_supply.elements[i].ammunition.count;
             for (int k = 0; k < items; k++)
-                loading_building->FUN_004318f0(units_to_supply.elements[i].field_c.elements[k].field_4,
-                                               units_to_supply.elements[i].field_c.elements[k].field_8);
+                loading_building->FUN_004318f0(units_to_supply.elements[i].ammunition.elements[k].ammunition_entry,
+                                               units_to_supply.elements[i].ammunition.elements[k].amount);
         }
     }
     if (units_to_supply.count > 0) {
@@ -806,21 +807,21 @@ void SupplyVehicle::FUN_0054ddb0(int *room)
         units_to_supply.count = 0;
     }
     next_unit = -1;
-    field_1c8 = 0;
+    ammunition_count = 0;
     *room = entry_values[0xc4 / 4];
 }
 
 int SupplyVehicle::FUN_0054df50(const SupplyRequest *what, int count, int *room)
 {
-    if (field_1c8 + count > (int)entry_values[0xc4 / 4]) {
-        *room = entry_values[0xc4 / 4] - field_1c8;
+    if (ammunition_count + count > (int)entry_values[0xc4 / 4]) {
+        *room = entry_values[0xc4 / 4] - ammunition_count;
         return 0;
     }
     int index = units_to_supply.count;
-    units_to_supply.FUN_0054f500(index + 1, -1, 1);
+    units_to_supply.set_size(index + 1, -1, 1);
     assign(&units_to_supply.elements[index], what);
-    field_1c8 += count;
-    *room = entry_values[0xc4 / 4] - field_1c8;
+    ammunition_count += count;
+    *room = entry_values[0xc4 / 4] - ammunition_count;
     return 1;
 }
 
@@ -829,10 +830,10 @@ void SupplyVehicle::FUN_0054e070()
     FUN_0054e0c0();
     if (units_to_supply.count > 0) {
         next_unit = 0;
-        FUN_00547ac0_s137(units_to_supply.elements[0].supplied_unit);
+        set_followed(units_to_supply.elements[0].supplied_unit);
     } else {
         next_unit = -1;
-        FUN_00547ac0_s137(0);
+        set_followed(0);
     }
 }
 
@@ -864,7 +865,7 @@ void SupplyVehicle::FUN_0054e0c0()
         for (int k = i; k < count; k++) {
             to.assign(&units_to_supply.elements[k].supplied_unit->position);
             int distance = distance_between(from[0], from[1], to);
-            int urgency = units_to_supply.elements[k].field_4;
+            int urgency = units_to_supply.elements[k].urgency;
             if (distance < nearest) {
                 if (urgency >= urgent || distance <= (urgent - urgency) * 0x300 + nearest) {
                     best = k;
@@ -884,7 +885,7 @@ void SupplyVehicle::FUN_0054e0c0()
             assign(&element, &units_to_supply.elements[best]);
             assign(&units_to_supply.elements[best], &units_to_supply.elements[i]);
             assign(&units_to_supply.elements[i], &element);
-            element.field_c.destruct();
+            element.ammunition.destruct();
             let_go(element.supplied_unit);
         }
         from[0] = units_to_supply.elements[i].supplied_unit->position.x;
@@ -893,7 +894,7 @@ void SupplyVehicle::FUN_0054e0c0()
 }
 
 // An item it has brought no longer to bring
-static __forceinline void remove_at(Class_007377e4 *array, int index)
+static __forceinline void remove_at(AmmunitionLoadArray *array, int index)
 {
     int move = array->count - (index + 1);
     if (move)
@@ -906,49 +907,49 @@ void SupplyVehicle::FUN_0054e490()
     SupplyRequest *to = current();
     if (!to)
         return;
-    int count = to->field_c.count;
+    int count = to->ammunition.count;
     int part = 0;                       // whether some of it had no room
     int i = 0;
     while (i < count) {
-        Type_0054f070 *item = &to->field_c.elements[i];
-        if (item->field_0 == -1) {
+        AmmunitionLoad *item = &to->ammunition.elements[i];
+        if (item->weapon_number == -1) {
             if (IS_A(to->supplied_unit, OBJECT_BUILDING) &&
                 ((Building *)to->supplied_unit)->building_kind == BUILDING_SILO) {
-                ((Building *)to->supplied_unit)->FUN_0042f5b0(item->field_4);
-                remove_at(&to->field_c, i);
+                ((Building *)to->supplied_unit)->FUN_0042f5b0(item->ammunition_entry);
+                remove_at(&to->ammunition, i);
                 count--;
                 continue;
             }
             if (IS_A(to->supplied_unit, OBJECT_MINELAYER)) {
                 MineLayer *layer = (MineLayer *)to->supplied_unit;
-                int room = layer->entry_values[0xd0 / 4] - layer->field_198;
-                if (item->field_8 <= room) {
-                    layer->FUN_00533de0(item->field_4, item->field_8);
-                    remove_at(&to->field_c, i);
+                int room = layer->entry_values[0xd0 / 4] - layer->ammunition;
+                if (item->amount <= room) {
+                    layer->add_ammunition(item->ammunition_entry, item->amount);
+                    remove_at(&to->ammunition, i);
                     count--;
                     continue;
                 }
-                layer->FUN_00533de0(item->field_4, room);
-                item->field_8 -= room;
+                layer->add_ammunition(item->ammunition_entry, room);
+                item->amount -= room;
                 i++;
                 part = 1;
                 continue;
             }
         } else {
-            MapObject *object = to->supplied_unit->child(item->field_0 / 2);
-            if (object && item->field_0 % 2 != 0)
+            MapObject *object = to->supplied_unit->child(item->weapon_number / 2);
+            if (object && item->weapon_number % 2 != 0)
                 object = object->child(0);
             if (object && IS_A(object, OBJECT_WEAPON)) {
                 Weapon *weapon = (Weapon *)object;
                 int room = weapon->entry_values[0x88 / 4] - weapon->ammunition;
-                if (item->field_8 <= room) {
-                    weapon->FUN_0044ccf0(item->field_4, item->field_8);
-                    remove_at(&to->field_c, i);
+                if (item->amount <= room) {
+                    weapon->load_ammunition(item->ammunition_entry, item->amount);
+                    remove_at(&to->ammunition, i);
                     count--;
                     continue;
                 }
-                weapon->FUN_0044ccf0(item->field_4, room);
-                item->field_8 -= room;
+                weapon->load_ammunition(item->ammunition_entry, room);
+                item->amount -= room;
                 i++;
                 part = 1;
                 continue;
@@ -957,43 +958,43 @@ void SupplyVehicle::FUN_0054e490()
         i++;
         part = 1;
     }
-    if (field_1ac && field_1ac->flags & 2)
-        field_1ac->FUN_00431650(this, to->supplied_unit);
-    if (!part && to->field_c.count > 0)
-        to->field_c.count = 0;
-    clear(units_to_supply.elements[next_unit].supplied_unit, DAT_007377e0);
+    if (last_loading_building && last_loading_building->flags & 2)
+        last_loading_building->FUN_00431650(this, to->supplied_unit);
+    if (!part && to->ammunition.count > 0)
+        to->ammunition.count = 0;
+    clear(units_to_supply.elements[next_unit].supplied_unit, g_null_object_supply);
 }
 
 // --- what its script asks -----------------------------------------------------
 
-void SupplyVehicle::FUN_0054e730()
+void SupplyVehicle::own_load_supplies()
 {
-    FUN_00535e10(0x17);
+    start_action(0x17);
 }
 
-void SupplyVehicle::FUN_0054e760()
+void SupplyVehicle::own_bring_supplies()
 {
-    FUN_00535e10(0x18);
+    start_action(0x18);
 }
 
-int SupplyVehicle::FUN_0054e790()
+int SupplyVehicle::own_is_loading_supplies()
 {
-    if (field_1cc == 1 && (action_state == STATE_UP_FIRST || action_state == STATE_TURN ||
-                           action_state == STATE_GO || action_state == STATE_LOAD))
+    if (journey == 1 && (action_state == STATE_UP_FIRST || action_state == STATE_TURN ||
+                         action_state == STATE_GO || action_state == STATE_LOAD))
         return 1;
     return 0;
 }
 
-int SupplyVehicle::FUN_0054e7e0()
+int SupplyVehicle::own_is_bringing_supplies()
 {
-    if (field_1cc == 2 && (action_state == STATE_UP_FIRST || action_state == STATE_TURN ||
-                           action_state == STATE_GO || action_state == STATE_DOWN ||
-                           action_state == STATE_DELIVER || action_state == STATE_UP))
+    if (journey == 2 && (action_state == STATE_UP_FIRST || action_state == STATE_TURN ||
+                         action_state == STATE_GO || action_state == STATE_DOWN ||
+                         action_state == STATE_DELIVER || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int SupplyVehicle::FUN_0054e840()
+int SupplyVehicle::own_has_units_to_supply()
 {
     if (next_unit == -1 || next_unit >= units_to_supply.count)
         return 0;
@@ -1003,53 +1004,53 @@ int SupplyVehicle::FUN_0054e840()
     return 0;
 }
 
-int SupplyVehicle::FUN_0054e8a0(Building *building)
+int SupplyVehicle::own_set_loading_building(Building *building)
 {
     if (building)
         return FUN_0054db40(building);
     return 0;
 }
 
-int SupplyVehicle::FUN_0054e900()
+int SupplyVehicle::own_loading_place_x()
 {
     if (!loading_building)
-        field_19c.copy(position);
-    return high_byte(field_19c.x);
+        loading_place.copy(position);
+    return high_byte(loading_place.x);
 }
 
-int SupplyVehicle::FUN_0054e960()
+int SupplyVehicle::own_loading_place_y()
 {
-    return high_byte(field_19c.y);
+    return high_byte(loading_place.y);
 }
 
-int SupplyVehicle::FUN_0054e990()
+int SupplyVehicle::own_loading_place_layer()
 {
-    return field_19c.z >> 13;
+    return loading_place.z >> 13;
 }
 
-int SupplyVehicle::FUN_0054e9c0()
+int SupplyVehicle::own_waiting_place_x()
 {
     if (loading_building) {
-        loading_building->FUN_004346e0(&field_1a6);
+        loading_building->get_exit_target(&waiting_tile);
     } else {
-        field_1a6.x = tile_x();
-        field_1a6.y = tile_y();
-        field_1a6.z = layer();
+        waiting_tile.x = tile_x();
+        waiting_tile.y = tile_y();
+        waiting_tile.z = layer();
     }
-    return field_1a6.x;
+    return waiting_tile.x;
 }
 
-int SupplyVehicle::FUN_0054ea30()
+int SupplyVehicle::own_waiting_place_y()
 {
-    return field_1a6.y;
+    return waiting_tile.y;
 }
 
-int SupplyVehicle::FUN_0054ea60()
+int SupplyVehicle::own_waiting_place_layer()
 {
-    return field_1a6.z;
+    return waiting_tile.z;
 }
 
-CActive *SupplyVehicle::FUN_0054ea90()
+CActive *SupplyVehicle::own_get_unit_to_supply()
 {
     if (next_unit == -1 || next_unit >= units_to_supply.count ||
         !units_to_supply.elements[next_unit].supplied_unit)
@@ -1057,7 +1058,7 @@ CActive *SupplyVehicle::FUN_0054ea90()
     return units_to_supply.elements[next_unit].supplied_unit;
 }
 
-int SupplyVehicle::FUN_0054eae0()
+int SupplyVehicle::own_can_reach_unit_to_supply()
 {
     if (next_unit == -1 || next_unit >= units_to_supply.count)
         return 0;
@@ -1074,7 +1075,7 @@ int SupplyVehicle::FUN_0054eae0()
     return 1;
 }
 
-int SupplyVehicle::FUN_0054ebe0()
+int SupplyVehicle::own_is_unit_to_supply_gone()
 {
     if (next_unit == -1 || next_unit >= units_to_supply.count)
         return 0;
@@ -1084,33 +1085,33 @@ int SupplyVehicle::FUN_0054ebe0()
     return 1;
 }
 
-int SupplyVehicle::FUN_0054ec40()
+int SupplyVehicle::own_end_unit_to_supply()
 {
     if (next_unit < 0 || next_unit >= units_to_supply.count) {
         next_unit = -1;
-        FUN_00547ac0_s137(0);
+        set_followed(0);
         return 0;
     }
     SupplyRequest *element = &units_to_supply.elements[next_unit];
     if (element->supplied_unit) {
-        if (field_1ac && field_1ac->flags & 2)
-            field_1ac->FUN_00431740(this, element->supplied_unit, element->field_8);
+        if (last_loading_building && last_loading_building->flags & 2)
+            last_loading_building->FUN_00431740(this, element->supplied_unit, element->asked_tick);
         else
             player_part()->FUN_004ceff0((Building *)this, element->supplied_unit,
-                                        element->field_8);
-        clear(units_to_supply.elements[next_unit].supplied_unit, DAT_007377e0);
+                                        element->asked_tick);
+        clear(units_to_supply.elements[next_unit].supplied_unit, g_null_object_supply);
     }
     next_unit++;
     if (next_unit >= units_to_supply.count) {
         next_unit = -1;
-        FUN_00547ac0_s137(0);
+        set_followed(0);
         return 0;
     }
-    FUN_00547ac0_s137(units_to_supply.elements[next_unit].supplied_unit);
+    set_followed(units_to_supply.elements[next_unit].supplied_unit);
     return 1;
 }
 
-int SupplyVehicle::FUN_0054ed70()
+int SupplyVehicle::own_unit_to_supply_x()
 {
     if (next_unit >= 0 && next_unit < units_to_supply.count &&
         units_to_supply.elements[next_unit].supplied_unit) {
@@ -1118,38 +1119,39 @@ int SupplyVehicle::FUN_0054ed70()
         if (kind == 3 || kind == 4 || kind == 5) {
             int facing;
             units_to_supply.elements[next_unit].supplied_unit
-                ->FUN_00414f00(&DAT_00789cec, &facing);
+                ->FUN_00414f00(&g_supplied_unit_position, &facing);
         } else {
-            units_to_supply.elements[next_unit].supplied_unit->FUN_0054a5c0(&position, kind, &DAT_00789cec);
-            DAT_00789cec.z = DAT_00789cec.z == 0
-                                       ? g_ground_height[DAT_00789cec.y][DAT_00789cec.x]
+            units_to_supply.elements[next_unit].supplied_unit->FUN_0054a5c0(&position, kind,
+                                                                            &g_supplied_unit_position);
+            g_supplied_unit_position.z = g_supplied_unit_position.z == 0
+                                       ? g_ground_height[g_supplied_unit_position.y][g_supplied_unit_position.x]
                                        : 0x800;
-            DAT_00789cec.y = DAT_00789cec.y * 0x100 + 0x80;
-            DAT_00789cec.x = DAT_00789cec.x * 0x100 + 0x80;
+            g_supplied_unit_position.y = g_supplied_unit_position.y * 0x100 + 0x80;
+            g_supplied_unit_position.x = g_supplied_unit_position.x * 0x100 + 0x80;
         }
-        return high_byte(DAT_00789cec.x);
+        return high_byte(g_supplied_unit_position.x);
     }
-    DAT_00789cec.copy(position);
-    return high_byte(DAT_00789cec.x);
+    g_supplied_unit_position.copy(position);
+    return high_byte(g_supplied_unit_position.x);
 }
 
-int SupplyVehicle::LS_0054ed50()
+int SupplyVehicle::own_unit_to_supply_y()
 {
-    return high_byte(DAT_00789cec.y);
+    return high_byte(g_supplied_unit_position.y);
 }
 
-int SupplyVehicle::FUN_0054ef00()
+int SupplyVehicle::own_unit_to_supply_layer()
 {
-    return DAT_00789cec.z >> 13;
+    return g_supplied_unit_position.z >> 13;
 }
 
-int SupplyVehicle::FUN_0054ef30()
+int SupplyVehicle::own_is_at_unit_to_supply()
 {
     WORD height;
-    return FUN_0054da20(&height);
+    return is_at_unit(&height);
 }
 
-void SupplyVehicle::FUN_0054ef70()
+void SupplyVehicle::own_hold_unit_to_supply()
 {
     SupplyRequest *to = current();
     if (to && !((position.z ^ to->supplied_unit->position.z) & 0xe000)) {
@@ -1164,7 +1166,7 @@ void SupplyVehicle::FUN_0054ef70()
     }
 }
 
-CountedObject *SupplyVehicle::FUN_0054f060()
+CountedObject *SupplyVehicle::own_find_supply_building()
 {
-    return FUN_00412f80(8);
+    return nearest_building_of_kind(8);
 }

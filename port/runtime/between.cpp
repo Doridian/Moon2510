@@ -12,27 +12,27 @@
 #include "../../src/renderer.h"
 #include "runtime.h"
 
-extern "C" Type_004639c0 DAT_00759f28;  // held by the ticks or a frame
-extern "C" volatile __int64 DAT_00759ef0;       // the shortest time between two frames,
-extern "C" volatile __int64 DAT_00759ee8;       // and the longest; 0: a frame for every tick
-extern "C" Type_004639c0 DAT_00759f24;  // the ticks go on
-extern "C" volatile __int64 DAT_00759f18;       // when the next is due
+extern "C" OwnedHandle g_tick_mutex;    // held by the ticks or a frame
+extern "C" volatile __int64 g_shortest_frame_interval;  // the shortest time between two frames,
+extern "C" volatile __int64 g_longest_frame_interval;  // and the longest; 0: a frame for every tick
+extern "C" OwnedHandle g_not_paused_event;  // the ticks go on
+extern "C" volatile __int64 g_next_tick_time;   // when the next is due
 extern "C" __int64 game_clock();        // the clock
-extern "C" int DAT_00a66d74;            // the clock's counts a millisecond
+extern "C" int g_clock_rate;            // the clock's counts a millisecond
 extern "C" void FUN_005f9de0();         // the cameras, for a frame
 extern "C" void __stdcall draw_screen(int still);
 void moon_show_later(bool later);       // port/platform/windows_programs.cpp
 void moon_show();
 
 // What drawing moves on by itself
-extern "C" int DAT_007518f0;            // whether the time goes on in it
+extern "C" int g_weather_moves;         // whether the time goes on in it
 extern "C" BYTE DAT_00a3c98d;           // the angle of the meshes in the buttons
-extern "C" int DAT_009dcd9c;
-extern "C" int DAT_009db904;            // how much longer the logo is shown
-extern "C" float DAT_00751240;          // how many frames a second, which the rain falls by
-extern "C" float DAT_007518bc;          // how far the land is drawn, by how long frames take
-extern "C" int DAT_009db3f0;
-extern "C" int DAT_009db3f4;
+extern "C" int g_view_turn;
+extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
+extern "C" float g_frames_a_second;     // how many frames a second, which the rain falls by
+extern "C" float g_draw_distance;       // how far the land is drawn, by how long frames take
+extern "C" int g_first_frame_index;
+extern "C" int g_next_frame_index;
 
 int moon_frames = 20;
 int moon_frames_between;
@@ -40,15 +40,15 @@ int moon_frames_between;
 // How long it had the turn
 static int64_t draw_between()
 {
-    WaitForSingleObject(DAT_00759f28.field_0, INFINITE);
+    WaitForSingleObject(g_tick_mutex.handle, INFINITE);
     int64_t held = platform::clock_now();
     FUN_005f9de0();
-    int time_on = DAT_007518f0, turned = DAT_009dcd9c, logo = DAT_009db904;
-    int counted = DAT_009dcddc, first_counted = DAT_009dcde0;
-    int timed = DAT_009db3f4, first_timed = DAT_009db3f0;
-    float rate = DAT_00751240, land = DAT_007518bc;
+    int time_on = g_weather_moves, turned = g_view_turn, logo = g_logo_ticks_left;
+    int counted = g_next_frame_record, first_counted = g_first_frame_record;
+    int timed = g_next_frame_index, first_timed = g_first_frame_index;
+    float rate = g_frames_a_second, land = g_draw_distance;
     BYTE angle = DAT_00a3c98d;
-    DAT_007518f0 = 0;
+    g_weather_moves = 0;
     DAT_00a3c98d -= 0x16;               // (it adds that before the first is drawn)
     moon_random_again(true);
     moon_point_ahead(true);
@@ -56,18 +56,18 @@ static int64_t draw_between()
     draw_screen(1);
     moon_point_ahead(false);
     moon_random_again(false);
-    DAT_007518f0 = time_on;
+    g_weather_moves = time_on;
     DAT_00a3c98d = angle;
-    DAT_009dcd9c = turned;
-    DAT_009db904 = logo;
-    DAT_009dcddc = counted;
-    DAT_009dcde0 = first_counted;
-    DAT_009db3f4 = timed;
-    DAT_009db3f0 = first_timed;
-    DAT_00751240 = rate;
-    DAT_007518bc = land;
+    g_view_turn = turned;
+    g_logo_ticks_left = logo;
+    g_next_frame_record = counted;
+    g_first_frame_record = first_counted;
+    g_next_frame_index = timed;
+    g_first_frame_index = first_timed;
+    g_frames_a_second = rate;
+    g_draw_distance = land;
     moon_frames_between++;
-    ReleaseSemaphore(DAT_00759f28.field_0, 1, 0);
+    ReleaseSemaphore(g_tick_mutex.handle, 1, 0);
     held = platform::clock_now() - held;
     moon_show();
     return held;
@@ -77,9 +77,9 @@ static int64_t draw_between()
 // slower: then the frame waits for the tick, which is over soon
 static void let_tick_go(int64_t held)
 {
-    if (!DAT_00759f24.field_0 || WaitForSingleObject(DAT_00759f24.field_0, 0) != WAIT_OBJECT_0)
+    if (!g_not_paused_event.handle || WaitForSingleObject(g_not_paused_event.handle, 0) != WAIT_OBJECT_0)
         return;                         // the game is held
-    int64_t left = (DAT_00759f18 - game_clock()) / DAT_00a66d74 * (platform::CLOCK_RATE / 1000);
+    int64_t left = (g_next_tick_time - game_clock()) / g_clock_rate * (platform::CLOCK_RATE / 1000);
     if (left >= 0 && left < held)
         platform::clock_sleep((uint32_t)(left / (platform::CLOCK_RATE / 1000)) + 1);
 }
@@ -93,11 +93,11 @@ int moon_draw_between(int left)
             draw_between();
         return left;
     }
-    if (!DAT_00759ee8 || left <= 0 || !DAT_00a66d74)
+    if (!g_longest_frame_interval || left <= 0 || !g_clock_rate)
         return left;
     const int64_t A_MILLISECOND = platform::CLOCK_RATE / 1000;
     static int64_t took, held;          // the last one's time, and that with the turn
-    int64_t whole = DAT_00759ef0 / DAT_00a66d74 * A_MILLISECOND;
+    int64_t whole = g_shortest_frame_interval / g_clock_rate * A_MILLISECOND;
     int64_t end = platform::clock_now() + left * A_MILLISECOND, start = end - whole;
     int parts = (int)lround((double)whole * moon_frames / platform::CLOCK_RATE);
     for (int i = 1; i < parts; i++) {

@@ -13,37 +13,37 @@
 #include "resize.h"
 
 // Those already ended, by bit
-extern "C" BYTE DAT_00a3d218;
-extern "C" BYTE DAT_00a3d204;
+extern "C" BYTE g_ended_windows;
+extern "C" BYTE g_ended_window_statics;
 
-extern "C" ByteText LSDAT_00a5e3fc;         // the scheme's name
+extern "C" ByteText g_scheme_name;          // the scheme's name
 // The windows that no header has: the map's,
-extern "C" Counted *DAT_00a3d250;
-extern "C" Counted *DAT_00a3d214;           // the lines between the views
-extern "C" Counted *DAT_00a3d210;
+extern "C" Counted *g_map_window;
+extern "C" Counted *g_first_view_line;      // the lines between the views
+extern "C" Counted *g_second_view_line;
 extern "C" Counted *DAT_00a3d20c;           // a window of its own
-extern "C" Counted *DAT_00a3d208;           // the main menu's page
-extern "C" Counted *DAT_00a3d228;           // the dialog on it
-extern "C" WideText DAT_00a3d1e0;           // the last message
-extern "C" Position DAT_00a3d1d8;           // where the mouse's buttons were pressed: the left
+extern "C" Counted *g_main_menu_window;     // the main menu's page
+extern "C" Counted *g_main_menu_dialog;     // the dialog on it
+extern "C" WideText g_last_message;         // the last message
+extern "C" Position g_left_pressed_tile;    // where the mouse's buttons were pressed: the left
 extern "C" Position DAT_00a3d1d2;           // the middle
-extern "C" Position DAT_00a3d1c8;           // and the right
-extern "C" HANDLE DAT_00a3d1c0;
-extern "C" RECT DAT_00a3d240;               // the compass' place
-extern "C" Texture *DAT_00a3d1bc;           // the compass' texture
+extern "C" Position g_right_pressed_tile;   // and the right
+extern "C" HANDLE g_messages_semaphore;
+extern "C" RECT g_compass_place;            // the compass' place
+extern "C" Texture *g_compass_texture;      // the compass' texture
 
 extern "C" void LS_0065de70()
 {
-    if (!(DAT_00a3d218 & 1)) {
-        DAT_00a3d218 |= 1;
-        LSDAT_00a5e3fc.release();
-        LSDAT_00a5e3fc.buffer = 0;
+    if (!(g_ended_windows & 1)) {
+        g_ended_windows |= 1;
+        g_scheme_name.release();
+        g_scheme_name.buffer = 0;
     }
 }
 
 extern "C" void LS_0065de50()
 {
-    LSDAT_00a5e3fc.init();
+    g_scheme_name.init();
     atexit(LS_0065de70);
 }
 
@@ -64,22 +64,22 @@ extern "C" void LS_0065de50()
         atexit(ended);                                                          \
     }
 
-WINDOW(DAT_00a3d250, DAT_00a3d218, 2, FUN_0064df40, FUN_0064df60)
-WINDOW(g_top_bar, DAT_00a3d218, 4, FUN_0064dfa0, FUN_0064dfc0)
-WINDOW(g_selection_panel, DAT_00a3d218, 8, FUN_0064e000, FUN_0064e020)
-WINDOW(g_production_panel, DAT_00a3d218, 0x10, FUN_0064e060, FUN_0064e080)
-WINDOW(DAT_00a3d214, DAT_00a3d218, 0x20, FUN_0064e0c0, FUN_0064e0e0)
-WINDOW(DAT_00a3d210, DAT_00a3d218, 0x40, FUN_0064e120, FUN_0064e140)
-WINDOW(DAT_00a3d224, DAT_00a3d218, 0x80, FUN_0064e180, FUN_0064e1a0)
-WINDOW(DAT_00a3d20c, DAT_00a3d204, 1, FUN_0064e1e0, FUN_0064e200)
-WINDOW(DAT_00a3d208, DAT_00a3d204, 2, FUN_0064e240, FUN_0064e260)
-WINDOW(DAT_00a3d228, DAT_00a3d204, 4, FUN_0064e2a0, FUN_0064e2c0)
+WINDOW(g_map_window, g_ended_windows, 2, FUN_0064df40, FUN_0064df60)
+WINDOW(g_top_bar, g_ended_windows, 4, FUN_0064dfa0, FUN_0064dfc0)
+WINDOW(g_selection_panel, g_ended_windows, 8, FUN_0064e000, FUN_0064e020)
+WINDOW(g_production_panel, g_ended_windows, 0x10, FUN_0064e060, FUN_0064e080)
+WINDOW(g_first_view_line, g_ended_windows, 0x20, FUN_0064e0c0, FUN_0064e0e0)
+WINDOW(g_second_view_line, g_ended_windows, 0x40, FUN_0064e120, FUN_0064e140)
+WINDOW(g_text_panel, g_ended_windows, 0x80, FUN_0064e180, FUN_0064e1a0)
+WINDOW(DAT_00a3d20c, g_ended_window_statics, 1, FUN_0064e1e0, FUN_0064e200)
+WINDOW(g_main_menu_window, g_ended_window_statics, 2, FUN_0064e240, FUN_0064e260)
+WINDOW(g_main_menu_dialog, g_ended_window_statics, 4, FUN_0064e2a0, FUN_0064e2c0)
 
 #define ARRAY(array, type, bit, made, ended)                                    \
     extern "C" void ended()                                                     \
     {                                                                           \
-        if (!(DAT_00a3d204 & bit)) {                                            \
-            DAT_00a3d204 |= bit;                                                \
+        if (!(g_ended_window_statics & bit)) {                                  \
+            g_ended_window_statics |= bit;                                      \
             destruct_array(&array, &type::vftable, (Counted **)0);              \
         }                                                                       \
     }                                                                           \
@@ -93,20 +93,20 @@ WINDOW(DAT_00a3d228, DAT_00a3d204, 4, FUN_0064e2a0, FUN_0064e2c0)
         atexit(ended);                                                          \
     }
 
-ARRAY(DAT_00a3d1f0, Class_0073c738, 8, FUN_0064e300, FUN_0064e330)      // the messages
+ARRAY(g_message_texts, MessageTextArray, 8, FUN_0064e300, FUN_0064e330)  // the messages
 
 extern "C" void FUN_0064e3d0()
 {
-    if (!(DAT_00a3d204 & 0x10)) {
-        DAT_00a3d204 |= 0x10;
-        DAT_00a3d1e0.release();
-        DAT_00a3d1e0.buffer = 0;
+    if (!(g_ended_window_statics & 0x10)) {
+        g_ended_window_statics |= 0x10;
+        g_last_message.release();
+        g_last_message.buffer = 0;
     }
 }
 
 extern "C" void FUN_0064e3b0()
 {
-    DAT_00a3d1e0.init();
+    g_last_message.init();
     atexit(FUN_0064e3d0);
 }
 
@@ -118,17 +118,17 @@ extern "C" void FUN_0064e3b0()
         position.z = 0;                                                         \
     }
 
-POSITION(DAT_00a3d1d8, FUN_0064e410)
+POSITION(g_left_pressed_tile, FUN_0064e410)
 POSITION(DAT_00a3d1d2, FUN_0064e430)
-POSITION(DAT_00a3d1c8, FUN_0064e450)
+POSITION(g_right_pressed_tile, FUN_0064e450)
 
 extern "C" void FUN_0064e490()
 {
-    if (!(DAT_00a3d204 & 0x20)) {
-        DAT_00a3d204 |= 0x20;
-        if (DAT_00a3d1c0) {
-            HANDLE handle = DAT_00a3d1c0;
-            DAT_00a3d1c0 = 0;
+    if (!(g_ended_window_statics & 0x20)) {
+        g_ended_window_statics |= 0x20;
+        if (g_messages_semaphore) {
+            HANDLE handle = g_messages_semaphore;
+            g_messages_semaphore = 0;
             CloseHandle(handle);
         }
     }
@@ -136,31 +136,31 @@ extern "C" void FUN_0064e490()
 
 extern "C" void FUN_0064e470()
 {
-    DAT_00a3d1c0 = 0;
+    g_messages_semaphore = 0;
     atexit(FUN_0064e490);
 }
 
 extern "C" void FUN_0064e4d0()
 {
-    DAT_00a3d240.left = 0;
-    DAT_00a3d240.top = 0;
-    DAT_00a3d240.right = 0;
-    DAT_00a3d240.bottom = 0;
+    g_compass_place.left = 0;
+    g_compass_place.top = 0;
+    g_compass_place.right = 0;
+    g_compass_place.bottom = 0;
 }
 
 extern "C" void FUN_0064e510()
 {
-    if (!(DAT_00a3d204 & 0x40)) {
-        DAT_00a3d204 |= 0x40;
-        if (DAT_00a3d1bc)
-            DAT_00a3d1bc->release_reference();
+    if (!(g_ended_window_statics & 0x40)) {
+        g_ended_window_statics |= 0x40;
+        if (g_compass_texture)
+            g_compass_texture->release_reference();
     }
 }
 
 extern "C" void FUN_0064e4f0()
 {
-    DAT_00a3d1bc = 0;
+    g_compass_texture = 0;
     atexit(FUN_0064e510);
 }
 
-ARRAY(DAT_00a3d1a0, Class_0073c748, 0x80, FUN_0064e540, FUN_0064e570)   // the cameras
+ARRAY(g_cameras, CameraArray, 0x80, FUN_0064e540, FUN_0064e570)         // the cameras

@@ -183,7 +183,7 @@ machine code and does the same. One is left out, and the program says so:
 0x5e57e0, which registers Glide's console commands.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
-0x20000888, `TextureImage::FUN_0061ae50`, by Intel's library), but none of
+0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
 the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
 does: all are 0x8888. Nothing else in `src/` uses the library. So `FUN_005c2850`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
@@ -251,7 +251,7 @@ with one would run the base's function.
    by the fields the original's code looks at: the same places in both classes
    at 64 bits, and the same behind an address (`alike`, tools/port_slots.py).
    That settles 274 of 279; a function that only gives a field is made anew for
-   its class. The five left are fine as they are: three of `Class_00731178`,
+   its class. The five left are fine as they are: three of `SortedObjectArray`,
    which only ever is a local of `Found`'s and is neither saved nor deleted by
    its table; a base's deleting destructor (0x476970) that is its derived
    class's; and 0x46c890, which only gives the elements' block back.
@@ -310,7 +310,7 @@ multiple of 16 (clang++ reads them with `movaps`), and an alias is where its
 owner puts it. So a global that reaches past the end of the one it starts in is
 no alias but has room of its own: the two only touch because the original's loop
 counts from before its array (`g_archive_ids`). And an owner that isn't an array
-itself is moved for the one inside it to be at 16 (`DAT_00a3e854`, the turns).
+itself is moved for the one inside it to be at 16 (`g_next_order_numbers`, the turns).
 What can't be helped is in the linker's notes ("arrays ... that aren't at 16").
 
 Before `WinMain` the C runtime calls 376 functions from a table to make the
@@ -422,7 +422,7 @@ different game (docs/PLATFORM.md, "Numbers").
   SSE's conversion. With SSE the skirmish, the saved game and the tutorial were
   the original's all the same, and the campaign's mission wasn't: a point on a
   vehicle, `(int)(sine * a + cosine * b)`, came out a hair under a whole number
-  on the x87 and on it in `float`s (`FUN_005f0030`).
+  on the x87 and on it in `float`s (`position_of_slot`).
 - clang has no x87 for that, but `-ffp-eval-method=double`: every operation
   on `float`s is done on `double`s, and only what's stored, given or returned
   is a `float`. By its description that's the x87 at 53 bits but for the
@@ -494,7 +494,7 @@ A script's cell stays 32 bits. An object in one is a handle ("Addresses in
 32-bit words"); a text and a variable's address are offsets from a base of
 their own. A text of 16-bit characters can be either: the game's scripts only
 hand on a player's name, which a native gave them, but one of ours (`goals`)
-gives texts of its own. A function is a place in the code (`Type_006ce670_f`, the offset +
+gives texts of its own. A function is a place in the code (`ScriptFunction`, the offset +
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
@@ -678,7 +678,7 @@ tables already had (each was a difference or a crash in one of these games):
 - **A static member in a slot** got the object as its first argument. The
   generator reads which are static from the source, and gives them their
   arguments without it. At 64 bits it was a crash far from its cause: each
-  line of a building page's tip (slot 44 of `Class_00733ed4`) counted itself
+  line of a building page's tip (slot 44 of `BuildPage`) counted itself
   up in the page's vtable, taken for its text, and the page's destructor was
   then called five bytes in, as the windows closed for a load.
 - **A vtable named by its address** (`const Vftable DAT_...`) was a global of

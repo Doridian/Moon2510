@@ -19,26 +19,26 @@ struct Type_00a3e46c {
 };
 
 extern "C" int DAT_00a3e218;
-extern "C" Type_00a3e46c DAT_00a3e46c;
+extern "C" Type_00a3e46c g_talk_options;
 extern "C" void __stdcall FUN_00679440(int on);
 
 extern "C" void FUN_006793b0()
 {
-    DAT_00a3e218 = Command().FUN_006f07c0("Video.ShowPos", FUN_00679440)
+    DAT_00a3e218 = Command().set_int_function("Video.ShowPos", FUN_00679440)
                          ->limits(0, 1)->add();
 }
 
 extern "C" void __stdcall FUN_00679440(int on)
 {
     if (on)
-        DAT_00a3e46c.shown = 1;
+        g_talk_options.shown = 1;
     else
-        DAT_00a3e46c.shown = 0;
+        g_talk_options.shown = 0;
 }
 
-VARIABLE(LS_0068cde0, LSDAT_00a61048, "Video.ShowNewVideoInCampaign", LSDAT_007719c8)
-VARIABLE(LS_0068ce70, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", LSDAT_007719cc)
-VARIABLE(LS_0068cf00, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", LSDAT_00a614a4)
+VARIABLE(LS_0068cde0, LSDAT_00a61048, "Video.ShowNewVideoInCampaign", g_campaign_films_shown)
+VARIABLE(LS_0068ce70, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", g_skirmish_films_shown)
+VARIABLE(LS_0068cf00, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", g_network_films_shown)
 
 extern "C" int DAT_00a3e620;            // the console has the network's
 extern "C" int g_turn_flags;
@@ -56,10 +56,10 @@ extern "C" void FUN_0067d160()
         && Command().add_int("Network.Down", DAT_00752e60)->add()
         && Command().add_int("Network.Up1", DAT_00752e64)->add()
         && Command().add_int("Network.Down1", DAT_00752e68)->add()
-        && Command().FUN_006f0ec0("Network.Info", FUN_0069f440)->add();
+        && Command().set_int_int_function("Network.Info", FUN_0069f440)->add();
 }
 
-Type_00677620 *Type_00677620::construct()
+MoviePlayer *MoviePlayer::construct()
 {
     field_0 = 0;
     field_4 = 0;

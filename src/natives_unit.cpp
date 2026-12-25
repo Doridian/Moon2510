@@ -12,261 +12,261 @@
 #include "port.h"
 #include "objectkind.h"
 
-extern "C" void __stdcall FUN_0044a5c0(MapObject *unit)
+extern "C" void __stdcall native_put_building_down(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s270();
+        unit->put_building_down();
 }
 
-extern "C" void __stdcall FUN_0044a5f0(MapObject *unit)
+extern "C" void __stdcall native_start_ground_work(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s271();
+        unit->start_ground_work();
 }
 
-extern "C" int __stdcall FUN_0044a620(MapObject *unit)
+extern "C" int __stdcall native_is_doing_work(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s272();
+        return unit->is_doing_work();
     return 0;
 }
 
-extern "C" void __stdcall FUN_0044a680(MapObject *unit, int a, int b, int c, int d, int e)
+extern "C" void __stdcall native_set_building_to_put(MapObject *unit, int a, int b, int c, int d, int e)
 {
     if (unit)
-        unit->FUN_0054b720_s273(a, b, c, d, e);
+        unit->set_building_to_put(a, b, c, d, e);
 }
 
-extern "C" void __stdcall FUN_0044a860(MapObject *unit, int a)
+extern "C" void __stdcall native_set_ground_work(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s274(a);
+        unit->set_ground_work(a);
 }
 
-extern "C" int __stdcall FUN_0044a8b0(MapObject *unit)
+extern "C" int __stdcall native_work(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s275();
+        return unit->get_work();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044a8e0(MapObject *unit)
+extern "C" int __stdcall native_can_work_here(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s276();
+        return unit->can_work_here();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044a930(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_work_from(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s277(a, b, c);
+        return unit->can_work_from(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044aa00(MapObject *unit)
+extern "C" int __stdcall native_work_tile_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s278();
+        return unit->work_tile_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044aec0(MapObject *unit)
+extern "C" int __stdcall native_work_tile_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s279();
+        return unit->work_tile_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044aef0(MapObject *unit)
+extern "C" int __stdcall native_work_tile_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s280();
+        return unit->work_tile_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044b870(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_add_work_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s282(a, b, c);
+        return unit->add_work_point(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044ba80(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_work_at_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s283(a, b, c);
+        return unit->can_work_at_point(a, b, c);
     return 0;
 }
 
-extern "C" void __stdcall FUN_0044bbb0(MapObject *unit)
+extern "C" void __stdcall native_clear_work_points(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s284();
+        unit->clear_work_points();
 }
 
-extern "C" int __stdcall FUN_0044bbf0(MapObject *unit)
+extern "C" int __stdcall native_work_point_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s285();
+        return unit->work_point_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044bcf0(MapObject *unit)
+extern "C" int __stdcall native_work_point_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s286();
+        return unit->work_point_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044bdf0(MapObject *unit)
+extern "C" int __stdcall native_work_point_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s287();
+        return unit->work_point_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044bea0(MapObject *unit)
+extern "C" int __stdcall native_has_work_points(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s288();
+        return unit->has_work_points();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0044bf40(MapObject *unit)
+extern "C" int __stdcall native_next_work_point(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s289();
+        return unit->next_work_point();
     return 0;
 }
 
-extern "C" void __stdcall FUN_0045b6a0(MapObject *unit)
+extern "C" void __stdcall native_take_load(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s197();
+        unit->take_load();
 }
 
-extern "C" void __stdcall FUN_0045b6d0(MapObject *unit)
+extern "C" void __stdcall native_deliver_load(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s198();
+        unit->deliver_load();
 }
 
-extern "C" void __stdcall FUN_0045b700(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_take_load_at_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s199(a, b, c);
+        unit->take_load_at_tile(a, b, c);
 }
 
-extern "C" int __stdcall FUN_0045b770(MapObject *unit)
+extern "C" int __stdcall native_is_taking_load(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s200();
+        return unit->is_taking_load();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b7d0(MapObject *unit)
+extern "C" int __stdcall native_is_delivering_load(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s201();
+        return unit->is_delivering_load();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b830(MapObject *unit)
+extern "C" int __stdcall native_carries_load(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s202();
+        return unit->carries_load();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b860(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_set_source_building(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s203(a);
+        return unit->set_source_building(a);
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045b8e0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_source_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s204();
+        return unit->get_source_building();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b960(MapObject *unit)
+extern "C" int __stdcall native_source_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s205();
+        return unit->source_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b9a0(MapObject *unit)
+extern "C" int __stdcall native_source_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s206();
+        return unit->source_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045b9e0(MapObject *unit)
+extern "C" int __stdcall native_source_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s207();
+        return unit->source_place_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045ba20(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_set_receiving_building(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s208(a);
+        return unit->set_receiving_building(a);
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045baa0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_receiving_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s209();
+        return unit->get_receiving_building();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bb20(MapObject *unit)
+extern "C" int __stdcall native_receiving_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s210();
+        return unit->receiving_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bb60(MapObject *unit)
+extern "C" int __stdcall native_receiving_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s211();
+        return unit->receiving_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bba0(MapObject *unit)
+extern "C" int __stdcall native_receiving_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s212();
+        return unit->receiving_place_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bbe0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_load_place_x(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s213(a, b, c);
+        return unit->load_place_x(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bd30(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_load_place_y(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s214(a, b, c);
+        return unit->load_place_y(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_0045bd90(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_load_place_layer(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s215(a, b, c);
+        return unit->load_place_layer(a, b, c);
     return 0;
 }
 
@@ -291,10 +291,10 @@ extern "C" CountedObject *__stdcall FUN_0045be70(MapObject *unit)
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045beb0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_find_nearest_load(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s219();
+        return unit->find_nearest_load();
     return 0;
 }
 
@@ -324,92 +324,92 @@ extern "C" int __stdcall FUN_0049b510(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b570(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_set_harvest_building(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s182(a);
+        return unit->set_harvest_building(a);
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0049b640(MapObject *unit)
+extern "C" CountedObject *__stdcall native_harvest_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s183();
+        return unit->get_harvest_building();
     return 0;
 }
 
-extern "C" void __stdcall FUN_0049b6c0(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_set_harvest_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s184(a, b, c);
+        unit->set_harvest_tile(a, b, c);
 }
 
-extern "C" void __stdcall FUN_0049b730(MapObject *unit)
+extern "C" void __stdcall native_clear_harvest_tile(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s185();
+        unit->clear_harvest_tile();
 }
 
-extern "C" int __stdcall FUN_0049b760(MapObject *unit)
+extern "C" int __stdcall native_harvest_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s186();
+        return unit->harvest_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b7a0(MapObject *unit)
+extern "C" int __stdcall native_harvest_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s187();
+        return unit->harvest_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b7e0(MapObject *unit)
+extern "C" int __stdcall native_harvest_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s188();
+        return unit->harvest_place_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b820(MapObject *unit)
+extern "C" int __stdcall native_is_harvester_full(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s189();
+        return unit->is_harvester_full();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b860(MapObject *unit)
+extern "C" int __stdcall native_has_harvest(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s190();
+        return unit->has_harvest();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b890(MapObject *unit)
+extern "C" int __stdcall native_find_harvest_tile(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s191();
+        return unit->find_harvest_tile();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b920(MapObject *unit)
+extern "C" int __stdcall native_found_harvest_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s192();
+        return unit->found_harvest_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b950(MapObject *unit)
+extern "C" int __stdcall native_found_harvest_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s193();
+        return unit->found_harvest_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b980(MapObject *unit)
+extern "C" int __stdcall native_found_harvest_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s194();
+        return unit->found_harvest_layer();
     return 0;
 }
 
@@ -433,46 +433,46 @@ extern "C" void __stdcall MoveToPoint(MapObject *unit, int a, int b, int c)
         unit->MoveToPoint(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5970(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_move_to_exact_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s98(a, b, c);
+        unit->move_to_exact_point(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b59e0(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_land_at_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s99(a, b, c);
+        unit->land_at_point(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5a50(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_land_at_exact_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s100(a, b, c);
+        unit->land_at_exact_point(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5ac0(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_fly_to_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s101(a, b, c);
+        unit->fly_to_point(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5b30(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_fly_to_exact_point(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s102(a, b, c);
+        unit->fly_to_exact_point(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5ba0(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_move_one_step_towards(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s103(a, b, c);
+        unit->move_one_step_towards(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b5c10(MapObject *unit, int a, int b, int c, int d)
+extern "C" void __stdcall native_move_steps_towards(MapObject *unit, int a, int b, int c, int d)
 {
     if (unit)
-        unit->FUN_004786d0_s104(a, b, c, d);
+        unit->move_steps_towards(a, b, c, d);
 }
 
 extern "C" void __stdcall MoveToObject(MapObject *unit, CountedObject *a)
@@ -493,16 +493,16 @@ extern "C" void __stdcall Land(MapObject *unit)
         unit->Land();
 }
 
-extern "C" void __stdcall FUN_004b5e50(MapObject *unit, int a)
+extern "C" void __stdcall native_turn_to_angle(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s108(a);
+        unit->turn_to_angle(a);
 }
 
-extern "C" void __stdcall FUN_004b5e90(MapObject *unit)
+extern "C" void __stdcall native_enter_supply_building(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s109();
+        unit->enter_supply_building();
 }
 
 extern "C" int __stdcall IsMoving_59(MapObject *unit)
@@ -512,11 +512,11 @@ extern "C" int __stdcall IsMoving_59(MapObject *unit)
     return unit->IsMoving();
 }
 
-extern "C" int __stdcall FUN_004b5ef0(MapObject *unit)
+extern "C" int __stdcall native_is_entering_building(MapObject *unit)
 {
     if (!unit)
         return 0;
-    return unit->FUN_0049bd90_s111();
+    return unit->is_entering_building();
 }
 
 extern "C" int __stdcall GetHP_55(MapObject *unit)
@@ -533,71 +533,71 @@ extern "C" int __stdcall GetMaxHP_54(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6040(MapObject *unit)
+extern "C" int __stdcall native_next_tile_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_004786e0();
+        return unit->next_tile_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6080(MapObject *unit)
+extern "C" int __stdcall native_next_tile_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_004786f0();
+        return unit->next_tile_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b60b0(MapObject *unit)
+extern "C" int __stdcall native_next_tile_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_00478700();
+        return unit->next_tile_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b60e0(MapObject *unit)
+extern "C" int __stdcall native_next_tile_angle(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_00478710();
+        return unit->next_tile_angle();
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b6110(MapObject *unit, int a)
+extern "C" void __stdcall native_change_light_mode(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s116(a);
+        unit->change_light_mode(a);
 }
 
-extern "C" int __stdcall FUN_004b6150(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_stand_on_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s117(a, b, c);
+        return unit->can_stand_on_tile(a, b, c);
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b62c0(MapObject *unit)
+extern "C" void __stdcall native_ask_for_supply(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s118();
+        unit->ask_for_supply();
 }
 
-extern "C" int __stdcall FUN_004b6320(MapObject *unit)
+extern "C" int __stdcall native_weapon_count(MapObject *unit)
 {
     if (!unit)
         return 0;
-    return unit->FUN_0049bd90_s119();
+    return unit->weapon_count();
 }
 
-extern "C" int __stdcall FUN_004b63b0(MapObject *unit, int a)
+extern "C" int __stdcall native_firing_kind_of_weapon(MapObject *unit, int a)
 {
     if (!unit)
         return 0;
-    return unit->FUN_005463a0_s120(a);
+    return unit->firing_kind_of_weapon(a);
 }
 
-extern "C" int __stdcall FUN_004b6400(MapObject *unit, int a)
+extern "C" int __stdcall native_range_of_weapon(MapObject *unit, int a)
 {
     if (unit)
-        return unit->FUN_005463a0_s121(a);
+        return unit->range_of_weapon(a);
     return 0;
 }
 
@@ -608,48 +608,48 @@ extern "C" int __stdcall FUN_004b6450(MapObject *unit, int a)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b64a0(MapObject *unit, int a, CountedObject *b, int c)
+extern "C" void __stdcall native_fire_weapon_at_object(MapObject *unit, int a, CountedObject *b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s123(a, b, c);
+        unit->fire_weapon_at_object(a, b, c);
 }
 
-extern "C" void __stdcall FUN_004b6590(MapObject *unit, int a, int b, int c, int d, int e)
+extern "C" void __stdcall native_fire_weapon_at_tile(MapObject *unit, int a, int b, int c, int d, int e)
 {
     if (unit)
-        unit->FUN_0054b720(a, b, c, d, e);
+        unit->fire_weapon_at_tile(a, b, c, d, e);
 }
 
-extern "C" int __stdcall FUN_004b66b0(MapObject *unit, int a, CountedObject *b)
+extern "C" int __stdcall native_check_shot_at_object(MapObject *unit, int a, CountedObject *b)
 {
     if (unit)
-        return unit->FUN_00630160_s125(a, b);
+        return unit->check_shot_at_object(a, b);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6710(MapObject *unit, int a, int b, int c, int d)
+extern "C" int __stdcall native_check_shot_at_tile(MapObject *unit, int a, int b, int c, int d)
 {
     if (unit)
-        return unit->FUN_00478720(a, b, c, d);
+        return unit->check_shot_at_tile(a, b, c, d);
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b6790(MapObject *unit, int a, int b)
+extern "C" void __stdcall native_set_weapon_seeks_targets(MapObject *unit, int a, int b)
 {
     if (unit)
-        unit->FUN_005e4480_s127(a, b);
+        unit->set_weapon_seeks_targets(a, b);
 }
 
-extern "C" void __stdcall FUN_004b6850(MapObject *unit, int a)
+extern "C" void __stdcall native_clear_weapon_target(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s128(a);
+        unit->clear_weapon_target(a);
 }
 
-extern "C" int __stdcall FUN_004b6900(MapObject *unit, int a)
+extern "C" int __stdcall native_weapon_waits_for_ammunition(MapObject *unit, int a)
 {
     if (unit)
-        return unit->FUN_005463a0_s129(a);
+        return unit->weapon_waits_for_ammunition(a);
     return 0;
 }
 
@@ -688,56 +688,56 @@ extern "C" int __stdcall FUN_004b6c30(MapObject *unit)
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_004b6cc0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_last_shooter(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s135();
+        return unit->get_last_shooter();
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b6cf0(MapObject *unit)
+extern "C" void __stdcall native_forget_last_shooter(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s136();
+        unit->forget_last_shooter();
 }
 
-extern "C" void __stdcall FUN_004b6d60(MapObject *unit, CountedObject *a)
+extern "C" void __stdcall native_set_followed(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        unit->FUN_00547ac0_s137(a);
+        unit->set_followed(a);
 }
 
-extern "C" void __stdcall FUN_004b6dd0(MapObject *unit, int a)
+extern "C" void __stdcall native_say_by_number(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s138(a);
+        unit->say_by_number(a);
 }
 
-extern "C" int __stdcall FUN_004b6e10(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_direction_to_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s139(a);
+        return unit->direction_to_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6fd0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_direction_to_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s140(a, b, c);
+        return unit->direction_to_tile(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7190(MapObject *unit, int a, CountedObject *b)
+extern "C" int __stdcall native_weapon_direction_to_object(MapObject *unit, int a, CountedObject *b)
 {
     if (unit)
-        return unit->FUN_00630160_s141(a, b);
+        return unit->weapon_direction_to_object(a, b);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b71f0(MapObject *unit, int a, int b, int c, int d)
+extern "C" int __stdcall native_weapon_direction_to_tile(MapObject *unit, int a, int b, int c, int d)
 {
     if (unit)
-        return unit->FUN_00478720_s142(a, b, c, d);
+        return unit->weapon_direction_to_tile(a, b, c, d);
     return 0;
 }
 
@@ -748,10 +748,10 @@ extern "C" int __stdcall FUN_004b72a0(MapObject *unit, int a)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b72e0(MapObject *unit)
+extern "C" int __stdcall native_lacks_ammunition(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s144();
+        return unit->lacks_ammunition();
     return 0;
 }
 
@@ -768,425 +768,425 @@ extern "C" void __stdcall FUN_004b73b0(MapObject *unit)
         unit->FUN_004a7da0_s69();
 }
 
-extern "C" int __stdcall FUN_004b73d0(MapObject *unit)
+extern "C" int __stdcall native_found_unit_count(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s70();
+        return unit->found_unit_count();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b73f0(MapObject *unit)
+extern "C" int __stdcall native_start_found_units(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s71();
+        return unit->start_found_units();
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_004b7410(MapObject *unit)
+extern "C" CountedObject *__stdcall native_next_found_unit(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s72();
+        return unit->next_found_unit();
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b7430(MapObject *unit)
+extern "C" void __stdcall native_clear_found_units(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s73();
+        unit->clear_found_units();
 }
 
-extern "C" void __stdcall FUN_004b74e0(MapObject *unit, int a)
+extern "C" void __stdcall native_set_makes_room(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s146(a);
+        unit->set_makes_room(a);
 }
 
-extern "C" int __stdcall FUN_004b7660(MapObject *unit)
+extern "C" int __stdcall native_makes_room(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s147();
+        return unit->makes_room();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7690(MapObject *unit)
+extern "C" int __stdcall native_find_supply_place(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s148();
+        return unit->find_supply_place();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7760(MapObject *unit)
+extern "C" int __stdcall native_supply_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s149();
+        return unit->supply_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7790(MapObject *unit)
+extern "C" int __stdcall native_supply_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s150();
+        return unit->supply_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b77c0(MapObject *unit)
+extern "C" int __stdcall native_supply_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s151();
+        return unit->supply_place_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b77f0(MapObject *unit)
+extern "C" int __stdcall native_supply_exit_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s152();
+        return unit->supply_exit_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7920(MapObject *unit)
+extern "C" int __stdcall native_supply_exit_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s153();
+        return unit->supply_exit_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7950(MapObject *unit)
+extern "C" int __stdcall native_supply_exit_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s154();
+        return unit->supply_exit_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7980(MapObject *unit)
+extern "C" int __stdcall native_is_in_supply_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s155();
+        return unit->is_in_supply_building();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7a80(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_is_supply_building_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s156(a, b, c);
+        return unit->is_supply_building_at(a, b, c);
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c4950(MapObject *unit, int a)
+extern "C" void __stdcall native_command_done(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s79(a);
+        unit->command_done(a);
 }
 
-extern "C" int __stdcall FUN_004c49a0(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_is_object_enemy(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s87(a);
+        return unit->is_object_enemy(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4a20(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_is_object_neutral(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s88(a);
+        return unit->is_object_neutral(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4aa0(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_is_object_friend(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s89(a);
+        return unit->is_object_friend(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4b20(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_is_object_seen(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s90(a);
+        return unit->is_object_seen(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4b80(MapObject *unit)
+extern "C" int __stdcall native_level_left(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s91();
+        return unit->level_left();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4be0(MapObject *unit)
+extern "C" int __stdcall native_level_top(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s92();
+        return unit->level_top();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4c40(MapObject *unit)
+extern "C" int __stdcall native_level_right(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s93();
+        return unit->level_right();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c4ca0(MapObject *unit)
+extern "C" int __stdcall native_level_bottom(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s94();
+        return unit->level_bottom();
     return 0;
 }
 
-extern "C" void __stdcall FUN_00530ca0(MapObject *unit, CountedObject *a)
+extern "C" void __stdcall native_repair_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        unit->FUN_00547ac0_s220(a);
+        unit->repair_object(a);
 }
 
-extern "C" void __stdcall FUN_00530ce0(MapObject *unit, CountedObject *a)
+extern "C" void __stdcall native_capture_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        unit->FUN_00547ac0_s221(a);
+        unit->capture_object(a);
 }
 
-extern "C" void __stdcall FUN_00530d20(MapObject *unit, CountedObject *a, int b)
+extern "C" void __stdcall native_paint_object(MapObject *unit, CountedObject *a, int b)
 {
     if (unit)
-        unit->FUN_005e4480_s222(a, b);
+        unit->paint_object(a, b);
 }
 
-extern "C" void __stdcall FUN_00530d60(MapObject *unit, CountedObject *a)
+extern "C" void __stdcall native_improve_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        unit->FUN_00547ac0_s223(a);
+        unit->improve_object(a);
 }
 
-extern "C" int __stdcall FUN_00530da0(MapObject *unit)
+extern "C" int __stdcall native_is_repairing(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s224();
+        return unit->is_repairing();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530e00(MapObject *unit)
+extern "C" int __stdcall native_is_capturing(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s225();
+        return unit->is_capturing();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530e60(MapObject *unit)
+extern "C" int __stdcall native_is_painting(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s226();
+        return unit->is_painting();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530ec0(MapObject *unit)
+extern "C" int __stdcall native_is_improving(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s227();
+        return unit->is_improving();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530f20(MapObject *unit)
+extern "C" int __stdcall native_can_repair_units(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s228();
+        return unit->can_repair_units();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530f50(MapObject *unit)
+extern "C" int __stdcall native_can_repair_buildings(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s229();
+        return unit->can_repair_buildings();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530f80(MapObject *unit)
+extern "C" int __stdcall native_can_capture_disabled_vehicles(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s230();
+        return unit->can_capture_disabled_vehicles();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530fb0(MapObject *unit)
+extern "C" int __stdcall native_can_capture_disabled_buildings(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s231();
+        return unit->can_capture_disabled_buildings();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531040(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_can_repair_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s234(a);
+        return unit->can_repair_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531140(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_can_capture_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s235(a);
+        return unit->can_capture_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531260(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_can_paint_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s236(a);
+        return unit->can_paint_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531310(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_can_improve_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s237(a);
+        return unit->can_improve_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_005313f0(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_reaches_object(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s238(a);
+        return unit->reaches_object(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531470(MapObject *unit, CountedObject *a, int b, int c, int d)
+extern "C" int __stdcall native_reaches_object_from(MapObject *unit, CountedObject *a, int b, int c, int d)
 {
     if (unit)
-        return unit->FUN_00478720_s239(a, b, c, d);
+        return unit->reaches_object_from(a, b, c, d);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531500(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_repair_place_x(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s240(a);
+        return unit->repair_place_x(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531650(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_repair_place_y(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s241(a);
+        return unit->repair_place_y(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00531680(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_repair_place_layer(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s242(a);
+        return unit->repair_place_layer(a);
     return 0;
 }
 
-extern "C" int __stdcall FUN_005316b0(MapObject *unit, int a)
+extern "C" int __stdcall native_set_paint_number(MapObject *unit, int a)
 {
     if (unit)
-        return unit->FUN_005463a0_s243(a);
+        return unit->set_paint_number(a);
     return 0;
 }
 
-extern "C" void __stdcall FUN_00531730(MapObject *unit, int a)
+extern "C" void __stdcall native_set_improves_weapons(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s244(a);
+        unit->set_improves_weapons(a);
 }
 
-extern "C" void __stdcall FUN_00531780(MapObject *unit, int a)
+extern "C" void __stdcall native_set_improves_chassis(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s245(a);
+        unit->set_improves_chassis(a);
 }
 
-extern "C" void __stdcall FUN_005317d0(MapObject *unit, int a)
+extern "C" void __stdcall native_set_improves_shield(MapObject *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s246(a);
+        unit->set_improves_shield(a);
 }
 
-extern "C" void __stdcall FUN_005342d0(MapObject *unit)
+extern "C" void __stdcall native_start_laying(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s157();
+        unit->start_laying();
 }
 
-extern "C" int __stdcall FUN_00534300(MapObject *unit)
+extern "C" int __stdcall native_is_laying(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s158();
+        return unit->is_laying();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534350(MapObject *unit)
+extern "C" int __stdcall native_has_mines(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s159();
+        return unit->has_mines();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534380(MapObject *unit)
+extern "C" int __stdcall native_mines_left(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s160();
+        return unit->mines_left();
     return 0;
 }
 
-extern "C" int __stdcall FUN_005343b0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_lay_mine_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s161(a, b, c);
+        return unit->can_lay_mine_at(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534af0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_add_tile_to_lay(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s166(a, b, c);
+        return unit->add_tile_to_lay(a, b, c);
     return 0;
 }
 
-extern "C" void __stdcall FUN_00534e30(MapObject *unit)
+extern "C" void __stdcall native_clear_tiles_to_lay(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s167();
+        unit->clear_tiles_to_lay();
 }
 
-extern "C" int __stdcall FUN_00534e90(MapObject *unit)
+extern "C" int __stdcall native_has_tiles_to_lay(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s168();
+        return unit->has_tiles_to_lay();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534ec0(MapObject *unit)
+extern "C" int __stdcall native_next_laying_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s169();
+        return unit->next_laying_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534f20(MapObject *unit)
+extern "C" int __stdcall native_next_laying_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s170();
+        return unit->next_laying_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00534f90(MapObject *unit)
+extern "C" int __stdcall native_next_laying_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s171();
+        return unit->next_laying_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00535000(MapObject *unit)
+extern "C" int __stdcall native_find_next_laying_tile(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s172();
+        return unit->find_next_laying_tile();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00535090(MapObject *unit)
+extern "C" int __stdcall native_is_laying_area(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s173();
+        return unit->is_laying_area();
     return 0;
 }
 
@@ -1211,10 +1211,10 @@ extern "C" int __stdcall FUN_00535130(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00535160(MapObject *unit)
+extern "C" int __stdcall native_is_laying_tiles(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s177();
+        return unit->is_laying_tiles();
     return 0;
 }
 
@@ -1231,31 +1231,31 @@ extern "C" int __stdcall IsWaiting(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536720(MapObject *unit)
+extern "C" int __stdcall native_has_no_asked_action(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s80();
+        return unit->has_no_asked_action();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536750(MapObject *unit)
+extern "C" int __stdcall native_player_number(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s81();
+        return unit->get_player_number();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536770(MapObject *unit)
+extern "C" int __stdcall native_player_colour(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s82();
+        return unit->get_player_colour();
     return 0;
 }
 
-extern "C" int __stdcall FUN_005367b0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_is_tile_unexplored(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->FUN_00667c90_s83(a, b, c);
+        return unit->is_tile_unexplored(a, b, c);
     return 0;
 }
 
@@ -1287,167 +1287,167 @@ extern "C" int __stdcall DistanceTo(MapObject *unit, int a, int b)
     return 0;
 }
 
-extern "C" void __stdcall FUN_00537500(MapObject *unit)
+extern "C" void __stdcall native_mark_changed(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s96();
+        unit->mark_changed();
 }
 
-extern "C" void __stdcall FUN_0054e710(MapObject *unit)
+extern "C" void __stdcall native_load_supplies(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s247();
+        unit->load_supplies();
 }
 
-extern "C" void __stdcall FUN_0054e740(MapObject *unit)
+extern "C" void __stdcall native_bring_supplies(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s248();
+        unit->bring_supplies();
 }
 
-extern "C" int __stdcall FUN_0054e770(MapObject *unit)
+extern "C" int __stdcall native_is_loading_supplies(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s249();
+        return unit->is_loading_supplies();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e7c0(MapObject *unit)
+extern "C" int __stdcall native_is_bringing_supplies(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s250();
+        return unit->is_bringing_supplies();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e820(MapObject *unit)
+extern "C" int __stdcall native_has_units_to_supply(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s251();
+        return unit->has_units_to_supply();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e880(MapObject *unit, CountedObject *a)
+extern "C" int __stdcall native_set_loading_building(MapObject *unit, CountedObject *a)
 {
     if (unit)
-        return unit->FUN_005463a0_s252(a);
+        return unit->set_loading_building(a);
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0054e8c0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_loading_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s253();
+        return unit->get_loading_building();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e8e0(MapObject *unit)
+extern "C" int __stdcall native_loading_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s254();
+        return unit->loading_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e940(MapObject *unit)
+extern "C" int __stdcall native_loading_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s255();
+        return unit->loading_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e970(MapObject *unit)
+extern "C" int __stdcall native_loading_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s256();
+        return unit->loading_place_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054e9a0(MapObject *unit)
+extern "C" int __stdcall native_waiting_place_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s257();
+        return unit->waiting_place_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ea10(MapObject *unit)
+extern "C" int __stdcall native_waiting_place_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s258();
+        return unit->waiting_place_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ea40(MapObject *unit)
+extern "C" int __stdcall native_waiting_place_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s259();
+        return unit->waiting_place_layer();
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0054ea70(MapObject *unit)
+extern "C" CountedObject *__stdcall native_unit_to_supply(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s260();
+        return unit->get_unit_to_supply();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054eac0(MapObject *unit)
+extern "C" int __stdcall native_can_reach_unit_to_supply(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s261();
+        return unit->can_reach_unit_to_supply();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ebc0(MapObject *unit)
+extern "C" int __stdcall native_is_unit_to_supply_gone(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s262();
+        return unit->is_unit_to_supply_gone();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ec20(MapObject *unit)
+extern "C" int __stdcall native_end_unit_to_supply(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s263();
+        return unit->end_unit_to_supply();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ed50(MapObject *unit)
+extern "C" int __stdcall native_unit_to_supply_x(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s264();
+        return unit->unit_to_supply_x();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054eeb0(MapObject *unit)
+extern "C" int __stdcall native_unit_to_supply_y(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s265();
+        return unit->unit_to_supply_y();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054eee0(MapObject *unit)
+extern "C" int __stdcall native_unit_to_supply_layer(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s266();
+        return unit->unit_to_supply_layer();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0054ef10(MapObject *unit)
+extern "C" int __stdcall native_is_at_unit_to_supply(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s267();
+        return unit->is_at_unit_to_supply();
     return 0;
 }
 
-extern "C" void __stdcall FUN_0054ef50(MapObject *unit)
+extern "C" void __stdcall native_hold_unit_to_supply(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s268();
+        unit->hold_unit_to_supply();
 }
 
-extern "C" CountedObject *__stdcall FUN_0054f040(MapObject *unit)
+extern "C" CountedObject *__stdcall native_find_supply_building(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s269();
+        return unit->find_supply_building();
     return 0;
 }
 
@@ -1488,8 +1488,8 @@ extern "C" int __stdcall GetPositionZ_51(MapObject *unit)
     return unit->position.z >> 13;
 }
 
-extern "C" const char DAT_00749d18[];   // IsInWorld
-extern "C" const char DAT_00749d3c[];   // ChangePlayer
+extern "C" const char g_is_in_world_name[];  // IsInWorld
+extern "C" const char g_change_player_name[];  // ChangePlayer
 
 // Whether the unit is in the level of this index
 extern "C" int __stdcall IsInWorld(MapObject *unit, int level)
@@ -1498,7 +1498,7 @@ extern "C" int __stdcall IsInWorld(MapObject *unit, int level)
         if (IS_A(unit, OBJECT_ACTIVE) && unit->player_part())
             return level_index(unit->player_part()->get_level()) == level;
     } else {
-        ReportScriptError_V(DAT_00749d18, 0);
+        ReportScriptError_V(g_is_in_world_name, 0);
     }
     return 0;
 }
@@ -1510,14 +1510,14 @@ extern "C" void __stdcall ChangePlayer(CActive *unit, PlayerPart *player)
             unit->ChangePlayer(player, 1);
         return;
     }
-    ReportScriptError_X(DAT_00749d3c, unit, SHOWN_ADDRESS(player));
+    ReportScriptError_X(g_change_player_name, unit, SHOWN_ADDRESS(player));
 }
 
 // Slot 76 with its argument and what slot 39 returns
 extern "C" CountedObject *__stdcall FUN_004b74b0(MapObject *unit, int a)
 {
     if (unit)
-        return unit->FUN_00630160_s76(a, unit->FUN_0049bd90());
+        return unit->find_target(a, unit->sight_range());
     return 0;
 }
 
@@ -1559,7 +1559,7 @@ extern "C" int __stdcall GetUnitPlayerNumber(CActive *unit)
 // Whether the unit's +0x74 is set
 extern "C" int __stdcall FUN_00537480(CActive *unit)
 {
-    if (unit && IS_A(unit, OBJECT_ACTIVE) && unit->FUN_0040def0())
+    if (unit && IS_A(unit, OBJECT_ACTIVE) && unit->get_leader())
         return 1;
     return 0;
 }
@@ -1609,31 +1609,31 @@ extern "C" int __stdcall IsInList(UnitList *unit, CountedObject *object)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c68b0(UnitList *unit, int index)
+extern "C" void __stdcall native_list_make_first(UnitList *unit, int index)
 {
     if (unit && index >= 0 && index < unit->units.count)
-        unit->FUN_004c23d0(index);
+        unit->make_first(index);
 }
 
 extern "C" int __stdcall FUN_004c6870(UnitList *unit, int index)
 {
     if (unit && index >= 0 && index < unit->units.count)
-        return unit->units.elements[index].field_4.field_2;
+        return unit->units.elements[index].place_offset.y;
     return 0;
 }
 
 extern "C" int __stdcall FUN_004c6830(UnitList *unit, int index)
 {
     if (unit && index >= 0 && index < unit->units.count)
-        return unit->units.elements[index].field_4.field_0;
+        return unit->units.elements[index].place_offset.x;
     return 0;
 }
 
 extern "C" void __stdcall FUN_004c67e0(UnitList *unit, int index, int a, int b)
 {
     if (unit && index >= 0 && index < unit->units.count) {
-        unit->units.elements[index].field_4.field_0 = a;
-        unit->units.elements[index].field_4.field_2 = b;
+        unit->units.elements[index].place_offset.x = a;
+        unit->units.elements[index].place_offset.y = b;
     }
 }
 
@@ -1652,18 +1652,20 @@ extern "C" int __stdcall GetListSize(UnitList *unit)
 }
 
 // Slot 142 of a unit in the list
-extern "C" int __stdcall FUN_004c6500(UnitList *unit, int index, int a, int b, int c, int d)
+extern "C" int __stdcall native_list_weapon_direction_to_tile(UnitList *unit, int index, int a, int b, int c,
+                                                              int d)
 {
     if (unit && index < unit->units.count && index >= 0)
-        unit->units.elements[index].listed_unit->FUN_00478720_s142(a, b, c, d);
+        unit->units.elements[index].listed_unit->weapon_direction_to_tile(a, b, c, d);
     return 0;
 }
 
 // Slot 141 of a unit in the list
-extern "C" int __stdcall FUN_004c6550(UnitList *unit, int index, int a, CountedObject *b)
+extern "C" int __stdcall native_list_weapon_direction_to_object(UnitList *unit, int index, int a,
+                                                                CountedObject *b)
 {
     if (unit && index < unit->units.count && index >= 0)
-        unit->units.elements[index].listed_unit->FUN_00630160_s141(a, b);
+        unit->units.elements[index].listed_unit->weapon_direction_to_object(a, b);
     return 0;
 }
 
@@ -1673,21 +1675,21 @@ extern "C" int __stdcall GetPositionZ_301(UnitList *unit)
 {
     if (unit && unit->units.count)
         return unit->units.elements[0].listed_unit->position.z >> 13;
-    return unit->field_140;
+    return unit->first_layer;
 }
 
 extern "C" int __stdcall GetPositionY_302(UnitList *unit)
 {
     if (unit && unit->units.count)
         return high_byte(unit->units.elements[0].listed_unit->position.y);
-    return unit->field_13c;
+    return unit->first_y;
 }
 
 extern "C" int __stdcall GetPositionX_303(UnitList *unit)
 {
     if (unit && unit->units.count)
         return high_byte(unit->units.elements[0].listed_unit->position.x);
-    return unit->field_138;
+    return unit->first_x;
 }
 
 // Does nothing
@@ -1711,21 +1713,21 @@ extern "C" int __stdcall IsMoving_306(UnitList *unit)
 extern "C" void __stdcall FUN_004c6220(UnitList *unit, int a, int b, int c)
 {
     if (unit && IS_A(unit, OBJECT_UNIT_LIST))
-        unit->FUN_004c3840(a, b, c);
+        unit->send_to_places(a, b, c);
 }
 
 // Slot 68 with three arguments and what slot 39 gives
 extern "C" void __stdcall FUN_004b7370(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004786d0_s68(a, b, c, unit->FUN_0049bd90());
+        unit->find_units_around_it(a, b, c, unit->sight_range());
 }
 
-extern "C" int __stdcall FUN_0044af20(MapObject *unit, int a, int b, int c, int d, int e,
-                                      int f)
+extern "C" int __stdcall native_add_work_line(MapObject *unit, int a, int b, int c, int d, int e,
+                                              int f)
 {
     if (unit)
-        return unit->FUN_00478730_s281(a, b, c, d, e, f);
+        return unit->add_work_line(a, b, c, d, e, f);
     return 0;
 }
 
@@ -1733,14 +1735,14 @@ extern "C" int __stdcall FUN_0044af20(MapObject *unit, int a, int b, int c, int 
 extern "C" CActive *__stdcall FUN_004b7450(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_005463a0_s74(unit->FUN_0049bd90());
+        return unit->find_nearest_enemy(unit->sight_range());
     return 0;
 }
 
 extern "C" CActive *__stdcall FUN_004b7330(MapObject *unit, int a, int b, int c, int d)
 {
     if (unit)
-        return unit->FUN_0049bd80_s67(a, b, c, d, unit->FUN_0049bd90());
+        return unit->find_unit_in_sight(a, b, c, d, unit->sight_range());
     return 0;
 }
 
@@ -1751,30 +1753,30 @@ extern "C" int __stdcall FUN_005372f0(CActive *unit)
     return 0;
 }
 
-extern "C" const char LSDAT_007695c8[]; // SelectUnit
+extern "C" const char g_select_unit_name[]; // SelectUnit
 
-// The object to the game object's 0x47fe50 or 0x47fe00, none always to the last (registered without
-// the script's object)
+// The object to the game object's GameInterface::select_too or GameInterface::select_alone, none always to
+// the last (registered without the script's object)
 extern "C" void __stdcall FUN_005b55a0(CountedObject *object, int set)
 {
     if ((!object || IS_A(object, OBJECT_ACTIVE)) && g_interface) {
         if (object && set)
-            g_interface->FUN_0047fe50(object);
+            g_interface->select_too(object);
         else
-            g_interface->FUN_0047fe00(object);
+            g_interface->select_alone(object);
     } else
-        ReportScriptError_I(LSDAT_007695c8, object, set);
+        ReportScriptError_I(g_select_unit_name, object, set);
 }
 
 // Slot 127 of a unit in the list, or of each with -1
-extern "C" void __stdcall FUN_004c6020(UnitList *unit, int index, int a, int b)
+extern "C" void __stdcall native_list_set_weapon_seeks_targets(UnitList *unit, int index, int a, int b)
 {
     if (unit && (index < unit->units.count && index >= 0 || index == -1)) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_005e4480_s127(a, b);
+                unit->units.elements[i].listed_unit->set_weapon_seeks_targets(a, b);
         } else
-            unit->units.elements[index].listed_unit->FUN_005e4480_s127(a, b);
+            unit->units.elements[index].listed_unit->set_weapon_seeks_targets(a, b);
     }
 }
 
@@ -1785,20 +1787,20 @@ extern "C" CActive *__stdcall FUN_004c4ed0(UnitList *unit, int index, int a, int
         UnitListEntry *list = unit->units.elements;
         MapObject *first = list[0].listed_unit;
         MapObject *target = list[index].listed_unit;
-        return target->FUN_0049bd80_s67(a, b, c, d, first->FUN_0049bd90());
+        return target->find_unit_in_sight(a, b, c, d, first->sight_range());
     }
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c5bc0(UnitList *unit)
+extern "C" void __stdcall native_list_say_message(UnitList *unit)
 {
     if (unit) {
-        unit->FUN_004107b0(14, 0);
+        unit->say_message(14, 0);
         unit->flags &= ~2;
     }
 }
 
-extern "C" int __stdcall FUN_004c4d00(UnitList *unit, int a, int b)
+extern "C" int __stdcall native_list_distance_to(UnitList *unit, int a, int b)
 {
     if (unit && unit->units.count)
         return unit->DistanceTo(a, b);
@@ -1818,7 +1820,7 @@ extern "C" int __stdcall FUN_004c4d00(UnitList *unit, int a, int b)
 SLOT_NATIVE(FUN_00534420, FUN_00478730)
 SLOT_NATIVE(FUN_005344e0, FUN_00478730_s163)
 SLOT_NATIVE(FUN_005345a0, FUN_00478730_s164)
-SLOT_NATIVE(FUN_00534660, FUN_00478730_s165)
+SLOT_NATIVE(FUN_00534660, lay_along_line)
 
 // An index into a unit's list, or -1 for all of it: valid?
 static inline int index_or_all(UnitList *unit, int index)
@@ -1832,39 +1834,39 @@ extern "C" void __stdcall FUN_004c5bf0(UnitList *unit, int index, int a)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
-            unit->FUN_00410bf0((BYTE)a);
+            unit->set_light_mode((BYTE)a);
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_00547ac0_s116(a);
+                unit->units.elements[i].listed_unit->change_light_mode(a);
         } else
-            unit->units.elements[index].listed_unit->FUN_00547ac0_s116(a);
+            unit->units.elements[index].listed_unit->change_light_mode(a);
     }
 }
 
 // Slot 118 of one unit in the list, or of all of them (-1)
-extern "C" void __stdcall FUN_004c5c80(UnitList *unit, int index)
+extern "C" void __stdcall native_list_ask_for_supply(UnitList *unit, int index)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_004a7da0_s118();
+                unit->units.elements[i].listed_unit->ask_for_supply();
         } else
-            unit->units.elements[index].listed_unit->FUN_004a7da0_s118();
+            unit->units.elements[index].listed_unit->ask_for_supply();
     }
 }
 
 // Slot 125 of one unit in the list; 0 if there's none at the index
-extern "C" int __stdcall FUN_004c5f80(UnitList *unit, int index, int a, CountedObject *b)
+extern "C" int __stdcall native_list_check_shot_at_object(UnitList *unit, int index, int a, CountedObject *b)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_00630160_s125(a, b);
+        return unit->units.elements[index].listed_unit->check_shot_at_object(a, b);
     return 0;
 }
 
 // Slot 126 of one unit in the list; 0 if there's none at the index
-extern "C" int __stdcall FUN_004c5fd0(UnitList *unit, int index, int a, int b, int c, int d)
+extern "C" int __stdcall native_list_check_shot_at_tile(UnitList *unit, int index, int a, int b, int c, int d)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_00478720(a, b, c, d);
+        return unit->units.elements[index].listed_unit->check_shot_at_tile(a, b, c, d);
     return 0;
 }
 
@@ -1872,8 +1874,8 @@ extern "C" int __stdcall FUN_004c5fd0(UnitList *unit, int index, int a, int b, i
 extern "C" void __stdcall FUN_004c61d0(UnitList *unit, CountedObject *object)
 {
     if (unit && object && IS_A(object, OBJECT_VEHICLE)
-        && static_cast<CActive *>(object)->FUN_0040def0() == unit)
-        unit->FUN_004c25a0(object, 0, 0, 0);
+        && static_cast<CActive *>(object)->get_leader() == unit)
+        unit->let_go_of_unit(object, 0, 0, 0);
 }
 
 // Whether slot 78 of any unit in the list says so (a unit of the kind
@@ -1895,54 +1897,55 @@ extern "C" void __stdcall FUN_004c5e50(UnitList *unit, int index, int a, Counted
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_004c62b0_s123(a, b, c);
+                unit->units.elements[i].listed_unit->fire_weapon_at_object(a, b, c);
         } else
-            unit->units.elements[index].listed_unit->FUN_004c62b0_s123(a, b, c);
+            unit->units.elements[index].listed_unit->fire_weapon_at_object(a, b, c);
     }
 }
 
 // Slot 124 of one unit in the list, or of all of them (-1)
-extern "C" void __stdcall FUN_004c5ee0(UnitList *unit, int index, int a, int b, int c, int d, int e)
+extern "C" void __stdcall native_list_fire_weapon_at_tile(UnitList *unit, int index, int a, int b, int c,
+                                                          int d, int e)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_0054b720(a, b, c, d, e);
+                unit->units.elements[i].listed_unit->fire_weapon_at_tile(a, b, c, d, e);
         } else
-            unit->units.elements[index].listed_unit->FUN_0054b720(a, b, c, d, e);
+            unit->units.elements[index].listed_unit->fire_weapon_at_tile(a, b, c, d, e);
     }
 }
 
 // Slot 136 of one unit in the list, or of all of them for -1; but the index
 // is tested against the list first, so -1 never gets that far
-extern "C" void __stdcall FUN_004c6490(UnitList *unit, int index)
+extern "C" void __stdcall native_list_forget_last_shooter(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_004a7da0_s136();
+                unit->units.elements[i].listed_unit->forget_last_shooter();
         } else
-            unit->units.elements[index].listed_unit->FUN_004a7da0_s136();
+            unit->units.elements[index].listed_unit->forget_last_shooter();
     }
 }
 
-// Slot 135 of a unit in the list: for -1 (never, as 0x4c6490), the first
+// Slot 135 of a unit in the list: for -1 (never, as native_list_forget_last_shooter), the first
 // that has one, asked again; for an index it's asked, and 0 returned
-extern "C" CountedObject *__stdcall FUN_004c63f0(UnitList *unit, int index)
+extern "C" CountedObject *__stdcall native_list_last_shooter(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                if (unit->units.elements[i].listed_unit->FUN_0049bd90_s135())
-                    return unit->units.elements[i].listed_unit->FUN_0049bd90_s135();
+                if (unit->units.elements[i].listed_unit->get_last_shooter())
+                    return unit->units.elements[i].listed_unit->get_last_shooter();
         } else
-            unit->units.elements[index].listed_unit->FUN_0049bd90_s135();
+            unit->units.elements[index].listed_unit->get_last_shooter();
     }
     return 0;
 }
 
 // A unit of the kind 0xc00101 and of the same player handed to the game
-// with the unit with a list (0x4895e0), if the unit takes it (slot 344),
+// with the unit with a list (GameInterface::unit_list_changed), if the unit takes it (slot 344),
 // the holder says slot 295, and the game shows that player
 extern "C" void __stdcall FUN_004c6130(UnitList *unit, CountedObject *object)
 {
@@ -1950,9 +1953,9 @@ extern "C" void __stdcall FUN_004c6130(UnitList *unit, CountedObject *object)
         CActive *other = static_cast<CActive *>(object);
         if (other->player_part() == unit->player_part()
             && other->set_leader(unit, 1)
-            && unit->FUN_0049bd90_s295()
-            && unit->player_part()->FUN_004c8260())
-            unit->player_part()->FUN_004c8260()->FUN_004895e0(unit, object);
+            && unit->is_selected()
+            && unit->player_part()->get_game_interface())
+            unit->player_part()->get_game_interface()->unit_list_changed(unit, object);
     }
 }
 
@@ -2052,38 +2055,38 @@ extern "C" void __stdcall FUN_004c4f80(UnitList *unit, int index)
         unit->units.elements[index].listed_unit->FUN_004a7da0_s69();
 }
 
-extern "C" int __stdcall FUN_004c4fc0(UnitList *unit, int index)
+extern "C" int __stdcall native_list_found_unit_count(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_0049bd90_s70();
+        return unit->units.elements[index].listed_unit->found_unit_count();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c5000(UnitList *unit, int index)
+extern "C" int __stdcall native_list_start_found_units(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_0049bd90_s71();
+        return unit->units.elements[index].listed_unit->start_found_units();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c5040(UnitList *unit, int index)
+extern "C" int __stdcall native_list_next_found_unit(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
-        unit->units.elements[index].listed_unit->FUN_0049bd90_s72();
+        unit->units.elements[index].listed_unit->next_found_unit();
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c5080(UnitList *unit, int index)
+extern "C" void __stdcall native_list_clear_found_units(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
-        unit->units.elements[index].listed_unit->FUN_004a7da0_s73();
+        unit->units.elements[index].listed_unit->clear_found_units();
 }
 
 // Slot 81 of the first unit in the list, or 0
-extern "C" int __stdcall FUN_004c4970(UnitList *unit)
+extern "C" int __stdcall native_list_player_number(UnitList *unit)
 {
     if (unit && unit->units.count)
-        return unit->units.elements[0].listed_unit->FUN_0049bd90_s81();
+        return unit->units.elements[0].listed_unit->get_player_number();
     return 0;
 }
 
@@ -2091,7 +2094,7 @@ extern "C" int __stdcall FUN_004c4970(UnitList *unit)
 extern "C" CActive *__stdcall FUN_004b7480(MapObject *unit, int a)
 {
     if (unit)
-        return unit->FUN_00630160_s75(a, unit->FUN_0049bd90());
+        return unit->find_nearest_enemy_of_kinds(a, unit->sight_range());
     return 0;
 }
 
@@ -2104,8 +2107,8 @@ extern "C" CActive *__stdcall FUN_004b7480(MapObject *unit, int a)
         return 0;                                                           \
     }
 
-LIST_SLOT_NATIVE(FUN_004c5d90, FUN_005463a0_s120)
-LIST_SLOT_NATIVE(FUN_004c5dd0, FUN_005463a0_s121)
+LIST_SLOT_NATIVE(FUN_004c5d90, firing_kind_of_weapon)
+LIST_SLOT_NATIVE(FUN_004c5dd0, range_of_weapon)
 LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
 
 // The word 0x536ad0 gives for the object's player's part
@@ -2116,7 +2119,7 @@ extern "C" int __stdcall FUN_00537160(CountedObject *object)
     return 0;
 }
 
-extern "C" const char DAT_00749d4c[];   // Repaint
+extern "C" const char g_repaint_name[];  // Repaint
 
 // A unit or building painted in a player's colours (its number)
 extern "C" void __stdcall Repaint(CountedObject *object, PlayerPart *player)
@@ -2125,7 +2128,7 @@ extern "C" void __stdcall Repaint(CountedObject *object, PlayerPart *player)
         static_cast<CActive *>(object)->FUN_0040deb0(player->player_number);
         return;
     }
-    ReportScriptError_X(DAT_00749d4c, object, SHOWN_ADDRESS(player));
+    ReportScriptError_X(g_repaint_name, object, SHOWN_ADDRESS(player));
 }
 
 // Natives the game leaves empty: 0 for anything (also slots of the units')
@@ -2144,7 +2147,7 @@ extern "C" void __stdcall FUN_004c4100(UnitList *unit, CountedObject *object)
 {
     if (unit)
         for (int i = 0; i < unit->units.count; i++)
-            unit->units.elements[i].listed_unit->FUN_004c62b0_s123(-1, object, -1);
+            unit->units.elements[i].listed_unit->fire_weapon_at_object(-1, object, -1);
 }
 
 // Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
@@ -2156,7 +2159,7 @@ extern "C" CActive *__stdcall FUN_004c50c0(UnitList *unit, int index)
         UnitListEntry *list = unit->units.elements;
         MapObject *first = list[0].listed_unit;
         MapObject *target = list[index].listed_unit;
-        return target->FUN_005463a0_s74(first->FUN_0049bd90());
+        return target->find_nearest_enemy(first->sight_range());
     }
     return 0;
 }
@@ -2168,7 +2171,7 @@ extern "C" CActive *__stdcall FUN_004c5110(UnitList *unit, int index, int a)
         UnitListEntry *list = unit->units.elements;
         MapObject *first = list[0].listed_unit;
         MapObject *target = list[index].listed_unit;
-        return target->FUN_00630160_s75(a, first->FUN_0049bd90());
+        return target->find_nearest_enemy_of_kinds(a, first->sight_range());
     }
     return 0;
 }
@@ -2180,7 +2183,7 @@ extern "C" void __stdcall FUN_004c4f30(UnitList *unit, int index, int a, int b, 
         UnitListEntry *list = unit->units.elements;
         MapObject *first = list[0].listed_unit;
         MapObject *target = list[index].listed_unit;
-        target->FUN_004786d0_s68(a, b, c, first->FUN_0049bd90());
+        target->find_units_around_it(a, b, c, first->sight_range());
     }
 }
 
@@ -2197,28 +2200,28 @@ extern "C" int __stdcall FUN_00537220(CountedObject *object)
 }
 
 // Slot 128 of one unit in the list, or of all of them (-1)
-extern "C" void __stdcall FUN_004c60b0(UnitList *unit, int index, int a)
+extern "C" void __stdcall native_list_clear_weapon_target(UnitList *unit, int index, int a)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             for (int i = 0; i < unit->units.count; i++)
-                unit->units.elements[i].listed_unit->FUN_00547ac0_s128(a);
+                unit->units.elements[i].listed_unit->clear_weapon_target(a);
         } else
-            unit->units.elements[index].listed_unit->FUN_00547ac0_s128(a);
+            unit->units.elements[index].listed_unit->clear_weapon_target(a);
     }
 }
 
 // Slot 119 of one unit in the list, or its sum over all of them (-1)
-extern "C" int __stdcall FUN_004c5d00(UnitList *unit, int index)
+extern "C" int __stdcall native_list_weapon_count(UnitList *unit, int index)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             int sum = 0;
             for (int i = 0; i < unit->units.count; i++)
-                sum += unit->units.elements[i].listed_unit->FUN_0049bd90_s119();
+                sum += unit->units.elements[i].listed_unit->weapon_count();
             return sum;
         }
-        return unit->units.elements[index].listed_unit->FUN_0049bd90_s119();
+        return unit->units.elements[index].listed_unit->weapon_count();
     }
     return 0;
 }
@@ -2237,10 +2240,10 @@ extern "C" void __stdcall SwapListUnits(UnitList *unit, int a, int b)
 
 // --- Lost Souls' own --------------------------------------------------------
 
-extern "C" int __stdcall LS_004b7080(MapObject *unit)
+extern "C" int __stdcall native_is_on_ground(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s124();
+        return unit->is_on_ground();
     return 0;
 }
 
@@ -2260,13 +2263,13 @@ extern "C" int __stdcall LS_004b78c0(MapObject *unit, int a)
 
 // Slot 70, as slot 69 with a position: the middle of a tile. The last is in
 // quarters, rounded up.
-extern "C" void __stdcall LS_004b8240(MapObject *unit, int a, int b, int c, int x, int y,
-                                      int layer, int quarters)
+extern "C" void __stdcall native_find_units_around(MapObject *unit, int a, int b, int c, int x, int y,
+                                                   int layer, int quarters)
 {
     if (unit) {
         Position position((WORD)(x * 256 + 128), (WORD)(y * 256 + 128),
                           (WORD)(layer << 13));
-        unit->LS_00479f80(a, b, c, &position, (quarters >> 2) + (quarters != (quarters & ~3)));
+        unit->find_units_around(a, b, c, &position, (quarters >> 2) + (quarters != (quarters & ~3)));
     }
 }
 
@@ -2277,10 +2280,10 @@ extern "C" int LSDAT_0078de14;          // the layer
 
 // The tile of the object slot 80 finds within some quarters of a tile: 1. With
 // none, the unit's own tile, and 0.
-extern "C" int __stdcall LS_004b8410(MapObject *unit, int a, int quarters)
+extern "C" int __stdcall native_find_nearest_artefact(MapObject *unit, int a, int quarters)
 {
     if (unit) {
-        MapObject *found = unit->LS_00479f90_s80(a, quarters >> 2);
+        MapObject *found = unit->find_nearest_artefact(a, quarters >> 2);
         if (found) {
             LSDAT_0078de1c = high_byte(found->position.x);
             LSDAT_0078de18 = high_byte(found->position.y);
@@ -2295,40 +2298,40 @@ extern "C" int __stdcall LS_004b8410(MapObject *unit, int a, int quarters)
 }
 
 // The same, as far as it sees (slot 40)
-extern "C" int __stdcall LS_004b83e0(MapObject *unit, int a)
+extern "C" int __stdcall native_sight_range(MapObject *unit, int a)
 {
     if (unit)
-        return LS_004b8410(unit, a, unit->FUN_0049bd90() * 4);
+        return native_find_nearest_artefact(unit, a, unit->sight_range() * 4);
     return 0;
 }
 
-extern "C" int __stdcall LS_004b8490(MapObject *unit)
+extern "C" int __stdcall native_found_object_x(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s155();
+        return unit->found_object_x();
     return 0;
 }
 
-extern "C" int __stdcall LS_004b84c0(MapObject *unit)
+extern "C" int __stdcall native_found_object_y(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s156();
+        return unit->found_object_y();
     return 0;
 }
 
-extern "C" int __stdcall LS_004b84f0(MapObject *unit)
+extern "C" int __stdcall native_found_object_layer(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s157();
+        return unit->found_object_layer();
     return 0;
 }
 
 // A slot of a unit in the list
 
-extern "C" int __stdcall LS_004c6980(UnitList *unit, int index, int a)
+extern "C" int __stdcall native_list_weapon_waits_for_ammunition(UnitList *unit, int index, int a)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_005463a0_s129(a);
+        return unit->units.elements[index].listed_unit->weapon_waits_for_ammunition(a);
     return 0;
 }
 
@@ -2346,17 +2349,17 @@ extern "C" int __stdcall LS_004c6a00(UnitList *unit, int index, int a)
     return 0;
 }
 
-extern "C" int __stdcall LS_00531d60(MapObject *unit)
+extern "C" int __stdcall native_can_paint(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s232();
+        return unit->can_paint();
     return 0;
 }
 
-extern "C" int __stdcall LS_00531d90(MapObject *unit)
+extern "C" int __stdcall native_can_improve(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s233();
+        return unit->can_improve();
     return 0;
 }
 
@@ -2380,135 +2383,135 @@ extern "C" int __stdcall LS_00538090(MapObject *unit)
     return 0;
 }
 
-extern "C" void __stdcall LS_005380c0(MapObject *unit, const char *key)
+extern "C" void __stdcall native_set_script_name(MapObject *unit, const char *key)
 {
     if (unit)
-        unit->LS_006ccd70_s101(key);
+        unit->set_script_name(key);
 }
 
-extern "C" const WCHAR *__stdcall LS_00538120(MapObject *unit)
+extern "C" const WCHAR *__stdcall native_script_name(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s102();
+        return unit->get_script_name();
     return 0;
 }
 
 // Slots 304 to 320, the kind of object only Lost Souls has
 
-extern "C" void __stdcall LS_00552790(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_take_unit_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->LS_00479fe0_s304(a, b, c);
+        unit->take_unit_at(a, b, c);
 }
 
-extern "C" void __stdcall LS_00552800(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_put_unit_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->LS_00479fe0_s305(a, b, c);
+        unit->put_unit_at(a, b, c);
 }
 
-extern "C" void __stdcall LS_00552870(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_drop_unit_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->LS_00479fe0_s306(a, b, c);
+        unit->drop_unit_at(a, b, c);
 }
 
-extern "C" int __stdcall LS_005528e0(MapObject *unit)
+extern "C" int __stdcall native_is_taking_unit(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s307();
+        return unit->is_taking_unit();
     return 0;
 }
 
-extern "C" int __stdcall LS_00552940(MapObject *unit)
+extern "C" int __stdcall native_is_putting_unit(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s308();
+        return unit->is_putting_unit();
     return 0;
 }
 
-extern "C" int __stdcall LS_005529a0(MapObject *unit)
+extern "C" int __stdcall native_is_dropping_unit(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s309();
+        return unit->is_dropping_unit();
     return 0;
 }
 
-extern "C" int __stdcall LS_00552a00(MapObject *unit)
+extern "C" int __stdcall native_carries_unit(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s310();
+        return unit->carries_unit();
     return 0;
 }
 
-extern "C" int __stdcall LS_00552a40(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_put_unit_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->LS_00479fd0_s311(a, b, c);
+        return unit->can_put_unit_at(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall LS_00552bd0(MapObject *unit, int a, int b, int c)
+extern "C" int __stdcall native_can_take_unit_at(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        return unit->LS_00479fd0_s312(a, b, c);
+        return unit->can_take_unit_at(a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall LS_00552cf0(MapObject *unit, int a, int b, int c, int d)
+extern "C" int __stdcall native_find_tile_to_put(MapObject *unit, int a, int b, int c, int d)
 {
     if (unit)
-        return unit->LS_00479fa0_s313(a, b, c, d);
+        return unit->find_tile_to_put(a, b, c, d);
     return 0;
 }
 
-extern "C" int __stdcall LS_00553290(MapObject *unit)
+extern "C" int __stdcall native_found_put_tile_x(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s314();
+        return unit->found_put_tile_x();
     return 0;
 }
 
-extern "C" int __stdcall LS_005532c0(MapObject *unit)
+extern "C" int __stdcall native_found_put_tile_y(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s315();
+        return unit->found_put_tile_y();
     return 0;
 }
 
-extern "C" int __stdcall LS_005532f0(MapObject *unit)
+extern "C" int __stdcall native_found_put_tile_layer(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s316();
+        return unit->found_put_tile_layer();
     return 0;
 }
 
-extern "C" void __stdcall LS_00553320(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_set_taking_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->LS_00479fe0_s317(a, b, c);
+        unit->set_taking_tile(a, b, c);
 }
 
-extern "C" void __stdcall LS_00553390(MapObject *unit)
+extern "C" void __stdcall native_clear_taking_tile(MapObject *unit)
 {
     if (unit)
-        unit->LS_00479fc0_s318();
+        unit->clear_taking_tile();
 }
 
-extern "C" void __stdcall LS_005533d0(MapObject *unit, int a, int b, int c)
+extern "C" void __stdcall native_set_putting_tile(MapObject *unit, int a, int b, int c)
 {
     if (unit)
-        unit->LS_00479fe0_s319(a, b, c);
+        unit->set_putting_tile(a, b, c);
 }
 
-extern "C" void __stdcall LS_00553440(MapObject *unit)
+extern "C" void __stdcall native_clear_putting_tile(MapObject *unit)
 {
     if (unit)
-        unit->LS_00479fc0_s320();
+        unit->clear_putting_tile();
 }
 
-extern "C" const char LSDAT_00768abc[]; // SetObjectRecyclePercent
-extern "C" const char LSDAT_00768ad4[]; // GetObjectRecyclePercent
+extern "C" const char g_set_object_recycle_percent_name[]; // SetObjectRecyclePercent
+extern "C" const char g_get_object_recycle_percent_name[]; // GetObjectRecyclePercent
 
 extern "C" void __stdcall SetObjectRecyclePercent(CountedObject *object, int percent)
 {
@@ -2516,14 +2519,14 @@ extern "C" void __stdcall SetObjectRecyclePercent(CountedObject *object, int per
         static_cast<CActive *>(object)->LS_00415d10(percent);
         return;
     }
-    ReportScriptError_I(LSDAT_00768abc, object, percent);
+    ReportScriptError_I(g_set_object_recycle_percent_name, object, percent);
 }
 
 extern "C" int __stdcall GetObjectRecyclePercent(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_ACTIVE))
-        return static_cast<CActive *>(object)->LS_00415d20();
-    ReportScriptError_V(LSDAT_00768ad4, object);
+        return static_cast<CActive *>(object)->get_recycle_percent();
+    ReportScriptError_V(g_get_object_recycle_percent_name, object);
     return 0;
 }
 

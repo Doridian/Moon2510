@@ -34,7 +34,7 @@ struct TickRecord {
     DWORD worldTicks;   // g_world_tick: counted by the world tick in the game proper
     DWORD otherTicks;   // DAT_00767b3c: counted instead when the state is above 2
     int state;          // g_game_state
-    DWORD random[3];    // g_random_state, DAT_00757138, g_land_random_state: the generators' states
+    DWORD random[3];    // g_random_state, g_second_random_state, g_land_random_state: the generators' states
     DWORD players;      // the PlayerRecords that follow
     DWORD objects;      // the ObjectRecords after them: the live objects in every
                         // level's cells (grid_cells), cell by cell, in each cell's order

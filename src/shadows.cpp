@@ -14,7 +14,7 @@
 
 extern "C" int g_shadows_on;            // the shadows are drawn (Graph.Mesh.Shadows)
 extern "C" int g_moving_shadows_on;     // and those of what moves
-extern "C" int DAT_00748ecc;            // how high above the ground the flying ones are,
+extern "C" int g_shadow_flying_height;  // how high above the ground the flying ones are,
 extern "C" int DAT_00748ed0;            // and how much higher than the bottom the water
 extern "C" float DAT_007501bc;          // how high the kind 12 is, in tiles
 extern "C" Texture *DAT_009db850;           // the shadows of the kinds 2 to 5, an image each
@@ -68,11 +68,11 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
 {
     float left, right, top, bottom;
     Texture *texture =
-        mesh->FUN_006055d0(direction / 64, DAT_009db894, &left, &right, &top, &bottom);
+        mesh->sun_shadow(direction / 64, g_sun_place, &left, &right, &top, &bottom);
     if (!texture)
         return;
-    if (DAT_009db8ec) {
-        Texture *test = FUN_005ece90(DAT_00750be8);
+    if (g_tests_shadows) {
+        Texture *test = find_texture(DAT_00750be8);
         if (test)
             ++test->references;
         test->use(0, 0x1000);
@@ -87,8 +87,8 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
     float first_x = corners.first(corners.x), last_x = corners.last(corners.x);
     float first_y = corners.first(corners.y), last_y = corners.last(corners.y);
 #define LAY(angle, left, top, right, bottom)                                    \
-    DAT_009dcfb4((int)first_x, (int)first_y, (int)(last_x + 1.0), (int)(last_y + 1.0), corners.x[2], \
-                 corners.y[2], angle, left, top, right, bottom)
+    g_lay_texture_on_cells((int)first_x, (int)first_y, (int)(last_x + 1.0), (int)(last_y + 1.0), corners.x[2], \
+                           corners.y[2], angle, left, top, right, bottom)
     switch (direction) {
     case 0:
         LAY(0xc0, top, right, bottom, left);
@@ -111,8 +111,8 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
 // One of the pictures from above, always turned the same way
 extern "C" void __stdcall draw_shadow_picture(int image)
 {
-    if (DAT_009db8ec) {
-        Texture *test = FUN_005ece90(DAT_00750be8);
+    if (g_tests_shadows) {
+        Texture *test = find_texture(DAT_00750be8);
         if (test)
             ++test->references;
         test->use(image, 0x1000);
@@ -138,15 +138,15 @@ extern "C" void __stdcall draw_shadow_picture(int image)
 }
 
 // A mesh's extents as they are on the map, in tiles
-#define EXTENT(which) (mesh->field_368[which] * (double)(1 / 256.0f))
+#define EXTENT(which) (mesh->top_extent[which] * (double)(1 / 256.0f))
 
 // The shadow from above, held
 static __forceinline Texture *shadow_of(GeometryMesh *mesh)
 {
-    if (!mesh->field_370)
-        mesh->FUN_00605bd0();
-    ++mesh->field_370->references;
-    return mesh->field_370;
+    if (!mesh->shadow_from_above)
+        mesh->make_shadow_from_above();
+    ++mesh->shadow_from_above->references;
+    return mesh->shadow_from_above;
 }
 
 // The point, a corner of the box a little larger than the mesh
@@ -178,8 +178,8 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
         int angle = (g_sun_direction + 0x40) & 0xff;
         float along = rounded(-((double)g_cosines[angle] * g_shadow_length * height));
         float across = rounded((double)g_sines[angle] * g_shadow_length * height);
-        float left = -mesh->field_368[3] * (1 / 256.0f), right = (float)EXTENT(2);
-        float top = -mesh->field_368[0] * (1 / 256.0f), bottom = (float)EXTENT(1);
+        float left = -mesh->top_extent[3] * (1 / 256.0f), right = (float)EXTENT(2);
+        float top = -mesh->top_extent[0] * (1 / 256.0f), bottom = (float)EXTENT(1);
         Corners corners;
 #define CORNER(which, at_x, at_y)                                               \
     corners.x[which] = rounded(added(NODE(1, 0, at_y), NODE(0, 0, at_x), PLACE(0))); \
@@ -200,7 +200,7 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
         color.parts[3] = g_colour_scale;
         g_draw_ground_rectangle((int)first_x, (int)first_y, (int)(last_x + 1.0), (int)(last_y + 1.0),
                                 corners.x[0] + along, corners.y[0] + across, (0x40 - direction) & 0xff, right,
-                                (float)EXTENT(0), left, -mesh->field_368[1] * (1 / 256.0f), &color, 1);
+                                (float)EXTENT(0), left, -mesh->top_extent[1] * (1 / 256.0f), &color, 1);
         g_write_depth(1);
         if (texture)
             texture->release_reference();
@@ -214,7 +214,7 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
     if (cell_x >= g_drawn_left && cell_x <= g_drawn_right && cell_y >= g_drawn_top
         && cell_y <= g_drawn_bottom)
         fog = g_cell_looks
-                  .elements[(cell_y - g_drawn_top) * g_corner_row - g_drawn_left + cell_x]
+                  .elements[(cell_y - g_drawn_top) * g_drawn_row_length - g_drawn_left + cell_x]
                   .fog;
     else
         fog = 255.0f;
@@ -255,27 +255,27 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
 #define AT(points, which) &points[which], &white, U_##which, V_##which, fog
     if (along > 0.0f) {
         if (across > 0.0f) {
-            DAT_009dd160(AT(put, 0), AT(put, 2), AT(put, 1));
-            DAT_009dd160(AT(ground, 1), AT(ground, 2), AT(ground, 3));
-            DAT_009dd160(AT(ground, 1), AT(put, 1), AT(put, 2));
-            DAT_009dd160(AT(ground, 1), AT(put, 2), AT(ground, 2));
+            g_draw_fogged_triangle(AT(put, 0), AT(put, 2), AT(put, 1));
+            g_draw_fogged_triangle(AT(ground, 1), AT(ground, 2), AT(ground, 3));
+            g_draw_fogged_triangle(AT(ground, 1), AT(put, 1), AT(put, 2));
+            g_draw_fogged_triangle(AT(ground, 1), AT(put, 2), AT(ground, 2));
         } else {
-            DAT_009dd160(AT(ground, 1), AT(ground, 0), AT(ground, 3));
-            DAT_009dd160(AT(put, 3), AT(put, 0), AT(put, 2));
-            DAT_009dd160(AT(ground, 3), AT(ground, 0), AT(put, 3));
-            DAT_009dd160(AT(put, 3), AT(ground, 0), AT(put, 0));
+            g_draw_fogged_triangle(AT(ground, 1), AT(ground, 0), AT(ground, 3));
+            g_draw_fogged_triangle(AT(put, 3), AT(put, 0), AT(put, 2));
+            g_draw_fogged_triangle(AT(ground, 3), AT(ground, 0), AT(put, 3));
+            g_draw_fogged_triangle(AT(put, 3), AT(ground, 0), AT(put, 0));
         }
     } else {
         if (across > 0.0f) {
-            DAT_009dd160(AT(put, 3), AT(put, 1), AT(put, 0));
-            DAT_009dd160(AT(ground, 3), AT(ground, 0), AT(ground, 2));
-            DAT_009dd160(AT(put, 3), AT(put, 0), AT(ground, 0));
-            DAT_009dd160(AT(put, 3), AT(ground, 0), AT(ground, 3));
+            g_draw_fogged_triangle(AT(put, 3), AT(put, 1), AT(put, 0));
+            g_draw_fogged_triangle(AT(ground, 3), AT(ground, 0), AT(ground, 2));
+            g_draw_fogged_triangle(AT(put, 3), AT(put, 0), AT(ground, 0));
+            g_draw_fogged_triangle(AT(put, 3), AT(ground, 0), AT(ground, 3));
         } else {
-            DAT_009dd160(AT(ground, 1), AT(ground, 0), AT(ground, 2));
-            DAT_009dd160(AT(put, 1), AT(put, 2), AT(put, 3));
-            DAT_009dd160(AT(put, 1), AT(ground, 1), AT(ground, 2));
-            DAT_009dd160(AT(put, 1), AT(ground, 2), AT(put, 2));
+            g_draw_fogged_triangle(AT(ground, 1), AT(ground, 0), AT(ground, 2));
+            g_draw_fogged_triangle(AT(put, 1), AT(put, 2), AT(put, 3));
+            g_draw_fogged_triangle(AT(put, 1), AT(ground, 1), AT(ground, 2));
+            g_draw_fogged_triangle(AT(put, 1), AT(ground, 2), AT(put, 2));
         }
     }
     g_write_depth(1);
@@ -314,9 +314,9 @@ extern "C" void draw_shadows()
             break;
         case ON_WATER: {
             int height = height_of(object);
-            if (DAT_0073a894 & 1 << ground(g_tiles[object->position.tile_y()]
+            if (g_water_kinds & 1 << ground(g_tiles[object->position.tile_y()]
                                                       [object->position.tile_x()],
-                                           object->position.layer()))
+                                            object->position.layer()))
                 height += DAT_00748ed0;
             place_object(object, height);
             draw_shape_shadow(1, 0.0f, object->heading, mesh);
@@ -332,7 +332,7 @@ extern "C" void draw_shadows()
                              + object->position.x * (double)(1 / 256.0f)),
                      (float)(object->position.y * (double)(1 / 256.0f)
                              - g_cosines[direction] * 0.5),
-                     (height_of(object) - DAT_00748ecc) * (1 / 256.0f));
+                     (height_of(object) - g_shadow_flying_height) * (1 / 256.0f));
             turn_node(direction, 0, 0);
             unsigned most = object->max_hp(), harm = 0;
             if (most)
@@ -346,8 +346,8 @@ extern "C" void draw_shadows()
             break;
         case FLYING:
         case FLYING_TOO:
-            place_object(object, height_of(object) - DAT_00748ecc);
-            draw_shape_shadow(2, (float)DAT_00748ecc, object->heading, mesh);
+            place_object(object, height_of(object) - g_shadow_flying_height);
+            draw_shape_shadow(2, (float)g_shadow_flying_height, object->heading, mesh);
             break;
         }
 
@@ -357,10 +357,10 @@ extern "C" void draw_shadows()
         MapObject *carrier = object->child(0);
         if (!carrier)
             continue;
-        MapObject *carried = carrier->FUN_005463a0_s33(0);
+        MapObject *carried = carrier->mounted_object(0);
         if (!carried)
             continue;
-        place_object(object, height_of(object) - DAT_00748ecc);
+        place_object(object, height_of(object) - g_shadow_flying_height);
         draw_shape_shadow(2, 0.0f, object->heading, (GeometryMesh *)carried->mesh);
     }
 }

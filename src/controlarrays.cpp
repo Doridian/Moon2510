@@ -13,36 +13,36 @@ static __forceinline void destruct_elements(Texture **elements, int count)
             (*elements)->release_reference();
 }
 
-void Class_00751cc0::FUN_0063acb0(int size, int step, int free)
+void ScriptByteArray::set_size(int size, int step, int free)
 {
     array_set_size_step(this, size, step, free);
 }
 
-void Class_0073ae40::FUN_0063b300(int size, int grow, int release)
+void TextureArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-Type_0063ac90 *Type_0063ac90::FUN_0063ac90(const Type_0063ac90 *other)
+HeldTexture *HeldTexture::copy(const HeldTexture *other)
 {
-    field_0 = other->field_0;
-    if (field_0)
-        ++field_0->references;
+    texture = other->texture;
+    if (texture)
+        ++texture->references;
     return this;
 }
 
-Type_0063ac90::Type_0063ac90(const Type_0063ac90 &other)
+HeldTexture::HeldTexture(const HeldTexture &other)
 {
-    FUN_0063ac90(&other);
+    copy(&other);
 }
 
-WideText *WideText::LS_00640fe0(const WCHAR *text)
+WideText *WideText::construct_from_text(const WCHAR *text)
 {
     make(text);
     return this;
 }
 
-Window *Class_0073c26c::LS_0063fc30()
+Window *ScrollControlBar::own_parent()
 {
-    return field_88;
+    return scroll_control;
 }

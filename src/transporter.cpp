@@ -19,9 +19,9 @@
 #include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_00754f0c = 0;
+static CountedObject *const g_null_object_transporter = 0;
 
-// The tile 0x552d20 finds
+// The tile Transporter::own_find_tile_to_put finds
 extern "C" Position LSDAT_007aaedc;
 
 extern "C" void LS_00550220()
@@ -61,19 +61,19 @@ static __forceinline int can_be_carried(Vehicle *unit)
 static __forceinline void find(int x, int y, int layer, Vehicle *&found)
 {
     found = 0;
-    FUN_005499b0(x, y, layer, (CountedObject **)&found);
+    standing_vehicle_on(x, y, layer, (CountedObject **)&found);
 }
 
 // --- the mount ----------------------------------------------------------------
 
 TransporterMount *TransporterMount::construct()
 {
-    Class_0072f50c::construct();
+    Mount::construct();
     set_vftable(this, &vftable);
     return this;
 }
 
-TransporterMount *TransporterMount::LS_00550040(unsigned flags)
+TransporterMount *TransporterMount::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -82,16 +82,16 @@ TransporterMount *TransporterMount::LS_00550040(unsigned flags)
     return this;
 }
 
-int TransporterMount::LS_005500b0()
+int TransporterMount::own_is_on_flier()
 {
-    return mounted_on->LS_00557310_s37();
+    return mounted_on->is_on_flier();
 }
 
 Position TransporterMount::LS_005500c0()
 {
     Position point(0, 0, 0);
     mesh->point_of_slot(8, 0, &point);
-    return Position(point.x + field_62, point.y + field_64,
+    return Position(point.x + place_on_parent, point.y + field_64,
                     point.z + field_66);
 }
 
@@ -107,18 +107,18 @@ Transporter *Transporter::construct()
     Vehicle::construct();
     start(transport_mount, 0);
     target_position.copy(Position(0, 0, 0));
-    field_1a6.copy(Position(0, 0, 0));
-    field_1ac.copy(Position(0, 0, 0));
-    field_1b8.copy(Position(0, 0, 0));
+    taking_tile.copy(Position(0, 0, 0));
+    putting_tile.copy(Position(0, 0, 0));
+    kept_tile.copy(Position(0, 0, 0));
     set_vftable(this, &vftable);
-    field_19c = 0;
-    field_1b4 = 0;
-    field_1a6.z = 0xffff;
-    field_1ac.z = 0xffff;
+    work = 0;
+    keeps_tile_free = 0;
+    taking_tile.z = 0xffff;
+    putting_tile.z = 0xffff;
     return this;
 }
 
-Transporter *Transporter::LS_005502d0(unsigned flags)
+Transporter *Transporter::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     let_go(transport_mount);
@@ -128,49 +128,49 @@ Transporter *Transporter::LS_005502d0(unsigned flags)
     return this;
 }
 
-int Transporter::LS_00550330(int entry)
+int Transporter::own_make_from_entry(int entry)
 {
-    return FUN_004a5ca0(entry) != 0;
+    return Vehicle::own_make_from_entry(entry) != 0;
 }
 
-int Transporter::LS_00550350(Stream *stream)
+int Transporter::own_read(Stream *stream)
 {
-    if (!FUN_004a6ff0(stream))
+    if (!Vehicle::own_read(stream))
         return 0;
     read_object(stream, transport_mount);
-    read_value(stream, field_19c);
+    read_value(stream, work);
     STREAM_PART(target_position, read);
-    STREAM_PART(field_1a6, read);
-    STREAM_PART(field_1ac, read);
-    read_value(stream, field_1b4);
-    STREAM_PART(field_1b8, read);
+    STREAM_PART(taking_tile, read);
+    STREAM_PART(putting_tile, read);
+    read_value(stream, keeps_tile_free);
+    STREAM_PART(kept_tile, read);
     return 1;
 }
 
-int Transporter::LS_00550430(Stream *stream)
+int Transporter::own_write(Stream *stream)
 {
-    if (!FUN_004a7400(stream))
+    if (!Vehicle::own_write(stream))
         return 0;
     stream->write_object(transport_mount);
-    write_value(stream, field_19c);
+    write_value(stream, work);
     STREAM_PART(target_position, write);
-    STREAM_PART(field_1a6, write);
-    STREAM_PART(field_1ac, write);
-    write_value(stream, field_1b4);
-    STREAM_PART(field_1b8, write);
+    STREAM_PART(taking_tile, write);
+    STREAM_PART(putting_tile, write);
+    write_value(stream, keeps_tile_free);
+    STREAM_PART(kept_tile, write);
     return 1;
 }
 
-void Transporter::LS_005504f0()
+void Transporter::own_put_from_save()
 {
-    FUN_004a7810();
-    if (field_1b4)
-        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 1);
+    Vehicle::own_put_from_save();
+    if (keeps_tile_free)
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 1);
 }
 
-int Transporter::LS_00550550()
+int Transporter::own_tick_fall()
 {
-    if (!LS_004b3d40())
+    if (!Vehicle::own_tick_fall())
         return 0;
     if (transport_mount->carried())
         transport_mount->carried()->LS_005477a0(&position);
@@ -180,14 +180,14 @@ int Transporter::LS_00550550()
 void Transporter::LS_005505a0()
 {
     PlayerPart *part = player_part();
-    WORD seeing = part->field_22 | part->friends;
+    WORD seeing = part->lent_view | part->friends;
     WORD others = ~player_part()->player->player_bit;
     if (transport_mount->carried() && transport_mount->carried()->player_part()) {
         part = transport_mount->carried()->player_part();
         WORD own = part->friends;
-        WORD allied = part->field_22;
+        WORD allied = part->lent_view;
         part = transport_mount->carried()->player_part();
-        seeing |= part->field_22 | part->friends | allied | own;
+        seeing |= part->lent_view | part->friends | allied | own;
         others |= ~transport_mount->carried()->player_part()->player->player_bit;
     }
     if (layer() == 0)
@@ -197,34 +197,34 @@ void Transporter::LS_005505a0()
     FUN_004a7da0_s354();
 }
 
-void Transporter::LS_005506c0()
+void Transporter::own_release_all()
 {
     if (transport_mount->carried())
-        transport_mount->carried()->FUN_004a7da0_s14();
-    FUN_004a6ef0();
+        transport_mount->carried()->release_all();
+    Vehicle::own_release_all();
 }
 
-void Transporter::LS_00550700(Level *level)
+void Transporter::own_leave_level(Level *level)
 {
-    FUN_004a6f70(level);
+    Vehicle::own_leave_level(level);
     if (transport_mount->carried()) {
-        transport_mount->carried()->FUN_00547ac0_s15(level);
+        transport_mount->carried()->leave_level(level);
         if (transport_mount->carried()->player_part() &&
             transport_mount->carried()->player_part()->get_level() == level) {
-            transport_mount->FUN_005463a0_s35(0);
+            transport_mount->unmount_object(0);
             transport_mount->carried()->flags &= ~0x4000000;
         }
     }
 }
 
-void Transporter::LS_005507b0(int a)
+void Transporter::own_leave_map(int a)
 {
     if (transport_mount->carried() && (a == 0 || a == 2) && transport_mount->carried()->player_part()) {
         TransporterMount *mount = transport_mount;
         Vehicle *unit = mount->carried();
         unit->player_part()->FUN_004cb810(mount->carried(), a ? 3 : 0);
     }
-    FUN_004a6000(a);
+    Vehicle::own_leave_map(a);
 }
 
 void Transporter::LS_00550850()
@@ -253,36 +253,36 @@ void Transporter::LS_00550890()
     }
 }
 
-void Transporter::LS_00550920(Class_0072eaac *cursors)
+void Transporter::own_set_cursors(CursorTable *cursors)
 {
-    FUN_004a9160(cursors);
-    cursors->field_4.field_0[6] = 0x12;
-    cursors->field_4.field_0[8] = 0x12;
-    cursors->field_4.field_0[10] = 0x12;
-    cursors->field_4.field_0[12] = 0x12;
-    cursors->field_4.field_0[14] = 0x12;
-    cursors->field_4.field_0[16] = 0x12;
-    cursors->field_4.field_0[18] = 0x12;
-    cursors->field_4.field_0[20] = 0x12;
+    Vehicle::own_set_cursors(cursors);
+    cursors->cursors.cursor_by_target[6] = 0x12;
+    cursors->cursors.cursor_by_target[8] = 0x12;
+    cursors->cursors.cursor_by_target[10] = 0x12;
+    cursors->cursors.cursor_by_target[12] = 0x12;
+    cursors->cursors.cursor_by_target[14] = 0x12;
+    cursors->cursors.cursor_by_target[16] = 0x12;
+    cursors->cursors.cursor_by_target[18] = 0x12;
+    cursors->cursors.cursor_by_target[20] = 0x12;
 }
 
-void Transporter::LS_00550950(PlayerPart *part, int b)
+void Transporter::own_change_player(PlayerPart *part, int b)
 {
     PlayerPart *ours = player_part();
     if (!part || !(part->player->player_bit & ours->friends))
         LS_00551fb0(1);
     if (transport_mount->carried())
         transport_mount->carried()->ChangePlayer(part, b);
-    FUN_004a7e20(part, b);
+    Vehicle::own_change_player(part, b);
 }
 
-void Transporter::LS_005509d0()
+void Transporter::own_be_destroyed()
 {
     if (transport_mount->carried()) {
         Vehicle *unit;
         start(unit, transport_mount->carried());
-        transport_mount->carried()->field_60 = 0;
-        transport_mount->FUN_005463a0_s35(0);
+        transport_mount->carried()->cover = 0;
+        transport_mount->unmount_object(0);
         unit->flags &= ~0x4000000;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
@@ -294,14 +294,14 @@ void Transporter::LS_005509d0()
         unit->LS_004b3bc0(&position, facing);
         release(unit);
     }
-    FUN_0040d6e0();
+    CActive::own_be_destroyed();
 }
 
 // --- its action ---------------------------------------------------------------
 
 __forceinline int Transporter::give_up()
 {
-    field_19c = 0;
+    work = 0;
     set_done(1);
     LS_00552190(target_position.x, target_position.y, target_position.z, 0);
     set_action_state(0);
@@ -328,7 +328,7 @@ __forceinline BYTE Transporter::way_to_tile(Vehicle *unit)
 static __forceinline int can_be_taken(Vehicle *unit)
 {
     if (unit->flies() &&
-        (!unit->is_down() || ((unit->entry_values[38] & 7) == 2 && unit->field_178 / 6 != 0)))
+        (!unit->is_down() || ((unit->entry_values[38] & 7) == 2 && unit->wheel_frame / 6 != 0)))
         return 0;
     return !unit->IsMoving();
 }
@@ -338,9 +338,9 @@ static __forceinline int can_be_taken(Vehicle *unit)
 static __forceinline int begin_turn(Transporter *transporter)
 {
     Vehicle *unit;
-    if (transporter->field_19c == PUTS) {
+    if (transporter->work == PUTS) {
         unit = transporter->transport_mount->carried();
-    } else if (transporter->field_19c == DROPS) {
+    } else if (transporter->work == DROPS) {
         unit = transporter->transport_mount->carried();
     } else {
         Vehicle *held;
@@ -350,14 +350,14 @@ static __forceinline int begin_turn(Transporter *transporter)
         release(held);
     }
     if (transporter->flies()) {
-        if (transporter->field_19c == DROPS) {
+        if (transporter->work == DROPS) {
             transporter->transport_mount->FUN_0045c070();
             transporter->set_action_state(STATE_DOWN);
             return 1;
         }
         if (!unit)
             return transporter->give_up();
-        if (transporter->field_19c == TAKES) {
+        if (transporter->work == TAKES) {
             transporter->LS_00552090(0);
             BYTE angle = transporter->way_to_tile(unit);
             Position point(0, 0, 0);
@@ -374,11 +374,11 @@ static __forceinline int begin_turn(Transporter *transporter)
             unit->mesh->point_of_slot(0x2c, 0, &point);
             transporter->turn_in_place(angle, transporter->transport_mount->entry_values[0x64 / 4] -
                                     transporter->transport_mount->LS_005500c0().z +
-                                    unit->FUN_00547c50(x, y, layer) + point.z);
+                                    unit->height_on_tile(x, y, layer) + point.z);
         }
     } else {
-        if (transporter->field_19c == TAKES && unit)
-            unit->FUN_00547ac0_s108((BYTE)(
+        if (transporter->work == TAKES && unit)
+            unit->turn_to_angle((BYTE)(
                 transporter->transport_mount->entry_values[0x60 / 4] +
                 (angle_of(transporter->tile_x() - transporter->target_position.x,
                           transporter->tile_y() - transporter->target_position.y) & 0xe0)));
@@ -420,10 +420,10 @@ static __forceinline void take_unit(Transporter *transporter)
                 release(unit);
                 return;
             }
-            unit->heading -= (BYTE)(transporter->transport_mount->mesh->slot(9).field_6
+            unit->heading -= (BYTE)(transporter->transport_mount->mesh->slot(9).direction
                                     + transporter->heading);
-            transporter->transport_mount->FUN_00630160_s34(unit, 0);
-            unit->FUN_00476a20(1);
+            transporter->transport_mount->mount_object(unit, 0);
+            unit->leave_map(1);
             unit->flags |= 0x4000000;
             transporter->set_changed();
         }
@@ -441,8 +441,8 @@ static __forceinline void put_unit(Transporter *transporter)
     if (transporter->near_tile()) {
         Vehicle *unit;
         start(unit, transporter->transport_mount->carried());
-        transporter->transport_mount->carried()->field_60 = 0;
-        transporter->transport_mount->FUN_005463a0_s35(0);
+        transporter->transport_mount->carried()->cover = 0;
+        transporter->transport_mount->unmount_object(0);
         unit->flags &= ~0x4000000;
         Position position((transporter->target_position.x << 8) + 0x80,
             (transporter->target_position.y << 8) + 0x80, transporter->target_position.z);
@@ -464,8 +464,8 @@ static __forceinline void drop_unit(Transporter *transporter)
         && transporter->tile_y() == transporter->target_position.y) {
         Vehicle *unit;
         start(unit, transporter->transport_mount->carried());
-        transporter->transport_mount->carried()->field_60 = 0;
-        transporter->transport_mount->FUN_005463a0_s35(0);
+        transporter->transport_mount->carried()->cover = 0;
+        transporter->transport_mount->unmount_object(0);
         unit->flags &= ~0x4000000;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
@@ -483,22 +483,22 @@ static __forceinline void drop_unit(Transporter *transporter)
     transporter->set_action_state(STATE_UP);
 }
 
-int Transporter::LS_00550ae0()
+int Transporter::own_carry_out_action()
 {
-    if (FUN_004a7ef0())
+    if (Vehicle::own_carry_out_action())
         return 1;
     switch (action_state) {
     case STATE_TURN:
         return begin_turn(this);
     case STATE_TURNING:
     case STATE_TURN_ONLY:
-        if (FUN_004a90d0())
+        if (tick_move())
             return 1;
         if (flies())
             FUN_004a9150();
         set_done(0);
         if (action_state == STATE_TURNING) {
-            if (field_19c == PUTS) {
+            if (work == PUTS) {
                 transport_mount->FUN_0045c070();
                 set_action_state(STATE_DOWN);
                 return 1;
@@ -518,10 +518,10 @@ int Transporter::LS_00550ae0()
         wait_for_unit(this);
         return 1;
     case STATE_DOWN:
-        if (field_19c == PUTS) {
+        if (work == PUTS) {
             if (!transport_mount->FUN_0045c0e0())
                 set_action_state(STATE_PUT);
-        } else if (field_19c == DROPS) {
+        } else if (work == DROPS) {
             if (!transport_mount->FUN_0045c0e0())
                 set_action_state(STATE_DROP);
         } else {
@@ -539,7 +539,7 @@ int Transporter::LS_00550ae0()
         drop_unit(this);
         return 1;
     case STATE_UP:
-        if (field_19c == PUTS || field_19c == DROPS) {
+        if (work == PUTS || work == DROPS) {
             if (transport_mount->FUN_0045c0e0())
                 return 1;
         } else {
@@ -551,19 +551,19 @@ int Transporter::LS_00550ae0()
     return 0;
 }
 
-void Transporter::LS_00551b90()
+void Transporter::own_take_up_action()
 {
     int action = asked_action.action;
     if (action >= ACTION_TAKE && action <= ACTION_DROP) {
         if (action_state == 0 || (action_state >= STATE_TURN && action_state <= STATE_STOP))
             start_transporter_order();
         else
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
     } else {
         if (action_state >= STATE_TURN && action_state <= STATE_STOP)
             LS_00551fb0(0);
         else
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
     }
 }
 
@@ -579,30 +579,30 @@ __forceinline int Transporter::beside(int x, int y)
 void Transporter::start_transporter_order()
 {
     WORD action = asked_action.action;
-    WORD x = asked_action.field_2;
-    WORD y = asked_action.field_4;
-    WORD z = asked_action.field_6;
+    WORD x = asked_action.x;
+    WORD y = asked_action.y;
+    WORD z = asked_action.z;
     CountedObject *object;
     start(object, asked_action.action_object.object);
     asked_action.action = 0;
-    clear(asked_action.action_object.object, DAT_00754f0c);
+    clear(asked_action.action_object.object, g_null_object_transporter);
     if (action == ACTION_TAKE) {
         if (!transport_mount->carried() && layer() == z && beside(x, y) &&
-            LS_00479fd0_s312(x, y, z)) {
+            can_take_unit_at(x, y, z)) {
             target_position.x = x;
             target_position.y = y;
             target_position.z = z;
-            field_19c = TAKES;
+            work = TAKES;
             set_done(0);
             set_state(STATE_TURN);
         }
     } else if (action == ACTION_PUT) {
         if (transport_mount->carried() && layer() == z && beside(x, y) &&
-            LS_00479fd0_s311(x, y, z)) {
+            can_put_unit_at(x, y, z)) {
             target_position.x = x;
             target_position.y = y;
             target_position.z = z;
-            field_19c = PUTS;
+            work = PUTS;
             set_done(0);
             LS_00552190(target_position.x, target_position.y, target_position.z, 1);
             set_state(STATE_TURN);
@@ -612,7 +612,7 @@ void Transporter::start_transporter_order()
             target_position.x = x;
             target_position.y = y;
             target_position.z = z;
-            field_19c = DROPS;
+            work = DROPS;
             set_done(0);
             set_state(STATE_TURN);
         }
@@ -632,7 +632,7 @@ void Transporter::LS_00551fb0(int done)
         set_state(STATE_TURN_ONLY);
         break;
     case STATE_DOWN:
-        if (field_19c == PUTS || field_19c == DROPS)
+        if (work == PUTS || work == DROPS)
             transport_mount->FUN_0045c0b0();
         else
             transport_mount->FUN_0045c000();
@@ -649,12 +649,12 @@ void Transporter::LS_00551fb0(int done)
         break;
     }
     if (done)
-        field_19c = 0;
+        work = 0;
 }
 
-void Transporter::LS_00552070()
+void Transporter::own_stop_action()
 {
-    FUN_004a8f40();
+    Vehicle::own_stop_action();
     LS_00551fb0(1);
 }
 
@@ -669,9 +669,9 @@ void Transporter::LS_00552090(int all)
 
 __forceinline void Transporter::give_tile_back()
 {
-    if (field_1b4) {
-        field_1b4 = 0;
-        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 0);
+    if (keeps_tile_free) {
+        keeps_tile_free = 0;
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 0);
     }
 }
 
@@ -679,34 +679,34 @@ void Transporter::LS_00552190(int x, int y, int layer, int on)
 {
     if (on) {
         give_tile_back();
-        field_1b4 = 1;
-        field_1b8.x = x;
-        field_1b8.y = y;
-        field_1b8.z = layer;
-        set_occupant(field_1b8.x, field_1b8.y, field_1b8.z, 1);
+        keeps_tile_free = 1;
+        kept_tile.x = x;
+        kept_tile.y = y;
+        kept_tile.z = layer;
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 1);
     } else {
         give_tile_back();
     }
 }
 
-int Transporter::LS_005522c0()
+int Transporter::has_source_tile()
 {
-    return field_1a6.z != 0xffff;
+    return taking_tile.z != 0xffff;
 }
 
-void Transporter::LS_005522d0(Position *point)
+void Transporter::get_source_tile(Position *point)
 {
-    point->copy(field_1a6);
+    point->copy(taking_tile);
 }
 
-int Transporter::LS_00552300()
+int Transporter::has_target_tile()
 {
-    return field_1ac.z != 0xffff;
+    return putting_tile.z != 0xffff;
 }
 
-void Transporter::LS_00552310(Position *point)
+void Transporter::get_target_tile(Position *point)
 {
-    point->copy(field_1ac);
+    point->copy(putting_tile);
 }
 
 // --- its script's commands ---------------------------------------------------------
@@ -726,15 +726,15 @@ static __forceinline int wants_carried(int command)
 static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
-    if (code->handlers.elements[slot].field_0)
-        return code->FUN_006cfa00(slot, script->variables());
+    if (code->handlers.elements[slot].function)
+        return code->present_state_text(slot, script->variables());
     return g_empty_wide_text;
 }
 
 static __forceinline const WCHAR *second_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
-    if (code->handlers.elements[slot].field_0)
+    if (code->handlers.elements[slot].function)
         return code->FUN_006cfb20(slot);
     return g_empty_wide_text;
 }
@@ -742,7 +742,7 @@ static __forceinline const WCHAR *second_of(RunningScript *script, int slot)
 static __forceinline const WCHAR *description_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
-    if (code->handlers.elements[slot].field_0)
+    if (code->handlers.elements[slot].function)
         return code->FUN_006cfb60(slot);
     return g_empty_wide_text;
 }
@@ -750,20 +750,20 @@ static __forceinline const WCHAR *description_of(RunningScript *script, int slot
 static __forceinline int flag_of(RunningScript *script, int slot, int flag)
 {
     LinkedScriptImage *code = script->script.loaded;
-    if (code->handlers.elements[slot].field_0)
-        return code->FUN_006cfbd0(slot) & flag;
+    if (code->handlers.elements[slot].function)
+        return code->get_handler_flags(slot) & flag;
     return 0;
 }
 
 static __forceinline int key_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
-    if (code->handlers.elements[slot].field_0)
+    if (code->handlers.elements[slot].function)
         return code->FUN_006cfba0(slot);
     return 0;
 }
 
-void Transporter::LS_00552340(SelectionCommandArray *commands)
+void Transporter::own_add_script_commands(SelectionCommandArray *commands)
 {
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = name_of(script, i);
@@ -781,7 +781,7 @@ void Transporter::LS_00552340(SelectionCommandArray *commands)
     }
 }
 
-int Transporter::LS_005526d0(int command)
+int Transporter::own_has_command(int command)
 {
     if (command >= 5 && command <= 0x8a) {
         const WCHAR *name = name_of(script, command);
@@ -797,65 +797,65 @@ int Transporter::LS_005526d0(int command)
 // Whether a vehicle can stand on a kind of ground: on it, or afloat
 static __forceinline int stands_on(DWORD cell, int layer)
 {
-    return DAT_0073a890 & 0xffff & 1 << ground(cell, layer);
+    return g_ground_kinds_to_stand & 0xffff & 1 << ground(cell, layer);
 }
 
 static __forceinline int floats_on(DWORD cell, int layer)
 {
-    return DAT_0073a894 & 1 << ground(cell, layer);
+    return g_water_kinds & 1 << ground(cell, layer);
 }
 
-void Transporter::LS_005527c0(int x, int y, int layer)
+void Transporter::own_take_unit_at(int x, int y, int layer)
 {
     if (is_in_level(x, y, layer))
-        FUN_00535ef0(ACTION_TAKE, x, y, layer);
+        start_action_at_point(ACTION_TAKE, x, y, layer);
 }
 
-void Transporter::LS_00552830(int x, int y, int layer)
+void Transporter::own_put_unit_at(int x, int y, int layer)
 {
     if (is_in_level(x, y, layer))
-        FUN_00535ef0(ACTION_PUT, x, y, layer);
+        start_action_at_point(ACTION_PUT, x, y, layer);
 }
 
-void Transporter::LS_005528a0(int x, int y, int layer)
+void Transporter::own_drop_unit_at(int x, int y, int layer)
 {
     if (is_in_level(x, y, layer))
-        FUN_00535ef0(ACTION_DROP, x, y, layer);
+        start_action_at_point(ACTION_DROP, x, y, layer);
 }
 
-int Transporter::LS_00552900()
+int Transporter::own_is_taking_unit()
 {
-    if (field_19c == TAKES &&
+    if (work == TAKES &&
         (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_WAIT ||
          action_state == STATE_DOWN || action_state == STATE_HOLD || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int Transporter::LS_00552960()
+int Transporter::own_is_putting_unit()
 {
-    if (field_19c == PUTS &&
+    if (work == PUTS &&
         (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_DOWN ||
          action_state == STATE_PUT || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int Transporter::LS_005529c0()
+int Transporter::own_is_dropping_unit()
 {
-    if (field_19c == DROPS &&
+    if (work == DROPS &&
         (action_state == STATE_TURN || action_state == STATE_TURNING || action_state == STATE_DOWN ||
          action_state == STATE_DROP || action_state == STATE_UP))
         return 1;
     return 0;
 }
 
-int Transporter::LS_00552a20()
+int Transporter::own_carries_unit()
 {
     return transport_mount->carried() != 0;
 }
 
-int Transporter::LS_00552a70(int x, int y, int layer)
+int Transporter::own_can_put_unit_at(int x, int y, int layer)
 {
     if (!transport_mount->carried() ||
         !IS_A(transport_mount->carried(), OBJECT_VEHICLE) ||
@@ -866,7 +866,7 @@ int Transporter::LS_00552a70(int x, int y, int layer)
     if ((kind == 3 || kind == 4 || kind == 5) && layer == 1)
         return 0;
     if (kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1 || flags & 0x1000)
-        if (stands_on(g_tiles[y][x], layer))
+        if (::stands_on(g_tiles[y][x], layer))
             return 1;
     if (kind == 2 || kind == 1 || flags & 0x1000)
         if (floats_on(g_tiles[y][x], layer))
@@ -874,7 +874,7 @@ int Transporter::LS_00552a70(int x, int y, int layer)
     return 0;
 }
 
-int Transporter::LS_00552c00(int x, int y, int layer)
+int Transporter::own_can_take_unit_at(int x, int y, int layer)
 {
     Vehicle *unit;
     find(x, y, layer, unit);
@@ -902,9 +902,9 @@ static __forceinline int found(int x, int y, int layer)
     return 1;
 }
 
-int Transporter::LS_00552d20(int x, int y, int layer, int distance)
+int Transporter::own_find_tile_to_put(int x, int y, int layer, int distance)
 {
-    if (LS_00479fd0_s311(x, y, layer))
+    if (can_put_unit_at(x, y, layer))
         return found(x, y, layer);
     if (!transport_mount->carried() ||
         !IS_A(transport_mount->carried(), OBJECT_VEHICLE))
@@ -953,65 +953,65 @@ int Transporter::LS_00552d20(int x, int y, int layer, int distance)
     return 0;
 }
 
-int Transporter::LS_005532b0()
+int Transporter::own_found_put_tile_x()
 {
     return LSDAT_007aaedc.x;
 }
 
-int Transporter::LS_005532e0()
+int Transporter::own_found_put_tile_y()
 {
     return LSDAT_007aaedc.y;
 }
 
-int Transporter::LS_00553310()
+int Transporter::own_found_put_tile_layer()
 {
     return LSDAT_007aaedc.z;
 }
 
-void Transporter::LS_00553480(int x, int y, int layer)
+void Transporter::own_land_at_point(int x, int y, int layer)
 {
     if (!flies() || !transport_mount->carried())
-        FUN_004b5a10(x, y, layer);
+        Vehicle::own_land_at_point(x, y, layer);
 }
 
-void Transporter::LS_005534d0()
+void Transporter::own_land()
 {
     if (!flies() || !transport_mount->carried())
-        FUN_004b5e40();
+        Vehicle::own_land();
 }
 
-void Transporter::LS_00553510(CountedObject *object)
+void Transporter::own_move_to_object(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_TRANSPORT) && flies() &&
         transport_mount->carried())
         return;
-    LS_004b6820(object);
+    Vehicle::own_move_to_object(object);
 }
 
-void Transporter::LS_00553350(int x, int y, int layer)
+void Transporter::own_set_taking_tile(int x, int y, int layer)
 {
     if (is_in_level(x, y, layer)) {
-        field_1a6.x = x;
-        field_1a6.y = y;
-        field_1a6.z = layer;
+        taking_tile.x = x;
+        taking_tile.y = y;
+        taking_tile.z = layer;
     }
 }
 
-void Transporter::LS_005533b0()
+void Transporter::own_clear_taking_tile()
 {
-    field_1a6.copy(Position(0, 0, 0xffff));
+    taking_tile.copy(Position(0, 0, 0xffff));
 }
 
-void Transporter::LS_00553400(int x, int y, int layer)
+void Transporter::own_set_putting_tile(int x, int y, int layer)
 {
     if (is_in_level(x, y, layer)) {
-        field_1ac.x = x;
-        field_1ac.y = y;
-        field_1ac.z = layer;
+        putting_tile.x = x;
+        putting_tile.y = y;
+        putting_tile.z = layer;
     }
 }
 
-void Transporter::LS_00553460()
+void Transporter::own_clear_putting_tile()
 {
-    field_1ac.copy(Position(0, 0, 0xffff));
+    putting_tile.copy(Position(0, 0, 0xffff));
 }

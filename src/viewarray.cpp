@@ -1,4 +1,4 @@
-// The SetSize of the array of what the views draw (Class_0073aed8,
+// The SetSize of the array of what the views draw (DrawnViewArray,
 // src/terrain.h), out of line.
 #include <windows.h>
 #include <string.h>
@@ -6,11 +6,11 @@
 #include "setsize.h"
 
 // An element as it's made: its two places empty, over memory cleared
-struct ViewSlot : public Type_009dcd6c {
+struct ViewSlot : public DrawnView {
     ViewSlot()
     {
-        clear(field_c);
-        clear(field_38);
+        clear(screen_place);
+        clear(room);
     }
 
     __forceinline static void clear(RECT &place)
@@ -22,17 +22,17 @@ struct ViewSlot : public Type_009dcd6c {
     }
 };
 
-__forceinline void construct_elements(Type_009dcd6c *elements, int count)
+__forceinline void construct_elements(DrawnView *elements, int count)
 {
-    memset((void *)elements, 0, count * sizeof(Type_009dcd6c));
+    memset((void *)elements, 0, count * sizeof(DrawnView));
     for (; count; count--, elements++)
         ::new ((void *)elements) ViewSlot;
 }
 
 // (nothing to let go of)
-__forceinline void destruct_elements(Type_009dcd6c *, int) {}
+__forceinline void destruct_elements(DrawnView *, int) {}
 
-void Class_0073aed8::FUN_0065b380(int size, int grow, int release)
+void DrawnViewArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
