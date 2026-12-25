@@ -318,9 +318,9 @@ static __forceinline ComboBox *box(Dialog *page, int id)
     return (ComboBox *)page->control(id);
 }
 
-BYTE GameSetup::choose_map_alone(Dialog *page, int a)
+BYTE GameSetup::choose_map_alone(Dialog *page, int line)
 {
-    choose_map(page, a);
+    choose_map(page, line);
     int show = ready(page) ? 0 : 5;
     place_owners[0] = script_count + 1;
     box(page, PLAYERS_ID)->select_line(script_count + 1);

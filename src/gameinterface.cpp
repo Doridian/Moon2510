@@ -1123,17 +1123,17 @@ static __forceinline void remove_camera(int index)
 }
 
 // Two views' cameras exchanged
-extern "C" void __stdcall swap_views(int a, int b)
+extern "C" void __stdcall swap_views(int one, int other_view)
 {
-    if (a < 0 || a >= 3 || b < 0 || b >= 3)
+    if (one < 0 || one >= 3 || other_view < 0 || other_view >= 3)
         return;
-    int level = level_index(view_level(g_views[a]));
-    int other = level_index(view_level(g_views[b]));
+    int level = level_index(view_level(g_views[one]));
+    int other = level_index(view_level(g_views[other_view]));
     Camera *held = 0;
     for (int i = 0; i < 4; i++) {
-        assign_camera(held, camera_of(g_views[a], i));
-        g_views[a]->set_camera(camera_of(g_views[b], i), i == other, -1);
-        g_views[b]->set_camera(held, i == level, -1);
+        assign_camera(held, camera_of(g_views[one], i));
+        g_views[one]->set_camera(camera_of(g_views[other_view], i), i == other, -1);
+        g_views[other_view]->set_camera(held, i == level, -1);
     }
     Level *current = current_view_level();
     if (current_view())

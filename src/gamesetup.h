@@ -218,8 +218,10 @@ struct SessionPlayer {
     int number;                         // its number
     ByteText name;                      // its name
     int field_8;
-#ifdef PORT                                 // what VC6 leaves free for the __int64: the turns' files know
-    int field_c;                        // this as a Type_0068fbf0, so g++ mustn't lay it out otherwise
+#ifdef PORT                                 // what VC6 leaves free for the __int64: the turns'
+                                            // files know
+    int field_c;                        // this as a Type_0068fbf0, so g++ mustn't lay it out
+                                        // otherwise
 #endif
     __int64 last_heard;                 // when it was last heard of
     BYTE player_flags;                  // 7: it's ready
@@ -324,7 +326,7 @@ public:
     void destruct();                    // the destructor
     // A map chosen (choose_map), and who plays on it without a network: the
     // player in the first place, a script in the second
-    BYTE choose_map_alone(Dialog *page, int a);
+    BYTE choose_map_alone(Dialog *page, int line);
     // Who plays in a place, chosen: a player of the machine's is in one place
     void choose_place_owner(Dialog *page, int place, int who);
     BYTE start_alone(Dialog *page);          // the game started without a network
@@ -439,8 +441,9 @@ public:
     GUID host_land_id;                  // and the map's .lnd
     FileTransferArray transfers;        // the files under way
     PlayerFilesArray player_files;      // the files each player lacks
-    int place_owners[PLACES];           // who's in a place: -1 closed, 0 nobody, 1 to script_count a
-                                        // script, then the machine's own; 0x100 and more a player
+    int place_owners[PLACES];           // who's in a place: -1 closed, 0 nobody, 1 to script_count
+                                        // a script, then the machine's own; 0x100 and more a
+                                        // player
     int place_numbers[PLACES];          // that player's number
     int script_count;                   // how many scripts there are
     int guest_race;                     // the race a guest has chosen

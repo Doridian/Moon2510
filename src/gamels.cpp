@@ -20,20 +20,20 @@ extern "C" int g_panels_shown;          // bits; 4: a tab is chosen as the selec
 
 // --- commands given ---------------------------------------------------------
 
-void GameInterface::LS_00490140(BYTE a)
+void GameInterface::LS_00490140(BYTE paused)
 {
     UnitCommand *command = make_command(0x163);
-    command->parameters[0] = a;
+    command->parameters[0] = paused;
     give_command(command, 0);
     if (field_338 < 0)
         field_27c = 0;
     command->give_up();
 }
 
-void GameInterface::LS_004901b0(BYTE a)
+void GameInterface::LS_004901b0(BYTE paused)
 {
     UnitCommand *command = make_command(0x164);
-    command->parameters[0] = a;
+    command->parameters[0] = paused;
     give_command(command, 0);
     if (field_338 < 0)
         field_27c = 0;
@@ -108,7 +108,7 @@ MenuWindow *GameInterface::get_menu_window()
 
 // --- the views --------------------------------------------------------------
 
-extern "C" int __stdcall LS_00485b40(int level, int view, int a)
+extern "C" int __stdcall LS_00485b40(int level, int view, int again)
 {
     if (!g_levels[level])
         return 0;
@@ -118,10 +118,10 @@ extern "C" int __stdcall LS_00485b40(int level, int view, int a)
         return 0;
     if (!view_by_index(view))
         return 0;
-    return bring_view_to(g_levels[level], view_by_index(view), a);
+    return bring_view_to(g_levels[level], view_by_index(view), again);
 }
 
-extern "C" int __stdcall FUN_00484b70(int a, int view, int b)
+extern "C" int __stdcall FUN_00484b70(int surface, int view, int again)
 {
     if (view < -1)
         return 0;
@@ -129,7 +129,7 @@ extern "C" int __stdcall FUN_00484b70(int a, int view, int b)
         return 0;
     if (!view_by_index(view))
         return 0;
-    return show_surface_or_tunnels(a, view_by_index(view), b);
+    return show_surface_or_tunnels(surface, view_by_index(view), again);
 }
 
 // --- a command and its texts ------------------------------------------------

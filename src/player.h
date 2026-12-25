@@ -44,12 +44,12 @@ public:
     virtual void FUN_006ffb80();
     // sets the number (+0x30), the colour (+0x38), the race (+0x2c) and the name (+0x18), and
     // makes the parts in each level (PlayerPart)
-    virtual int FUN_0046ce50(int bit, int colour, int race, int a, int b,
+    virtual int FUN_0046ce50(int bits, int colour, int race, int how_controlled, int shown,
                              const WCHAR *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
     virtual void FUN_0046d030(Level *level, int base);             // a part made for a level
-    virtual void FUN_0046d0d0(Level *level, int a);             // and destroyed with it
+    virtual void FUN_0046d0d0(Level *level, int everything_goes);  // and destroyed with it
 
     static const Vftable vftable;
 
@@ -71,13 +71,15 @@ public:
     Type_0046de70 FUN_0046dea0();       // and returned
     PlayerResearch *get_research();     // its research and production (+0x58)
     // Its production records: one added (PlayerResearch::add_or_find_record), one changed
-    // (PlayerResearch::change_record), one gone (PlayerResearch::remove_record), one moved to another's place
+    // (PlayerResearch::change_record), one gone
+    // (PlayerResearch::remove_record), one moved to another's place
     // (PlayerResearch::move_record), and each of its parts told
     void FUN_0046f830(ProductionRecord *record);
     void FUN_0046f870(ProductionRecord *record);
     void FUN_0046f8c0(int id);
     void FUN_0046f910(int id, int other);
-    void LS_0046e880(Level *level, int a);             // its +0x29c without its part's in the level
+    void LS_0046e880(Level *level, int a);             // its +0x29c without its part's in the
+                                                       // level
     void FUN_0046f990(Level *level);            // its bit in every cell of the level,
                                                 // in both layers (g_unseen_cells)
     void FUN_0046fbc0(Level *level, int layer);             // its friends' bits out of
@@ -106,7 +108,7 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Building *building);           // 0x4346a0's: ticks
     CountedObject *get_script_unit(int number);  // GetScriptUnit_467's
-    void LS_00475090(int number, CountedObject *object, int a);     // GetScriptUnit_468's
+    void LS_00475090(int number, CountedObject *object, int may_be_off_map);  // GetScriptUnit_468's
     void LS_00473b60(CActive *vehicle);         // an order for a vehicle, without a command
     // A unit put into its special tab (AddUnitToSpecialTab's), at a place or
     // at the end (-1), or taken out
@@ -123,8 +125,8 @@ public:
     void FUN_0046e680(Building *lab);           // and removed
     // What its parts pass on (0x4ce220 to 0x4ce330, 0x4cf5a0, 0x4cf5c0)
     void FUN_00470410(Building *building);
-    void FUN_004706b0(CActive *a, Building *b, int c);
-    void FUN_004709e0(CActive *a);
+    void FUN_004706b0(CActive *vehicle, Building *building, int money);
+    void FUN_004709e0(CActive *destroyed);
     void FUN_004710c0();
     void send_next_transport();
     void FUN_00471430(CActive *a);
@@ -251,7 +253,8 @@ public:
     int orbit_messages_told;            // and how many of its 5 messages were said
     Building *orbit_building;           // its building of kind 0x1c, held (0x4cbae0,
                                         // 0x4cbca0)
-    ObjectArray *buildings_waiting_for_transport;  // buildings waiting for a vehicle (send_transport)
+    ObjectArray *buildings_waiting_for_transport;  // buildings waiting for a vehicle
+                                                   // (send_transport)
     ObjectArray *field_a0;              // buildings (0x4706b0)
     int building_transports_out;        // how many of its vehicles are away for them, 5 at
                                         // most (send_transport),
@@ -282,9 +285,9 @@ public:
                                         // 0 as an entry is begun (begin_research_entry)
     int research_payment_short;         // 1 while a payment is short: the entry waits for
                                         // the next (0x46f200)
-    int research_payment;               // what's left to pay for the entry being researched
-                                        // over the twentieths of its time (labs_changed; begin_research_entry
-                                        // divides it by the labs too)
+    int research_payment;               // what's left to pay for the entry being researched over
+                                        // the twentieths of its time (labs_changed;
+                                        // begin_research_entry divides it by the labs too)
     int pays_from_first_level;          // flipped at each payment: 0, the parts pay from
                                         // the last level down, else from the first (0x46f5c0)
     Transport *transport;               // its transport between the base and the
@@ -304,8 +307,8 @@ public:
     int field_290;                      // 0x58e280 sets it
     int is_research_paused;
     int is_production_paused;
-    OrderArray special_tab_units;       // the units in its special tab (AddUnitToSpecialTab's), held
-                                        // (0x46df20)
+    OrderArray special_tab_units;       // the units in its special tab (AddUnitToSpecialTab's),
+                                        // held (0x46df20)
     int lent_view_ticks[16];            // the ticks each player's view is left (+0x3e)
 };
 
@@ -332,22 +335,25 @@ public:
                                         // IsPointLocated_450 hands it to PtInRect
     ByteText name_key;                  // its name: the .lnd's (0x55bf50), a language key
     WideText title;                     // its title
-    Mission *mission;                   // its mission (Mission::construct, given the level), counted
+    Mission *mission;                   // its mission (Mission::construct, given the level),
+                                        // counted
     int map_scale;                      // what the map view shows of it (set_map_scale)
     unsigned map_bits;                  // bits: 8 to 11, whose sight the map view shows:
                                         // the player's own, its allies', neutrals', enemies'
     int map_base_height;                // the .lnd's map base height: the height redraw_map_tile's
                                         // height colours count from; 0x800 at first
     int map_colour_height;              // the height per one of those colours; 0x10 at first
-    int border;                         // the .lnd's border, in tiles (work_out_tiles walls it off)
+    int border;                         // the .lnd's border, in tiles (work_out_tiles walls it
+                                        // off)
     int field_38;
     int field_3c;
     int mission_ticks;                  // GetMissionTime's
     int field_44;
     MissionHeader header;               // its .mis's header (the constructor, 0x55bae0,
                                         // copies it)
-    int daylight;                       // between the tile set's pair of words at g_light_of_tile_sets,
-                                        // by the world tick's low 14 bits (0x55bf50, 0x568340)
+    int daylight;                       // between the tile set's pair of words at
+                                        // g_light_of_tile_sets, by the world tick's low 14 bits
+                                        // (0x55bf50, 0x568340)
     int wind_x;                         // the wind: x, y and strength (world_set_wind_command sets
     int wind_y;                         // them), how far a tick moves the weather
     int wind_strength;                  // (Weather::step_rain_or_snow), and what it
@@ -405,7 +411,8 @@ public:
     int FUN_00568340();                 // the light for the time of day
     int FUN_005683e0(int x, int y, int z);
     int FUN_00568420(int x, int y, int z);
-    void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
+    void FUN_00568470(int id, int tile_x, int tile_y, int layer, int script_number,
+                      int message_kind, int ticks);
     void FUN_005686e0();
     void FUN_005687b0(CountedObject *object);
     int FUN_0055d5b0(const char *file);         // its .lnd's grids read again,
@@ -418,7 +425,7 @@ public:
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
     int numbered_point(unsigned point, int *x, int *y, unsigned *z, WORD *w);
-    void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
+    void FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int strength);  // Snow's
     void FUN_00567f80(int a, int b, int c, int d, int e, int f, int g, int h, int i);  // Storm's
     void FUN_00567fc0(int a, int b, int c, int d, int e, int f, int g, int h,
                       int i, int j);    // MeteorRain's, the last two -1
@@ -427,7 +434,7 @@ public:
     void FUN_00568070(int a, int b, int c);   // Meteor's
     int ground_changed(const RECT *tiles, int layer);   // the tiles changed, to be shown
     int FUN_00562dc0(const RECT *tiles, int layer);     // their regions made again
-    void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
+    void FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int strength);  // Rain's
 
     // The wind set, and another it turns to, by how it changes: inline in
     // the console's commands (world_set_wind_command, world_add_wind_command)
@@ -569,7 +576,7 @@ public:
     ObjectArray **FUN_004cb640();       // +0x280
     OrderedVehicleArray *FUN_004cb650();  // its player's +0xd4
     void FUN_004cb660();                // the game's GameInterface::ask_for_third_music
-    void add_vehicle(CActive *vehicle, int kind, CountedObject *building);             // a vehicle added
+    void add_vehicle(CActive *vehicle, int kind, CountedObject *building);  // a vehicle added
     void FUN_004cb810(CActive *vehicle, int kind);          // and removed
     void FUN_004cbae0(Building *building);          // a building added
     void FUN_004cbca0(Building *building);          // and removed
@@ -591,7 +598,8 @@ public:
     void FUN_004cce50(int *id, int *number);
     void add_group(UnitList *unit);             // a unit with a list added
     void remove_group(UnitList *unit);          // and removed
-    void FUN_004cdbb0(CActive *unit, int a);            // the game's GameInterface::object_changed: with 3
+    void FUN_004cdbb0(CActive *unit, int a);            // the game's
+                                                        // GameInterface::object_changed: with 3
                                                         // after
                                         // a shield (0x411b30)
     void labs_changed();                // the player's labs changed
@@ -654,7 +662,8 @@ public:
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
     int FUN_004d0640(int *money);       // whether it has money to send, and how much
     // What a script lets it do (src/partlimits.cpp)
-    int is_near_starting_place(int x, int y, int); // whether a tile is near a friend's starting place
+    int is_near_starting_place(int x, int y, int); // whether a tile is near a friend's starting
+                                                   // place
 
     static const Vftable vftable;
 
@@ -678,8 +687,8 @@ public:
     Level *level;                       // its level (set_level)
     int level_index;                    // its level's index in g_levels, or -1
                                         // (set_level); EnableBuilding passes it on
-    GameInterface *game_interface;      // the game (g_interface) while it shows this
-                                        // part, else 0 (GameInterface::show_part, through 0x4c8230)
+    GameInterface *game_interface;      // the game (g_interface) while it shows this part, else 0
+                                        // (GameInterface::show_part, through 0x4c8230)
     WORD player_bit;                    // its player's bit (set_player)
     BYTE unknown_1a[2];
     int player_number;                  // the player's number: GetNumber's (set_player)
@@ -687,13 +696,14 @@ public:
                                         // tests another player's bit against
     WORD lent_view;
     BYTE is_base;                       // 1 the base's part, 0 the mission's
-                                        // (Transport::own_add_script_commands names them so); 0x46f5c0's
-                                        // message, short of money, is 5 for 1, else 4
+                                        // (Transport::own_add_script_commands names them so);
+                                        // 0x46f5c0's message, short of money, is 5 for 1, else 4
     BYTE unknown_25[3];
     // Its lists, each made as its first object is added
     ObjectArray *sources;               // buildings (0x4c82e0) whose 0x422d30s it sums
     ObjectArray *buildings;             // its buildings (0x4cbae0)
-    ObjectArray *carried_buildings;     // more buildings (add_carried_building): research is told to them
+    ObjectArray *carried_buildings;     // more buildings (add_carried_building): research is told
+                                        // to them
     ObjectArray *field_34;              // more objects (0x4cc200)
     UnitListArray *unit_lists;          // the units with lists (add_group), sorted by their
                                         // +0x158
@@ -707,8 +717,8 @@ public:
                                         // unless its player has a part shown
     unsigned last_message_tick;         // the tick a message was last said at
     MessageTimeArray waiting_messages;  // the messages waiting to be said
-    OrderArray objects_to_supply;       // objects Building::add_waiting_unit gives the first building of kind
-                                        // 8
+    OrderArray objects_to_supply;       // objects Building::add_waiting_unit gives the first
+                                        // building of kind 8
     int has_waiting_order;              // 1 once an order waits (0x4c99a0)
     PendingOrderArray pending_orders;   // the orders waiting
     Building *transport_centre;         // a building of kind 0x1d, held: its +0x2e4 is 1

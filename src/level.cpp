@@ -129,14 +129,14 @@ PointTable::Entry *Level::FUN_00562a80(PointTable::Entry *position,
     return position;
 }
 
-void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int g)
+void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
-    weather.add_rain(x, y, radius, grow, stay, fade, g, -1);
+    weather.add_rain(x, y, radius, grow, stay, fade, strength, -1);
 }
 
-void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int g)
+void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
-    weather.FUN_0056e3f0(x, y, radius, grow, stay, fade, g);
+    weather.FUN_0056e3f0(x, y, radius, grow, stay, fade, strength);
 }
 
 void Level::FUN_00567f40(int x, int y, int radius, int grow, int stay, int fade, int g,
@@ -271,9 +271,10 @@ int Level::FUN_00568420(int x, int y, int z)
     return weather.is_raining() && g_cell_darkness[y >> 2][x >> 2] >= 0xcc && !z;
 }
 
-void Level::FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks)
+void Level::FUN_00568470(int id, int tile_x, int tile_y, int layer, int script_number,
+                         int message_kind, int ticks)
 {
-    DelayedObject record(id, b, c, d, e, f, ticks);
+    DelayedObject record(id, tile_x, tile_y, layer, script_number, message_kind, ticks);
     int index = waiting_effects.count;
     if (index >= waiting_effects.count)
         array_set_size(&waiting_effects, index + 1);

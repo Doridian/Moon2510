@@ -108,7 +108,8 @@ public:
     virtual int right_clicked_on_map(const Position *position, int a);
     virtual int double_clicked_on_map(const Position *position, int b);
     virtual int interface_message(Dialog *window, unsigned message, int id, int param);
-                                        // the procedure of the game's windows (menu_page_procedure)
+                                        // the procedure of the game's windows
+                                        // (menu_page_procedure)
     virtual void choose_cursors();      // the cursors, by what's selected
     // What's shown and selected of a level, by index, or -1 for all, forgotten;
     // pages: the panel's pages emptied too
@@ -160,7 +161,7 @@ public:
     void ask_for_third_music();
     void unit_list_added(UnitList *unit);           // a unit with a list added
     void unit_list_removed(CountedObject *unit);    // and removed
-    void vehicle_added(CActive *vehicle, int kind, CountedObject *building);           // a vehicle added
+    void vehicle_added(CActive *vehicle, int kind, CountedObject *building);  // a vehicle added
     void vehicle_removed(CActive *vehicle);         // and removed
     void research_item_done(int item, int a);       // a research item done
     void record_changed(int id, int other, BYTE change);  // a production record changed
@@ -289,8 +290,8 @@ public:
     // what's selected)
     void give_command(UnitCommand *command, OrderArray *objects);
     // Commands given to what's selected
-    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
-    void LS_004901b0(BYTE a);           // 0x164
+    void LS_00490140(BYTE paused);           // 0x163, and nothing chosen for the next click
+    void LS_004901b0(BYTE paused);           // 0x164
     void LS_00490220();                 // 0x165
     void record_orders(int on);         // 0x11a, or 0x11b as it's off again
     void record_orders_quickly(int on);  // 0x11d, or 0x11e
@@ -313,8 +314,10 @@ public:
     void command_received(const BYTE *message, int size, int player);  // a command's
     void carry_out_command(PlayerPart *part, UnitCommand *command, ListSlot *objects,
                            int player);  // carried out
-    void read_record_message(const BYTE *message, int size, ProductionRecord *record);  // a record read
-    void player_files_received(const BYTE *message, int size, int player);  // a player's files' ids
+    void read_record_message(const BYTE *message, int size, ProductionRecord *record);  // a record
+                                        // read
+    void player_files_received(const BYTE *message, int size, int player);  // a player's files'
+                                        // ids
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
     void FUN_00494000(IdArray *ids, class WideTextArrayInUse *names);

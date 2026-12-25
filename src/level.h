@@ -295,7 +295,8 @@ struct DelayedObject {
           ticks_left(ticks) {}
 
     int entry_id;                       // the entry's id, -1 at first
-    int field_4;                        // where: make_delayed_object hands these three to its slot 13
+    int field_4;                        // where: make_delayed_object hands these three to its slot
+                                        // 13
     int field_8;
     int field_c;
     int field_10;                       // and these to its +0x78 and +0x7c

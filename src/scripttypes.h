@@ -122,7 +122,8 @@ class LSClass_0075aa00 {
 public:
     static const Vftable vftable;
 
-    LSClass_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an array
+    LSClass_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an
+                                                            // array
 };
 class LSClass_00770c30 {
 public:
@@ -313,7 +314,7 @@ public:
 
     ScriptType *FUN_006d0250(int kind);                 // the constructors
     ScriptType *FUN_006ed670(const char *name, int kind);
-    ScriptType *FUN_006ee9c0(int, ScriptType *of);             // an array; the kind it's given isn't read
+    ScriptType *FUN_006ee9c0(int, ScriptType *of);  // an array; the kind it's given isn't read
     ScriptType *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                                    // the destructor
     void FUN_006ed880();                                // everything it holds let go of

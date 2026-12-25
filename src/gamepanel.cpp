@@ -1,7 +1,7 @@
 // The panel of a game (GameInterface, src/game.h): its pages made again, what
-// the windows of a game ask (GameInterface::interface_message), and what an item of a page does when
-// it's pressed: an object selected or looked at, a building chosen to be put
-// somewhere, a command begun.
+// the windows of a game ask (GameInterface::interface_message), and what an
+// item of a page does when it's pressed: an object selected or looked at, a
+// building chosen to be put somewhere, a command begun.
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
@@ -36,7 +36,7 @@ extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsign
                                                   int param);
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall FUN_00484b70(int a, int view, int b);
+extern "C" int __stdcall FUN_00484b70(int surface, int view, int again);
 
 extern "C" void destruct_top_bar_number_text();
 extern "C" WideText g_top_bar_number_text;

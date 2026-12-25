@@ -235,11 +235,11 @@ void ScriptedUnit::FUN_00535e80(WORD action, CountedObject *object)
 }
 
 // An action with an object and one word
-void ScriptedUnit::FUN_00535eb0(WORD action, CountedObject *object, WORD e)
+void ScriptedUnit::FUN_00535eb0(WORD action, CountedObject *object, WORD value)
 {
     asked_action.action = action;
     asked_action.action_object.hold(object);
-    asked_action.value = e;
+    asked_action.value = value;
     take_up_when_idle();
 }
 

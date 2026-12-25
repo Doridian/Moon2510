@@ -29,8 +29,9 @@ struct ScriptVariables {
                                         // tick calls; the state functions set it
     int loop_budget;                    // the loop budget: each function with a loop copies
                                         // it to EDI and leaves when a loop's back edge has
-                                        // counted it down to 0; 200 (start_script_copy), 0x10000 for
-                                        // the missions and the campaign (0x6ce660)
+                                        // counted it down to 0; 200
+                                        // (start_script_copy), 0x10000 for the
+                                        // missions and the campaign (0x6ce660)
 };
 
 // A function of a script's, linked: __stdcall, the variables first, then
@@ -506,7 +507,8 @@ union ScriptOwner {
 class RunningScript {
 public:
     void end();                         // done with: handler 0, the script let go of
-    RunningScript *FUN_00535280(unsigned flags);    // the same, and with bit 0 the block given back
+    RunningScript *FUN_00535280(unsigned flags);    // the same, and with bit 0 the block given
+                                                    // back
     GUID get_script_id();               // its script's id
     const WCHAR *FUN_00536230(int slot); // a handler slot's text and more, or none if the
     const WCHAR *FUN_00536270(int slot); // script has no function in it
@@ -546,18 +548,21 @@ extern "C" void __stdcall tick_script(RunningScript *copy);
 // A handler slot's function called, if the script has one, with 0, 1, 3,
 // 5 or 6 arguments: what it returns, or 0
 extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot);
-extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int a);
-extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int a, int b, int c);
-extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int a, int b, int c, int d,
-                                      int e);
-extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int a, int b, int c, int d,
-                                      int e, int f);
+extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int value);
+extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3);
+extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3, int value_4, int value_5);
+extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3, int value_4, int value_5, int value_6);
 // An event's function called, if the script has one, with 0 to 4
 // arguments: what it returns, or 0
 extern "C" int __stdcall call_script_event(RunningScript *copy, int event);
-extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int a);
-extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int a, int b);
-extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int a, int b, int c);
-extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int a, int b, int c, int d);
+extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int value);
+extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int value_1, int value_2);
+extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int value_1, int value_2,
+                                      int value_3);
+extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int value_1, int value_2,
+                                      int value_3, int value_4);
 
 #endif

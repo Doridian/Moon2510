@@ -21,10 +21,10 @@ extern "C" int one_level_index();           // its index in g_levels
 extern "C" int __stdcall destroy_player(Player *player);
 extern "C" int __stdcall FUN_00468fd0(int a);         // the game destroyed
 extern "C" int __stdcall FUN_00469000(Level *level, int index, int number);
-extern "C" int __stdcall FUN_004691d0(Level *level, int a);
+extern "C" int __stdcall FUN_004691d0(Level *level, int everything_goes);
 extern "C" Level *__stdcall level_at_tile(int x, int y);
-extern "C" Player *__stdcall FUN_00469510(int number, int colour, int race, int kind, int b, int c,
-                                          const WCHAR *name);
+extern "C" Player *__stdcall FUN_00469510(int number, int colour, int race, int kind, int shown,
+                                          int outlives_level, const WCHAR *name);
 extern "C" GameInterface *__stdcall FUN_004695b0(Player *player, int level);
 extern "C" void FUN_00469920();
 extern "C" void __stdcall FUN_00469930(int time);

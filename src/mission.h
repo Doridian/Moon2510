@@ -171,9 +171,9 @@ public:
     // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
     // with an object (the player's AI), 10 with a number and a player's part
     void FUN_005b5550();
-    void FUN_005b5560(MapObject *a);
-    void FUN_005b5580(MapObject *a);
-    int FUN_005b54f0(int a, int player);
+    void FUN_005b5560(MapObject *vehicle);
+    void FUN_005b5580(MapObject *building);
+    int FUN_005b54f0(int number, int player);
 
     WideText *briefing_text(int index);           // a briefing (src/briefing.cpp)
     WideText *FUN_00624ab0(int index);            // and a goal's text
