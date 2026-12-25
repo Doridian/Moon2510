@@ -33,15 +33,17 @@ all the same: few people have played it.
 
 On Linux, with an install of Lost Souls and these:
 
-- gcc with its 32-bit libraries, and the 32-bit libraries of X11, OpenGL, zlib
-  and FreeType
+- gcc, and the libraries of X11 (with XInput), OpenGL, zlib and FreeType with
+  their headers
 - Python 3.12 or later, and Ghidra 11.4 or later with JDK 21 (the build reads
   tables out of your copy of the game with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
 
+With Nix, NixOS included, `nix develop` opens a shell with the compiler, the
+libraries and Go in it (`flake.nix`): run the `make port` commands in there.
+
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
-export MOON_GAME=lostsouls
 make setup      # once: Python's packages, and a hook that keeps the game out of git
 make import     # copies your Steam install and checks it (or GAME=/path/to/it)
 make analyze    # reads the executable with Ghidra, some minutes
