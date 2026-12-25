@@ -836,8 +836,14 @@ int RepairVehicle::advance_repairer()
         begin_work(this);
         return 1;
     case REPAIRER_TURN:
-        if (!FUN_004a90d0())
+    case REPAIRER_END_TURN:
+        if (FUN_004a90d0())
+            return 1;
+        // Looked up again: the end of the turn may have changed it
+        if (action_state == REPAIRER_TURN)
             set_action_state(REPAIRER_TURN_PART);
+        else
+            end_action(this);
         return 1;
     case REPAIRER_TURN_PART:
         turn_part(this);
@@ -883,9 +889,6 @@ int RepairVehicle::advance_repairer()
         }
         return 1;
 
-    case REPAIRER_END_TURN:
-        if (FUN_004a90d0())
-            return 1;
     case REPAIRER_END:
         end_action(this);
         return 1;
