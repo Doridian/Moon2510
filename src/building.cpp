@@ -796,7 +796,7 @@ int Building::get_headquarters_ai()
     return headquarters_ai;
 }
 
-int Building::own_ask_for_ammunition(CountedObject *weapon)
+int Building::own_tell_ammunition_low(CountedObject *weapon)
 {
     player_part()->send_to_supply_building(this, 0);
     return 1;

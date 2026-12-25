@@ -481,7 +481,7 @@ Class_0072c744::FUN_00434a20	get_state	function	00434d40	building.cpp: gives sta
 Class_0072c744::FUN_00434a30	weather_charge_percent	function	00434d50	building.cpp: how far the weather control is charged
 Class_0072c744::FUN_00434a60	start_headquarters_ai	function	00434d80	building.cpp: what the headquarters' computer does chosen, by the player's command
 Class_0072c744::FUN_00434b00	get_headquarters_ai	function	00434e20	building.cpp: gives headquarters_ai
-Class_0072c744::FUN_00434b10	own_ask_for_ammunition	function	00434e30	building.cpp: its own function in the slot ask_for_ammunition: a unit waits at a supply building for a weapon's
+Class_0072c744::FUN_00434b10	own_tell_ammunition_low	function	00434e30	building.cpp: its own function in the slot tell_ammunition_low
 Class_0072c744::FUN_00434b30	list_commands	function	00435500	adds each command the building can be given, with its translate... keys, to a command list
 Class_0072c744::FUN_00437920	step_through	function	00439c20	src/buildinglater.cpp: the step that takes a vehicle on through the building, or what it's to do there
 Class_0072c744::FUN_005374f0	get_building_kind	function	00538030	natives_unit.cpp: the native gives a building's kind with it

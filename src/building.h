@@ -569,7 +569,7 @@ public:
     int own_longest_weapon_range();     // 352
     int FUN_0042f840(int bits);         // 353: not known what for: one of two
                                         // values of its kind, field_b8 for bit 0x10
-    int own_ask_for_ammunition(CountedObject *weapon);  // 338
+    int own_tell_ammunition_low(CountedObject *weapon);  // 338
     void own_destroy(int amount, int kinds);  // 62
     void own_vehicle_has_left(CActive *vehicle);    // 332: a vehicle it let out has gone
 
