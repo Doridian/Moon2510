@@ -78,12 +78,23 @@ static __forceinline void release_called(ControlTip **tip)
     ((HeldReference *)tip)->FUN_006cde90();
 }
 
+// close_tip_called for a tip in a list, which is looked up again after each call
+static __forceinline void close_tip_at(Tips &tips, int at)
+{
+    if (tips.elements[at] && tips.elements[at]->FUN_00546c50_s3())
+        tips.elements[at]->FUN_0063aa60();
+    ControlTip *&tip = tips.elements[at];
+    if (tip)
+        tip->release_reference();
+    tip = 0;
+}
+
 void SelectionPage::destruct()
 {
     set_vftable(this, &vftable);
     int i, count = field_14c.count;
     for (i = 0; i < count; i++)
-        close_tip_called(field_14c.elements[i]);
+        close_tip_at(field_14c, i);
     count = field_14c.count;
     if (count > 0) {
         for (ControlTip **tip = field_14c.elements; count; count--, tip++)
@@ -96,7 +107,7 @@ void SelectionPage::destruct()
         close_tip_called(field_e0[i]);
     count = field_f0.count;
     for (i = 0; i < count; i++)
-        close_tip_called(field_f0.elements[i]);
+        close_tip_at(field_f0, i);
     count = field_f0.count;
     if (count > 0) {
         for (ControlTip **tip = field_f0.elements; count; count--, tip++)

@@ -2256,11 +2256,11 @@ static __forceinline void tell_session(const char *format)
     ByteText id;
     session.ref(FUN_006fcb80(&id, &DAT_00a3e938));
     ByteText name;
-    const char *its = coded_text(&name, DAT_00a3e690.buffer->text, 4)->buffer->text;
+    ByteText *its = coded_text(&name, DAT_00a3e690.buffer->text, 4);
     ByteText program;
     format_bytes(&line, format,
-                 FUN_006fcb80(&program, &file_id("LostSouls.exe", false))->buffer->text, its,
-                 session.buffer->text);
+                 FUN_006fcb80(&program, &file_id("LostSouls.exe", false))->buffer->text,
+                 its->buffer->text, session.buffer->text);
     program.release();
     name.release();
     id.release();
