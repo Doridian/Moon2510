@@ -5,7 +5,7 @@
 //   page            the page's number, or - without one
 //   text ID         a control's text, or - if it isn't there
 //   place ID        the middle of a control on the screen, or - if it can't be seen
-//   size            the screen's
+//   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
 //   copy TEXT       the clipboard filled
 //   player I        the number of the session's player at place I, or -
@@ -28,8 +28,8 @@
 #include "../platform/windows_objects.h"
 
 extern "C" Dialog *g_main_menu_dialog;
-extern "C" int g_screen_width, g_screen_height;
 extern "C" int g_view_layout;
+extern "C" int g_mouse_position, g_mouse_position_y;     // the pointer, in eighths
 extern "C" PlayersArray g_session_players;
 extern "C" ScreenState g_panels_shown;
 
@@ -62,7 +62,7 @@ static std::string player_at(int index, bool put_out)
         const SessionPlayer &player = g_session_players.elements[index];
         name = std::to_string(player.number);
         if (put_out)
-            name = put_player_out(player.number) ? "put out" : "refused";
+            name = put_player_out(index) ? "put out" : "refused";
     }
     ReleaseSemaphore(g_turns_mutex, 1, 0);
     return name;
@@ -83,8 +83,8 @@ static std::string answer(const std::string &asked)
         return text_of((int)strtol(rest.c_str(), 0, 0));
     if (what == "place")
         return place_of((int)strtol(rest.c_str(), 0, 0));
-    if (what == "size")
-        return std::to_string(g_screen_width) + " " + std::to_string(g_screen_height);
+    if (what == "mouse")
+        return std::to_string(g_mouse_position / 8) + " " + std::to_string(g_mouse_position_y / 8);
     if (what == "player")
         return player_at(atoi(rest.c_str()), false);
     if (what == "put" && !rest.compare(0, 4, "out "))

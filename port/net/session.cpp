@@ -1073,7 +1073,10 @@ void moon_net_frame()
         const char *why = ended == 3 ? "The host has left, and the game is over with it."
             : ended == 2 ? "The host has put you out of the game."
             : "The connection to the others was lost.";
-        tell(why, why);
+        if (moon_pages_session_over(why))
+            platform::log_line("%s", why);
+        else
+            tell(why, why);
     }
 }
 

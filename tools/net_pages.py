@@ -14,7 +14,7 @@ wrong, and joins:
 - the real one, copied by the host's button; it has blanks and an end of a line around it
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
-- the host leaves: the guest is told that it has
+- the host leaves: the guest is told that it has, and both can begin again
 
 --shots: a picture of each page. No invite is ever printed.
 """
@@ -32,7 +32,8 @@ from pathlib import Path
 
 import netplay
 
-PLAYERS, SESSIONS, HOSTS, GUESTS = "0x81", "0x84", "0x86", "0x87"
+PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86", "0x87"
+BACK = 0x85                                     # from a session's page
 NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
 REACHABLE, REACH_SAID, HOST, INVITE, PASTE, JOIN, SAID = range(0x5f0, 0x5f7)
 HOSTS_INVITE, COPY, HOSTS_REACH = range(0x5f8, 0x5fb)
@@ -84,14 +85,29 @@ class Menu:
         subprocess.run(["xdotool", *arguments], env={**os.environ, "DISPLAY": self.program.display}, check=True)
 
     def click(self, control: int) -> None:
-        place = self.ask(f"place {control}")
+        place, before = "", None
+        while place != before:          # (pages slide in)
+            place, before = self.ask(f"place {control}"), place
+            time.sleep(0.5)
         if place == "-":
             self.shot("stuck")
             raise Bad(f"the {self.name}'s page has no {control:#x} that shows")
-        self.input("mousemove", *place.split())
-        time.sleep(0.3)
+        # The game has a pointer of its own, which the mouse's motion moves, 1.6 times as
+        # far and some frames later
+        for _ in range(20):
+            wanted, there = ([int(n) for n in text.split()] for text in (place, self.ask("mouse")))
+            by = [max(-300, min(300, int((w - t) / 1.6))) for w, t in zip(wanted, there, strict=True)]
+            if by == [0, 0]:
+                break
+            self.input("mousemove_relative", "--", str(by[0]), str(by[1]))
+            for _ in range(30):
+                time.sleep(0.05)
+                if self.ask("mouse") != f"{there[0]} {there[1]}":
+                    break
+        else:
+            raise Bad(f"the {self.name}'s pointer doesn't get to {control:#x}")
         self.input("mousedown", "1")
-        time.sleep(0.2)
+        time.sleep(0.1)                 # (it's no click to the game after 200 ms)
         self.input("mouseup", "1")
         time.sleep(0.3)
 
@@ -118,6 +134,12 @@ class Menu:
         self.click(JOIN)
         self.wait(f"{expected!r}", lambda: expected in self.ask(f"text {SAID}"))
         print(f"net_pages: the guest is told: {self.ask(f'text {SAID}')}", flush=True)
+
+
+    def told_on_the_way_back(self, expected: str) -> None:
+        self.wait(f"{expected!r}", lambda: self.ask("page") == SESSIONS_AGAIN
+                  and expected in self.ask(f"text {SAID}"))
+        print(f"net_pages: the {self.name} is told: {self.ask(f'text {SAID}')}", flush=True)
 
 
 def other(invite: str, part: str) -> str:
@@ -176,9 +198,27 @@ def play(host: Menu, guest: Menu) -> None:
     then = host.ask("clipboard")
     if then == invite or then != host.ask(f"text {HOSTS_INVITE}"):
         raise Bad("the invite that's copied is the old one")
+    guest.told_on_the_way_back("put you out")
     guest.shot("put-out")
-    guest.program.check()
     print("net_pages: the guest is put out, and the host's page has another invite", flush=True)
+    guest.says_of(invite, "no good any more")
+    guest.paste(then)
+    guest.click(JOIN)
+    guest.page(GUESTS)
+    host.wait("the guest again", lambda: host.ask("player 1") != "-")
+    print("net_pages: the guest is in the session again, by the new invite", flush=True)
+
+    host.click(BACK)
+    host.page(SESSIONS_AGAIN)
+    guest.told_on_the_way_back("The host has left")
+    guest.shot("host-left")
+    host.click(HOST)
+    host.page(HOSTS)
+    host.click(COPY)
+    guest.paste(host.ask("clipboard"))
+    guest.click(JOIN)
+    guest.page(GUESTS)
+    print("net_pages: another session is made and joined after it", flush=True)
 
 
 def main() -> int:

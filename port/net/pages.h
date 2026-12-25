@@ -6,6 +6,9 @@
 const void *moon_page_template(const char *name, const void *original, unsigned size);
 // A button of ours on the host's page: 1, or 0 if it's none
 int moon_host_page_chosen(int id);
+// The session is over, and why: 1 if the guest's page has given way to the one for sessions,
+// which says it; 0 if there's no page to say it on
+int moon_pages_session_over(const char *why);
 // Each frame, on the main thread
 void moon_pages_frame();
 

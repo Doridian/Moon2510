@@ -4,6 +4,7 @@
 // that its host was given. The pages of the session itself (0x86 the host's, 0x87 a
 // guest's: src/setuppage.cpp) are the original's; the host's has the invite below.
 #include <string.h>
+#include <strings.h>
 #include <string>
 #include <vector>
 #include "../platform/window.h"     // (before windows.h, whose max is a macro)
@@ -13,6 +14,7 @@
 
 #include "../../src/window.h"
 #include "../../src/widgets.h"
+#include "../../src/gamesetup.h"
 #include "../platform/windows_objects.h"
 
 extern "C" Dialog *g_main_menu_dialog;
@@ -20,6 +22,7 @@ extern "C" int g_view_layout;               // the menu is shown from 4 on
 
 enum {
     PLAYERS_PAGE = 0x81,                // where the player was chosen: back to it
+    SESSIONS_PAGE = 0x85,               // this one, by its second number
     HOST_PAGE = 0x86,
 
     REACHABLE = 0x5f0,                  // whether others can reach the session
@@ -138,12 +141,12 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
     const WCHAR *words = (const WCHAR *)original;
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
-    if (!strcmp(name, "DIALOG84") || !strcmp(name, "DIALOG85")) {
+    if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {
         if (network.words.empty())
             make_network_page(network, words);
         return network.words.data();
     }
-    if (!strcmp(name, "DIALOG86")) {
+    if (!strcasecmp(name, "DIALOG86")) {
         if (host.words.empty())
             make_host_page(host, words, size);
         return host.words.data();
@@ -304,6 +307,22 @@ static void show_invite_there_is(Dialog *page)
         return;
     put_text(page, HOSTS_INVITE, invite);
     put_text(page, HOSTS_REACH, moon_session_reachable() ? FROM_OUTSIDE : ONLY_HERE);
+}
+
+int moon_pages_session_over(const char *why)
+{
+    if (g_view_layout < 4 || !g_main_menu_dialog)
+        return 0;
+    if (!g_main_menu_dialog->control(SAID)) {
+        // As if its button to go back were pressed. While the game is being started it can't be left
+        if (!g_game_setup.session_page || (g_game_setup.flags & 0x100))
+            return 0;
+        g_said = why;
+        g_main_menu_dialog->message(0, SESSIONS_PAGE, 0);
+        return 1;
+    }
+    say(why);
+    return 1;
 }
 
 void moon_pages_frame()
