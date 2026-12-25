@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Moon2510
+Comment=Play Earth 2150: Lost Souls on Linux
+Exec=moon2510
+Icon=moon2510
+Categories=Game;StrategyGame;
+Terminal=false
+StartupWMClass=moon2510

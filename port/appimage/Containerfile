@@ -1,0 +1,11 @@
+# The compiler the AppImage is built with (tools/appimage.py): a distribution
+# as old as still gets updates, so that the program asks for no newer C library
+# than anybody has (2.28), with a new gcc. What that gcc's C++ library has over the
+# old one's goes into the program, so it runs with any since then.
+FROM docker.io/library/almalinux:8.10
+RUN dnf -y --setopt=install_weak_deps=0 install gcc-toolset-14-gcc-c++ \
+        libX11-devel libXi-devel mesa-libGL-devel freetype-devel zlib-devel pkgconf-pkg-config \
+        liberation-sans-fonts liberation-mono-fonts \
+    && dnf clean all
+ENV PATH=/opt/rh/gcc-toolset-14/root/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CMD ["sleep", "infinity"]

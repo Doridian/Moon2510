@@ -2,6 +2,7 @@
 // copy where is in the tables tools/port_link.py writes at the build; the
 // bytes themselves are only ever the player's.
 #include <windows.h>
+#include "../platform/error.h"
 #include "runtime.h"
 
 // What to copy: a global, its address in the original and its size
@@ -64,25 +65,38 @@ static const unsigned char *find(const unsigned char *file, size_t size, uint32_
     return 0;
 }
 
-int moon_load_data(const char *directory)
+// The executable, if it's the known one; else 0, and the log says why
+static unsigned char *read_known(const char *path, size_t *size)
 {
-    char path[4096];
-    snprintf(path, sizeof path, "%s/%s", directory, moon_executable);
+    unsigned char *file = read_file(path, size);
+    char digits[41] = "";
+    if (file)
+        moon_sha1(file, *size, digits);
+    if (file && !strcmp(digits, moon_executable_sha1))
+        return file;
+    if (file)
+        platform::log_line("%s isn't the version this port knows (sha1 %s, not %s)", path, digits,
+                           moon_executable_sha1);
+    else
+        platform::log_line("can't read %s", path);
+    free(file);
+    return 0;
+}
+
+bool moon_is_known(const char *executable)
+{
     size_t size;
-    unsigned char *file = read_file(path, &size);
-    if (!file || size < 0x200) {
-        fprintf(stderr, "moon2510: can't read %s: say where the game is with --install DIRECTORY\n", path);
-        free(file);
+    unsigned char *file = read_known(executable, &size);
+    free(file);
+    return file != 0;
+}
+
+int moon_load_data(const char *path)
+{
+    size_t size;
+    unsigned char *file = read_known(path, &size);
+    if (!file)
         return 0;
-    }
-    char digits[41];
-    moon_sha1(file, size, digits);
-    if (strcmp(digits, moon_executable_sha1)) {
-        fprintf(stderr, "moon2510: %s isn't the version this port knows (sha1 %s, not %s)\n", path,
-                digits, moon_executable_sha1);
-        free(file);
-        return 0;
-    }
     int good = 1;
     for (const Load *load = moon_loads; load->to; load++) {
         const unsigned char *from = find(file, size, load->address, load->size);

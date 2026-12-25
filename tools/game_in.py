@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Whether anything of the player's game is in a file or directory that's to be passed on.
+
+  game_in.py PATH...     every run of 32 bytes or more that's also in the executable's
+                         sections, and every text of 12 characters or more that's also one
+                         of the executable's or the language file's, in 8 or 16 bits a
+                         character. An AppImage is unpacked first.
+
+Runs of a few different bytes, or that count up evenly, are nobody's. Each other hit is
+for a person to look at: it's told with where it is in both. Ends with 1 if there were any.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import NamedTuple
+
+import pefile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game  # noqa: E402
+
+RUN = 32
+STEP = 8                        # the executable's places that are looked up
+KEY = RUN - STEP + 1            # so long that each run has one of them in it whole
+TEXT = 12
+
+
+class Hit(NamedTuple):
+    where: int                  # in the file
+    address: int                # in the game
+    data: bytes
+
+
+def trivial(data: bytes) -> bool:
+    """Zeros, a pattern of a few bytes, or numbers that go up by the same."""
+    if len(set(data)) <= 4:
+        return True
+    for width in (1, 2, 4, 8):
+        words = [int.from_bytes(data[i:i + width], "little") for i in range(0, len(data) - width + 1, width)]
+        if len({b - a for a, b in zip(words, words[1:], strict=False)}) <= 1:
+            return True
+    return False
+
+
+class Sections:
+    def __init__(self, path: Path) -> None:
+        pe = pefile.PE(str(path), fast_load=True)
+        base = pe.OPTIONAL_HEADER.ImageBase
+        self.parts = [(base + s.VirtualAddress, s.get_data()) for s in pe.sections
+                      if s.Name.rstrip(b"\0") in (b".text", b".rdata", b".data")]
+        self.keys: dict[bytes, tuple[int, int]] = {}
+        for n, (_, data) in enumerate(self.parts):
+            for i in range(0, len(data) - KEY + 1, STEP):
+                key = data[i:i + KEY]
+                if len(set(key)) > 2:
+                    self.keys.setdefault(key, (n, i))
+
+    def runs(self, data: bytes) -> Iterator[Hit]:
+        at, keys = 0, self.keys
+        while at <= len(data) - KEY:
+            found = keys.get(data[at:at + KEY])
+            if found is None:
+                at += 1
+                continue
+            base, part = self.parts[found[0]]
+            start, there, end = at, found[1], at + KEY
+            while start and there and data[start - 1] == part[there - 1]:
+                start, there = start - 1, there - 1
+            while end < len(data) and there + end - start < len(part) and data[end] == part[there + end - start]:
+                end += 1
+            if end - start >= RUN and not trivial(data[start:end]):
+                yield Hit(start, base + there, data[start:end])
+            at = max(at + 1, end - KEY + 1)
+
+    def texts(self) -> set[bytes]:
+        return {t for _, data in self.parts for t in texts_in(data)}
+
+
+def texts_in(data: bytes) -> set[bytes]:
+    """The texts of a file, those of 16 bits a character as if they had 8."""
+    narrow = re.findall(rb"[\x20-\x7e]{%d,}" % TEXT, data)
+    wide = [t[::2] for t in re.findall(rb"(?:[\x20-\x7e]\0){%d,}" % TEXT, data)]
+    return {t.strip() for t in narrow + wide if len(t.strip()) >= TEXT}
+
+
+def files_of(path: Path, to: Path) -> Iterator[Path]:
+    if path.suffix == ".AppImage":
+        yield path                              # as it is, too: what isn't packed
+        subprocess.run([path.resolve(), "--appimage-extract"], cwd=to, check=True, stdout=subprocess.DEVNULL)
+        path = to / "squashfs-root"
+    yield from (sorted(f for f in path.rglob("*") if f.is_file() and not f.is_symlink()) if path.is_dir() else [path])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("path", type=Path, nargs="+")
+    sections = Sections(game.EXE)
+    known = sections.texts()
+    for file in game.THIS.orig.rglob("*"):
+        if file.suffix.lower() == ".lan":
+            known |= texts_in(file.read_bytes())
+    count = 0
+    with tempfile.TemporaryDirectory() as made:
+        for path in parser.parse_args().path:
+            for file in files_of(path, Path(made)):
+                data = file.read_bytes()
+                runs, texts = list(sections.runs(data)), sorted(texts_in(data) & known)
+                count += len(runs) + len(texts)
+                print(f"game_in: {file.name}: {len(data)} bytes, {len(runs)} runs, {len(texts)} texts")
+                for hit in runs:
+                    print(f"  {hit.where:#x}: {len(hit.data)} bytes of {hit.address:08x}: {hit.data[:48]!r}")
+                for text in texts:
+                    print(f"  text {text[:100]!r}")
+    return int(count > 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -461,4 +461,10 @@ Answer ask(const char *title, const char *text, Choices choices)
     return set[chosen].answer;
 }
 
+bool ask_folder(const char *title, const char *text, std::string *)
+{
+    ask(title, text, Choices::Ok);
+    return false;
+}
+
 }
