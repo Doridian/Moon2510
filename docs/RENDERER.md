@@ -205,3 +205,15 @@ What's different:
   read, and the code for 1.0 (0x5f1190) never runs. The port shouldn't read
   its standard input.
 - The baseline is OpenGL's frames (docs/HOOK.md, "Frames").
+- The port's own renderer fills the table in Glide's place
+  (`port/render/renderer.cpp`; docs/PORT.md, "Vulkan"). It does what OpenGL's
+  functions do, with these of OpenGL's habits, which the game relies on: a
+  texture keeps whether it repeats, but gets its filter each time it's taken;
+  an upload leaves no texture taken; and the frame's start clears the depth only
+  while the depth is written.
+- The original's OpenGL reads the screen back with the two middle lines of an
+  even number exchanged (0x5f6e30). The port's two renderers put that right.
+- The original leaves out triangles with a corner further right or down than
+  pixel 2000 (`INSIDE` in `src/opengl.cpp`). On a wide picture that's the
+  compass and the smoke there, so the port's limit grows with the picture
+  above that (`farthest_drawn`, `src/renderer.h`).
