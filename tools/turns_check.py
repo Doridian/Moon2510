@@ -92,6 +92,7 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
     headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", port.PORT / "runtime", TEST) for h in d.glob("*.h"))
     shared = [*(port.ROOT / "src" / f"{n}.cpp" for n in UNDER), port.PORT / "runtime" / "arrays.cpp",
               port.PORT / "runtime" / "turncheck.cpp", port.PORT / "runtime" / "worldcheck.cpp",
+              port.PORT / "runtime" / "turnsframe.cpp",
               *sorted(TEST.glob("*.cpp"))]
 
     def one(job: tuple[Path, Path]) -> Path:
@@ -99,7 +100,7 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
         obj = where / f"{source.parent.name}.{source.stem}.o"
         if not obj.exists() or obj.stat().st_mtime < max(headers, source.stat().st_mtime):
             # (its state with the queue's, one for each machine: port/tests/turns/machine.cpp)
-            more = ['-DKEPT=__attribute__((section("machine")))'] if source.stem == "worldcheck" else []
+            more = ['-DKEPT=__attribute__((section("machine")))'] if source.stem in ("worldcheck", "turnsframe") else []
             subprocess.run(["nice", "-n", "10", cxx, *flags, *more, "-c", str(source), "-o", str(obj)], check=True)
         return obj
 

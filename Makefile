@@ -385,6 +385,7 @@ hub-check:
 # "Playing it here"). The last one has a program cheat, and has to fail
 NETPLAY := $(PY) tools/netplay.py --speed 12
 net-check: hub
+	$(PY) tools/turns_check.py --runs 50
 	$(NETPLAY) --hub --bits 32,64 --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
 	    --loss 5 --delay 40 --jitter 60
 	$(NETPLAY) --hub --bits 64,32 --kinds

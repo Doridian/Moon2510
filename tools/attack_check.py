@@ -26,12 +26,12 @@ def build(cxx: str, bits: int, sanitize: bool) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     checks = turns_check.SANITIZE if sanitize else []
     sources = [*(port.ROOT / "src" / f"{n}.cpp" for n in (*turns_check.QUEUE, *turns_check.UNDER)),
-               *(port.PORT / "runtime" / f"{n}.cpp" for n in ("arrays", "turncheck", "worldcheck")),
+               *(port.PORT / "runtime" / f"{n}.cpp" for n in ("arrays", "turncheck", "worldcheck", "turnsframe")),
                turns_check.TEST / "machine.cpp", ATTACKS / "main.cpp"]
 
     def one(source: Path) -> Path:
         obj = out / f"{source.parent.name}.{source.stem}.o"
-        kept = ['-DKEPT=__attribute__((section("machine")))'] if source.stem == "worldcheck" else []
+        kept = ['-DKEPT=__attribute__((section("machine")))'] if source.stem in ("worldcheck", "turnsframe") else []
         subprocess.run(["nice", "-n", "10", cxx, *port.flags(cxx, bits), "-O1", "-g", "-w", *checks, *kept,
                         *(["-msse2", "-mfpmath=sse"] if bits == 32 else []), "-c", str(source), "-o", str(obj)], check=True)
         return obj

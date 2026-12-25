@@ -10,8 +10,9 @@ ATTACK:
   script-state   the host gives its guests a state that the script of the game's kind hasn't
   large-orders   the last guest's orders are filled up, two messages of them to one turn: it's larger than a message
                  may be (with --players 3 --garbage 2, which has it give orders)
-  text-race      a guest is silent for three seconds of four and chats, 100 long lines a second: the turns' thread shows who's
-                 waited for while the main thread lays out the lines, with the same buffers
+  text-race      a guest is silent for three seconds of four and chats, 100 long lines a second, once turns are played: the
+                 turns' thread showed who's waited for while the main thread laid out the lines, with the same buffers.
+                 Mended ("drawn" in docs/NETPLAY.md); for a program linked with --sanitize address
   chat-marks     a guest's lines and name have every mark that a text can have, by chance (--seed): nothing found
   script-values  the host gives its guests values by chance (--seed) for the script's own variables, but the first two:
                  nothing found but worlds that differ, as they're set in one program only
@@ -119,8 +120,8 @@ def marked(chance: random.Random, most: int) -> bytes:
     return made or b"x"
 
 
-def talks(line: Callable[[], bytes], each: float) -> None:
-    """The last program's player says a line to all, once in so many seconds."""
+def talks(line: Callable[[], bytes], each: float, in_game: bool = False) -> None:
+    """The last program's player says a line to all, once in so many seconds; or only once turns are played."""
     hubs: list[netplay.Hub] = []
     begin = netplay.Hub.hello
 
@@ -132,6 +133,7 @@ def talks(line: Callable[[], bytes], each: float) -> None:
 
     def talk() -> None:
         hub = hubs[0]
+        playing.wait()
         while True:
             time.sleep(each)
             with hub.changed:
@@ -142,6 +144,17 @@ def talks(line: Callable[[], bytes], each: float) -> None:
                         hub.put(member, netplay.frame(netplay.EVENT, netplay.CHAT, max(hub.members), 0, data=line()))
 
     netplay.Hub.hello = hello                   # type: ignore[method-assign]
+    playing = threading.Event()
+    if not in_game:
+        playing.set()
+    send = netplay.Hub.send
+
+    def seen(self: netplay.Hub, member: netplay.Member, to: int, number: int, sure: bool, data: bytes) -> None:
+        if data[0] == FOR_TURNS and not sure:
+            playing.set()
+        send(self, member, to, number, sure, data)
+
+    netplay.Hub.send = seen                     # type: ignore[method-assign]
 
 
 def silent_now_and_then() -> None:
@@ -162,7 +175,7 @@ def main() -> int:
         return 2
     if which == "text-race":
         silent_now_and_then()
-        talks(lambda: b"long words " * 60, 0.01)
+        talks(lambda: b"long words " * 60, 0.01, in_game=True)
         which = ""
     elif which == "chat-marks":
         chance = random.Random(int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1)

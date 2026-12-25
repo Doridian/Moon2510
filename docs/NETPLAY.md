@@ -631,6 +631,13 @@ And without one:
   waiting for it. If it never comes it isn't put out, and the game stands for good.
 - **`alone`** The same if the last other machine leaves in a pause that began
   while the game waited.
+- **`drawn`** The thread that receives messages shows who's waited for, a pause and its end
+  itself, and gives the order that a player has left. The main thread
+  lays out its own texts meanwhile, chat lines for one, with the same buffers
+  (`Window::make_text_images`), and reads what the other has just freed. In the port that
+  thread only notes what there is, and the next frame shows it (`port/runtime/turnsframe.h`).
+  `turns_check.py` finds whatever it shows itself again; `tools/attack_games.py text-race`
+  has a guest that chats without end and is silent most of the time.
 
 One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
@@ -696,7 +703,35 @@ What isn't prevented:
   takeover can put orders into a turn in another player's name.
 - **Another program that says it's this one.** What "The same game" compares is what
   the other side says of itself. It's there for mistakes, not for cheats.
-- **Floods.** Nothing limits how many good messages come.
+- **Floods.** Nothing limits how many good messages come. Chat is one: a frame lays out
+  all lines that came during the last one, so a machine that takes longer for a line than
+  the next one takes to come has longer and longer frames, until the flood ends.
+
+### Still open
+
+Found in a review in December 2026 and left for later. A player with a changed program can
+end or stop the others' games with them. An honest one comes to none of them, as far as is
+known, but the silence: a very bad connection does the same. Until they're mended, **an invite is only for people one trusts**. Somebody
+without the invite reaches none of them. Nothing was found by which another player's
+program could be made to run code or give out files; that's no proof that there's nothing.
+
+`tools/attack_check.py` and `tools/attack_games.py` show the ones with a name in
+brackets, and fail as long as they're there; so they're in no `make` target.
+
+| who | what happens | mend |
+|---|---|---|
+| a guest | Two orders of 200 KB make a turn larger than a message may be (256 KB). It never arrives: the game stands, and honest guests are put out after 45 seconds (`turn_too_large`, `large-orders`) | a limit for an order, some KB, and one for a turn's sum: the rest goes in the next turn |
+| a guest | Orders numbered up to 16,384 ahead are kept for good: 28 messages, 2 MB, keep the host busy for 21 seconds (`orders_kept`) | some dozens ahead, and a limit of waiting orders and bytes for each player |
+| a guest | 16 bytes that claim 16,000 orders have all others asked for them again and again: 1.8 MB a second in a game of eight (`orders_that_never_come`) | the same limit, and only a few missing ones asked for at a time |
+| a guest | Silent three seconds of every four, it slows the game to a crawl and is never put out | each player's waiting time added up and shown, and the host may put the player out |
+| a guest | The order that a player has left (0xae), given for another: that one's things are gone | taken from the machine that decides alone |
+| any player, with `moon2510-hub` | A part of a file while the game stands after the host has left makes its sender the one that decides (`place_taken`) | such parts refused while no files are sent, and never a reason to change who decides |
+| the host | Its values for the script's variables include the script's state, an index that nobody checks: guests crash as the game starts (`script-state`) | a guest keeps its own first two, and the state is checked |
+| the host | Turns up to 16,384 ahead are all kept: 572 MB in a guest (`turns_kept`) | as for orders |
+
+The limits' numbers should come from what real games send (the largest order and turn, the
+longest gap), with much room above: a good player with a bad connection must never be
+put out by one.
 
 ## The same game
 
