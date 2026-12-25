@@ -737,6 +737,9 @@ put out, as in the original, and they're told what they lacked. The program's su
 and is looked at before anything else is read: another version's messages may
 look otherwise.
 
+The files that all games have are read once, in 80 ms if the system has them at hand. The
+map's and the scripts' take 1.3 ms for each of the host's states, of which there is one every 5 seconds.
+
 `tools/same_check.py` (`make same-check`) plays all of these with three programs, and asks for a saved
 game and sends one. With files allowed the same request brings the file, so the
 check can fail. The first time it did: the parameters' sum was of nothing, because the game keeps the file's name without its folder.

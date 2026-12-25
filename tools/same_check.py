@@ -162,6 +162,8 @@ def somebody_differs(it: Session, files: Files) -> None:
         it.says(0, told)
         time.sleep(3)
         it.pictures("-told")
+        if "the page's lines are gone" in it.log(1):
+            raise Bad("the words on the guest's page are gone at once")
         if it.plays(0) or it.plays(1):
             raise Bad("a game has begun")
     it.add(files.map, {})

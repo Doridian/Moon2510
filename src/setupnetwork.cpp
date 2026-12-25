@@ -2396,6 +2396,9 @@ BYTE GameSetup::tell_session_opened(Dialog *page)
         flags |= 0x10;
         if (g_turn_flags & TURNS_LOBBY)
             tell_session(DAT_00751f3c);
+#ifdef PORT                                 // what this machine lacks is there by now, and the page was cleared before
+        return 1;
+#endif
     }
     ((ListControl *)page->control(LINES_ID))->clear();
     return 1;

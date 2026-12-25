@@ -5,7 +5,8 @@
 //   MOON_NET_FILES=1      files are sent and taken, as in the original
 //   MOON_NET_ASKS=ID      the host's page asks each player for its file of that id,
 //   MOON_NET_SENDS=ID     and sends each its own of that id, whether it's asked or not
-//   MOON_NET_LINES=1      what the page has among the players' lines goes to the log
+//   MOON_NET_LINES=1      what the page has among the players' lines goes to the log,
+//                         and that it was cleared
 #include <stdlib.h>
 #include <string>
 #include <windows.h>
@@ -29,8 +30,10 @@ static void say_lines(Dialog *page)
     ListControl *list = (ListControl *)page->control(LINES_ID);
     if (!list)
         return;
-    if (list->texts.count < said)
+    if (list->texts.count < said) {
         said = 0;
+        say("the page's lines are gone\n");
+    }
     for (; said < list->texts.count; said++)
         say(("the page says: " + platform::utf8_of(list->texts.elements[said].chars()) + "\n").c_str());
 }
