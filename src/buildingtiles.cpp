@@ -3,6 +3,7 @@
 // away, and what flies over them moved out of the way or hit.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "level.h"
 #include "player.h"
@@ -14,9 +15,8 @@
 #include "effects.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "footprint.h"
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 // What stands or flies on a tile at a height in tiles, into a slot
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
@@ -47,8 +47,9 @@ static __forceinline int cell_height(const Mesh *mesh, int facing, int along, in
 void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
 {
     if (!what
-        && ((building_flags & 0x10 && values()->base_entry != -1)
-            || (building_kind == BUILDING_COPULA && state == 0x17 && raising_ticks != -1)))
+        && ((building_flags & BUILDING_IS_TAKEN_DOWN && values()->base_entry != -1)
+            || (building_kind == BUILDING_COPULA && state == STATE_COPULA_CLOSES
+            && raising_ticks != -1)))
         return;
     if (layer == -1 || y == -1 || x == -1) {
         x = position.tile_x();
@@ -138,12 +139,12 @@ __forceinline void drive_off(Building *building, int x, int y, int height,
 
 // What flies over its tiles as it goes up or down by so much: what it
 // touches is hit; put there (a), what's under or over it is sent away
-void Building::FUN_0041aef0(int a, int by)
+void Building::FUN_0041aef0(int is_put, int by)
 {
     int x = position.tile_x();
     int y = position.tile_y();
     CountedObject *found = 0;
-    if (a && building_flags & 0x10) {
+    if (is_put && building_flags & BUILDING_IS_TAKEN_DOWN) {
         int base = (position.z - 2 * (g_height_halves[y][x] & 0xfff)) / 64;
         if (base > 14)
             return;
@@ -175,7 +176,7 @@ void Building::FUN_0041aef0(int a, int by)
             return;
         int count;
         if (base < 15) {
-            if (!a) {
+            if (!is_put) {
                 count = by / 64;
                 if (count == 0)
                     count = 1;
@@ -184,7 +185,7 @@ void Building::FUN_0041aef0(int a, int by)
             } else
                 count = 1;
         } else {
-            if (!a)
+            if (!is_put)
                 return;
             base = 14;
             count = 0;
@@ -205,7 +206,7 @@ void Building::FUN_0041aef0(int a, int by)
                         int i;
                         for (i = -up; i < count; i++)
                             hit_at(at_x, at_y, base - i, found);
-                        if (a)
+                        if (is_put)
                             for (i = base - count; i >= 0; i--)
                                 drive_off(this, at_x, at_y, i, found);
                     }
@@ -265,7 +266,7 @@ __forceinline void Building::forget(Building *other)
 }
 
 // Slot 16: taken off the map, and what its kind does at that undone
-void Building::own_leave_map(int a)
+void Building::own_leave_map(int keeps_number)
 {
     int i;
     if (building_kind == BUILDING_LASER_WALL)
@@ -335,7 +336,8 @@ void Building::own_leave_map(int a)
         close_tile(this, x, y, position.layer());
     }
     if ((building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
-        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE) && state == 1
+        || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE)
+        && state == STATE_WORKING
         && record_being_made != -1 && needs_units_limit && production_money > 0) {
         player_part()->give_back_units_limit(production_money);
         production_money = 0;
@@ -350,7 +352,7 @@ void Building::own_leave_map(int a)
     }
     ++references;
     if (building_kind == BUILDING_WALL) {
-        CActive::own_leave_map(a);
+        CActive::own_leave_map(keeps_number);
         set_tile_bits(0, position.tile_x(), position.tile_y(), heading);
         int x = position.tile_x();
         int y = position.tile_y();
@@ -369,7 +371,7 @@ void Building::own_leave_map(int a)
         player_part()->get_level()->ground_changed(&edges, position.layer() > 1 ? 0 : position.layer());
     } else {
         int shown = flags & 4;
-        CActive::own_leave_map(a);
+        CActive::own_leave_map(keeps_number);
         if (shown)
             set_footprint_tiles(0, -1, -1, -1, -1);
     }

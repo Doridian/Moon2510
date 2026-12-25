@@ -1,10 +1,11 @@
-// The building that has units brought ammunition (kind 8, src/building.h):
+// The supply centre, which has units brought ammunition (src/building.h):
 // what those that wait lack, whether a vehicle's load is enough for them,
 // and a vehicle loaded with it (src/supply.cpp has the vehicles).
 #include <windows.h>
 #include <string.h>
 #include "arrays.h"
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "params.h"
 #include "player.h"
@@ -118,7 +119,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     if (IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->building_kind == BUILDING_SILO) {
         Building *silo = (Building *)object;
-        if (silo->state != 0xd || !silo->is_on)
+        if (silo->state != STATE_SILO_EMPTY || !silo->is_on)
             return 1;
         int id = ammunition(silo->ammunition_entry);
         if (id == -1)
@@ -218,7 +219,7 @@ int Building::FUN_00432bd0(CActive *vehicle)
 }
 
 // Whether those that wait on the surface lack as much together as it takes to
-// send a vehicle (its +0x2a8), or it's told not to ask (-1: no)
+// send a vehicle (its field_2a8), or it's told not to ask (-1: no)
 int Building::FUN_00433270()
 {
     if (field_2a8 == -1)
@@ -237,7 +238,7 @@ int Building::FUN_00433270()
             if (IS_A(object, OBJECT_BUILDING)
                 && ((Building *)object)->building_kind == BUILDING_SILO) {
                 Building *silo = (Building *)object;
-                if (silo->state == 0xd && silo->is_on) {
+                if (silo->state == STATE_SILO_EMPTY && silo->is_on) {
                     int id = ammunition(silo->ammunition_entry);
                     if (id != -1) {
                         total += ::entry_values(id)[0x5c / 4].word;

@@ -590,7 +590,7 @@ int LabPage::page_told(unsigned message, int id, int where)
     switch (message) {
     default:
         return 0;
-    case 0x205: {
+    case WM_RBUTTONUP: {
         if (!is_dragging) {
             int count = last_line - first_line + 1;
             for (int i = 0; i < count; i++) {

@@ -1,12 +1,13 @@
 // What the selection's panel says of a building (src/pages.h, SelectionPage;
-// SelectionPage::refresh_building_text, Lost Souls' 0x4db5d0): what it has of its own by its kind, looked
-// at each time and shown again once any of it has changed.
+// SelectionPage::refresh_building_text): what it has of its own by its kind,
+// looked at each time and shown again once any of it has changed.
 #include <windows.h>
 #include <string.h>
 #include "pagetools.h"
 #include "window.h"
 #include "widgets.h"
 #include "building.h"
+#include "buildingstate.h"
 #include "buildingkind.h"
 #include "part.h"
 #include "pagestrings.h"
@@ -231,7 +232,7 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
         break;
     }
     case BUILDING_ENERGY_BATTERY: {
-        int charging = building->state == 0x28;
+        int charging = building->state == STATE_BATTERY_CHARGES;
         int energy = (unsigned)(building->energy * 100) / (unsigned)building->energy_room;
         KEEP_BOTH(1, charging, 3, energy)
         break;
@@ -923,7 +924,7 @@ void SelectionPage::refresh_building_text()
         keep_on(this, building, changed);
         keep_values(this, building, changed);
     }
-    if (!(building->building_flags & 0x10) && !changed)
+    if (!(building->building_flags & BUILDING_IS_TAKEN_DOWN) && !changed)
         return;
 
     START_STATIC(g_building_text_line, g_refresh_building_text_statics, 1, FUN_004e0970)
@@ -936,7 +937,7 @@ void SelectionPage::refresh_building_text()
         add_on_line(this, building);
         add_lines(this, building);
     }
-    if (building->building_flags & 0x10)
+    if (building->building_flags & BUILDING_IS_TAKEN_DOWN)
         empty_text(g_building_state_text);
     show_lines(this);
 }

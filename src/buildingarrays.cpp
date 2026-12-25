@@ -126,7 +126,7 @@ void SortedNumberArray::destruct()
     destruct_array(this, &NumberArrayBase::vftable, elements);
 }
 
-// An array of points' (its last user the grid's: 0x54c590)
+// An array of points' (its last user the grid's: SupplyVehicle::own_deleting_destructor)
 void Type_00438a80::destruct()
 {
     destruct_array(this, &Class_0072cd80::vftable, elements);
@@ -209,7 +209,7 @@ void ObjectWithOrdersArray::set_size(int size, int grow, int release)
 }
 
 // One added: after those that go first, being flagged (+4) while it isn't, or
-// asked for sooner (+0xc) with 300 ticks less for each step of urgency
+// asked for sooner (since_tick) with 300 ticks less for each step of urgency
 // (+8) that it has more. MFC's InsertAt.
 void ObjectWithOrdersArray::FUN_00437d20(const ObjectWithOrders *element)
 {

@@ -29,7 +29,7 @@
 #include "effects.h"
 #include "script.h"
 #include "buildingkind.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" const GUID g_null_id;                    // the null one
@@ -218,7 +218,7 @@ void MapObject::leave_track()
         position.x += point.x;
         position.y += point.y;
     }
-    if ((g_parameters.values_by_id(entry_values[0x2c / 4])->word & 0x20401) == 0x20401) {
+    if (MAKES_A(g_parameters.values_by_id(entry_values[0x2c / 4]), OBJECT_GROUND_MARK)) {
         GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry_values[0x2c / 4]);
@@ -302,17 +302,17 @@ MapObject *MapObject::leave_remains(int amount, int kinds)
 
 // --- a record's kind -------------------------------------------------------
 
-// What 0x475870 says of a unit, of what a production record makes: the kind,
+// What FUN_00475870 says of a unit, of what a production record makes: the kind,
 // whether it has a weapon, and whether it flies
-extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b)
+extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *flies)
 {
     const ParameterValue *values = g_parameters.values_by_id(record->product);
     *weapon = 0;
-    *b = 0;
+    *flies = 0;
     unsigned kind = values->word;
-    if (kind != 0xc00101)
+    if (kind != OBJECT_VEHICLE)
         return kind;
-    *b = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
+    *flies = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
     for (int i = 0; i < 4; i++) {
         int id = record->places[i].equipment;
         if (id == -1)
@@ -320,11 +320,11 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
         const ParameterValue *item = g_parameters.values_by_id(id);
         if (item->word == OBJECT_WEAPON && item[0x1a].word != 2 && item[0x1a].word != 9)
             *weapon = 1;
-        else if (item->word == 0x402)
+        else if (item->word == OBJECT_WORKING_MOUNT)
             return OBJECT_CARRIER;
-        else if (item->word == 0x202)
+        else if (item->word == OBJECT_REPAIR_PART)
             return OBJECT_REPAIR_VEHICLE;
-        else if (item->word == 0x2002)
+        else if (item->word == OBJECT_TRANSPORTER_MOUNT)
             return OBJECT_TRANSPORTER;
         id = record->places[i].entry_in_equipment;
         if (id == -1)
@@ -332,11 +332,11 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
         item = g_parameters.values_by_id(id);
         if (item->word == OBJECT_WEAPON)
             *weapon = 1;
-        else if (item->word == 0x402)
+        else if (item->word == OBJECT_WORKING_MOUNT)
             return OBJECT_CARRIER;
-        else if (item->word == 0x202)
+        else if (item->word == OBJECT_REPAIR_PART)
             return OBJECT_REPAIR_VEHICLE;
-        else if (item->word == 0x2002)
+        else if (item->word == OBJECT_TRANSPORTER_MOUNT)
             return OBJECT_TRANSPORTER;
     }
     return OBJECT_VEHICLE;
@@ -583,7 +583,7 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
 
 // The scripts a kind of unit can have, the one it's given first ahead of the
 // others
-extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray *ids,
+extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
                                        WideTextArray *titles)
 {
     WideText title;
@@ -598,7 +598,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
     FUN_00475ac0(ids, titles, &g_script_sorts);
     int count = ids->count;
     for (int i = 0; i < count; ) {
-        if (is_of_sort(kind, g_script_sorts.elements[i], weapon, b)) {
+        if (is_of_sort(kind, g_script_sorts.elements[i], weapon, flies)) {
             i++;
             continue;
         }
@@ -619,7 +619,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
     }
 
     GUID first;
-    FUN_00475970(kind, weapon, b, &first, 1);
+    FUN_00475970(kind, weapon, flies, &first, 1);
     for (int j = 0; j < ids->count; j++) {
         if (memcmp(&ids->elements[j], &first, sizeof(GUID)))
             continue;
@@ -958,10 +958,10 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
         release(found);                                                         \
     }
 
-// The same from what 0x479d50 writes: tiles counted from the level's corner,
+// The same from what FUN_00479d50 writes: tiles counted from the level's corner,
 // the layer with them, and the tiles of what it's linked to. The link of one
 // that can't be made yet is given back, linked 0 then; without units and
-// what's of kind 0x801 if that's asked.
+// mines if that's asked.
 extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, int *link_x,
                                                  int *link_y, int *linked)
 {
@@ -1088,11 +1088,11 @@ static __forceinline int is_there(const MapObject *object)
     return object && object->flags & 2 && object->flags & 4;
 }
 
-// What 0x479420 makes the same object of. Shots and what's of kind 0x80101
+// What FUN_00479420 makes the same object of. Shots and what's of kind 0x80101
 // have none, and aren't.
 extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *out)
 {
-    if ((object->class_bits() & 0x401) == 0x401
+    if (IS_A(object, OBJECT_TIMED_EFFECT)
         || IS_A(object, OBJECT_STARTING_POINT)) {
         ByteText empty;
         empty.init();

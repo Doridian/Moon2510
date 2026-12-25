@@ -90,7 +90,7 @@ static __forceinline void add_tile(int at, int x, int y, WORD distance)
 
 // From a tile to another through no regions but theirs, by the regions'
 // numbers in their sectors: 0 if there's no way. The distances are cleared
-// before (0x5667b0).
+// before (FUN_005667b0).
 extern "C" WORD __stdcall FUN_00564540(int to_x, int to_y, int x, int y, int layer, int kind,
                                        int to_number, int number)
 {
@@ -605,7 +605,7 @@ extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, i
 
 // How far it is from a tile to another for a unit, by its speeds on each
 // ground and what more it takes by what stands on a tile (0xffff: it can't);
-// 0 if there's no way. It's left in the distances, for 0x566ff0.
+// 0 if there's no way. It's left in the distances, for FUN_00566ff0.
 extern "C" WORD __stdcall FUN_00566d40(int to_x, int to_y, int x, int y, int layer,
                                        const RouteSpeeds *speeds, const WORD *limits)
 {

@@ -8,6 +8,7 @@
 #include "params.h"
 #include "player.h"
 #include "unitbase.h"
+#include "researchlists.h"
 
 #pragma inline_depth(255)
 
@@ -210,7 +211,7 @@ ControlTip *LabLine::make_line(Dialog *window, const RECT *where, int tips,
         return 0;
     ControlTip *tip = new_tip();
     if (entry) {
-        if (entry->queue_state == 1)
+        if (entry->queue_state == RESEARCH_IS_HELD)
             TIP_TEXT(g_research_cost_text, g_research_tip_resume_cancel_in_researchlines_1_text,
                      g_make_line_statics, 8, destruct_research_tip_resume_cancel_in_researchlines_1_text,
                      "translateResearchTipResumeCancel")
@@ -345,7 +346,7 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
         if (!tips)
             return 0;
         ControlTip *tip = new_tip();
-        if (entry->queue_state == 1)
+        if (entry->queue_state == RESEARCH_IS_HELD)
             TIP_TEXT(g_research_time_left_text, g_research_tip_resume_cancel_in_researchlines_2_text,
                      g_refresh_line_statics, 0x20,
                      destruct_research_tip_resume_cancel_in_researchlines_2_text,
@@ -404,11 +405,11 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
     queue_state_text(entry->queue_state, &DAT_00780b4c);
     SET_TEXT(0x6780, DAT_00780b4c)
     ControlTip *tip = 0;
-    if ((queue_state == 1 || entry->queue_state == 1) && tips) {
+    if ((queue_state == RESEARCH_IS_HELD || entry->queue_state == RESEARCH_IS_HELD) && tips) {
         RECT picture;
         PICTURE
         tip = new_tip();
-        if (entry->queue_state == 1)
+        if (entry->queue_state == RESEARCH_IS_HELD)
             TIP_TEXT(DAT_00780b4c, g_research_tip_resume_cancel_in_researchlines_3_text,
                      g_refresh_line_statics_2, 0x10,
                      destruct_research_tip_resume_cancel_in_researchlines_3_text,
