@@ -25,12 +25,6 @@ enum {
     LOOK_CREDITS_WINDOW = 0x46
 };
 
-// Lost Souls' file is 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) CreditsFile : public IndexedFile {
-public:
-    BYTE unknown_38[8];
-};
-
 // The font of a look's first state, or 0
 static __forceinline GameFont *font_of(Look *look)
 {
@@ -351,7 +345,7 @@ extern "C" int __stdcall add_credits_line(WideText *text)
     all.init();
     name.init();
     unused.init();
-    CreditsFile file;
+    IndexedFile file;
     file.construct_called();
     ByteText path;
     int opened = file.open(resource_name(&path, 0x1a00, "credits.txt")->buffer->text, 1);

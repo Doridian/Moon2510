@@ -6667,7 +6667,7 @@
 006244a0	Type_0061a5b0::FUN_00619a60	equiv	other instructions; agrees 112/118, 100%
 00624530	FUN_00619b00	equiv	other instructions; agrees 528/572, 100%
 00624840	Type_0061a5b0::FUN_00619e20	match
-00624860	FUN_00619e40	equiv	ends each failure by its own copy of the same code; agrees, part 1578/1632, 88%; since then the same by samecheck
+00624860	FUN_00619e40	equiv	ends each failure by its own copy of the same code; agrees, part 5915/6056, 89%
 00624cb0	Type_0061a5b0::FUN_0061a2b0	equiv	the three kinds of pixels in another order, and the memory taken by one inline; agrees 1357/1360, 96%
 00624fb0	Type_0061a5b0::FUN_0061a5b0	match
 00625040	FUN_0061a640	match
@@ -6717,7 +6717,7 @@
 006313f0	FUN_006259f0	equiv	other instructions; agrees 1608/1696, 98%
 00631a60	FUN_00626090	equiv	other instructions; agrees, but 586/600, 96%
 00631f40	Class_0073b100::FUN_00626560	match
-00631f70	FUN_00626590	equiv	other instructions; agrees, part 1166/1264, 75%
+00631f70	FUN_00626590	equiv	other instructions; agrees, part 5646/5984, 75%
 00632580	FUN_00626cd0	equiv	agrees 1040/1040, 94%
 00632620	Class_0073b1bc::FUN_00626d60	match
 00632680	Class_0073b1bc::FUN_0062f410	equiv	other instructions; agrees 122/132, 100%
