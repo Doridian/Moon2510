@@ -814,8 +814,9 @@ public:
     Dialog *construct_made(unsigned style, const RECT *rect, Look *look);
     void destruct();                    // the destructor
     int set_procedure(int (__stdcall *procedure)(Dialog *dialog, unsigned message,
-                                                 int a, int b), int a, int modal, int b);
-                                        // its procedure set, and called with message 1
+                                                 int id, int param),
+                      int opened_with, int modal, int hides_views);
+                                        // its procedure set, and told that it's opened
     void move_to(int left, int top, int upright);       // moved; how it slides in: upright, across
                                         // or, with -1, from the nearest edge
     // From where to where it slides: whether upright, and the ends. The same
@@ -885,8 +886,7 @@ public:
     int (__stdcall *procedure)(Dialog *dialog, unsigned message, int id, int param);
     int slide_end;                      // its left once it has slid in, or its top
     int slide_start;                    // nearest_edge's: from which side
-    DWORD dialog_flags;                 // bits; 14: it's hidden, 15: it's open, 18: it slides in,
-                                        // 19: upright, 22: focus keeps the mouse
+    DWORD dialog_flags;                 // its bits (src/dialogflags.h)
     union {
         int *result_place;              // where a message's answer goes (show_message_box), or 0
         int result;                     // what it's closed with, while it slides out

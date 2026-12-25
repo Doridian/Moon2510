@@ -8,6 +8,7 @@
 #include "views.h"
 #include "gamestate.h"
 #include "windowmessages.h"
+#include "dialogflags.h"
 
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
@@ -21,9 +22,6 @@ extern "C" int g_game_state;            // the game's kind: 4 and more in the ma
 // The windows shown, the last the topmost
 extern "C" WindowArrayInUse g_shown_windows;
 extern "C" ScreenState g_panels_shown;
-
-// Where it stands, in its slide: these bits of dialog_flags
-const DWORD SLIDING = 0xff000000;
 
 // --- made --------------------------------------------------------------------------------
 
@@ -79,7 +77,7 @@ void Dialog::destruct()
 
 int Dialog::own_close_window()
 {
-    dialog_flags &= ~0x8000;
+    dialog_flags &= ~DIALOG_OPEN;
     return 1;
 }
 
@@ -94,10 +92,11 @@ int Dialog::make_dialog(unsigned style, const RECT *rect, Look *look)
     if (!Window::open_window(&place, look))
         return 0;
     this->style = style;
-    dialog_flags |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
-    if (this->style & 0x10000000) {
-        this->style &= ~0x10000000;
-        if (dialog_flags & 0x40000)
+    dialog_flags |= (style & 0x100 && look->values(0, 3) ? DIALOG_SLIDES : 0)
+                    | DIALOG_HIDDEN | DIALOG_OPEN;
+    if (this->style & WS_VISIBLE) {
+        this->style &= ~WS_VISIBLE;
+        if (dialog_flags & DIALOG_SLIDES)
             move_to(screen_place.left, screen_place.top, -1);
         set_shown(5);
     }
@@ -153,19 +152,19 @@ int Dialog::close(int value)
 {
     if (input_method_text)
         input_method_text->give_up_control();
-    if (dialog_flags & 0x8000) {
-        if (dialog_flags & 0x40000 && !(dialog_flags & 0x4000)) {
+    if (dialog_flags & DIALOG_OPEN) {
+        if (dialog_flags & DIALOG_SLIDES && !(dialog_flags & DIALOG_HIDDEN)) {
             set_shown(0);
             result = value;
-            dialog_flags &= ~0x40000;
+            dialog_flags &= ~DIALOG_SLIDES;
         } else {
-            dialog_flags &= ~0x8000;
+            dialog_flags &= ~DIALOG_OPEN;
             set_focus_child(0, 0);
             ++references;
             remove_shown_window(this);
             if (procedure)
                 message(WM_DESTROY, 0, value);
-            if (dialog_flags & 0x200000)
+            if (dialog_flags & DIALOG_HIDES_VIEWS)
                 hide_views(0);
             give_up();
             return 1;
@@ -183,7 +182,7 @@ int Dialog::close_children()
 
 int Dialog::own_is_window_open()
 {
-    return dialog_flags & 0x8000;
+    return dialog_flags & DIALOG_OPEN;
 }
 
 const int *Look::state_values(WORD state, int kind)
@@ -203,11 +202,11 @@ Window *Dialog::own_child_window(int index)
 
 int Dialog::add_child(Window *child)
 {
-    if (style & 0x100 && dialog_flags & 0x40000) {
+    if (style & 0x100 && dialog_flags & DIALOG_SLIDES) {
         // A child is placed for the window slid in
-        if (dialog_flags & 0x80000 && slide_end != screen_place.top)
+        if (dialog_flags & DIALOG_UPRIGHT && slide_end != screen_place.top)
             child->move_by(0, screen_place.top - slide_end);
-        if (!(dialog_flags & 0x80000) && slide_end != screen_place.left)
+        if (!(dialog_flags & DIALOG_UPRIGHT) && slide_end != screen_place.left)
             child->move_by(screen_place.left - slide_end, 0);
     }
     for (int i = 0; i < children.count; i++)
@@ -220,10 +219,10 @@ int Dialog::add_child(Window *child)
 
 int Dialog::remove_child(Window *child)
 {
-    if (style & 0x100 && dialog_flags & 0x40000) {
-        if (dialog_flags & 0x80000 && slide_end != screen_place.top)
+    if (style & 0x100 && dialog_flags & DIALOG_SLIDES) {
+        if (dialog_flags & DIALOG_UPRIGHT && slide_end != screen_place.top)
             child->move_by(0, slide_end - screen_place.top);
-        if (!(dialog_flags & 0x80000) && slide_end != screen_place.left)
+        if (!(dialog_flags & DIALOG_UPRIGHT) && slide_end != screen_place.left)
             child->move_by(slide_end - screen_place.left, 0);
     }
     int i;
@@ -307,32 +306,32 @@ int Dialog::message(int message, int id, int param)
 // --- its procedure -----------------------------------------------------------------------
 
 int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
-                                                     unsigned message, int a, int b),
-                          int a, int modal, int b)
+                                                     unsigned message, int id, int param),
+                          int opened_with, int modal, int hides_views)
 {
     if (!style)
         return 2;
     this->procedure = procedure ? procedure : default_dialog_procedure;
     if (modal)
         FUN_00651fe0();
-    if (!this->procedure(this, WM_CREATE, 0, a))
+    if (!this->procedure(this, TOLD_OPENED, 0, opened_with))
         return 2;
     if (modal) {
-        dialog_flags |= 0x810000;
+        dialog_flags |= DIALOG_MODAL | DIALOG_UNFOCUSED;
         give_keys_to(this, 1);
     }
-    if (b)
-        dialog_flags |= 0x200000;
+    if (hides_views)
+        dialog_flags |= DIALOG_HIDES_VIEWS;
     int last = g_shown_windows.count;
     if (last >= g_shown_windows.count)
         g_shown_windows.set_size_called(last + 1, -1, 1);
     assign_window(g_shown_windows.elements[last], this);
     update();
-    if (dialog_flags & 0x200000 && g_game_state < GAME_NONE)
-        hide_views(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
+    if (dialog_flags & DIALOG_HIDES_VIEWS && g_game_state < GAME_NONE)
+        hide_views(!(dialog_flags & DIALOG_SLIDING) && !(dialog_flags & DIALOG_HIDDEN));
     style |= 0x20;
     // One that doesn't slide in is there at once
-    if (!(dialog_flags & 0x40000) && dialog_flags & 0x8000)
+    if (!(dialog_flags & DIALOG_SLIDES) && dialog_flags & DIALOG_OPEN)
         message(TOLD_SLID, result, 0);
     return 1;
 }
@@ -340,7 +339,7 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
 extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param)
 {
     if (message == TOLD_USED) {
-        if (window->dialog_flags & 0x20000)
+        if (window->dialog_flags & DIALOG_PAUSED_GAME)
             pause_game(is_paused() == 0);
         if (window->result_place)
             *window->result_place = id;
@@ -357,27 +356,27 @@ int Dialog::set_shown(int show)
         return 0;
     unsigned style = this->style;
     if (!show) {
-        if (!(style & 0x10000000))
-            return style & 0x10000000;
-        style &= ~0x10000000;
+        if (!(style & WS_VISIBLE))
+            return style & WS_VISIBLE;
+        style &= ~WS_VISIBLE;
     } else {
-        if (style & 0x10000000)
-            return style & 0x10000000;
-        style |= 0x10000000;
+        if (style & WS_VISIBLE)
+            return style & WS_VISIBLE;
+        style |= WS_VISIBLE;
     }
     this->style = style;
-    if (dialog_flags & 0x40000
-        && (!(dialog_flags & SLIDING) || (dialog_flags & SLIDING) == 0x1000000
-            || (dialog_flags & SLIDING) == (DWORD)(*look->values(0, 3) + 3) << 24)) {
-        int step = this->style & 0x10000000 ? 3 : *look->values(0, 3) + 1;
+    if (dialog_flags & DIALOG_SLIDES
+        && (!(dialog_flags & DIALOG_SLIDING) || (dialog_flags & DIALOG_SLIDING) == 0x1000000
+            || (dialog_flags & DIALOG_SLIDING) == (DWORD)(*look->values(0, 3) + 3) << 24)) {
+        int step = this->style & WS_VISIBLE ? 3 : *look->values(0, 3) + 1;
         dialog_flags = dialog_flags & 0xffbfff | step << 24;
         look->play_called(~this->style >> 28 & 1);
-    } else if (this->style & 0x10000000)
-        dialog_flags &= ~0x4000;
-    else if (!(dialog_flags & SLIDING))
-        dialog_flags |= 0x4000;
-    if (dialog_flags & 0x200000)
-        hide_views(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
+    } else if (this->style & WS_VISIBLE)
+        dialog_flags &= ~DIALOG_HIDDEN;
+    else if (!(dialog_flags & DIALOG_SLIDING))
+        dialog_flags |= DIALOG_HIDDEN;
+    if (dialog_flags & DIALOG_HIDES_VIEWS)
+        hide_views(!(dialog_flags & DIALOG_SLIDING) && !(dialog_flags & DIALOG_HIDDEN));
     update();
     return ~this->style >> 28 & 1;
 }
@@ -385,7 +384,7 @@ int Dialog::set_shown(int show)
 void Dialog::move_to(int left, int top, int upright)
 {
     RECT place = { left, top, left + width(screen_place), top + height(screen_place) };
-    if (!(dialog_flags & 0x40000)) {
+    if (!(dialog_flags & DIALOG_SLIDES)) {
         move_by(left - screen_place.left, top - screen_place.top);
         return;
     }
@@ -394,8 +393,8 @@ void Dialog::move_to(int left, int top, int upright)
         slide_end = place.top;
     else
         slide_end = place.left;
-    dialog_flags = dialog_flags & ~0x80000 | (upright ? 0x80000 : 0);
-    if (!(dialog_flags & 0x4000)) {
+    dialog_flags = dialog_flags & ~DIALOG_UPRIGHT | (upright ? DIALOG_UPRIGHT : 0);
+    if (!(dialog_flags & DIALOG_HIDDEN)) {
         move_by(left - screen_place.left, top - screen_place.top);
         return;
     }
@@ -408,14 +407,14 @@ void Dialog::set_slide(int upright, int to, int from)
 {
     if (to != from) {
         if (upright)
-            dialog_flags |= 0x80000;
+            dialog_flags |= DIALOG_UPRIGHT;
         else
-            dialog_flags &= ~0x80000;
-        dialog_flags |= 0x40000;
+            dialog_flags &= ~DIALOG_UPRIGHT;
+        dialog_flags |= DIALOG_SLIDES;
         slide_end = to;
         slide_start = from;
     } else
-        dialog_flags &= ~0x40000;
+        dialog_flags &= ~DIALOG_SLIDES;
 }
 
 // Whether a window can slide from an edge: the panels are on one
@@ -478,17 +477,17 @@ RECT Dialog::shown_place_called()
 
 int Dialog::own_state()
 {
-    return dialog_flags & 0x4000 ? -1 : dialog_flags & 0x1fff;
+    return dialog_flags & DIALOG_HIDDEN ? -1 : dialog_flags & DIALOG_STATE;
 }
 
 int Dialog::FUN_0062a130()
 {
-    return dialog_flags & 0x200000;
+    return dialog_flags & DIALOG_HIDES_VIEWS;
 }
 
 Window *Dialog::own_focus_child(int *captured)
 {
-    *captured = dialog_flags & 0x400000;
+    *captured = dialog_flags & DIALOG_CAPTURED;
     return focus;
 }
 
@@ -497,31 +496,31 @@ void Dialog::own_set_focus_child(Window *child, int capture)
     HeldWindow held(focus);
     if (child && child == focus) {
         if (capture)
-            dialog_flags |= 0x400000;
+            dialog_flags |= DIALOG_CAPTURED;
         else
-            dialog_flags &= ~0x400000;
-        give_keys_to(this, dialog_flags & 0x10000 ? 1 : capture);
+            dialog_flags &= ~DIALOG_CAPTURED;
+        give_keys_to(this, dialog_flags & DIALOG_MODAL ? 1 : capture);
     } else {
         if (focus)
             focus->set_focus(0);
         held.set(child);
         if (child) {
             if (capture)
-                dialog_flags |= 0x400000;
+                dialog_flags |= DIALOG_CAPTURED;
             else
-                dialog_flags &= ~0x400000;
+                dialog_flags &= ~DIALOG_CAPTURED;
             assign_window(focus, child);
-            give_keys_to(this, dialog_flags & 0x10000 ? 1 : capture);
+            give_keys_to(this, dialog_flags & DIALOG_MODAL ? 1 : capture);
             focus->set_focus(1);
             tell_focus_control(focus);
         } else {
             if (!focus)
                 return;
-            if (!(dialog_flags & 0x10000)) {
-                dialog_flags &= ~0x800000;
+            if (!(dialog_flags & DIALOG_MODAL)) {
+                dialog_flags &= ~DIALOG_UNFOCUSED;
                 give_keys_to(0, 0);
             } else {
-                dialog_flags |= 0x800000;
+                dialog_flags |= DIALOG_UNFOCUSED;
                 give_keys_to(this, 1);
             }
             clear_slot(focus);
@@ -550,10 +549,10 @@ int Dialog::own_set_focus(int focus)
 // The mouse handed on: to the child that keeps it or is at the point,
 // unless the window slides
 #define HAND_ON(slot)                                                           \
-    HeldSlot held;                                                            \
-    if (!(dialog_flags & SLIDING)) {                                            \
+    HeldSlot held;                                                              \
+    if (!(dialog_flags & DIALOG_SLIDING)) {                                     \
         held.copy(focus);                                                       \
-        if (held.window && dialog_flags & 0x400000                              \
+        if (held.window && dialog_flags & DIALOG_CAPTURED                       \
             || (held.set(window_at(x, y)), held.window))                        \
             return held.window->slot(x, y, keys);                               \
     }
@@ -562,7 +561,7 @@ int Dialog::own_left_pressed(int x, int y, int keys)
 {
     HAND_ON(left_pressed)
     if (!message(WM_LBUTTONDOWN, 0, MAKELPARAM(x, y))) {
-        dialog_flags |= 0x800000;
+        dialog_flags |= DIALOG_UNFOCUSED;
         set_focus_child(0, 0);
         return 0;
     }
@@ -584,7 +583,7 @@ int Dialog::own_right_pressed(int x, int y, int keys)
 {
     HAND_ON(right_pressed)
     if (!message(WM_RBUTTONDOWN, 0, MAKELPARAM(x, y))) {
-        dialog_flags |= 0x800000;
+        dialog_flags |= DIALOG_UNFOCUSED;
         set_focus_child(0, 0);
         return 0;
     }
@@ -628,15 +627,15 @@ int Dialog::own_mouse_moved(int x, int y, unsigned keys)
 int Dialog::own_key_pressed(int key, int keys)
 {
     HeldSlot held;
-    if (!(dialog_flags & SLIDING) && !(key & 0x3000000)) {
+    if (!(dialog_flags & DIALOG_SLIDING) && !(key & 0x3000000)) {
         held.copy(focus);
         if (held.window)
             return held.window->key_pressed(key, keys);
     }
-    if (!(dialog_flags & SLIDING) && press_key_control(tolower(key >> 8 & 0xffff)))
+    if (!(dialog_flags & DIALOG_SLIDING) && press_key_control(tolower(key >> 8 & 0xffff)))
         return 1;
     if (!message(WM_KEYDOWN, 0, key)) {
-        dialog_flags |= 0x800000;
+        dialog_flags |= DIALOG_UNFOCUSED;
         give_keys_to(0, 0);
         return 0;
     }
@@ -646,7 +645,7 @@ int Dialog::own_key_pressed(int key, int keys)
 int Dialog::own_key_released(int key, int keys)
 {
     HeldSlot held;
-    if (!(dialog_flags & SLIDING)) {
+    if (!(dialog_flags & DIALOG_SLIDING)) {
         held.copy(focus);
         if (held.window)
             return held.window->key_released(key, keys);

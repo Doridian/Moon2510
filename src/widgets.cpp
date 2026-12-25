@@ -9,6 +9,7 @@
 #include "port.h"
 #include "controlflags.h"
 #include "windowmessages.h"
+#include "dialogflags.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int g_mouse_position;
@@ -3042,9 +3043,9 @@ void InnerDialog::own_set_focus_child(Window *child, int capture)
         ++held->references;
     if (child && child == focus) {
         if (capture)
-            dialog_flags |= 0x400000;
+            dialog_flags |= DIALOG_CAPTURED;
         else
-            dialog_flags &= ~0x400000;
+            dialog_flags &= ~DIALOG_CAPTURED;
         parent()->set_focus_child(this, capture);
     } else {
         if (focus)
@@ -3057,14 +3058,14 @@ void InnerDialog::own_set_focus_child(Window *child, int capture)
             before->give_up();
         if (child) {
             if (capture)
-                dialog_flags |= 0x400000;
+                dialog_flags |= DIALOG_CAPTURED;
             else
-                dialog_flags &= ~0x400000;
+                dialog_flags &= ~DIALOG_CAPTURED;
             assign_window(focus, child);
             parent()->set_focus_child(this, capture);
             focus->set_focus(1);
         } else if (focus) {
-            dialog_flags &= ~0x800000;
+            dialog_flags &= ~DIALOG_UNFOCUSED;
             parent()->set_focus_child(0, 0);
             clear_slot(focus);
         }

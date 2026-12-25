@@ -7,6 +7,7 @@
 #include "index.h"
 #include "mission.h"
 #include "views.h"
+#include "dialogflags.h"
 
 extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
 extern "C" void __stdcall pause_game(int pause);
@@ -553,10 +554,11 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             make_control(kind, &place, style, 0, id, image, CopiedText(text).field_0);
         }
     }
-    dialog_flags |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
+    dialog_flags |= (style & 0x100 && look->values(0, 3) ? DIALOG_SLIDES : 0)
+                    | DIALOG_HIDDEN | DIALOG_OPEN;
     if (style & WS_VISIBLE) {
         style &= ~WS_VISIBLE;
-        if (dialog_flags & 0x40000) {
+        if (dialog_flags & DIALOG_SLIDES) {
             // From which side, when the extended style says it
             slide_in(this, extended);
         }
@@ -565,7 +567,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
     take(input_method_text, make_input_method_text(this));
     if (g_template_controls.count > 0)
         g_template_controls.count = 0;
-    return dialog_flags & 0x8000;
+    return dialog_flags & DIALOG_OPEN;
 }
 
 // A text by its key, the key in UTF-16
@@ -850,7 +852,7 @@ extern "C" Dialog *__stdcall show_message_box(
     if (slides)
         window->move_to(window->screen_place.left, window->screen_place.top * 2 - place.top, -1);
     if (kind & 0x1000 && !is_paused()) {
-        window->dialog_flags |= 0x20000;
+        window->dialog_flags |= DIALOG_PAUSED_GAME;
         pause_game(!is_paused());
     }
     if (!procedure)

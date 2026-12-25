@@ -1487,6 +1487,24 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 
 // --- what the host reads --------------------------------------------------------
 
+// A player marked as ready or not: it lacks nothing, nor does the host of what it has
+static __forceinline void mark_ready(GameSetup *setup, int i, int missing)
+{
+    int player = g_session_players.elements[i].number;
+    int ready = missing == 0;
+    if (ready) {
+        for (int j = 0; j < setup->player_files.count; j++) {
+            if (setup->player_files.elements[j].player == player) {
+                ready = setup->player_files.elements[j].field_4;
+                break;
+            }
+        }
+    }
+    g_session_players.elements[i].player_flags &= ~2;
+    if (ready)
+        g_session_players.elements[i].player_flags |= 2;
+}
+
 int GameSetup::read_host_messages(Dialog *page)
 {
     BYTE message[260];
@@ -1574,20 +1592,7 @@ int GameSetup::read_host_messages(Dialog *page)
                     if (transfers.elements[j].other_player == sender
                         && (transfers.elements[j].transfer_flags & TRANSFER_SENT))
                         stop_sending_to(sender);
-            // Ready: it lacks nothing, nor does the host of what it has
-            int player = g_session_players.elements[i].number;
-            int ready = missing == 0;
-            if (ready) {
-                for (int j = 0; j < player_files.count; j++) {
-                    if (player_files.elements[j].player == player) {
-                        ready = player_files.elements[j].field_4;
-                        break;
-                    }
-                }
-            }
-            g_session_players.elements[i].player_flags &= ~2;
-            if (ready)
-                g_session_players.elements[i].player_flags |= 2;
+            mark_ready(this, i, missing);
             break;
         }
         case SETUP_FILES: {

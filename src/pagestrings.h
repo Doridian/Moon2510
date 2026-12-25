@@ -450,7 +450,7 @@ extern "C" WideText g_new_unit_group_format_in_itempages_text;
 extern "C" void destruct_new_unit_group_format_in_itempages_text();
 extern "C" WideText g_grouped_record_group_text;
 extern "C" void destruct_grouped_record_group_text();
-// LS_004f8d90
+// For ConstructionDialog::refresh
 extern "C" BYTE g_refresh_statics_2;
 extern "C" WideText g_construction_count_text;
 extern "C" void destruct_construction_count_text();

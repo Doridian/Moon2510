@@ -6,6 +6,7 @@
 #include "game.h"
 #include "view.h"
 #include "views.h"
+#include "dialogflags.h"
 
 extern "C" int g_game_state;            // the game's state: 3 and up: no game is shown
 extern "C" int g_ticks_a_second;        // ticks a second
@@ -130,13 +131,13 @@ extern "C" void __stdcall show_production_panel(int show)
         return;
     if (!(g_panels_shown.bits & 0x20) && !show)
         return;
-    if (g_production_panel->style & 0x20 && !(g_selection_panel->dialog_flags & 0xff000000)) {
+    if (g_production_panel->style & 0x20 && !(g_selection_panel->dialog_flags & DIALOG_SLIDING)) {
         // The panels placed for the one that takes the width, if it has changed
-        if (!(g_production_panel->dialog_flags & 0xff000000) && !(g_production_panel->style & 0x10000000)) {
-            if ((g_selection_panel->style & 0x10000000 && !(g_panels_shown.bits & 0x20000))
-                || (!(g_selection_panel->style & 0x10000000) && g_panels_shown.bits & 0x20000)) {
+        if (!(g_production_panel->dialog_flags & DIALOG_SLIDING) && !(g_production_panel->style & WS_VISIBLE)) {
+            if ((g_selection_panel->style & WS_VISIBLE && !(g_panels_shown.bits & 0x20000))
+                || (!(g_selection_panel->style & WS_VISIBLE) && g_panels_shown.bits & 0x20000)) {
                 DWORD bits;
-                if (g_selection_panel->style & 0x10000000)
+                if (g_selection_panel->style & WS_VISIBLE)
                     bits = g_panels_shown.bits | 0x20000;
                 else
                     bits = g_panels_shown.bits & ~0x20000;
