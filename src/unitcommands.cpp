@@ -118,7 +118,7 @@ void ScriptedUnit::own_add_script_commands(SelectionCommandArray *commands)
 
 MenuCommand *MenuCommand::FUN_005363b0(int command, int parameter, int key,
                                        const WCHAR *name, const WCHAR *second,
-                                       const WCHAR *description, int c, int d)
+                                       const WCHAR *description, int hidden, int by_key)
 {
     command_name.buffer = 0;
     command_name.init();
@@ -126,7 +126,7 @@ MenuCommand *MenuCommand::FUN_005363b0(int command, int parameter, int key,
     second_name.init();
     this->description.buffer = 0;
     this->description.init();
-    return set(command, parameter, key, name, second, description, c, d);
+    return set(command, parameter, key, name, second, description, hidden, by_key);
 }
 
 // --- the vehicles that repair --------------------------------------------------

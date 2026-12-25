@@ -6,6 +6,7 @@
 #include "angles.h"
 #include "building.h"
 #include "lists.h"
+#include "weaponpath.h"
 
 // The ground's height and the water's, by tile
 extern "C" WORD g_ground_height[256][256];
@@ -88,15 +89,15 @@ BYTE Weapon::FUN_00452c80(int x, int y, int z)
     Position to(x * 0x100 + 0x80, y * 0x100 + 0x80, z * 0x2000 + height(x, y, z));
     muzzle(this, &from, &facing);
     if (from.z >> 13 != z)
-        return 0;
+        return PATH_NONE;
     if (far_off(this, &from, &to) > weapon_range())
-        return 0;
+        return PATH_NONE;
     if (!FUN_00453ce0(by_value(to), &from))
-        return 3;
+        return PATH_BLOCKED;
     if (!turns_all_round && weapon_flags & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
-        return 1;
+        return PATH_PAST_TURN;
     if (is_past_barrel(this, &from, &to))
-        return 2;
+        return PATH_PAST_BARREL;
     return PATH_CLEAR;
 }
 
@@ -114,7 +115,7 @@ BYTE Weapon::find_path(MapObject *object, Position *to, Position *aim,
     path_start.copy(*from);
     path_facing = facing;
     if ((from->z ^ to->z) & 0xe000)
-        return 0;
+        return PATH_NONE;
     int distance = far_off(this, from, to);
     int kind = values()->firing_kind;
     if ((kind == 11 || kind == 8 || kind == 17) && object) {
@@ -124,20 +125,20 @@ BYTE Weapon::find_path(MapObject *object, Position *to, Position *aim,
             distance = whole;
     }
     if (distance > weapon_range()) {
-        path_state = 0;
-        return 0;
+        path_state = PATH_NONE;
+        return PATH_NONE;
     }
     if (!FUN_00453bf0(object, aim, from)) {
-        path_state = 3;
-        return 3;
+        path_state = PATH_BLOCKED;
+        return PATH_BLOCKED;
     }
     if (is_past_turn(this, from, to, facing)) {
-        path_state = 1;
-        return 1;
+        path_state = PATH_PAST_TURN;
+        return PATH_PAST_TURN;
     }
     if (is_past_barrel(this, from, to)) {
-        path_state = 2;
-        return 2;
+        path_state = PATH_PAST_BARREL;
+        return PATH_PAST_BARREL;
     }
     path_state = PATH_CLEAR;
     return PATH_CLEAR;

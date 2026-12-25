@@ -8,11 +8,13 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_carrier = 0;
 
-// Where slot 225 (CarrierVehicle::own_load_place_x) found it would go, which slots 226 and 227 give
+// Where own_load_place_x found it would go: the two after it give the rest
 extern "C" Position g_place_to_go;
 
 // action_state. It turns to the place, waits until the building has a load for
@@ -69,13 +71,13 @@ static __forceinline int same_tile(const Position &a, const Position &b)
 // Whether a held building is still there; forgotten if it isn't
 static __forceinline int is_there(Building *building)
 {
-    return building && building->flags & 2;
+    return building && building->flags & FLAG_EXISTS;
 }
 
-// Whether a building loads or is loaded: its values' +0xf4
+// Whether a building has a place for carriers
 static __forceinline int has_dock(Building *building)
 {
-    return building->entry_values[0xf4 / 4] & 0x11;
+    return building->entry_values[VALUE_DOCKS] & 0x11;
 }
 
 __forceinline void CarrierVehicle::unreserve()
@@ -195,7 +197,7 @@ void CarrierVehicle::own_leave_level(Level *level)
     }
 }
 
-void CarrierVehicle::own_leave_map(int a)
+void CarrierVehicle::own_leave_map(int how)
 {
     if (has_reserved) {
         if (reserved_building) {
@@ -204,7 +206,7 @@ void CarrierVehicle::own_leave_map(int a)
         }
         has_reserved = 0;
     }
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void CarrierVehicle::FUN_00459a50()
@@ -241,14 +243,14 @@ void CarrierVehicle::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[0xc0 / 4] = 7;
 }
 
-void CarrierVehicle::own_change_player(PlayerPart *part, int b)
+void CarrierVehicle::own_change_player(PlayerPart *part, int given)
 {
     if (!player_part()->is_friend(part)) {
         FUN_0045ada0(1);
         clear(source_building, g_null_object_carrier);
         clear(receiving_building, g_null_object_carrier);
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 // Nothing under way any more, and the action done
@@ -774,7 +776,7 @@ int CarrierVehicle::own_set_source_building(Building *building)
 Building *CarrierVehicle::own_get_source_building()
 {
     if (source_building) {
-        if (source_building->flags & 2)
+        if (source_building->flags & FLAG_EXISTS)
             return source_building;
         clear(source_building, g_null_object_carrier);
     }
@@ -813,7 +815,7 @@ int CarrierVehicle::own_set_receiving_building(Building *building)
 Building *CarrierVehicle::own_get_receiving_building()
 {
     if (receiving_building) {
-        if (receiving_building->flags & 2)
+        if (receiving_building->flags & FLAG_EXISTS)
             return receiving_building;
         clear(receiving_building, g_null_object_carrier);
     }

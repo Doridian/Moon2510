@@ -17,9 +17,9 @@ public:
     UnitCommand *construct(int type);          // the constructor: the parameters cleared
     UnitCommand *FUN_00455a60();                // the same with type 2
     UnitCommand *FUN_00455be0(const UnitCommand *from);         // a copy, its target held too
-    UnitCommand *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    UnitCommand *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
 
     CountedObject *FUN_006ffbe0();              // the base's constructor
     void destruct();                            // the base's destructor
@@ -39,11 +39,11 @@ public:
     int field_1c;                       // -1 at first
     int field_20;                       // -1 at first
     CountedObject *target_object;       // the target, held (an attack's, an escort's, ...);
-                                        // the destructor 0x455af0 releases it
+                                        // the destructor lets go of it
 };
 
 // What the game knows of a command's type, by number: an element of the
-// sorted array at g_command_types (constructor 0x4589d0)
+// sorted array at g_command_types 
 class CommandType {
 public:
     CommandType *construct();                   // the constructor
@@ -59,10 +59,9 @@ public:
     BYTE field_c;                       // 0 at first
 };
 
-// An array of them (vtable 0x72ddf0; the shape of MFC's CArray), and the
-// sorted ones built on it, each with a vtable of its own: 0x72dde0 (read
-// and written), 0x72ddd0 (with a comparison), 0x72ddc0 (by type) and
-// UnitCommandArray (looked up by type)
+// An array of them (the shape of MFC's CArray), sorted by type and looked up
+// by it. The classes it's built on, one adding to the other, have only their
+// vtables here
 class UnitCommandArray {
 public:
     virtual unsigned class_bits();
@@ -79,7 +78,7 @@ public:
     UnitCommandArray *FUN_00458cb0();
     UnitCommandArray *FUN_00458d00();
     UnitCommandArray *FUN_00458d20();
-    void destruct();                    // the destructor, a jump to 0x458ec0
+    void destruct();                    // the destructor
     void FUN_00458ec0();
     void FUN_00431d00();                // the root's
     UnitCommandArray *FUN_00458c10(unsigned flags);  // the deleting destructors of those
@@ -95,7 +94,7 @@ public:
     CommandType *at(int index);                 // an element
     void FUN_00458e90();                // emptied
     int FUN_00458f00(const CommandType *element);       // one put in its place: its index
-    void set_size(int size, int grow, int a);           // MFC's SetSize
+    void set_size(int size, int grow, int release);     // MFC's SetSize
     void FUN_00459110(int index, const CommandType *element, int count);    // InsertAt
     int FUN_004590f0(const CommandType *element);       // Add
     void FUN_00459220(int index, const CommandType *element);       // SetAtGrow
@@ -113,7 +112,7 @@ struct Class_0072bcb8 {
     static const Vftable vftable;
 };
 
-// A unit's commands, in turn (0x14 bytes, a member at the unit's +0xdc,
+// A unit's commands, in turn (0x14 bytes, CActive's,
 // src/unit.h; its first three slots the arrays', src/array.h): the shape of
 // the game's arrays, its elements commands
 class CommandArray {
@@ -125,7 +124,7 @@ public:
 
     static const Vftable vftable;
 
-    // The size (0x56cee0, which the counted arrays share); grow, unless -1,
+    // The size, as every array of counted objects sets it; grow, unless -1,
     // the step; release: the elements let go of
     void set_size(int size, int grow, int release);
 
@@ -222,8 +221,7 @@ inline UnitCommand *make_command(int type)
 // The key a command has in the interface, by its number
 extern "C" WORD g_characters_by_key[];
 
-// A command in a menu (0x28 bytes; destructor 0x47ae00, inline where one is
-// made)
+// A command in a menu (0x28 bytes)
 struct MenuCommand {
     int command_type;                   // the command
     int has_second_name;
@@ -272,7 +270,8 @@ struct MenuCommand {
     }
     // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
     MenuCommand *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
-                              const WCHAR *second, const WCHAR *description, int c, int d);
+                              const WCHAR *second, const WCHAR *description, int hidden,
+                                  int by_key);
     // The same inline
     __forceinline MenuCommand *set(int command, int parameter, int key, const WCHAR *name,
                                    const WCHAR *second, const WCHAR *description, int c, int d)

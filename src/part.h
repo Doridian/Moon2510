@@ -17,7 +17,7 @@ struct MessageTime {
     int field_4;                        // the ticks until it's said
 };
 
-// Messages waiting to be said (vtable 0x733bc4; a part's +0xe0)
+// Messages waiting to be said (a part's)
 class MessageTimeArray {
 public:
     virtual unsigned class_bits();
@@ -58,7 +58,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// Orders' objects (vtable 0x72b384; a part's +0xf4)
+// Orders' objects; a part has one of its own, too
 class __declspec(novtable) OrderArray {
 public:
     virtual unsigned class_bits();
@@ -92,14 +92,13 @@ struct PendingOrder {
     PendingOrder *deleting_destructor(unsigned flags);  // the deleting destructor
 
     int kind;                           // 0 a command for objects, 1 a production record
-                                        // added (0x46f830), 2 one changed (0x46f870)
+                                        // added, 2 one changed
     UnitCommand *command;               // the command, held
     OrderArray objects;                 // the objects
     ProductionRecord record;            // the record
 };
 
-// The orders given to several objects, waiting (vtable 0x733bb4; a part's
-// +0x10c): 0x6c bytes each (0x4c99a0 adds one)
+// The orders given to several objects, waiting for the part's next tick
 class PendingOrderArray {
 public:
     virtual unsigned class_bits();
@@ -143,7 +142,7 @@ struct ListSlot {
     void let_go_at(int index);          // the element let go of, and the array once it's empty
     int read(Stream *stream);                   // read from a saved game: whether there's one,
     int write(Stream *stream);                  // then the array; and written
-    int FUN_00497040(Stream *stream);           // read, the array an order's (vtable 0x72b384)
+    int FUN_00497040(Stream *stream);           // read, the array an order's 
 };
 
 // A list read from a saved game, of the two other arrays: the pointer to one
@@ -165,9 +164,8 @@ extern "C" void __stdcall delete_object_array(ObjectArray **slot);
 // The vtable of an order from the orbit
 class OrbitOrderVtable { public: static const Vftable vftable; };
 
-// A vehicle its player has ordered from the orbit (0x3c bytes; vtable the
-// one whose slot 0 takes the flags of a deleting destructor): paid for by a
-// part, then waited for (0x472760)
+// A vehicle its player has ordered from the orbit (0x3c bytes): paid
+// for by a part, then waited for
 class __declspec(novtable) OrderedVehicle {
 public:
     virtual OrderedVehicle *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -181,7 +179,7 @@ public:
     UnitCommand *command;               // the command that ordered it, held
     PlayerPart *paying_part;            // the part that pays
     CountedObject *ordered_by;          // who ordered it, held
-    int room_taken;                     // the room it takes: 7 in all, with +0xfc
+    int room_taken;                     // the room it takes: 7 in all, with those there already
     int cost;                           // its cost
     int is_paid;                        // whether it's paid
     BYTE payment_reason;                // the reason it's paid by
@@ -195,7 +193,7 @@ public:
     int vehicle_count;
 };
 
-// Its orders (vtable 0x730a68; the player's +0xd4 and +0xe8)
+// Its orders; a player has two of these
 class OrderedVehicleArray {
 public:
     virtual unsigned class_bits();
@@ -228,8 +226,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// How long since a part said each message (0x88 bytes; vtable 0x737de4,
-// constructor 0x54f880; a part's +0x50)
+// How long since a part said each message (0x88 bytes; one
+// for each part)
 class MessageTimes {
 public:
     static const Vftable vftable;
@@ -251,12 +249,12 @@ public:
     int *field_84;                      // values and the entry 0xe's)
 };
 
-// Four words a player keeps at +0x1c, copied whole (0x46de70, 0x46dea0)
+// Four words a player keeps, copied whole
 struct Type_0046de70 {
     int field_0[4];
 };
 
-// Parts, not held (0x14 bytes; vtable 0x739eac): Transport::own_add_script_commands has 0x472a50 fill one
+// Parts, not held (0x14 bytes): those of a player, for the transport's commands
 class __declspec(novtable) PlayerPartArray {
 public:
     virtual unsigned class_bits();
@@ -284,7 +282,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// Money on its way (0x10 bytes; 0x473630 makes one as a mission ends)
+// Money on its way (0x10 bytes): one is made as a mission ends
 struct MoneyTransfer {
     int money_left;                     // what's left of it
     int money_each_time;                // how much each time
@@ -292,7 +290,7 @@ struct MoneyTransfer {
     int ticks_to_next;                  // and until the next
 };
 
-// The money on its way (vtable 0x730a58; the player's +0xc0)
+// The money on its way to a player
 class MoneyTransferArray {
 public:
     virtual unsigned class_bits();
@@ -335,7 +333,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// Files' ids, scripts' and players' (0x14 bytes; vtable 0x7309d0), read and
+// Files' ids, scripts' and players' (0x14 bytes), read and
 // written whole
 class __declspec(novtable) IdArray {
 public:
@@ -359,8 +357,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// What a part has made of its days so far (0x14c bytes; a part's +0x134,
-// which 0x526460 writes and 0x4c93a0 brings up to date)
+// What a part has made of its days so far (0x14c bytes; one for each part,
+// which PlayerPart::FUN_004c93a0 brings up to date)
 struct PartStatistics {
     PartStatistics *construct();        // the constructor: nothing yet
     PartStatistics *FUN_0046b270(const PartStatistics *from);   // its operator =
@@ -373,30 +371,30 @@ struct PartStatistics {
                                         // PlayerPart::pay)
     int field_3c;
     int field_40[3];
-    int shields_bought;                 // the shields its units got (0x411b30)
-    int research_done;                  // the research done (0x4cd800)
+    int shields_bought;                 // the shields its units got
+    int research_done;                  // the research done
     int vehicles_made;                  // the vehicles added, by PlayerPart::add_vehicle's kinds 0 and 1,
     int vehicles_made_kind_2;           // 2
     int vehicles_made_kind_3;           // and 3
-    int vehicles_lost;                  // the vehicles removed, by 0x4cb810's kinds 0,
+    int vehicles_lost;                  // the vehicles removed, by how they went: 0,
     int vehicles_lost_kind_1;           // 1
     int vehicles_lost_kind_2;           // and 2
     int buildings_destroyed_by_player[16];  // the buildings its units destroyed, by player's
                                         // number (CActive::count_destroyed), summed in buildings_destroyed
     int vehicles_destroyed_by_player[16];  // and the vehicles, summed in vehicles_destroyed
-    int vehicles_by_rank[9];            // the vehicles by their byte at +0xc2
-    int score;                          // the score (0x4c9540)
+    int vehicles_by_rank[9];            // the vehicles by rank
+    int score;                          // the score
     int buildings_destroyed;
     int vehicles_destroyed;
     WideText player_name;                 // the player's name,
-    int field_120;                      // its +0x48,
-    int field_124;                      // its +0x50,
+    int field_120;                      // its control,
+    int field_124;                      // whether it's the one shown,
     int field_128;                      // its bit,
-    int player_number;                  // the part's +0x1c,
+    int player_number;                  // the part's number,
     int race;                           // the player's race,
-    int field_134;                      // the part's +0x20
+    int field_134;                      // the player's colour
     int field_138;                      // and its money
-    Type_0046de70 field_13c;            // the player's +0x1c
+    Type_0046de70 field_13c;            // and four words of the player's
 };
 
 // A record read from a stream and written to one
@@ -404,7 +402,7 @@ extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record
 extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
                                           const PartStatistics *record);
 
-// The records of the players of a mission that ended (vtable 0x730970)
+// The records of the players of a mission that ended 
 class PartStatisticsArray {
 public:
     virtual unsigned class_bits();

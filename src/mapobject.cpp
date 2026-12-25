@@ -13,6 +13,8 @@
 #include "mission.h"
 #include "levels.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static void *const DAT_00730ae8 = 0;
@@ -99,7 +101,7 @@ int MapObject::make_from_entry(unsigned id)
             set_18(message_sounds, made);
         }
     }
-    flags |= 3;
+    flags |= FLAG_LIVE | FLAG_EXISTS;
     return 1;
 }
 
@@ -115,15 +117,15 @@ void MapObject::own_release_held()
         parent->remove_child(this, -1);
     set_mesh(mesh, (Mesh *)DAT_00730ae8);
     CountedObject::release_held();
-    flags &= ~3;
+    flags &= ~(FLAG_LIVE | FLAG_EXISTS);
 }
 
-void MapObject::leave_map(int a)
+void MapObject::leave_map(int how)
 {
-    if (a != 1)
+    if (how != 1)
         release_all();
-    if (a == 0)
-        flags &= ~2;
+    if (how == 0)
+        flags &= ~FLAG_EXISTS;
 }
 
 CActive *MapObject::vehicle()
@@ -133,11 +135,11 @@ CActive *MapObject::vehicle()
     return parent->vehicle();
 }
 
-PlacedObject *MapObject::visit_once(int a)
+PlacedObject *MapObject::visit_once(int which)
 {
     if (!parent)
         return 0;
-    return parent->visit_once(a);
+    return parent->visit_once(which);
 }
 
 void MapObject::position_on_map(Position *position)
@@ -152,11 +154,11 @@ void MapObject::position_on_map(Position *position)
     position->add(on);
 }
 
-void MapObject::FUN_00477650(BYTE *a)
+void MapObject::FUN_00477650(BYTE *angle)
 {
-    *a = heading;
+    *angle = heading;
     for (MapObject *whole = parent; whole; whole = whole->parent)
-        *a += whole->heading;
+        *angle += whole->heading;
 }
 
 DWORD MapObject::FUN_00477680()
@@ -186,7 +188,7 @@ static __forceinline unsigned frame_count(Mesh *mesh)
 }
 
 // Slot 40, its tick: the next frame of its mesh
-int MapObject::tick(int a)
+int MapObject::tick(int bits)
 {
     animation_frames[0]++;
     if (animation_frames[0] == frame_count(mesh))
@@ -194,24 +196,24 @@ int MapObject::tick(int a)
     return 1;
 }
 
-int MapObject::place_at(const Position *position, const BYTE *a, int b)
+int MapObject::place_at(const Position *position, const BYTE *angles, int how)
 {
     this->position.copy(*position);
-    heading = a[0];
-    tilt = a[1];
-    roll = a[2];
+    heading = angles[0];
+    tilt = angles[1];
+    roll = angles[2];
     return 1;
 }
 
-int MapObject::move_by(WORD x, WORD y, BYTE a)
+int MapObject::move_by(WORD x, WORD y, BYTE turn)
 {
     position.x += x;
     position.y += y;
-    heading += a;
+    heading += turn;
     return 1;
 }
 
-void MapObject::get_position(int a, Position *position)
+void MapObject::get_position(int place, Position *position)
 {
     position->copy(this->position);
 }
@@ -264,21 +266,21 @@ int MapObject::take_shot(Shot *shot, const Position *position, int part,
     return 0;
 }
 
-void MapObject::tell_and_destroy(int a, int b)
+void MapObject::tell_and_destroy(int amount, int kinds)
 {
     be_destroyed();
-    destroy(a, b);
+    destroy(amount, kinds);
 }
 
-// Slot 62: gone from the map, slots 63 and 64 told
-void MapObject::destroy(int a, int b)
+// Gone from the map: it leaves a track or remains if it's of a kind that does
+void MapObject::destroy(int amount, int kinds)
 {
     references++;
     leave_map(0);
     leave_track();
-    leave_remains(a, b);
+    leave_remains(amount, kinds);
     if (--references == 0) {
-        if (flags & 1)
+        if (flags & FLAG_LIVE)
             release_held();
         MapObject *self = this;
         if (self)
@@ -286,9 +288,9 @@ void MapObject::destroy(int a, int b)
     }
 }
 
-void MapObject::set_lights(BYTE a)
+void MapObject::set_lights(BYTE lights)
 {
-    lights_on = a;
+    lights_on = lights;
 }
 
 WORD MapObject::players_seeing()
@@ -354,7 +356,7 @@ extern "C" MapObject *__stdcall FUN_00475690(unsigned id)
     return object;
 }
 
-// 0x475690, inline
+// An object of what an entry makes
 static __forceinline MapObject *make_object(unsigned id)
 {
     MapObject *object =
@@ -374,9 +376,9 @@ static __forceinline void hold_again(MapObject *object)
         ++object->references;
 }
 
-// The same, in a reference of its own; the player's part it's of given
-// (slot 38), slot 7 called if asked for, then slot 8. 0 if any refuses.
-extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int a)
+// The same, in a reference of its own; its player's part given, set up if a
+// is set, and told that it is made. 0 if any refuses.
+extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int sets_up)
 {
     MapObject *object = (MapObject *)DAT_00730ae8;
     MapObject *made = make_object(id);
@@ -391,7 +393,7 @@ extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int a)
         release(object);
         return 0;
     }
-    if (a)
+    if (sets_up)
         object->set_up(-1);
     object->FUN_004a7da0();
     hold_again(object);
@@ -409,14 +411,14 @@ static __forceinline bool is_weapon(MapObject *part)
 // Whether the parts of a vehicle include a weapon other than kinds 2 and
 // 9 (*weapon), and whether its value 38 (bits 3 to 5) is 3 to 5 (*b): its
 // kind returned
-extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *b)
+extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *flies)
 {
     *weapon = 0;
-    *b = 0;
+    *flies = 0;
     unsigned kind = object->class_bits();
     if (kind == 0xc00101) {
-        DWORD chassis = object->entry_values[38] >> 3 & 7;
-        *b = chassis == 3 || chassis == 4 || chassis == 5;
+        DWORD chassis = object->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
+        *flies = chassis == 3 || chassis == 4 || chassis == 5;
         for (int i = 0; i < 4; i++) {
             MapObject *part = object->child(i);
             if (part) {
@@ -440,7 +442,7 @@ extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *
 // two sets of ten, alike but for their 14th byte
 extern "C" const GUID g_vehicle_script_ids[2][11];
 
-extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first)
+extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int flies, GUID *id, int first)
 {
     switch (kind) {
     case 0x4c00101:
@@ -466,7 +468,7 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
         break;
     case OBJECT_VEHICLE:
         if (weapon) {
-            if (b)
+            if (flies)
                 *id = first ? g_vehicle_script_ids[0][8] : g_vehicle_script_ids[1][8];
             else
                 *id = first ? g_vehicle_script_ids[0][0] : g_vehicle_script_ids[1][0];
@@ -475,7 +477,7 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
         break;
     default:
         if (weapon) {
-            if (b)
+            if (flies)
                 *id = first ? g_vehicle_script_ids[0][8] : g_vehicle_script_ids[1][8];
             else
                 *id = first ? g_vehicle_script_ids[0][0] : g_vehicle_script_ids[1][0];
@@ -499,12 +501,12 @@ extern "C" int __stdcall FUN_00476690(MapObject *object, int sort)
 }
 
 // The same by the object's kind, and whether it has a weapon
-extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int b)
+extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int flies)
 {
     switch (kind) {
     case OBJECT_VEHICLE:
         if (weapon) {
-            if (b)
+            if (flies)
                 return sort == 9;
             return sort == 2;
         }

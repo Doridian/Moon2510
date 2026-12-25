@@ -7,6 +7,7 @@
 #include "stream.h"
 #include "serial.h"
 #include "objectkind.h"
+#include "unitvalues.h"
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int DAT_0074112c;            // artefactRespawnDivide
@@ -64,12 +65,12 @@ int Artefact::own_write(Stream *stream)
     return 1;
 }
 
-int Artefact::own_tick(int a)
+int Artefact::own_tick(int bits)
 {
     animation_frames[0]++;
     if (animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
-    return WatchingScenery::own_tick(a);
+    return WatchingScenery::own_tick(bits);
 }
 
 // An artefact made at a tile, of the entry with an id
@@ -89,11 +90,10 @@ static __forceinline int make_artefact(int id, int x, int y, int layer, int numb
     return 1;
 }
 
-// Taken, or not after all: its entry's value +0x68 is the ticks until another
-// is there; 0 if it stays, -1 if it doesn't come back
+// Taken, or not after all: ARTEFACT_TICKS is how long until another is there; 0 if it stays, -1 if it doesn't come back
 __forceinline void Artefact::leave(int &taken)
 {
-    unsigned ticks = entry_values[0x68 / 4];
+    unsigned ticks = entry_values[ARTEFACT_TICKS];
     if (ticks != -1 && DAT_0074112c != -1) {
         if (!ticks) {
             taken = 0;
@@ -107,15 +107,13 @@ __forceinline void Artefact::leave(int &taken)
     leave_map(0);
 }
 
-// Its entry's value +0x60, by bit: 0 to 6 give hit points, temperature,
-// electronics, shield and ammunition, 5 for the other weapons, and a shield
-// (+0x64); 7 money, so much; 8 shows the player a layer; 15 tells the
-// mission's script, which says whether it's taken
+// What it is by its kinds' bits, given to a unit: whether anything of it was of
+// use, so that it's taken
 __forceinline int Artefact::take(CActive *unit)
 {
     int taken = 0;
     references++;
-    if (entry_values[0x60 / 4] & 0x8000) {
+    if (entry_values[ARTEFACT_KINDS] & ARTEFACT_FOR_SCRIPT) {
         // Only by what stands where it is; then it stays held
         if (unit->position.tile_x() != position.tile_x() || unit->position.tile_y() != position.tile_y()
             || unit->position.layer() != position.layer())
@@ -132,26 +130,26 @@ __forceinline int Artefact::take(CActive *unit)
             }
         }
     } else {
-        if (entry_values[0x60 / 4] & 1)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_HIT_POINTS)
             taken = unit->FUN_004152f0();
-        if (entry_values[0x60 / 4] & 2)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_TEMPERATURE)
             taken |= unit->FUN_00415310();
-        if (entry_values[0x60 / 4] & 4)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_ELECTRONICS)
             taken |= unit->FUN_00415340();
-        if (entry_values[0x60 / 4] & 8)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_SHIELD)
             taken |= unit->FUN_00415370();
-        if (entry_values[0x60 / 4] & 0x10)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_AMMUNITION)
             taken |= unit->FUN_004154f0();
-        if (entry_values[0x60 / 4] & 0x20)
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_OTHER_AMMUNITION)
             taken |= unit->FUN_00415640();
-        if (entry_values[0x60 / 4] & 0x40)
-            taken |= unit->FUN_00415750(entry_values[0x64 / 4]);
-        if (entry_values[0x60 / 4] & 0x80) {
-            unit->player_part()->receive_money(entry_values[0x64 / 4], 2);
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_NEW_SHIELD)
+            taken |= unit->FUN_00415750(entry_values[ARTEFACT_AMOUNT]);
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_MONEY) {
+            unit->player_part()->receive_money(entry_values[ARTEFACT_AMOUNT], 2);
             taken = 1;
         }
-        if (entry_values[0x60 / 4] & 0x100) {
-            int layer = entry_values[0x64 / 4];
+        if (entry_values[ARTEFACT_KINDS] & ARTEFACT_SHOWS_LAYER) {
+            int layer = entry_values[ARTEFACT_AMOUNT];
             PlayerPart *part = unit->player_part();
             part->player->FUN_0046fbc0(part->level, layer);
             taken = 1;
@@ -172,11 +170,11 @@ int Artefact::FUN_00416710(CActive *unit)
     return take(unit);
 }
 
-void Artefact::own_set_seen_by_player(int a)
+void Artefact::own_set_seen_by_player(int slow)
 {
     if (only_seen_by == -1)
         return;
-    if (calls_to_go && !a) {
+    if (calls_to_go && !slow) {
         calls_to_go--;
         return;
     }

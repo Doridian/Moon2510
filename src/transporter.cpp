@@ -1,6 +1,6 @@
 // The vehicles that carry another (Transporter, src/transporter.h): told to
-// take one from a tile (action 0x1b), to put it on one (0x1c) or, flying, to
-// let it fall where it is (0x1d). One on the ground stands beside the tile
+// take one from a tile (ACTION_TAKE), to put it on one or, flying, to let it
+// fall where it is. One on the ground stands beside the tile
 // and a flying one over it; its mount goes down, takes hold or lets go, and
 // comes up. The tile a vehicle is to be put on is kept free by a value of its
 // own (1) for what stands there.
@@ -17,6 +17,10 @@
 #include "script.h"
 #include "serial.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_transporter = 0;
@@ -54,7 +58,8 @@ enum {
 // Whether a vehicle can be carried: one of the kinds that can, and down if it flies
 static __forceinline int can_be_carried(Vehicle *unit)
 {
-    return unit && unit->entry_values[38] & 0x100 && (!unit->flies() || unit->is_down());
+    return unit && unit->entry_values[VALUE_MOVES] & MOVES_CAN_BE_CARRIED
+        && (!unit->flies() || unit->is_down());
 }
 
 // The vehicle on a tile, held; 0 if there's none
@@ -165,7 +170,7 @@ void Transporter::own_put_from_save()
 {
     Vehicle::own_put_from_save();
     if (keeps_tile_free)
-        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 1);
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, OCCUPANT_MOVES);
 }
 
 int Transporter::own_tick_fall()
@@ -212,19 +217,20 @@ void Transporter::own_leave_level(Level *level)
         if (transport_mount->carried()->player_part() &&
             transport_mount->carried()->player_part()->get_level() == level) {
             transport_mount->unmount_object(0);
-            transport_mount->carried()->flags &= ~0x4000000;
+            transport_mount->carried()->flags &= ~FLAG_CARRIED;
         }
     }
 }
 
-void Transporter::own_leave_map(int a)
+void Transporter::own_leave_map(int how)
 {
-    if (transport_mount->carried() && (a == 0 || a == 2) && transport_mount->carried()->player_part()) {
+    if (transport_mount->carried() && (how == 0 || how == 2)
+        && transport_mount->carried()->player_part()) {
         TransporterMount *mount = transport_mount;
         Vehicle *unit = mount->carried();
-        unit->player_part()->FUN_004cb810(mount->carried(), a ? 3 : 0);
+        unit->player_part()->FUN_004cb810(mount->carried(), how ? 3 : 0);
     }
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void Transporter::LS_00550850()
@@ -266,14 +272,14 @@ void Transporter::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[20] = 0x12;
 }
 
-void Transporter::own_change_player(PlayerPart *part, int b)
+void Transporter::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *ours = player_part();
     if (!part || !(part->player->player_bit & ours->friends))
         LS_00551fb0(1);
     if (transport_mount->carried())
-        transport_mount->carried()->ChangePlayer(part, b);
-    Vehicle::own_change_player(part, b);
+        transport_mount->carried()->ChangePlayer(part, given);
+    Vehicle::own_change_player(part, given);
 }
 
 void Transporter::own_be_destroyed()
@@ -283,7 +289,7 @@ void Transporter::own_be_destroyed()
         start(unit, transport_mount->carried());
         transport_mount->carried()->cover = 0;
         transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
         Position position(this->position.x, this->position.y,
@@ -304,7 +310,7 @@ __forceinline int Transporter::give_up()
     work = 0;
     set_done(1);
     LS_00552190(target_position.x, target_position.y, target_position.z, 0);
-    set_action_state(0);
+    set_action_state(VEHICLE_IDLE);
     return 1;
 }
 
@@ -328,7 +334,8 @@ __forceinline BYTE Transporter::way_to_tile(Vehicle *unit)
 static __forceinline int can_be_taken(Vehicle *unit)
 {
     if (unit->flies() &&
-        (!unit->is_down() || ((unit->entry_values[38] & 7) == 2 && unit->wheel_frame / 6 != 0)))
+        (!unit->is_down() || ((unit->entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR
+            && unit->wheel_frame / 6 != 0)))
         return 0;
     return !unit->IsMoving();
 }
@@ -394,8 +401,9 @@ static __forceinline void wait_for_unit(Transporter *transporter)
     Vehicle *unit;
     find(transporter->target_position.x, transporter->target_position.y,
         transporter->target_position.z, unit);
-    if (unit && unit->entry_values[38] & 0x100) {
-        if (can_be_taken(unit) && (unit->action_state == 0 || unit->action_state == 1)) {
+    if (unit && unit->entry_values[VALUE_MOVES] & MOVES_CAN_BE_CARRIED) {
+        if (can_be_taken(unit) && (unit->action_state == VEHICLE_IDLE
+            || unit->action_state == VEHICLE_WAITS)) {
             transporter->transport_mount->FUN_0045bfc0();
             transporter->set_action_state(STATE_DOWN);
         } else {
@@ -414,8 +422,8 @@ static __forceinline void take_unit(Transporter *transporter)
         Vehicle *unit;
         find(transporter->target_position.x, transporter->target_position.y,
             transporter->target_position.z, unit);
-        if (unit && unit->entry_values[38] & 0x100 && can_be_taken(unit)) {
-            if (unit->action_state != 0 && unit->action_state != 1) {
+        if (unit && unit->entry_values[VALUE_MOVES] & MOVES_CAN_BE_CARRIED && can_be_taken(unit)) {
+            if (unit->action_state != VEHICLE_IDLE && unit->action_state != VEHICLE_WAITS) {
                 transporter->set_action_state(STATE_HOLD);
                 release(unit);
                 return;
@@ -424,7 +432,7 @@ static __forceinline void take_unit(Transporter *transporter)
                                     + transporter->heading);
             transporter->transport_mount->mount_object(unit, 0);
             unit->leave_map(1);
-            unit->flags |= 0x4000000;
+            unit->flags |= FLAG_CARRIED;
             transporter->set_changed();
         }
         release(unit);
@@ -443,7 +451,7 @@ static __forceinline void put_unit(Transporter *transporter)
         start(unit, transporter->transport_mount->carried());
         transporter->transport_mount->carried()->cover = 0;
         transporter->transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position position((transporter->target_position.x << 8) + 0x80,
             (transporter->target_position.y << 8) + 0x80, transporter->target_position.z);
         BYTE facing[3] = {0, 0, 0};
@@ -466,7 +474,7 @@ static __forceinline void drop_unit(Transporter *transporter)
         start(unit, transporter->transport_mount->carried());
         transporter->transport_mount->carried()->cover = 0;
         transporter->transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
         Position position(transporter->position.x, transporter->position.y,
@@ -555,7 +563,8 @@ void Transporter::own_take_up_action()
 {
     int action = asked_action.action;
     if (action >= ACTION_TAKE && action <= ACTION_DROP) {
-        if (action_state == 0 || (action_state >= STATE_TURN && action_state <= STATE_STOP))
+        if (action_state == VEHICLE_IDLE || (action_state >= STATE_TURN
+            && action_state <= STATE_STOP))
             start_transporter_order();
         else
             Vehicle::own_take_up_action();
@@ -671,7 +680,7 @@ __forceinline void Transporter::give_tile_back()
 {
     if (keeps_tile_free) {
         keeps_tile_free = 0;
-        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 0);
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, OCCUPANT_NONE);
     }
 }
 
@@ -683,7 +692,7 @@ void Transporter::LS_00552190(int x, int y, int layer, int on)
         kept_tile.x = x;
         kept_tile.y = y;
         kept_tile.z = layer;
-        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, 1);
+        set_occupant(kept_tile.x, kept_tile.y, kept_tile.z, OCCUPANT_MOVES);
     } else {
         give_tile_back();
     }
@@ -722,7 +731,7 @@ static __forceinline int wants_carried(int command)
     return command >= 0x30 && command <= 0x33;
 }
 
-// What a script says of a command, inline here (0x536230 and those after it)
+// What a script says of a command
 static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
@@ -861,7 +870,7 @@ int Transporter::own_can_put_unit_at(int x, int y, int layer)
         !IS_A(transport_mount->carried(), OBJECT_VEHICLE) ||
         occupant(x, y, layer))
         return 0;
-    DWORD flags = transport_mount->carried()->entry_values[38];
+    DWORD flags = transport_mount->carried()->entry_values[VALUE_MOVES];
     DWORD kind = flags >> 3 & 7;
     if ((kind == 3 || kind == 4 || kind == 5) && layer == 1)
         return 0;
@@ -909,7 +918,7 @@ int Transporter::own_find_tile_to_put(int x, int y, int layer, int distance)
     if (!transport_mount->carried() ||
         !IS_A(transport_mount->carried(), OBJECT_VEHICLE))
         return 0;
-    DWORD kind = transport_mount->carried()->entry_values[38] >> 3 & 7;
+    DWORD kind = transport_mount->carried()->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
     int on_ground = kind == 0 || kind == 3 || kind == 4 || kind == 5 || kind == 1;
     int afloat = kind == 2 || kind == 1;
     if ((kind == 3 || kind == 4 || kind == 5) && layer == 1)

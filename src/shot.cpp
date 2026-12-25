@@ -16,6 +16,8 @@
 #include "weapon.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitactions.h"
 
 #pragma inline_depth(255)
 
@@ -76,13 +78,14 @@ extern "C" int __stdcall FUN_004a2f70(int x, int y, int layer)
 
 // Whether a point is under what's at its tile; there also whether something
 // stands on it, a building does, and with a, whether the point's close above
-extern "C" int __stdcall FUN_004a45a0(int x, int y, int layer, int height, int a, int *occupied,
+extern "C" int __stdcall FUN_004a45a0(int x, int y, int layer, int height, int tells_close,
+    int *occupied,
                                       int *building, int *close)
 {
     height &= 0x1fff;
     *occupied = (g_tiles[y][x] >> (layer * 3 + 12) & 7) != 0;
     *building = ground(g_tiles[y][x], layer) == 5;
-    if (a) {
+    if (tells_close) {
         int top = top_of(x, y, layer);
         if (height < top) {
             *close = 1;
@@ -104,7 +107,7 @@ static __forceinline void take(T *&slot, CountedObject *object)
     if (object)
         object->references++;
     if (old && --old->references == 0) {
-        if (old->flags & 1)
+        if (old->flags & FLAG_LIVE)
             old->release_held();
         old->deleting_destructor(1);
     }
@@ -120,7 +123,7 @@ static __forceinline int is_taken(int x, int y, int layer)
         || (layer == 0 && (g_tiles[y][x] & 0xf) == 5) || g_heights_taken[y][x] != 0;
 }
 
-// Another building than the one found so far, if that's one with a bit of 0x300 in its +0x54
+// Another building than the one found so far, if that's one that others stand on
 #define HOLD_FIRST(out, object)                                                 \
     if (!*(out))                                                                \
         take(*(out), object);                                                   \
@@ -225,17 +228,17 @@ static __forceinline int meet(const Position *position, CountedObject **out, int
 }
 
 extern "C" int __stdcall what_is_at(const Position *position, CountedObject **out,
-                                    CountedObject *by, int a)
+                                    CountedObject *by, int tells_close)
 {
     clear(*out, g_null_object_shot_slots);
-    return meet(position, out, 0, 0, by, a);
+    return meet(position, out, 0, 0, by, tells_close);
 }
 
 // The same for one that follows its target
 extern "C" int __stdcall FUN_004a3aa0(const Position *position, CountedObject **out,
-                                      CountedObject *target, CountedObject *by, int a)
+                                      CountedObject *target, CountedObject *by, int tells_close)
 {
-    return meet(position, out, 1, target, by, a);
+    return meet(position, out, 1, target, by, tells_close);
 }
 
 // What a vehicle laid on a tile, held, or none
@@ -427,7 +430,7 @@ int Shot::aim_at_object(CountedObject *object, int part)
 }
 
 int Shot::aim_at_part(CountedObject *object, const Position *position, BYTE part,
-                      int a)
+                      int begins)
 {
     Position at(0, 0, 0);
     target_part = part;
@@ -440,7 +443,7 @@ int Shot::aim_at_part(CountedObject *object, const Position *position, BYTE part
         target_position.copy(*position);
     } else
         target_position.copy(at);
-    if (a) {
+    if (begins) {
         if (there) {
             int x, y;
             int across = target_position.x - this->position.x;
@@ -482,7 +485,7 @@ void Shot::FUN_0049d4c0()
 
 int Shot::hit_object(CountedObject *object, const Position *position)
 {
-    if (object && object->flags & 2) {
+    if (object && object->flags & FLAG_EXISTS) {
         if (shot_kind != 4 && shot_kind != 5 && target && target != object && shooter)
             ::shooter(this)->FUN_00410b20((signed char)weapon_number, target, object);
         int held = 0;
@@ -533,7 +536,7 @@ int Shot::hit_ground(const Position *position)
 void Shot::FUN_0049e570()
 {
     if (--ticks_left <= 0) {
-        if (harm_done < harm && target && target->flags & 2)
+        if (harm_done < harm && target && target->flags & FLAG_EXISTS)
             harm_target(harm - harm_done);
         leave_map(0);
         return;
@@ -541,7 +544,7 @@ void Shot::FUN_0049e570()
     if (!field_81) {
         field_81 = 4;
         if (target) {
-            if (target->flags & 2) {
+            if (target->flags & FLAG_EXISTS) {
                 if (harm_done < harm) {
                     harm_target(damage);
                     harm_done += damage;
@@ -693,7 +696,7 @@ void Shot::put_hit_mark(CountedObject *object, Position *position,
 #define HIT_ONE(element, reach)                                                 \
     {                                                                           \
         int held = 0;                                                           \
-        if ((element)->object->flags & 2) {                                     \
+        if ((element)->object->flags & FLAG_EXISTS) {                                     \
             Position at(0, 0, 0);                                               \
             Angles facing;                                                      \
             facing.heading = 0;                                                 \
@@ -1235,7 +1238,7 @@ static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
 
 #define AT_POINT what_is_at(&to, &met, shooter, 1)
 
-// What it's after asked again whether it's drawn off (its slot 17), while it is
+// What it's after asked again whether the shot is drawn off it, while it is
 #define ASK_TARGET()                                                            \
     if (target_answer && target) {                                              \
         target_answer = on_map(target)->answer_shot(this);                      \
@@ -1517,7 +1520,7 @@ void Shot::FUN_0049f280()
             hit_in_reach(here);
         return;
     }
-    if (!(target->flags & 2)) {
+    if (!(target->flags & FLAG_EXISTS)) {
         clear(target, g_null_object_shot_slots);
         aim_kind = 1;
         shot_subkind = 1;
@@ -1565,7 +1568,7 @@ void Shot::FUN_0049f970()
             hit_in_reach(here);
         return;
     }
-    if (!(target->flags & 2)) {
+    if (!(target->flags & FLAG_EXISTS)) {
         clear(target, g_null_object_shot_slots);
         shot_kind = 18;
         choose_tick_function(18);
@@ -1698,7 +1701,7 @@ void Shot::FUN_004a08a0()
         to.z = 0;
         aim_kind = 6;
         place_at(&to, &heading, 3);
-        clear_flags(0x10);
+        clear_flags(SOUND_RUNS);
         if (trail_effect)
             trail_effect->go_on();
         return;
@@ -1726,7 +1729,7 @@ void Shot::FUN_004a08a0()
             field_120--;
             return;
         }
-        set_flags(0x10);
+        set_flags(SOUND_RUNS);
         if (trail_effect)
             trail_effect->begin_again();
         heading = angle_of(target_position.x - field_118.x,
@@ -1840,7 +1843,7 @@ int Shot::hit_in_reach(const Position *position)
     shot_kind = 0x13;
     leave_hit_effect(0, by_value(*position), 0);
     this->position.z = 1;
-    flags &= ~2;
+    flags &= ~FLAG_EXISTS;
     let_go(held);
     return any;
 }

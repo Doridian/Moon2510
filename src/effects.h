@@ -10,7 +10,7 @@
 #include "objects.h"
 #include "mesh.h"
 
-// A puff (0x14 bytes, from the pool 0x4608d0)
+// A puff (0x14 bytes, from a pool of their own)
 struct Puff {
     // A mesh of its owner's, held
     __forceinline void set_mesh(Mesh *mesh)
@@ -32,29 +32,29 @@ struct Puff {
     Puff *previous;                     // the one before it
 };
 
-// One that leaves puffs behind it (0xb4 bytes, kind 0x80401; from the pool
-// 0x460670). Its state goes from 0 to 3, each for so many ticks by its
-// entry; in 3, and with the last puff gone, it's over. Of its entry's
-// values, +0x54 to +0x5c name the puffs' three meshes and +0x60 to +0x68
-// how long each lasts.
+// One that leaves puffs behind it (0xb4 bytes, kind 0x80401; from a
+// pool of their own). Its state goes from 0 to 3, each for so many ticks by its
+// entry; in 3, and with the last puff gone, it's over. Its entry's
+// values 21 to 23 name the puffs' three meshes, and 24 to 26 say how long each
+// lasts.
 class PuffSource : public TimedEffect {
 public:
     static const Vftable vftable;
 
     PuffSource *construct();            // the constructor
-    PuffSource *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
-    void own_release_all();             // slot 14
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    void own_set_seen_by_player(int a);  // slot 303: seen by those who see what it follows
-    int own_tick(int a);                // slot 40: a tick
+    PuffSource *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_make_from_entry(unsigned entry);  // made of an entry
+    void own_release_all();             // let go of by a level
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_set_seen_by_player(int slow);  // seen by those who see what it follows
+    int own_tick(int bits);             // a tick
     void leave_puff();                  // a puff left where it is
     void set_ticks_to_next();           // the ticks to the next
     void follow(MapObject *object);             // an object to follow
-    void move_to(const Position *position, int a);              // moved: a puff left once
+    void move_to(const Position *position, int leaves_none);    // moved: a puff left once
                                         // it's far enough from the last, unless a
-    void use_second_state();            // bits of +0x7c set
+    void use_second_state();            // these set its bits:
     void keep_puffs_in_place();
     void show_to_seers_of_followed();
     void go_with_followed();
@@ -96,10 +96,10 @@ public:
     static const Vftable vftable;
 
     MarkedUnit *construct();            // the constructor
-    MarkedUnit *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_put_at_tile(int x, int y, int z, int facing, int a);  // slot 13: put at a tile
-    void own_leave_map(int a);          // slot 16: off the map
-    void own_show_on_tiles(int a);      // slot 318
+    MarkedUnit *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_put_at_tile(int x, int y, int z, int facing, int how);  // put at a tile
+    void own_leave_map(int how);        // off the map
+    void own_show_on_tiles(int shown);    
 };
 
 // What stands on the map without being a unit, an artefact's base among
@@ -110,25 +110,25 @@ public:
 
     Scenery *construct();               // the constructor
     void destruct();                    // the destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    Scenery *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    void own_release_held();            // slot 5
-    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
-    int put_on_map(int x, int y, unsigned layer, int facing, int a);    // slot 13: at a tile
-    void own_leave_map(int a);          // slot 16: taken away
-    int own_nearest_target_point(const Position *from, Position *out);  // slot 23: the
-    int own_nearest_exit_point(const Position *from, Position *out);    // slot 24: nearest
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    Scenery *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    void own_release_held();          
+    int own_make_from_entry(unsigned entry);  // made of an entry
+    int put_on_map(int x, int y, unsigned layer, int facing, int a);    // at a tile
+    void own_leave_map(int how);        // taken away
+    int own_nearest_target_point(const Position *from, Position *out);  // the
+    int own_nearest_exit_point(const Position *from, Position *out);    // nearest
                                         // of its mesh's slots from 24, and from 28, and which
-    MapObject *own_leave_remains(int amount, int kinds);    // slot 64: what it leaves, there
-    int FUN_004be4b0(int x, int y, int layer, int facing);  // slot 290: moved to a tile
-    void own_put_from_save();           // slot 291
-    int FUN_004be020();                 // slot 297
-    void own_show_on_tiles(int a);      // slot 318: its tiles shown
-    void own_leave_ways();              // slot 319
-    void occupy_tiles(int what, int x, int y, int layer, int facing);   // slot 326: what
+    MapObject *own_leave_remains(int amount, int kinds);    // what it leaves, there
+    int FUN_004be4b0(int x, int y, int layer, int facing);  // moved to a tile
+    void own_put_from_save();
+    int FUN_004be020();               
+    void own_show_on_tiles(int shown);  // its tiles shown
+    void own_leave_ways();            
+    void occupy_tiles(int what, int x, int y, int layer, int facing);   // what
                                         // stands on its tiles set
-    int shown_kind();                   // what it's shown as, by its entry's +0x54
+    int shown_kind();                   // what it's shown as, by its entry's value 21
 
     // Of a bridge (its entry's bit 0x100), of a broken one (0x200)
     int put_bridge_part(int x, int y, int facing, WORD height, BYTE kind);  // put at a tile
@@ -138,7 +138,7 @@ public:
                                         // that join
     void own_seen_by_more(WORD layers);  // seen by more players: shown, if the one here's among them
     void write_as_text(ByteText *out);      // as the text the console makes it of
-    void set_way(BYTE direction);       // its +0x68 set
+    void set_way(BYTE direction);       // its way set
     void lower_tile_corners(int x, int y, int height, int way);  // the corners of its tile no higher
                                         // than under it, but at an end, by its way
     void tell_bridges_beside();         // the bridges beside it, each told
@@ -148,16 +148,16 @@ public:
     void choose_wall_piece();           // its piece chosen again, by the walls beside it
     void choose_wall_pieces_beside();   // and theirs, of each beside it
 
-    // Whether a place is where a vehicle docks, and which way it turns (0x45b130)
+    // Whether a place is where a vehicle docks, and which way it turns
     int is_docking_place(const Position *place, int on, int *facing, int *height);
-    int docking_way_out(Position *place, int on, int *facing);      // where one goes to (0x45bc10)
+    int docking_way_out(Position *place, int on, int *facing);      // where one goes to
 
     BYTE way;                           // 0xff at first
     BYTE unknown_69[3];
 };
 
 // One that looks every 11 ticks for something on its tile (0x78 bytes, kind
-// 0x10201), which its slot 327 is told of
+// 0x10201), which destroy_object is told of
 class WatchingScenery : public Scenery {
 public:
     virtual int destroy_object(CActive *object);        // destroys it
@@ -166,12 +166,12 @@ public:
 
     WatchingScenery *construct();       // the constructor
     void destruct();                    // the destructor
-    WatchingScenery *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    WatchingScenery *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
     void own_set_footprint_tiles(int what, unsigned x, unsigned y, unsigned layer, unsigned facing);
-                                        // slot 326: shown on its footprint's tiles
-    int own_tick(int a);                // slot 40: a tick
+                                        // shown on its footprint's tiles
+    int own_tick(int bits);             // a tick
     int find_near(int x, int y, unsigned layer, CActive **found);               // whether
                                         // something is there, held: on the ground, and on
                                         // the tile or within 0xc0 of this one
@@ -188,16 +188,16 @@ public:
     static const Vftable vftable;
 
     WeaponChange *construct();          // the constructor
-    WeaponChange *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    int own_tick(int a);                // slot 40: a tick
+    WeaponChange *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    int own_tick(int bits);             // a tick
     void put_on_unit(CActive *unit, int which, int place, int entry, int other);
                                         // put on a unit in the place of one of its weapons
     int first_entry();                  // the entry of the first thing it holds, or -1
     int second_entry();                 // and of the second (both in src/production.cpp)
-    void own_place_of_part(MapObject *part, BYTE *a, BYTE *b);  // slot 32: of itself, by
-    void own_position_of_part(MapObject *part, Position *position);     // slot 31: what
+    void own_place_of_part(MapObject *part, BYTE *direction, BYTE *angle);  // of itself, by
+    void own_position_of_part(MapObject *part, Position *position);     // what
                                         // it's on
 
     int change_state;                   // its state; -1 at first

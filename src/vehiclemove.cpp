@@ -9,6 +9,8 @@
 #include "params.h"
 #include "player.h"
 #include "unitbase.h"
+#include "objectflags.h"
+#include "unitvalues.h"
 
 // What's found at a tile, held: standing_vehicle_on's in a layer (src/mapfind.h),
 // object_at_height's at a level counted from the route's low four bits
@@ -101,13 +103,14 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     int kind = ground(cell, z);
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (g_speed_by_ground[kind] == 0xff || !entry_values[0x7c / 4 + g_speed_by_ground[kind]] && !(entry_values[0x98 / 4] & 0x1000))
+    if (g_speed_by_ground[kind] == 0xff || !entry_values[VALUE_SPEEDS + g_speed_by_ground[kind]]
+        && !(entry_values[VALUE_MOVES] & MOVES_PUT_ANYWHERE))
         return 0;
     step_roll = 0;
     PlacedObject::own_put_at_tile(x, y, z, facing, flags);
     settle_on_ground(&position, &heading, 1, 0);
-    if (flags & 1) {
-        set_footprint_tiles((this->flags & 0x1800000 ? 1 : 0) + 2, x, y, z, 1);
+    if (flags & FLAG_LIVE) {
+        set_footprint_tiles((this->flags & FLAGS_STAYS ? 1 : 0) + 2, x, y, z, 1);
         show_on_tile((flies() ? 0x10 : 0) + 0x10, x, y, z, 1);
     }
     step_curve = -1;
@@ -137,7 +140,7 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     if (!flies())
         destination_flags = (z ? 3 : 0) | destination_flags & 0xfffc;
     if (flies())
-        this->flags |= 0x40000;
+        this->flags |= FLAG_ON_GROUND;
     route = 0;
     way = 0;
     kept_way = 0;
@@ -146,12 +149,12 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     field_158 = 0;
     waited_way = 0;
     way_wait_ticks = 0;
-    this->flags &= ~0x3000;
+    this->flags &= ~(FLAG_MOVING | FLAG_NEXT_TILE_TAKEN);
     player_part()->add_vehicle(this, 0, 0);
     return 1;
 }
 
-// The step's curve: which one in the low four bits of +0x168, turned or
+// The step's curve: which one in the low four bits of step_curve, turned or
 // mirrored by the next three, and driven backwards with the last
 __forceinline void Vehicle::follow_curve()
 {
@@ -234,11 +237,11 @@ __forceinline void Vehicle::roll_on(int before)
 __forceinline void Vehicle::drop_waiting()
 {
     // More than 200 ticks into a step of more than 0xf00: one tick is left, and
-    // with bit 0x4000 the vehicle found where +0x15a says has its own +0x15a's
-    // high bits set
+    // if it waits for room, the vehicle it asked for it (waited_way says where
+    // that is) forgets that it did
     if (step_ticks > 0xf00 && step_ticks_left < step_ticks - 200) {
         step_ticks_left = 1;
-        if (flags & 0x4000) {
+        if (flags & FLAG_WAITS_FOR_ROOM) {
             CountedObject *found = 0;
             int x = tile_x();
             int y = tile_y();
@@ -253,7 +256,7 @@ __forceinline void Vehicle::drop_waiting()
             }
             if ((waited_way & 15) != 15 && found)
                 ((Vehicle *)found)->waited_way |= 0xf0;
-            flags &= ~0x4000;
+            flags &= ~FLAG_WAITS_FOR_ROOM;
             let_go(found);
         }
     }
@@ -286,9 +289,9 @@ int Vehicle::FUN_004a9330()
     return 1;
 }
 
-// The kinds 0x18 and 0x20, in the air: the same with the height, the pitch and
-// the rotor (+0x178). Those of the kind 3 don't turn as they go
-#define KIND_IN_AIR() (entry_values[38] & 7)
+// The same in the air (GOES_IN_AIR, GOES_IN_AIR_4): with the height, the tilt
+// and the rotor's speed. With MOVES_ANY_WAY it doesn't turn as it goes
+#define KIND_IN_AIR() (entry_values[VALUE_MOVES] & MOVES_MASK)
 int Vehicle::move_on_in_air()
 {
     int before = (signed char)heading;
@@ -296,12 +299,12 @@ int Vehicle::move_on_in_air()
         position.x = step_end_x;
         position.y = step_end_y;
         position.z = step_end_z;
-        if (KIND_IN_AIR() != 3)
+        if (KIND_IN_AIR() != MOVES_ANY_WAY)
             heading = step_end_heading;
         tilt = step_end_tilt;
         wheel_frame = step_end_frame;
         roll_on(before);
-        if (KIND_IN_AIR() != 3 && route > 15)
+        if (KIND_IN_AIR() != MOVES_ANY_WAY && route > 15)
             roll = step_roll;
         return 0;
     }
@@ -311,19 +314,19 @@ int Vehicle::move_on_in_air()
         position.x = step_end_x - (short)step_x * step_ticks_left / step_ticks;
         position.y = step_end_y - (short)step_y * step_ticks_left / step_ticks;
         position.z = step_end_z - (short)step_z * step_ticks_left / step_ticks;
-        if (KIND_IN_AIR() != 3)
+        if (KIND_IN_AIR() != MOVES_ANY_WAY)
             heading = step_end_heading - (signed char)step_turn * step_ticks_left / step_ticks;
     } else {
         BYTE facing = heading;
         follow_curve();
         position.z = step_end_z - (short)step_z * step_ticks_left / step_ticks;
-        if (KIND_IN_AIR() == 3)
+        if (KIND_IN_AIR() == MOVES_ANY_WAY)
             heading = facing;
     }
     tilt = step_end_tilt - (signed char)step_tilt * step_ticks_left / step_ticks;
     wheel_frame = step_end_frame - (signed char)step_frames * step_ticks_left / step_ticks;
     roll_on(before);
-    if (KIND_IN_AIR() != 3 && route > 15)
+    if (KIND_IN_AIR() != MOVES_ANY_WAY && route > 15)
         roll = step_roll;
     place_at(&position, &heading, 0);
     drop_waiting();
@@ -532,14 +535,14 @@ void Vehicle::leave_track_on(int ground, int x, int y, int layer)
     if (ground != 1 && ground != 3)
         return;
     int free = (BYTE)~g_tiles_with_mines[y][x] >> 2 & 1;
-    if (!free || entry_values[0xc0 / 4] == -1)
+    if (!free || entry_values[VALUE_TRACK_MARKS] == -1)
         return;
     GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
     mark = mark ? mark->construct() : 0;
     g_second_random_state = g_second_random_state * 0x343fd + 0x269ec3;
     mark->make_from_entry((g_second_random_state >> 16 & 0x7fff)
-            % g_parameters.groups.elements[(int)entry_values[0xc0 / 4] >> 16].entry_count
-        + (entry_values[0xc0 / 4] & 0xffff0000));
+            % g_parameters.groups.elements[(int)entry_values[VALUE_TRACK_MARKS] >> 16].entry_count
+        + (entry_values[VALUE_TRACK_MARKS] & 0xffff0000));
     mark->set_seen_by(players_seeing());
     mark->place_at(&position, &heading, 1);
     mark->mark_cell();
@@ -549,8 +552,8 @@ void Vehicle::leave_track_on(int ground, int x, int y, int layer)
 
 WORD Vehicle::speed_on_ground(int ground, int x, int y, int layer)
 {
-    const int *speeds = flags & 0x400000 && leader ? leader->FUN_004c5400(this)
-                                                       : (const int *)&entry_values[0x7c / 4];
+    const int *speeds = flags & FLAG_IN_GROUP && leader ? leader->FUN_004c5400(this)
+                                                       : (const int *)&entry_values[VALUE_SPEEDS];
     int speed = speeds[ground];
     if (speed) {
         int factor;

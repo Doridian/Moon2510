@@ -1,4 +1,4 @@
-// The vehicle of the kind 0x4c00101 (src/vehicle731b44.h): how it's made and
+// The harvester (HarvesterVehicle, src/vehicle731b44.h): how it's made and
 // let go of, the building and the tile it's given, and what the script
 // natives ask of them.
 #include <windows.h>
@@ -15,6 +15,10 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitactions.h"
+#include "unitvalues.h"
+#include "vehiclebits.h"
 
 #pragma inline_depth(255)
 
@@ -47,7 +51,7 @@ static __forceinline void end_effect(PuffSource *&slot)
 // Told to the building it's at that it leaves; how, by its kind of vehicle
 static __forceinline int stays(HarvesterVehicle *vehicle)
 {
-    DWORD kind = vehicle->entry_values[38] >> 3 & 7;
+    DWORD kind = vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
     return kind == 3 || kind == 4 || kind == 5;
 }
 
@@ -95,7 +99,7 @@ static __forceinline int is_friend_of(PlayerPart *own, PlayerPart *part)
 // Its building, while it's live
 static __forceinline int has_building(HarvesterVehicle *vehicle)
 {
-    return vehicle->building && vehicle->building->flags & 2;
+    return vehicle->building && vehicle->building->flags & FLAG_EXISTS;
 }
 
 // A frame of the mesh's third animation, unless it hasn't that many
@@ -166,23 +170,11 @@ enum HarvesterState {
     HARVESTER_LEAVE = 0x18
 };
 
-// Its values: how much it carries, how long a load takes, and frames of the
-// third animation: where lowering and loading begin and end, and lifting
-enum HarvesterValue {
-    HARVESTER_LOADS = 0xc4 / 4,
-    HARVESTER_LOAD_TIME = 0xc8 / 4,
-    FRAME_LIFTED = 0xd0 / 4,
-    FRAME_LOWERED = 0xd4 / 4,
-    FRAME_LOADING = 0xd8 / 4,
-    FRAME_LOADING_END = 0xdc / 4,
-    FRAME_LIFTING = 0xe0 / 4
-};
-
 int HarvesterVehicle::own_make_from_entry(int entry)
 {
     if (!Vehicle::own_make_from_entry(entry))
         return 0;
-    int room = entry_values[0xd0 / 4];
+    int room = entry_values[FRAME_LIFTED];
     int frames = ((const BYTE *)&mesh->animation_lengths)[1];
     if (!frames)
         frames = 1;
@@ -191,10 +183,10 @@ int HarvesterVehicle::own_make_from_entry(int entry)
     return 1;
 }
 
-void HarvesterVehicle::own_leave_map(int a)
+void HarvesterVehicle::own_leave_map(int how)
 {
     leave(this);
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void HarvesterVehicle::own_release_all()
@@ -265,7 +257,7 @@ void HarvesterVehicle::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[0x32] = 7;
 }
 
-void HarvesterVehicle::own_change_player(PlayerPart *part, int b)
+void HarvesterVehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *own = player_part();
     volatile int common;                // kept, but not read again
@@ -273,7 +265,7 @@ void HarvesterVehicle::own_change_player(PlayerPart *part, int b)
         give_up_work(1);
         clear(building, g_null_object_harvester);
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 void HarvesterVehicle::FUN_00499330()
@@ -328,7 +320,7 @@ static __forceinline void begin_lowering(HarvesterVehicle *harvester)
 {
     harvester->frame_step = 1;
     harvester->frames_left = harvester->entry_values[FRAME_LOWERED] - harvester->animation_frames[2];
-    harvester->MapObject::set_flags(0x20);
+    harvester->MapObject::set_flags(SOUND_WORKS);
     harvester->set_action_state(HARVESTER_LOWER);
 }
 
@@ -336,8 +328,8 @@ static __forceinline void end_coming_down(HarvesterVehicle *harvester)
 {
     leave_building(harvester);
     harvester->set_done(1);
-    if (harvester->timed_flags & 0x20)
-        harvester->clear_flags(0x20);
+    if (harvester->timed_flags & SOUND_WORKS)
+        harvester->clear_flags(SOUND_WORKS);
     harvester->set_action_state(HARVESTER_IDLE);
 }
 
@@ -398,7 +390,7 @@ static __forceinline void tick_lifting(HarvesterVehicle *harvester)
         show_frame(harvester, harvester->frame_step + harvester->animation_frames[2]);
         return;
     }
-    harvester->clear_flags(0x20);
+    harvester->clear_flags(SOUND_WORKS);
     show_frame(harvester, harvester->entry_values[FRAME_LIFTED]);
     if (harvester->action_state != HARVESTER_LIFT && harvester->building) {
         harvester->turn_in_place(harvester->stand_heading, harvester->stand_height);
@@ -557,18 +549,18 @@ void HarvesterVehicle::FUN_00499cc0()
     asked_action.action = 0;
     clear(asked_action.action_object.object, g_null_object_harvester);
     switch (action.action) {
-    case 0xe:
+    case ACTION_LOAD:
         leave_building(this);
         if (layer() == 0 && resources(position) > 0
-            && (!flies() || is_down() || !(g_tiles[tile_y()][tile_x()] & 0x7000))
-            && loads < entry_values[0xc4 / 4]) {
+            && (!flies() || is_down() || !(g_tiles[tile_y()][tile_x()] & OCCUPANT_MASK))
+            && loads < entry_values[HARVESTER_LOADS]) {
             if (flies()) {
                 set_destination(-1, -1, 1, 0xff, 0xff, -1);
                 set_state(HARVESTER_COME_DOWN);
             } else {
                 frame_step = 1;
-                frames_left = entry_values[0xd4 / 4] - animation_frames[2];
-                MapObject::set_flags(0x20);
+                frames_left = entry_values[FRAME_LOWERED] - animation_frames[2];
+                MapObject::set_flags(SOUND_WORKS);
                 set_done(0);
                 set_state(HARVESTER_LOWER);
             }
@@ -582,7 +574,7 @@ void HarvesterVehicle::FUN_00499cc0()
             set_state(HARVESTER_LIFT);
         }
         break;
-    case 0xf:
+    case ACTION_UNLOAD:
         leave_building(this);
         if (!has_building(this))
             clear(building, g_null_object_harvester);
@@ -656,7 +648,7 @@ int HarvesterVehicle::FUN_0049a530(Building *building)
 {
     if (building != this->building) {
         if (IS_A(building, OBJECT_BUILDING)
-            && building->entry_values[0xf4 / 4] & 0x20
+            && building->entry_values[VALUE_DOCKS] & 0x20
             && (building->building_kind == BUILDING_REFINERY
             || building->building_kind == BUILDING_MINE_LC
             || building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
@@ -665,12 +657,12 @@ int HarvesterVehicle::FUN_0049a530(Building *building)
             Building *old;
             start(old, this->building);
             share_object(this->building, building);
-            if (is_at_building && old && old->flags & 2)
+            if (is_at_building && old && old->flags & FLAG_EXISTS)
                 old->FUN_004239f0(flies() ? 2 : 1);
             is_at_building = 0;
             int direction;
             this->building->next_exit_point(&building_place, &direction, flies() ? 2 : 0);
-            stand_heading = (BYTE)direction - (BYTE)entry_values[0xcc / 4] & 0xe0;
+            stand_heading = (BYTE)direction - (BYTE)entry_values[UNLOADING_ANGLE] & 0xe0;
             stand_height = building_place.z;
             if (action_state == HARVESTER_TURN)
                 set_state(HARVESTER_END_TURN);
@@ -695,7 +687,7 @@ int HarvesterVehicle::FUN_0049a530(Building *building)
 static __forceinline int can_load(int x, int y)
 {
     return g_resources[y][x] > 0 && (WORD)g_ground_kinds_to_stand & 1 << (g_tiles[y][x] & 15)
-        && !(g_tiles[y][x] & 0x7000);
+        && !(g_tiles[y][x] & OCCUPANT_MASK);
 }
 
 extern "C" int __stdcall find_tile_to_harvest(PlayerPart *part, int cell_x, int cell_y, int way,
@@ -866,7 +858,7 @@ static __forceinline void show_at(HarvesterVehicle *unit, int slot, PuffSource *
         PuffSource *made = (PuffSource *)allocate_effect(sizeof(PuffSource));
         made = made ? made->construct() : 0;
         clear(effect, made);
-        effect->make_from_entry(unit->entry_values[0xec / 4]);
+        effect->make_from_entry(unit->entry_values[LOADING_EFFECT]);
         effect->show_to_seers_of_followed();
         seen_with(effect, unit);
         effect->place_at(&position, facing, 1);
@@ -877,7 +869,7 @@ static __forceinline void show_at(HarvesterVehicle *unit, int slot, PuffSource *
 
 void HarvesterVehicle::make_loading_effects()
 {
-    if (entry_values[0xec / 4] == -1)
+    if (entry_values[LOADING_EFFECT] == -1)
         return;
     Position position(0, 0, 0);
     Position point(0, 0, 0);
@@ -990,12 +982,12 @@ void HarvesterVehicle::own_add_script_commands(SelectionCommandArray *commands)
 
 void HarvesterVehicle::FUN_0049b480()
 {
-    start_action(0xe);
+    start_action(ACTION_LOAD);
 }
 
 void HarvesterVehicle::FUN_0049b4b0()
 {
-    start_action(0xf);
+    start_action(ACTION_UNLOAD);
 }
 
 int HarvesterVehicle::FUN_0049b4e0()
@@ -1034,7 +1026,7 @@ int HarvesterVehicle::own_set_harvest_building(Building *building)
 Building *HarvesterVehicle::own_get_harvest_building()
 {
     if (building) {
-        if (!(building->flags & 2)) {
+        if (!(building->flags & FLAG_EXISTS)) {
             clear(building, g_null_object_harvester);
             return 0;
         }
@@ -1074,7 +1066,7 @@ int HarvesterVehicle::own_harvest_place_layer()
 
 int HarvesterVehicle::own_is_harvester_full()
 {
-    return loads >= entry_values[0xc4 / 4];
+    return loads >= entry_values[HARVESTER_LOADS];
 }
 
 int HarvesterVehicle::own_has_harvest()
@@ -1111,7 +1103,7 @@ int HarvesterVehicle::own_found_harvest_layer()
 Building *HarvesterVehicle::FUN_0049b9d0()
 {
     Building *building = nearest_building_of_kind(10);
-    if (building && building->entry_values[0xf4 / 4] & 0x20)
+    if (building && building->entry_values[VALUE_DOCKS] & 0x20)
         return building;
     return 0;
 }
@@ -1119,7 +1111,7 @@ Building *HarvesterVehicle::FUN_0049b9d0()
 Building *HarvesterVehicle::FUN_0049ba10()
 {
     Building *building = nearest_building_of_kind(11);
-    if (building && building->entry_values[0xf4 / 4] & 0x20)
+    if (building && building->entry_values[VALUE_DOCKS] & 0x20)
         return building;
     return 0;
 }

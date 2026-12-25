@@ -1,10 +1,13 @@
-// The way a vehicle on the ground goes on from a tile (Vehicle's
-// Vehicle::next_way, src/vehicle.h): the next step of its route, the route looked for
+// The way a vehicle on the ground goes on from a tile (Vehicle::next_way,
+// src/vehicle.h): the next step of its route, the route looked for
 // again once it's done or can't be gone, and what's in the way.
 #include <windows.h>
 #include "vehicleway.h"
 #include "player.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitvalues.h"
+#include "vehiclebits.h"
 
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y
@@ -17,7 +20,7 @@ static __forceinline int is_vehicle(Vehicle *object)
 }
 
 // Which of the two kinds of ways it goes, for the regions
-#define KIND_OF(vehicle) ((vehicle)->entry_values[38] >> 3 & 1)
+#define KIND_OF(vehicle) ((vehicle)->entry_values[VALUE_MOVES] >> GOES_SHIFT & 1)
 #define KIND() KIND_OF(this)
 #define FIND_ON_GROUND(x, y)                                                                      \
     (clear(found.object, 0), standing_vehicle_on(x, y, layer, (CountedObject **)&found.object))
@@ -28,16 +31,16 @@ static __forceinline int crossed(Vehicle *vehicle, int x, int y, int layer, int 
 {
     int one_x = x, one_y = y;
     step(one_x, one_y, (int)vehicle->way & 3);
-    if (occupant(one_x, one_y, layer) == 1) {
+    if (occupant(one_x, one_y, layer) == OCCUPANT_MOVES) {
         int other_x = x, other_y = y;
         step(other_x, other_y, (way + 3) % 4);
-        if (occupant(other_x, other_y, layer) == 1) {
+        if (occupant(other_x, other_y, layer) == OCCUPANT_MOVES) {
             int crossing;
             int across;
             FIND_ON_GROUND(other_x, other_y);
             if (is_vehicle(found.object)) {
-                crossing = found.object->flags & 0x1000
-                                   && found.object->flags & 0x2000
+                crossing = found.object->flags & FLAG_MOVING
+                                   && found.object->flags & FLAG_NEXT_TILE_TAKEN
                                ? (int)found.object->way & 7
                                : -1;
                 across = (((int)vehicle->way & 7) + 1) % 4 + 4;
@@ -47,8 +50,8 @@ static __forceinline int crossed(Vehicle *vehicle, int x, int y, int layer, int 
                 FIND_ON_GROUND(one_x, one_y);
                 if (!is_vehicle(found.object))
                     return 0;
-                crossing = found.object->flags & 0x1000
-                                   && found.object->flags & 0x2000
+                crossing = found.object->flags & FLAG_MOVING
+                                   && found.object->flags & FLAG_NEXT_TILE_TAKEN
                                ? (int)found.object->way & 7
                                : -1;
                 across = (((int)vehicle->way & 7) - 1) % 4 + 4;
@@ -80,9 +83,9 @@ static __forceinline int is_taken(Vehicle *vehicle, int x, int y, int layer)
 // goes in one
 static __forceinline void set_speeds(Vehicle *vehicle)
 {
-    const int *speeds = vehicle->flags & 0x400000 && vehicle->leader
+    const int *speeds = vehicle->flags & FLAG_IN_GROUP && vehicle->leader
                             ? vehicle->leader->FUN_004c5400(vehicle)
-                            : (const int *)&vehicle->entry_values[0x7c / 4];
+                            : (const int *)&vehicle->entry_values[VALUE_SPEEDS];
     for (int i = 0; i < 16; i++) {
         if (g_speed_by_ground[i] == 0xff || !speeds[g_speed_by_ground[i]])
             ((WORD *)&DAT_0076cc4c)[i] = 0;
@@ -98,7 +101,7 @@ static __forceinline void find_who_comes(int to_x, int to_y, int layer, Held<Veh
         int near_x = g_way_steps_x[i] + to_x;
         int near_y = g_way_steps_y[i] + to_y;
         FIND_ON_GROUND(near_x, near_y);
-        if (is_vehicle(found.object) && found.object->flags & 0x2000
+        if (is_vehicle(found.object) && found.object->flags & FLAG_NEXT_TILE_TAKEN
             && ((int)found.object->way & 7) == g_opposite_ways[i])
             break;
     }
@@ -112,7 +115,8 @@ static int has_to_look(Vehicle *vehicle)
     if (vehicle->route_regions.count <= 3 || vehicle->way & ROUTE_REGIONS)
         return 1;
     int ended = 0;
-    MapRegion *before = region_at(vehicle->routed_x, vehicle->routed_y, vehicle->destination_flags & 1,
+    MapRegion *before = region_at(vehicle->routed_x, vehicle->routed_y,
+        vehicle->destination_flags & DESTINATION_ROUTED_LAYER,
         KIND_OF(vehicle));
     MapRegion *now = region_at(vehicle->destination_x, vehicle->destination_y, vehicle->destination_flags >> 1
                                & 1,
@@ -135,14 +139,14 @@ static int has_to_look(Vehicle *vehicle)
 // Let through by the one that waited for it: that one goes first
 static __forceinline void let_go_first(Vehicle *vehicle, int next, Held<Vehicle> &found)
 {
-    found.object->flags |= 0x2000;
-    found.object->flags &= ~0x4000;
-    found.object->flags |= 0x10000;
+    found.object->flags |= FLAG_NEXT_TILE_TAKEN;
+    found.object->flags &= ~FLAG_WAITS_FOR_ROOM;
+    found.object->flags |= FLAG_MAKES_ROOM;
     if (next)
         go_on(vehicle->way);
-    if (vehicle->flags & 0x400000)
+    if (vehicle->flags & FLAG_IN_GROUP)
         vehicle->kept_way = vehicle->way;
-    vehicle->flags |= 0x8000;
+    vehicle->flags |= FLAG_LETS_ANOTHER_GO;
 }
 
 // One waits to come where it was a step ago, on the ground or down from the air: let
@@ -154,8 +158,8 @@ static __forceinline int let_through(Vehicle *vehicle, int x, int y, int layer, 
         // The one that waits to come where it was a step ago
         int last_x = x, last_y = y;
         step(last_x, last_y, g_opposite_ways[(int)vehicle->way & 7]);
-        if (occupant(last_x, last_y, layer) != 4)
-            set_occupant(last_x, last_y, layer, 1);
+        if (occupant(last_x, last_y, layer) != OCCUPANT_BUILDING)
+            set_occupant(last_x, last_y, layer, OCCUPANT_MOVES);
         int to_x = last_x, to_y = last_y;
         step(to_x, to_y, g_opposite_ways[vehicle->waited_way >> 4]);
         found.object = 0;
@@ -187,7 +191,7 @@ static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, 
                                      Held<Building> &building, Held<Vehicle> &found)
 {
     int to_x = x, to_y = y;
-    if (occupant(x, y, layer) != 4)
+    if (occupant(x, y, layer) != OCCUPANT_BUILDING)
         step(to_x, to_y, vehicle->way & ROUTE_ENDS ? (int)vehicle->way & 7
             : g_opposite_ways[(int)vehicle->way & 7]);
     first_object_on(to_x, to_y, layer, (CountedObject **)&building.object);
@@ -202,15 +206,18 @@ static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, 
             step(to_x, to_y, way);
             DWORD cell = g_tiles[to_y][to_x];
             int kind = ground(cell, layer);
-            if (g_speed_by_ground[kind] == 0xff || !vehicle->entry_values[0x7c / 4 + g_speed_by_ground[kind]])
+            if (g_speed_by_ground[kind] == 0xff
+                || !vehicle->entry_values[VALUE_SPEEDS + g_speed_by_ground[kind]])
                 return -200;
             int what = cell >> (layer * 3 + 12) & 7;
-            if (what == 4) {
+            if (what == OCCUPANT_BUILDING) {
                 first_object_on(to_x, to_y, layer, (CountedObject **)&found.object);
                 if ((CountedObject *)found.object != building.object)
                     return -2000;
             }
-            if (occupant(x, y, layer) == 4 && (what == 2 || what == 3 || what == 1)) {
+            if (occupant(x, y, layer) == OCCUPANT_BUILDING
+                && (what == OCCUPANT_GIVES_WAY || what == OCCUPANT_STAYS
+                    || what == OCCUPANT_MOVES)) {
                 // Another is where it goes out
                 FIND_ON_GROUND(to_x, to_y);
                 FORGET(vehicle->way);
@@ -221,10 +228,10 @@ static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, 
                 }
                 return -20;
             }
-            if (what == 0)
-                set_occupant(to_x, to_y, layer, 1);
+            if (what == OCCUPANT_NONE)
+                set_occupant(to_x, to_y, layer, OCCUPANT_MOVES);
             vehicle->way = vehicle->way & (ROUTE_ENDS | ROUTE_REGIONS) | way;
-            vehicle->flags |= 0x2000;
+            vehicle->flags |= FLAG_NEXT_TILE_TAKEN;
             return way;
         }
     }
@@ -243,9 +250,9 @@ static __forceinline int go_in(Vehicle *vehicle, int x, int y, int to_x, int to_
     int in = ((Building *)(CountedObject *)found.object)
                  ->FUN_00437920(vehicle, from_x, from_y);
     if (in >= 0 && in < 8 || in == NO_WAY_IN) {
-        vehicle->flags |= 0x820000;
-        if (occupant(x, y, layer) == 2)
-            set_occupant(x, y, layer, 3);
+        vehicle->flags |= FLAG_THROUGH_BUILDING | FLAG_STAYS_FOR_ACTION;
+        if (occupant(x, y, layer) == OCCUPANT_GIVES_WAY)
+            set_occupant(x, y, layer, OCCUPANT_STAYS);
         if (in == NO_WAY_IN)
             return -1;
         return vehicle->next_way(x, y, layer, next);
@@ -260,37 +267,39 @@ static __forceinline void look_for_route(Vehicle *vehicle, int x, int y, int lay
 {
     set_speeds(vehicle);
     if (what == 6)
-        set_occupant(to_x, to_y, layer, 4);
+        set_occupant(to_x, to_y, layer, OCCUPANT_BUILDING);
     else if (what == 0x8000)
         here->FUN_00562d50(here->FUN_00562d90(there), 1);
     if (vehicle->way & ROUTE_REGIONS)
         empty(vehicle->route_regions);
-    if (!(vehicle->flags & 0x400000) || !vehicle->leader
+    if (!(vehicle->flags & FLAG_IN_GROUP) || !vehicle->leader
         || !(vehicle->way = vehicle->leader->FUN_004c59f0(vehicle, &vehicle->route_regions))) {
         vehicle->way = find_route(x, y, layer, vehicle->routed_x, vehicle->routed_y,
-            vehicle->destination_flags & 1, vehicle->entry_values[38] >> 3 & 7, &DAT_0076cc4c,
+            vehicle->destination_flags & DESTINATION_ROUTED_LAYER,
+                vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7, &DAT_0076cc4c,
             DAT_00746388, &vehicle->route_regions);
-        if (vehicle->flags & 0x400000 && vehicle->leader)
+        if (vehicle->flags & FLAG_IN_GROUP && vehicle->leader)
             vehicle->leader->FUN_004c5ae0(vehicle);
     }
-    if (vehicle->flags & 0x400000)
+    if (vehicle->flags & FLAG_IN_GROUP)
         vehicle->kept_way = vehicle->way;
     if (what == 0x8000)
         here->FUN_00562d50(here->FUN_00562d90(there), 0);
     else if (what == 6)
-        set_occupant(to_x, to_y, layer, 0);
+        set_occupant(to_x, to_y, layer, OCCUPANT_NONE);
 }
 
 // Not sent anywhere: it's to stay where it is, once the count in the highest four bits
 // has run out
 static __forceinline void stay_or_count(Vehicle *vehicle, int x, int y, int layer)
 {
-    if (!(vehicle->destination_flags & 0xf000)) {
+    if (!(vehicle->destination_flags & DESTINATION_STEPS)) {
         vehicle->destination_y = y;
         vehicle->destination_x = x;
-        vehicle->destination_flags = vehicle->destination_flags & ~2 | (layer ? 2 : 0) | 0x800;
+        vehicle->destination_flags = vehicle->destination_flags & ~DESTINATION_LAYER
+            | (layer ? 2 : 0) | DESTINATION_ANY_STEPS;
     } else {
-        vehicle->destination_flags = (vehicle->destination_flags & 0xf000) - 0x1000
+        vehicle->destination_flags = (vehicle->destination_flags & DESTINATION_STEPS) - 0x1000
             | vehicle->destination_flags & 0xfff;
     }
 }
@@ -312,37 +321,37 @@ int Vehicle::next_way(int x, int y, int layer, int next)
     Held<Building> building((CountedObject *)0, 0);
     Held<Vehicle> found((CountedObject *)0, 0);
     int ended = 0;
-    if (flags & 0x2000)
+    if (flags & FLAG_NEXT_TILE_TAKEN)
         return (int)way & 7;
-    if (flags & 0x10000) {
+    if (flags & FLAG_MAKES_ROOM) {
         if (!let_through(this, x, y, layer, next, found))
             return -20;
-        flags &= ~0x10000;
+        flags &= ~FLAG_MAKES_ROOM;
     }
-    if (flags & 0x8000) {
+    if (flags & FLAG_LETS_ANOTHER_GO) {
         if (next)
             return LOOK_AGAIN;
-        flags &= ~0x8000;
+        flags &= ~FLAG_LETS_ANOTHER_GO;
         if (way & ROUTE_STEPS) {
             // It goes one step on, and no further
             to_x = x, to_y = y;
             step(to_x, to_y, (int)way & 7);
             destination_x = to_x;
             destination_y = to_y;
-            destination_flags = destination_flags & ~2 | (layer ? 2 : 0);
+            destination_flags = destination_flags & ~DESTINATION_LAYER | (layer ? 2 : 0);
             way &= ROUTE_REGIONS | 7;
         }
         return -(int)way_wait_ticks;
     }
-    if (flags & 0x4000)
+    if (flags & FLAG_WAITS_FOR_ROOM)
         return -0x7fff;
-    if (flags & 0x20000) {
+    if (flags & FLAG_THROUGH_BUILDING) {
         int through = way_through(this, x, y, layer, next, building, found);
         if (through != BY_ITSELF)
             return through;
-        flags &= ~0x820000;
+        flags &= ~(FLAG_THROUGH_BUILDING | FLAG_STAYS_FOR_ACTION);
     }
-    int listed = flags & 0x400000;
+    int listed = flags & FLAG_IN_GROUP;
     if (listed && next)
         go_on(kept_way);
     int i = route_regions.count;
@@ -359,7 +368,7 @@ int Vehicle::next_way(int x, int y, int layer, int next)
         && !(routed_x == destination_x && routed_y == destination_y
              && (destination_flags >> 1 & 1) == (destination_flags & 1)))
         ended = has_to_look(this);
-    if (!(destination_flags & 0x800))
+    if (!(destination_flags & DESTINATION_ANY_STEPS))
         stay_or_count(this, x, y, layer);
     if (x == destination_x && y == destination_y && layer == (destination_flags >> 1 & 1)
         && !(way & ROUTE_STEPS))
@@ -373,22 +382,25 @@ int Vehicle::next_way(int x, int y, int layer, int next)
                 to_x = x, to_y = y;
                 step(to_x, to_y, way);
                 what = occupant(to_x, to_y, layer);
-                if (what == 0) {
+                if (what == OCCUPANT_NONE) {
                     if (way >= 4)
                         what = crossed(this, x, y, layer, way, found);
-                } else if (flags & 0x400000 && (what == 1 || what == 2 || what == 3)) {
+                } else if (flags & FLAG_IN_GROUP
+                    && (what == OCCUPANT_MOVES || what == OCCUPANT_GIVES_WAY
+                        || what == OCCUPANT_STAYS)) {
                     // Who's there, or comes there
                     FIND_ON_GROUND(to_x, to_y);
                     if (!found.object)
                         find_who_comes(to_x, to_y, layer, found);
                 }
-                if (what == 0) {
-                    set_occupant(to_x, to_y, layer, 1);
-                    flags |= 0x2000;
+                if (what == OCCUPANT_NONE) {
+                    set_occupant(to_x, to_y, layer, OCCUPANT_MOVES);
+                    flags |= FLAG_NEXT_TILE_TAKEN;
                     return (int)this->way & 7;
                 }
-                if (flags & 0x400000 && (what == 2 || what == 3 || what == 1)
-                    && is_vehicle(found.object) && found.object->flags & 0x400000
+                if (flags & FLAG_IN_GROUP && (what == OCCUPANT_GIVES_WAY || what == OCCUPANT_STAYS
+                    || what == OCCUPANT_MOVES)
+                    && is_vehicle(found.object) && found.object->flags & FLAG_IN_GROUP
                     && found.object->leader == leader && leader
                     && leader->FUN_004c5b40(this, found.object)) {
                     FORGET(this->way);
@@ -413,8 +425,10 @@ int Vehicle::next_way(int x, int y, int layer, int next)
                         what = 0x8000;
                         FORGET(this->way);
                     } else {
-                        if ((what == 2 || what == 3) && this->way & ROUTE_ENDS
-                            && STEPS(this->way) <= 4 && destination_flags & 4) {
+                        if ((what == OCCUPANT_GIVES_WAY || what == OCCUPANT_STAYS)
+                            && this->way & ROUTE_ENDS
+                            && STEPS(this->way) <= 4
+                                && destination_flags & DESTINATION_NEAR_ENOUGH) {
                             if (is_taken(this, x, y, layer)) {
                                 // It's near enough
                                 FORGET(this->way);
@@ -422,7 +436,7 @@ int Vehicle::next_way(int x, int y, int layer, int next)
                                 return LOOK_AGAIN;
                             }
                         }
-                        if (what == 4 && STEPS(this->way) == 1)
+                        if (what == OCCUPANT_BUILDING && STEPS(this->way) == 1)
                             return go_in(this, x, y, to_x, to_y, layer, next, found);
                         unsigned __int64 route = this->way;
                         FORGET(this->way);
@@ -437,14 +451,14 @@ int Vehicle::next_way(int x, int y, int layer, int next)
                 }
             }
         }
-        if (ended || route_regions.count == 0 && !(flags & 0x400000)) {
+        if (ended || route_regions.count == 0 && !(flags & FLAG_IN_GROUP)) {
             // From the start
             empty(route_regions);
-            destination_flags &= ~1;
+            destination_flags &= ~DESTINATION_ROUTED_LAYER;
             routed_x = destination_x;
             routed_y = destination_y;
-            if (destination_flags & 2)
-                destination_flags |= 1;
+            if (destination_flags & DESTINATION_LAYER)
+                destination_flags |= DESTINATION_ROUTED_LAYER;
             way = 0;
             ended = 0;
         }

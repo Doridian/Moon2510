@@ -59,7 +59,7 @@ ObjectDistanceArray *ObjectDistanceArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-// Its base's slot 3
+// Its base's deleting destructor
 ObjectDistanceArray *ObjectDistanceArray::FUN_004a5820(unsigned flags)
 {
     set_vftable(this, &Class_00732650::vftable);

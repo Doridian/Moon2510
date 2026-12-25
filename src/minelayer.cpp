@@ -1,8 +1,8 @@
-// The vehicles that lay their ammunition on the ground (MineLayer,
-// src/vehicle.h): told to (action 13), or by a script over an area or along
-// a list of tiles. A flying one lands first (state 8) and takes off after it
-// (9); the mesh's third animation runs down to the ground (10), an object is
-// left there (11), and it runs back up (12).
+// The vehicles that lay mines (MineLayer, src/vehicle.h): where they stand,
+// if they're told to (ACTION_LAY_MINES), or by a script over an area, along a
+// line or at a list of tiles. One that flies comes down first; the mesh's
+// third row of frames then runs down to the ground, a mine is left there, and
+// the frames run back up (MineLayerState).
 #include <windows.h>
 #include "vehicle.h"
 #include "effects.h"
@@ -15,6 +15,9 @@
 #include "serial.h"
 #include "unitbase.h"
 #include "objectkind.h"
+#include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_mine_layer = 0;
@@ -22,7 +25,7 @@ static CountedObject *const g_null_object_mine_layer = 0;
 // By tile: from bit 3, whether something is laid there, in each layer
 extern "C" BYTE g_tiles_with_mines[256][256];
 
-// The rows of a circle (0x40cf20 makes them): the first and the last tile of
+// The rows of a circle: the first and the last tile of
 // each, 32 the middle
 extern "C" int g_circle_rows[32][65][2];
 
@@ -108,8 +111,8 @@ int MineLayer::own_make_from_entry(int entry)
 {
     if (!Vehicle::own_make_from_entry(entry))
         return 0;
-    ammunition = entry_values[0xd0 / 4];
-    show_frame(this, entry_values[0xd4 / 4]);
+    ammunition = entry_values[VALUE_MOST_MINES];
+    show_frame(this, entry_values[VALUE_FRAME_AT_REST]);
     return 1;
 }
 
@@ -153,24 +156,24 @@ int MineLayer::own_write(Stream *stream)
 
 // --- its action ---------------------------------------------------------------
 
-void MineLayer::own_change_player(PlayerPart *part, int b)
+void MineLayer::own_change_player(PlayerPart *part, int given)
 {
     if (!player_part()->is_friend(part)) {
         switch (action_state) {
-        case 8:
-        case 9:
-            set_state(9);
+        case MINELAYER_COMES_DOWN:
+        case MINELAYER_ENDS_ITS_MOVE:
+            set_state(MINELAYER_ENDS_ITS_MOVE);
             break;
-        case 10:
-        case 11:
+        case MINELAYER_LOWERS:
+        case MINELAYER_LAYS:
             raise();
-            set_state(12);
+            set_state(MINELAYER_RAISES);
             break;
         }
         array_remove_all(&tile_list);
         laying_order = 0;
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 int MineLayer::own_carry_out_action()
@@ -178,37 +181,37 @@ int MineLayer::own_carry_out_action()
     if (Vehicle::own_carry_out_action())
         return 1;
     switch (action_state) {
-    case 8:
-    case 9:
+    case MINELAYER_COMES_DOWN:
+    case MINELAYER_ENDS_ITS_MOVE:
         if (!tick_move()) {
-            if (action_state == 8) {
-                animation_frames_left = entry_values[0xd8 / 4] - animation_frames[2];
-                MapObject::set_flags(0x20);
-                set_action_state(10);
+            if (action_state == MINELAYER_COMES_DOWN) {
+                animation_frames_left = entry_values[VALUE_FRAME_LOWERED] - animation_frames[2];
+                MapObject::set_flags(SOUND_WORKS);
+                set_action_state(MINELAYER_LOWERS);
             } else {
                 set_done(1);
-                if (timed_flags & 0x20)
-                    clear_flags(0x20);
-                set_action_state(0);
+                if (timed_flags & SOUND_WORKS)
+                    clear_flags(SOUND_WORKS);
+                set_action_state(VEHICLE_IDLE);
             }
         }
         return 1;
-    case 10:
+    case MINELAYER_LOWERS:
         if (animation_frames_left > 0) {
             --animation_frames_left;
             show_frame(this, animation_frames[2] + 1);
         } else {
-            show_frame(this, entry_values[0xdc / 4]);
-            set_action_state(11);
+            show_frame(this, entry_values[VALUE_FRAME_RAISING]);
+            set_action_state(MINELAYER_LAYS);
         }
         return 1;
-    case 11:
+    case MINELAYER_LAYS:
         if (ammunition > 0) {
             FUN_00534100();
             --ammunition;
             Mine *object = (Mine *)allocate_object(sizeof(Mine));
             object = object ? object->construct() : 0;
-            object->make_from_entry(entry_values[0xcc / 4]);
+            object->make_from_entry(entry_values[VALUE_MINE_ENTRY]);
             object->set_seen_by(friends_of(player_part()));
             object->put_at_tile(tile_x(), tile_y(), layer(), 0, 1);
             object->FUN_00498110(player_part());
@@ -218,22 +221,22 @@ int MineLayer::own_carry_out_action()
                     player_part()->send_to_supply_building(this, 0);
             }
             raise();
-            set_action_state(12);
+            set_action_state(MINELAYER_RAISES);
             if (object)
                 object->give_up();
         } else {
-            set_action_state(12);
+            set_action_state(MINELAYER_RAISES);
         }
         return 1;
-    case 12:
+    case MINELAYER_RAISES:
         if (animation_frames_left > 0) {
             --animation_frames_left;
             show_frame(this, animation_step + animation_frames[2]);
         } else {
-            show_frame(this, entry_values[0xd4 / 4]);
-            clear_flags(0x20);
+            show_frame(this, entry_values[VALUE_FRAME_AT_REST]);
+            clear_flags(SOUND_WORKS);
             set_done(1);
-            set_action_state(0);
+            set_action_state(VEHICLE_IDLE);
         }
         return 1;
     }
@@ -242,23 +245,24 @@ int MineLayer::own_carry_out_action()
 
 void MineLayer::own_take_up_action()
 {
-    if (asked_action.action != 13) {
-        if (action_state >= 8 && action_state <= 12) {
+    if (asked_action.action != ACTION_LAY_MINES) {
+        if (action_state >= MINELAYER_COMES_DOWN && action_state <= MINELAYER_RAISES) {
             switch (action_state) {
-            case 8:
-            case 9:
-                set_state(9);
+            case MINELAYER_COMES_DOWN:
+            case MINELAYER_ENDS_ITS_MOVE:
+                set_state(MINELAYER_ENDS_ITS_MOVE);
                 break;
-            case 10:
-            case 11:
+            case MINELAYER_LOWERS:
+            case MINELAYER_LAYS:
                 raise();
-                set_state(12);
+                set_state(MINELAYER_RAISES);
                 break;
             }
         } else {
             Vehicle::own_take_up_action();
         }
-    } else if (action_state == 0 || (action_state > 7 && action_state <= 12)) {
+    } else if (action_state == VEHICLE_IDLE || (action_state > VEHICLE_ENDS_WAITING
+        && action_state <= MINELAYER_RAISES)) {
         FUN_005327a0();
     } else {
         Vehicle::own_take_up_action();
@@ -275,12 +279,12 @@ void MineLayer::FUN_005327a0()
         if (flies()) {
             set_done(0);
             set_destination(-1, -1, 1, 0xff, 0xff, -1);
-            set_state(8);
+            set_state(MINELAYER_COMES_DOWN);
         } else {
-            animation_frames_left = entry_values[0xd8 / 4] - animation_frames[2];
-            MapObject::set_flags(0x20);
+            animation_frames_left = entry_values[VALUE_FRAME_LOWERED] - animation_frames[2];
+            MapObject::set_flags(SOUND_WORKS);
             set_done(0);
-            set_state(10);
+            set_state(MINELAYER_LOWERS);
         }
     }
     release(action.action_object.object);
@@ -290,14 +294,14 @@ void MineLayer::own_stop_action()
 {
     Vehicle::own_stop_action();
     switch (action_state) {
-    case 8:
-    case 9:
-        set_state(9);
+    case MINELAYER_COMES_DOWN:
+    case MINELAYER_ENDS_ITS_MOVE:
+        set_state(MINELAYER_ENDS_ITS_MOVE);
         break;
-    case 10:
-    case 11:
+    case MINELAYER_LOWERS:
+    case MINELAYER_LAYS:
         raise();
-        set_state(12);
+        set_state(MINELAYER_RAISES);
         break;
     }
     array_remove_all(&tile_list);
@@ -357,7 +361,7 @@ void MineLayer::FUN_005329e0()
 void MineLayer::FUN_00532ca0()
 {
     WORD players = player_part()->friends;
-    int range = entry_values[0xc4 / 4];
+    int range = entry_values[VALUE_MINE_SEARCH_RANGE];
     int z = layer();
     int x0 = position.x >> 10;
     int y0 = position.y >> 10;
@@ -815,9 +819,11 @@ int MineLayer::FUN_00533b50()
 
 int MineLayer::can_lay_at(int x, int y, int z)
 {
-    if ((!(entry_values[38] >> 3 & 7) && (WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[y][x], z))
-        || ((entry_values[38] >> 3 & 7) == 2 && g_water_kinds & 1 << ground(g_tiles[y][x], z))
-        || (((entry_values[38] >> 3 & 7) == 1 || flies())
+    if ((!(entry_values[VALUE_MOVES] >> GOES_SHIFT & 7)
+        && (WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[y][x], z))
+        || ((entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_ON_WATER
+            && g_water_kinds & 1 << ground(g_tiles[y][x], z))
+        || (((entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_ON_LAND_AND_WATER || flies())
             && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[y][x], z)
                 || g_water_kinds & 1 << ground(g_tiles[y][x], z)))) {
         if (!occupant(x, y, z))
@@ -838,7 +844,7 @@ WORD MineLayer::FUN_00533da0()
 WORD MineLayer::FUN_00533dc0()
 {
     DWORD *values = entry_values;
-    return own_max_ammo() + values[0xd0 / 4];
+    return own_max_ammo() + values[VALUE_MOST_MINES];
 }
 
 void MineLayer::add_ammunition(int id, int count)
@@ -890,7 +896,7 @@ static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
         facing[0] = unit->heading + 0x80;
         PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
         effect = effect ? effect->construct() : 0;
-        effect->make_from_entry(unit->entry_values[0xe8 / 4]);
+        effect->make_from_entry(unit->entry_values[VALUE_LAYING_EFFECT]);
         effect->set_seen_by(unit->players_seeing());
         effect->place_at(&position, facing, 1);
         if (effect)
@@ -900,7 +906,7 @@ static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
 
 void MineLayer::FUN_00534100()
 {
-    if (entry_values[0xe8 / 4] == -1)
+    if (entry_values[VALUE_LAYING_EFFECT] == -1)
         return;
     Position position(0, 0, 0);
     Position point(0, 0, 0);
@@ -912,12 +918,13 @@ void MineLayer::FUN_00534100()
 
 void MineLayer::own_start_laying()
 {
-    start_action(13);
+    start_action(ACTION_LAY_MINES);
 }
 
 int MineLayer::own_is_laying()
 {
-    if (action_state == 8 || action_state == 10 || action_state == 11 || action_state == 12)
+    if (action_state == MINELAYER_COMES_DOWN || action_state == MINELAYER_LOWERS
+        || action_state == MINELAYER_LAYS || action_state == MINELAYER_RAISES)
         return 1;
     return 0;
 }

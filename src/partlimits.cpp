@@ -8,7 +8,7 @@
 #include "player.h"
 #include "level.h"
 
-// EnableCommand's: the types forbidden are kept in order in +0x288
+// A type of command allowed or forbidden: those forbidden are kept, in order
 void PlayerPart::enable_command_type(int type, int enabled)
 {
     if (enabled) {
@@ -63,10 +63,10 @@ int PlayerPart::LS_004d1080()
     return unit_recycle_percent;
 }
 
-// Whether a tile is within +0x2c8 tiles of the starting place of the player
-// or of a friend with a part here (of the last with one, for a friend
-// without; of the tile itself before any); always, for a player whose +0x4c
-// is 0x10
+// Whether a tile is within so many tiles (the script says how many) of the
+// starting place of the player or of a friend with a part here (of the last
+// with one, for a friend without; of the tile itself before any); always, for
+// the neutral player
 int PlayerPart::is_near_starting_place(int x, int y, int)
 {
     if (player->control == 0x10)

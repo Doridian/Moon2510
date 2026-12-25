@@ -11,12 +11,14 @@
 #include "region.h"
 #include "lists.h"
 #include "arrays.h"
+#include "objectflags.h"
+#include "unitvalues.h"
 
 extern "C" const BYTE DAT_00745df4[3];      // how fast a rotor turns for each of its pictures
 extern "C" const BYTE LSDAT_00764809;       // and at once
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
-// The buildings 0x4b2fc0 looks through, kept between its calls
+// The buildings FUN_004b2fc0 looks through, kept between its calls
 extern "C" ObjectArray g_landing_buildings;
 extern "C" BYTE DAT_0076cbe4;               // bit 0 once it's made
 
@@ -35,7 +37,7 @@ void Vehicle::LS_004b2930(int x, int y, int size)
 
 void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
 {
-    flags |= 0x8000000;
+    flags |= FLAG_FALLING;
     place_at(position, facing, 1);
     int way = 0;
     while (g_tile_ways[way].angle != heading)
@@ -75,7 +77,7 @@ void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
 
 int Vehicle::own_tick_fall()
 {
-    if (!(flags & 0x8000000))
+    if (!(flags & FLAG_FALLING))
         return 1;
     unsigned speed = step_ticks_left * 7;
     unsigned at = position.z;
@@ -133,13 +135,13 @@ int Vehicle::own_tick_fall()
 
 void Vehicle::LS_004b4030()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2)
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR)
         wheel_frame = LSDAT_00764809;
 }
 
 void Vehicle::LS_004b4050()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2) {
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR) {
         field_179 += wheel_frame / 6;
         int frame;
         for (frame = 3; frame > 0; frame--)
@@ -154,10 +156,10 @@ void Vehicle::turn_in_place(BYTE angle, WORD height)
     if (flies()) {
         set_destination(-1, -1, 1, angle, 0xff, -1);
         destination_height = height;
-        flags |= 0x200000;
+        flags |= FLAG_KEEPS_HEIGHT;
     } else {
         set_destination(-1, -1, -1, angle, 0xff, -1);
-        if (flags & 0x1000)
+        if (flags & FLAG_MOVING)
             return;
         if (!flies()) {
             begin_next_step();
@@ -170,7 +172,7 @@ void Vehicle::turn_in_place(BYTE angle, WORD height)
 void Vehicle::FUN_004a9070(BYTE angle)
 {
     set_destination(-1, -1, -1, angle, 0xff, -1);
-    if (!(flags & 0x1000)) {
+    if (!(flags & FLAG_MOVING)) {
         if (!flies())
             begin_next_step();
         else

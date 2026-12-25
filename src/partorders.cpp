@@ -1,7 +1,6 @@
-// A player's part in a level, PlayerPart (src/player.h): its tick
-// (0x4c86b0), which carries out the orders src/arrays.cpp's functions keep
-// for it, a level gone (0x4caaa0), and the units made of several objects
-// (0x4ca340). The rest of the part is src/part.cpp.
+// A player's part in a level, PlayerPart (src/player.h): its tick,
+// which carries out the orders src/arrays.cpp's functions keep for it; a level
+// gone; and the groups made of several units, with their names. The rest of the part is src/part.cpp.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -15,6 +14,7 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
@@ -27,14 +27,14 @@ static __forceinline Building *building_at(ObjectArray *list, int index)
 
 // --- arrays a function keeps between its calls ------------------------------
 
-// The orders being carried out: 0x4c86b0's, made at its first call
+// The orders being carried out (FUN_004c86b0's), made at its first call
 extern "C" PendingOrderArray g_carried_out_orders;
 extern "C" BYTE DAT_0076cfd4;           // bit 0 once it is
-// 0x4cc940's: how many units have each name, and which numbers are taken
+// FUN_004cc940's: how many units have each name, and which numbers are taken
 extern "C" NumberArray g_unit_name_numbers;
 extern "C" NumberArray DAT_0076cf90;
 extern "C" BYTE DAT_0076cfbc;           // bits 0 and 1 for the two
-// 0x4cce50's
+// The same of FUN_004cce50
 extern "C" NumberArray DAT_0076cf78;
 extern "C" NumberArray DAT_0076cf60;
 extern "C" BYTE DAT_0076cf8c;
@@ -99,7 +99,7 @@ static __forceinline int light(int time)
     return 0;
 }
 
-int PlayerPart::FUN_004c86b0(int a)
+int PlayerPart::FUN_004c86b0(int bits)
 {
     if (!player)
         return 0;
@@ -158,7 +158,7 @@ int PlayerPart::FUN_004c86b0(int a)
                     for (int n = 0; n < objects; n++) {
                         CActive *object = (CActive *)
                             g_carried_out_orders.elements[k].objects.elements[n];
-                        if (object->flags & 2) {
+                        if (object->flags & FLAG_EXISTS) {
                             __try {
                                 if (object->player_part()->player->player_bit == player->player_bit)
                                     ((CActive *)g_carried_out_orders.elements[k].objects.elements[n])
@@ -202,7 +202,7 @@ int PlayerPart::FUN_004c86b0(int a)
         UnitList *unit = unit_lists->elements[i];
         if (unit)
             ++unit->references;
-        if (!unit->tick(a)) {
+        if (!unit->tick(bits)) {
             List<ByDeleting>::remove(unit_lists, i);
             i--;
             if (game_interface)
@@ -211,7 +211,7 @@ int PlayerPart::FUN_004c86b0(int a)
         release(unit);
     }
     LS_004cbf20();
-    ai->FUN_0057a430(a);
+    ai->FUN_0057a430(bits);
     return 1;
 }
 

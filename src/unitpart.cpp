@@ -1,9 +1,10 @@
 // The parts of a unit that are on the map by themselves (UnitPart,
-// src/unitbase.h; held at the unit's +0x48): each at a tile of its own.
+// src/unitbase.h; PlacedObject::parts): each at a tile of its own.
 #include <windows.h>
 #include "unitbase.h"
 #include "level.h"
 #include "serial.h"
+#include "objectflags.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_unit_part = 0;
@@ -35,7 +36,7 @@ int UnitPart::FUN_0055aea0(PlacedObject *owner)
     return 1;
 }
 
-int UnitPart::own_put_at_tile(int x, int y, int layer, int d, int flags)
+int UnitPart::own_put_at_tile(int x, int y, int layer, int facing, int flags)
 {
     BYTE directions[3] = {0, 0, 0};
     Position position((x << 8) + 0x80, (y << 8) + 0x80, layer << 13);
@@ -72,8 +73,8 @@ int UnitPart::own_write(Stream *stream)
 
 void UnitPart::take_off_map()
 {
-    if (flags & 1) {
+    if (flags & FLAG_LIVE) {
         take_from_grid(this, -1, -1);
-        flags &= ~1;
+        flags &= ~FLAG_LIVE;
     }
 }

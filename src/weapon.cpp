@@ -12,6 +12,8 @@
 #include "serial.h"
 #include "unitbase.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "weaponpath.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_weapon = 0;
@@ -59,7 +61,7 @@ static __forceinline ParameterValue *values_of(int entry)
 // Whether an object is live, and on the map
 static __forceinline int is_there(const CountedObject *object)
 {
-    return object && object->flags & 2 && object->flags & 4;
+    return object && object->flags & FLAG_EXISTS && object->flags & FLAG_ON_MAP;
 }
 
 // The best ammunition a player has for a weapon, or -1
@@ -124,7 +126,7 @@ static __forceinline int next_shot(Array *&list, int *index, Release * = 0)
         return 0;
     ++*index;
     while (*index < list->count) {
-        if (list->elements[*index]->flags & 1)
+        if (list->elements[*index]->flags & FLAG_LIVE)
             return 1;
         Array *array = list;
         int at = *index;
@@ -422,7 +424,7 @@ Weapon *Weapon::construct()
     target_part = 0xff;
     turning_way = 1;
     state = 0;
-    path_state = 0;
+    path_state = PATH_NONE;
     return this;
 }
 
@@ -796,10 +798,10 @@ WORD Weapon::own_max_ammo()
 
 // --- its target --------------------------------------------------------------
 
-void Weapon::fire_at_object(CountedObject *object, int a, int b)
+void Weapon::fire_at_object(CountedObject *object, int shots, int weapon)
 {
     if (!object || values()->firing_kind == 2 || values()->firing_kind == 9
-        || b == -2 && values()->firing_kind == 7 || object == mounted_on)
+        || weapon == -2 && values()->firing_kind == 7 || object == mounted_on)
         return;
     if (!::can_hit(this, (MapObject *)object))
         return;
@@ -811,12 +813,13 @@ void Weapon::fire_at_object(CountedObject *object, int a, int b)
         if (state == 5)
             return;
     }
-    set_target_object(object, a);
+    set_target_object(object, shots);
 }
 
-void Weapon::fire_at_tile(int x, int y, int z, int a, int b)
+void Weapon::fire_at_tile(int x, int y, int z, int shots, int weapon)
 {
-    if (values()->firing_kind == 2 || values()->firing_kind == 9 || b == -2 && values()->firing_kind == 7
+    if (values()->firing_kind == 2 || values()->firing_kind == 9 || weapon == -2
+        && values()->firing_kind == 7
         || !(weapon_flags & 0x100))
         return;
     if (has_target_point && (WORD)x == high_byte(weapon_position.x) && (WORD)y == high_byte(weapon_position.y)
@@ -829,7 +832,7 @@ void Weapon::fire_at_tile(int x, int y, int z, int a, int b)
             return;
     }
     set_target_point(x * 256 + 128, y * 256 + 128,
-                     z * 0x2000 + height((WORD)x, (WORD)y, (WORD)z), a);
+                     z * 0x2000 + height((WORD)x, (WORD)y, (WORD)z), shots);
 }
 
 void Weapon::clear_target()
@@ -845,12 +848,12 @@ void Weapon::clear_target_and_turn_back()
     turn_back(this);
 }
 
-void Weapon::set_target_object(CountedObject *object, int a)
+void Weapon::set_target_object(CountedObject *object, int shots)
 {
     end_shots_called(this);
     drop_target(this);
     hold(target, object);
-    shots_to_fire = a;
+    shots_to_fire = shots;
     no_target(this);
     if (target) {
         traced_unit_position.copy(mounted_on->position);
@@ -883,7 +886,7 @@ void Weapon::set_target_object(CountedObject *object, int a)
     }
 }
 
-void Weapon::set_target_point(WORD x, WORD y, WORD z, int a)
+void Weapon::set_target_point(WORD x, WORD y, WORD z, int shots)
 {
     end_shots_called(this);
     clear(target, g_null_object_weapon);
@@ -892,7 +895,7 @@ void Weapon::set_target_point(WORD x, WORD y, WORD z, int a)
     weapon_position.y = y;
     weapon_position.z = z;
     has_target_point = 1;
-    shots_to_fire = a;
+    shots_to_fire = shots;
     is_in_range = 0;
     is_turned_to_target = 0;
     can_hit = 1;
@@ -956,7 +959,7 @@ void Weapon::own_forget_target(CountedObject *object, MapObject *other)
         if (is_enemy(owner_part(), part))
             return;
     }
-    if (path_state == 4)
+    if (path_state == PATH_CLEAR)
         clear(path_target, g_null_object_weapon);
     unit()->FUN_00630160_s341(this, 1);
     Shots<Listed, ByDeleting>::end(this);
@@ -964,12 +967,12 @@ void Weapon::own_forget_target(CountedObject *object, MapObject *other)
     turn_back(this);
 }
 
-void Weapon::set_seeks_targets(int a)
+void Weapon::set_seeks_targets(int on)
 {
-    if (values()->firing_kind == 2 || values()->firing_kind == 9 || values()->firing_kind == 7 || a
+    if (values()->firing_kind == 2 || values()->firing_kind == 9 || values()->firing_kind == 7 || on
         == seeks_targets)
         return;
-    seeks_targets = (BYTE)a;
+    seeks_targets = (BYTE)on;
     end_shots_called(this);
     drop_target(this);
     turn_back(this);
@@ -1020,7 +1023,7 @@ static __forceinline int range_of(Weapon *weapon)
     return weapon->unit()->rank_value(4) + values->range;
 }
 
-// The found sorted: the first step of 0x415e30
+// The found sorted, the first step of it
 static __forceinline void sort(SortedFoundUnitArray *found)
 {
     int first = 0;
@@ -1087,7 +1090,7 @@ void Weapon::look_for_target()
             int i;
             for (i = 0; i < count; i++) {
                 if (values()->firing_kind == 12 && weapon_flags & 8 && is_unit(found->elements[i].unit)
-                    && found->elements[i].unit->flags & 8)
+                    && found->elements[i].unit->flags & FLAG_DISABLED)
                     continue;
                 if (way_to_called(this, (MapObject *)found->elements[i].unit, &from, facing)
                     == PATH_CLEAR)
@@ -1223,7 +1226,7 @@ static __forceinline void shoot(Weapon *weapon, Shot *shot, int number)
 static __forceinline void release_shot(CountedObject *object)
 {
     if (object && --object->references == 0) {
-        if (object->flags & 1)
+        if (object->flags & FLAG_LIVE)
             object->release_held();
         object->deleting_destructor(1);
     }
@@ -1705,7 +1708,7 @@ static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
     weapon->idle_ticks = 0;
     BYTE fired = weapon->fire(&from, &weapon->idle_ticks);
     if (fired == 2) {
-        if (weapon->path_state == 4)
+        if (weapon->path_state == PATH_CLEAR)
             clear(weapon->path_target, g_null_object_weapon);
         weapon->unit()->FUN_00630160_s341(weapon, 1);
         weapon->shots_to_fire = 0;
@@ -1850,7 +1853,7 @@ static __forceinline void keep_shots_going(Weapon *weapon)
         moved = 1;
     }
     if (!weapon->has_target_point && weapon->had_target && weapon->weapon_target) {
-        if (weapon->weapon_target->flags & 2 && weapon->weapon_target->flags & 4) {
+        if (weapon->weapon_target->flags & FLAG_EXISTS && weapon->weapon_target->flags & FLAG_ON_MAP) {
             ((MapObject *)weapon->weapon_target)->get_position(weapon->target_part,
                 &weapon->weapon_position);
             if (differ(weapon->weapon_position, weapon->traced_target_position)) {
@@ -1907,9 +1910,9 @@ static __forceinline void keep_shots_going(Weapon *weapon)
     weapon->look_at_target_again();
 }
 
-int Weapon::own_tick(int a)
+int Weapon::own_tick(int bits)
 {
-    if (!Mount::own_tick(a))
+    if (!Mount::own_tick(bits))
         return 0;
     if (loading_ticks > 0)
         loading_ticks--;
@@ -2275,7 +2278,7 @@ BYTE Weapon::FUN_00453580(MapObject *object, Position *from, BYTE facing)
 // where
 void Weapon::trace_shot(const Position *from, const Position *to,
                         CountedObject *target, Position *hit,
-                        CountedObject **object, int *distance, int a)
+                        CountedObject **object, int *distance, int over_ground)
 {
     Position at(0, 0, 0);
     clear(*object, g_null_object_weapon);
@@ -2328,7 +2331,7 @@ void Weapon::trace_shot(const Position *from, const Position *to,
             hit->x = last_x >> 8;
             hit->y = last_y >> 8;
             hit->z = last_z >> 8;
-            if (!*object && a) {
+            if (!*object && over_ground) {
                 int height = FUN_004a2f70(at.tile_x(), at.tile_y(), at.layer());
                 int low = hit->z & 0x1fff;
                 if (low < height && height - low < 0x17d)
@@ -2660,7 +2663,7 @@ int ListSlot::next(int *index)
 
 void Shot::end_soon()
 {
-    if (flags & 4) {
+    if (flags & FLAG_ON_MAP) {
         ticks_left = 1;
         harm_done = harm;
     }

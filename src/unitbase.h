@@ -1,6 +1,6 @@
 // What the units' base class (CActive, src/unitbase.cpp) and its own
-// base (PlacedObject, src/unitroot.cpp) hold and use: the parts at +0x48,
-// the weapons, the ranks, the cells' counts.
+// base (PlacedObject, src/unitroot.cpp) hold and use: the parts on tiles of their
+// own, the weapons, the ranks, the cells' counts.
 #ifndef E2150_UNITBASE_H
 #define E2150_UNITBASE_H
 
@@ -17,10 +17,10 @@ static CountedObject *const g_null_object_active = 0;
 static CountedObject *const g_null_object_unitbase = 0;
 
 // By cell, the bits of the players with a stake in it (DAT_0088a0a0's), the
-// top bit for objects of no player (0x5474c0)
+// top bit for objects of no player
 extern "C" WORD g_player_stakes[];
 
-// The ranks' values (0x40d030 copies them from the parameters' group 9):
+// The ranks' values (copied from the parameters' group 9):
 // what each adds, in hundredths or tiles, by rank
 extern "C" int g_rank_values[9][6];
 // How many destroyed enemies take a unit to each rank
@@ -29,7 +29,7 @@ extern "C" int DAT_00740fd0[9];
 // An empty function, where the game's debug output was: a text and its values
 extern "C" void __cdecl FUN_004a7da0(const char *text, ...);
 
-// A part of a unit, held at its base's +0x48 (0x44 bytes)
+// A part of a unit, held by it (PlacedObject; 0x44 bytes)
 class UnitPart : public MapObject {
 public:
     static const Vftable vftable;
@@ -40,11 +40,11 @@ public:
     void take_off_map();                // off the map, if it's on it
 
     // Its own functions in the bases' slots (src/unitpart.cpp)
-    UnitPart *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
-    void own_release_held();            // 5
-    int own_read(Stream *stream);               // 1: read
-    int own_write(Stream *stream);              // 2: written
-    int own_put_at_tile(int x, int y, int layer, int d, int flags);  // 13: put on the map
+    UnitPart *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    void own_release_held();
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    int own_put_at_tile(int x, int y, int layer, int facing, int flags);  // put on the map
 };
 
 __forceinline int size_of(int value)

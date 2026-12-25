@@ -1,17 +1,21 @@
 // The vehicles that build (BuilderVehicle, src/builder.h): what a script
 // asks of them, their list of points and the frames they're drawn in. The
-// step of their work (BuilderVehicle::own_carry_out_action), what it does to the ground
-// (BuilderVehicle::start_action to 0x43ea50) and the way of a bridge two wide (plan_bridge, 0x447450) aren't
-// here; the other ways are in src/ways.cpp, the corners in src/builderground.cpp.
+// tick of their work is in src/builderwork.cpp, what a tick does to the map in
+// src/bridgework.cpp, the corners of the ground in src/builderground.cpp, and
+// how bridges and tunnels are laid out in src/ways.cpp.
 #include <windows.h>
 #include "builder.h"
 #include "points.h"
 #include "building.h"
+#include "buildingkind.h"
 #include "params.h"
 #include "player.h"
 #include "serial.h"
 #include "transport.h"
 #include "objectkind.h"
+#include "unitactions.h"
+#include "unitvalues.h"
+#include "builderwork.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_builder = 0;
@@ -42,9 +46,9 @@ extern "C" void __stdcall FUN_0043fbe0(int work, PositionArray *list, PositionAr
 // The works by the points they take: along a list on the surface; the two
 // that change a tile at a time, by its corners; and those in the tunnels.
 // Inline functions compile to other code.
-#define ON_SURFACE (work == 2 || work == 3 || work == 4 || work == 9)
-#define ON_TILES (work == 5 || work == 6)
-#define IN_TUNNELS (work == 7 || work == 8)
+#define ON_SURFACE (work == BUILDS_WALL || work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND || work == BUILDS_GROUND_4)
+#define ON_TILES (work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE)
+#define IN_TUNNELS (work == BUILDS_WIDE_TUNNEL || work == BUILDS_NARROW_TUNNEL)
 
 static __forceinline ParameterValue *values_of(int entry)
 {
@@ -91,8 +95,9 @@ static __forceinline void add(PositionArray *list, const Position &point)
 // Whether it's in the state of the actions 0x19 and 0x1a
 static __forceinline int is_working(const BuilderVehicle *builder)
 {
-    return builder->action_state == 0x42 || builder->action_state == 0x43 || builder->action_state == 0x44
-        || builder->action_state == 0x45 || builder->action_state == 0x46;
+    return builder->action_state == BUILDER_BEGINS || builder->action_state == BUILDER_WAITS
+        || builder->action_state == BUILDER_WORKS
+        || builder->action_state == BUILDER_ENDS || builder->action_state == BUILDER_ENDS_TO_GO_ON;
 }
 
 // --- its second array -------------------------------------------------------
@@ -207,7 +212,7 @@ static __forceinline void leave(BuilderVehicle *builder, MapObject *&slot,
 {
     if (slot && slot->player_part() && slot->player_part()->get_level() == level) {
         clear(slot, g_null_object_builder);
-        builder->work = 0;
+        builder->work = BUILDS_NOTHING;
     }
 }
 
@@ -220,10 +225,10 @@ void BuilderVehicle::own_leave_level(Level *level)
     leave(this, new_wall, level);
 }
 
-void BuilderVehicle::own_leave_map(int a)
+void BuilderVehicle::own_leave_map(int how)
 {
     redraw_changed_ground();
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 // Its state read. The facing is read twice, as it's written twice.
@@ -326,12 +331,12 @@ void BuilderVehicle::own_set_cursors(CursorTable *cursors)
 
 // Given to a player whose number isn't among its last one's friends, it
 // forgets its work
-void BuilderVehicle::own_change_player(PlayerPart *part, int b)
+void BuilderVehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *own = player_part();
     if (!own->is_friend(part))
         stop_work(1);
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 void BuilderVehicle::FUN_0043aed0()
@@ -343,29 +348,31 @@ void BuilderVehicle::FUN_0043aed0()
 void BuilderVehicle::FUN_0043af70()
 {
     CActive::FUN_00411e70();
-    if (action_state == 0x44
-        && (work == 3 || work == 4 || work == 7 || work == 8 || work == 9))
+    if (action_state == BUILDER_WORKS
+        && (work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND || work == BUILDS_WIDE_TUNNEL
+            || work == BUILDS_NARROW_TUNNEL || work == BUILDS_GROUND_4))
         make_work_effects();
 }
 
 // Whether it has ground to put right when its work ends: not with a building,
-// the work 2, or 5 and 6 without the two at +0x204
+// a wall, or a bridge but for the ground at its ends
 #define CHANGES_GROUND                                                                            \
-    (!(work == 1 || work == 2                                                                     \
-       || (work == 5 || work == 6) && !field_204 && !field_208))
+    (!(work == BUILDS_BUILDING || work == BUILDS_WALL                                             \
+       || (work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE) && !field_204 && !field_208))
 
 // --- its action -------------------------------------------------------------
 
 void BuilderVehicle::own_take_up_action()
 {
     int action = asked_action.action;
-    if (action >= 0x19 && action <= 0x1a) {
-        if (action_state == 0 || action_state > 0x3e && action_state <= 0x47)
+    if (action >= ACTION_BUILD && action <= ACTION_WORK_GROUND) {
+        if (action_state == VEHICLE_IDLE || action_state > BUILDER_LOOKS - 1
+            && action_state <= BUILDER_STOPS)
             FUN_0043b8b0();
         else
             Vehicle::own_take_up_action();
     } else {
-        if (action_state >= 0x3f && action_state <= 0x47)
+        if (action_state >= BUILDER_LOOKS && action_state <= BUILDER_STOPS)
             stop_work(0);
         else
             Vehicle::own_take_up_action();
@@ -382,37 +389,37 @@ void BuilderVehicle::FUN_0043b8b0()
     asked_action.action = 0;
     clear(asked_action.action_object.object, g_null_object_builder);
     switch (action.action) {
-    case 0x1a:
-        if (work >= 2 && work <= 9 && has_work_points()
+    case ACTION_WORK_GROUND:
+        if (work >= BUILDS_WALL && work <= BUILDS_GROUND_4 && has_work_points()
             && FUN_0043f570(tile_x(), tile_y(), layer())) {
             set_done(0);
             if (!is_working(this)) {
-                set_state(0x3f);
+                set_state(BUILDER_LOOKS);
             } else {
                 redraw_changed_ground();
                 if (CHANGES_GROUND)
                     set_timed_flags(1);
                 end_work();
-                if (timed_flags & 0x20)
-                    clear_flags(0x20);
-                set_state(0x46);
+                if (timed_flags & SOUND_WORKS)
+                    clear_flags(SOUND_WORKS);
+                set_state(BUILDER_ENDS_TO_GO_ON);
             }
         } else if (!is_working(this)) {
             set_done(1);
-            set_state(0);
+            set_state(VEHICLE_IDLE);
         } else {
             redraw_changed_ground();
             if (CHANGES_GROUND)
                 set_timed_flags(1);
             end_work();
             set_done(0);
-            if (timed_flags & 0x20)
-                clear_flags(0x20);
-            set_state(0x45);
+            if (timed_flags & SOUND_WORKS)
+                clear_flags(SOUND_WORKS);
+            set_state(BUILDER_ENDS);
         }
         break;
-    case 0x19:
-        if (work == 1) {
+    case ACTION_BUILD:
+        if (work == BUILDS_BUILDING) {
             int z = layer();
             int y = tile_y();
             int x = tile_x();
@@ -421,35 +428,35 @@ void BuilderVehicle::FUN_0043b8b0()
                                                                     building_direction, x, y, z)) {
                 set_done(0);
                 if (!is_working(this)) {
-                    set_state(0x3f);
+                    set_state(BUILDER_LOOKS);
                 } else {
                     redraw_changed_ground();
                     end_work();
-                    if (timed_flags & 0x20)
-                        clear_flags(0x20);
-                    set_state(0x46);
+                    if (timed_flags & SOUND_WORKS)
+                        clear_flags(SOUND_WORKS);
+                    set_state(BUILDER_ENDS_TO_GO_ON);
                 }
             } else if (!is_working(this)) {
                 set_done(1);
-                set_state(0);
+                set_state(VEHICLE_IDLE);
             } else {
                 redraw_changed_ground();
                 end_work();
-                if (timed_flags & 0x20)
-                    clear_flags(0x20);
+                if (timed_flags & SOUND_WORKS)
+                    clear_flags(SOUND_WORKS);
                 set_done(0);
-                set_state(0x45);
+                set_state(BUILDER_ENDS);
             }
         } else if (!is_working(this)) {
             set_done(1);
-            set_state(0);
+            set_state(VEHICLE_IDLE);
         } else {
             redraw_changed_ground();
             end_work();
-            if (timed_flags & 0x20)
-                clear_flags(0x20);
+            if (timed_flags & SOUND_WORKS)
+                clear_flags(SOUND_WORKS);
             set_done(0);
-            set_state(0x45);
+            set_state(BUILDER_ENDS);
         }
         break;
     }
@@ -459,32 +466,32 @@ void BuilderVehicle::FUN_0043b8b0()
 void BuilderVehicle::stop_work(int all)
 {
     switch (action_state) {
-    case 0x3f:
-        set_state(0x47);
+    case BUILDER_LOOKS:
+        set_state(BUILDER_STOPS);
         break;
-    case 0x40:
-        set_state(0x41);
+    case BUILDER_TURNS:
+        set_state(BUILDER_TURNS_AND_STOPS);
         break;
-    case 0x42:
-    case 0x43:
-    case 0x44:
+    case BUILDER_BEGINS:
+    case BUILDER_WAITS:
+    case BUILDER_WORKS:
         redraw_changed_ground();
         if (CHANGES_GROUND)
             set_timed_flags(1);
         end_work();
-        if (timed_flags & 0x20)
-            clear_flags(0x20);
-        set_state(0x45);
+        if (timed_flags & SOUND_WORKS)
+            clear_flags(SOUND_WORKS);
+        set_state(BUILDER_ENDS);
         break;
-    case 0x46:
-        if (timed_flags & 0x20)
-            clear_flags(0x20);
-        set_state(0x45);
+    case BUILDER_ENDS_TO_GO_ON:
+        if (timed_flags & SOUND_WORKS)
+            clear_flags(SOUND_WORKS);
+        set_state(BUILDER_ENDS);
         break;
     }
     end_effects(this);
     if (all) {
-        work = 0;
+        work = BUILDS_NOTHING;
         clear(building_made, g_null_object_builder);
         clear(building_or_site, g_null_object_builder);
         points.set_size_called(0, -1, 1);
@@ -507,32 +514,32 @@ void BuilderVehicle::own_stop_action()
 
 // The first frame of a pair, and how many there are to the last
 #define PLAY(first, last)                                                                         \
-    set_frame(this, 2, values()->first);                                                             \
+    set_frame(this, 2, values()->first);                                                          \
     animation_frames_left = values()->last - values()->first;                                     \
     animation_step = 1
 
 void BuilderVehicle::FUN_0043bf80()
 {
     switch (work) {
-    case 1:
-    case 2:
+    case BUILDS_BUILDING:
+    case BUILDS_WALL:
         PLAY(field_f4, field_f8);
         break;
-    case 5:
-    case 6:
+    case BUILDS_WIDE_BRIDGE:
+    case BUILDS_NARROW_BRIDGE:
         if (!field_204 && !field_208) {
             PLAY(field_f4, field_f8);
         } else {
             PLAY(field_124, field_128);
         }
         break;
-    case 3:
-    case 4:
+    case BUILDS_DITCH:
+    case BUILDS_FLAT_GROUND:
         PLAY(field_124, field_128);
         break;
-    case 7:
-    case 8:
-    case 9:
+    case BUILDS_WIDE_TUNNEL:
+    case BUILDS_NARROW_TUNNEL:
+    case BUILDS_GROUND_4:
         PLAY(field_10c, field_110);
         break;
     }
@@ -541,12 +548,12 @@ void BuilderVehicle::FUN_0043bf80()
 void BuilderVehicle::FUN_0043c0d0()
 {
     switch (work) {
-    case 1:
-    case 2:
+    case BUILDS_BUILDING:
+    case BUILDS_WALL:
         PLAY(field_fc, field_100);
         break;
-    case 5:
-    case 6:
+    case BUILDS_WIDE_BRIDGE:
+    case BUILDS_NARROW_BRIDGE:
         if (!field_204 && !field_208) {
             PLAY(field_fc, field_100);
         } else {
@@ -554,14 +561,14 @@ void BuilderVehicle::FUN_0043c0d0()
             PLAY(field_12c, field_130);
         }
         break;
-    case 3:
-    case 4:
+    case BUILDS_DITCH:
+    case BUILDS_FLAT_GROUND:
         make_work_effects();
         PLAY(field_12c, field_130);
         break;
-    case 7:
-    case 8:
-    case 9:
+    case BUILDS_WIDE_TUNNEL:
+    case BUILDS_NARROW_TUNNEL:
+    case BUILDS_GROUND_4:
         make_work_effects();
         PLAY(field_114, field_118);
         break;
@@ -573,13 +580,13 @@ void BuilderVehicle::end_work()
     int first = 0;
     int last = 0;
     switch (work) {
-    case 1:
-    case 2:
+    case BUILDS_BUILDING:
+    case BUILDS_WALL:
         first = values()->field_104;
         last = values()->field_108;
         break;
-    case 5:
-    case 6:
+    case BUILDS_WIDE_BRIDGE:
+    case BUILDS_NARROW_BRIDGE:
         if (!field_204 && !field_208) {
             first = values()->field_104;
             last = values()->field_108;
@@ -589,15 +596,15 @@ void BuilderVehicle::end_work()
             last = values()->field_138;
         }
         break;
-    case 3:
-    case 4:
+    case BUILDS_DITCH:
+    case BUILDS_FLAT_GROUND:
         end_effects(this);
         first = values()->field_134;
         last = values()->field_138;
         break;
-    case 7:
-    case 8:
-    case 9:
+    case BUILDS_WIDE_TUNNEL:
+    case BUILDS_NARROW_TUNNEL:
+    case BUILDS_GROUND_4:
         end_effects(this);
         first = values()->field_11c;
         last = values()->field_120;
@@ -622,7 +629,7 @@ static __forceinline int is_beside(int x, int y, const Position *point)
 
 int BuilderVehicle::FUN_0043f570(int x, int y, int z)
 {
-    if (work == 2) {
+    if (work == BUILDS_WALL) {
         if (points.count <= 0 || z)
             return 0;
         if (!is_beside(x, y, points.elements))
@@ -632,8 +639,8 @@ int BuilderVehicle::FUN_0043f570(int x, int y, int z)
             return 0;
         return 1;
     }
-    if (work == 3 || work == 4 || work == 9) {
-        if (work == 3) {
+    if (work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND || work == BUILDS_GROUND_4) {
+        if (work == BUILDS_DITCH) {
             if (point_before_last.z && x == point_before_last.x && y == point_before_last.y)
                 return 1;
             if (!points.count)
@@ -691,7 +698,7 @@ void BuilderVehicle::redraw_changed_ground()
     RECT near_edges;
     RECT tiles;
     switch (work) {
-    case 3:
+    case BUILDS_DITCH:
         if (points.count > 0 && work_ticks >= 0) {
             Position *point = points.elements;
             set_rect(tiles, point->x - 3, point->y - 3, point->x + 4,
@@ -700,7 +707,7 @@ void BuilderVehicle::redraw_changed_ground()
             make_way_off();
         }
         break;
-    case 4:
+    case BUILDS_FLAT_GROUND:
         if (points.count > 0 && work_ticks >= 0) {
             edges = player_part()->get_level()->edges;
             int x = points.elements->x;
@@ -722,8 +729,8 @@ void BuilderVehicle::redraw_changed_ground()
             make_way_off();
         }
         break;
-    case 5:
-    case 6:
+    case BUILDS_WIDE_BRIDGE:
+    case BUILDS_NARROW_BRIDGE:
         if ((field_204 || field_208) && work_ticks >= 0)
             player_part()->get_level()->ground_changed(&changed_area, 0);
         break;
@@ -772,7 +779,7 @@ void __stdcall FUN_0043fbe0(int work, PositionArray *list, PositionArgument from
                             const Position *position, const RECT *edges, int own)
 {
     int layer = own ? position->z >> 13 : 0;
-    line_tiles(from, to, work == 9 ? 2 : 1, list);
+    line_tiles(from, to, work == BUILDS_GROUND_4 ? 2 : 1, list);
     int count = list->count;
     for (int i = 0; i < count; i++) {
         Position *point = &list->elements[i];
@@ -790,13 +797,13 @@ int __stdcall can_do_work_at(int work, int x, int y, int layer, const Position *
                              const RECT *edges, int own, int any)
 {
     DWORD cell;
-    if (!(any && work == 3
+    if (!(any && work == BUILDS_DITCH
           || (cell = g_tiles[y][x], (WORD)g_ground_kinds_to_stand & 1 << ground(cell, layer))
               && (layer || kind(cell) != 6))) {
-        if (work != 4 || layer || kind(cell) != 11 && kind(cell) != 12)
+        if (work != BUILDS_FLAT_GROUND || layer || kind(cell) != 11 && kind(cell) != 12)
             return 0;
     } else {
-        if (work == 2 && FUN_0042a240(x, y, layer, edges))
+        if (work == BUILDS_WALL && FUN_0042a240(x, y, layer, edges))
             return 0;
     }
     if ((g_tiles[y][x] >> (layer * 3 + 12) & 7) == 0
@@ -819,8 +826,8 @@ static __forceinline void raise(LONG &most, int value)
         most = value;
 }
 
-// Its points done, the works 5 and 6 have the tiles of its second array left
-// to change: where it stands to do so, and the rectangle around them
+// Its points done, a bridge has the ground at its far end left to
+// change: where it stands to do so, and the rectangle around them
 int BuilderVehicle::FUN_00440040()
 {
     field_204 = 0;
@@ -830,7 +837,7 @@ int BuilderVehicle::FUN_00440040()
     if (!field_210 || corners_to_change.count <= 0)
         return 0;
     field_210 = 0;
-    if (work == 5) {
+    if (work == BUILDS_WIDE_BRIDGE) {
         work_x = (BYTE)tile_x();
         work_y = (BYTE)tile_y();
     } else if (last_point.z != 0xffff
@@ -935,21 +942,22 @@ void BuilderVehicle::make_work_effects()
 
 void BuilderVehicle::own_put_building_down()
 {
-    ScriptedUnit::start_action(0x19);
+    ScriptedUnit::start_action(ACTION_BUILD);
 }
 
 void BuilderVehicle::own_start_ground_work()
 {
-    ScriptedUnit::start_action(0x1a);
+    ScriptedUnit::start_action(ACTION_WORK_GROUND);
 }
 
 int BuilderVehicle::own_is_doing_work()
 {
-    return work && (action_state == 0x3f || action_state == 0x40 || is_working(this));
+    return work && (action_state == BUILDER_LOOKS || action_state == BUILDER_TURNS
+        || is_working(this));
 }
 
-// A building to put at a tile: one of the kind 0x19 is made the one that
-// goes with its place (0x42ff60)
+// A building to put at a tile: a tunnel's entrance is made the one
+// that goes with its layer
 void BuilderVehicle::own_set_building_to_put(int x, int y, int z, int facing, int entry)
 {
     if (!is_in_level(x, y, z) || !FUN_00414e20(facing) || !FUN_00414e40(entry))
@@ -958,9 +966,9 @@ void BuilderVehicle::own_set_building_to_put(int x, int y, int z, int facing, in
     building_x = (BYTE)x;
     building_y = (BYTE)y;
     building_direction = (BYTE)(facing << 6);
-    work = 1;
+    work = BUILDS_BUILDING;
     building_layer = (BYTE)z;
-    if (values_of(entry)[0x7c / 4].word == 0x19)
+    if (values_of(entry)[VALUE_BUILDING_KIND].word == BUILDING_TUNNEL_ENTRANCE)
         entry = FUN_0042ff60(entry, building_layer);
     MapObject *building = make_map_object(entry, player_part(), 1);
     let_go(building_made);
@@ -978,7 +986,7 @@ void BuilderVehicle::own_set_building_to_put(int x, int y, int z, int facing, in
 void BuilderVehicle::own_set_ground_work(int work)
 {
     stop_work(1);
-    if (work >= 2 && work <= 9)
+    if (work >= BUILDS_WALL && work <= BUILDS_GROUND_4)
         this->work = (WORD)work;
 }
 
@@ -996,11 +1004,11 @@ int BuilderVehicle::own_can_work_from(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
-    if (work == 1) {
+    if (work == BUILDS_BUILDING) {
         if (building_or_site)
             return ((PlacedObject *)building_or_site)->FUN_0054a420(building_x, building_y, building_layer,
                                                                     building_direction, x, y, z);
-    } else if (work >= 2 && work <= 9) {
+    } else if (work >= BUILDS_WALL && work <= BUILDS_GROUND_4) {
         return FUN_0043f570(x, y, z);
     }
     return 0;
@@ -1039,7 +1047,7 @@ static __forceinline void append(PositionArray *list, PositionArray &points)
     copy_elements(&list->elements[count], points.elements, points.count);
 }
 
-// The way between two places in tiles, set by 0x44b790 and handed over by value
+// The way between two places in tiles, handed over by value
 #define WAY(find, x, y, to_x, to_y, list)                                                         \
     {                                                                                             \
         Position from(Position::unset);                                                           \
@@ -1074,11 +1082,11 @@ int BuilderVehicle::own_add_work_line(int x, int y, int z, int to_x, int to_y, i
     if (ON_TILES) {
         if (z == 1 || to_z == 1 || points.count > 0 || field_204 || field_208)
             return 0;
-        if (work == 5)
+        if (work == BUILDS_WIDE_BRIDGE)
             return FUN_00447450(x, y, z, to_x, to_y, to_z);
         return FUN_00449280(x, y, z, to_x, to_y, to_z);
     }
-    if (work == 7) {
+    if (work == BUILDS_WIDE_TUNNEL) {
         if (z != 1 || to_z != 1)
             return 0;
         if (!points.count) {
@@ -1099,7 +1107,7 @@ int BuilderVehicle::own_add_work_line(int x, int y, int z, int to_x, int to_y, i
             g_wide_tunnel_points.count = 0;
         return 1;
     }
-    if (work == 8) {
+    if (work == BUILDS_NARROW_TUNNEL) {
         if (z != 1 || to_z != 1)
             return 0;
         if (!points.count) {
@@ -1260,7 +1268,7 @@ int BuilderVehicle::own_next_work_point()
             last_point.z = 1;
             remove_first(&points);
             if (points.count) {
-                if (work == 2 && field_1b8 == 1) {
+                if (work == BUILDS_WALL && field_1b8 == 1) {
                     Level *level = player_part()->get_level();
                     if (FUN_0043fae0(work, &points, &last_point, &position, &level->edges,
                                      1, 1))

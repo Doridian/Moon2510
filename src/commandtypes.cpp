@@ -10,7 +10,7 @@ extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandTyp
 extern "C" void FUN_00458a90();         // the keys' codes by character
 extern "C" void FUN_00458ad0();         // the places in the table of names by command
 
-// One, by its fields +0, +4, +6 and +5; and with +8 or +8 and +0xc set too
+// One, by its fields; TYPE_8 and the one after it with one or two more
 #define TYPE(type_, a, b, c)                                                                      \
     made.FUN_00458a40();                                                                          \
     made.type = type_;                                                                            \
