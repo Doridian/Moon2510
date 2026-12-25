@@ -112,8 +112,9 @@ extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *nam
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
         Type_00619e40 one;
+        TextureImage *image = &images->elements[i];
         if (!file.read(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
-            || !images->elements[i].read(one.field_8, &file)) {
+            || !image->read(one.field_8, &file)) {
             file.destruct_called();
             return 0;
         }

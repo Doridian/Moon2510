@@ -371,8 +371,10 @@ void ConstructionDialog::show_part(int column, unsigned row, WideText *name,
         RECT under = { 0, 0, 0, 0 };
         button->place_inside_frame(&under);
         under.top = under.bottom - line;
-        field_334.add((Control *)put_text(cost->chars(), 0x9000000c, &under, button,
-                                          part_columns * row + 0x6a80 + column));
+        TextControl *price = new_text();
+        price->make_text(cost->chars(), 0x9000000c, &under, button->mesh_window,
+                         part_columns * row + 0x6a80 + column, g_looks[LOOK_NAME]);
+        field_334.add((Control *)price);
         return;
     }
     START_STATIC(g_part_tip_text, g_show_part_statics, 1, destruct_part_tip_text)

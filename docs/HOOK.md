@@ -2314,10 +2314,15 @@ changes the field in between, the two aren't the same. `make late-check`
 (`tools/latecheck.py`, Lost Souls) lists the candidates without running
 anything: beside each call that both versions make, the fields that one loads
 before it and the other only after it, if the callee may store at that offset.
-It follows straight code only, to the next call or the next way in or out, and
-tells fields by their offset alone. So a listed function is read (`FN=` shows
-both codes at the call), and some are nothing: two writes of a stream in
-another order, a value of a local's. None of the exact matches is listed.
+It follows the code to the next calls, sets those calls side by side that have
+the most alike about them (a compiler joins the ends of ways that are alike, so
+their number differs), and tells fields by their offset alone. So a listed
+function is read (`FN=` shows both codes at the call), and some are nothing: a
+local's release elsewhere, the same address by another base. All that both
+lists had were read, and what was real is mended; `make late-test` tries the
+tool on made-up functions. In our code it came from an inline function's
+by-value argument (`T *const &` reads it where it's used), from a member kept
+in a local, and from a comparison whose call isn't on the original's side.
 With `--again` it lists the fields that both read before a call and only one
 looks up again after it, along every way to the next calls: a switch on a
 state whose case ends by a call that may move the state on, where the original

@@ -677,8 +677,11 @@ extern "C" int g_orders_within_reach;
 __forceinline CActive *GameInterface::own_building()
 {
     CActive *building = (CActive *)only();
-    if (building && is_kind(building, OBJECT_BUILDING) && building->player_part() == part)
-        return building;
+    if (building && is_kind(building, OBJECT_BUILDING)) {
+        PlayerPart *own = part;
+        if (building->player_part() == own)
+            return building;
+    }
     return 0;
 }
 
@@ -2013,7 +2016,8 @@ void GameInterface::press_page_object(CountedObject *pressed, int a, int ctrl, i
 void GameInterface::look_at_object(CountedObject *pressed, int anothers)
 {
     MapObject *object = (MapObject *)pressed;
-    if (object && object->player_part() == part) {
+    PlayerPart *own;
+    if (object && (own = part, object->player_part() == own)) {
         TO_ITS_PLACE(object, current_view()->cameras[current_view()->camera_index])
     } else {
         // the original asks no object at all here too

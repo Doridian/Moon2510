@@ -13,8 +13,10 @@ int ListControl::LS_006436b0(int line, ByteText *text)
     if (line < 0 || line >= texts.count) {
         length = -1;
     } else {
-        Text taken(texts.elements[line]);
-        held.ref(&taken);
+        {
+            Text taken(texts.elements[line]);
+            held.ref(&taken);
+        }
         length = held.buffer->length;
     }
     {

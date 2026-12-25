@@ -70,25 +70,27 @@ static __forceinline CONTROL *make()
     return made ? made->construct() : 0;
 }
 
-static __forceinline void make_slider(Dialog *page, int id, const RECT &place)
+static __forceinline void make_slider(Dialog *const &page, int id, const RECT &place)
 {
     make<Slider>()->make_slider(SLIDER, &place, page, id, 0);
 }
 
-static __forceinline void make_box(Dialog *page, int id, const RECT &place)
+static __forceinline void make_box(Dialog *const &page, int id, const RECT &place)
 {
     make<EditControl>()->make_edit(EDIT_ONLY_READ, &place, page, id, 0);
 }
 
-static __forceinline void make_combo(Dialog *page, int id, const RECT &place)
+static __forceinline void make_combo(Dialog *const &page, int id, const RECT &place)
 {
     make<ComboBox>()->make_combo_box(COMBO, &place, page, id, 0);
 }
 
-static __forceinline void make_button(Dialog *page, int id, const char *text, const RECT &place,
-                                      Look *look)
+// look: its number, below 0 for none
+static __forceinline void make_button(Dialog *const &page, int id, const char *text, const RECT &place,
+                                      int look)
 {
-    make<Button>()->make_button(text, CHILD, &place, page, id, look);
+    Button *button = make<Button>();
+    button->make_button(text, CHILD, &place, page, id, look < 0 ? 0 : g_looks[look]);
 }
 
 // A page put in the panel, its tab with only its name's first letter unless
@@ -103,11 +105,12 @@ static __forceinline int make_page(Dialog *&slot, int index, const RECT &area, i
     look_up_text(&text, name);
     if (!is_wide)
         text.own_char(1) = 0;
-    return tabs()->insert_page(index, (InnerDialog *)slot, text.buffer->text, 0);
+    InnerDialog *made = (InnerDialog *)slot;
+    return tabs()->insert_page(index, made, text.buffer->text, 0);
 }
 
 // A label where the next controls go
-static __forceinline void add_label(Dialog *page, Place &at, WideText &text, const char *name)
+static __forceinline void add_label(Dialog *const &page, Place &at, WideText &text, const char *name)
 {
     look_up_text(&text, name);
     SIZE size = measure(text, LOOK_LABEL);
@@ -123,8 +126,8 @@ static __forceinline void add_text(ComboBox *box, WideText &text, const char *na
 }
 
 // Two controls a page has one below the other: a label and its slider
-static __forceinline void label_and_slider(Dialog *page, RECT &place, int height, WideText &text,
-                                           int id)
+static __forceinline void label_and_slider(Dialog *const &page, RECT &place, int height,
+                                           WideText &text, int id)
 {
     place.bottom = place.top + height;
     make_label(text.buffer->text, CHILD, place, page);
@@ -187,7 +190,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
 {
     if (!make_page(pages[2], 2, area, is_wide, text, "translateTabEditorBuildings"))
         return 0;
-    Dialog *page = pages[2];
+    Dialog *const &page = pages[2];
     int x = area.left, y = area.top;
 
     // The player's number, and the buttons to change it
@@ -207,16 +210,16 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
     make_box(page, EDIT_NUMBER, place);
     place.left = place.right;
     place.right += button;
-    make_button(page, BUTTON_LESS, g_empty_text, place, g_looks[LOOK_LESS]);
+    make_button(page, BUTTON_LESS, g_empty_text, place, LOOK_LESS);
     place.left = place.right;
     place.right += button;
-    make_button(page, BUTTON_MORE, g_empty_text, place, g_looks[LOOK_MORE]);
+    make_button(page, BUTTON_MORE, g_empty_text, place, LOOK_MORE);
     place.left = place.right + button / 2;
 
     look_up_text(&text, "translateEditorStartingPoint");
     size = measure(text, LOOK_LABEL);
     place.right = size.cx / 2 + size.cy + size.cx + x;
-    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, 0);
+    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, -1);
 
     // What there is to put: whose, what kind of thing and which
     place.left = size.cy + x;
@@ -248,7 +251,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
 
 // A label over a box with a number, both without the room there is around the
 // box's text
-static __forceinline void label_over_box(Dialog *page, RECT &place, int height, WideText &text,
+static __forceinline void label_over_box(Dialog *const &page, RECT &place, int height, WideText &text,
                                          int id)
 {
     make_label(text.buffer->text, CHILD, place, page);
@@ -261,7 +264,7 @@ __forceinline int MapEditor::make_special_page(const RECT &area, int is_wide, Wi
 {
     if (!make_page(pages[3], 3, area, is_wide, text, "translateEditorTabSpecial"))
         return 0;
-    Dialog *page = pages[3];
+    Dialog *const &page = pages[3];
     Place at(area, is_wide);
     at.after(make_group_buttons(page, at.rest()));
     at.after(make_buttons(page, at.rest(), 4, CHOICE, 1, 0x26, 1, 0x26, 0, 1, 0, 0, -1));
@@ -314,7 +317,7 @@ __forceinline int MapEditor::make_generator_page(const RECT &area, int is_wide, 
 {
     if (!make_page(pages[5], 5, area, is_wide, text, "translateEditorGenerator"))
         return 0;
-    Dialog *page = pages[5];
+    Dialog *const &page = pages[5];
     Place at(area, is_wide);
     look_up_text(&text, "translateEditorAltitude");
     SIZE size = measure(text, LOOK_LABEL);

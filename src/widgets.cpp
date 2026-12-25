@@ -1219,17 +1219,20 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
         } else {
             // One that meets the frame's bottom is made again, up to the
             // place's: with the byte of the line after those there were
+            ListLine *shown = shown_lines.at(i);
             const RECT &frame = this->look->freed_piece(0, 2);
-            if (shown_lines.at(i)->screen_place.bottom >= inner_place().bottom - height(frame)) {
+            if (shown->screen_place.bottom >= inner_place().bottom - height(frame)) {
                 client.top = shown_lines.at(i)->screen_place.top;
                 client.bottom = inner_place().bottom;
-                if (shown_lines.at(i))
-                    shown_lines.at(i)->give_up();
-                shown_lines.elements[i] = 0;
+                ListLine *&last = shown_lines.elements[i];
+                if (last)
+                    last->give_up();
+                last = 0;
                 ListLine *made = new_line();
-                if (shown_lines.at(i))
-                    shown_lines.at(i)->give_up();
-                shown_lines.elements[i] = made;
+                ListLine *&place = shown_lines.elements[i];
+                if (place)
+                    place->give_up();
+                place = made;
                 show_line(i, &client, look, field_b4.elements[first_line + lines]);
             }
         }

@@ -90,12 +90,11 @@ static __forceinline void list_map(ByteText &path, int start, FullMissionHeader 
     g_map_files.add(path.buffer->text);
 }
 
-static __forceinline int find_maps(int resource, ByteText &pattern, ByteText *path)
+static __forceinline void read_pattern(int resource, ByteText &pattern)
 {
     char text[256];
     unsigned length = LoadStringA(g_instance, resource, text, 255);
     assign_text(pattern, text, length);
-    return g_index.find_first(pattern.buffer->text, path);
 }
 
 // Both lists made: every map there is, but those whose names begin with ! only
@@ -103,8 +102,9 @@ static __forceinline int find_maps(int resource, ByteText &pattern, ByteText *pa
 static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &title,
                                    FullMissionHeader &header, ByteText &key, ByteText &other_key)
 {
-    int search = find_maps(PATTERN_MAPS, pattern, &path);
+    read_pattern(PATTERN_MAPS, pattern);
     int start = pattern.find('\\', -1) + 1;
+    int search = g_index.find_first(pattern.buffer->text, &path);
     if (search < 0)
         return NO_MAPS;
     do {
@@ -115,7 +115,8 @@ static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &
 
     // The others are asked for by what their files are called, not by their
     // paths: the original's mistake, it finds none so
-    search = find_maps(PATTERN_OTHER_MAPS, pattern, &path);
+    read_pattern(PATTERN_OTHER_MAPS, pattern);
+    search = g_index.find_first(pattern.buffer->text, &path);
     if (search < 0)
         return NO_OTHER_MAPS;
     do {

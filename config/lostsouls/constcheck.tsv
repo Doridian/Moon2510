@@ -80,13 +80,23 @@
 004ab810	bits:+128&fffffffc	read: the way % 4, which is & 3 in ours: it is 0 to 7
 004ab810	bits:+128&7	read: the way % 4 is & 3 in ours, so its & 7 is gone
 004ab810	bits:+98&38	read: how it moves, asked once for two regions in ours
+004ab810	bits:+11c&10000	has_to_look, in line there, is called in ours: it looks at it once
+004ab810	bits:+11c&20000	has_to_look, in line there, is called in ours: it looks at it once
+004ab810	bits:+12c&4000000	has_to_look, in line there, is called in ours: it looks at it once
 004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004adf70	told:+98=3	read: kind != 3, once more there; the same source
+004adf70	bits:+24&fffffe00	half its tile's x, for the byte with the heights of two tiles: the original does the same from the x it keeps in a register over calls
 004af2b0	told:+158<900000	read: who waits, 9 to 11, asked by another comparison
 004af2b0	told:+158<c00000	read: who waits, 9 to 11, asked by another comparison
 004af2b0	bits:0078dd90&1	read: the parity of a tile's x, taken from the table each time there
 004af2b0	bits:0078dd90&fffffffe	read: the parity of a tile's x, taken from the table each time there
 004af2b0	bits:0078ddb4&1000000	read: a tile's flag, tested at the loop's start and at its end there
+004af2b0	bits:+128&7	read whole: giving up and staying is written three times there, its ends are joined in ours; and one look for two in a row
+004af2b0	bits:+12c&4000000	read whole: giving up and staying is written three times there, its ends are joined in ours
+004af2b0	bits:+138&f	read whole: giving up and staying is written three times there, its ends are joined in ours
+004af2b0	bits:+98&7	read whole: is_free_in_air is in line twice there, called in ours
+004af2b0	told:+98=3	read whole: is_free_in_air is in line twice there, called in ours
+004af2b0	bits:00809280&7fff	read whole: what the tile after it allows is asked in each of two cases there, once before them in ours
 004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
 004b47b0	bits:+98&38	the test of how it moves asked twice there, joined in ours
 004b47b0	told:+98=18	the test of how it moves asked twice there, joined in ours
@@ -112,9 +122,14 @@
 004d7320	told:0077ade0<6	equivcheck agrees, every block run
 004d77a0	told:0077ade0<6	equivcheck agrees, every block run
 004da670	told:0077ade0<6	equivcheck agrees, every block run
+004db5d0	told:+fc=16	read: the same three looks at the building's kind, one by its address in ours
+004db5d0	told:+fc=17	read: the same three looks at the building's kind, one by its address in ours
+004db5d0	told:+fc=20	read: the same two looks at the building's kind, one by its address in ours
+004db5d0	told:+fc=b	read: the same two looks at the building's kind, one by its address in ours
 004e4100	bits:00764f3c&ffff0000	equivcheck agrees, every block run
 004e4340	field:+14	equivcheck agrees, every block run
 004e9930	bits:?&9000000c	read by games: a label's style by one test in all three places, 0x9080000c or 0x9000000c
+004fb450	float:-10	-scaled(10): 8168 takes it as scaled(-10), the same as _ftol cuts towards 0
 0050a170	bits:+64&ffff0000	equivcheck agrees, every block run
 00526a60	field:+110	three values copied to locals and back there; every block run, the same
 00526a60	field:+114	three values copied to locals and back there; every block run, the same
@@ -153,6 +168,8 @@
 00548200	told:+50<2	read by games: the kind 2's height asked for at two ends, joined in ours
 00550ae0	told:+98=20	read: an end or an inline test that the original has twice, ours once
 00550ae0	told:+98=28	read: an end or an inline test that the original has twice, ours once
+00550ae0	bits:+98&38	read whole: whether it flies is asked at the same ten places, at four of them by a call in ours
+00550ae0	told:+98=18	read whole: whether it flies is asked at the same ten places, at four of them by a call in ours
 00551be0	told:+100=1d	read: a switch counted down from 0x1b, all three cases there
 0055e610	global:007463d4	equivcheck agrees, every block run
 005664d0	global:008cda80	read by mvunit: the original has the loop unrolled
