@@ -3,6 +3,7 @@
 // Here one page stands for both: a session is made, or joined by the invite
 // that its host was given. The pages of the session itself (0x86 the host's, 0x87 a
 // guest's: src/setuppage.cpp) are the original's; the host's has the invite below.
+#include <ctype.h>
 #include <string.h>
 #include <strings.h>
 #include <string>
@@ -189,16 +190,15 @@ struct Words {
 };
 
 // Why a session couldn't be joined, for somebody who knows nothing of hubs. The
-// connection's own words can have an address before them
-static const char *words_for(const char *error)
+// connection's own words do for the rest: the versions differ, the game is full, too many
+// from one address. They can have an address before them, so they're shown and not logged
+static std::string words_for(const char *error)
 {
     static const Words words[] = {
         {"no invite", "That's no invite. Copy the whole line that the host's page shows."},
         {"nobody answers", "Nobody answers. The host may have left, or this computer can't reach it."},
         {"certificate", "This invite is of a game that's over. Ask the host for the one its page shows now."},
         {"isn't for this session", "This invite is no good any more. Ask the host for the one its page shows now."},
-        {"another version", "The host has another version of Moon2510. You both need the same one."},
-        {"full", "The game is full, or over."},
         {"without playing", "This program was built without playing over a network."},
         {"isn't in this build", "This program was built without playing over a network."},
         {"address already in use", "UDP port 2510 is taken: another game may be hosted on this computer."},
@@ -207,24 +207,27 @@ static const char *words_for(const char *error)
     for (const Words &one : words)
         if (strstr(error, one.error))
             return one.said;
-    return 0;
+    std::string own = error;
+    if (own.empty())
+        return "It didn't work, and the connection doesn't say why.";
+    own[0] = (char)toupper((unsigned char)own[0]);
+    return own.back() == '.' ? own : own + ".";
 }
 
 // What the page says, also after it was closed and opened again
 static std::string g_said;
 
-static void say(const char *text)
+static void say(const std::string &text)
 {
     g_said = text;
     if (g_main_menu_dialog && g_main_menu_dialog->control(SAID))
-        put_text(g_main_menu_dialog, SAID, text);
+        put_text(g_main_menu_dialog, SAID, text.c_str());
 }
 
 static void host_a_game(Dialog *page)
 {
     if (!moon_session_host(g_reachable ? REACHABLE_AT : THIS_MACHINE_ONLY)) {
-        const char *said = words_for(moon_session_error());
-        say(said ? said : "The game couldn't be hosted.");
+        say(words_for(moon_session_error()));
         return;
     }
     say("");
@@ -334,8 +337,7 @@ void moon_pages_frame()
     const char *why;
     switch (moon_session_join_end(&why)) {
     case JOIN_FAILED:
-        why = words_for(why);
-        say(why ? why : "The game couldn't be joined.");
+        say(words_for(why));
         break;
     case JOIN_DONE:
         say("Joined. The host hasn't opened the game yet...");

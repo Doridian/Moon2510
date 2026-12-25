@@ -301,20 +301,35 @@ when it goes, the lowest number still there is.
 WebTransport over HTTP/3, so QUIC over UDP, encrypted, at the path `/moon2510`. The
 client opens one stream, on which all that must arrive goes both ways, in frames: a
 byte for the kind, four for the size, and the rest (`protocol.go`). The first is the
-client's hello, with the protocol's version, the invite's key and a name. Unsure
+client's hello, with the protocol's version, the invite's key and a name. A second
+stream, opened when it's needed, has what the host says of the session (who's put out,
+the description) while its messages on the first are held up. Unsure
 messages are datagrams, four bytes for who they're for or from before them. One that's
 too large for a datagram goes on the stream; how large that is depends on the
 network (about 1200 bytes at first, 1400 later on an ordinary one).
 
 **The invite** is a link, `https://192.0.2.1:2510/moon2510#HASH.KEY`: the hub's
-address, its certificate's SHA-256 and the session's key, 16 random bytes. The
+address, its certificate's SHA-256 and a key, 16 random bytes. The
 certificate is made anew for each hub and signed by itself; clients take that one only,
 whatever name is in it. The hub takes only those who have the key. So the invite is a
 secret: it doesn't belong in a log or a bug report. A hub that listens at every address
-of its machine puts all of them in the invite that aren't loopback or link-local,
-and the client tries one after the other. Nothing outside is asked for the address that
-a router shows: whoever plays over the internet forwards the UDP port and puts their
-address in (`moon2510-hub -address`, or by hand).
+of its machine puts those in the invite that aren't loopback or link-local, 8 at
+most, and the client tries one after the other. They're IP addresses, never names, so
+whoever opens an invite asks no name's server. Nothing outside is asked for the address
+that a router shows: whoever plays over the internet forwards the UDP port and puts
+their address in (`moon2510-hub -address`, or by hand).
+
+**The key changes**, and the invites given out before are no good from then on, when
+
+- the host puts a player out: that one knew the key;
+- the session is over, the last player gone: the next one has its own;
+- the hub renews its certificate.
+
+Who's in the session stays in it. The host is told the new invite each time
+(`LINK_INVITE`), as is a player that becomes the host, and `moon2510-hub` prints it. A
+player whose connection was lost joins again by the invite it has, while others are
+still there and nobody was put out. Those put out are known by the key alone, not by
+their address or name: who's given the new invite by a friend is in again.
 
 ### Silence, and waiting for a slow machine
 
@@ -330,8 +345,13 @@ Two clocks, for two things:
 
 So a slow machine gets its 45 seconds, and one that's gone is out after 20 without the
 others waiting for the rest. A break of less than 20 seconds loses unsure messages only.
-Somebody who reads nothing from the stream for 60 seconds, though the machine
-answers, is out as well: the hub can't keep everything for it.
+
+Somebody who's connected and doesn't take what's sent, or takes less than 8 KB a second,
+holds the others up: the hub can't keep everything for it. It's out once something has
+waited 8 seconds for it, and after 3 when so much waits that the host can't go on
+(4 MB of the host's messages). One that takes more than that isn't out, however much
+waits. Nor does a break in the network count: after 5 seconds without a word the
+first clock above is the one that matters, and once it's over those 8 seconds begin anew.
 
 ### Limits
 
@@ -342,14 +362,34 @@ drops datagrams that make none. The client treats the hub the same way.
 | | |
 |---|---|
 | players | 16 |
-| what the hub keeps of one sender's until the receivers have it | 1 MB or 4096 messages; it doesn't read on, and only that sender waits |
+| what the hub keeps of one sender's until the receivers have it | 1 MB, of the host's 4 MB, or 4096 messages; it doesn't read on, and only that sender waits |
 | unsure messages waiting for one receiver | 512, 1 MB, 2 seconds |
-| from one sender | 4000 messages and 4 MB a second, twice that at once; more datagrams are dropped, frames wait |
-| connections that haven't joined | 64, 8 from one address, 10 seconds each; from 8 on, an address has to answer first |
+| from one guest, counted once for everyone it's for, 60 bytes more for each message | 1 MB a second of frames, more waits; 512 KB a second of datagrams, more is lost; after a pause 4 MB at once |
+| from the host | 4 times that; no limit in the program that has the hub |
+| connections that haven't joined | 64, 8 from one address, 10 seconds each |
+| players from one address | 4 (`moon2510-hub -players-of-address`); those on the hub's own machine aren't counted |
+| addresses in an invite | 8 |
 | what waits for the game to take it | 16 MB; 4096 unsure messages |
 
-Somebody with a great many addresses can still keep others from joining, though not
-disturb those who play.
+An address is an IPv4 address or an IPv6 network of 64 bits. It counts from the moment
+it has answered (QUIC's Retry, one more round trip for everyone who joins) to the end
+of that connection, wherever it moves to; packets with forged senders leave nothing in
+the hub. Somebody with a great many addresses can still keep others from joining, though
+not disturb those who play.
+
+What a game needs of these, measured with `tools/netplay.py --hub --orders`, all of UDP's
+bytes counted (each program's orders came by chance and were few; fights with large
+armies weren't played):
+
+| | from a guest, bytes a second | in its busiest second | to a guest | in its busiest second |
+|---|---|---|---|---|
+| 4 players, 4 times the usual speed | 870 | 10 262 | 1365 | 8736 |
+| 6 players, 4 times the usual speed | 6437 | 12 824 | 5249 | 10 759 |
+| 14 players, twice the usual speed | 727 | 12 947 | 2124 | 11 435 |
+
+Counted for each of the others, the busiest second of a guest among 14 is 170 KB. For the
+most that's thinkable, a message of 0x200 bytes at each of 20 ticks to 15 others, it's
+170 KB as well. The files a game lacks come from the host, before the game.
 
 ### Browsers
 
@@ -363,17 +403,19 @@ No web version is planned, and none has been tried. What it would rest on:
   them past (`TestCertificateForBrowsers`). A hub that runs longer makes a new one, and a
   new invite, after 7 days once nobody plays, after 11 in any case.
 - The hub lets a page of any site connect: the key is what counts.
-- One stream, datagrams and nothing else is used, all of which a page has.
+- Two streams, datagrams and nothing else is used, all of which a page has.
 
 ### What was tried
 
 All on one machine's loopback; no game between two machines has been played yet.
 `tools/netplay.py --hub` plays a skirmish of native programs over it and compares their
 traces, with packets lost and held up if asked to.
-`make hub-check` has the hub's tests, with Go's race detector (a network that loses
+`make hub-check` looks for published holes in the modules (govulncheck, if there's a
+network), then runs the hub's tests, with Go's race detector (a network that loses
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a
-full session), then two programs of 32 and 64 bits in all four pairings by link.h:
+full session, and `attack_test.go`, what a review of the hub found: guests that don't
+read, forged and half handshakes, old invites), then two programs of 32 and 64 bits in all four pairings by link.h:
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 

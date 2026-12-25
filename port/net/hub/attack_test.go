@@ -75,14 +75,15 @@ func TestGuestThatDoesNotReadHoldsNobodyUp(t *testing.T) {
 // Who's put out stays out.
 func TestPutOutStaysOut(t *testing.T) {
 	s, a := hosted(t)
-	b := joined(t, s.Invite(), "b")
+	invite := s.Invite()
+	b := joined(t, invite, "b")
 	b.expect(text(Came, 1, 0, "host"))
 	a.expect(text(Came, 2, 0, "b"))
 	if err := a.PutOut(2); err != nil {
 		t.Fatal(err)
 	}
 	b.expect(text(Lost, 0, LostPutOut, ""))
-	if again, err := Join(s.Invite(), "b"); err == nil {
+	if again, err := Join(invite, "b"); err == nil {
 		again.Close()
 		t.Error("back by the same invite")
 	}

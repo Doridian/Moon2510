@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
-	"strconv"
 	"strings"
 )
 
@@ -18,23 +17,24 @@ import (
 //
 // so a page could take it as it is: what comes before the # is the address for
 // WebTransport. The hash and the key are in base64url. Further addresses of the same
-// hub follow them, after a comma each.
+// hub follow them, after a comma each. An address is an IP address and a port, never a
+// name: joining asks nobody else.
 type invite struct {
-	addresses []string // host:port
+	addresses []netip.AddrPort
 	hash      certificateHash
 	key       [keySize]byte
 }
 
-const sessionPath = "/moon2510"
+const (
+	sessionPath   = "/moon2510"
+	addressesMost = 8
+)
 
 func (i *invite) String() string {
 	encode := base64.RawURLEncoding.EncodeToString
-	text := "https://" + i.addresses[0] + sessionPath + "#" + encode(i.hash[:]) + "." + encode(i.key[:])
+	text := "https://" + i.addresses[0].String() + sessionPath + "#" + encode(i.hash[:]) + "." + encode(i.key[:])
 	for _, address := range i.addresses[1:] {
-		if len(text)+1+len(address) >= InviteMost {
-			break
-		}
-		text += "," + address
+		text += "," + address.String()
 	}
 	return text
 }
@@ -50,19 +50,25 @@ func parseInvite(text string) (*invite, error) {
 	if err != nil || link.Scheme != "https" || link.Path != sessionPath || link.User != nil || link.RawQuery != "" {
 		return nil, errInvite // (not err: it has the text, key and all)
 	}
-	secrets, more, _ := strings.Cut(link.Fragment, ",")
+	secrets, more, further := strings.Cut(link.Fragment, ",")
 	hash, key, _ := strings.Cut(secrets, ".")
-	i := &invite{addresses: []string{link.Host}}
+	i := &invite{}
 	if !decodeExactly(i.hash[:], hash) || !decodeExactly(i.key[:], key) {
 		return nil, errInvite
 	}
-	if more != "" {
-		i.addresses = append(i.addresses, strings.Split(more, ",")...)
+	texts := []string{link.Host}
+	if further {
+		texts = append(texts, strings.Split(more, ",")...)
 	}
-	for _, address := range i.addresses {
-		if !goodAddress(address) {
+	if len(texts) > addressesMost {
+		return nil, errInvite
+	}
+	for _, text := range texts {
+		address, err := parseAddress(text)
+		if err != nil {
 			return nil, errInvite
 		}
+		i.addresses = append(i.addresses, address)
 	}
 	return i, nil
 }
@@ -72,35 +78,43 @@ func decodeExactly(to []byte, text string) bool {
 	return err == nil && copy(to, bytes) == len(to) && len(bytes) == len(to)
 }
 
-func goodAddress(address string) bool {
-	host, port, err := net.SplitHostPort(address)
-	number, wrong := strconv.ParseUint(port, 10, 16)
-	return err == nil && host != "" && wrong == nil && number != 0 && !strings.ContainsAny(host, "/?#@, ")
+var broadcast = netip.AddrFrom4([4]byte{255, 255, 255, 255})
+
+// parseAddress reads an IP address and a port that a hub can be at.
+func parseAddress(text string) (netip.AddrPort, error) {
+	address, err := netip.ParseAddrPort(text)
+	ip := address.Addr().Unmap()
+	if err != nil || address.Port() == 0 || ip.Zone() != "" || ip.IsUnspecified() || ip.IsMulticast() || ip == broadcast {
+		return netip.AddrPort{}, fmt.Errorf("%q isn't an IP address and a port that others could reach", text)
+	}
+	return netip.AddrPortFrom(ip, address.Port()), nil
 }
 
 // reachable is what an invite says for a hub that listens at an address: that one, or,
 // where it's every address of this machine, those that others may reach it by. IPv4
 // comes first, as more networks have it.
-func reachable(listens netip.AddrPort, own []netip.Addr) ([]string, error) {
+func reachable(listens netip.AddrPort, own []netip.Addr) ([]netip.AddrPort, error) {
 	if !listens.Addr().IsUnspecified() {
-		return []string{listens.String()}, nil
+		return []netip.AddrPort{listens}, nil
 	}
-	var four, six []string
+	var four, six []netip.AddrPort
 	for _, address := range own {
 		address = address.Unmap()
 		if !address.IsGlobalUnicast() {
 			continue
 		}
-		text := netip.AddrPortFrom(address, listens.Port()).String()
-		if address.Is4() {
-			four = append(four, text)
+		if at := netip.AddrPortFrom(address, listens.Port()); address.Is4() {
+			four = append(four, at)
 		} else {
-			six = append(six, text)
+			six = append(six, at)
 		}
 	}
+	// (as many as an invite may have, and room for IPv6 where a machine has a lot)
+	four = four[:min(len(four), max(addressesMost-len(six), addressesMost-2))]
+	six = six[:min(len(six), addressesMost-len(four))]
 	found := append(four, six...)
 	if len(found) == 0 {
-		return nil, fmt.Errorf("this machine has no address that others could reach")
+		return nil, errors.New("this machine has no address that others could reach")
 	}
 	return found, nil
 }

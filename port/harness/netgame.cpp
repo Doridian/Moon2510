@@ -27,6 +27,7 @@
 //                      and what arrives from each; none is carried out, as most parameters
 //                      make no sense. In a single player's game what's given goes to the
 //                      same three functions that it arrives at (PlayerPart's, wrapped here)
+#include <set>                          // (before windows.h, whose max is a macro)
 #include <windows.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -327,6 +328,23 @@ static void look_later(int type, CActive *unit)
         }
 }
 
+// The player's vehicles that weren't there from the start: factories made them, as nothing
+// else gives a player units in these games
+static int g_made;
+static void look_for_made(const Units &vehicles)
+{
+    static std::set<int> known;
+    bool first = known.empty();
+    for (int i = 0; i < vehicles.count; i++) {
+        int number = number_of(vehicles.units[i]);
+        if (!known.insert(number).second || first)
+            continue;
+        char said[100];
+        sprintf(said, "tick %u: unit %d has come out of a factory, the %d.\n", g_world_tick, number, ++g_made);
+        say(said);
+    }
+}
+
 static void say_effects()
 {
     char said[100];
@@ -377,6 +395,7 @@ static void give_some_order()
         return;
     }
     look_at_effects();
+    look_for_made(vehicles);
     static int orders;
     if (orders++ % 100 == 0) {
         char said[400];

@@ -18,7 +18,7 @@ when it comes in.
 | quic-go 0.66.0, qpack 0.6.0 (the quic-go authors, Google, Marten Seemann) | not in the repository: Go fetches it for `port/net/hub` (pinned by `go.sum`); compiled into `libmoon2510-net.so` and `moon2510-hub` | MIT |
 | webtransport-go 0.14.0 (Marten Seemann) | as quic-go | MIT |
 | httpsfv 1.1.1 (Kévin Dunglas) | as quic-go | BSD, 3 clauses |
-| golang.org/x/crypto 0.54.0, net 0.56.0, sys 0.47.0, text 0.40.0, and Go's own runtime and library (the Go authors) | as quic-go; Go's own from the Go that builds it | BSD, 3 clauses |
+| golang.org/x/crypto 0.61.0, net 0.65.0, sys 0.51.0, text 0.45.0, and Go's own runtime and library (the Go authors) | as quic-go; Go's own from the Go that builds it | BSD, 3 clauses |
 
 Whoever passes on a built `libmoon2510-net.so` or `moon2510-hub` has to pass on
 these licences' texts with it (`go mod download` puts each in its module's directory).
