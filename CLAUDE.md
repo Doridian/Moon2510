@@ -112,6 +112,8 @@ make progress       # how much of the game's code is decompiled, by functions an
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run
 tools/recording.py start  # play the original yourself, recorded into scratch/recordings/; `check` plays it again with ours and without (docs/HOOK.md)
+make hub            # the network game's hub (port/net/hub, Go): the library beside the native program, moon2510-hub
+make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make replay-check   # seven games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
 make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```

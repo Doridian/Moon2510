@@ -421,6 +421,80 @@ func TestHostLeaves(t *testing.T) {
 	}
 }
 
+// The host's own description stands: nothing the hub sent before it wipes it out.
+func TestHostsDescription(t *testing.T) {
+	s := listen(t)
+	is := func(p *tested, want string) {
+		t.Helper()
+		for until := time.Now().Add(5 * time.Second); string(p.Description()) != want; time.Sleep(time.Millisecond) {
+			if e, good := p.Next(all); good {
+				t.Fatal("not expected:", e)
+			}
+			if time.Now().After(until) {
+				t.Fatalf("%s has the description %q, not %q", p.name, p.Description(), want)
+			}
+		}
+	}
+	a := joined(t, s.Invite(), "a")
+	if err := a.Describe([]byte("a's")); err != nil { // before it has taken anything
+		t.Fatal(err)
+	}
+	a.nothing(100 * time.Millisecond)
+	is(a, "a's")
+	b := joined(t, s.Invite(), "b")
+	is(b, "a's") // there as soon as one has joined
+	a.expect(text(Came, 2, 0, "b"))
+	b.expect(text(Came, 1, 0, "a"))
+	// the last one of the host before, not taken yet when the new host has its own
+	a.Describe([]byte("a's second"))
+	a.Close()
+	b.expect(text(Gone, 1, GoneLeft, ""), text(HostNow, 2, 0, ""))
+	if err := b.Describe([]byte("b's")); err != nil {
+		t.Fatal(err)
+	}
+	b.nothing(100 * time.Millisecond)
+	is(b, "b's")
+	is(joined(t, s.Invite(), "c"), "b's")
+}
+
+// As many as there can be, all talking at once.
+func TestFullHouse(t *testing.T) {
+	s := listen(t)
+	var all []*tested
+	for n := range PlayersMost {
+		all = append(all, joined(t, s.Invite(), fmt.Sprint(n)))
+	}
+	const count = 60
+	for _, p := range all {
+		go func() {
+			for i := range count {
+				p.Send(All, make([]byte, 300), false)
+				p.Send(All, []byte(fmt.Sprint(i)), true)
+				time.Sleep(10 * time.Millisecond)
+			}
+		}()
+	}
+	least := count * PlayersMost
+	for _, p := range all {
+		sure, loose, sent := 0, 0, 0
+		for sure < count*(PlayersMost-1) || sent < count {
+			e, good := p.next(10 * time.Second)
+			switch {
+			case !good:
+				t.Fatalf("%s has %d messages, and %d Sent", p.name, sure, sent)
+			case e.Kind == Message && e.Value == 1:
+				sure++
+			case e.Kind == Message:
+				loose++
+			case e.Kind == Sent:
+				sent++
+			}
+		}
+		least = min(least, loose)
+	}
+	t.Logf("of %d unsure messages each has at least %d", count*(PlayersMost-1), least)
+}
+
 // A hub by itself goes on without its players.
 func TestSessionAfterSession(t *testing.T) {
 	s := listen(t)

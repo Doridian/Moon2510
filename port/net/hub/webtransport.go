@@ -474,5 +474,7 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn := r.Context().Value(connectionKey{}).(*quic.Conn)
-	s.serve(&webConnection{Stream: stream, session: session, end: func() {}}, false, func() { s.known(conn) })
+	// A connection is for one session. (Its place in the hub is gone with that.)
+	end := func() { conn.CloseWithError(quic.ApplicationErrorCode(http3.ErrCodeNoError), "") }
+	s.serve(&webConnection{Stream: stream, session: session, end: end}, false, func() { s.known(conn) })
 }
