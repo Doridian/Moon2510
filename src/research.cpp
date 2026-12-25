@@ -10,14 +10,14 @@
 extern "C" const float DAT_007455a4[4];
 
 // Console variables (0x4012d0 and 0x401340 register them through 0x6f0ec0;
-// 0x4027d0 clears both): research done at once, for every player or for
+// FUN_004027d0 clears both): research done at once, for every player or for
 // those whose +0x48 is 1
 extern "C" int DAT_0076bf70;
 extern "C" int DAT_0076bf74;
 
 // An entry out of the queue: the next one ready begun if it was the one
-// being researched, the ones after it renumbered (inline in 0x46e170 and
-// 0x46ea90)
+// being researched, the ones after it renumbered (inline in Player::FUN_0046e170 and
+// Player::FUN_0046ea90)
 static __forceinline void remove_entry(Player *player, int i)
 {
     player->research_queue.remove_at(i);
@@ -34,7 +34,7 @@ static __forceinline void remove_entry(Player *player, int i)
     player->renumber();
 }
 
-// An item's entry in the queue, or -1 (inline where 0x46f0a0 isn't called)
+// An item's entry in the queue, or -1 (inline where Player::FUN_0046f0a0 isn't called)
 static __forceinline int find_entry(Player *player, int item)
 {
     for (int i = 0; i < player->research_queue.count; i++)
@@ -150,7 +150,7 @@ void Player::FUN_0046ec50(int item)
 }
 
 // Every queued item of the player's race (or of none) that needs the item,
-// out of the queue (0x46ea90, which comes back here for what needs those)
+// out of the queue (Player::FUN_0046ea90, which comes back here for what needs those)
 void Player::FUN_0046ee30(int item)
 {
     int count = g_parameters.items.count;
@@ -258,7 +258,7 @@ int Player::FUN_0046ef10()
 
 // The entry being researched done: out of the queue, into the player's
 // research, each of its parts and its +0x58 told, and the next one ready
-// begun (inline twice in 0x46f200)
+// begun (inline twice in Player::FUN_0046f200)
 static __forceinline void finish(Player *player)
 {
     int item = player->research_queue.elements[player->research_index].item_index;
@@ -324,7 +324,7 @@ void Player::FUN_0046f200()
 }
 
 // One part's share of a round of a payment, by its labs: all its money if
-// that's less, with a message the first time (inline in 0x46f5c0)
+// that's less, with a message the first time (inline in Player::FUN_0046f5c0)
 static __forceinline void pay_share(Player *player, int level, int round,
                                     int &amount, ResearchQueueEntry *entry,
                                     int &short_of, int &paid_in_full)

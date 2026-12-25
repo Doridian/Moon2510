@@ -84,7 +84,7 @@ int Mount::own_make_from_entry(int entry)
     return 1;
 }
 
-void Mount::own_set_up(int a)
+void Mount::own_set_up(int unused)
 {
     for (MapObject *object = parent; object; object = object->parent)
         if (IS_A(object, OBJECT_ACTIVE)) {
@@ -99,12 +99,12 @@ void Mount::own_set_up(int a)
     lowest_tilt = 0;
 }
 
-MapObject *Mount::own_child(int a)
+MapObject *Mount::own_child(int unused)
 {
     return object_on_it;
 }
 
-int Mount::own_put_child(MapObject *object, int a, int b)
+int Mount::own_put_child(MapObject *object, int unused, int unused_2)
 {
     hold(object_on_it, object);
     if (!this || !object->parent)
@@ -112,12 +112,12 @@ int Mount::own_put_child(MapObject *object, int a, int b)
     return 1;
 }
 
-void Mount::own_remove_child(MapObject *part, int b)
+void Mount::own_remove_child(MapObject *part, int unused)
 {
     remove_ammunition_object(-1);
 }
 
-int Mount::own_remove_ammunition_object(int a)
+int Mount::own_remove_ammunition_object(int unused)
 {
     if (object_on_it) {
         object_on_it->parent = 0;
@@ -256,12 +256,12 @@ void Mount::FUN_0045e7b0()
     update_place();
 }
 
-int Mount::own_tick(int a)
+int Mount::own_tick(int bits)
 {
-    if (!MapObject::tick(a))
+    if (!MapObject::tick(bits))
         return 0;
     if (object_on_it)
-        object_on_it->tick(a);
+        object_on_it->tick(bits);
     return 1;
 }
 
@@ -336,11 +336,11 @@ WORD Mount::own_max_ammo()
     return 0;
 }
 
-void Mount::own_set_lights(int a)
+void Mount::own_set_lights(int on)
 {
     if (object_on_it)
-        object_on_it->set_lights(a);
-    lights_on = (BYTE)a;
+        object_on_it->set_lights(on);
+    lights_on = (BYTE)on;
 }
 
 WORD Mount::own_players_seeing()
@@ -533,7 +533,7 @@ int TimedEffect::own_write(Stream *stream)
     return 1;
 }
 
-int TimedEffect::own_tick(int a)
+int TimedEffect::own_tick(int bits)
 {
     if (ticks_left > 0 && --ticks_left == 0) {
         leave_map(0);
@@ -958,13 +958,13 @@ int Debris::own_write(Stream *stream)
 }
 
 // Taken away: what it leaves behind it is over with its last puff
-void Debris::own_leave_map(int a)
+void Debris::own_leave_map(int keeps_number)
 {
     if (puffs) {
         puffs->end_with_last_puff();
         clear(puffs, g_null_object_debris);
     }
-    PlacedObject::own_leave_map(a);
+    PlacedObject::own_leave_map(keeps_number);
 }
 
 void Debris::own_release_all()
@@ -987,9 +987,9 @@ extern "C" void *__stdcall FUN_00460410(unsigned size);
 // Moved by a tick: down in a curve, until it's over, out of its level or in
 // the ground. For its first ticks (field_8c) what's on the ground doesn't
 // stop it.
-int Debris::own_tick(int a)
+int Debris::own_tick(int bits)
 {
-    if (!MapObject::tick(a))
+    if (!MapObject::tick(bits))
         return 0;
     if (--ticks_left <= 0) {
         leave_mark();

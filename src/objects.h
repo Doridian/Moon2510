@@ -20,17 +20,17 @@ public:
     void destruct();                    // the destructor
     Mount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
     int own_make_from_entry(int entry);  // slot 6: made of an entry
-    void own_set_up(int a);             // slot 7
+    void own_set_up(int unused);        // slot 7
     void update_place();                // its place and angles on what it's on
     void own_release_held();            // slot 5: what's on it off it, and let go of
     void own_release_all();             // slots 14 and 15
     void own_leave_level(Level *level);
     int own_read(Stream *stream);               // slot 1: read
     int own_write(Stream *stream);              // slot 2: written
-    MapObject *own_child(int a);            // slot 27: the first object on it
-    int own_put_child(MapObject *object, int a, int b); // slot 28: put on it
-    int own_remove_ammunition_object(int a);  // slot 29: taken off it
-    void own_remove_child(MapObject *part, int b);     // slot 30: the same, by slot 29
+    MapObject *own_child(int unused);       // slot 27: the first object on it
+    int own_put_child(MapObject *object, int unused, int unused_2); // slot 28: put on it
+    int own_remove_ammunition_object(int unused);  // slot 29: taken off it
+    void own_remove_child(MapObject *part, int unused);  // slot 30: the same, by slot 29
     MapObject *own_mounted_object(int place);   // slot 33: one of the four more
     int own_mount_object(MapObject *object, int place);     // slot 34: one of them put on it,
                                         // in the first place free with -1
@@ -48,10 +48,10 @@ public:
     int own_sight_range();              // slot 39
     BYTE own_answer_shot(CountedObject *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
-    int own_tick(int a);                // slot 40
+    int own_tick(int bits);             // slot 40
     WORD own_get_ammo();                // slot 58, the first object's
     WORD own_max_ammo();                // slot 59, likewise
-    void own_set_lights(int a);         // slot 20
+    void own_set_lights(int on);        // slot 20
     WORD own_players_seeing();          // slot 44, of turn_range's
 
     MapObject *object_on_it;            // the objects on it, held
@@ -112,7 +112,7 @@ public:
     int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
     int own_read(Stream *stream);               // slot 1: read
     int own_write(Stream *stream);              // slot 2: written
-    int own_tick(int a);                // slot 40, a tick: 0 once its time is up
+    int own_tick(int bits);             // slot 40, a tick: 0 once its time is up
 
     int ticks_left;                     // the ticks left
     int all_ticks;                      // of how many
@@ -154,7 +154,7 @@ public:
 };
 
 // The light between two objects (0x98 bytes, kind 0x2100401, from the pool
-// 0x460b30): what BuildingTransport builds with. Its position is one end, the
+// FUN_00460b30): what BuildingTransport builds with. Its position is one end, the
 // position more the other.
 class BuildingBeam : public PlacedEffect {
 public:
@@ -236,8 +236,8 @@ public:
     int own_read(Stream *stream);               // slot 1: read
     int own_write(Stream *stream);              // slot 2: written
     void own_release_all();             // slot 14
-    void own_leave_map(int a);          // slot 16: taken away
-    int own_tick(int a);                // slot 40: a tick
+    void own_leave_map(int keeps_number);  // slot 16: taken away
+    int own_tick(int bits);             // slot 40: a tick
     void send_off(const Position *position, const Angles *facing);
                                         // put on the map and sent off, somewhat at random
     void leave_mark();                  // the mark it leaves where it comes down, and
@@ -253,7 +253,7 @@ public:
     PuffSource *puffs;                  // the puffs it leaves behind it, held
 };
 
-// 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, 0x47b4b0):
+// 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, FUN_0047b4b0):
 // each an index of g_cursor_ranks
 class CursorTable {
 public:

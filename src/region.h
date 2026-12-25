@@ -8,7 +8,7 @@
 
 class MapRegion;
 
-// An element of the arrays of them (0x63b4f0's): a region held, which the
+// An element of the arrays of them (FUN_0063b4f0's): a region held, which the
 // game hands out by value
 struct HeldRegion {
     HeldRegion() : region(0) {}
@@ -96,7 +96,7 @@ public:
 extern "C" void *__stdcall FUN_00461960(unsigned size);
 extern "C" void __stdcall FUN_00461aa0(void *region);
 
-// A region of the map (0x50 bytes; vtable 0x73a9c8, made in 0x562fb0): tiles
+// A region of the map (0x50 bytes; vtable 0x73a9c8, made in FUN_00562fb0): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
 // 16 tiles
 class MapRegion : public Counted {
@@ -135,7 +135,7 @@ public:
     int inner_y;                        // and y
     BYTE ground_kind;                   // bit 0: in the tunnels; bits 1 and 2 the kind of
                                         // ground, as bits 3 to 5 of a unit's values' +0x98;
-                                        // bit 7: cleared by 0x55cdb0
+                                        // bit 7: cleared by Level::FUN_0055cdb0
     BYTE unknown_11;
     WORD way_distance;                  // how far it is from where the search began
     WORD last_search;                   // the search that saw it last

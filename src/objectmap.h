@@ -1,5 +1,5 @@
 // The live objects by their number (+0x6c, src/unit.h): what the
-// multiplayer game's messages call them by (0x54c2a0 finds one).
+// multiplayer game's messages call them by (FUN_0054c2a0 finds one).
 #ifndef E2150_OBJECTMAP_H
 #define E2150_OBJECTMAP_H
 
@@ -20,7 +20,7 @@ struct ObjectNumberEntry {
 };
 
 // The map (the shape of MFC's CMap; the static at g_objects_by_number, made by
-// 0x5463c0 with 17 buckets and blocks of 10)
+// FUN_005463c0 with 17 buckets and blocks of 10)
 class ObjectNumberTable {
 public:
     static const Vftable vftable;

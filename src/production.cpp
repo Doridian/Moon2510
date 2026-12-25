@@ -541,16 +541,16 @@ int PlayerResearch::best_chassis(int id)
 
 // Whether two masks go together: the same in bit 0, and one of the others
 // in both
-static __forceinline int fits_together(unsigned a, unsigned b)
+static __forceinline int fits_together(unsigned mask, unsigned other)
 {
-    return !((a ^ b) & 1) && (a & b & ~1);
+    return !((mask ^ other) & 1) && (mask & other & ~1);
 }
 
-extern "C" int __stdcall masks_match(unsigned a, unsigned b)
+extern "C" int __stdcall masks_match(unsigned mask, unsigned other)
 {
-    if ((a ^ b) & 1)
+    if ((mask ^ other) & 1)
         return 0;
-    return (a & b & ~1) != 0;
+    return (mask & other & ~1) != 0;
 }
 
 int PlayerResearch::add_or_find_record(ProductionRecord *record)
@@ -1049,19 +1049,19 @@ void __stdcall PlayerResearch::add_up_costs(ProductionRecord *record)
 extern "C" void __stdcall FUN_00455750(const ParameterValue *values, int *a, int *b, int *c, int *d,
                                        PlayerResearch *player);
 
-void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b, int *c, int *d,
-                                  int *e)
+void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *hits, int *distance, int *flying,
+                                  int *ammunition, int *mines)
 {
-    *a = -1;
-    *b = -1;
-    *c = -1;
-    *d = -1;
-    *e = -1;
+    *hits = -1;
+    *distance = -1;
+    *flying = -1;
+    *ammunition = -1;
+    *mines = -1;
     if (record->product == -1)
         return;
     const ParameterValue *entry = g_parameters.values(record->product);
     if (MAKES_A(entry, OBJECT_MINELAYER))
-        *e = entry[52].word;
+        *mines = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->places[i].equipment == -1)
@@ -1070,18 +1070,18 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
         if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
-                if (*a == -1)
-                    *a = add_a;
+                if (*hits == -1)
+                    *hits = add_a;
                 else
-                    *a += add_a;
-            if (most_b > *b)
-                *b = most_b;
-            if (most_c > *c)
-                *c = most_c;
-            if (*d == -1)
-                *d = add_d;
+                    *hits += add_a;
+            if (most_b > *distance)
+                *distance = most_b;
+            if (most_c > *flying)
+                *flying = most_c;
+            if (*ammunition == -1)
+                *ammunition = add_d;
             else
-                *d += add_d;
+                *ammunition += add_d;
         }
         if (record->places[i].entry_in_equipment == -1)
             continue;
@@ -1089,18 +1089,18 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *a, int *b
         if (MAKES_A(part, OBJECT_WEAPON)) {
             FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
-                if (*a == -1)
-                    *a = add_a;
+                if (*hits == -1)
+                    *hits = add_a;
                 else
-                    *a += add_a;
-            if (most_b > *b)
-                *b = most_b;
-            if (most_c > *c)
-                *c = most_c;
-            if (*d == -1)
-                *d = add_d;
+                    *hits += add_a;
+            if (most_b > *distance)
+                *distance = most_b;
+            if (most_c > *flying)
+                *flying = most_c;
+            if (*ammunition == -1)
+                *ammunition = add_d;
             else
-                *d += add_d;
+                *ammunition += add_d;
         }
     }
 }

@@ -302,17 +302,17 @@ MapObject *MapObject::leave_remains(int amount, int kinds)
 
 // --- a record's kind -------------------------------------------------------
 
-// What 0x475870 says of a unit, of what a production record makes: the kind,
+// What FUN_00475870 says of a unit, of what a production record makes: the kind,
 // whether it has a weapon, and whether it flies
-extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b)
+extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *flies)
 {
     const ParameterValue *values = g_parameters.values_by_id(record->product);
     *weapon = 0;
-    *b = 0;
+    *flies = 0;
     unsigned kind = values->word;
     if (kind != 0xc00101)
         return kind;
-    *b = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
+    *flies = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
     for (int i = 0; i < 4; i++) {
         int id = record->places[i].equipment;
         if (id == -1)
@@ -583,7 +583,7 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
 
 // The scripts a kind of unit can have, the one it's given first ahead of the
 // others
-extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray *ids,
+extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
                                        WideTextArray *titles)
 {
     WideText title;
@@ -598,7 +598,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
     FUN_00475ac0(ids, titles, &g_script_sorts);
     int count = ids->count;
     for (int i = 0; i < count; ) {
-        if (is_of_sort(kind, g_script_sorts.elements[i], weapon, b)) {
+        if (is_of_sort(kind, g_script_sorts.elements[i], weapon, flies)) {
             i++;
             continue;
         }
@@ -619,7 +619,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
     }
 
     GUID first;
-    FUN_00475970(kind, weapon, b, &first, 1);
+    FUN_00475970(kind, weapon, flies, &first, 1);
     for (int j = 0; j < ids->count; j++) {
         if (memcmp(&ids->elements[j], &first, sizeof(GUID)))
             continue;
@@ -958,7 +958,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
         release(found);                                                         \
     }
 
-// The same from what 0x479d50 writes: tiles counted from the level's corner,
+// The same from what FUN_00479d50 writes: tiles counted from the level's corner,
 // the layer with them, and the tiles of what it's linked to. The link of one
 // that can't be made yet is given back, linked 0 then; without units and
 // what's of kind 0x801 if that's asked.
@@ -1088,7 +1088,7 @@ static __forceinline int is_there(const MapObject *object)
     return object && object->flags & 2 && object->flags & 4;
 }
 
-// What 0x479420 makes the same object of. Shots and what's of kind 0x80101
+// What FUN_00479420 makes the same object of. Shots and what's of kind 0x80101
 // have none, and aren't.
 extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *out)
 {

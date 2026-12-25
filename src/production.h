@@ -187,10 +187,10 @@ public:
 
     int record_id;                      // its id, or -1
     int product;                        // what it makes: a parameter entry's id
-                                        // (0x577000 reads the entry through it)
+                                        // (ResearchAi::FUN_00577000 reads the entry through it)
     unsigned kind_flags;                // bits: 0x20 made in a building of kind
                                         // 5, 2 in one of kind 7, neither in one
-                                        // of kind 6 or 0x21 (0x57b690)
+                                        // of kind 6 or 0x21 (PartAi::FUN_0057b690)
     int build_ticks;                    // the sums of its entries' +0x14 and +0x10
     int cost;                           // (PlayerResearch::add_up_costs): its shield's cost in +0x14 too
     int shield;                         // its shield: which of the entry's shields'
@@ -206,7 +206,7 @@ public:
 };
 
 // A name put together of a record's entries' (name_of_record) or a design's
-// (0x52baf0), through the language table (not decompiled)
+// (FUN_0052baf0), through the language table (not decompiled)
 extern "C" WideText *__stdcall name_of_record(WideText *out, const ProductionRecord *record);
 extern "C" WideText *__stdcall FUN_0052baf0(WideText *out, const VehicleDesign *design);
 

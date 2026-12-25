@@ -2,7 +2,7 @@
 // made (PlacedObject::join_numbered_objects), taken out as they go, found by the multiplayer game.
 #include <windows.h>
 #include <stdlib.h>
-#include "player.h"                     // for VC6: 0x546400 matches with it read here
+#include "player.h"                     // for VC6: FUN_00546400 matches with it read here
 #include "unit.h"
 #include "lists.h"
 #include "objectmap.h"
