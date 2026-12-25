@@ -17,6 +17,7 @@
 #include "view.h"
 #include "widgets.h"
 #include "window.h"
+#include "controlflags.h"
 
 // --- the briefing -----------------------------------------------------------
 
@@ -160,7 +161,7 @@ static __forceinline void next_line(RECT &rect)
 enum { GOAL_1 = 1, GOAL_2 = 2 };
 static __forceinline void set_look(TextControl *mark, unsigned state)
 {
-    mark->control_flags = mark->control_flags & ~0x3f00 | state << 8;
+    mark->control_flags = mark->control_flags & ~CONTROL_VARIANT | state << 8;
 }
 
 // A goal's text shown, beside its mark

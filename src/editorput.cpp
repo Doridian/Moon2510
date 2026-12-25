@@ -274,7 +274,7 @@ const int DEPTH = 0x200;
 void MapEditor::dig_tunnels(RECT tiles, int keys)
 {
     int x, y;
-    if (keys & 1) {
+    if (keys & MK_LBUTTON) {
         if (field_f94) {
             for (y = tiles.top; y < tiles.bottom; y++)
                 for (x = tiles.left; x < tiles.right; x++)
@@ -302,7 +302,7 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
                 g_tunnel_tile_looks[y][x] = (BYTE)((tunnel_set << 4) + look);
             }
         make_tunnel_walls(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
-    } else if (keys & 2) {
+    } else if (keys & MK_RBUTTON) {
         for (y = tiles.top; y < tiles.bottom; y++)
             for (x = tiles.left; x < tiles.right; x++) {
                 if (!field_f94 && g_tiles[y][x] & TUNNEL) {

@@ -110,7 +110,7 @@ int ConstructionDialog::own_mouse_moved(int x, int y, unsigned keys)
 
 int ConstructionDialog::drag_scroll(int x, int y, unsigned keys, int parts)
 {
-    if (keys & 2) {
+    if (keys & MK_RBUTTON) {
         if (!right_button_down) {
             right_button_down = 1;
             press_x = x;

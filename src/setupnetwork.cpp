@@ -13,6 +13,7 @@
 #include "views.h"
 #include "game.h"
 #include "turnflags.h"
+#include "controlflags.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
@@ -821,7 +822,7 @@ void GameSetup::show_file_coming(Dialog *page)
         if (g_blink_count % 5 == 0) {
             g_blink_count = 0;
             Control *line = (Control *)page->control(MISSING_ID);
-            box(page, MISSING_ID)->set_shown(~line->control_flags & 0x4000 ? 0 : 5);
+            box(page, MISSING_ID)->set_shown(~line->control_flags & CONTROL_HIDDEN ? 0 : 5);
         }
     }
     text.release();
@@ -990,7 +991,7 @@ int GameSetup::show_host_places(Dialog *page, int now)
     for (int i = 0; i < PLACES; i++) {
         ComboBox *who = box(page, PLAYERS_ID + i);
         ComboBox *race = box(page, RACES_ID + i);
-        if (~who->list->control_flags & 0x4000)
+        if (~who->list->control_flags & CONTROL_HIDDEN)
             continue;
         if (place_owners[i] == -1) {
             who->set_shown(0);

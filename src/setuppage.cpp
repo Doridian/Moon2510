@@ -11,6 +11,7 @@
 #include "names.h"
 #include "progress.h"
 #include "turnflags.h"
+#include "controlflags.h"
 
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
@@ -185,7 +186,7 @@ void GameSetup::choose_kind(Dialog *page, int kind)
         box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
     }
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0)
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0)
         show_races(page);
 }
 
@@ -193,7 +194,7 @@ void GameSetup::choose_option(Dialog *page, int which, int state)
 {
     FUN_006ce280(game_script, which + FIRST_CHOICE, state);
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0) {
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0) {
         show_races(page);
         Text text;
         show_resources(page, &text);

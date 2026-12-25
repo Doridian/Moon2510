@@ -10,6 +10,7 @@
 #include "unitbase.h"
 #include "pagetools.h"
 #include "port.h"
+#include "controlflags.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the interface's scale
@@ -756,7 +757,7 @@ void ConstructionDialog::refresh()
                         if (model_shown(i) && i - first_model < model_shield_bars.count) {
                             if (((MapObject *)g_models_shown.elements[i])->get_max_shield()) {
                                 ProgressBar *bar = model_shield_bars.elements[i - first_model];
-                                if (bar->control_flags & 0x4000) {
+                                if (bar->control_flags & CONTROL_HIDDEN) {
                                     bar->set_shown(5);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(0);
                                     MODEL_CONTROL(field_3d4, i)->set_shown(5);
@@ -770,7 +771,7 @@ void ConstructionDialog::refresh()
                                     / ((MapObject *)g_models_shown.elements[i])->get_max_shield());
                             } else {
                                 ProgressBar *bar = model_shield_bars.elements[i - first_model];
-                                if (!(bar->control_flags & 0x4000)) {
+                                if (!(bar->control_flags & CONTROL_HIDDEN)) {
                                     bar->set_shown(0);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(5);
                                     MODEL_CONTROL(field_3d4, i)->set_shown(0);

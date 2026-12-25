@@ -992,8 +992,8 @@ public:
     Window *window;                     // the window it's in
     ControlTip *tip;                    // its tip, or 0
     int id;                             // its id, or -1
-    DWORD control_flags;                // bits; 0: disabled, 1: focused, 14: hidden, 15: open;
-                                        // the others by the class
+    DWORD control_flags;                // its bits (src/controlflags.h): disabled, hidden, ...; most
+                                        // by the class
 };
 
 // A control's tip: a text shown by the mouse once it stays on the control

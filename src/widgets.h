@@ -152,7 +152,7 @@ public:
 };
 
 // The base of sliders and scroll bars (0x7c bytes; its constructor only
-// inline). control_flags' bit 16: upright; 17: its end isn't at its start
+// inline). Its flags are RANGE_ in src/controlflags.h
 class RangeControl : public Control {
 public:
     RangeControl *LS_0063ca50();        // the constructor
@@ -453,10 +453,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// A list (0xe8 bytes). control_flags' bits 20 and 21: how
-// it's selected from: 0 one line, 1 none, 2 any, each turned by a click, 3
-// any, with Shift and Ctrl; 23 and 24: scrolled by the mouse with its right
-// button, pressed and moved; 25: it can't have the focus
+// A list (0xe8 bytes), of whose lines one, none or several can be selected.
+// Its flags are SCROLL_ and LIST_ in src/controlflags.h
 class ListControl : public ScrollControl {
 public:
     virtual void tell_parent(int message, int param);   // the window told
@@ -466,7 +464,7 @@ public:
     ListControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int make_list(unsigned flags, const RECT *rect, Window *window, int id,
                   Look *look);                  // made, by the flags' bits
-    void FUN_006324d0(int on);          // control_flags' bit 27
+    void FUN_006324d0(int on);          // whether its lines end at its right edge
     unsigned own_enable(int enable);                // slot 40
     void own_set_focus_child(Window *child, int capture);   // slot 29
     Window *own_child_window(int index);            // slot 7: the lines, then the bars
@@ -583,8 +581,8 @@ public:
     ComboBox *combo_box;                // the combo box
 };
 
-// A text to edit (0x90 bytes). control_flags' bit 25: it
-// can only be read, 26: it's a password, 20 and 21: how it's set
+// A text to edit (0x90 bytes). Its flags are SCROLL_ and EDIT_ in
+// src/controlflags.h
 class EditControl : public ScrollControl {
 public:
     virtual int tell_window(int message, int param);    // the window told
@@ -594,7 +592,7 @@ public:
                   Look *look);                  // made
     EditControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     void destruct();                    // the destructor
-    void set_wrapped(int on);           // control_flags' bit 19: no bar across
+    void set_wrapped(int on);           // SCROLL_NO_BAR_ACROSS: no bar across
     const WCHAR *own_shown_text();                   // slot 11: the text, or asterisks
     unsigned own_text_flags();                      // slot 12
     unsigned own_caret_and_selection();             // slot 13
@@ -614,7 +612,7 @@ public:
     void paste();                       // the clipboard's text put in
     int character_at(int x, int y);     // the character at a point, or -1
     SIZE caret_offset();                // how far the caret is from the text's start
-    // A text to read (control_flags' bit 27) is dragged with the right or the
+    // A text to read (EDIT_LINES) is dragged with the right or the
     // middle button, and turned by the wheel; Lost Souls' slots
     int LS_00644bf0();                              // 18: the bar moved to where its text scrolled
     int own_mouse_moved(int x, int y, int keys);    // 20: the mouse moved
@@ -654,8 +652,8 @@ public:
     ComboBox *combo_box;                // the combo box
 };
 
-// A combo box (0x7c bytes). control_flags' bits 16 and 17:
-// 2 or 3 when its list drops down, 18: focus_part keeps the mouse
+// A combo box (0x7c bytes): a text, a button and the list it drops. Its
+// flags are COMBO_ in src/controlflags.h
 class ComboBox : public Control {
 public:
     virtual int list_told(int message, int param);      // told by its list
@@ -838,7 +836,7 @@ struct MoviePlayer {
     BYTE unknown_14[0x14];
 };
 
-// A movie (0xb0 bytes). control_flags' bit 17: it starts again at its end
+// A movie (0xb0 bytes)
 class MovieControl : public ImageControl {
 public:
     MovieControl *construct();          // the constructor
@@ -852,9 +850,8 @@ public:
     MoviePlayer movie_player;
 };
 
-// A button (0x84 bytes). control_flags' bit 2: it's
-// pressed by the mouse, 3: it's on, 16 to 18: what it is, 4 one of a group of
-// which one is on, 19: it turns itself on and off
+// A button (0x84 bytes), a check box, one of a group of which one is on, or a
+// frame around others. Its flags are BUTTON_ in src/controlflags.h
 class Button : public LabelledControl {
 public:
     virtual int send_called(int message, int param);    // the window told

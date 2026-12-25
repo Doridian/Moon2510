@@ -61,7 +61,7 @@ void MapEditor::paint_kinds(RECT tiles, int keys)
     if (tiles.bottom >= level->edges.bottom - 1)
         tiles.bottom = level->edges.bottom - 1;
     if (g_editor_bits & 0x10) {
-        if (keys & 1) {
+        if (keys & MK_LBUTTON) {
             int x = 0, y = 0;
             if (kinds_brush > 1) {
                 x = within(kinds_brush);
@@ -71,7 +71,7 @@ void MapEditor::paint_kinds(RECT tiles, int keys)
             y += tiles.top;
             if (x < tiles.right && y < tiles.bottom)
                 lay_corner_kind(-1, 1, x, y);
-        } else if (keys & 2) {
+        } else if (keys & MK_RBUTTON) {
             if (g_brush_is_corner) {
                 lay_corner_kind(-1, 0, tiles.left, tiles.top);
                 return;
@@ -82,8 +82,8 @@ void MapEditor::paint_kinds(RECT tiles, int keys)
         }
     } else {
         int before[4];                  // the corners of it all, as they were
-        if (keys & 3) {
-            int kind = keys & 1 ? ground_kind : 3;
+        if (keys & (MK_LBUTTON | MK_RBUTTON)) {
+            int kind = keys & MK_LBUTTON ? ground_kind : 3;
             if (g_brush_is_corner) {
                 lay_corner_kind(kind, 0, tiles.left, tiles.top);
                 return;

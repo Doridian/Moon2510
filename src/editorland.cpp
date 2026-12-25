@@ -187,7 +187,7 @@ static __forceinline void show_worth(Dialog *const &window, int id, int resource
 
 void MapEditor::change_resources(int left, int top, int right, int bottom, int keys)
 {
-    if (keys & 1) {
+    if (keys & MK_LBUTTON) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
                 int now = g_resources[y][x] + resource_step;
@@ -197,7 +197,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
                 g_resources[y][x] = now;
                 tell_map(4, x, y, 0);
             }
-    } else if (keys & 2) {
+    } else if (keys & MK_RBUTTON) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
                 int now = g_resources[y][x] - resource_step;
@@ -585,7 +585,7 @@ extern "C" RECT __stdcall FUN_006b0cd0(int x, int y, int height)    // or lowere
 RECT MapEditor::change_water(int x, int y, int keys)
 {
     Level *level = g_current_level;
-    int raised = keys & 1;
+    int raised = keys & MK_LBUTTON;
     if (raised && !(buttons & 1)) {
         for (int row = level->edges.top; row < level->edges.bottom; row++)
             for (int column = level->edges.left; column < level->edges.right; column++)
@@ -597,7 +597,7 @@ RECT MapEditor::change_water(int x, int y, int keys)
     int water = g_water_height[y][x] & 0x1fff;
     if (raised)
         return raise_water(x, y, max(water, ground) + 5);
-    if (keys & 2) {
+    if (keys & MK_RBUTTON) {
         if (water - ground > -5)
             water -= 5;
         return FUN_006b0cd0(x, y, water);

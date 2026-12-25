@@ -7,6 +7,7 @@
 #include "looks.h"
 #include "controls.h"
 #include "port.h"
+#include "controlflags.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int g_mouse_position;
@@ -89,7 +90,7 @@ int RangeControl::make_range_control(unsigned flags, const RECT *rect, Window *w
     if (this->thumb)
         this->thumb->release_reference();
     this->thumb = part;
-    if (flags & 0x10000) {
+    if (flags & RANGE_UPRIGHT) {
         if (!make(flags, rect, look, window, id, where))
             return 0;
         whole = this->rect();
@@ -143,7 +144,7 @@ Window *RangeControl::own_child_window(int index)
 
 int RangeControl::FUN_0062fb10(int x, int y)
 {
-    if (control_flags & 0x10000)
+    if (control_flags & RANGE_UPRIGHT)
         thumb_start += y;
     else
         thumb_start += x;
@@ -153,7 +154,7 @@ int RangeControl::FUN_0062fb10(int x, int y)
 int RangeControl::part_at(int x, int y)
 {
     int on;
-    if (control_flags & 0x10000) {
+    if (control_flags & RANGE_UPRIGHT) {
         if (y < thumb_start)
             on = 1;
         else if (y < thumb->screen_place.top)
@@ -176,19 +177,19 @@ int RangeControl::part_at(int x, int y)
         else
             on = -2;
     }
-    if (magnitude(on) == 2 && control_flags & 0x20000)
+    if (magnitude(on) == 2 && control_flags & RANGE_NO_PAGES)
         on = on > 0 ? 1 : -1;
     return on;
 }
 
 int RangeControl::own_left_pressed(int x, int y, int keys)
 {
-    if (control_flags & 1)
+    if (control_flags & CONTROL_DISABLED)
         return 0;
     int on = pressed_part = part_at(x, y);
     if (magnitude(on) == 2) {
         float at;
-        if (control_flags & 0x10000)
+        if (control_flags & RANGE_UPRIGHT)
             at = (float)(y - height(thumb->screen_place) / 2 - thumb_start);
         else
             at = (float)(x - width(thumb->screen_place) / 2 - thumb_start);
@@ -212,7 +213,7 @@ int RangeControl::own_left_released(int x, int y, int keys)
     if (parent()->focus_child(&captured) == this && captured) {
         if (pressed_part == 0) {
             float at;
-            if (control_flags & 0x10000)
+            if (control_flags & RANGE_UPRIGHT)
                 at = (float)(thumb->screen_place.top - thumb_start);
             else
                 at = (float)(thumb->screen_place.left - thumb_start);
@@ -235,8 +236,8 @@ int RangeControl::own_mouse_moved(int x, int y, int keys)
         if (pressed_part == 0) {
             // The control's breadth, for the thumb's length
             float at;
-            int size = control_flags & 0x10000 ? width(screen_place) : height(screen_place);
-            if (control_flags & 0x10000) {
+            int size = control_flags & RANGE_UPRIGHT ? width(screen_place) : height(screen_place);
+            if (control_flags & RANGE_UPRIGHT) {
                 if (y - size / 2 < thumb_start) {
                     thumb->move_by(0, thumb_start - thumb->screen_place.top);
                     thumb_moved(0, 0);
@@ -295,8 +296,8 @@ int ScrollBar::make_scroll_bar(unsigned flags, const RECT *rect, Window *window,
 {
     unsigned where = in_pixels(flags);
     unsigned own = bits(flags);
-    if (flags & 1) {
-        own |= 0x10000;
+    if (flags & SBS_VERT) {
+        own |= RANGE_UPRIGHT;
         if (!look)
             look = g_looks[10];
         if (flags & 2)
@@ -332,8 +333,8 @@ void ScrollBar::set_range(int low, int high, int redraw)
     lowest = low;
     highest = high;
     if (low >= high) {
-        if (!(control_flags & 1) && !(control_flags & 0x4000)) {
-            control_flags |= 0x4000;
+        if (!(control_flags & CONTROL_DISABLED) && !(control_flags & CONTROL_HIDDEN)) {
+            control_flags |= CONTROL_HIDDEN;
             update();
         }
         return;
@@ -569,7 +570,8 @@ int ScrollControl::set_range_across(int low, int high)
 {
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
-    if (!bar_across && (low < high || control_flags & 0x20000) && !(control_flags & 0x80000)) {
+    if (!bar_across && (low < high || control_flags & SCROLL_BAR_ACROSS)
+        && !(control_flags & SCROLL_NO_BAR_ACROSS)) {
         Look *look = g_looks[this->look->called_values(0, 2)[0]];
         Look *upright = g_looks[this->look->called_values(0, 2)[1]];
         // None if there's no room for it
@@ -586,16 +588,16 @@ int ScrollControl::set_range_across(int low, int high)
         rect.top = rect.bottom - look->height;
         take_called(bar_across, (ScrollBar *)new_bar());
         ScrollControlBar *bar = (ScrollControlBar *)bar_across;
-        bar->make(0x90000000, rect, window, this, look);
+        bar->make(WS_POPUP | WS_VISIBLE, rect, window, this, look);
         if (bar_upright) {
             first = bar_upright->lowest;
             last = bar_upright->highest;
             value = bar_upright->value;
-            int disabled = bar_upright->control_flags & 1;
+            int disabled = bar_upright->control_flags & CONTROL_DISABLED;
             rect = bar_upright->screen_place;
             rect.bottom = bar_across->screen_place.top;
             take_called(bar_upright, (ScrollBar *)new_bar());
-            ((ScrollControlBar *)bar_upright)->make(0x90000001, rect, window, this, 0);
+            ((ScrollControlBar *)bar_upright)->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, 0);
             bar_upright->set_range(first, last, 1);
             bar_upright->set_called(value);
             bar_upright->change_bits_called(1, disabled);
@@ -614,7 +616,7 @@ int ScrollControl::set_range_across(int low, int high)
         bar_across->set_range(low, high, 1);
     }
     if (bar_across && low >= high) {
-        if (control_flags & 0x20000) {
+        if (control_flags & SCROLL_BAR_ACROSS) {
             bar_across->set_called(0);
             bar_across->change_bits_called(1, 1);
         } else {
@@ -629,7 +631,7 @@ int ScrollControl::set_range_across(int low, int high)
                 take_called(bar_upright, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[1]];
                 ScrollControlBar *upright = (ScrollControlBar *)bar_upright;
-                upright->make(0x90000001, rect, window, this, look);
+                upright->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, look);
                 bar_upright->set_range(first, last, 1);
                 bar_upright->set_called(value);
             }
@@ -644,7 +646,8 @@ int ScrollControl::set_range_upright(int low, int high)
 {
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
-    if (!bar_upright && (low < high || control_flags & 0x10000) && !(control_flags & 0x40000)) {
+    if (!bar_upright && (low < high || control_flags & SCROLL_BAR_UPRIGHT)
+        && !(control_flags & SCROLL_NO_BAR_UPRIGHT)) {
         Look *across = g_looks[look->called_values(0, 2)[0]];
         Look *look = g_looks[this->look->called_values(0, 2)[1]];
         // The bar across goes if there's no room for both
@@ -661,16 +664,16 @@ int ScrollControl::set_range_upright(int low, int high)
         rect.left = rect.right - look->width;
         take_called(bar_upright, (ScrollBar *)new_bar());
         ScrollControlBar *bar = (ScrollControlBar *)bar_upright;
-        bar->make(0x90000001, rect, window, this, look);
+        bar->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, look);
         if (bar_across) {
             first = bar_across->lowest;
             last = bar_across->highest;
             value = bar_across->value;
-            int disabled = bar_across->control_flags & 1;
+            int disabled = bar_across->control_flags & CONTROL_DISABLED;
             rect = bar_across->screen_place;
             rect.right = bar_upright->screen_place.left;
             take_called(bar_across, (ScrollBar *)new_bar());
-            ((ScrollControlBar *)bar_across)->make(0x90000000, rect, window, this, 0);
+            ((ScrollControlBar *)bar_across)->make(WS_POPUP | WS_VISIBLE, rect, window, this, 0);
             bar_across->set_range(first, last, 1);
             bar_across->set_called(value);
             bar_across->change_bits_called(1, disabled);
@@ -689,7 +692,7 @@ int ScrollControl::set_range_upright(int low, int high)
         bar_upright->set_range(low, high, 1);
     }
     if (bar_upright && low >= high) {
-        if (control_flags & 0x10000) {
+        if (control_flags & SCROLL_BAR_UPRIGHT) {
             bar_upright->set_called(0);
             bar_upright->change_bits_called(1, 1);
         } else {
@@ -704,7 +707,7 @@ int ScrollControl::set_range_upright(int low, int high)
                 take_called(bar_across, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[0]];
                 ScrollControlBar *across = (ScrollControlBar *)bar_across;
-                across->make(0x90000001, rect, window, this, look);
+                across->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, look);
                 bar_across->set_range(first, last, 1);
                 bar_across->set_called(value);
             }
@@ -733,7 +736,7 @@ Window *ScrollControl::own_child_window(int index)
 Window *ScrollControl::own_window_at(int x, int y)
 {
     POINT point = { x, y };
-    if (PtInRect(&screen_place, point) && !(control_flags & 0x4001)) {
+    if (PtInRect(&screen_place, point) && !(control_flags & (CONTROL_HIDDEN | CONTROL_DISABLED))) {
         Window *found;
         if (bar_upright && (found = bar_upright->window_at(x, y)))
             return found;
@@ -871,34 +874,35 @@ int ListControl::make_list(unsigned flags, const RECT *rect, Window *window, int
                            Look *look)
 {
     unsigned own = 0;
-    if (flags & 0x800)
-        own = 0x300000;
-    if (flags & 8)
-        own = 0x200000;
-    if (flags & 0x4000)
-        own = 0x100000;
-    if (flags & 2)
-        own |= 0x400000;
-    if (flags & 0x1000)
-        own |= 0x10000;
-    if (flags & 0x200000)
-        own |= 0x10000;
-    if (flags & 0x100000)
-        own |= 0x20000;
-    if (flags & 0x10)
-        own |= 0x40000;
-    if (flags & 0x20)
-        own |= 0x80000;
-    if (!(flags & 0x400))
-        own |= 0x2000000;
-    if (flags & 0x800000)
-        own |= 0x4000000;
+    if (flags & LBS_EXTENDEDSEL)
+        own = LIST_SELECTS_RANGES;
+    if (flags & LBS_MULTIPLESEL)
+        own = LIST_SELECTS_MANY;
+    if (flags & LBS_NOSEL)
+        own = LIST_SELECTS_NONE;
+    if (flags & LBS_SORT)
+        own |= LIST_SORTED;
+    if (flags & LBS_DISABLENOSCROLL)
+        own |= SCROLL_BAR_UPRIGHT;
+    if (flags & WS_VSCROLL)
+        own |= SCROLL_BAR_UPRIGHT;
+    if (flags & WS_HSCROLL)
+        own |= SCROLL_BAR_ACROSS;
+    // From here on the game gives Windows' styles meanings of its own
+    if (flags & LBS_OWNERDRAWFIXED)
+        own |= SCROLL_NO_BAR_UPRIGHT;
+    if (flags & LBS_OWNERDRAWVARIABLE)
+        own |= SCROLL_NO_BAR_ACROSS;
+    if (!(flags & LBS_WANTKEYBOARDINPUT))
+        own |= LIST_KEEPS_FOCUS;
+    if (flags & WS_BORDER)
+        own |= LIST_MARKS;
     if (!make(own | bits(flags), rect, look ? look : g_looks[6], window, id,
               in_pixels(flags)))
         return 0;
-    if (own & 0x10000)
+    if (own & SCROLL_BAR_UPRIGHT)
         set_range_upright(0, 0);
-    if (own & 0x20000)
+    if (own & SCROLL_BAR_ACROSS)
         set_range_across(0, 0);
     return 1;
 }
@@ -906,17 +910,17 @@ int ListControl::make_list(unsigned flags, const RECT *rect, Window *window, int
 void ListControl::FUN_006324d0(int on)
 {
     if (on)
-        control_flags |= 0x8000000;
+        control_flags |= LIST_RIGHT;
     else
-        control_flags &= ~0x8000000;
+        control_flags &= ~LIST_RIGHT;
 }
 
 unsigned ListControl::own_enable(int enable)
 {
-    if (!enable && control_flags & 2)
+    if (!enable && control_flags & CONTROL_FOCUSED)
         set_focus_child(0, 0);
-    unsigned was = control_flags & 1;
-    set_bits(!enable ? control_flags | 1 : control_flags & ~1);
+    unsigned was = control_flags & CONTROL_DISABLED;
+    set_bits(!enable ? control_flags | CONTROL_DISABLED : control_flags & ~CONTROL_DISABLED);
     return was;
 }
 
@@ -931,7 +935,7 @@ __forceinline void ScrollControl::focus_on(Window *child)
 void ListControl::own_set_focus_child(Window *child, int capture)
 {
     focus_on(child);
-    if (!(control_flags & 0x2000000) && !child)
+    if (!(control_flags & LIST_KEEPS_FOCUS) && !child)
         parent()->set_focus_child(0, 0);
     else
         parent()->set_focus_child(this, capture);
@@ -1027,12 +1031,12 @@ __forceinline ListLine *new_line()
 // What it shows, its color's index and how it's drawn (field_40's bits 26
 // and 27 of its list), and where
 __forceinline void ListLine::show(const RECT *rect, Look *look, const WCHAR *text,
-                                       int hidden, BYTE data, unsigned tabs, unsigned plain,
+                                       int hidden, BYTE data, unsigned marks, unsigned right,
                                        int across)
 {
     line_text.assign(text);
     scrolled_across = across;
-    line_bits = (hidden ? 0 : 1) | 0x8001 | (plain ? 0x20000 : 0) | (tabs ? 0x10000 : 0) | (data | 0x80) << 8;
+    line_bits = (hidden ? 0 : 1) | 0x8001 | (right ? 0x20000 : 0) | (marks ? 0x10000 : 0) | (data | 0x80) << 8;
     ListLine::open_window(rect, look);
 }
 
@@ -1091,11 +1095,11 @@ int ListControl::count_fitting_lines(int *room)
 __forceinline int ListControl::bar_changed()
 {
     int lines = count_fitting_lines(0);
-    if (!(control_flags & 0x10000) && !bar_upright && lines < texts.size()) {
+    if (!(control_flags & SCROLL_BAR_UPRIGHT) && !bar_upright && lines < texts.size()) {
         set_range_upright(0, texts.size() - lines - 1);
         return 1;
     }
-    if (!(control_flags & 0x10000) && bar_upright && lines == texts.size()) {
+    if (!(control_flags & SCROLL_BAR_UPRIGHT) && bar_upright && lines == texts.size()) {
         if (bar_upright)
             bar_upright->release_reference();
         bar_upright = 0;
@@ -1109,7 +1113,7 @@ __forceinline void ListControl::show_line(int index, const RECT *client, Look *l
                                           BYTE data)
 {
     shown_lines.at(index)->show(client, look, texts.at(first_line + index).chars(), 0, data,
-                                control_flags & 0x4000000, control_flags & 0x8000000,
+                                control_flags & LIST_MARKS, control_flags & LIST_RIGHT,
                                 window_in(bar_across) ? bar_across->at() : 0);
     shown_lines.at(index)->update();
 }
@@ -1137,8 +1141,8 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
         if (texts.size() + 1 > lines) {
             if (bar_upright) {
                 set_range_upright(0, texts.size() - lines + 2);
-            } else if (!(control_flags & 0x40000)
-                       && (control_flags & 0x10000 || lines < texts.size()
+            } else if (!(control_flags & SCROLL_NO_BAR_UPRIGHT)
+                       && (control_flags & SCROLL_BAR_UPRIGHT || lines < texts.size()
                            || size.cy + room >= height(inner_place()))) {
                 set_range_upright(0, 1);
                 client = inner_place();
@@ -1153,14 +1157,14 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
                 int over = widest - width(client);
                 if (over > bar_across->highest || bar_across->is_disabled() && over > 0)
                     set_range_across(bar_across->lowest, over);
-            } else if (!(control_flags & 0x80000)) {
+            } else if (!(control_flags & SCROLL_NO_BAR_ACROSS)) {
                 set_range_across(0, widest - width(client));
                 client = inner_place();
                 again = remade = 1;
             }
         }
     } while (again);
-    if (control_flags & 0x400000) {
+    if (control_flags & LIST_SORTED) {
         for (i = 0; i < texts.size(); i++)
             if (wcscmp(texts.at(i).chars(), text) > 0)
                 break;
@@ -1176,10 +1180,10 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
     insert_at(field_b4, line, data, 1);
     if (selected_line >= line)
         selected_line++;
-    if ((int)(control_flags & 0x300000) >= 0x200000)
+    if ((int)(control_flags & LIST_SELECTION) >= LIST_SELECTS_MANY)
         insert_at(selected_marks, line, 0, 1);
     if (line < first_line) {
-        if (!(control_flags & 0x40000)) {
+        if (!(control_flags & SCROLL_NO_BAR_UPRIGHT)) {
             first_line++;
             bar_upright->set_called(first_line);
         }
@@ -1293,7 +1297,7 @@ int ListControl::remove_line(int line)
                move * sizeof *text_sizes.elements);
     text_sizes.count--;
     remove_at(field_b4, line);
-    if ((int)(control_flags & 0x300000) >= 0x200000)
+    if ((int)(control_flags & LIST_SELECTION) >= LIST_SELECTS_MANY)
         remove_at(selected_marks, line);
     if (selected_line == line)
         selected_line = -1;
@@ -1337,7 +1341,7 @@ int ListControl::remove_line(int line)
             shown_lines.at(i)->move_by(0, -gone);
         if (first_line + i < texts.size()) {
             SIZE size = measure_text(texts.at(first_line + i).chars(),
-                                     (control_flags & 0x4000000 | 0x8000000) >> 20,
+                                     (control_flags & LIST_MARKS | 0x8000000) >> 20,
                                      look->found_font_freed(0), -1, 0);
             client.top = shown_lines.at(i - 1)->screen_place.bottom;
             const RECT &frame = this->look->freed_piece(0, 2);
@@ -1402,7 +1406,7 @@ void ListControl::make_shown_lines(const RECT *rect, Look *look)
     for (i = 0; i < lines; i++) {
         shown_lines.add_called(new_line());
         const WCHAR *text = texts.at(first_line + i).chars();
-        unsigned flags = (control_flags & 0x4000000 | 0x100000) >> 20;
+        unsigned flags = (control_flags & LIST_MARKS | 0x100000) >> 20;
         GameFont *font = look ? look->state_font(0)
                                    : this->look->state_font(state());
         SIZE size = measure_text(text, flags, font,
@@ -1410,7 +1414,7 @@ void ListControl::make_shown_lines(const RECT *rect, Look *look)
         client.bottom = client.top + size.cy < rect->bottom ? client.top + size.cy : rect->bottom;
         shown_lines.at(i)->show(&client, look, texts.at(first_line + i).chars(),
                                 is_marked(first_line + i), field_b4.elements[first_line + i],
-                                control_flags & 0x4000000, control_flags & 0x8000000,
+                                control_flags & LIST_MARKS, control_flags & LIST_RIGHT,
                                 window_in(bar_across) ? bar_across->at() : 0);
         shown_lines.at(i)->update();
         shown_lines.at(i)->give_up();
@@ -1432,7 +1436,7 @@ int ListControl::own_left_released(int x, int y, int keys)
 {
     if (focus)
         return focus->left_released(x, y, keys);
-    parent()->set_focus_child(control_flags & 0x2000000 ? this : 0, 0);
+    parent()->set_focus_child(control_flags & LIST_KEEPS_FOCUS ? this : 0, 0);
     return 0;
 }
 
@@ -1469,11 +1473,11 @@ int ListControl::own_set_focus(int focus)
         }
     }
     if (!focus)
-        control_flags &= ~0x1800000;
+        control_flags &= ~(LIST_PRESSED | LIST_DRAGGED);
     if (focus)
-        set_bits(control_flags | 2);
+        set_bits(control_flags | CONTROL_FOCUSED);
     else
-        set_bits(control_flags & ~2);
+        set_bits(control_flags & ~CONTROL_FOCUSED);
     update();
     return 1;
 }
@@ -1488,7 +1492,7 @@ int ListControl::own_scroll_across(int x, int last)
 
 int ListControl::select_line(int line)
 {
-    if (control_flags & 0x300000 || line < -1 || line >= texts.count)
+    if (control_flags & LIST_SELECTION || line < -1 || line >= texts.count)
         return -1;
     if (selected_line != line) {
         int before = selected_line;
@@ -1526,7 +1530,7 @@ __forceinline void ListControl::show_selected(int line, int select)
 // each time is select's, not the one it's at
 int ListControl::set_line_selected(int line, int select)
 {
-    if ((int)(control_flags & 0x300000) < 0x200000 || line < -1 || line >= texts.count)
+    if ((int)(control_flags & LIST_SELECTION) < LIST_SELECTS_MANY || line < -1 || line >= texts.count)
         return -1;
     if (line < 0) {
         for (int i = 0; i < texts.count; i++) {
@@ -1644,7 +1648,7 @@ int ListControl::FUN_006351d0(int after, const WCHAR *text)
 
 int ListControl::FUN_00635260(int after, const WCHAR *text)
 {
-    if ((control_flags & 0x300000) == 0x200000)
+    if ((control_flags & LIST_SELECTION) == LIST_SELECTS_MANY)
         return -1;
     int line = find(after, text);
     if (line != -1)
@@ -1664,7 +1668,7 @@ void ListControl::scroll_to(int line)
 
 int ListControl::chosen_line()
 {
-    if ((control_flags & 0x300000) || selected_line < 0)
+    if ((control_flags & LIST_SELECTION) || selected_line < 0)
         return -1;
     return selected_line;
 }
@@ -1701,8 +1705,9 @@ int ComboList::make_combo_list(const RECT *rect, Window *window, ComboBox *box,
     combo_box = box;
     if (!look)
         look = g_looks[6];
-    if (!make_list(0x80000000 | (shown ? 0x10000000 : 0) | (disabled ? 0x8000000 : 0)
-                          | (takes_marks ? 0x800000 : 0) | (scrolls_down ? 0x10 : 0) | (scrolls_across ? 0x20 : 0),
+    if (!make_list(WS_POPUP | (shown ? WS_VISIBLE : 0) | (disabled ? WS_DISABLED : 0)
+                          | (takes_marks ? WS_BORDER : 0) | (scrolls_down ? LBS_OWNERDRAWFIXED : 0)
+                          | (scrolls_across ? LBS_OWNERDRAWVARIABLE : 0),
                    rect, window, 0, look))
         return 0;
     ((Dialog *)window)->remove_child(this);
@@ -1716,7 +1721,7 @@ Window *ComboList::own_parent()
 
 int ComboList::own_left_pressed(int x, int y, int keys)
 {
-    control_flags |= 0x2000000;
+    control_flags |= COMBO_LIST_PRESSED;
     return ListControl::own_left_pressed(x, y, keys);
 }
 
@@ -1724,13 +1729,13 @@ int ComboList::own_key_pressed(int key, int keys)
 {
     if ((BYTE)(key >> 8) == VK_RETURN)
         return combo_box->left_pressed(-1, -1, 0);
-    control_flags &= ~0x2000000;
+    control_flags &= ~COMBO_LIST_PRESSED;
     return ListControl::own_key_pressed(key, keys);
 }
 
 void ComboList::own_tell_parent(int message, int param)
 {
-    combo_box->list_told(message, control_flags & 0x2000000 ? param : -1 - param);
+    combo_box->list_told(message, control_flags & COMBO_LIST_PRESSED ? param : -1 - param);
 }
 
 // --- texts to edit ------------------------------------------------------------------
@@ -1748,34 +1753,34 @@ EditControl *EditControl::construct()
 void EditControl::set_wrapped(int on)
 {
     if (on)
-        control_flags |= 0x80000;
+        control_flags |= SCROLL_NO_BAR_ACROSS;
     else
-        control_flags &= ~0x80000;
+        control_flags &= ~SCROLL_NO_BAR_ACROSS;
 }
 
 unsigned EditControl::own_text_flags()
 {
     unsigned align = 0;
-    switch (control_flags & 0x300000) {
-    case 0:
+    switch (control_flags & EDIT_ALIGNMENT) {
+    case EDIT_LEFT:
         align = 4;
         break;
-    case 0x100000:
+    case EDIT_CENTRED:
         align = 0;
         break;
-    case 0x200000:
+    case EDIT_RIGHT:
         align = 8;
         break;
     }
-    return (((control_flags & 0x400000) | 0x840000) >> 1 | (~control_flags & 0x2000000)
-            | (control_flags & 0x800000)) >> 17
+    return (((control_flags & EDIT_WRAPPED) | 0x840000) >> 1 | (~control_flags & EDIT_READ_ONLY)
+            | (control_flags & EDIT_MARKS)) >> 17
            | ((field_86 << 10) | scrolled_across) << 12 | align;
 }
 
 unsigned EditControl::own_caret_and_selection()
 {
     unsigned at;
-    if (caret != -1 && control_flags & 2 && !(control_flags & 0x2000000))
+    if (caret != -1 && control_flags & CONTROL_FOCUSED && !(control_flags & EDIT_READ_ONLY))
         at = caret & 0x3ff;
     else
         at = 0x3ff;
@@ -1795,7 +1800,7 @@ int EditControl::own_left_pressed(int x, int y, int keys)
     if (focus)
         return focus->left_pressed(x, y, keys);
     parent()->set_focus_child(this, 1);
-    if (caret >= 0 && !(control_flags & 1) && !(control_flags & 0x2000000)) {
+    if (caret >= 0 && !(control_flags & CONTROL_DISABLED) && !(control_flags & EDIT_READ_ONLY)) {
         int at = character_at(x, y);
         if (at >= 0) {
             caret = at;
@@ -1960,7 +1965,7 @@ static __forceinline void line_end(EditControl *edit)
 // The caret moved: with Shift down what is selected goes along with it, else nothing is
 static __forceinline void select_to_caret(EditControl *edit, int keys, int caret)
 {
-    if (keys & 4) {
+    if (keys & MK_SHIFT) {
         if (edit->selection_start > edit->selection_end) {
             if (caret < edit->caret) {
                 edit->selection_start = caret;
@@ -2062,28 +2067,28 @@ int EditControl::own_key_pressed(int key, int keys)
         if (this->caret != caret) {
             select_to_caret(this, keys, caret);
         }
-        if (key == VK_DELETE && keys & 4 || key == VK_INSERT && keys & 8)
+        if (key == VK_DELETE && keys & MK_SHIFT || key == VK_INSERT && keys & MK_CONTROL)
             if (selection_start < selection_end)
                 copy_selection();
         if (key == VK_DELETE && selection_start >= selection_end && this->caret >= 0) {
             delete_after(this, text);
         }
-        if (key == VK_DELETE || key == VK_INSERT && keys & 4) {
+        if (key == VK_DELETE || key == VK_INSERT && keys & MK_SHIFT) {
             if (selection_start < selection_end) {
                 delete_selection();
                 scroll_to_caret(1);
                 update();
             }
         }
-        if (key == VK_INSERT && keys & 4 && this->caret >= 0)
+        if (key == VK_INSERT && keys & MK_SHIFT && this->caret >= 0)
             paste();
 #ifdef PORT
         // What's usual today, beside the original's Shift and Insert
-        if (key == 'V' && keys & 8 && this->caret >= 0)
+        if (key == 'V' && keys & MK_CONTROL && this->caret >= 0)
             paste();
-        if (key == 'C' && keys & 8 && selection_start < selection_end)
+        if (key == 'C' && keys & MK_CONTROL && selection_start < selection_end)
             copy_selection();
-        if (key == 'A' && keys & 8 && this->caret >= 0) {
+        if (key == 'A' && keys & MK_CONTROL && this->caret >= 0) {
             selection_start = 0;
             selection_end = this->caret = this->text.buffer->length;
         }
@@ -2097,22 +2102,22 @@ int EditControl::own_key_pressed(int key, int keys)
                 delete_before(this, text);
             }
         }
-        if (key == VK_INSERT && !(keys & 0xc))
-            control_flags ^= 0x80000000;
+        if (key == VK_INSERT && !(keys & (MK_SHIFT | MK_CONTROL)))
+            control_flags ^= EDIT_OVERWRITES;
     } else {
         // the characters are of the system's code page
         WCHAR typed = key >> 8;
         char byte = (char)typed;
         MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
-        if (this->caret < 0 || control_flags & 0x2000000) {
+        if (this->caret < 0 || control_flags & EDIT_READ_ONLY) {
             before.release();
             text.release();
             return 0;
         }
-        if ((!(control_flags & 0x1000000) || typed >= '0' && typed <= '9') && tell_window(0x102, typed)
+        if ((!(control_flags & EDIT_DIGITS) || typed >= '0' && typed <= '9') && tell_window(0x102, typed)
             && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
             if (typed == '\r') {
-                if (!(control_flags & 0x8000000)) {
+                if (!(control_flags & EDIT_LINES)) {
                     tell_window(0x501, 1);
                     before.release();
                     text.release();
@@ -2128,11 +2133,11 @@ int EditControl::own_key_pressed(int key, int keys)
         if (typed) {
             byte = (char)typed;
             MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
-            if ((!(control_flags & 0x1000000) || typed >= '0' && typed <= '9')
+            if ((!(control_flags & EDIT_DIGITS) || typed >= '0' && typed <= '9')
                 && tell_window(0x102, typed)
                 && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
                 if (typed == '\r') {
-                    if (!(control_flags & 0x8000000)) {
+                    if (!(control_flags & EDIT_LINES)) {
                         tell_window(0x501, 1);
                         before.release();
                         text.release();
@@ -2160,12 +2165,13 @@ int EditControl::own_key_pressed(int key, int keys)
 }
 
 // The bars are made, or their ranges set, when asked for and not turned off;
-// then it's scrolled so that the caret shows, when control_flags' bits 28 and 29
+// then it's scrolled so that the caret shows, when it's one that follows it
 // say so. measure_text gives the caret's place for its index: its left in bits 0
 // to 9, its right in 12 to 21, its line from 22
 void EditControl::scroll_to_caret(int bars)
 {
-    if (bars && (control_flags & 0x10000 || control_flags & 0x20000 && !(control_flags & 0x400000))) {
+    if (bars && (control_flags & SCROLL_BAR_UPRIGHT
+                 || control_flags & SCROLL_BAR_ACROSS && !(control_flags & EDIT_WRAPPED))) {
         int again;
         do {
             RECT client = inner_place();
@@ -2175,7 +2181,7 @@ void EditControl::scroll_to_caret(int bars)
             if (size.cx > width(client)) {
                 if (bar_across) {
                     set_range_across(0, size.cx - width(client));
-                } else if (!(control_flags & 0x80000)) {
+                } else if (!(control_flags & SCROLL_NO_BAR_ACROSS)) {
                     set_range_across(0, size.cx - width(client));
                     client = inner_place();
                     again = 1;
@@ -2190,7 +2196,7 @@ void EditControl::scroll_to_caret(int bars)
                     int line = look->called_font_first(0)->line_height;
                     look->called_font_first(0);
                     set_range_upright(0, (size.cy - height(client)) / line + 1);
-                } else if (!(control_flags & 0x40000)) {
+                } else if (!(control_flags & SCROLL_NO_BAR_UPRIGHT)) {
                     set_range_upright(0, 1);
                     again = 1;
                 }
@@ -2211,14 +2217,14 @@ void EditControl::scroll_to_caret(int bars)
         top = 0;
     }
     field_86 = top;
-    if (control_flags & 0x30000000) {
+    if (control_flags & (EDIT_FOLLOWS_ACROSS | EDIT_FOLLOWS_DOWN)) {
         RECT client = inner_place();
         int &caret = bars;      // its place in the same variable
         caret = this->caret;
         measure_text(text.buffer->text, text_flags(), look->called_font_freed(0),
                      width(client), &caret);
-        if (control_flags & 0x10000000
-            && (bar_across && bar_across->is_enabled() || control_flags & 0x80000)) {
+        if (control_flags & EDIT_FOLLOWS_ACROSS
+            && (bar_across && bar_across->is_enabled() || control_flags & SCROLL_NO_BAR_ACROSS)) {
             if ((caret & 0x3ff) < scrolled_across) {
                 scrolled_across = caret & 0x3ff;
                 if (bar_across)
@@ -2229,8 +2235,8 @@ void EditControl::scroll_to_caret(int bars)
                     bar_across->set_called(scrolled_across);
             }
         }
-        if (control_flags & 0x20000000
-            && (bar_upright && bar_upright->is_enabled() || control_flags & 0x40000)) {
+        if (control_flags & EDIT_FOLLOWS_DOWN
+            && (bar_upright && bar_upright->is_enabled() || control_flags & SCROLL_NO_BAR_UPRIGHT)) {
             int line = look->called_font(0)->line_height;
             look->called_font(0);
             top = (caret >> 22 & 0x3ff) * line;
@@ -2291,14 +2297,14 @@ int EditControl::own_set_shown_text(const WCHAR *text)
 {
     this->text.assign(L"");
     selection_start = selection_end = 0;
-    if (!(control_flags & 0x2000000))
+    if (!(control_flags & EDIT_READ_ONLY))
         caret = 0;
     else
         caret = -1;
     replace_selection(text);
     update();
     // One that scrolls: its last line two thirds of its height up
-    if (control_flags & 0x2000000 && visible() && has_scrolling_text()) {
+    if (control_flags & EDIT_READ_ONLY && visible() && has_scrolling_text()) {
         const WindowLook *image = images.elements[0];
         if (image->characters.count && image->glyphs.count) {
             int first = 0;
@@ -2361,7 +2367,7 @@ void EditControl::destruct()
 void EditControl::own_set_focus_child(Window *child, int capture)
 {
     focus_on(child);
-    if (control_flags & 0x2000000 && !child)
+    if (control_flags & EDIT_READ_ONLY && !child)
         parent()->set_focus_child(0, 0);
     else
         parent()->set_focus_child(this, capture);
@@ -2450,7 +2456,8 @@ __forceinline int ComboButton::make(const RECT *rect, Window *window, ComboBox *
     combo_box = box;
     if (!look)
         look = g_looks[0x2f];
-    if (!make_by_text(g_empty_wide_text, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!make_by_text(g_empty_wide_text, WS_POPUP | WS_VISIBLE | (disabled ? WS_DISABLED : 0), rect,
+                      window, 0, look))
         return 0;
     ((Dialog *)window)->remove_child(this);
     return 1;
@@ -2462,8 +2469,8 @@ __forceinline int ComboText::make(const RECT *rect, Window *window, ComboBox *bo
     combo_box = box;
     if (!look)
         look = g_looks[6];
-    if (!make_edit(0x90000000 | (disabled ? 0x8000000 : 0) | (takes_marks ? 0x800000 : 0) | style, rect,
-                   window, 0, look))
+    if (!make_edit(WS_POPUP | WS_VISIBLE | (disabled ? WS_DISABLED : 0) | (takes_marks ? WS_BORDER : 0)
+                       | style, rect, window, 0, look))
         return 0;
     ((Dialog *)window)->remove_child(this);
     return 1;
@@ -2481,24 +2488,24 @@ int ComboBox::make_combo_box(unsigned flags, const RECT *rect, Window *window, i
     unsigned own = bits(flags);
     if (!look)
         look = g_looks[0x36];
-    if (!(flags & 0x80000000)) {
+    if (!(flags & WS_POPUP)) {
         to_pixels(place);
         OffsetRect(&place, window->inner_place().left, window->inner_place().top);
     }
     screen_place = place;
     place.bottom = look->called_font_first(0)->line_height - look->height + place.top;
-    if (flags & 0x400)
-        own |= 0x80000;
+    if (flags & 0x400)                  // CBS_OEMCONVERT, whose name gives other code here
+        own |= COMBO_MARKS;
     switch (flags & 3) {
-    case 3:
+    case CBS_DROPDOWNLIST:
         place.left = place.right - place.bottom + place.top;
         assign_window_called(open_button, (Control *)new_box_button());
-        ((ComboButton *)open_button)->make(&place, window, this, own & 1,
+        ((ComboButton *)open_button)->make(&place, window, this, own & CONTROL_DISABLED,
                                            g_looks[look->called_values(0, 2)[5]]);
         place.right = place.left;
         place.left = screen_place.left;
         assign_window_called(edit, new_box_text());
-        edit->make(&place, window, this, 0x800, own & 1, own & 0x80000, look);
+        edit->make(&place, window, this, ES_READONLY, own & CONTROL_DISABLED, own & COMBO_MARKS, look);
         place.right = screen_place.right;
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
@@ -2515,20 +2522,21 @@ int ComboBox::make_combo_box(unsigned flags, const RECT *rect, Window *window, i
                 }
             }
             assign_window_called(list, new_box_list());
-            list->make_combo_list(&place, window, this, 0, own & 1, own & 0x80000,
-                           flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
-            own |= 0x30000;
+            list->make_combo_list(&place, window, this, 0, own & CONTROL_DISABLED, own & COMBO_MARKS,
+                                  flags & CBS_OWNERDRAWFIXED,
+                                  flags & CBS_OWNERDRAWVARIABLE, g_looks[look->called_values(0, 2)[4]]);
+            own |= COMBO_DROPS_ONLY;
         }
         break;
-    case 2:
+    case CBS_DROPDOWN:
         place.left = place.right - place.bottom + place.top;
         assign_window_called(open_button, (Control *)new_box_button());
-        ((ComboButton *)open_button)->make(&place, window, this, own & 1,
+        ((ComboButton *)open_button)->make(&place, window, this, own & CONTROL_DISABLED,
                                            g_looks[look->called_values(0, 2)[5]]);
         place.right = place.left;
         place.left = screen_place.left;
         assign_window_called(edit, new_box_text());
-        edit->make(&place, window, this, 0, own & 1, own & 0x80000, look);
+        edit->make(&place, window, this, 0, own & CONTROL_DISABLED, own & COMBO_MARKS, look);
         place.right = screen_place.right;
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
@@ -2546,23 +2554,25 @@ int ComboBox::make_combo_box(unsigned flags, const RECT *rect, Window *window, i
                 }
             }
             assign_window_called(list, new_box_list());
-            list->make_combo_list(&place, window, this, 0, own & 1, own & 0x80000,
-                           flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
-            own |= 0x20000;
+            list->make_combo_list(&place, window, this, 0, own & CONTROL_DISABLED, own & COMBO_MARKS,
+                                  flags & CBS_OWNERDRAWFIXED,
+                                  flags & CBS_OWNERDRAWVARIABLE, g_looks[look->called_values(0, 2)[4]]);
+            own |= COMBO_DROPS;
         }
         break;
-    case 1:
+    case CBS_SIMPLE:
         assign_window_called(edit, new_box_text());
-        edit->make(&place, window, this, 0, own & 1, own & 0x80000, look);
+        edit->make(&place, window, this, 0, own & CONTROL_DISABLED, own & COMBO_MARKS, look);
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
         if (place.bottom - place.top >= g_looks[g_looks[look->called_values(0, 2)[4]]
                                                          ->called_values(0, 2)[3]]
                                                 ->called_font_first(0)->line_height - look->height) {
             assign_window_called(list, new_box_list());
-            list->make_combo_list(&place, window, this, 1, own & 1, own & 0x80000,
-                                  flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
-            own |= 0x10000;
+            list->make_combo_list(&place, window, this, 1, own & CONTROL_DISABLED, own & COMBO_MARKS,
+                                  flags & CBS_OWNERDRAWFIXED,
+                                  flags & CBS_OWNERDRAWVARIABLE, g_looks[look->called_values(0, 2)[4]]);
+            own |= COMBO_LIST;
         }
         break;
     }
@@ -2576,9 +2586,9 @@ void ComboBox::own_set_focus_child(Window *child, int capture)
         ++held->references;
     if (child && child == focus_part) {
         if (capture)
-            control_flags |= 0x40000;
+            control_flags |= COMBO_CAPTURED;
         else
-            control_flags &= ~0x40000;
+            control_flags &= ~COMBO_CAPTURED;
         parent()->set_focus_child(this, capture);
     } else {
         if (focus_part)
@@ -2591,9 +2601,9 @@ void ComboBox::own_set_focus_child(Window *child, int capture)
             before->give_up();
         if (child) {
             if (capture)
-                control_flags |= 0x40000;
+                control_flags |= COMBO_CAPTURED;
             else
-                control_flags &= ~0x40000;
+                control_flags &= ~COMBO_CAPTURED;
             assign_window(focus_part, child);
             parent()->set_focus_child(this, capture);
             focus_part->set_focus(1);
@@ -2608,20 +2618,20 @@ void ComboBox::own_set_focus_child(Window *child, int capture)
 
 Window *ComboBox::own_focus_child(int *captured)
 {
-    *captured = control_flags & 0x40000;
+    *captured = control_flags & COMBO_CAPTURED;
     return focus_part;
 }
 
 int ComboBox::own_contains(int x, int y)
 {
-    if (edit->control_flags & 1)
+    if (edit->control_flags & CONTROL_DISABLED)
         return 0;
     return Window::contains(x, y);
 }
 
 unsigned ComboBox::own_enable(int enable)
 {
-    unsigned was = edit->control_flags & 1;
+    unsigned was = edit->control_flags & CONTROL_DISABLED;
     if (!enable && drops())
         list->change_bits_called(0x4000, 1);
     edit->enable(enable);
@@ -2679,7 +2689,7 @@ int ComboBox::own_key_released(int key, int keys)
 
 int ComboBox::own_set_focus(int focus)
 {
-    if (edit->control_flags & 1)
+    if (edit->control_flags & CONTROL_DISABLED)
         return 0;
     if (focus_part)
         focus_part->set_focus(focus);
@@ -2704,7 +2714,7 @@ Window *ComboBox::own_child_window(int index)
 
 Window *ComboBox::own_window_at(int x, int y)
 {
-    if (!(control_flags & 0x4000)) {
+    if (!(control_flags & CONTROL_HIDDEN)) {
         Window *found;
         if (open_button && (found = open_button->window_at(x, y)))
             return found;
@@ -2772,9 +2782,9 @@ int ComboBox::text_told(int message, int param)
 
 int ComboBox::button_told(int value, int last)
 {
-    if (value == 0 && drops() && !(edit->control_flags & 1)) {
-        list->change_flags(0x4000, ~list->control_flags >> 14 & 1);
-        if (~list->control_flags & 0x4000) {
+    if (value == 0 && drops() && !(edit->control_flags & CONTROL_DISABLED)) {
+        list->change_flags(CONTROL_HIDDEN, ~list->control_flags >> 14 & 1);
+        if (~list->control_flags & CONTROL_HIDDEN) {
             set_focus_child(list, 0);
             if (list->texts.count && list->chosen() < 0)
                 select_line(0);
@@ -2857,7 +2867,7 @@ Window *TabControl::own_child_window(int index)
 Window *TabControl::own_window_at(int x, int y)
 {
     POINT point = { x, y };
-    if (PtInRect(&screen_place, point) && page_index != -1 && !(control_flags & 0x4000))
+    if (PtInRect(&screen_place, point) && page_index != -1 && !(control_flags & CONTROL_HIDDEN))
         return pages.elements[page_index]->window_at(x, y);
     for (int i = 0; i < labels.count; i++)
         if (labels.elements[i]->holds(x, y))
@@ -2937,7 +2947,8 @@ int TabControl::own_key_released(int key, int keys)
 
 int TabControl::own_press_by_key(int id)
 {
-    if (page_index != -1 && !(control_flags & 0x4000) && pages.elements[page_index]->press_key_control(id))
+    if (page_index != -1 && !(control_flags & CONTROL_HIDDEN)
+        && pages.elements[page_index]->press_key_control(id))
         return 1;
     for (int i = 0; i < labels.count; i++)
         if (labels.elements[i]->press_by_id(id))

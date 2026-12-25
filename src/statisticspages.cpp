@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "index.h"
 #include "names.h"
+#include "controlflags.h"
 
 extern "C" float g_screen_scale;        // the interface's scale, across
 extern "C" HINSTANCE g_instance;        // the program's texts
@@ -64,7 +65,8 @@ void StatisticsDialog::show_player_names()
         TextControl *name = (TextControl *)allocate_cleared(sizeof(TextControl));
         name = name ? name->construct() : 0;
         name->make_text(g_player_name_text.chars(), 0x9000000c, &where, this, 0x6042, look);
-        name->control_flags = (statistics.elements[i].field_134 + 1) << 8 | name->control_flags & ~0x3f00;
+        name->control_flags = (statistics.elements[i].field_134 + 1) << 8
+                              | name->control_flags & ~CONTROL_VARIANT;
         name->update();
     }
 }
@@ -214,7 +216,8 @@ static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *nu
                     page->graph_lines.elements[line].grown_numbers.elements[player]);
     number->make_text(g_widest_number_text.chars(), 0x90000001, &place, page, control + 0x6f00,
                       number_look);
-    number->control_flags = (page->statistics->elements[player].field_134 + 1) << 8 | number->control_flags & ~0x3f00;
+    number->control_flags = (page->statistics->elements[player].field_134 + 1) << 8
+                            | number->control_flags & ~CONTROL_VARIANT;
     number->update();
     int index = page->texts.count;
     page->texts.set_size(index + 1);
