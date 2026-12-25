@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1326"/>
+      <stop offset="1" stop-color="#3a2a4f"/>
+    </linearGradient>
+    <mask id="crescent">
+      <rect width="256" height="256" fill="#fff"/>
+      <circle cx="160" cy="84" r="58" fill="#000"/>
+    </mask>
+    <clipPath id="edge"><rect x="8" y="8" width="240" height="240" rx="48"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <g fill="#fff"><circle cx="52" cy="52" r="3"/><circle cx="204" cy="44" r="2.5"/><circle cx="214" cy="128" r="3"/>
+      <circle cx="40" cy="126" r="2.5"/><circle cx="156" cy="96" r="2"/></g>
+    <circle cx="128" cy="100" r="66" fill="#f0e6c8" mask="url(#crescent)"/>
+    <circle cx="128" cy="392" r="200" fill="#c65b2e"/>
+    <circle cx="128" cy="400" r="200" fill="#7d3420"/>
+  </g>
+</svg>

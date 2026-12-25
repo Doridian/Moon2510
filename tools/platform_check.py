@@ -86,7 +86,7 @@ def main() -> int:
         out.mkdir(parents=True, exist_ok=True)
         print(f"{arguments.cxx}, {bits} bits")
         headless = [*layer, *sorted(LAYER.glob("headless/*.cpp")), *sorted(LAYER.glob("tests/*.cpp")),
-                    port.PORT / "runtime" / "executable.cpp"]
+                    port.PORT / "runtime" / "executable.cpp", port.PORT / "runtime" / "findgame.cpp"]
         good = (build(arguments.cxx, bits, headless, *freetype, out / "tests")
                 and run([out / "tests", out])) and good
         good = x11(arguments.cxx, bits, out) and good

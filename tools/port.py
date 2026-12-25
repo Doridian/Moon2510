@@ -76,6 +76,8 @@ def flags(cxx: str, bits: int) -> list[str]:
         found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
+    if bits == 64:                      # what most distributions' compilers do unasked: the tables' linking counts on it
+        found.append("-fPIE")
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
             continue
@@ -134,11 +136,13 @@ def sanitizing() -> list[str]:
 
 # The three ways to have a window: none, SDL3's, and Xlib's, which is for the
 # 32-bit build where there's no SDL3 of that width. {way: (its files beside
-# port/platform/'s own, what it links with)}. The harness makes no sound
+# port/platform/'s own, what it links with)}. The harness makes no sound, and has
+# nobody to answer a box
+SILENT = {"x11/sound.cpp": "headless/sound.cpp", "x11/ask.cpp": "headless/ask.cpp"}
 SIDES = {
     "headless": (["headless/*.cpp"], []),
     "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
-    "x11": (["x11/window.cpp", "x11/clipboard.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
+    "x11": (["x11/window.cpp", "x11/clipboard.cpp", "x11/sound.cpp", "x11/ask.cpp"], ["-lX11", "-ldl"]),
 }
 
 
@@ -168,8 +172,7 @@ def net_of(harness: bool, net: str) -> str:
 
 def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
-    of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
-               for pattern in SIDES[side][0]]
+    of_side = [f"port/platform/{SILENT.get(pattern, pattern) if harness else pattern}" for pattern in SIDES[side][0]]
     more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *render, *of_side, *more)
@@ -193,6 +196,21 @@ def program_sum() -> bytes:
     return said.digest()
 
 
+def version() -> str:
+    """The build's name for people: the day and the number of git's commit, and
+    whether there's more in it than that."""
+    def git(*words: str) -> str:
+        return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    commit = git("show", "-s", "--format=%cs-%h", "--abbrev=8", "HEAD").replace("-", "", 2)
+    return (commit or "unknown") + ("-changed" if git("status", "--porcelain", "--", "src", "port") else "")
+
+
+def write_changed(path: Path, text: str) -> Path:
+    if not path.exists() or path.read_text() != text:
+        path.write_text(text)
+    return path
+
+
 # What a compiler says where the libraries that the port takes aren't installed
 LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
 
@@ -205,10 +223,11 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
     out.mkdir(parents=True, exist_ok=True)
     headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
                   if f.suffix in (".h", ".txt"))
-    program = out / "program_sum.h"
-    made = f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"
-    if not program.exists() or program.read_text() != made:
-        program.write_text(made)
+    # What two files are told about the whole
+    told = {PORT / "runtime" / "samegame.cpp": write_changed(
+                out / "program_sum.h",
+                f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"),
+            PORT / "runtime" / "main.cpp": write_changed(out / "version.h", f'#define MOON_VERSION "{version()}"\n')}
     # The flags the objects there were compiled with: others, and none counts
     given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
     stamp = out / "flags"
@@ -217,12 +236,12 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
 
     def one(source: Path) -> Done:
         obj = object_of(out, source)
-        knows_sum = source == PORT / "runtime" / "samegame.cpp"
-        newest = max(headers, source.stat().st_mtime, program.stat().st_mtime if knows_sum else 0)
+        header = told.get(source)
+        newest = max(headers, source.stat().st_mtime, header.stat().st_mtime if header else 0)
         if again and obj.exists() and obj.stat().st_mtime > newest:
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(program)] if knows_sum else []),
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(header)] if header else []),
                             *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)

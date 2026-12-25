@@ -1,6 +1,5 @@
 // The window and its events by Xlib and GLX, for the 32-bit build where there
-// is no 32-bit SDL3; under Wayland by Xwayland. A message box is a
-// line of the log (headless/).
+// is no 32-bit SDL3; under Wayland by Xwayland.
 //
 // Two keys are the window's own and the game isn't told: control, alt and G
 // lets the mouse go, until a button is pressed in the window; alt and return
