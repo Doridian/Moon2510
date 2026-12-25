@@ -1,7 +1,16 @@
 // The sounds played: up to 32 at once, each a channel (g_channels), mixed
 // by our own code into one buffer of DirectSound's or, where the hardware
-// can, each in a buffer of its own. A thread of its own (0x674a20) does it
+// can, each in a buffer of its own. A thread of its own (FUN_00674a20) does it
 // every 5 ms; a semaphore keeps it and the game off each other's channels.
+//
+// From the top: the statics; the mixers, which add up samples; the channels,
+// where play_on_channel and play_repeated put a sound; mixing them; what's heard
+// of the level, by play_frame_sounds; the tracks (the music's files); DirectSound
+// started and ended; and what the rest of the game calls. docs/PLATFORM.md,
+// "The sound", has how the port does it (port/platform/game_sound.cpp).
+//
+// Volumes are of 255 where the player sets them, and of 127 for each side of a
+// channel.
 #include <windows.h>
 #include <mmsystem.h>
 #include <mmreg.h>
@@ -69,10 +78,11 @@ struct ComHolder {
         return &object;
     }
 
-    T *get();                           // the object
+    // The same out of line
+    T *get();
     T **put();                          // where one is put, the old one let go of
     int FUN_005375f0(T *object);        // whether it holds another than this one
-    ComHolder *assign(T *object); // another
+    ComHolder *assign(T *object);
 
     T *object;
 };
@@ -120,12 +130,15 @@ struct SoundHolder {
 
 // A handle of Windows'
 struct HandleHolder {
-    void wait(DWORD time);              // waited for
-    int LS_00687460();                  // whether it's there
-    void release_semaphore(LONG count);  // released (a semaphore)
+    void wait(DWORD time);
+    int LS_00687460();                  // whether there is one
+    void release_semaphore(LONG count);
 
     HANDLE handle;
 };
+
+// Channel::owner, but for objects, whose address it is
+enum { OWNER_NOBODY = 0, OWNER_RAIN = 1, OWNER_WIND = 2 };
 
 // A sound playing (0x3c bytes)
 struct Channel {
@@ -140,20 +153,21 @@ struct Channel {
         return sample.object->sample_count - (is_repeated == 1 ? sample.object->loop_margin : 0);
     }
 
-    int right_volume;                   // how loud on the right, of 127
+    int right_volume;                   // how loud on the right, of 127,
     int left_volume;                    // and on the left
-    int mixed_right;                    // the same as the mixer has them, of 32767; -1 at
-    int mixed_left;                     // first: the left, the right
+    // The same as the mixer has them, of 32767, -1 at first; the other way round:
+    int mixed_right;                    // the left,
+    int mixed_left;                     // and the right
     int is_repeated;                    // 1: played again and again
     SoundHolder sample;
     int sample_place;                   // the sample it's at
     BufferHolder buffer;         // its own buffer, in the hardware
-    int field_20;
+    int field_20;                       // 0; nothing reads them
     int field_24;
-    int owner;                          // whose it is: 1 the rain's, 2 the wind's, 0 nobody's
-    int is_heard;                       // whether it's still heard
-    int is_in_frame;                    // and is in this frame
-    int next_half;                      // which half of a track's buffer is next
+    int owner;                          // whose it is, if it's repeated: OWNER_*, or an object's
+    int is_heard;                       // whether it was heard in the last frame; if not it ends
+    int is_in_frame;                    // and is in this one
+    int next_half;                      // which half of a track's buffer is read next
     unsigned buffer_size;               // the bytes of a track's buffer
 };
 
@@ -173,16 +187,17 @@ public:
     int FUN_0066f990(const char *file); // its file opened by DirectShow: 1 if it was
     void release_reader();              // all it reads with let go of
 
-    ComHolder<IUnknown> field_2c;       // what DirectShow reads it with
-    ComHolder<IUnknown> field_30;
-    ComHolder<IUnknown> field_34;
-    ComHolder<IUnknown> field_38;
-    ComHolder<IUnknown> field_3c;
+    // DirectShow's objects for reading it (amstream.h's), each got from the one before
+    ComHolder<IUnknown> field_2c;       // IAMMultiMediaStream,
+    ComHolder<IUnknown> field_30;       // its IMediaStream of audio,
+    ComHolder<IUnknown> field_34;       // that as an IAudioMediaStream,
+    ComHolder<IUnknown> field_38;       // the sample read into,
+    ComHolder<IUnknown> field_3c;       // and its IAudioData
     BYTE unknown_40[0xc];
     int field_4c;                       // the bytes of a piece
     void *read_buffer;                  // where one is read to
-    int field_54;                       // whether it's converted
-    HACMSTREAM converter;               // what converts it
+    int field_54;                       // whether it's converted to the speed all are played at,
+    HACMSTREAM converter;               // and what with
     ACMSTREAMHEADER field_5c;
 };
 
@@ -204,22 +219,22 @@ extern "C" Volume g_mixed_left_volumes[CHANNELS];  // and left
 // The mixers: by how many sounds, 33 more with a track
 extern "C" void (__cdecl *g_mixers[66])();
 
-extern "C" LPUNKNOWN DAT_00a3d550;
+extern "C" LPUNKNOWN DAT_00a3d550;      // nothing puts an object into these two
 extern "C" LPUNKNOWN DAT_00a3d554;
 extern "C" ByteText g_track_file;       // the track's file
 extern "C" HandleHolder g_sound_thread;  // the thread
 extern "C" unsigned DAT_00a3d90c;       // its id
 extern "C" BYTE g_ended_sound_statics;  // the ends that have been, below
 extern "C" HandleHolder g_channels_semaphore;  // the semaphore over the channels
-extern "C" unsigned DAT_00a3d918;
+extern "C" unsigned DAT_00a3d918;       // set as the sound starts; nothing reads them
 extern "C" unsigned DAT_00a3d91c;
 extern "C" unsigned DAT_00a3d920;
-extern "C" int g_mixed_bytes_a_second;  // bytes a second
+extern "C" int g_mixed_bytes_a_second;  // of two channels of 16 bits
 extern "C" int g_mixes_in_hardware;     // whether each sound has a buffer in the hardware
 extern "C" DSCAPS g_sound_capabilities;
 extern "C" unsigned g_mix_buffer_size;  // the mixed buffer's bytes
 extern "C" unsigned g_write_ahead_bytes;  // how far ahead of what's heard it's written
-extern "C" int g_buffer_bytes_a_second;  // bytes a second
+extern "C" int g_buffer_bytes_a_second;  // the same as g_mixed_bytes_a_second
 extern "C" unsigned g_write_position;   // where the buffer may be written from,
 extern "C" unsigned g_last_write_position;  // and the last time
 extern "C" unsigned g_playing_channel_count;  // how many channels play
@@ -229,7 +244,7 @@ extern "C" ComHolder<IDirectSoundBuffer> g_primary_sound_buffer;  // the primary
 extern "C" ComHolder<IDirectSoundBuffer> g_mixed_sound_buffer;  // the one mixed into
 extern "C" SoundHolder g_wind_sound;    // the wind
 extern "C" SoundHolder g_rain_sound;    // the rain
-extern "C" ComHolder<IUnknown> DAT_00a3e138;
+extern "C" ComHolder<IUnknown> DAT_00a3e138;    // nothing puts an object into it
 extern "C" BYTE g_ended_sound_buffer_statics;  // the ends that have been, below
 extern "C" ComHolder<IDirectSound> g_direct_sound;
 extern "C" unsigned g_mixed_step_bytes;  // how much is mixed at a time, in bytes
@@ -254,13 +269,13 @@ extern "C" int g_effects_volume;        // what the parts do,
 extern "C" int g_interface_volume;      // the interface
 extern "C" int g_weather_volume;        // and the weather
 extern "C" unsigned g_next_write_position;  // where the buffer is written next, or -1
-extern "C" int DAT_00752698;
-extern "C" int DAT_0075269c;
-extern "C" int g_has_3dnow;             // whether the processor has SSE,
-extern "C" int g_has_mmx;               // MMX
-extern "C" HWND g_game_window;          // the game's window
-extern "C" const char g_empty_text[];   // the empty text
-extern "C" int g_game_state;            // the game's state: 4 and up, no level is shown
+extern "C" int DAT_00752698;            // set to 0 if it's -1, and
+extern "C" int DAT_0075269c;            // set to 0: nothing else is done with these two
+extern "C" int g_has_3dnow;             // whether the processor has 3DNow!,
+extern "C" int g_has_mmx;               // and MMX
+extern "C" HWND g_game_window;
+extern "C" const char g_empty_text[];
+extern "C" int g_game_state;            // src/gamestate.h: from GAME_NONE on no level is shown
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
 // The C runtime's _beginthreadex
@@ -453,7 +468,10 @@ extern "C" void FUN_00671c40()
 
 // --- the mixers ----------------------------------------------------------------
 
-// The original's own, written in assembly (0x706bd0 on, 0x711aa9 on)
+// A mixer puts the sum of all it's given, each sample times its volume, into
+// g_mixed_samples. The original's are written in assembly, one for each number
+// of sounds; from 33 on the same with a track. They stay in the original: the
+// port has one of its own (FUN_006729b0)
 #define MMX_MIXERS(X)                                                           \
     X(0, FUN_00706bd0) X(1, FUN_00706c24) X(2, FUN_00706c9c) \
     X(3, FUN_00706d38) X(4, FUN_00706dfc) X(5, FUN_00706ee4) \
@@ -478,7 +496,7 @@ extern "C" void FUN_00671c40()
     X(60, FUN_0070ff07) X(61, FUN_00710348) X(62, FUN_007107ad) \
     X(63, FUN_00710c36) X(64, FUN_007110e3) X(65, FUN_007115b4)
 
-#define SSE_MIXERS(X)                                                           \
+#define AMD_MIXERS(X)                                                           \
     X(0, FUN_00711aa9) X(1, FUN_00711afd) X(2, FUN_00711b77) \
     X(3, FUN_00711c17) X(4, FUN_00711ce1) X(5, FUN_00711dd1) \
     X(6, FUN_00711ee7) X(7, FUN_00712023) X(8, FUN_00712185) \
@@ -506,27 +524,30 @@ extern "C" void FUN_00671c40()
 #define USE(index, mixer) g_mixers[index] = mixer;
 
 MMX_MIXERS(DECLARE)
-SSE_MIXERS(DECLARE)
+AMD_MIXERS(DECLARE)
 
-// Which are used: 0 our own, 1 those for MMX, 2 those for SSE
+// Which are used: MIXERS_PLAIN for any processor, those for MMX or for AMD's 3DNow!
+enum { MIXERS_PLAIN = 0, MIXERS_MMX = 1, MIXERS_3DNOW = 2 };
+
 extern "C" void __stdcall choose_mixers(int kind)
 {
     int i;
     switch (kind) {
-    case 0:
+    case MIXERS_PLAIN:
         for (i = 0; i < 66; i++)
             g_mixers[i] = FUN_006729b0;
         break;
-    case 1:
+    case MIXERS_MMX:
         MMX_MIXERS(USE)
         break;
-    case 2:
-        SSE_MIXERS(USE)
+    case MIXERS_3DNOW:
+        AMD_MIXERS(USE)
         break;
     }
 }
 
-// Our own: the track, if there's one, and the sounds
+// The plain one, for any number of sounds: the track, if there's one, and the
+// sounds. Products of 16 bits by 16 are added in 32, and the high half is kept
 extern "C" void FUN_006729b0()
 {
     if (g_mixed_track_samples) {
@@ -625,8 +646,9 @@ static __forceinline void silence(void *piece, DWORD size)
         memset(piece, 0, size);
 }
 
-// A sound played, again and again or once, on the side; if it plays already
-// for this owner or another, only how loud
+// A sound played again and again for an owner. If it plays already it isn't
+// started twice: its volumes are set, and are the loudest of those of all who
+// play it in this frame
 extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int right)
 {
     lock_channels();
@@ -678,8 +700,9 @@ static __forceinline const short *put_stereo(const short *from, short *&to, DWOR
     return from;
 }
 
-// A sound played: on a channel that's free, or in the place of one that's
-// quieter. 1 if it is
+// A sound played, once or again and again (again is 1): on a channel that's free,
+// or in the place of one that's quieter. 1 if it is. Where the hardware mixes, the
+// samples are put into a buffer of its own
 extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again)
 {
     if (!sound)
@@ -706,7 +729,7 @@ extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int 
         if (again == 1)
             channel.owner = owner;
         else
-            channel.owner = 0;
+            channel.owner = OWNER_NOBODY;
         channel.left_volume = left;
         channel.sample_place = 0;
         channel.right_volume = right;
@@ -789,8 +812,9 @@ static __forceinline DWORD twice(int volume)
     return volume << 16 | volume & 0xffff;
 }
 
-// So many samples of all that plays, piece by piece: each up to where the
-// next sound ends
+// So many samples of all that plays mixed, piece by piece: each up to where the
+// next sound ends, which is the last of those still playing as the channels are
+// sorted
 static __forceinline void mix(DWORD *out, unsigned count)
 {
     unsigned done = 0;
@@ -855,12 +879,14 @@ static __forceinline void mix(DWORD *out, unsigned count)
     }
 }
 
+// A size up to a whole number of 16 bytes, as the mixers write
 static __forceinline unsigned whole(unsigned size)
 {
     return size & 15 ? size + 15 & ~15 : size;
 }
 
-// The mixed buffer written as far ahead as it's to be
+// The mixed buffer, which DirectSound plays round and round, written as far ahead
+// of what's heard as it's to be: g_write_ahead_bytes and a step more
 extern "C" int FUN_00672b00()
 {
     void *first = 0;
@@ -1002,7 +1028,8 @@ static __forceinline int hundredths(double share, int highest)
     return value < -10000 ? -10000 : value > highest ? highest : value;
 }
 
-// How loud each is now
+// How loud each channel is now, for the mixer or its buffer: its own volume times
+// this one, of 255
 extern "C" void __stdcall set_volume(int volume)
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++) {
@@ -1058,8 +1085,8 @@ static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, u
     return pack ? pack->choose_sound(volume, lot) : 0;
 }
 
-// What an object does heard, by its bits: the first four once each, the
-// others for as long as they're set
+// What an object does heard, by its bits (MapObject's FUN_00477850): the first
+// four once each, the others for as long as they're set. left and right: of 127
 extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
     if (!g_unit_sounds_heard)
@@ -1071,7 +1098,7 @@ extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int l
 #define ONCE(bit, which)                                                        \
     if (does & bit) {                                                           \
         Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        play_on_channel(0, sound, g_unit_volume * volume * left / 51200,        \
+        play_on_channel(OWNER_NOBODY, sound, g_unit_volume * volume * left / 51200,        \
                         g_unit_volume * volume * right / 51200, 0);             \
     }
 #define ALL_ALONG(bit, which)                                                   \
@@ -1092,8 +1119,9 @@ extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int l
 #undef ALL_ALONG
 }
 
-// A frame's sounds: what's near where the current view looks, the rain and
-// the wind
+// A frame's sounds: what's near where the current view looks, the rain and the
+// wind. What's repeated and wasn't asked for again in this frame ends. With
+// start all of those are let end, and the frame's own are put anew
 extern "C" void __stdcall play_frame_sounds(int start)
 {
     if (!g_has_sound)
@@ -1108,11 +1136,11 @@ extern "C" void __stdcall play_frame_sounds(int start)
     for (i = 0; i < (int)g_playing_channel_count; i++) {
         Channel &channel = g_channels[i];
         if (start) {
-            channel.owner = 0;
+            channel.owner = OWNER_NOBODY;
             if (channel.is_repeated == 1 && !channel.sample.object->is_track)
                 channel.is_repeated = 0;
         }
-        channel.is_in_frame = channel.owner == 0;
+        channel.is_in_frame = channel.owner == OWNER_NOBODY;
         if (channel.sample.object->is_track) {
             which = i;
             track = 1;
@@ -1174,13 +1202,13 @@ extern "C" void __stdcall play_frame_sounds(int start)
             KeptFloat rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
             if (rain > 0.0f) {
                 int volume = (int)(g_weather_volume * rain);
-                play_repeated(1, g_rain_sound.object, volume / 2, -(volume / 2));
+                play_repeated(OWNER_RAIN, g_rain_sound.object, volume / 2, -(volume / 2));
             }
         }
         float wind = g_current_level->wind_strength * (1.0f / 15);
         if (wind != 0.0f && g_weather_volume > 0) {
             int volume = (int)(g_weather_volume * wind);
-            play_repeated(2, g_wind_sound.object, volume / 2, volume / 2);
+            play_repeated(OWNER_WIND, g_wind_sound.object, volume / 2, volume / 2);
         }
     }
     lock_channels();
@@ -1193,7 +1221,8 @@ extern "C" void __stdcall play_frame_sounds(int start)
 
 // --- the tracks -------------------------------------------------------------------------
 
-// A track to be played next, by its file's name: 0 if there's none such
+// A track to be played next, by its file's name, once the one that plays has
+// faded: 0 if there's no such file
 extern "C" int __stdcall play_track_next(const char *file)
 {
     if (!g_has_sound)
@@ -1218,6 +1247,7 @@ extern "C" int __stdcall play_track_next(const char *file)
     return 1;
 }
 
+// The format of the mixed buffer
 extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format)
 {
     format->wFormatTag = WAVE_FORMAT_PCM;
@@ -1263,13 +1293,14 @@ extern "C" void FUN_006748c0()
         if (track) {
             g_track_plays = 1;
             unlock_channels();
-            play_repeated(0, track, 64, 64);
+            play_repeated(OWNER_NOBODY, track, 64, 64);
             lock_channels();
             ((Sound *)track)->release_reference();
         }
     }
 }
 
+// A track of a file, which is opened as it starts to play
 extern "C" StreamedTrack *__stdcall FUN_00670d10(const char *file)
 {
     if (!DAT_0075266c)
@@ -1306,6 +1337,7 @@ short *StreamedTrack::own_samples_from(int position)
     return samples + position * 2;
 }
 
+// SoundSamples' destructor
 static __forceinline void end_sound(Sound *sound)
 {
     set_vftable(sound, &SoundSamples::vftable);
@@ -1440,8 +1472,9 @@ extern "C" void release_sound()
     DAT_00a3e138.clear();
 }
 
-// Sound started: so many samples a second; 1 to have it mixed by us, 2 only
-// by the hardware; how many sounds at once the hardware plays, and we do
+// Sound started, and the thread: so many samples a second (22050 or 44100); kind
+// 0 to have the hardware mix if it can, 1 us, 2 only the hardware; how many
+// sounds at once the hardware plays, and how many we do. 1 if there's sound
 extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
@@ -1544,6 +1577,8 @@ failed:
     return 0;
 }
 
+// DirectSound opened by the thread, and the buffer that's mixed into playing,
+// silent yet: whether that worked
 static __forceinline int start_buffers()
 {
     if (!LS_00686da0()) {
@@ -1608,20 +1643,21 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
     CoInitialize(0);
     __try {
         SettingsKey settings("Sound");
+        // MixerType: 0 or 3 the best there are, 2 those for MMX, 1 the plain one
         switch (settings.read_or("MixerType", 0)) {
         case 0:
         case 3:
             if (LS_00689dd0()) {
-                choose_mixers(2);
+                choose_mixers(MIXERS_3DNOW);
                 break;
             }
         case 2:
             if (LS_00689dc0()) {
-                choose_mixers(1);
+                choose_mixers(MIXERS_MMX);
                 break;
             }
         case 1:
-            choose_mixers(0);
+            choose_mixers(MIXERS_PLAIN);
             break;
         }
         if (!start_buffers())
@@ -1669,7 +1705,7 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
     return 1;
 }
 
-// Sound ended
+// The thread ended, and all the sounds let go of
 extern "C" void FUN_00672360()
 {
     __try {
@@ -1690,6 +1726,7 @@ extern "C" void FUN_00672360()
 
 // --- what the rest of the game calls ---------------------------------------------------------
 
+// What a unit says (lot: which of the pack's three lots), and what a part does
 extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
 {
     if (!g_has_sound)
@@ -1699,7 +1736,7 @@ extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int mes
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, lot);
     volume = g_speech_volume * volume / 200;
-    return play_on_channel(0, sound, volume, volume, 0);
+    return play_on_channel(OWNER_NOBODY, sound, volume, volume, 0);
 }
 
 extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
@@ -1711,7 +1748,7 @@ extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, 0);
     volume = g_effects_volume * volume / 200;
-    return play_on_channel(0, sound, volume, volume, 0);
+    return play_on_channel(OWNER_NOBODY, sound, volume, volume, 0);
 }
 
 // A file played again and again, for a test
@@ -1722,7 +1759,7 @@ extern "C" int __stdcall FUN_00675630(const char *name)
     Sound *sound = load_sound(name);
     sound->loop_margin = 110248;
     sound->loop_start = 110248;
-    int played = play_on_channel(0, sound, 127, 127, 1);
+    int played = play_on_channel(OWNER_NOBODY, sound, 127, 127, 1);
     sound->release_reference();
     return played;
 }
@@ -1741,32 +1778,42 @@ extern "C" int __stdcall play_sound(Sound *sound)
 {
     if (!g_has_sound)
         return 0;
-    return play_on_channel(0, sound, g_interface_volume / 2, g_interface_volume / 2, 0);
+    return play_on_channel(OWNER_NOBODY, sound, g_interface_volume / 2, g_interface_volume / 2, 0);
 }
 
-// A sound at one of the six volumes the player has set
+// The volumes the player has set
+enum {
+    VOLUME_TRACK = 0,
+    VOLUME_UNITS = 1,
+    VOLUME_SPEECH = 2,
+    VOLUME_EFFECTS = 3,
+    VOLUME_INTERFACE = 4,
+    VOLUME_WEATHER = 5
+};
+
+// A sound played once, as loud as those of a kind are (VOLUME_*)
 extern "C" void __stdcall LS_00689fb0(Sound *sound, int kind)
 {
     int volume = 0;
     switch (kind) {
-    case 0:
+    case VOLUME_TRACK:
         volume = g_track_volume / 2;
         break;
-    case 1:
+    case VOLUME_UNITS:
         volume = g_unit_volume / 2;
         break;
-    case 2:
+    case VOLUME_SPEECH:
         volume = g_speech_volume / 2;
         break;
-    case 3:
+    case VOLUME_EFFECTS:
         volume = g_effects_volume / 2;
         break;
-    case 4:
+    case VOLUME_INTERFACE:
         volume = g_interface_volume / 2;
         break;
-    case 5:
+    case VOLUME_WEATHER:
         volume = g_weather_volume / 2;
         break;
     }
-    play_on_channel(0, sound, volume, volume, 0);
+    play_on_channel(OWNER_NOBODY, sound, volume, volume, 0);
 }
