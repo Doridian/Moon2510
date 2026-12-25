@@ -57,8 +57,8 @@ static bool load()
     }
     if (!find(found, "snd_pcm_open", alsa.open) || !find(found, "snd_pcm_set_params", alsa.set_params)
         || !find(found, "snd_pcm_writei", alsa.write) || !find(found, "snd_pcm_recover", alsa.recover)
-        || !find(found, "snd_pcm_wait", alsa.wait) || !find(found, "snd_pcm_drop", alsa.drop) || !find(found, "snd_pcm_close", alsa.close)
-        || !find(found, "snd_strerror", alsa.text_of)) {
+        || !find(found, "snd_pcm_wait", alsa.wait) || !find(found, "snd_pcm_drop", alsa.drop)
+        || !find(found, "snd_pcm_close", alsa.close) || !find(found, "snd_strerror", alsa.text_of)) {
         set_last_error(dlerror());
         dlclose(found);
         return false;
@@ -107,8 +107,8 @@ static int write_block(const int16_t *block)
             still += (int)((clock_now() - before) / (CLOCK_RATE / 1000));
         } else if (written < 0) {
             // Behind, or the machine slept; anything else is the device gone
-            static int late;
-            if (late++ < 5)
+            static int said;            // (the first five say enough)
+            if (said++ < 5)
                 log_line("sound: %s", alsa.text_of((int)written));
             if (alsa.recover(pcm, (int)written, 1) < 0)
                 return (int)written;
@@ -120,15 +120,17 @@ static int write_block(const int16_t *block)
     return 0;
 }
 
-// Without a device, as one is unplugged or the sound's server starts anew, the
-// game's sounds go on unheard at their own pace, and it's tried again and again
+// The sound's thread: what the mixer gives, to the device. Without one, as it's
+// unplugged or the sound's server starts anew, the game's sounds go on unheard
+// at their own pace, and it's looked for again every three seconds
 static void play(GiveSound give, void *argument, int rate)
 {
     int16_t block[2 * BLOCK];
     const char *name = getenv("MOON_SOUND_COPY");
     FILE *copy = name ? fopen(name, "ab") : nullptr;
     const int64_t AGAIN = 3 * CLOCK_RATE;
-    int64_t start = clock_now(), given = 0, lost = 0;
+    int64_t start = clock_now(), given = 0;     // frames since then
+    int64_t looked = 0;                 // when the device was lost, or looked for last
     while (playing) {
         give(argument, block, BLOCK);
         if (copy)
@@ -137,15 +139,15 @@ static void play(GiveSound give, void *argument, int rate)
             if (int error = write_block(block)) {
                 log_line("sound device lost: %s", alsa.text_of(error));
                 close_device();
-                lost = clock_now();
+                looked = clock_now();
             }
-        } else if (clock_now() - lost > AGAIN) {
-            lost = clock_now();
+        } else if (clock_now() - looked > AGAIN) {
+            looked = clock_now();
             if (open_device(rate) >= 0)
                 log_line("sound device available again");
         }
-        // One that takes all at once (ALSA's null) isn't one to wait for, and
-        // none is still less
+        // write_block waits until the device has room. One that takes all at once
+        // (ALSA's null) never makes it wait, nor does none: then it's by the clock
         given += BLOCK;
         int64_t ahead = given * CLOCK_RATE / rate - (clock_now() - start);
         if (ahead < -CLOCK_RATE)
