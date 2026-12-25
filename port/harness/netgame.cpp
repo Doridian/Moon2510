@@ -17,6 +17,7 @@
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
 #include <windows.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
@@ -24,6 +25,8 @@
 #include "../../src/command.h"
 #include "../../src/commandnumbers.h"
 #include "../../src/game.h"
+#include "../../src/objectkind.h"
+#include "../../src/research.h"
 #include "../../src/state.h"
 #include "../../hook/trace.h"
 #include "../../hook/world.h"
@@ -49,13 +52,50 @@ static int chance(int count)
     return (int)((g_chance >> 16) % (unsigned)count);
 }
 
-const int ALL_UNITS = 4096, ORDERED = 8, ORDER_TICKS = 20;
+static bool is_kind_of(CountedObject *object, unsigned kind)
+{
+    return (object->class_bits() & kind) == kind;
+}
+
+// Units, by where they are in the grid
+struct Units {
+    enum { MOST = 4096 };
+    CActive *units[MOST];
+    int count;
+
+    void add(CActive *unit)
+    {
+        if (count < MOST)
+            units[count++] = unit;
+    }
+    CActive *any() { return units[chance(count)]; }
+};
+
+// What a building can make: one of the player's records of the kind it makes
+// (as PartAi chooses the building for a record), or -1
+static int some_record(const Building *building)
+{
+    PlayerResearch *research = g_interface->part->player->research;
+    int found = -1, count = 0;
+    for (int id = 0; id < 500; id++) {
+        ProductionRecord *record = research->record_by_id(id);
+        if (!record)
+            continue;
+        int kind = record->kind_flags & 0x20 ? 5 : record->kind_flags & 2 ? 7 : 6;
+        if ((building->building_kind == kind || (kind != 7 && building->building_kind == 0x21))
+            && chance(++count) == 0)
+            found = id;
+    }
+    return found;
+}
+
+const int ORDERED = 8, ORDER_TICKS = 20;
 
 static void give_some_order()
 {
     static WORD cells[GRID_WIDTH * GRID_WIDTH];
-    static CActive *own[ALL_UNITS], *others[ALL_UNITS];
-    int own_count = 0, others_count = 0;
+    static Units vehicles, buildings, others;
+    vehicles.count = buildings.count = others.count = 0;
     for (int c = grid_cells(cells); c-- > 0;) {
         const CellArray *cell = grid_cell(cells[c]);
         for (int i = 0; cell && i < cell->count; i++) {
@@ -63,32 +103,49 @@ static void give_some_order()
             if (!object || !(object->flags & 1) || !is_unit(object))
                 continue;
             CActive *unit = static_cast<CActive *>(static_cast<CountedObject *>(object));
-            if (unit->player_part() == g_interface->part && own_count < ALL_UNITS)
-                own[own_count++] = unit;
-            else if (unit->player_part() != g_interface->part && others_count < ALL_UNITS)
-                others[others_count++] = unit;
+            if (unit->player_part() != g_interface->part)
+                others.add(unit);
+            else if (is_kind_of(unit, OBJECT_VEHICLE))
+                vehicles.add(unit);
+            else if (is_kind_of(unit, OBJECT_BUILDING))
+                buildings.add(unit);
         }
     }
     int x0, y0, x1, y1;
-    if (!own_count || !grid_bounds(x0, y0, x1, y1))
+    if (!grid_bounds(x0, y0, x1, y1))
         return;
-    CActive *first = own[chance(own_count)];
+    if (buildings.count && chance(4) == 0) {
+        Building *building = static_cast<Building *>(buildings.any());
+        int record = some_record(building);
+        if (record < 0)
+            return;
+        g_interface->select_only(building, 0);
+        g_interface->FUN_0048d450(record, 1);
+        return;
+    }
+    if (!vehicles.count)
+        return;
+    CActive *first = vehicles.any();
     g_interface->select_only(first, 0);
     for (int more = chance(ORDERED); more > 0; more--)
-        g_interface->select(own[chance(own_count)], 0, g_interface->level_index);
+        g_interface->select(vehicles.any(), 0, g_interface->level_index);
     int what = chance(10);
-    UnitCommand *command = make_command(what < 6 || !others_count ? COMMAND_MOVE
+    bool cheats = number("MOON_NET_CHEAT", 0) != 0;
+    UnitCommand *command = make_command(cheats || what < 5 || !others.count ? COMMAND_MOVE
                                         : what < 9 ? COMMAND_ATTACK : COMMAND_STOP);
     if (command->type == COMMAND_MOVE) {
         // (a cell is four tiles wide)
         command->parameters[0] = (BYTE)((x0 + chance(x1 - x0)) * 4 + chance(4));
         command->parameters[1] = (BYTE)((y0 + chance(y1 - y0)) * 4 + chance(4));
     } else if (command->type == COMMAND_ATTACK) {
-        hold(command->target_object, (CountedObject *)others[chance(others_count)]);
+        hold(command->target_object, (CountedObject *)others.any());
     }
-    if (number("MOON_NET_CHEAT", 0) && command->type == COMMAND_MOVE) {
+    if (cheats) {
+        char said[100];
+        sprintf(said, "tick %u: an order given here only, for %d,%d\n", g_world_tick,
+                command->parameters[0], command->parameters[1]);
+        say(said);
         first->give_command(command);
-        say("an order given here only\n");
     } else {
         g_interface->give_command(command, 0);
     }
@@ -122,6 +179,10 @@ static void choose_boxes(Dialog *page)
             say("MOON_NET_BOXES has a box that isn't there\n");
             return;
         }
+        char said[100];
+        sprintf(said, "box %#x: line %d of %d, it had %d\n", id, line, box->list->texts.count,
+                box->list->selection());
+        say(said);
         box->select_line(line);
         page->message(5, id, line);
         at = *end == ',' ? end + 1 : "";

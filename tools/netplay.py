@@ -4,8 +4,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
-             [--boxes ID:LINE,...]
-             [--orders] [--cheat N] [--shot DIR] [--under N:COMMAND] [--compare]
+             [--boxes ID:LINE,...] [--orders] [--cheat N] [--shot DIR]
+             [--under N:COMMAND]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -19,11 +19,12 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     (port/harness/netgame.cpp). --orders: each program gives its units
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
-                    whether this check can fail. --shot: the screens at the end. --under: one program run
-                    under a debugger, 1:'gdb -batch -x SCRIPT --args'. --compare: only the traces
-                    there are, build/<game>/port/net/N.trace
+                    whether this check can fail. --shot: the screens at the
+                    end. --under: one program run under a debugger,
+                    1:'gdb -batch -x SCRIPT --args'
 
-What's compared is all that's traced of the world (tools/trace.py). Not the
+The traces are compared as they're written, and the game ends at the first
+difference: a long one would fill a disk. What's compared is all that's traced of the world (tools/trace.py). Not the
 hash, which has what a program's own interface shows, nor the second random
 state, which is for the marks and looks of a program's own.
 
@@ -47,6 +48,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
@@ -56,6 +58,7 @@ import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = which.THIS.build / "port" / "net"
+KEPT = 100                      # a program's last ticks, kept if they differ
 STALLED = 90                    # seconds without a tick from any program
 
 # port/net/link.h
@@ -296,6 +299,10 @@ class Failed(Exception):
     pass
 
 
+def trace_of(index: int) -> Path:
+    return OUT / f"{index}.trace"
+
+
 class Program:
     """A native program in the game."""
 
@@ -303,11 +310,10 @@ class Program:
                  under: list[str]) -> None:
         self.index = index
         self.directory = which.THIS.build / f"run-net{index}"
-        self.trace = OUT / f"{index}.trace"
+        self.trace = trace_of(index)
         shutil.rmtree(self.directory, ignore_errors=True)
         user = self.directory / "out"
         user.mkdir(parents=True)
-        self.trace.unlink(missing_ok=True)
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", "1024x768x24",
                                         "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
@@ -326,10 +332,6 @@ class Program:
             self.process = subprocess.Popen(["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig),
                                              "--size", "1024x768", "--window", "--name", f"player{index + 1}",
                                              *arguments], env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
-        self.counter = trace.Counter(self.trace)
-
-    def ticks(self) -> int:
-        return self.counter.count()
 
     def check(self) -> None:
         if self.process.poll() is not None:
@@ -352,29 +354,101 @@ class Program:
                     process.kill()
 
 
-def world_differs(a: trace.Tick, b: trace.Tick) -> list[str]:
-    return [w for w in trace.differ(a, b) if not w.startswith(("hash", "random1"))]
+class Comparison:
+    """The programs' traces, read as they're written and compared tick for tick."""
 
+    def __init__(self, paths: list[Path]) -> None:
+        self.paths = paths
+        self.changed = threading.Condition()
+        self.waiting: dict[int, dict[int, tuple[trace.Tick, bytes]]] = {}   # by tick and program
+        self.reading = set(range(len(paths)))
+        self.had = [0] * len(paths)             # ticks come,
+        self.last = [0] * len(paths)            # and the last one's number
+        self.kept: list[deque[bytes]] = [deque(maxlen=KEPT) for _ in paths]
+        self.header = b""
+        self.same = 0                           # ticks that all have, and are the same
+        self.only_hash = 0                      # of them those where a program's own differs
+        self.difference = ""
+        self.happened: list[str] = []
+        self.objects: tuple[int, int] = (0, 0)  # when it was last looked at: how many, their hit points
+        self.hurt = self.gone = 0
+        for index, path in enumerate(paths):
+            path.unlink(missing_ok=True)
+            os.mkfifo(path)
+            threading.Thread(target=self.read, args=(index, path), daemon=True).start()
 
-def compare(paths: list[Path], ticks: int) -> int:
-    """The traces with the first's: 0 if all are the same over the ticks asked for."""
-    first = {t.world: t for t in trace.load(paths[0])}
-    bad = 0
-    for path in paths[1:]:
-        both = 0
-        what: list[str] = []
-        for tick in trace.load(path):
-            if tick.world not in first:
-                continue
-            what = world_differs(first[tick.world], tick)
-            if what:
-                print(f"netplay: {paths[0].name} and {path.name} differ at tick {tick.world}: {'; '.join(what)}")
-                break
-            both += 1
-        if not what:
-            print(f"netplay: {paths[0].name} and {path.name}: {both} ticks the same")
-        bad |= bool(what) or both < ticks
-    return bad
+    def read(self, index: int, path: Path) -> None:
+        with open(path, "rb") as f:
+            header = f.read(trace.HEADER.size)
+            if len(header) == trace.HEADER.size:
+                trace.check_header(header, path)
+                self.header = header
+                psize, osize = trace.HEADER.unpack(header)[3:]
+                while len(head := f.read(trace.RECORD.size)) == trace.RECORD.size:
+                    fields = trace.RECORD.unpack(head)
+                    size = fields[6] * psize + fields[7] * osize
+                    if len(body := f.read(size)) != size:
+                        break
+                    self.take(index, trace.Tick(*fields, body), head + body)
+        with self.changed:
+            self.reading.discard(index)
+            for world in list(self.waiting):
+                self.look(world)
+
+    def take(self, index: int, tick: trace.Tick, raw: bytes) -> None:
+        with self.changed:
+            if self.difference:
+                return
+            if self.had[index] and tick.world != self.last[index] + 1:
+                self.difference = f"program {index} goes from tick {self.last[index]} to {tick.world}"
+            self.had[index] += 1
+            self.last[index] = tick.world
+            self.kept[index].append(raw)
+            self.waiting.setdefault(tick.world, {})[index] = tick, raw
+            self.look(tick.world)
+
+    def look(self, world: int) -> None:
+        """A tick compared, once all have it that are still there."""
+        ticks = self.waiting[world]
+        if self.difference or not self.reading <= ticks.keys():
+            return
+        del self.waiting[world]
+        if len(ticks) < 2:
+            return
+        (first, (a, _)), *others = sorted(ticks.items())
+        for index, (b, _) in others:
+            if a._replace(random1=0, object_hash=0) != b._replace(random1=0, object_hash=0):
+                what = [w for w in trace.differ(a, b) if not w.startswith("random1")]
+                self.difference = f"programs {first} and {index} differ at tick {world}: {'; '.join(what)}"
+                self.keep()
+                return
+            self.only_hash += a.object_hash != b.object_hash
+        self.same += 1
+        self.watch(a)
+
+    def watch(self, tick: trace.Tick) -> None:
+        """What happens in the game, so that one where nothing does is seen."""
+        if self.same % 20 == 1:
+            count, points = tick.n_objects, sum(o.hp for o in tick.objects)
+            self.hurt += max(0, self.objects[1] - points)
+            self.gone += max(0, self.objects[0] - count)
+            self.objects = count, points
+        if self.same % 2000 == 1:
+            print(f"netplay: tick {tick.world}: {tick.n_objects} objects, {self.gone} gone, {self.hurt} hit points"
+                  f" lost, money {[p.money for p in tick.players]}", flush=True)
+
+    def keep(self) -> None:
+        for path, raw in zip(self.paths, self.kept, strict=True):
+            path.with_suffix(".last").write_bytes(self.header + b"".join(raw))
+        print(f"netplay: the last ticks of each: {OUT}/N.last, for tools/trace.py diff", flush=True)
+
+    def tell(self, ticks: int) -> int:
+        with self.changed:
+            if self.difference:
+                print(f"netplay: {self.difference}")
+            print(f"netplay: {self.same} ticks the same in all the programs that were there, {self.gone} objects gone,"
+                  f" {self.hurt} hit points lost; the hash alone differs in {self.only_hash}")
+            return int(bool(self.difference) or self.same < ticks)
 
 
 def wait(programs: list[Program], what: str, ready: Callable[[], object], limit: float) -> None:
@@ -394,6 +468,7 @@ def play(args: argparse.Namespace) -> int:
     programs: list[Program] = []
     with tempfile.TemporaryDirectory(prefix="netplay") as directory:
         path = f"{directory}/hub"
+        traces = Comparison([trace_of(i) for i in range(args.players)])
         hub = Hub(path, args.seed, args.loss, args.delay, args.jitter)
         try:
             which_one, _, command = args.under.partition(":")
@@ -418,18 +493,18 @@ def play(args: argparse.Namespace) -> int:
             def begun() -> bool:
                 if len(hub.members) < args.players:
                     raise Failed("a program left before the game")
-                return all(p.ticks() for p in programs)
+                return all(traces.had)
 
             wait(programs, "the game", begun, 180)
             print(f"netplay: {args.players} programs play")
             last, since = [0], time.monotonic()
-            while min(now := [p.ticks() for p in programs]) < args.ticks:
+            while traces.same < args.ticks and not traces.difference:
                 for program in programs:
                     program.check()
-                if now != last:
-                    last, since = now, time.monotonic()
+                if traces.had != last:
+                    last, since = list(traces.had), time.monotonic()
                 elif time.monotonic() - since > STALLED:
-                    raise Failed(f"no tick for {STALLED} seconds, after {now}")
+                    raise Failed(f"no tick for {STALLED} seconds, after {last}")
                 time.sleep(0.5)
             failed = 0
         except (Failed, KeyboardInterrupt) as e:
@@ -443,10 +518,7 @@ def play(args: argparse.Namespace) -> int:
             for program in programs:
                 program.stop()
             print("netplay: the hub: " + ", ".join(f"{v} {k}" for k, v in hub.counts.items()))
-    traces = [p.trace for p in programs if p.trace.exists()]
-    if len(traces) > 1:
-        failed |= compare(traces, args.ticks)
-    return failed
+    return failed | traces.tell(args.ticks)
 
 
 def main() -> int:
@@ -465,11 +537,8 @@ def main() -> int:
     ap.add_argument("--cheat", type=int)
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
-    ap.add_argument("--compare", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
-    if args.compare:
-        return compare([OUT / f"{i}.trace" for i in range(args.players)], 1)
     return play(args)
 
 
