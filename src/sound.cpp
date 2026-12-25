@@ -155,13 +155,13 @@ struct Channel {
 
     int right_volume;                   // how loud on the right, of 127,
     int left_volume;                    // and on the left
-    // The same as the mixer has them, of 32767, -1 at first; the other way round:
-    int mixed_right;                    // the left,
-    int mixed_left;                     // and the right
+    // What set_volume makes of them for the mixer or the buffer, of 32767; -1 at first
+    int mixed_right;                    // of the left,
+    int mixed_left;                     // and of the right
     int is_repeated;                    // 1: played again and again
     SoundHolder sample;
     int sample_place;                   // the sample it's at
-    BufferHolder buffer;         // its own buffer, in the hardware
+    BufferHolder buffer;                // its own buffer, in the hardware
     int field_20;                       // 0; nothing reads them
     int field_24;
     int owner;                          // whose it is, if it's repeated: OWNER_*, or an object's
