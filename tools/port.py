@@ -32,7 +32,6 @@
         executable starts it with), Windows' functions and the C library's.
         Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
 
-MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 """
 from __future__ import annotations
 

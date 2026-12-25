@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The original game, run under Wine on a hidden X display (docs/RUNNING.md).
 
-$MOON_GAME chooses which (tools/game.py): the first game without it.
+$MOON_GAME chooses which (tools/game.py): Lost Souls without it.
 
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
