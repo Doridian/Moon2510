@@ -67,10 +67,9 @@ public:
     void destruct();                    // the destructor
     OrderMark *assign(const OrderMark *from);                   // the assignment
 
-    int mark_kind;                      // what it marks: 0 a building, 1 a tile a building's
-                                        // vehicle goes to, 2 a work's place, 3 and on lists of points
-                                        // (OrderMarks::show_mark)
-    int place_owner;                    // whose place it is: 0 its own
+    int mark_kind;                      // what it marks (src/markkinds.h)
+    int place_owner;                    // 0 what the unit does of itself, 1 the command it carries
+                                        // out, 2 one that waits
     UnitCommand *command;               // the command, held
     MapObject *building;                // the building's entry, held
     int tile_x;                         // the tile,
@@ -280,7 +279,7 @@ public:
     void mark_one_called(OrderedUnitMarks *orders, int on);
     void show_mark(OrderMark *mark, int on);
     void show_changes(BYTE what);
-    // Where a building of kind 7 can be, in the rectangle
+    // Where a water base can be, in the rectangle
     void mark_water_base_places(const RECT *tiles, int layer, int direction, int on);
     void follow_camera(int with_building);      // the places shown again where the camera is
                                         // now, and the building held

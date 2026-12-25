@@ -25,10 +25,10 @@ extern "C" void __stdcall FUN_0045fe30(void *object);
 extern "C" int __stdcall FUN_00477350(Stream *stream, PlayerPart **part);
 extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part);
 
-// By tile, a bit for each layer that has one of the kind 0x801: 8 and on
+// By tile, a bit for each layer that has a mine: 8 and on
 extern "C" BYTE g_tiles_with_mines[256][256];
 
-// --- the kind 0x802 --------------------------------------------------------------
+// --- the part that turns (0x802) --------------------------------------------------------------
 
 EquipmentMount *EquipmentMount::construct()
 {
@@ -185,7 +185,7 @@ void EquipmentMount::FUN_00497a30()
     }
 }
 
-// --- the kind 0x801 --------------------------------------------------------------
+// --- the mine (0x801) --------------------------------------------------------------
 
 Mine *Mine::construct()
 {
@@ -270,10 +270,11 @@ static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
         part->statistics.vehicles_destroyed_by_player[player]++;
     } else if (IS_A(other, OBJECT_BUILDING)) {
         int kind = other->entry_values[0x7c / 4];
-        if (kind != 0x1b
+        if (kind != BUILDING_LASER_WALL
             && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
                  && (other->position.z & 0xe000) == 0x2000)
-            && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
+            && kind != BUILDING_GENERATOR && kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+            && kind != BUILDING_PLASMA_CANNON) {
             int player = other->player_part()->player_number;
             part->statistics.buildings_destroyed_by_player[player]++;
         }

@@ -4,6 +4,7 @@
 // it's loaded, the game where the ground has changed, and the map editor.
 #include <windows.h>
 #include <string.h>
+#include "liquid.h"
 #include "editor.h"
 #include "region.h"
 #include "port.h"
@@ -27,9 +28,6 @@ enum {
     GROUND, ROUGH, GROUND_WIDE, ROUGH_WIDE, BUILT = 5, SHORE, SLOPE, SHALLOW, DEEP, DEEP_WIDE,
     BLOCKED, BLOCKED_12, BLOCKED_WATER = 14, OUTSIDE
 };
-
-// The liquid of a level, in its header: 0 and 1 are both water
-enum { LAVA = 2 };
 
 // What the map view is told has changed
 enum { CHANGED_CELL = 1, CHANGED_WATER = 2, CHANGED_KIND = 8 };

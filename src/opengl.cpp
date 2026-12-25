@@ -10,6 +10,7 @@
 #include <string.h>
 #include "array.h"
 #include "cellmarks.h"
+#include "liquid.h"
 #include "game.h"
 #include "meshflags.h"
 #include "openglprocs.h"
@@ -2416,7 +2417,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
         for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, i++) {
             if (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff)) {
                 // Lava lights the ground under it and beside it
-                if (g_current_level->header.liquid == 2) {
+                if (g_current_level->header.liquid == LAVA) {
                     g_cell_lights.elements[i].parts[0] += 0.3f;
                     if (y > (unsigned)g_drawn_top)
                         g_cell_lights.elements[i - g_drawn_row_length].parts[0] += 0.1f;

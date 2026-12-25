@@ -10,11 +10,9 @@
 #include "stream.h"
 #include "camera.h"
 #include "cellmarks.h"
+#include "liquid.h"
 #include "terrain.h"
 #include "port.h"
-
-// The liquid of a level, in its header: 0 and 1 are both drawn as water
-enum { LAVA = 2 };
 
 // --- the cells' arrays -------------------------------------------------------
 
