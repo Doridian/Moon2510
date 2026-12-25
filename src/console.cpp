@@ -11,7 +11,6 @@
 #include "array.h"
 #include "stream.h"
 
-
 // The console's messages and formats, each a pointer to its text
 extern "C" const char *DAT_00756948;    // a key of the language table: no such command
 extern "C" const char *DAT_0075694c;    // an argument is missing
@@ -28,7 +27,8 @@ extern "C" const char *DAT_00756974;    // a line's time is past
 extern "C" const char *DAT_00756978[KIND_TEXT + 1];     // the kinds' names
 extern "C" const char *g_variable_formats[KIND_TEXT + 1];  // and formats
 
-// Pieces of the description's format
+// Pieces of a description: its last format, without a help text and with one, and
+// what stands before a default, round the limits and between them
 extern "C" const char DAT_00754e48[];
 extern "C" const char DAT_00756b10[];
 extern "C" const char DAT_00756b14[];
@@ -455,7 +455,7 @@ void ConsoleEntry::tell_use()
 
 // --- the console ------------------------------------------------------------
 
-// Whether the item goes after the element: its time isn't earlier
+// WaitingLineArray::comes_after: whether the item's time isn't earlier
 extern "C" int __stdcall FUN_006f2790(WaitingLine *const *element, const WaitingLine *item)
 {
     return (*element)->due_time <= item->due_time;
@@ -527,6 +527,7 @@ int Console::run_line(const char *line)
         return 1;
     strcpy(text, start);
 
+    // A file of lines, run one by one
     if (text[0] == '@') {
         IndexedFile file;
         file.construct_opened(text + 1, 0x51);
@@ -537,7 +538,7 @@ int Console::run_line(const char *line)
         }
         while (file.read_line(text, sizeof text, '\n')->good())
             run_line(text);
-        if (!(file.status & 1)) {
+        if (!(file.status & STATUS_END)) {
             file.destruct_called();
             return 0;
         }
@@ -546,6 +547,7 @@ int Console::run_line(const char *line)
         return 1;
     }
 
+    // A line for later: its time, period and count before a colon
     if (text[0] >= '0' && text[0] <= '9' || text[0] == '+') {
         int from = 0;
         if (text[0] == '+') {
@@ -564,6 +566,7 @@ int Console::run_line(const char *line)
         }
     }
 
+    // A command: the last one added whose name the line begins with
     int length;
     int i;
     for (i = count - 1; i >= 0; i--) {
@@ -891,7 +894,8 @@ static __forceinline int add_own(ConsoleEntry *command)
     return g_console.add_entry(copy);
 }
 
-// The help, the lines waiting and one of those deleted: a static's start
+// The help, the list of the lines waiting and the command that drops them, each if
+// the one before was added; called as the program starts
 extern "C" void __stdcall add_console_commands()
 {
     ConsoleEntry help;

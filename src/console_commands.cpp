@@ -1,9 +1,14 @@
-// The console's commands and variables of the game's own (0x401030 to
-// 0x4048a0): each is registered by a static constructor as the program
-// starts, by a name (in .rdata) and the function that does it, and says
-// whether it was (its int at g_play_music_added on). The functions work only in a game
-// with 0x759e68 set, which the first command sets, and never while g_game_state
-// is 2.
+// The game's own commands and variables of the console (src/console.h): what a
+// player types to cheat, to try the weather, or to set a rate.
+//
+// Each is added by a function of its own as the program starts (REGISTER):
+// that puts its name and the function that does it into the console's table,
+// and notes whether that worked. Lost Souls has other names for the cheats,
+// which aren't to be read in its file (LS_00401030).
+//
+// Most do nothing until the cheats are allowed, which is a command too, and
+// never while g_game_state is 2: see allowed(). Commands that take one number
+// get it as an int; those with more read them from the rest of the line.
 #include <windows.h>
 #include <stdio.h>
 #include <math.h>
@@ -23,9 +28,13 @@
 #include "spans.h"
 #include "messages.h"
 #include "objectkind.h"
+#include "buildingkind.h"
 
 // --- the registrations ------------------------------------------------------
 
+// function adds the command name, whose work handler does, and done says whether
+// it's there. record is the kind of command, by what handler takes and returns
+// (Command, src/console.h)
 #define REGISTER(function, done, record, name, handler)                         \
     extern "C" int done;                                                        \
     extern "C" const char name[];                                               \
@@ -35,7 +44,7 @@
     }
 
 extern "C" void __stdcall init_timer_command();
-extern "C" void __stdcall FUN_00402420(int value);
+extern "C" void __stdcall FUN_00402420(int divisor);
 extern "C" int __stdcall editor_check_sub_buildings_command();
 extern "C" int __stdcall FUN_004027c0();
 extern "C" int __stdcall FUN_00402820(const char *text);
@@ -291,44 +300,45 @@ extern "C" void LS_00401030()
 
 // --- what they do -----------------------------------------------------------
 
-extern "C" int g_game_state;            // the game's state: in 2 they do nothing
-extern "C" int DAT_00759e68;            // set by the first command: the others work
+extern "C" int g_game_state;            // the game's state (src/gamestate.h)
+extern "C" int DAT_00759e68;            // whether the cheats are allowed
 
+// Whether a cheat may do anything
 static __forceinline bool allowed()
 {
     return g_game_state != 2 && DAT_00759e68 && g_interface;
 }
 
-extern "C" int g_greatest_frame_rate;
-extern "C" int DAT_00740f1c;
-extern "C" int g_ticks_a_second;        // ticks a second
+extern "C" int g_greatest_frame_rate;   // frames a second, at most
+extern "C" int DAT_00740f1c;            // and at least
+extern "C" int g_ticks_a_second;
 extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall set_frame_rates(int a, int b);
+extern "C" void __stdcall set_frame_rates(int greatest, int least);
 
 extern "C" void __stdcall init_timer_command()
 {
     set_tick_rate(g_ticks_a_second);
 }
 
-extern "C" int __stdcall FUN_00401900(int value)
+extern "C" int __stdcall FUN_00401900(int greatest)
 {
-    set_frame_rates(value, DAT_00740f1c);
+    set_frame_rates(greatest, DAT_00740f1c);
     return 1;
 }
 
-extern "C" int __stdcall FUN_00401920(int value)
+extern "C" int __stdcall FUN_00401920(int least)
 {
-    set_frame_rates(g_greatest_frame_rate, value);
+    set_frame_rates(g_greatest_frame_rate, least);
     return 1;
 }
 
-extern "C" int DAT_0074112c;            // artefactRespawnDivide
+extern "C" int DAT_0074112c;            // what the time until an artefact is back is divided by
 
-extern "C" void __stdcall FUN_00402420(int value)
+extern "C" void __stdcall FUN_00402420(int divisor)
 {
-    if (value == 0)
-        value = 1;
-    DAT_0074112c = value;
+    if (divisor == 0)
+        divisor = 1;
+    DAT_0074112c = divisor;
 }
 
 extern "C" GameInterface *FUN_004027b0()
@@ -344,13 +354,13 @@ extern "C" int __stdcall FUN_004027c0()
 
 // What the commands changed set back, as a game starts or ends
 extern "C" int g_fog_mode;
-extern "C" int DAT_0076bf70;            // research done at once (src/research.cpp)
-extern "C" int DAT_0076bf74;
-extern "C" int g_research_divisor;
-extern "C" int DAT_00748e9c;
-extern "C" int DAT_009db8c4;
+extern "C" int DAT_0076bf70;            // research is done at once (src/research.cpp),
+extern "C" int DAT_0076bf74;            // or only that of players of control 1
+extern "C" int g_research_divisor;      // what the time research takes is divided by,
+extern "C" int DAT_00748e9c;            // and what it costs
+extern "C" int DAT_009db8c4;            // what the player doesn't see is drawn too
 extern "C" int g_private_info_type;
-extern "C" int DAT_00a30898;
+extern "C" int DAT_00a30898;            // the heights to stand on are shown (src/terrain.cpp)
 
 extern "C" void __stdcall LS_00607c80(int up);     // src/camera.cpp
 
@@ -476,7 +486,13 @@ extern "C" int __stdcall FUN_00403280(int amount)
     return 0;
 }
 
-// --- the weather (the natives' of src/natives_mission.cpp) ------------------
+// --- the weather ------------------------------------------------------------
+
+// The same as the scripts can do (src/natives_mission.cpp; src/weather.cpp has
+// what the numbers mean): where, how far round it, how many ticks it grows,
+// stays and fades, and how strong it is, of 10
+
+// How the numbers are written in a line
 
 extern "C" const char DAT_00740bec[];
 extern "C" const char DAT_00740c08[];
@@ -492,9 +508,9 @@ extern "C" const char g_number_format[];
 extern "C" int __stdcall weather_addrain_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e, f, g;
-        if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            g_current_level->FUN_00567ee0(a, b, c, d, e, f, g);
+        int x, y, radius, grow, stay, fade, strength;
+        if (sscanf(text, DAT_00740bec, &x, &y, &radius, &grow, &stay, &fade, &strength) == 7) {
+            g_current_level->FUN_00567ee0(x, y, radius, grow, stay, fade, strength);
             return 1;
         }
     }
@@ -504,9 +520,9 @@ extern "C" int __stdcall weather_addrain_command(const char *text)
 extern "C" int __stdcall weather_addsnow_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e, f, g;
-        if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            g_current_level->FUN_00567f10(a, b, c, d, e, f, g);
+        int x, y, radius, grow, stay, fade, strength;
+        if (sscanf(text, DAT_00740bec, &x, &y, &radius, &grow, &stay, &fade, &strength) == 7) {
+            g_current_level->FUN_00567f10(x, y, radius, grow, stay, fade, strength);
             return 1;
         }
     }
@@ -516,9 +532,10 @@ extern "C" int __stdcall weather_addsnow_command(const char *text)
 extern "C" int __stdcall weather_addstorm_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e, f, g, h;
-        if (sscanf(text, DAT_00740c08, &a, &b, &c, &d, &e, &f, &g, &h) == 8) {
-            g_current_level->FUN_00567f40(a, b, c, d, e, f, g, h);
+        int x, y, radius, grow, stay, fade, strength, second;
+        if (sscanf(text, DAT_00740c08, &x, &y, &radius, &grow, &stay, &fade, &strength,
+                   &second) == 8) {
+            g_current_level->FUN_00567f40(x, y, radius, grow, stay, fade, strength, second);
             return 1;
         }
     }
@@ -528,9 +545,10 @@ extern "C" int __stdcall weather_addstorm_command(const char *text)
 extern "C" int __stdcall weather_addrainstorm_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e, f, g, h, i;
-        if (sscanf(text, DAT_00740c28, &a, &b, &c, &d, &e, &f, &g, &h, &i) == 9) {
-            g_current_level->FUN_00567f80(a, b, c, d, e, f, g, h, i);
+        int x, y, radius, grow, stay, fade, rain, strength, second;
+        if (sscanf(text, DAT_00740c28, &x, &y, &radius, &grow, &stay, &fade, &rain, &strength,
+                   &second) == 9) {
+            g_current_level->FUN_00567f80(x, y, radius, grow, stay, fade, rain, strength, second);
             return 1;
         }
     }
@@ -540,9 +558,11 @@ extern "C" int __stdcall weather_addrainstorm_command(const char *text)
 extern "C" int __stdcall weather_addmeteorrain_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e, f, g, h, i, j;
-        if (sscanf(text, DAT_00740c4c, &a, &b, &c, &d, &e, &f, &g, &h, &i, &j) == 10) {
-            g_current_level->FUN_00567fc0(a, b, c, d, e, f, g, h, i, j);
+        int x, y, radius, grow, stay, fade, strength, second, direction, angle;
+        if (sscanf(text, DAT_00740c4c, &x, &y, &radius, &grow, &stay, &fade, &strength, &second,
+                   &direction, &angle) == 10) {
+            g_current_level->FUN_00567fc0(x, y, radius, grow, stay, fade, strength, second,
+                                          direction, angle);
             return 1;
         }
     }
@@ -552,9 +572,9 @@ extern "C" int __stdcall weather_addmeteorrain_command(const char *text)
 extern "C" int __stdcall weather_addwind_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c, d, e;
-        if (sscanf(text, DAT_00740c74, &a, &b, &c, &d, &e) == 5) {
-            g_current_level->FUN_00568000(a, b, c, d, e);
+        int grow, stay, fade, strength, direction;
+        if (sscanf(text, DAT_00740c74, &grow, &stay, &fade, &strength, &direction) == 5) {
+            g_current_level->FUN_00568000(grow, stay, fade, strength, direction);
             return 1;
         }
     }
@@ -564,9 +584,9 @@ extern "C" int __stdcall weather_addwind_command(const char *text)
 extern "C" int __stdcall weather_removecloud_command(const char *text)
 {
     if (allowed()) {
-        int a, b;
-        if (sscanf(text, DAT_00740c88, &a, &b) == 2) {
-            g_current_level->FUN_00568030(a, b);
+        int x, y;
+        if (sscanf(text, DAT_00740c88, &x, &y) == 2) {
+            g_current_level->FUN_00568030(x, y);
             return 1;
         }
     }
@@ -601,9 +621,9 @@ extern "C" int __stdcall world_add_wind_command(const char *text)
 extern "C" int __stdcall world_create_meteor_command(const char *text)
 {
     if (allowed()) {
-        int a, b, c;
-        if (sscanf(text, DAT_00740c90, &a, &b, &c) == 3) {
-            g_current_level->FUN_00568070(a, b, c);
+        int x, y, strength;
+        if (sscanf(text, DAT_00740c90, &x, &y, &strength) == 3) {
+            g_current_level->FUN_00568070(x, y, strength);
             return 1;
         }
     }
@@ -654,6 +674,7 @@ extern "C" int __stdcall enable_units_limit_command(const char *text)
     return 0;
 }
 
+// How many military units the player may have, where that's limited
 extern "C" int __stdcall FUN_004039f0(const char *text)
 {
     if (allowed()) {
@@ -667,19 +688,19 @@ extern "C" int __stdcall FUN_004039f0(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403a50(int value)
+extern "C" int __stdcall FUN_00403a50(int is_instant)
 {
     if (allowed()) {
-        DAT_0076bf70 = value;
+        DAT_0076bf70 = is_instant;
         return 1;
     }
     return 0;
 }
 
-extern "C" int __stdcall FUN_00403a90(int value)
+extern "C" int __stdcall FUN_00403a90(int is_instant)
 {
     if (allowed()) {
-        DAT_0076bf74 = value;
+        DAT_0076bf74 = is_instant;
         return 1;
     }
     return 0;
@@ -714,20 +735,18 @@ extern "C" int __stdcall FUN_004045a0()
 
 // --- at the point the camera looks at ---------------------------------------
 
-// The level a point is in, or 0
-
 // KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
 // players' bits, a point, a layer and a radius
 extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y,
                                     int layer, int radius);
 extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y,
-                                      int layer, int radius, int a);
+                                      int layer, int radius, int damage);
 extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y,
                                     int layer, int radius, int kinds);
 extern "C" void __stdcall hide_area(Level *level, WORD players, int x, int y,
                                     int layer, int radius);
 
-extern "C" float g_camera_point_x;      // the point
+extern "C" float g_camera_point_x;      // the point, in tiles
 extern "C" float g_camera_point_y;
 
 static __forceinline int within(int value, int low, int high)
@@ -735,6 +754,8 @@ static __forceinline int within(int value, int low, int high)
     return value < low ? low : value > high ? high : value;
 }
 
+// What others than the player's friends have near the point destroyed, but for
+// player 15 (0x8000)
 extern "C" int __stdcall FUN_00403ad0()
 {
     if (allowed()) {
@@ -752,6 +773,7 @@ extern "C" int __stdcall FUN_00403ad0()
     return 0;
 }
 
+// What anybody has near the point destroyed, the player's own too
 extern "C" int __stdcall FUN_00403b90()
 {
     if (allowed()) {
@@ -811,6 +833,7 @@ extern "C" int __stdcall FUN_00403c30()
     return 1;
 }
 
+// What others have near the point damaged
 extern "C" int __stdcall FUN_00404200()
 {
     if (allowed()) {
@@ -828,6 +851,7 @@ extern "C" int __stdcall FUN_00404200()
     return 0;
 }
 
+// The ground near the point seen by the player and its friends
 extern "C" int __stdcall FUN_004042c0()
 {
     if (allowed()) {
@@ -845,6 +869,7 @@ extern "C" int __stdcall FUN_004042c0()
     return 0;
 }
 
+// It rains meteors on the point
 extern "C" int __stdcall FUN_00404370()
 {
     if (allowed()) {
@@ -858,7 +883,7 @@ extern "C" int __stdcall FUN_00404370()
     return 0;
 }
 
-// The cells the current view shows, forgotten by the player's friends
+// All of the level's layer in view seen by the player and its friends
 extern "C" int __stdcall FUN_00404400()
 {
     if (allowed()) {
@@ -875,6 +900,7 @@ extern "C" int __stdcall FUN_00404400()
     return 0;
 }
 
+// The ground near the point hidden from the player and its friends again
 extern "C" int __stdcall FUN_00404490()
 {
     if (allowed()) {
@@ -896,8 +922,9 @@ extern "C" int __stdcall FUN_00404490()
 
 extern "C" const WCHAR LSDAT_0075e994[];    // what's said when there's none
 
-// The first of some buildings that isn't joined to its other half shown and
-// selected
+// The map looked through for a building that belongs to another (a silo, a
+// plasma cannon, a generator or a solar battery) and isn't among those the
+// other has: the first is shown and selected
 extern "C" int __stdcall editor_check_sub_buildings_command()
 {
     if (!g_current_level)
@@ -915,7 +942,8 @@ extern "C" int __stdcall editor_check_sub_buildings_command()
                     continue;
                 Building *building = (Building *)cell->elements[i];
                 int kind = building->values()->kind;
-                if (kind != 0x17 && kind != 0x14 && kind != 0x15 && kind != 0x16)
+                if (kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+                    && kind != BUILDING_PLASMA_CANNON && kind != BUILDING_GENERATOR)
                     continue;
                 Building *other = building->carrier;
                 if (other) {
@@ -1043,7 +1071,7 @@ extern "C" int __stdcall create_iff_command(const char *text)
 
 extern "C" BYTE g_tiles_with_mines[256][256];  // what's laid on the tiles, by layer
 
-// Mines laid all round the point
+// Mines laid on 25 by 25 tiles round the point the camera looks at
 extern "C" int __stdcall FUN_00402e40()
 {
     if (allowed()) {
@@ -1083,7 +1111,7 @@ extern "C" int __stdcall FUN_00402e40()
     return 0;
 }
 
-// The enemies' units the view shows destroyed
+// The enemies' units that the player sees in the current view destroyed
 extern "C" int __stdcall FUN_00403da0()
 {
     if (!allowed())
@@ -1132,8 +1160,8 @@ extern "C" void __stdcall quit_command()
     PostQuitMessage(0);
 }
 
-// An array of elements destroyed or made, by a function of theirs (the
-// compiler's vector iterators)
+// An array's elements made or destroyed, by the function that does it for one:
+// the compiler calls it for arrays
 extern "C" void __stdcall FUN_00401000(BYTE *elements, unsigned size, int count,
                                        void (__fastcall *function)(BYTE *element))
 {
