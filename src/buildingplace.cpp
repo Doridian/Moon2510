@@ -581,10 +581,10 @@ int Building::FUN_0041e870(int x, int y, int layer, int height)
 
 // --- where it can stand -----------------------------------------------------
 
-BYTE Building::can_stand_at(const Position *position, int direction, int any)
+BYTE Building::can_stand_at(const Position *position, int direction, int even_taken)
 {
     Position point(0, 0, 0);
-    return FUN_00428630(position, direction, any, 0, &point);
+    return FUN_00428630(position, direction, even_taken, 0, &point);
 }
 
 // Whether a source reaches a tile for it: 3 one does (or it needs none), 2

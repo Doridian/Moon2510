@@ -763,12 +763,13 @@ public:
     void LS_0042b930(MapObject *object);
     void own_set_cursors(CursorTable *values);  // 381
     void FUN_004285a0(Shot *shot);              // the weapon that's ready shoots at a shot
-    BYTE can_stand_at(const Position *position, int direction, int any);
-    BYTE FUN_00428630(const Position *position, int direction, int any, int one,
-                      Position *out);
-    BYTE FUN_004292d0(const Position *position, int direction, int any, int one,
-                      Position *out);
-                                        // whether it can stand there
+    BYTE can_stand_at(const Position *position, int direction, int even_taken);
+    BYTE FUN_00428630(const Position *position, int direction, int even_taken,
+                      int has_own_tile, Position *own_tile);
+    BYTE FUN_004292d0(const Position *position, int direction, int even_taken,
+                      int has_own_tile, Position *own_tile);
+                                        // whether it can stand there; even_taken: on
+                                        // others too; own_tile may be taken
     void send_money();
     int FUN_004240e0();
     void FUN_00425590();

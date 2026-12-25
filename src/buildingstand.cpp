@@ -43,14 +43,16 @@ static __forceinline int is_open(const Position &point)
     return ((g_ground_kinds_to_stand & 0xffff) & 1 << ground) != 0;
 }
 
-// Whether none is on the tile already, or it's of no matter: any, or it's
-// the one tile that may be taken
-static __forceinline int is_free(int x, int y, int any, int one, const Position *taken)
+// Whether none is on the tile already, or it's of no matter: even_taken, or it's
+// the tile the one that asks stands on itself
+static __forceinline int is_free(int x, int y, int even_taken, int has_own_tile,
+                                 const Position *own_tile)
 {
     unsigned tile = g_tiles[y][x];
     if (!(tile & 0x7000) && (tile & 15) != 5)
         return 1;
-    return any || (one && x == taken->x && y == taken->y && taken->z == 0);
+    return even_taken
+        || (has_own_tile && x == own_tile->x && y == own_tile->y && own_tile->z == 0);
 }
 
 // Whether a building stands on a tile beside, over 0x30 higher or lower
@@ -67,12 +69,12 @@ static __forceinline int is_uneven(int x, int y, int height, Held<Building> &fou
 }
 
 // Whether each tile it would stand on is free: dry and even enough ground, none
-// on it, not near another building. on_it: it's one that stands on what the
-// ground has there, and some says whether there's any
+// on it, not near another building's door. A mine stands on resources, of which
+// has_resources says whether there are any; the others can't
 static __forceinline int ground_is_free(Building *building, const Position *position,
                                         unsigned __int64 rows, int left, int up,
-                                        const RECT &edges, int any, int one,
-                                        const Position *taken, int on_it, int &some)
+                                        const RECT &edges, int even_taken, int has_own_tile,
+                                        const Position *own_tile, int is_mine, int &has_resources)
 {
     int down;
     int along;
@@ -87,17 +89,17 @@ static __forceinline int ground_is_free(Building *building, const Position *posi
             int ground = g_tiles[y][x] & 15;
             if (ground != 0 && ground != 2 && ground != 4 && ground != 7)
                 return 0;
-            if (!on_it && g_resources[y][x])
+            if (!is_mine && g_resources[y][x])
                 return 0;
-            if (!is_free(x, y, any, one, taken))
+            if (!is_free(x, y, even_taken, has_own_tile, own_tile))
                 return 0;
             if (FUN_0042a240(x, y, 0, &edges))
                 return 0;
             if (building->values()->kind == BUILDING_TUNNEL_ENTRANCE
                 && FUN_0042a240(x, y, 1, &edges))
                 return 0;
-            if (on_it && g_resources[y][x])
-                some = 1;
+            if (is_mine && g_resources[y][x])
+                has_resources = 1;
         }
     return 1;
 }
@@ -105,8 +107,8 @@ static __forceinline int ground_is_free(Building *building, const Position *posi
 // The same of the tunnels under a tunnel's entrance: dug if it's put down there,
 // else such as can be dug
 static __forceinline int tunnels_are_free(const Position *position, unsigned __int64 rows,
-                                          int left, int up, const RECT &edges, int one,
-                                          const Position *taken)
+                                          int left, int up, const RECT &edges, int has_own_tile,
+                                          const Position *own_tile)
 {
     int down;
     int along;
@@ -123,7 +125,7 @@ static __forceinline int tunnels_are_free(const Position *position, unsigned __i
             if (!(g_tiles[y][x] & 0x80000) && g_tunnel_tile_looks[y][x] == 'A')
                 return 0;
             if (g_tiles[y][x] & 0x38000
-                && !(one && x == taken->x && y == taken->y && taken->z == 1))
+                && !(has_own_tile && x == own_tile->x && y == own_tile->y && own_tile->z == 1))
                 return 0;
         }
     return 1;
@@ -220,8 +222,8 @@ static __forceinline int is_level_at_door(const Position &door, const RECT &tile
 }
 
 // 0 if it can't; else what supply_reaches says of its supply
-BYTE Building::FUN_00428630(const Position *position, int direction, int any, int one,
-                            Position *taken)
+BYTE Building::FUN_00428630(const Position *position, int direction, int even_taken,
+                            int has_own_tile, Position *own_tile)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
@@ -230,7 +232,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     if (position->z == 1 && values()->kind != BUILDING_TUNNEL_ENTRANCE)
         return 0;
     if (values()->kind == BUILDING_WATER_BASE)
-        return FUN_004292d0(position, direction, any, one, taken);
+        return FUN_004292d0(position, direction, even_taken, has_own_tile, own_tile);
     unsigned cells = mesh->turned_footprints[direction];
     edges = player_part()->get_level()->edges;
     int left = cells >> 30;
@@ -241,14 +243,14 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     FUN_0054a280(cells, &around);
     turned_footprint_rows(cells, &rows);
     around &= ~rows;
-    // Those that stand on what the ground has there
-    int on_it = values()->kind == BUILDING_MINE || values()->kind == BUILDING_MINE_LC
+    int is_mine = values()->kind == BUILDING_MINE || values()->kind == BUILDING_MINE_LC
         || values()->kind == BUILDING_MINE_TRANSPORT_LC;
-    int some = 0;
-    if (!ground_is_free(this, position, rows, left, up, edges, any, one, taken, on_it, some))
+    int has_resources = 0;
+    if (!ground_is_free(this, position, rows, left, up, edges, even_taken, has_own_tile,
+                        own_tile, is_mine, has_resources))
         return 0;
     if (values()->kind == BUILDING_TUNNEL_ENTRANCE
-        && !tunnels_are_free(position, rows, left, up, edges, one, taken))
+        && !tunnels_are_free(position, rows, left, up, edges, has_own_tile, own_tile))
         return 0;
     Position first(0, 0, 0);
     Position second(0, 0, 0);
@@ -278,7 +280,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
         return 0;
     if (!is_level_about(position, around, left, up, edges, height, found))
         return 0;
-    if (on_it && !some)
+    if (is_mine && !has_resources)
         return 0;
     if (has_first && !is_level_at_door(first, tiles, height))
         return 0;
@@ -288,8 +290,8 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
 }
 
 // The same for a harbour, whose door's side has to be at the water
-BYTE Building::FUN_004292d0(const Position *position, int direction, int any, int one,
-                            Position *taken)
+BYTE Building::FUN_004292d0(const Position *position, int direction, int even_taken,
+                            int has_own_tile, Position *own_tile)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
@@ -366,7 +368,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
                 return 0;
             if (g_resources[y][x])
                 return 0;
-            if (!is_free(x, y, any, one, taken))
+            if (!is_free(x, y, even_taken, has_own_tile, own_tile))
                 return 0;
             if (FUN_0042a240(x, y, 0, &edges))
                 return 0;
@@ -391,6 +393,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     float volume;
     if (!can_be_levelled(tiles, &player_part()->get_level()->edges, &height, &volume))
         return 0;
+    // is_level_about, which VC6 compiles otherwise here
     for (down = 0; down < 6; down++)
         for (along = 0; along < 6; along++) {
             if (!has_cell(around, down, along))
