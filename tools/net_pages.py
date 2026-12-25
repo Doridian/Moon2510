@@ -105,10 +105,15 @@ class Menu:
         return there
 
     def click(self, control: int, where: str = "place") -> None:
-        if not self.speed:
+        for _ in range(10):
+            if self.speed:
+                break
             # The pointer goes further than the mouse, by how large the screen is
+            # (it may start in the corner, and gamescope loses the first movements)
             before = self.pointer()
-            self.speed = max(0.5, abs(self.move(-20, 0)[0] - before[0]) / 20)
+            self.speed = abs(self.move(-20 if before[0] > 200 else 20, 0)[0] - before[0]) / 20
+        else:
+            raise Bad(f"the {self.name}'s pointer doesn't move")
         place, before = "", None
         while place != before:          # (pages slide in)
             place, before = self.ask(f"{where} {control}"), place
@@ -290,9 +295,12 @@ def play(host: Menu, guest: Menu) -> None:
     # By the keyboard: all in the field selected, the invite pasted over it, and Enter
     guest.ask(f"copy   {invite} ")
     guest.click(INVITE)
-    guest.input("key", "ctrl+a")
-    time.sleep(0.5)
-    guest.input("key", "ctrl+v")
+    if netplay.CARD:        # (gamescope passes simulated keys on without Control's state)
+        guest.input("key", "--delay", "100", "shift+Insert")
+    else:
+        guest.input("key", "ctrl+a")
+        time.sleep(0.5)
+        guest.input("key", "ctrl+v")
     guest.wait("the invite in its field", lambda: guest.invite(INVITE) == invite)
     if guest.ask(f"text {SAID}") not in ("", "-"):
         raise Bad("'Could not reach the host' still stands beside another invite")

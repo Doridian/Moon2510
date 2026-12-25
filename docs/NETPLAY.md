@@ -554,8 +554,9 @@ vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
 invite, a good one, long ones, one changed by single keys, a player put out, the new
-invite, the host that leaves. `--shots DIR` takes pictures. There every session listens on
-127.0.0.1, also with other computers allowed on the page.
+invite, the host that leaves. `--shots DIR` takes pictures; `--card --renderer vulkan` has
+Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
+allowed on the page.
 
 **Whether it can fail** is a check of its own: `--cheat N` has program N give its
 orders to its own world only. The traces must differ, and do, at the first tick
