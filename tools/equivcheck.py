@@ -488,7 +488,7 @@ class Original:
         if target >= STUBS[0]:
             name = self.image.stub_names.get(target)
             if name:
-                c = Callee(name, self.takes_of_import.get(name), None, False)
+                c = Callee(name, self.takes_of_import.get(name), None, False, sizes={**FILLS, **CHANGES}.get(name, {}))
             else:
                 c = Callee(f"virtual {target:08x}", None, None, None)
         elif self.text[0] <= target < self.text[1]:
@@ -528,14 +528,14 @@ class Original:
                 got[None] = Through(known=False)
             finally:
                 self._watching -= 1
+            for answer in answers().get(target, ()):
+                into = got.setdefault(answer, Through())
+                into.full = into.known = True
             # (one found on the way to another's may rest on what that one's isn't known to do yet)
             if self.kept and not self._watching:
                 new = self.kept / f"{target:08x}.{os.getpid()}"
                 new.write_bytes(pickle.dumps(got))
                 new.replace(self.kept / f"{target:08x}")
-            for answer in answers().get(target, ()):
-                into = got.setdefault(answer, Through())
-                into.full = into.known = True
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache

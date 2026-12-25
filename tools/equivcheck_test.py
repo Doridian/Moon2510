@@ -780,11 +780,12 @@ def kept_for_others() -> bool:
     with tempfile.TemporaryDirectory() as at:
         first, second, other = MadeUp(RET), MadeUp(RET), MadeUp(RET)
         first.kept = second.kept = Path(at)
-        found = [first.through(c, 0) for c in (PASSES, HALF)]
+        with mock.patch.object(equivcheck, "answers", lambda: {HALF: (0,)}):
+            found = [first.through(c, 0) for c in (PASSES, HALF)]
         with mock.patch.object(MadeUp, "_watch", side_effect=AssertionError):
             again = [second.through(c, 0) for c in (PASSES, HALF)]
         # (that PASSES calls TAKES was found on the way: not kept)
-        return found == again == [other.through(c, 0) for c in (PASSES, HALF)] \
+        return found == again and found[0] == other.through(PASSES, 0) and found[1].known and found[1].full \
             and sorted(p.name for p in Path(at).iterdir()) == [f"{c:08x}" for c in sorted((PASSES, HALF))]
 
 

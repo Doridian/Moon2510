@@ -337,6 +337,8 @@
 00445340	run	0042d320	a point handed over by its copy constructor
 00445340	004c0a60>out arg4	0,1,2,5	the piece it chooses, else what the stack held
 00445340	004c0a60>out arg5	0,1,2,3	the way the piece faces, else what the stack held
+00445340	size 004c0a60 arg4	4	one number: the callee's only store through it (004c0d77)
+00445340	size 004c0a60 arg5	4	one number: its only store through it
 00445e20	00445d60()	1,1,1,0	whether there is a way
 00445e20	00445d60>out arg4+4	a70000	its tiles, over statics
 00445e20	00445d60>out arg4+8	1,3,4,5	how many
