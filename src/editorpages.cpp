@@ -70,22 +70,22 @@ static __forceinline CONTROL *make()
     return made ? made->construct() : 0;
 }
 
-static __forceinline void make_slider(Dialog *page, int id, const RECT &place)
+static __forceinline void make_slider(Dialog *const &page, int id, const RECT &place)
 {
     make<Class_0073b690>()->FUN_00630620(SLIDER, &place, page, id, 0);
 }
 
-static __forceinline void make_box(Dialog *page, int id, const RECT &place)
+static __forceinline void make_box(Dialog *const &page, int id, const RECT &place)
 {
     make<EditControl>()->FUN_006357c0(EDIT_ONLY_READ, &place, page, id, 0);
 }
 
-static __forceinline void make_combo(Dialog *page, int id, const RECT &place)
+static __forceinline void make_combo(Dialog *const &page, int id, const RECT &place)
 {
     make<ComboBox>()->FUN_00638060(COMBO, &place, page, id, 0);
 }
 
-static __forceinline void make_button(Dialog *page, int id, const char *text, const RECT &place,
+static __forceinline void make_button(Dialog *const &page, int id, const char *text, const RECT &place,
                                       Look *look)
 {
     make<Button>()->make_button(text, CHILD, &place, page, id, look);
@@ -103,11 +103,12 @@ static __forceinline int make_page(Dialog *&slot, int index, const RECT &area, i
     look_up_text(&text, name);
     if (!is_wide)
         text.own_char(1) = 0;
-    return tabs()->insert_page(index, (Class_0073c5d0 *)slot, text.buffer->text, 0);
+    Class_0073c5d0 *made = (Class_0073c5d0 *)slot;
+    return tabs()->insert_page(index, made, text.buffer->text, 0);
 }
 
 // A label where the next controls go
-static __forceinline void add_label(Dialog *page, Place &at, WideText &text, const char *name)
+static __forceinline void add_label(Dialog *const &page, Place &at, WideText &text, const char *name)
 {
     look_up_text(&text, name);
     SIZE size = measure(text, LOOK_LABEL);
@@ -123,8 +124,8 @@ static __forceinline void add_text(ComboBox *box, WideText &text, const char *na
 }
 
 // Two controls a page has one below the other: a label and its slider
-static __forceinline void label_and_slider(Dialog *page, RECT &place, int height, WideText &text,
-                                           int id)
+static __forceinline void label_and_slider(Dialog *const &page, RECT &place, int height,
+                                           WideText &text, int id)
 {
     place.bottom = place.top + height;
     make_label(text.buffer->text, CHILD, place, page);
@@ -187,7 +188,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
 {
     if (!make_page(pages[2], 2, area, is_wide, text, "translateTabEditorBuildings"))
         return 0;
-    Dialog *page = pages[2];
+    Dialog *const &page = pages[2];
     int x = area.left, y = area.top;
 
     // The player's number, and the buttons to change it
@@ -248,7 +249,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
 
 // A label over a box with a number, both without the room there is around the
 // box's text
-static __forceinline void label_over_box(Dialog *page, RECT &place, int height, WideText &text,
+static __forceinline void label_over_box(Dialog *const &page, RECT &place, int height, WideText &text,
                                          int id)
 {
     make_label(text.buffer->text, CHILD, place, page);
@@ -261,7 +262,7 @@ __forceinline int MapEditor::make_special_page(const RECT &area, int is_wide, Wi
 {
     if (!make_page(pages[3], 3, area, is_wide, text, "translateEditorTabSpecial"))
         return 0;
-    Dialog *page = pages[3];
+    Dialog *const &page = pages[3];
     Place at(area, is_wide);
     at.after(FUN_006bb600(page, at.rest()));
     at.after(FUN_006b8bf0(page, at.rest(), 4, CHOICE, 1, 0x26, 1, 0x26, 0, 1, 0, 0, -1));
@@ -314,7 +315,7 @@ __forceinline int MapEditor::make_generator_page(const RECT &area, int is_wide, 
 {
     if (!make_page(pages[5], 5, area, is_wide, text, "translateEditorGenerator"))
         return 0;
-    Dialog *page = pages[5];
+    Dialog *const &page = pages[5];
     Place at(area, is_wide);
     look_up_text(&text, "translateEditorAltitude");
     SIZE size = measure(text, LOOK_LABEL);

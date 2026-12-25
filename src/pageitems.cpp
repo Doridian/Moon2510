@@ -180,20 +180,21 @@ int ItemPage::FUN_004e5790(const RECT *rect)
             FUN_0071f1df_s55(first_item + i, &field_158.elements[(first_item + i) * 9]); \
         field_180.elements[first_item + i] = 1;                                \
     }                                                                          \
+    MeshButton *&shown_button = item_buttons.elements[i];                      \
     Mesh **meshes = field_158.elements;                                        \
     if (DAT_0078143c)                                                          \
-        item_buttons.elements[i]->FUN_0062ec80(                                \
+        shown_button->FUN_0062ec80(                                            \
             &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),   \
             DAT_0074655c, DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);\
     else {                                                                     \
         const Type_004e4970 *look = field_16c.elements[first_item + i];        \
         if (look)                                                              \
-            item_buttons.elements[i]->FUN_0062ec80(                            \
+            shown_button->FUN_0062ec80(                                        \
                 &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
                 look->field_0[2], look->field_0[0], look->field_0[1], look->field_0[3],\
                 look->field_0[4]);                                             \
         else                                                                   \
-            item_buttons.elements[i]->FUN_0062ec80(                            \
+            shown_button->FUN_0062ec80(                                        \
                 &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
                 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);                                 \
     }
@@ -613,7 +614,8 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
         DAT_007810e8.ref(tip);
         wrap_text(&DAT_007810e8, page->field_240, g_looks[52], -1, 1);
-        label->make_text(DAT_007810e8.buffer->text,
+        const wchar_t *text = DAT_007810e8.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->field_84,
                          page->item_count + 0x627f, g_looks[52]);
@@ -628,7 +630,8 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
         DAT_007810e4.ref(name);
         wrap_text(&DAT_007810e4, page->field_240, g_looks[52], -1, 0);
-        label->make_text(DAT_007810e4.buffer->text,
+        const wchar_t *text = DAT_007810e4.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->field_84,
                          page->item_count + 0x627f, g_looks[52]);
@@ -717,22 +720,23 @@ int ItemPage::FUN_004ea200(WideText *name, WideText *second,
     button = button ? button->construct() : 0;
     button->FUN_0062e490(FUN_0071f1df_s49() ? 0x90001003 : 0x90000000, &place, this,
                          item_count + 0x61ff, 0);
-    field_16c.elements[item_count - 1] =
-        FUN_0071f1df_s55(item_count - 1, &field_158.elements[(item_count - 1) * 9]);
+    const Type_004e4970 *&shown = field_16c.elements[item_count - 1];
+    shown = FUN_0071f1df_s55(item_count - 1, &field_158.elements[(item_count - 1) * 9]);
     field_180.elements[item_count - 1] = 1;
+    Mesh **meshes = field_158.elements;
     if (DAT_0078143c)
-        button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
+        button->FUN_0062ec80(&meshes[(item_count - 1) * 9],
                              FUN_0071f1df_s56(item_count - 1), DAT_0074655c, DAT_00746554,
                              DAT_00746558, DAT_00781440, DAT_00746560);
     else {
         const Type_004e4970 *look = field_16c.elements[item_count - 1];
         if (look)
-            button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
+            button->FUN_0062ec80(&meshes[(item_count - 1) * 9],
                                  FUN_0071f1df_s56(item_count - 1), look->field_0[2],
                                  look->field_0[0], look->field_0[1], look->field_0[3],
                                  look->field_0[4]);
         else
-            button->FUN_0062ec80(&field_158.elements[(item_count - 1) * 9],
+            button->FUN_0062ec80(&meshes[(item_count - 1) * 9],
                                  FUN_0071f1df_s56(item_count - 1), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
     if (DAT_0078143c)
@@ -891,7 +895,8 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(DAT_007810fc, DAT_00781108, 4, FUN_004ea170)
         DAT_007810fc.ref(&page->field_d4.elements[i]);
         wrap_text(&DAT_007810fc, page->field_240, g_looks[52], -1, 1);
-        label->make_text(DAT_007810fc.buffer->text,
+        const wchar_t *text = DAT_007810fc.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->field_84, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
@@ -905,7 +910,8 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(DAT_007810f8, DAT_00781108, 8, FUN_004ea140)
         DAT_007810f8.ref(&page->field_c0.elements[i]);
         wrap_text(&DAT_007810f8, page->field_240, g_looks[52], -1, 0);
-        label->make_text(DAT_007810f8.buffer->text,
+        const wchar_t *text = DAT_007810f8.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->field_84, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
@@ -964,7 +970,8 @@ void ItemPage::FUN_004e8a80()
         end = item_count;
     for (int i = first_item; i < end; i++) {
         if (!field_180.elements[i]) {
-            field_16c.elements[i] = FUN_0071f1df_s55(i, &field_158.elements[i * 9]);
+            const Type_004e4970 *&shown = field_16c.elements[i];
+            shown = FUN_0071f1df_s55(i, &field_158.elements[i * 9]);
             field_180.elements[i] = 1;
         }
         RECT place = { 0, 0, 0, 0 };
@@ -988,17 +995,18 @@ void ItemPage::FUN_004e8a80()
                              i - first_item + 0x6200, 0);
         if (FUN_0071f1df_s49())
             button->set_checked(field_110.elements[i]);
+        Mesh **meshes = field_158.elements;
         if (DAT_0078143c)
-            button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i), DAT_0074655c,
+            button->FUN_0062ec80(&meshes[i * 9], FUN_0071f1df_s56(i), DAT_0074655c,
                                  DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);
         else {
             const Type_004e4970 *look = field_16c.elements[i];
             if (look)
-                button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i),
+                button->FUN_0062ec80(&meshes[i * 9], FUN_0071f1df_s56(i),
                                      look->field_0[2], look->field_0[0], look->field_0[1],
                                      look->field_0[3], look->field_0[4]);
             else
-                button->FUN_0062ec80(&field_158.elements[i * 9], FUN_0071f1df_s56(i), 2.0f, 0.0f,
+                button->FUN_0062ec80(&meshes[i * 9], FUN_0071f1df_s56(i), 2.0f, 0.0f,
                                      0.0f, 0.0f, 1.0f);
         }
         if (DAT_0078143c)

@@ -381,7 +381,7 @@ public:
     void sow_things(RECT tiles);        // things put at random under the brush, one kind for another
     void dig_tunnels(RECT tiles, int keys);     // tunnels dug and filled
     __forceinline void put_start(Level *level, Player *player, int number, int x, int y);
-    __forceinline void put_start_of_player(Level *level, int x, int y);
+    __forceinline void put_start_of_player(Level *const &level, int x, int y);
     __forceinline void count_resources();
     __forceinline void drop_held();
     __forceinline void show_page(int page);

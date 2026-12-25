@@ -78,7 +78,7 @@ static __forceinline int point_line(int player)
 }
 
 // The object of the player's starting point taken up, or made, and put at a tile
-__forceinline void MapEditor::put_start_of_player(Level *level, int x, int y)
+__forceinline void MapEditor::put_start_of_player(Level *const &level, int x, int y)
 {
     if (point_objects[player]) {
         ((MapObject *)point_objects[player])->FUN_00476a20(0);

@@ -494,8 +494,10 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
     entry.field_8 = -1;
     entry.field_18 = files.count;
     ArchiveId *held = (ArchiveId *)allocate_cleared(sizeof(ArchiveId));
-    if (held)
-        held->construct(FUN_006fcc20(id));
+    if (held) {
+        const GUID &made = FUN_006fcc20(id);
+        held->construct(made);
+    }
     if (entry.archive_id && --entry.archive_id->references == 0 && entry.archive_id)
         entry.archive_id->deleting_destructor(1);
     entry.archive_id = held;
