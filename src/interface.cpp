@@ -1056,12 +1056,7 @@ void GameInterface::choose_order_cursor(int keys)
     }
 }
 
-// The rectangle the mouse drags, by its corners
-extern "C" int g_drawn_left;            // x,
-extern "C" int g_drawn_right;
-extern "C" int g_drawn_top;             // and y
-extern "C" int g_drawn_bottom;
-
+// The tiles in sight
 void GameInterface::get_shown_tiles(RECT *out)
 {
     int x1 = g_drawn_left;

@@ -13,10 +13,14 @@
 #include "gamestate.h"
 #include "windowmessages.h"
 
+// The controls of the window
+enum {
+    TABS_ID = 0x6040,
+    CLOSE_ID = 0x6041,
+};
+
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 extern "C" int g_has_music;             // the console's setting for play_music_command
-extern "C" int g_right_button_switches_tab;
-extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" ByteText g_look_scheme;      // the interface the game had before them
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
@@ -309,7 +313,7 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, 
         }
         return 1;
     case TOLD_USED:
-        if (id != 0x6041) {
+        if (id != CLOSE_ID) {
             if (!((StatisticsPage *)dialog->tabs->current())->page_told(TOLD_USED, id, param))
                 return default_dialog_procedure(dialog, TOLD_USED, id, param);
             return 1;
@@ -361,10 +365,10 @@ void StatisticsDialog::make_controls()
     close.left = inside.right - look->width;
     Button *button = (Button *)allocate_cleared(sizeof(Button));
     button = button ? button->construct() : 0;
-    button->make_button(g_empty_text, 0x90000000, &close, this, 0x6041, g_looks[45]);
+    button->make_button(g_empty_text, 0x90000000, &close, this, CLOSE_ID, g_looks[45]);
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof(TabControl));
     this->tabs = tabs ? tabs->construct() : 0;
-    this->tabs->make_tabs(0x90000000, &inside, this, 0x6040, 0);
+    this->tabs->make_tabs(0x90000000, &inside, this, TABS_ID, 0);
     StatisticsPage *first = new_page(&statistics);
     first->make_statistics_page(this->tabs, 0, 0);
     StatisticsPage *second = new_page(&statistics);

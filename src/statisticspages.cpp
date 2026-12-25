@@ -9,7 +9,6 @@
 #include "names.h"
 #include "controlflags.h"
 
-extern "C" float g_screen_scale;        // the interface's scale, across
 extern "C" HINSTANCE g_instance;        // the program's texts
 
 extern "C" void __stdcall name_by_race(WideText *name, int race);

@@ -50,7 +50,7 @@ static __forceinline int within(int size)
     return (int)((float)(size + 1) * land_random() * 3.0518509e-05f);
 }
 
-// Some tiles painted: with the left button (keys' bit 0) the kind chosen, with
+// Some tiles painted: with the left button the kind chosen, with
 // the right one sand (3). With the state's bit 0x10 it's the second layer of a
 // point's ground, and with g_brush_is_corner set one point alone
 void MapEditor::paint_kinds(RECT tiles, int keys)

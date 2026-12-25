@@ -15,11 +15,9 @@ extern "C" int g_mouse_position;
 extern "C" int g_mouse_position_y;
 extern "C" int g_screen_width;
 extern "C" int g_screen_height;
-extern "C" float g_dialog_unit_scale;   // the dialogs' scale, down
 
 // The windows shown, the last the topmost
 extern "C" Window *__stdcall child_window_at(int x, int y);         // the topmost at a point, or 0
-extern "C" void __stdcall remove_shown_window(Window *window);       // taken from them
 
 // Placed for its control, and drawn
 __forceinline int ScrollThumb::put(Window *control, int left, int top, int right,
@@ -1029,8 +1027,8 @@ __forceinline ListLine *new_line()
     return 0;
 }
 
-// What it shows, its color's index and how it's drawn (field_40's bits 26
-// and 27 of its list), and where
+// What it shows, its colour's index and how it's drawn (the list's LIST_MARKS
+// and LIST_RIGHT), and where
 __forceinline void ListLine::show(const RECT *rect, Look *look, const WCHAR *text,
                                        int hidden, BYTE data, unsigned marks, unsigned right,
                                        int across)
@@ -2166,8 +2164,8 @@ int EditControl::own_key_pressed(int key, int keys)
 }
 
 // The bars are made, or their ranges set, when asked for and not turned off;
-// then it's scrolled so that the caret shows, when it's one that follows it
-// say so. measure_text gives the caret's place for its index: its left in bits 0
+// then it's scrolled so that the caret shows, if it follows it (EDIT_FOLLOWS_ACROSS
+// and _DOWN). measure_text gives the caret's place for its index: its left in bits 0
 // to 9, its right in 12 to 21, its line from 22
 void EditControl::scroll_to_caret(int bars)
 {

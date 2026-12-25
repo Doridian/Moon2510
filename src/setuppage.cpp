@@ -309,7 +309,6 @@ extern "C" int g_turn_flags;            // bits: 0-3 the machine is 4 the host o
                                         // 20 the player's name is of bytes
 extern "C" ByteText g_player_name_bytes;  // that name, of bytes
 extern "C" WideText g_default_computer_name;  // and of UTF-16
-extern "C" const char g_empty_text[];   // an empty text
 extern "C" const WCHAR DAT_007454d0[];  // between who says it and what's said
 // A line said to the players given by their bits, or to one
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
@@ -383,7 +382,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
     if (message == TOLD_USED && moon_host_page_chosen(id))
         return 0;
     if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
-        page->message(TOLD_USED, 0x85, 0);      // back, as its button does
+        page->message(TOLD_USED, 0x85, 0);  // back, as its button does
         return 0;
     }
 #endif

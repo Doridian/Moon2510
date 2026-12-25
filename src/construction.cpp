@@ -15,11 +15,9 @@
 #include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
-extern "C" float g_screen_scale;        // the screen's width in 640ths
 extern "C" int g_screen_width;          // the screen's width, where the dialogs go
 extern "C" int g_screen_height;         // and its height
 extern "C" unsigned g_turn_flags;
-extern "C" int g_statistics_open;
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int FUN_004913a0();

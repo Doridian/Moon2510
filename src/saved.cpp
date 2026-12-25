@@ -23,7 +23,6 @@
 #include "gamestate.h"
 
 extern "C" HINSTANCE g_instance;        // the game's module
-extern "C" const char g_empty_text[];   // ""
 
 // What a saved game is written by: 0x47, 0x53, then the version, 80.0 (the
 // first game's was 0.17, and neither reads the other's)
@@ -579,8 +578,6 @@ extern "C" void __stdcall draw_screen(int still);
 extern "C" int __stdcall FUN_00571140(Stream *stream);          // what save_game_called's
 extern "C" int __stdcall FUN_00569510(Stream *stream);          // three write, read
 extern "C" int __stdcall FUN_0064e860(Stream *stream);
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall bring_view_to(Level *level, View *view, int again);
 
 // The value the index has for a file, or 0
 static __forceinline int value_of(const char *file)
@@ -760,7 +757,6 @@ extern "C" void __stdcall FUN_00469bf0(const WCHAR *title)
     title_progress(title);
 }
 
-extern "C" const WCHAR g_empty_wide_text[];     // ""
 
 extern "C" int __stdcall load_game_called(const char *file, int takes_copy)
 {
@@ -881,9 +877,6 @@ extern "C" int __stdcall load_game_called(const char *file, int takes_copy)
 
 // A string whose format is a key of the language table
 extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
-
-// A file deleted, and its name taken out of the index: 1 if there was one
-extern "C" int __stdcall delete_file_called(const char *name);
 
 extern "C" const char g_number_format[];  // "%d"
 extern "C" const char DAT_00745528[];   // a saved game's path: the directory, its number and the

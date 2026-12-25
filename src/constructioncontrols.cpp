@@ -15,11 +15,8 @@
 #include "constructionids.h"
 
 extern "C" MapObject *g_designed_object;    // the unit it changes, or 0
-extern "C" ObjectArray g_models_shown;      // the models shown
 extern "C" int is_paused();                 // whether the game is paused
 extern "C" const MeshPose *__stdcall FUN_004e4f30(int number, Mesh **meshes, int page);
-extern "C" const char g_empty_text[];       // an empty text
-extern "C" const WCHAR g_empty_wide_text[];  // and in UTF-16
 
 extern "C" int LSDAT_007650b0;              // there's a button for all the buildings' shields,
 extern "C" int LSDAT_007a2640;              // with a look, not a text
@@ -27,14 +24,8 @@ extern "C" int LSDAT_007650ac;              // and one that stops the production
 extern "C" int LSDAT_007a263c;
 extern "C" int g_controls_have_tips;        // whether the controls have tips
 // How a mesh is seen, by the console's variables or not
-extern "C" int g_animbutton_useconsole;
-extern "C" float g_animbutton_alpha;
 extern "C" float g_animbutton_speed_beta;
 extern "C" float g_animbutton_speed_phi;
-extern "C" float g_animbutton_x;
-extern "C" float g_animbutton_y;
-extern "C" float g_animbutton_z;
-extern "C" float g_animbutton_beta;
 extern "C" float g_animbutton_speed_alpha;
 
 // The looks used here, by their numbers

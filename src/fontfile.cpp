@@ -11,13 +11,11 @@
 #include "names.h"
 
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" float g_dialog_unit_scale;   // the height a dialog's units are scaled by
 extern "C" WCHAR *g_text_characters_room;  // room for a text's characters,
 extern "C" int g_text_room_length;      // and for how many
 extern "C" const char g_use_fonts_cache_name[]; // the setting: whether the widths are kept
 extern "C" const char LSDAT_00771494[]; // the files they are kept in,
 extern "C" const char LSDAT_007714a8[]; // and a new one's name
-extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *out);
 
 enum {
     CHARACTERS = 0x10000,

@@ -25,7 +25,6 @@ extern "C" float g_texture_edge_far;
 
 extern "C" int g_frame_count;           // the moment, in ticks
 
-extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
 
 // A text's lines, added to an array, and its size; and one line's size
 extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,

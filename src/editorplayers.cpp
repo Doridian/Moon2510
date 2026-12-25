@@ -13,7 +13,6 @@ extern "C" const char DAT_007547b4[];   // "translateEditorDelete"
 extern "C" const char g_dialog_button_cancel_key[];  // "translateDialogButtonCancel"
 extern "C" const char DAT_0075479c[];   // "translateDialogButtonOK"
 extern "C" const WCHAR g_wide_integer_format[];  // %d
-extern "C" const char g_empty_text[];
 
 extern "C" UnitCommand *g_players_command;  // the command it gives as it's closed: held
 
@@ -150,17 +149,17 @@ static __forceinline void take_choices(Dialog *window)
 extern "C" int __stdcall players_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case TOLD_USED:                             // a button
+    case TOLD_USED:                     // a button
         if (id == 1) {
             take_choices(window);
             window->close(-1);
         } else if (id == 2)
             window->close(-1);
         break;
-    case TOLD_OPENED:                             // made: the parameter is how many players there are
+    case TOLD_OPENED:                   // made: the parameter is how many players there are
         make_controls(window, param);
         break;
-    case TOLD_CLOSED:                             // closed
+    case TOLD_CLOSED:                   // closed
         if (g_players_command)
             queue_command(g_players_command);
         break;

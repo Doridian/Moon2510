@@ -634,7 +634,7 @@ public:
     short field_86;
     int field_88;
     WideText text;                        // the text
-    int edit_flags;                   // bits; 18: a button that drags it's pressed, 19: it's dragged
+    int edit_flags;                   // bits: DRAG_PRESSED and DRAG_MOVED (src/editing.cpp)
     WORD press_x;                     // where it was pressed
     WORD press_y;
 };
@@ -974,9 +974,8 @@ public:
     void set_meshes(Mesh **meshes, int colour, float distance, float right, float down,
                     float angle, float slope);
     void set_turning(float turning, float leaning, float rolling);  // how it turns
-    // 0x62ec80's
+    // The same without the meshes
     void set_mesh_view(int colour, float distance, float right, float down, float angle, float slope);
-                                        // without its meshes
     void set_turn(float round, float lean, float roll);  // how it's turned
     void get_turn(float *round, float *lean, float *roll);  // the same, or by now while it turns
     MeshButton *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor

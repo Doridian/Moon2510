@@ -21,7 +21,6 @@ extern "C" BYTE g_left_shift_key;           // shift's state
 extern "C" float g_basic_colours[3];        // a light's colour: red, green, blue
 extern "C" int DAT_00a308b4;                // the terrain's light is to be made again
 extern "C" const char DAT_00754418[];       // teren%d
-extern "C" const char g_empty_text[];
 
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
 extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);

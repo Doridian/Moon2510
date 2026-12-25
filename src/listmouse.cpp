@@ -90,8 +90,8 @@ __forceinline void ListControl::mark_all(int &line, const int &from, int past, i
             mark(line, select);
 }
 
-// By control_flags' bits 20 and 21: the line the only one selected; none; each
-// turned; or, with several, shift selects those from the last one to it, and
+// By the list's LIST_SELECTION: the line the only one selected; none; each
+// turned; or, with ranges, shift selects those from the last one to it, and
 // control keeps the others
 int ListControl::own_left_pressed(int x, int y, int keys)
 {

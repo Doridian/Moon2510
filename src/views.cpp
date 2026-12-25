@@ -85,11 +85,13 @@ static __forceinline int make_screen()
 extern "C" void __stdcall FUN_0064f0f0(int bar_is_below, DWORD bits, int map_at_far_end)
 {
     if (g_game_state < GAME_NONE) {
-        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
+        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
+                                ^ g_panels_shown.bits) & 0xf;
         close_screen_windows(1);
         make_screen();
     } else
-        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
+        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
+                                ^ g_panels_shown.bits) & 0xf;
 }
 
 extern "C" int __stdcall FUN_0064f220(DWORD bits)

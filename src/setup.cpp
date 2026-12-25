@@ -165,7 +165,6 @@ void OwnedHandle::FUN_004639c0(int set)
 
 // --- the times --------------------------------------------------------------
 
-extern "C" int g_clock_rate;            // the clock's rate in kHz, 0 until it's measured
 extern "C" void measure_clock_rate();   // measures it (src/clock.cpp)
 
 __forceinline unsigned __int64 counts(unsigned milliseconds)
@@ -317,7 +316,6 @@ extern "C" void FUN_0040b660()
 
 // The empty strings that every other one starts from
 extern "C" BYTE g_empty_strings_made;
-extern "C" const WCHAR g_empty_wide_text[];
 
 extern "C" void FUN_0040b870()
 {
@@ -474,8 +472,6 @@ extern "C" void FUN_00463200()
 
 // Whether the version a game was saved by (the high word of g_loaded_game_version: the
 // major in its low byte, the minor in its high) is this one or later
-extern "C" DWORD g_loaded_game_version;
-
 extern "C" int __stdcall save_is_at_least(int major, int minor)
 {
     DWORD version = g_loaded_game_version;
@@ -578,10 +574,6 @@ extern "C" void FUN_00456050();         // the commands' types (src/command.cpp)
 extern "C" void FUN_0040cf20();
 extern "C" void FUN_0040d030();
 
-extern "C" void write_player_file();
-extern "C" void FUN_0054bf50();
-extern "C" int FUN_00571090();
-extern "C" void FUN_00414210();
 extern "C" int FUN_006171b0();
 extern "C" void FUN_006ed750();
 

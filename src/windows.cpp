@@ -22,7 +22,7 @@ extern "C" int g_game_state;            // the game's kind: 4 and more in the ma
 extern "C" WindowArrayInUse g_shown_windows;
 extern "C" ScreenState g_panels_shown;
 
-// Where it stands, in its slide: bits 24 to 31 of field_6c
+// Where it stands, in its slide: these bits of dialog_flags
 const DWORD SLIDING = 0xff000000;
 
 // --- made --------------------------------------------------------------------------------

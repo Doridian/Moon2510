@@ -1,6 +1,5 @@
 // The pages of items (src/pages.h, ItemPage): their items' texts, tips,
-// meshes and bars filled again, and their arrows and room (ItemPage::make_arrows to
-// 0x4ed490; Lost Souls' 0x4e4fa0 to 0x4ecc50)
+// meshes and bars filled again, and their arrows and room (ItemPage::make_arrows)
 #include <windows.h>
 #include <string.h>
 #include "pagetools.h"
@@ -8,18 +7,13 @@
 #include "window.h"
 #include "constructionids.h"
 
-extern "C" int g_statistics_open;       // 1 while the statistics are open
-extern "C" int g_animbutton_useconsole;  // the console's: the pictures looked at as these say
 extern "C" float g_animbutton_x;
 extern "C" float g_animbutton_y;
 extern "C" float g_animbutton_z;
 extern "C" float g_animbutton_beta;
 extern "C" float g_animbutton_alpha;
-extern "C" float g_screen_scale;        // the interface's scale
 extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
                                    int most, int a);
-extern "C" const char g_empty_text[];   // an empty text
-extern "C" const WCHAR g_empty_wide_text[];  // and one of UTF-16
 
 // Whether its tips are on: it's the page shown, and the statistics aren't
 // open, or don't matter to it

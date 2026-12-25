@@ -17,7 +17,6 @@
 #include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
-extern "C" float g_screen_scale;        // the interface's scale
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
@@ -699,7 +698,6 @@ extern "C" int LSDAT_007a263c;          // the button that stops the production 
 extern "C" int LSDAT_007650b0;          // there's a button for all the buildings' shields
 extern "C" int LSDAT_007a2640;          // with a look, not a text
 extern "C" BYTE g_refresh_statics_2;
-extern "C" const char g_empty_text[];   // an empty text
 
 STATIC_TEXT(g_construction_count_text, destruct_construction_count_text)
 STATIC_TEXT(g_upgrade_all_shields_in_buildings_in_constructionmade_text,
@@ -871,7 +869,6 @@ extern "C" BYTE DAT_00a3d4bd;           // the right one
 extern "C" BYTE g_window_key;           // the key pressed or released, by its place
 extern "C" int DAT_0075e718;            // the keys that scroll it back
 extern "C" int DAT_0075e71c;            // and on
-extern "C" int g_statistics_open;       // 1 while it's open
 extern "C" int __stdcall key_gives_command(int place, int key);
 extern "C" void __stdcall pause_game(int paused);
 extern "C" void __stdcall FUN_0050a480(int shown);
@@ -1077,7 +1074,7 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
     ConstructionDialog *dialog = (ConstructionDialog *)window;
     int i;
     switch (message) {
-    case TOLD_USED:                             // a control
+    case TOLD_USED:                     // a control
         if (commands_are_blocked() && control_id != CONSTRUCTION_CLOSE)
             return 1;
         switch (control_id) {
@@ -1159,14 +1156,14 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
         choose_part_at(dialog, param);
         return 1;
     case TOLD_COMBO_CHOSEN:
-    case EN_CHANGE:                         // the name edited
+    case EN_CHANGE:                     // the name edited
         if (!commands_are_blocked())
             dialog->check_design_changed();
         return 1;
     case WM_RBUTTONUP:
         release_right(dialog, control_id, param);
         return 1;
-    case TCN_SELCHANGING: {            // another tab
+    case TCN_SELCHANGING: {             // another tab
         if (dialog->kind_tabs) {
             ItemPage *page;
             for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)

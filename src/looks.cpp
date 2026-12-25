@@ -421,10 +421,6 @@ ScreenPicture *ScreenPicture::deleting_destructor(unsigned flags)
     return this;
 }
 
-// Added to a rectangle's edges, by the filter (0 the nearest, 1 the linear):
-// the left and the top, the right and the bottom
-extern "C" float g_picture_edge_offset[2];
-extern "C" float g_picture_far_edge_offset[2];
 extern "C" int g_nearer_is_smaller;
 extern "C" DWORD g_frame_count;         // the tick
 extern "C" const float DAT_0073aca0;

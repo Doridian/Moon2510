@@ -95,5 +95,6 @@ void GameStart::set_game(const GUID *map, RunningScript *script, int low_bits, i
 {
     map_id = *map;
     kind_script = script;
-    start_flags = (scripts_races ? 0x40000000 : 0) | (map_races ? 0x20000000 : 0) | (network ? 0x80000000 : 0) | low_bits;
+    start_flags = (scripts_races ? 0x40000000 : 0) | (map_races ? 0x20000000 : 0)
+                  | (network ? 0x80000000 : 0) | low_bits;
 }

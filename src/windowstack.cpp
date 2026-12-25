@@ -595,7 +595,7 @@ __forceinline int find_shown(Window *window)
 }
 
 // One taken from them, and the keys given to the topmost left, if it's open,
-// over its own middle and wants them (its text's bit 16)
+// over its own middle and takes them (0x10000 of its text_flags)
 extern "C" void __stdcall remove_shown_window(Window *window)
 {
     int i;

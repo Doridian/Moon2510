@@ -14,10 +14,18 @@
 #include "objectkind.h"
 #include "windowmessages.h"
 
+// The menu's commands, for the keys that give them (src/editordialogs.cpp)
+enum {
+    MENU_SAVE = 0x9d84,
+    MENU_NEW = 0x9da0,
+    MENU_OPEN = 0x9da1,
+    MENU_PROPERTIES = 0x9da3,
+    MENU_SAVE_AS = 0x9da7,
+};
+
 extern "C" const char g_number_format[];  // %d
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
-extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int unused);
 extern "C" void __stdcall clear_things(int left, int top, int right, int bottom);
 extern "C" void __stdcall FUN_006b1500(int x, int y);
 
@@ -174,19 +182,19 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
         forget_shown_status();
         return 1;
     case COMMAND_EDITOR_NEW:                         // the menu's
-        menu_command(0x9da0);
+        menu_command(MENU_NEW);
         break;
     case COMMAND_EDITOR_SAVE:
-        menu_command(0x9d84);
+        menu_command(MENU_SAVE);
         break;
     case COMMAND_EDITOR_SAVE_AS:
-        menu_command(0x9da7);
+        menu_command(MENU_SAVE_AS);
         break;
     case COMMAND_EDITOR_OPEN:
-        menu_command(0x9da1);
+        menu_command(MENU_OPEN);
         break;
     case COMMAND_EDITOR_PROPERTIES:
-        menu_command(0x9da3);
+        menu_command(MENU_PROPERTIES);
         break;
     }
     let_go(command);
@@ -296,13 +304,13 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
 {
     char text[8];
     switch (message) {
-    case TOLD_USED:                             // a button
+    case TOLD_USED:                     // a button
         button_pressed(window, id);
         break;
     case TOLD_COMBO_CHOSEN:
         combo_chosen(window, id);
         break;
-    case TOLD_LINE_CHOSEN:                          // a line of a list
+    case TOLD_LINE_CHOSEN:              // a line of a list
         if (id != 0x528)
             break;
         if (g_editor_bits & 0x400) {
@@ -360,10 +368,10 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
         if (param == 1)
             fill_panel();
         break;
-    case WM_COMMAND:                         // the menu
+    case WM_COMMAND:                    // the menu
         menu_command(id);
         break;
-    case WM_HSCROLL:                         // a slider: a brush's size or force
+    case WM_HSCROLL:                    // a slider: a brush's size or force
     case WM_VSCROLL: {
         RECT none = {0, 0, 0, 0};
         move_marks(none);
@@ -392,7 +400,7 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
         }
         break;
     }
-    case TCN_SELCHANGING:              // the panel's tabs
+    case TCN_SELCHANGING:               // the panel's tabs
         if (id == 0x210d)
             show_page_called(window, param);
         break;

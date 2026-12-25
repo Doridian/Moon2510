@@ -899,8 +899,6 @@ public:
 
 class ControlTip;
 
-// A control: a button, a text, and what derives from it (0x68 bytes). What happens to it goes to its window's slot 37 as
-// Windows' message.
 // A string of bytes handed over by value
 struct LSNarrow : public ByteText {
     __forceinline LSNarrow(const char *text) { make(text); }
@@ -908,6 +906,8 @@ struct LSNarrow : public ByteText {
     __forceinline ~LSNarrow() { destroy(); }
 };
 
+// A control: a button, a text, and what derives from it (0x68 bytes). What
+// happens to it goes to its window's message() as Windows' message
 class Control : public Window {
 public:
     virtual void close();               // closed

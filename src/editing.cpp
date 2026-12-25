@@ -9,7 +9,11 @@
 #include "pages.h"
 #include "controlflags.h"
 
-const DWORD DRAGGED = 0xc0000;          // field_90's bits 18 and 19
+// The bits of edit_flags: a text to read dragged with the right or the middle button
+enum {
+    DRAG_PRESSED = 0x40000,             // the button is down
+    DRAG_MOVED = 0x80000,               // and the mouse has moved with it
+};
 
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
@@ -145,20 +149,20 @@ int EditControl::own_mouse_moved(int x, int y, int keys)
     }
     if (keys & (MK_RBUTTON | MK_MBUTTON)
         && (control_flags & (CONTROL_DISABLED | CONTROL_FOCUSED) || has_scrolling_text())) {
-        if (!(edit_flags & 0x40000)) {
+        if (!(edit_flags & DRAG_PRESSED)) {
             if (bar_upright) {
                 int captured;
-                edit_flags |= 0x40000;
+                edit_flags |= DRAG_PRESSED;
                 press_x = x;
                 press_y = y;
                 if (parent()->focus_child(&captured) != this || captured != 1)
                     parent()->set_focus_child(this, 1);
             }
-        } else if (!(edit_flags & 0x80000) && bar_upright) {
+        } else if (!(edit_flags & DRAG_MOVED) && bar_upright) {
             if (distance(press_x - x, press_y - y) >= g_screen_scale * 5.0f)
-                edit_flags |= 0x80000;
+                edit_flags |= DRAG_MOVED;
         }
-        if (edit_flags & 0x80000) {
+        if (edit_flags & DRAG_MOVED) {
             if (bar_upright && abs(y - press_y) >= g_screen_scale * 5.0f) {
                 int low, high;
                 bar_upright->get_range(low, high);
@@ -182,7 +186,7 @@ int EditControl::own_mouse_moved(int x, int y, int keys)
         }
     } else {
         int captured;
-        edit_flags &= ~DRAGGED;
+        edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
         if (!(keys & MK_LBUTTON) && focus_child(&captured) == this)
             parent()->set_focus_child(this, 0);
         if (focus)
@@ -228,12 +232,12 @@ __forceinline int EditControl::let_go(int message, int x, int y, int keys)
 {
     if (!(control_flags & EDIT_LINES))
         return send(message, MAKELONG(x, y));
-    if (!(edit_flags & 0x80000)) {
+    if (!(edit_flags & DRAG_MOVED)) {
         if (!(keys & MK_LBUTTON))
             parent()->set_focus_child(0, 0);
         return send(message, MAKELONG(x, y));
     }
-    edit_flags &= ~DRAGGED;
+    edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
     if (!(keys & MK_LBUTTON))
         parent()->set_focus_child(0, 0);
     return 1;
@@ -260,7 +264,7 @@ int EditControl::own_middle_released(int x, int y, int keys)
 int EditControl::own_set_focus(int focus)
 {
     if (!focus)
-        edit_flags &= ~DRAGGED;
+        edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
     if (has_scrolling_text())
         return 0;
     {

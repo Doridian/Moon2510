@@ -307,8 +307,7 @@ struct Names {
     char field_0[10][12];
 };
 
-// The game object while the map is edited (0x1504 bytes; constructor
-// 0x6a18d0)
+// The game object while the map is edited (0x1504 bytes)
 class MapEditor : public GameInterface {
 public:
     virtual int make_windows(int width, int height, int random);  // its windows made

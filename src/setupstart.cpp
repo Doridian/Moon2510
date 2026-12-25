@@ -19,7 +19,6 @@ extern "C" void FUN_0054bf50();
 extern "C" int __stdcall FUN_00464530(const GameStart *settings);
 
 // The random numbers, the same on every machine
-extern "C" int g_random_state;
 extern "C" int g_second_random_state;
 extern "C" int LSDAT_00775eb0;
 extern "C" int g_land_random_state;

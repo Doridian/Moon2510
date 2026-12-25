@@ -68,7 +68,6 @@ extern "C" int g_screen_width, g_screen_height;  // the screen's size
 extern "C" RECT g_compass_place;        // the compass' place
 extern "C" ScreenState g_panels_shown;
 extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
-extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" int g_controls_have_tips;    // whether the controls have tips
 extern "C" int g_campaign_mesh_index;   // the meshes the campaign shows, by number: 8 and up the
                                         // others
@@ -105,7 +104,6 @@ extern "C" void __stdcall pause_game(int paused);
 extern "C" int __stdcall FUN_00465980(int mission);
 extern "C" void __stdcall start_chosen_mission(int mission);  // the mission chosen started
 extern "C" void FUN_00572310();
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
 extern "C" const char g_end_mission_key[];  // translateEndMission
 extern "C" const char g_choose_mission_key[];  // translateChooseMission
@@ -416,7 +414,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
             break;
         }
         break;
-    case TOLD_LINE_CHOSEN:                          // a line of a list chosen
+    case TOLD_LINE_CHOSEN:              // a line of a list chosen
         if (id == MISSIONS)
             choose_mission(window, param);
         break;
@@ -730,9 +728,6 @@ extern "C" const char DAT_00752570[];   // NEXSPACE2
 extern "C" const char DAT_00752558[];   // NEXMISSION3
 extern "C" const char DAT_0075254c[];   // NEXMISSION4
 extern "C" const char DAT_00752540[];   // NEXMISSION5
-extern "C" const char g_empty_text[];   // ""
-extern "C" const WCHAR g_empty_wide_text[];  // ""
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 
 // Widths and heights of the screen's, by those they have at 640 by 480
 #define ACROSS(width) ((int)(g_screen_width * (width) * (1.0f / 640)))

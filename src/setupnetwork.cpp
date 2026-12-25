@@ -28,7 +28,6 @@ extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the 
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int DAT_00a3d158;            // how often the host told the others of the state
 extern "C" ByteText g_shared_empty_text;  // the empty one
-extern "C" Look **g_looks;                  // the looks
 extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
 extern "C" WideText g_default_computer_name;  // and of UTF-16
 extern "C" int g_names_blink;           // on and off each half second, for names that blink,
@@ -43,7 +42,6 @@ extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host);         // the game started
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
-extern "C" const WCHAR g_empty_wide_text[];  // empty
 extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
 extern "C" const WCHAR LSDAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR DAT_00751f04[];  // and one of that
@@ -92,7 +90,6 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids);     // the ids of th
 extern "C" void __stdcall take_other_lines(WideTextArray *out);  // the lines come from others
 extern "C" int __stdcall FUN_0068e270(ListControl *list, const WCHAR *text, int colour);
 
-extern "C" Sound *__stdcall load_sound(const char *name);       // a reference held
 
 enum {
     MAPS_ID = 0x511,                    // the page's: the maps' list,

@@ -171,8 +171,6 @@ extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *hei
 
 // --- the resources ----------------------------------------------------------
 
-extern "C" int g_resource_load;
-extern "C" int g_money_per_load;
 extern "C" const WCHAR g_wide_number_format[];  // %d
 
 // A number shown in the resources' window, as the money it's worth
@@ -652,7 +650,7 @@ extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom)
 
 // --- the objects and the tunnels --------------------------------------------
 
-// The first object of the kind 0x1020201 or 0x201 on a tile: its slot 16
+// The first artefact or piece of scenery on a tile, taken off the map
 extern "C" void __stdcall FUN_006b1500(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];

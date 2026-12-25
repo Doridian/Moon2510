@@ -13,10 +13,8 @@
 
 // What tile_debug_image looks up, by tile
 extern "C" int g_private_info_type;
-extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE g_searched_tiles[256][256][2];
-extern "C" WORD g_heights_taken[256][256];
 extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
 static CountedObject *const g_null_object_map_view = 0;  // 0, in .rdata
 extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out);

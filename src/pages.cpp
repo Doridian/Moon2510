@@ -26,7 +26,6 @@ extern "C" CountedObject *g_selected_object;
 // Which panels are shown: bit 4 the game's pages, 5 the labs' and factories'
 extern "C" unsigned g_panels_shown;
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
-extern "C" float g_screen_scale;        // the interface's scale
 class CommandType;
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 

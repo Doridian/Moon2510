@@ -461,7 +461,6 @@ void MapEditor::step_ground_kind(int key)
     }
 }
 
-extern "C" int g_mark_pictures[63];
 
 void MapEditor::choose_ground_kind(int kind)
 {
@@ -526,11 +525,9 @@ void MapEditor::FUN_006c5970(int show)
 
 // --- its dialogs ------------------------------------------------------------
 
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
 extern "C" const WCHAR DAT_007544e0[];   // "!%s"
 extern "C" const char g_editor_invalid_name_key[];  // "translateEditorInvalidName"
-extern "C" const GUID g_no_guid;        // no id
 
 // The procedure of the dialog a level is saved with, by the name in its
 // child 0x46c: its .lnd and its .mis. A name that begins with '!' (the

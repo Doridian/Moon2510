@@ -17,10 +17,6 @@
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
-// How big a look and a font are to be, across and down: the file's scale, by
-// how the screen's size is to the one the file is for
-extern "C" float g_screen_scale;
-extern "C" float g_dialog_unit_scale;
 
 // A text of the program's resources, while it's used
 class ResourceText : public ByteText {
