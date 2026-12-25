@@ -6,9 +6,8 @@ The game links zlib 1.1.3 built from source with its own compiler
 fetch it (pinned sha256) into build/zlib/, compile each file with the flags
 below through tools/vc6.sh, and compare every function config/symbols.tsv
 names in the zlib region (tools/fcompare.py). Every one whose evidence
-says "matches byte for byte" must match: all 39 of the first game's. The
-others, in Lost Souls, are its newer compiler's (docs/LOSTSOULS.md, "The
-compiler"), and are reported as equivalents.
+says "matches byte for byte" must match. The others are a newer compiler's
+(docs/LOSTSOULS.md, "The compiler"), and are reported as equivalents.
 
   --flags "..."   other cl flags, to try alternatives
 """
