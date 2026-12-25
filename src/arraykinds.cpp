@@ -35,36 +35,36 @@ static __forceinline void destruct_elements(ControlTip **elements, int count)
     destruct_elements((Counted **)elements, count);
 }
 
-static __forceinline void destruct_elements(Class_00734964 *elements, int count)
+static __forceinline void destruct_elements(LabLine *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(Type_00780ee4 *elements, int count)
+static __forceinline void destruct_elements(PagePlace *elements, int count)
 {
     for (; count; count--, elements++) {
-        end_array(&elements->field_8, &Class_0072b6b0::vftable, elements->field_8.elements);
-        let_go(elements->field_0);
+        end_array(&elements->first_items, &NumberArrayBase::vftable, elements->first_items.elements);
+        let_go(elements->object);
     }
 }
 
 static __forceinline void destruct_numbers(NumberArray &numbers)
 {
-    end_array(&numbers, &Class_0072b6b0::vftable, numbers.elements);
+    end_array(&numbers, &NumberArrayBase::vftable, numbers.elements);
 }
 
-static __forceinline void destruct_elements(Type_00734f00 *elements, int count)
+static __forceinline void destruct_elements(GraphLine *elements, int count)
 {
     for (; count; count--, elements++) {
-        destruct_numbers(elements->field_44);
-        destruct_numbers(elements->field_30);
-        destruct_numbers(elements->field_1c);
-        elements->field_0.destroy();
+        destruct_numbers(elements->grown_shares);
+        destruct_numbers(elements->grown_numbers);
+        destruct_numbers(elements->numbers);
+        elements->text.destroy();
     }
 }
 
-// Strings of either kind: 0x6ffd10 lets go of both
+// Strings of either kind: destruct_strings lets go of both
 static __forceinline void destruct_elements(ByteText *elements, int count)
 {
     destruct_strings(elements, count);
@@ -87,14 +87,14 @@ static __forceinline void destruct_elements(WideText *elements, int count)
 
 ARRAY_DELETED(Class_00733ec0, Class_00733ec0, deleting_destructor)
 ARRAY_DELETED(Class_00733eb0, Class_00733eb0, deleting_destructor)
-ARRAY_DELETED(Class_00733d90, Class_00733d90, deleting_destructor)
-ARRAY_DELETED(Class_00733d80, Class_00733d80, deleting_destructor)
-ARRAY_DELETED(Class_00734390, Class_007343a0, deleting_destructor)
-ARRAY_DELETED(Class_0073494c, Class_0073494c, deleting_destructor)
+ARRAY_DELETED(TipArray, TipArray, deleting_destructor)
+ARRAY_DELETED(NumberWordArray, NumberWordArray, deleting_destructor)
+ARRAY_DELETED(PagePlaceArray, Class_007343a0, deleting_destructor)
+ARRAY_DELETED(LabLineArray, LabLineArray, deleting_destructor)
 ARRAY_DELETED(ResearchNodeArray, ResearchNodeArray, deleting_destructor)
-ARRAY_DELETED(Class_00734f00, Class_00734f00, deleting_destructor)
-ARRAY_DELETED(LSClass_0074facc, LSClass_0074faa4, deleting_destructor)
-ARRAY_DELETED(WideTextArray, LSClass_0074fc38, deleting_destructor)
+ARRAY_DELETED(GraphLineArray, GraphLineArray, deleting_destructor)
+ARRAY_DELETED(WideTextArrayInUse, WideTextList, deleting_destructor)
+ARRAY_DELETED(WideTextArray, WideTextArrayBase, deleting_destructor)
 
 void Class_00733ec0::destruct()
 {
@@ -111,22 +111,22 @@ void Class_00733eb0::destruct()
     end_array(this, &vftable, elements);
 }
 
-void Class_00733d90::destruct()
+void TipArray::destruct()
 {
     end_array(this, &vftable, elements);
 }
 
-void LSClass_0074fc38::destruct()
+void WideTextArrayBase::destruct()
 {
     end_array(this, &vftable, elements);
 }
 
 // The maps, whose entries hold nothing
 
-static __forceinline void let_go_of(Class_00734a9c::Entry *) {}
-static __forceinline void let_go_of(Class_00734aac::Entry *) {}
+static __forceinline void let_go_of(ItemPlaceTable::Entry *) {}
+static __forceinline void let_go_of(PlaceTable::Entry *) {}
 
-Class_00734a9c *Class_00734a9c::deleting_destructor(unsigned flags)
+ItemPlaceTable *ItemPlaceTable::deleting_destructor(unsigned flags)
 {
     destruct_map(this, &vftable, (Entry *)0);
     if (flags & 1)
@@ -134,7 +134,7 @@ Class_00734a9c *Class_00734a9c::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_00734aac *Class_00734aac::deleting_destructor(unsigned flags)
+PlaceTable *PlaceTable::deleting_destructor(unsigned flags)
 {
     destruct_map(this, &vftable, (Entry *)0);
     if (flags & 1)
@@ -144,40 +144,40 @@ Class_00734aac *Class_00734aac::deleting_destructor(unsigned flags)
 
 // --- resized ------------------------------------------------------------------
 
-static __forceinline void construct_elements(Type_00780ee4 *elements, int count)
+static __forceinline void construct_elements(PagePlace *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements) {
-            elements->field_0 = 0;
-            elements->field_8.construct();
-            elements->field_4 = 0;
+            elements->object = 0;
+            elements->first_items.construct();
+            elements->page = 0;
         }
 }
 
 static __forceinline void construct_numbers(NumberArray &numbers)
 {
-    set_vftable(&numbers, &Class_0072b6b0::vftable);
+    set_vftable(&numbers, &NumberArrayBase::vftable);
     numbers.elements = 0;
     numbers.count = numbers.room = numbers.grow_by = 0;
 }
 
-static __forceinline void construct_elements(Type_00734f00 *elements, int count)
+static __forceinline void construct_elements(GraphLine *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements) {
-            elements->field_0.buffer = 0;
-            elements->field_0.init();
-            construct_numbers(elements->field_1c);
-            construct_numbers(elements->field_30);
-            construct_numbers(elements->field_44);
-            elements->field_4 = -1;
-            elements->field_8 = 0;
-            elements->field_c = -1;
+            elements->text.buffer = 0;
+            elements->text.init();
+            construct_numbers(elements->numbers);
+            construct_numbers(elements->grown_numbers);
+            construct_numbers(elements->grown_shares);
+            elements->is_shown = -1;
+            elements->line_bits = 0;
+            elements->number_kind = -1;
             elements->field_10 = 0;
-            elements->field_14 = -1;
-            elements->field_18 = -1;
+            elements->whole_line = -1;
+            elements->statistics_index = -1;
         }
 }
 
@@ -187,30 +187,30 @@ static __forceinline void construct_elements(Type_00734f00 *elements, int count)
         resize(this, elements, size, grow, release);                            \
     }
 
-ARRAY_RESIZED(Class_00734390, FUN_00524d20)
-ARRAY_RESIZED(Class_00733ec0, FUN_005259a0)
-ARRAY_RESIZED(Class_0073a9b8, FUN_00525b90)
-ARRAY_RESIZED(Class_0073494c, FUN_00525ce0)
-ARRAY_RESIZED(Class_00734f00, FUN_00525f80)
+ARRAY_RESIZED(PagePlaceArray, set_size)
+ARRAY_RESIZED(Class_00733ec0, set_size)
+ARRAY_RESIZED(ShortArray, set_size)
+ARRAY_RESIZED(LabLineArray, set_size)
+ARRAY_RESIZED(GraphLineArray, set_size)
 
 // A goal made: 0s, and no text
-static __forceinline void construct_elements(Class_0073ac34::Element *elements, int count)
+static __forceinline void construct_elements(GoalArray::Element *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements) {
-            elements->field_0.buffer = 0;
-            elements->field_0.init();
+            elements->goal_text.buffer = 0;
+            elements->goal_text.init();
         }
 }
 
-static __forceinline void destruct_elements(Class_0073ac34::Element *elements, int count)
+static __forceinline void destruct_elements(GoalArray::Element *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->field_0.destroy();
+        elements->goal_text.destroy();
 }
 
-void Class_0073ac34::FUN_005b5870(int size, int grow, int release)
+void GoalArray::FUN_005b5870(int size, int grow, int release)
 {
     resize(this, elements, size, grow, release);
 }
@@ -221,7 +221,7 @@ extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
 
 // Strings read one by one, each added at the end: its text copied, or its
 // buffer shared
-int Class_00734fac::FUN_005246a0(Stream *stream)
+int FileNameArray::FUN_005246a0(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -256,7 +256,7 @@ int WideTextArray::LS_00525ff0(Stream *stream)
 }
 
 // The goals, one by one
-int Class_0073ac34::FUN_005b55f0(Stream *stream)
+int GoalArray::FUN_005b55f0(Stream *stream)
 {
     int count = 0, grow = 0;
     read_value(stream, count);
@@ -266,34 +266,34 @@ int Class_0073ac34::FUN_005b55f0(Stream *stream)
     if (elements) {
         Element *goal = elements;
         for (int i = this->count; i; i--, goal++)
-            ((ByteText *)&goal->field_0)->deleting_destructor(0);
+            ((ByteText *)&goal->goal_text)->deleting_destructor(0);
         deallocate(elements);
         elements = 0;
     }
     this->count = room = 0;
     for (int i = 0; i < count; i++) {
         Element goal;
-        goal.field_0.init();
-        read_wide_string(stream, &goal.field_0);
-        read_value(stream, goal.field_4);
-        read_value(stream, goal.field_8);
+        goal.goal_text.init();
+        read_wide_string(stream, &goal.goal_text);
+        read_value(stream, goal.state);
+        read_value(stream, goal.is_enabled);
         int index = this->count;
         FUN_005b5870(index + 1, -1, 1);
         Element *added = &elements[index];
-        added->field_0.ref(&goal.field_0);
-        added->field_4 = goal.field_4;
-        added->field_8 = goal.field_8;
-        goal.field_0.release();
+        added->goal_text.ref(&goal.goal_text);
+        added->state = goal.state;
+        added->is_enabled = goal.is_enabled;
+        goal.goal_text.release();
     }
     return 1;
 }
 
-int Class_0073ac34::FUN_005b5750(Stream *stream)
+int GoalArray::FUN_005b5750(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
         const Element &goal = elements[i];
-        const WCHAR *text = goal.field_0.chars();
+        const WCHAR *text = goal.goal_text.chars();
         if (text) {
             int length = wcslen(text);
             write_value(stream, length);
@@ -302,13 +302,13 @@ int Class_0073ac34::FUN_005b5750(Stream *stream)
         } else {
             write_value(stream, 0);
         }
-        write_value(stream, goal.field_4);
-        write_value(stream, goal.field_8);
+        write_value(stream, goal.state);
+        write_value(stream, goal.is_enabled);
     }
     return 1;
 }
 
-int LSClass_0074facc::LS_005264a0(Stream *stream)
+int WideTextArrayInUse::LS_005264a0(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -317,7 +317,7 @@ int LSClass_0074facc::LS_005264a0(Stream *stream)
         text.init();
         read_wide_string(stream, &text);
         int index = this->count;
-        FUN_004095a0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index].ref(&text);
         text.release();
     }
@@ -325,7 +325,7 @@ int LSClass_0074facc::LS_005264a0(Stream *stream)
 }
 
 // Each one's length and characters, without the 0 after them
-int LSClass_0074facc::LS_00526130(Stream *stream)
+int WideTextArrayInUse::LS_00526130(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
@@ -346,42 +346,42 @@ int LSClass_0074facc::LS_00526130(Stream *stream)
     if (!((NumberArray *)&part)->slot(stream))                                                  \
         stream->status = STATUS_MISUSE
 
-int Class_00734390::FUN_00524800(Stream *stream)
+int PagePlaceArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
     for (int i = 0; i < count; i++) {
-        Type_00780ee4 place;
-        place.field_0 = 0;
-        place.field_8.construct();
-        place.field_4 = 0;
-        read_object(stream, place.field_0);
-        read_value(stream, place.field_4);
-        NUMBERS_PART(place.field_8, FUN_00409470);
+        PagePlace place;
+        place.object = 0;
+        place.first_items.construct();
+        place.page = 0;
+        read_object(stream, place.object);
+        read_value(stream, place.page);
+        NUMBERS_PART(place.first_items, read);
         int index = this->count;
-        FUN_00524d20(index + 1, -1, 1);
-        Type_00780ee4 *added = &elements[index];
-        hold(added->field_0, place.field_0);
-        added->field_4 = place.field_4;
-        ((WordArray *)&added->field_8)->FUN_00496090(place.field_8.count, -1, 1);
-        const int *from = place.field_8.elements;
-        int *to = added->field_8.elements;
-        for (int n = place.field_8.count; n; n--)
+        set_size(index + 1, -1, 1);
+        PagePlace *added = &elements[index];
+        hold(added->object, place.object);
+        added->page = place.page;
+        ((WordArray *)&added->first_items)->set_size(place.first_items.count, -1, 1);
+        const int *from = place.first_items.elements;
+        int *to = added->first_items.elements;
+        for (int n = place.first_items.count; n; n--)
             *to++ = *from++;
-        end_array(&place.field_8, &Class_0072b6b0::vftable, place.field_8.elements);
-        let_go(place.field_0);
+        end_array(&place.first_items, &NumberArrayBase::vftable, place.first_items.elements);
+        let_go(place.object);
     }
     return 1;
 }
 
-int Class_00734390::FUN_005249e0(Stream *stream)
+int PagePlaceArray::write(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
-        Type_00780ee4 *place = &elements[i];
-        stream->write_object(place->field_0);
-        write_value(stream, place->field_4);
-        NUMBERS_PART(place->field_8, FUN_00409530);
+        PagePlace *place = &elements[i];
+        stream->write_object(place->object);
+        write_value(stream, place->page);
+        NUMBERS_PART(place->first_items, write);
     }
     return 1;
 }
@@ -391,7 +391,7 @@ int Class_00734390::FUN_005249e0(Stream *stream)
 // The order of the statistics: the higher score first
 extern "C" int __stdcall FUN_00524b20(const PartStatistics *a, const PartStatistics *b)
 {
-    return a->field_110 > b->field_110;
+    return a->score > b->score;
 }
 
 SortedStatistics *SortedStatistics::construct(Compare compare)
@@ -399,7 +399,7 @@ SortedStatistics *SortedStatistics::construct(Compare compare)
     elements = 0;
     count = room = grow_by = 0;
     set_vftable(this, &Class_007350ec::vftable);
-    field_14 = compare;
+    this->compare = compare;
     return this;
 }
 
@@ -407,9 +407,9 @@ SortedStatistics *SortedStatistics::construct(Compare compare)
 struct Record_004c93a0 : public PartStatistics {
     __forceinline Record_004c93a0(const PartStatistics &from) : PartStatistics(from)
     {
-        field_11c.buffer->references++;
+        player_name.buffer->references++;
     }
-    __forceinline ~Record_004c93a0() { field_11c.release(); }
+    __forceinline ~Record_004c93a0() { player_name.release(); }
 };
 
 // Quicksort about the one in the middle
@@ -423,9 +423,9 @@ void SortedStatistics::sort_range(int first, int last)
     int low = first, high = last;
     Record_004c93a0 middle(elements[(first + last) / 2]);
     while (low < high) {
-        while (field_14(&elements[low], &middle))
+        while (compare(&elements[low], &middle))
             low++;
-        while (field_14(&middle, &elements[high]))
+        while (compare(&middle, &elements[high]))
             high--;
         if (low <= high) {
             Record_004c93a0 kept(elements[low]);

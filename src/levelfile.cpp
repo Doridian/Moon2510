@@ -25,13 +25,13 @@ enum {
     TERRAIN_FLAT = 3
 };
 
-extern "C" int DAT_0073a8d0[8][2];               // the light at night and by day, by tile set
-extern "C" DWORD DAT_0078b098;                  // the tile set's number
-extern "C" const GUID DAT_0091c8a8;             // its id in the index
-extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug
-extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer:
+extern "C" int g_light_of_tile_sets[8][2];       // the light at night and by day, by tile set
+extern "C" DWORD g_terrain_type;                // the tile set's number
+extern "C" const GUID g_terrain_file_id;        // its id in the index
+extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile, below 0x40 where a tunnel is dug
+extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, by layer:
                                                 // the tunnels' 0x200 more where there's none
-extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2
+extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
 extern "C" const char DAT_00749460[];           // the tile set there is without another,
 extern "C" const char DAT_00749474[];           // and a flat land's
 
@@ -39,14 +39,15 @@ extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...
 // The tiles' textures loaded, a level's place given
 extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int number);
 extern "C" void __stdcall FUN_00469bf0(const WCHAR *title);     // the loading window's
-extern "C" void __stdcall FUN_0046a0d0(int step);               // its bar moved on
+extern "C" void __stdcall show_loading_step(int step);          // its bar moved on
 extern "C" int __stdcall LoadTerrainDat(const GUID *id);        // a tile set read
 
 // The light for the time of day (0x568340)
 static __forceinline int light_now()
 {
     int time = g_world_tick >> 6 & 0xff;
-    int night = DAT_0073a8d0[(BYTE)DAT_0078b098][0], day = DAT_0073a8d0[(BYTE)DAT_0078b098][1];
+    int night = g_light_of_tile_sets[(BYTE)g_terrain_type][0],
+        day = g_light_of_tile_sets[(BYTE)g_terrain_type][1];
     int light;
     if (time > 70 && time <= 95)
         light = (day - night) * (time - 70) / 25 + night;
@@ -78,15 +79,15 @@ static __forceinline void make_empty(A *array, const Vftable *table)
 }
 
 // MFC's InitHashTable
-static __forceinline void make_buckets(Class_0073a978 &points, unsigned count)
+static __forceinline void make_buckets(PointTable &points, unsigned count)
 {
-    if (points.field_4) {
-        deallocate(points.field_4);
-        points.field_4 = 0;
+    if (points.buckets) {
+        deallocate(points.buckets);
+        points.buckets = 0;
     }
-    points.field_4 = (Class_0073a978::Entry **)allocate_cleared(count * sizeof *points.field_4);
-    memset(points.field_4, 0, count * sizeof *points.field_4);
-    points.field_8 = count;
+    points.buckets = (PointTable::Entry **)allocate_cleared(count * sizeof *points.buckets);
+    memset(points.buckets, 0, count * sizeof *points.buckets);
+    points.bucket_count = count;
 }
 
 // Its members made, with a mission's header or an empty one, no wind, the
@@ -98,39 +99,39 @@ Level *Level::FUN_0055bae0(const MissionHeader *header, RunningScript *script)
     edges.top = 0;
     edges.right = 0;
     edges.bottom = 0;
-    field_18.buffer = 0;
-    field_18.init();
-    field_1c.buffer = 0;
-    field_1c.init();
+    name_key.buffer = 0;
+    name_key.init();
+    title.buffer = 0;
+    title.init();
     mission = 0;
     this->header.construct();
     weather.construct();
     points.FUN_0056ccb0(10);
-    set_vftable(&points, &Class_0073a978::vftable);
-    make_empty(&field_194, &Class_0073a968::vftable);
-    make_empty(&field_1a8, &Class_0073a958::vftable);
+    set_vftable(&points, &PointTable::vftable);
+    make_empty(&waiting_effects, &Class_0073a968::vftable);
+    make_empty(&waiting_objects, &LevelObjectArray::vftable);
     set_vftable(this, &vftable);
     make_buckets(points, 17);
     RECT none = { 0, 0, 0, 0 };
     edges = none;
     if (header)
         this->header.copy(header);
-    field_24 = 0;
-    field_2c = 0x800;
-    field_30 = 0x10;
+    map_scale = 0;
+    map_base_height = 0x800;
+    map_colour_height = 0x10;
     border = 0x10;
     field_38 = 2;
     field_3c = 5;
-    field_40 = 0;
-    field_28 = 0x80001f3a;
+    mission_ticks = 0;
+    map_bits = 0x80001f3a;
     weather.FUN_0056dd30(this);
-    field_f0 = 0;
-    field_f4 = 0;
-    field_f8 = 0;
-    field_fc = 0;
-    field_100 = 0;
-    field_104 = 0;
-    field_ec = DAT_0073a8d0[(BYTE)DAT_0078b098][0];
+    wind_x = 0;
+    wind_y = 0;
+    wind_strength = 0;
+    weather_move_x = 0;
+    weather_move_y = 0;
+    weather_move_strength = 0;
+    daylight = g_light_of_tile_sets[(BYTE)g_terrain_type][0];
     field_1bc = 20;
     field_1c0 = 0;
     Mission *mission = (Mission *)allocate_cleared(sizeof(Mission));
@@ -161,9 +162,9 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
     if (!stream->read(&border, sizeof border)->good() || border < 0
         || border >= width / 2 || border >= height / 2)
         return 0;
-    read_string(stream, &field_18);
-    look_up_text(&field_1c, field_18.buffer->text);
-    FUN_00469bf0(field_1c.buffer->text);
+    read_string(stream, &name_key);
+    look_up_text(&title, name_key.buffer->text);
+    FUN_00469bf0(title.buffer->text);
     GUID tiles;
     if ((version & 0xffff0000) == (MAGIC_LND_4 & 0xffff0000)) {
         stream->read(&tiles, sizeof tiles);
@@ -180,17 +181,17 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
         RECT edges = { x, y, width + x, height + y };
         FUN_00469ed0(&tiles, &edges, number);
     }
-    if (header.field_20 & 1) {
-        if (width != header.field_1c || height != header.field_1e
-            || memcmp(&header.field_4, id, sizeof *id) != 0)
+    if (header.header_flags & 1) {
+        if (width != header.land_width || height != header.land_height
+            || memcmp(&header.land_id, id, sizeof *id) != 0)
             return 0;
     }
-    header.field_1c = width;
-    header.field_1e = height;
-    header.field_20 |= 1;
+    header.land_width = width;
+    header.land_height = height;
+    header.header_flags |= 1;
     if (!LoadTerrainDat(&tiles))
         return 0;
-    field_ec = light_now();
+    daylight = light_now();
     if (!stream->good() || width <= 0 || width + x > 256 || height <= 0 || height + y > 256
         || width & 0xf || height & 0xf || x & 0xf || y & 0xf)
         return 0;
@@ -199,22 +200,22 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
     int row, i;
     for (row = y; row < bottom; row++) {
         stream->read(&g_ground_height[row][x], width * sizeof(WORD));
-        memcpy(&DAT_0095c8b8[0][row][x], &g_ground_height[row][x], width * sizeof(WORD));
+        memcpy(&g_heights_reached[0][row][x], &g_ground_height[row][x], width * sizeof(WORD));
     }
     for (row = y; row < bottom; row++) {
-        stream->read(&DAT_007b00a0[row][x], width);
+        stream->read(&g_tunnel_tile_looks[row][x], width);
         for (i = x; i < right; i++)
-            DAT_0095c8b8[1][row][i] = TUNNEL_NONE;
+            g_heights_reached[1][row][i] = TUNNEL_NONE;
     }
     for (row = y; row < bottom; row++)
-        stream->read(&DAT_008780a0[row][x], width);
+        stream->read(&g_terrain_kinds[row][x], width);
     for (row = y; row < bottom; row++)
         stream->read(&g_resources[row][x], width);
-    stream->read(&field_2c, sizeof field_2c);
+    stream->read(&map_base_height, sizeof map_base_height);
     for (row = y; row < bottom; row++)
         for (i = x; i < right; i++)
             stream->read(&g_water_height[row][i], sizeof(WORD));
-    FUN_0046a0d0(2);
+    show_loading_step(2);
     if (!stream->good())
         return 0;
     field_44 = 0;
@@ -229,26 +230,26 @@ int Level::FUN_0055c5d0(int width, int height, int x, int y)
         return 0;
     int right = width + x, bottom = height + y;
     set_edges(edges, x, y, right, bottom);
-    header.field_1c = width;
-    header.field_1e = height;
-    header.field_20 |= 1;
-    if (DAT_0091c8a8 == g_no_guid) {
+    header.land_width = width;
+    header.land_height = height;
+    header.header_flags |= 1;
+    if (g_terrain_file_id == g_no_guid) {
         if (!LoadTerrainDat(FUN_00465e80(NAME_TERRAIN, g_empty_text, DAT_00749474)))
             return 0;
     }
-    field_ec = light_now();
+    daylight = light_now();
     int row, i;
     for (row = y; row < bottom; row++)
         for (i = x; i < right; i++) {
             g_water_height[row][i] = 0;
-            DAT_007b00a0[row][i] = LOOK_NONE;
+            g_tunnel_tile_looks[row][i] = LOOK_NONE;
             g_ground_height[row][i] = STAND_FLAT;
-            DAT_0095c8b8[0][row][i] = STAND_FLAT;
-            DAT_0095c8b8[1][row][i] = TUNNEL_NONE;
+            g_heights_reached[0][row][i] = STAND_FLAT;
+            g_heights_reached[1][row][i] = TUNNEL_NONE;
         }
     for (row = y; row < bottom; row++)
         for (i = x; i < right; i++)
-            DAT_008780a0[row][i] = TERRAIN_FLAT;
+            g_terrain_kinds[row][i] = TERRAIN_FLAT;
     for (row = y; row < bottom; row++)
         memset(&g_resources[row][x], 0, width);
     field_44 = 1;
@@ -277,7 +278,7 @@ int Level::SaveLnd(const char *name, const GUID *id, unsigned version)
         magic = (magic & 0xffff) ^ (version & 0xffff0000);
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     ObjectStream land;
-    land.FUN_006eee00(file ? file->FUN_006f5730(
+    land.construct_on(file ? file->construct_opened(
         resource_name(TEMPORARY(Name_maps()), NAME_LND, g_empty_text, name)->chars(),
         MODE_WRITE | 0x6000) : 0);
     GUID made;
@@ -288,7 +289,7 @@ int Level::SaveLnd(const char *name, const GUID *id, unsigned version)
         }
         id = &made;
     }
-    land.FUN_006f5d30(id, name, magic, 1);
+    land.write_header(id, name, magic, 1);
 opened:
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
@@ -297,34 +298,34 @@ opened:
         || !land.write(&height, sizeof height)->good()
         || !land.write(&border, sizeof border)->good())
         goto failed;
-    write_name(&land, field_18.buffer->text);
-    land.write(&DAT_0091c8a8, sizeof DAT_0091c8a8);
+    write_name(&land, name_key.buffer->text);
+    land.write(&g_terrain_file_id, sizeof g_terrain_file_id);
     for (row = top; row < height + top; row++)
         land.write(&g_ground_height[row][left], width * sizeof(WORD));
     for (row = top; row < height + top; row++)
-        land.write(&DAT_007b00a0[row][left], width);
+        land.write(&g_tunnel_tile_looks[row][left], width);
     for (row = top; row < height + top; row++)
-        land.write(&DAT_008780a0[row][left], width);
+        land.write(&g_terrain_kinds[row][left], width);
     for (row = top; row < height + top; row++)
         land.write(&g_resources[row][left], width);
-    land.write(&field_2c, sizeof field_2c);
+    land.write(&map_base_height, sizeof map_base_height);
     for (row = top; row < height + top; row++)
         for (i = left; i < width + left; i++)
             land.write(&g_water_height[row][i], sizeof(WORD));
     if (!land.good()) {
 failed:
-        land.FUN_006eeed0();
+        land.destruct_called();
         unused.destroy();
         return 0;
     }
-    land.FUN_006eef90();
+    land.own_finish();
     {
         ByteText path;
-        header.field_4 = file_id(resource_name(&path, NAME_LND, g_empty_text, name)->chars(), true);
+        header.land_id = file_id(resource_name(&path, NAME_LND, g_empty_text, name)->chars(), true);
         path.release();
     }
     field_44 = 0;
-    land.FUN_006eeed0();
+    land.destruct_called();
     unused.destroy();
     return 1;
 }

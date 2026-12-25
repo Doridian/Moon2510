@@ -11,8 +11,8 @@
 #include "serial.h"
 
 // The null references, in .rdata: each class has its own
-static CountedObject *const DAT_007367cc = 0;
-static CountedObject *const DAT_00737df4 = 0;
+static CountedObject *const g_null_object_effects = 0;
+static CountedObject *const g_null_object_watching = 0;
 
 // The pools (src/pool.cpp)
 extern "C" void __stdcall FUN_004607b0(void *object);
@@ -27,7 +27,7 @@ extern "C" int __stdcall FUN_0045f480(unsigned entry, const Position *position,
 // random numbers, a byte each
 extern "C" float g_cosines[256];
 extern "C" float g_sines[256];
-extern "C" BYTE DAT_00a672fc[256];
+extern "C" BYTE g_random_bytes[256];
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
@@ -138,7 +138,7 @@ static __forceinline Puff *new_puff()
         puff->place.y = 0;
         puff->place.x = 0;
         puff->direction = 0;
-        puff->field_7 = 0;
+        puff->mesh_index = 0;
         puff->ticks_left = 0;
         puff->ticks = 0;
         return puff;
@@ -164,56 +164,56 @@ static __forceinline PuffSource *new_trail()
 PuffSource *PuffSource::construct()
 {
     TimedEffect::construct();
-    clear(field_84);
-    field_8c = 0;
-    clear(field_94);
+    clear(last_puff_place);
+    followed = 0;
+    clear(followed_place);
     for (int i = 0; i < 3; i++)
-        field_a0[i] = 0;
-    field_70 = 0;
-    field_90 = 0;
+        puff_meshes[i] = 0;
+    last_puff = 0;
+    last_mesh_index = 0;
     set_vftable(this, &vftable);
     return this;
 }
 
-PuffSource *PuffSource::FUN_00544fc0(unsigned flags)
+PuffSource *PuffSource::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    while (field_70) {
-        Puff *next = field_70->previous;
-        delete_puff(field_70);
-        field_70 = next;
+    while (last_puff) {
+        Puff *next = last_puff->previous;
+        delete_puff(last_puff);
+        last_puff = next;
     }
-    Mesh **mesh = &field_a0[3];
+    Mesh **mesh = &puff_meshes[3];
     int count = 3;
     do {
         --mesh;
         if (*mesh)
             (*mesh)->release_reference();
     } while (--count);
-    let_go(field_8c);
+    let_go(followed);
     destruct();
     if (flags & 1)
         FUN_004607b0(this);
     return this;
 }
 
-int PuffSource::FUN_00545070(unsigned entry)
+int PuffSource::own_make_from_entry(unsigned entry)
 {
-    if (!FUN_0045c330(entry))
+    if (!TimedEffect::own_make_from_entry(entry))
         return 0;
-    field_74 = 0;
-    field_78 = 0;
-    field_7c = entry_values[0x70 / 4];
-    field_80 = 0;
-    field_6c = 2;
+    source_flags = 0;
+    source_state = 0;
+    ticks_in_state = entry_values[0x70 / 4];
+    ticks_to_next = 0;
+    all_ticks = 2;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a0[i], load_mesh(WORD_ADDRESS(const char *, entry_values[0x54 / 4 + i])));
+        set_mesh(puff_meshes[i], load_mesh(WORD_ADDRESS(const char *, entry_values[0x54 / 4 + i])));
     return 1;
 }
 
-void PuffSource::FUN_00545110()
+void PuffSource::own_release_all()
 {
-    clear(field_8c, DAT_007367cc);
+    clear(followed, g_null_object_effects);
     MapObject::FUN_004a7da0();
 }
 
@@ -225,8 +225,8 @@ static __forceinline void read_puff(Stream *stream, PuffSource *owner, Puff *puf
     read_value(stream, puff->place.y);
     read_value(stream, puff->place.z);
     read_value(stream, puff->direction);
-    read_value(stream, puff->field_7);
-    puff->set_mesh(owner->field_a0[puff->field_7]);
+    read_value(stream, puff->mesh_index);
+    puff->set_mesh(owner->puff_meshes[puff->mesh_index]);
     read_value(stream, puff->ticks_left);
     read_value(stream, puff->ticks);
     int more;
@@ -234,20 +234,20 @@ static __forceinline void read_puff(Stream *stream, PuffSource *owner, Puff *puf
     puff->previous = (Puff *)(size_t)more;
 }
 
-int PuffSource::FUN_00545160(Stream *stream)
+int PuffSource::own_read(Stream *stream)
 {
-    if (!FUN_0045c350(stream))
+    if (!TimedEffect::own_read(stream))
         return 0;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a0[i], load_mesh(WORD_ADDRESS(const char *, entry_values[0x54 / 4 + i])));
+        set_mesh(puff_meshes[i], load_mesh(WORD_ADDRESS(const char *, entry_values[0x54 / 4 + i])));
     int more;
     read_value(stream, more);
-    field_70 = (Puff *)(size_t)more;
+    last_puff = (Puff *)(size_t)more;
     if (more) {
         Puff *first = new_puff();
-        field_70 = first;
+        last_puff = first;
         read_puff(stream, this, first);
-        Puff *last = field_70;
+        Puff *last = last_puff;
         while (last->previous) {
             Puff *puff = new_puff();
             read_puff(stream, this, puff);
@@ -255,153 +255,153 @@ int PuffSource::FUN_00545160(Stream *stream)
             last = puff;
         }
     }
-    read_value(stream, field_74);
-    read_value(stream, field_78);
-    read_value(stream, field_7c);
-    read_value(stream, field_80);
-    if (!field_84.read(stream))
+    read_value(stream, source_flags);
+    read_value(stream, source_state);
+    read_value(stream, ticks_in_state);
+    read_value(stream, ticks_to_next);
+    if (!last_puff_place.read(stream))
         stream->status = STATUS_MISUSE;
-    let_go(field_8c);
-    field_8c = 0;
-    stream->read_object((CountedObject **)&field_8c);
-    read_value(stream, field_90);
-    if (!field_94.read(stream))
+    let_go(followed);
+    followed = 0;
+    stream->read_object((CountedObject **)&followed);
+    read_value(stream, last_mesh_index);
+    if (!followed_place.read(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, field_9a);
-    read_value(stream, field_9c);
-    read_value(stream, field_9e);
+    read_value(stream, angle_from_followed);
+    read_value(stream, distance_from_followed);
+    read_value(stream, height_above_followed);
     return 1;
 }
 
-int PuffSource::FUN_005454d0(Stream *stream)
+int PuffSource::own_write(Stream *stream)
 {
-    if (!FUN_0045c3a0(stream))
+    if (!TimedEffect::own_write(stream))
         return 0;
-    write_value(stream, SAVED_LINK(field_70));
-    for (Puff *puff = field_70; puff; puff = puff->previous) {
+    write_value(stream, SAVED_LINK(last_puff));
+    for (Puff *puff = last_puff; puff; puff = puff->previous) {
         write_value(stream, puff->place.x);
         write_value(stream, puff->place.y);
         write_value(stream, puff->place.z);
         write_value(stream, puff->direction);
-        write_value(stream, puff->field_7);
+        write_value(stream, puff->mesh_index);
         write_value(stream, puff->ticks_left);
         write_value(stream, puff->ticks);
         write_value(stream, SAVED_LINK(puff->previous));
     }
-    write_value(stream, field_74);
-    write_value(stream, field_78);
-    write_value(stream, field_7c);
-    write_value(stream, field_80);
-    if (!field_84.write(stream))
+    write_value(stream, source_flags);
+    write_value(stream, source_state);
+    write_value(stream, ticks_in_state);
+    write_value(stream, ticks_to_next);
+    if (!last_puff_place.write(stream))
         stream->status = STATUS_MISUSE;
-    stream->write_object(field_8c);
-    write_value(stream, field_90);
-    if (!field_94.write(stream))
+    stream->write_object(followed);
+    write_value(stream, last_mesh_index);
+    if (!followed_place.write(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, field_9a);
-    write_value(stream, field_9c);
-    write_value(stream, field_9e);
+    write_value(stream, angle_from_followed);
+    write_value(stream, distance_from_followed);
+    write_value(stream, height_above_followed);
     return 1;
 }
 
-void PuffSource::FUN_005456e0(int a)
+void PuffSource::own_set_seen_by_player(int a)
 {
-    if ((field_74 & 0x20) && field_8c)
-        seen_by = field_8c->FUN_00477df0();
+    if ((source_flags & 0x20) && followed)
+        seen_by = followed->players_seeing();
 }
 
 // A tick: moved with what it follows, its state, and its puffs, which the
 // wind takes
-int PuffSource::FUN_00545710(int a)
+int PuffSource::own_tick(int a)
 {
-    if (field_8c) {
-        if ((field_8c->flags & 2) && (field_8c->flags & 4)) {
-            BYTE bits = field_74;
+    if (followed) {
+        if ((followed->flags & 2) && (followed->flags & 4)) {
+            BYTE bits = source_flags;
             if (bits & 8) {
-                Position now(field_8c->position.x, field_8c->position.y,
-                             field_8c->position.z);
-                if (now.x != field_94.x || now.y != field_94.y
-                    || now.z != field_94.z
-                    || ((bits & 0x10) && field_8c->heading != heading)) {
+                Position now(followed->position.x, followed->position.y,
+                             followed->position.z);
+                if (now.x != followed_place.x || now.y != followed_place.y
+                    || now.z != followed_place.z
+                    || ((bits & 0x10) && followed->heading != heading)) {
                     if (bits & 0x10) {
                         Position position(0, 0, 0);
                         Angles angles;
                         angles.heading = 0;
-                        angles.field_1 = 0;
-                        angles.field_2 = 0;
-                        BYTE angle = field_9a + field_8c->heading;
+                        angles.tilt = 0;
+                        angles.roll = 0;
+                        BYTE angle = angle_from_followed + followed->heading;
                         int x;
                         int y;
-                        nearest(sine(angle) * field_9c, &x);
-                        nearest(cosine(angle) * field_9c, &y);
+                        nearest(sine(angle) * distance_from_followed, &x);
+                        nearest(cosine(angle) * distance_from_followed, &y);
                         position.x = x + now.x;
                         position.y = now.y - y;
-                        position.z = field_9e + now.z;
-                        angles.heading = field_8c->heading;
-                        angles.field_1 = field_2b;
+                        position.z = height_above_followed + now.z;
+                        angles.heading = followed->heading;
+                        angles.tilt = tilt;
                         place_at(&position, &angles.heading, 3);
-                        field_94.copy(now);
+                        followed_place.copy(now);
                     } else {
                         Angles angles;
                         angles.heading = heading;
-                        angles.field_1 = field_2b;
-                        angles.field_2 = field_2c;
-                        Position position(this->position.x - field_94.x + now.x,
-                                          this->position.y - field_94.y + now.y,
-                                          this->position.z - field_94.z + now.z);
+                        angles.tilt = tilt;
+                        angles.roll = roll;
+                        Position position(this->position.x - followed_place.x + now.x,
+                                          this->position.y - followed_place.y + now.y,
+                                          this->position.z - followed_place.z + now.z);
                         place_at(&position, &angles.heading, 3);
-                        field_94.copy(now);
+                        followed_place.copy(now);
                     }
                 }
             }
         } else {
-            clear(field_8c, DAT_007367cc);
+            clear(followed, g_null_object_effects);
             finish();
         }
     }
-    if (field_78 != 4) {
-        if (--field_7c <= 0) {
-            switch (field_78) {
+    if (source_state != 4) {
+        if (--ticks_in_state <= 0) {
+            switch (source_state) {
             case 0:
-                field_78 = 1;
-                field_7c = entry_values[0x74 / 4];
-                FUN_005461d0();
+                source_state = 1;
+                ticks_in_state = entry_values[0x74 / 4];
+                leave_ground_mark();
                 break;
             case 1:
-                field_78 = 2;
-                field_7c = entry_values[0x78 / 4];
+                source_state = 2;
+                ticks_in_state = entry_values[0x78 / 4];
                 break;
             case 2:
-                if (field_74 & 2) {
-                    field_78 = 4;
-                    if (field_80 <= 1)
-                        field_80 = 2;
-                } else if (field_74 & 1) {
-                    field_78 = 0;
-                    field_7c = entry_values[0x70 / 4];
+                if (source_flags & 2) {
+                    source_state = 4;
+                    if (ticks_to_next <= 1)
+                        ticks_to_next = 2;
+                } else if (source_flags & 1) {
+                    source_state = 0;
+                    ticks_in_state = entry_values[0x70 / 4];
                 } else {
                     if (entry_values[0x24 / 4] != -1) {
                         PuffSource *next = new_trail();
                         next->make_from_entry(entry_values[0x24 / 4]);
-                        next->set_seen_by(FUN_00477df0());
+                        next->set_seen_by(players_seeing());
                         next->place_at(&position, &heading, 1);
                         release(next);
                     }
-                    field_78 = 3;
-                    field_7c = 100000;
-                    field_80 = 100000;
+                    source_state = 3;
+                    ticks_in_state = 100000;
+                    ticks_to_next = 100000;
                 }
                 break;
             }
         }
-        if (--field_80 <= 0) {
-            FUN_00545c30();
-            FUN_00545d10();
+        if (--ticks_to_next <= 0) {
+            leave_puff();
+            set_ticks_to_next();
         }
     }
-    if (field_74 & 4) {
+    if (source_flags & 4) {
         Puff *before = 0;
-        Puff *puff = field_70;
+        Puff *puff = last_puff;
         while (puff) {
             if (--puff->ticks_left <= 0) {
                 Puff *next = puff->previous;
@@ -410,7 +410,7 @@ int PuffSource::FUN_00545710(int a)
                 if (before)
                     before->previous = next;
                 else
-                    field_70 = next;
+                    last_puff = next;
             } else {
                 before = puff;
                 puff = puff->previous;
@@ -418,10 +418,10 @@ int PuffSource::FUN_00545710(int a)
         }
     } else {
         Puff *before = 0;
-        int wind_x = g_current_level->field_fc;
-        int wind_y = g_current_level->field_100;
+        int wind_x = g_current_level->weather_move_x;
+        int wind_y = g_current_level->weather_move_y;
         int rise = entry_values[0x7c / 4];
-        Puff *puff = field_70;
+        Puff *puff = last_puff;
         while (puff) {
             if (--puff->ticks_left <= 0) {
                 Puff *next = puff->previous;
@@ -430,13 +430,13 @@ int PuffSource::FUN_00545710(int a)
                 if (before)
                     before->previous = next;
                 else
-                    field_70 = next;
+                    last_puff = next;
             } else {
-                if (!(field_74 & 4)) {
+                if (!(source_flags & 4)) {
                     WORD y = puff->place.y;
                     WORD x = puff->place.x;
-                    BYTE across = DAT_00a672fc[y & 0xff] & 4;
-                    BYTE down = DAT_00a672fc[x & 0xff] & 4;
+                    BYTE across = g_random_bytes[y & 0xff] & 4;
+                    BYTE down = g_random_bytes[x & 0xff] & 4;
                     puff->place.x = across + x + wind_x - 2;
                     puff->place.y = down + y + wind_y - 2;
                     puff->place.z += rise;
@@ -446,22 +446,22 @@ int PuffSource::FUN_00545710(int a)
             }
         }
     }
-    if (!field_70 && field_78 == 3) {
-        FUN_00476a20(0);
+    if (!last_puff && source_state == 3) {
+        leave_map(0);
         return 0;
     }
     return 1;
 }
 
-void PuffSource::FUN_00545c30()
+void PuffSource::leave_puff()
 {
     Puff *puff = new_puff();
-    int which = (field_90 + 1) % 3;
-    field_90 = which;
-    puff->set_mesh(field_a0[which]);
+    int which = (last_mesh_index + 1) % 3;
+    last_mesh_index = which;
+    puff->set_mesh(puff_meshes[which]);
     int ticks = entry_values[0x60 / 4 + which];
     puff->ticks_left = puff->ticks = ticks;
-    int heading = field_74 & 0x10 ? this->heading : 0;
+    int heading = source_flags & 0x10 ? this->heading : 0;
     WORD x = position.x;
     int z = position.z;
     int y = position.y;
@@ -469,127 +469,127 @@ void PuffSource::FUN_00545c30()
     puff->place.y = y;
     puff->place.z = z;
     puff->direction = heading;
-    puff->previous = field_70;
-    field_70 = puff;
-    field_84.copy(position);
+    puff->previous = last_puff;
+    last_puff = puff;
+    last_puff_place.copy(position);
 }
 
-void PuffSource::FUN_00545d10()
+void PuffSource::set_ticks_to_next()
 {
-    if (field_78 == 1)
-        field_80 = entry_values[0x6c / 4];
-    else if (field_78 == 0)
-        field_80 = field_7c / 2 + entry_values[0x6c / 4];
-    else if (field_78 == 2)
-        field_80 = (entry_values[0x78 / 4] - field_7c) / 2 + entry_values[0x6c / 4];
+    if (source_state == 1)
+        ticks_to_next = entry_values[0x6c / 4];
+    else if (source_state == 0)
+        ticks_to_next = ticks_in_state / 2 + entry_values[0x6c / 4];
+    else if (source_state == 2)
+        ticks_to_next = (entry_values[0x78 / 4] - ticks_in_state) / 2 + entry_values[0x6c / 4];
     else
-        field_80 = 0x7fffffff;
+        ticks_to_next = 0x7fffffff;
 }
 
-void PuffSource::FUN_00545d80(MapObject *object)
+void PuffSource::follow(MapObject *object)
 {
-    hold(field_8c, object);
-    if (field_74 & 8) {
-        field_94.copy(field_8c->position);
-        if (field_74 & 0x10) {
-            field_9a = angle_to(field_94.x, field_94.y, position.x,
-                                position.y) - field_8c->heading;
-            int y = size(field_94.y - position.y);
-            int x = size(field_94.x - position.x);
-            field_9c = distance(x, y);
-            field_9e = position.z - field_94.z;
+    hold(followed, object);
+    if (source_flags & 8) {
+        followed_place.copy(followed->position);
+        if (source_flags & 0x10) {
+            angle_from_followed = angle_to(followed_place.x, followed_place.y, position.x,
+                                           position.y) - followed->heading;
+            int y = size(followed_place.y - position.y);
+            int x = size(followed_place.x - position.x);
+            distance_from_followed = distance(x, y);
+            height_above_followed = position.z - followed_place.z;
         }
     }
 }
 
-void PuffSource::FUN_00545fb0(const Position *position, int a)
+void PuffSource::move_to(const Position *position, int a)
 {
     place_at(position, &heading, 3);
     if (a)
         return;
-    int z = size(this->position.z - field_84.z);
-    int y = size(this->position.y - field_84.y);
-    int x = size(this->position.x - field_84.x);
+    int z = size(this->position.z - last_puff_place.z);
+    int y = size(this->position.y - last_puff_place.y);
+    int x = size(this->position.x - last_puff_place.x);
     if (distance(x, y, z) > (int)entry_values[0x80 / 4]) {
-        FUN_00545c30();
-        FUN_00545d10();
+        leave_puff();
+        set_ticks_to_next();
     }
 }
 
-void PuffSource::FUN_005460e0()
+void PuffSource::use_second_state()
 {
-    field_74 |= 1;
+    source_flags |= 1;
 }
 
-void PuffSource::FUN_005460f0()
+void PuffSource::keep_puffs_in_place()
 {
-    field_74 |= 4;
+    source_flags |= 4;
 }
 
-void PuffSource::FUN_00546100()
+void PuffSource::show_to_seers_of_followed()
 {
-    field_74 |= 0x20;
+    source_flags |= 0x20;
 }
 
-void PuffSource::FUN_00546110()
+void PuffSource::go_with_followed()
 {
-    field_74 |= 0x28;
+    source_flags |= 0x28;
 }
 
-void PuffSource::FUN_00546120()
+void PuffSource::turn_with_followed()
 {
-    field_74 |= 0x38;
+    source_flags |= 0x38;
 }
 
-void PuffSource::FUN_00546130()
+void PuffSource::go_on()
 {
-    if (field_78 == 0) {
-        field_78 = 4;
-        field_74 |= 2;
+    if (source_state == 0) {
+        source_state = 4;
+        source_flags |= 2;
         return;
     }
-    field_78 = 2;
-    field_7c = entry_values[0x78 / 4];
-    field_74 |= 2;
+    source_state = 2;
+    ticks_in_state = entry_values[0x78 / 4];
+    source_flags |= 2;
 }
 
-void PuffSource::FUN_00546170()
+void PuffSource::begin_again()
 {
-    field_78 = 0;
-    field_74 &= ~2;
-    field_7c = entry_values[0x70 / 4];
-    FUN_00545d10();
+    source_state = 0;
+    source_flags &= ~2;
+    ticks_in_state = entry_values[0x70 / 4];
+    set_ticks_to_next();
 }
 
-void PuffSource::FUN_005461a0()
+void PuffSource::end_with_last_puff()
 {
     finish();
 }
 
-void PuffSource::FUN_005461d0()
+void PuffSource::leave_ground_mark()
 {
     unsigned entry = entry_values[0x2c / 4];
     if (entry != -1 && FUN_0045f480(entry, &position, &entry)) {
-        GroundMark *mark = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
-        mark->set_seen_by(FUN_00477df0());
+        mark->set_seen_by(players_seeing());
         mark->place_at(&position, &heading, 1);
-        mark->FUN_0045ebd0();
+        mark->mark_cell();
         release(mark);
     }
 }
 
 // --- 0x736cf8 ---------------------------------------------------------------
 
-Class_00736cf8 *Class_00736cf8::construct()
+MarkedUnit *MarkedUnit::construct()
 {
     CActive::construct();
     set_vftable(this, &vftable);
     return this;
 }
 
-Class_00736cf8 *Class_00736cf8::FUN_005462a0(unsigned flags)
+MarkedUnit *MarkedUnit::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -598,36 +598,36 @@ Class_00736cf8 *Class_00736cf8::FUN_005462a0(unsigned flags)
     return this;
 }
 
-int Class_00736cf8::FUN_005462d0(int x, int y, int z, int facing, int a)
+int MarkedUnit::own_put_at_tile(int x, int y, int z, int facing, int a)
 {
-    FUN_005466c0(x, y, z, facing, a);
-    FUN_00547ad0(0x50, x, y, z, 1);
+    PlacedObject::own_put_at_tile(x, y, z, facing, a);
+    show_on_tile(0x50, x, y, z, 1);
     settle_on_ground(&position, &heading, 1, 0);
     return 1;
 }
 
-void Class_00736cf8::FUN_00546330(int a)
+void MarkedUnit::own_leave_map(int a)
 {
-    FUN_00547ad0(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, 0);
-    FUN_0040d610(a);
+    show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, 0);
+    CActive::own_leave_map(a);
 }
 
-void Class_00736cf8::FUN_00546370(int a)
+void MarkedUnit::own_show_on_tiles(int a)
 {
-    FUN_00547ad0(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, a);
+    show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, a);
 }
 
 // --- 0x737df8 ---------------------------------------------------------------
 
-Class_00737df8 *Class_00737df8::construct()
+WatchingScenery *WatchingScenery::construct()
 {
     Scenery::construct();
     set_vftable(this, &vftable);
-    field_6c = 10;
+    ticks_to_look = 10;
     return this;
 }
 
-Class_00737df8 *Class_00737df8::FUN_0054fb10(unsigned flags)
+WatchingScenery *WatchingScenery::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     Scenery::destruct();
@@ -636,51 +636,51 @@ Class_00737df8 *Class_00737df8::FUN_0054fb10(unsigned flags)
     return this;
 }
 
-void Class_00737df8::destruct()
+void WatchingScenery::destruct()
 {
     set_vftable(this, &vftable);
     Scenery::destruct();
 }
 
-int Class_00737df8::FUN_0054fb50(Stream *stream)
+int WatchingScenery::own_read(Stream *stream)
 {
-    if (!FUN_004bdb40(stream))
+    if (!Scenery::own_read(stream))
         return 0;
-    read_value(stream, field_6c);
+    read_value(stream, ticks_to_look);
     return 1;
 }
 
-int Class_00737df8::FUN_0054fb90(Stream *stream)
+int WatchingScenery::own_write(Stream *stream)
 {
-    if (!FUN_004bdb80(stream))
+    if (!Scenery::own_write(stream))
         return 0;
-    write_value(stream, field_6c);
+    write_value(stream, ticks_to_look);
     return 1;
 }
 
-// Shown on its tile, or on its footprint's (0x607220's: the cells from bit
+// Shown on its tile, or on its footprint's (GeometryMesh::turn_footprint's: the cells from bit
 // 15, its own tile's row and column in it at bits 28 and 30); gone (0) only
 // where nothing stands and, on the surface, the ground isn't of kind 5
-void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned layer,
-                                  unsigned facing)
+void WatchingScenery::own_set_footprint_tiles(int what, unsigned x, unsigned y, unsigned layer,
+                                              unsigned facing)
 {
     if (layer == -1 || y == -1 || x == -1) {
         x = high_byte(position.x);
         y = high_byte(position.y);
         layer = position.z >> 13;
     }
-    BYTE shown = FUN_004be030();
-    if (field_54) {
+    BYTE shown = shown_kind();
+    if (is_one_tile) {
         if (what == 0)
-            FUN_00547ad0(shown, x, y, layer, 0);
+            show_on_tile(shown, x, y, layer, 0);
         else
-            FUN_00547ad0(shown, x, y, layer, 1);
+            show_on_tile(shown, x, y, layer, 1);
         return;
     }
     if (facing == -1)
         facing = heading;
     int cell = 0x8000;
-    DWORD footprint = FUN_00546c20(facing);
+    DWORD footprint = footprint_at(facing);
     int left = footprint >> 30;
     int top = footprint >> 28 & 3;
     footprint &= 0xffff;
@@ -694,7 +694,7 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
                     if (!(tile >> (layer * 3 + 12) & 7)) {
                         int ground = tile & 0xf;
                         if (layer || ground != 5)
-                            FUN_00547ad0(shown, tile_x, tile_y, layer, 0);
+                            show_on_tile(shown, tile_x, tile_y, layer, 0);
                     }
                 }
                 cell >>= 1;
@@ -703,40 +703,40 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
         for (int row = 0; row < 4; row++)
             for (int column = 0; column < 4; column++) {
                 if (footprint & cell)
-                    FUN_00547ad0(shown, column - left + x, row - top + y, layer, 1);
+                    show_on_tile(shown, column - left + x, row - top + y, layer, 1);
                 cell >>= 1;
             }
     }
 }
 
-int Class_00737df8::FUN_0054fdb0(int a)
+int WatchingScenery::own_tick(int a)
 {
-    if (field_6c-- == 0) {
+    if (ticks_to_look-- == 0) {
         int x = high_byte(position.x);
         int y = high_byte(position.y);
         int layer = position.z >> 13;
-        field_6c = 10;
+        ticks_to_look = 10;
         if (g_tiles[y][x] >> (layer * 3 + 12) & 7) {
             CActive *found = 0;
-            if (FUN_0054fec0(x, y, layer, &found)) {
-                int result = FUN_0054feb0(found);
+            if (find_near(x, y, layer, &found)) {
+                int result = destroy_object(found);
                 let_go(found);
                 return result;
             }
-            field_6c >>= 1;
+            ticks_to_look >>= 1;
             let_go(found);
         }
     }
     return 1;
 }
 
-int Class_00737df8::FUN_0054feb0(CActive *object)
+int WatchingScenery::destroy_object(CActive *object)
 {
-    FUN_004778d0(0, 0);
+    tell_and_destroy(0, 0);
     return 0;
 }
 
-int Class_00737df8::FUN_0054fec0(int x, int y, unsigned layer, CActive **found)
+int WatchingScenery::find_near(int x, int y, unsigned layer, CActive **found)
 {
     CActive *object = 0;
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
@@ -747,10 +747,10 @@ int Class_00737df8::FUN_0054fec0(int x, int y, unsigned layer, CActive **found)
         if (object)
             ++object->references;
         release(old);
-        if (object != (CActive *)(MapObject *)this && object->FUN_00546c50_s302()
-            && (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
+        if (object != (CActive *)(MapObject *)this && object->can_be_hit()
+            && (!object->is_wall() || object->is_flier_down())
             && object->position.layer() == layer) {
-            if (object->field_54) {
+            if (object->is_one_tile) {
                 Position position(object->position.x, object->position.y,
                                   object->position.z);
                 int far_y = size(position.y - this->position.y);
@@ -760,34 +760,34 @@ int Class_00737df8::FUN_0054fec0(int x, int y, unsigned layer, CActive **found)
                     release(object);
                     return 1;
                 }
-            } else if (object->FUN_005487b0(x, y, layer)) {
+            } else if (object->footprint_bits_at(x, y, layer)) {
                 hold(*found, object);
                 release(object);
                 return 1;
             }
         }
     }
-    clear(*found, DAT_00737df4);
+    clear(*found, g_null_object_watching);
     release(object);
     return 0;
 }
 
 // --- 0x73832c: the change of a weapon ---------------------------------------
 
-Class_0073832c *Class_0073832c::construct()
+WeaponChange *WeaponChange::construct()
 {
-    Class_0072f50c::construct();
+    Mount::construct();
     set_vftable(this, &vftable);
-    field_68 = -1;
-    field_6c = 0;
-    field_70 = 0;
-    field_74 = -1;
-    field_78 = -1;
-    field_7c = 0;
+    change_state = -1;
+    unit_place = 0;
+    changed_parts = 0;
+    weapon_entry = -1;
+    second_weapon_entry = -1;
+    ticks_in_first_state = 0;
     return this;
 }
 
-Class_0073832c *Class_0073832c::FUN_005507d0(unsigned flags)
+WeaponChange *WeaponChange::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -796,29 +796,29 @@ Class_0073832c *Class_0073832c::FUN_005507d0(unsigned flags)
     return this;
 }
 
-int Class_0073832c::FUN_00550800(Stream *stream)
+int WeaponChange::own_read(Stream *stream)
 {
-    if (!FUN_0045df00(stream))
+    if (!Mount::own_read(stream))
         return 0;
-    read_value(stream, field_68);
-    read_value(stream, field_6c);
-    read_value(stream, field_70);
-    read_entry_id(stream, &field_74);
-    read_entry_id(stream, &field_78);
-    read_value(stream, field_7c);
+    read_value(stream, change_state);
+    read_value(stream, unit_place);
+    read_value(stream, changed_parts);
+    read_entry_id(stream, &weapon_entry);
+    read_entry_id(stream, &second_weapon_entry);
+    read_value(stream, ticks_in_first_state);
     return 1;
 }
 
-int Class_0073832c::FUN_00550880(Stream *stream)
+int WeaponChange::own_write(Stream *stream)
 {
-    if (!FUN_0045e070(stream))
+    if (!Mount::own_write(stream))
         return 0;
-    write_value(stream, field_68);
-    write_value(stream, field_6c);
-    write_value(stream, field_70);
-    write_entry_id(stream, field_74);
-    write_entry_id(stream, field_78);
-    write_value(stream, field_7c);
+    write_value(stream, change_state);
+    write_value(stream, unit_place);
+    write_value(stream, changed_parts);
+    write_entry_id(stream, weapon_entry);
+    write_entry_id(stream, second_weapon_entry);
+    write_value(stream, ticks_in_first_state);
     return 1;
 }
 
@@ -835,75 +835,75 @@ static __forceinline int time_of(int id)
     return g_parameters.groups.elements[id >> 16].entries[id & 0xffff].values[5].word;
 }
 
-void Class_0073832c::FUN_00550db0(CActive *unit, int which, int place, int entry, int other)
+void WeaponChange::put_on_unit(CActive *unit, int which, int place, int entry, int other)
 {
     MapObject *on = 0;
-    field_6c = place;
-    field_70 = which;
-    field_74 = entry;
-    field_78 = other;
+    unit_place = place;
+    changed_parts = which;
+    weapon_entry = entry;
+    second_weapon_entry = other;
     show_frame(this, 0);
     set_timed_flags(2);
-    field_68 = 0;
-    field_7c = 0;
-    if (field_74 != -1)
-        field_7c = time_of(field_74);
-    if (field_78 != -1)
-        field_7c += time_of(field_78);
+    change_state = 0;
+    ticks_in_first_state = 0;
+    if (weapon_entry != -1)
+        ticks_in_first_state = time_of(weapon_entry);
+    if (second_weapon_entry != -1)
+        ticks_in_first_state += time_of(second_weapon_entry);
     if (unit->child(place)) {
         hold(on, unit->child(place));
-        unit->FUN_00630160(on, place);
+        unit->remove_child(on, place);
     }
-    unit->FUN_00667c90(this, place, 0);
-    FUN_00547ac0(-1);
+    unit->put_child(this, place, 0);
+    set_up(-1);
     if (on)
-        FUN_00667c90(on, -1, 0);
+        put_child(on, -1, 0);
     MapObject *owner = mounted_on;
-    FUN_0045e630()->FUN_004cdbb0(static_cast<CActive *>(owner), 1);
+    owner_part()->FUN_004cdbb0(static_cast<CActive *>(owner), 1);
     release(on);
 }
 
-void Class_0073832c::FUN_00551060(MapObject *part, BYTE *a, BYTE *b)
+void WeaponChange::own_place_of_part(MapObject *part, BYTE *a, BYTE *b)
 {
-    parent->FUN_004c62b0(this, a, b);
+    parent->place_of_part(this, a, b);
 }
 
-void Class_0073832c::FUN_00551080(MapObject *part, Position *position)
+void WeaponChange::own_position_of_part(MapObject *part, Position *position)
 {
-    parent->FUN_005e4480_s31(this, position);
+    parent->position_of_part(this, position);
 }
 
-int Class_0073832c::FUN_00550920(int a)
+int WeaponChange::own_tick(int a)
 {
-    switch (field_68) {
+    switch (change_state) {
     case 0: {
         int frame = animation_frames[2] + 1;
         if (frame > mesh->frames(2) / 2) {
-            field_68 = 1;
+            change_state = 1;
             break;
         }
         show_frame(this, frame);
         break;
     }
     case 1:
-        if (field_7c-- > 0)
+        if (ticks_in_first_state-- > 0)
             break;
         set_timed_flags(4);
-        field_68 = 2;
-        if ((field_70 & 1) && (field_70 & 2)) {
-            BYTE number = (BYTE)static_cast<CActive *>(mounted_on)->FUN_0040d390(this);
+        change_state = 2;
+        if ((changed_parts & 1) && (changed_parts & 2)) {
+            BYTE number = (BYTE)static_cast<CActive *>(mounted_on)->number_of_weapon(this);
             MapObject *old = child(0);
             if (old)
-                FUN_00630160(old, -1);
-            MapObject *weapon = (MapObject *)make_map_object(field_74, 0, 0);
-            FUN_00667c90(weapon, -1, 0);
-            weapon->FUN_00547ac0(number);
-            MapObject *second = (MapObject *)make_map_object(field_78, 0, 0);
-            weapon->FUN_00667c90(second, -1, 0);
-            second->FUN_00547ac0(number + 1);
+                remove_child(old, -1);
+            MapObject *weapon = (MapObject *)make_map_object(weapon_entry, 0, 0);
+            put_child(weapon, -1, 0);
+            weapon->set_up(number);
+            MapObject *second = (MapObject *)make_map_object(second_weapon_entry, 0, 0);
+            weapon->put_child(second, -1, 0);
+            second->set_up(number + 1);
             release(second);
             release(weapon);
-        } else if (field_70 & 1) {
+        } else if (changed_parts & 1) {
             MapObject *second = 0;
             MapObject *old = child(0);
             if (old) {
@@ -912,33 +912,33 @@ int Class_0073832c::FUN_00550920(int a)
                     if (second)
                         ++second->references;
                 }
-                FUN_00630160(old, -1);
+                remove_child(old, -1);
             }
-            MapObject *weapon = (MapObject *)make_map_object(field_74, 0, 0);
-            FUN_00667c90(weapon, -1, 0);
-            weapon->FUN_00547ac0(static_cast<CActive *>(mounted_on)->FUN_0040d390(this));
+            MapObject *weapon = (MapObject *)make_map_object(weapon_entry, 0, 0);
+            put_child(weapon, -1, 0);
+            weapon->set_up(static_cast<CActive *>(mounted_on)->number_of_weapon(this));
             if (second) {
                 const DWORD *fits = second->entry_values;
                 const DWORD *takes = weapon->entry_values;
                 if (masks_match(takes[0x40 / 4], fits[0x3c / 4]))
-                    weapon->FUN_00667c90(second, -1, 0);
+                    weapon->put_child(second, -1, 0);
             }
             release(weapon);
             release(second);
-        } else if (field_70 & 2) {
+        } else if (changed_parts & 2) {
             MapObject *on = child(0);
             if (on) {
                 if (on->child(0))
-                    on->FUN_00630160(on->child(0), -1);
-                MapObject *second = (MapObject *)make_map_object(field_74, 0, 0);
-                on->FUN_00667c90(second, -1, 0);
-                second->FUN_00547ac0(static_cast<CActive *>(mounted_on)->FUN_0040d390(this) + 1);
+                    on->remove_child(on->child(0), -1);
+                MapObject *second = (MapObject *)make_map_object(weapon_entry, 0, 0);
+                on->put_child(second, -1, 0);
+                second->set_up(static_cast<CActive *>(mounted_on)->number_of_weapon(this) + 1);
                 release(second);
             }
         } else {
             MapObject *old = child(0);
             if (old)
-                FUN_00630160(old, -1);
+                remove_child(old, -1);
         }
         break;
     case 2: {
@@ -955,22 +955,22 @@ int Class_0073832c::FUN_00550920(int a)
         MapObject *weapon = child(0);
         if (weapon) {
             ++weapon->references;
-            FUN_00630160(weapon, -1);
+            remove_child(weapon, -1);
             MapObject *on = parent;
             if (on)
                 ++on->references;
-            on->FUN_00630160(this, field_6c);
-            on->FUN_00667c90(weapon, field_6c, 0);
+            on->remove_child(this, unit_place);
+            on->put_child(weapon, unit_place, 0);
             release(on);
         } else {
             MapObject *on = parent;
             if (on)
                 ++on->references;
-            on->FUN_00630160(this, field_6c);
+            on->remove_child(this, unit_place);
             release(on);
         }
         MapObject *owner = mounted_on;
-        FUN_0045e630()->FUN_004cdbb0(static_cast<CActive *>(owner), 2);
+        owner_part()->FUN_004cdbb0(static_cast<CActive *>(owner), 2);
         release(weapon);
         release(self);
         return 0;

@@ -10,13 +10,13 @@ class MapRegion;
 
 // An element of the arrays of them (0x63b4f0's): a region held, which the
 // game hands out by value
-struct Type_0063b4f0 {
-    Type_0063b4f0() : region(0) {}
-    Type_0063b4f0(MapRegion *region) : region(region) {}
-    ~Type_0063b4f0();
+struct HeldRegion {
+    HeldRegion() : region(0) {}
+    HeldRegion(MapRegion *region) : region(region) {}
+    ~HeldRegion();
 #ifdef PORT
-    // `there ? one : Type_0063b4f0()` makes a copy where VC6 makes none: held
-    inline Type_0063b4f0(const Type_0063b4f0 &other);
+    // `there ? one : HeldRegion()` makes a copy where VC6 makes none: held
+    inline HeldRegion(const HeldRegion &other);
 #endif
     void set(MapRegion *region);
 
@@ -28,13 +28,13 @@ struct Type_0063b4f0 {
 class __declspec(novtable) RegionArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int read(int a);
+    virtual int write(int a);
     virtual RegionArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_0063b4f0(int size, int grow, int release);     // SetSize
+    void set_size(int size, int grow, int release);         // SetSize
     void add(MapRegion *region);                // MFC's Add
     void add_inline(MapRegion *region);         // the same with its SetSize inline
 
@@ -60,24 +60,24 @@ public:
         count = 0;
     }
 
-    typedef Type_0063b4f0 Element;
-    Type_0063b4f0 *elements;            // the elements
+    typedef HeldRegion Element;
+    HeldRegion *elements;               // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // Numbers of two bytes (0x14 bytes; vtable 0x733d80)
-class __declspec(novtable) Class_00733d80 {
+class __declspec(novtable) NumberWordArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_00733d80 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual NumberWordArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_00525b90(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     __forceinline void remove_at(int index)
     {
@@ -103,7 +103,7 @@ class MapRegion : public Counted {
 public:
     static const Vftable vftable;
 
-    MapRegion *FUN_00562b30(unsigned flags);        // the deleting destructor (slot 0)
+    MapRegion *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 0)
     void FUN_00562d50(int index, int closed);       // the way to a neighbour closed, or opened
     int FUN_00562d90(const MapRegion *region); // which neighbour it is; 0 too if none
 
@@ -118,64 +118,64 @@ public:
     // One beside it taken out
     __forceinline void unlink(int index)
     {
-        field_28.remove_at(index);
-        field_3c.remove_at(index);
+        neighbours.remove_at(index);
+        neighbour_ways.remove_at(index);
     }
     // Which of them it is, or -1
     __forceinline int find(const MapRegion *region) const
     {
-        int i = field_28.count;
+        int i = neighbours.count;
         while (--i >= 0)
-            if (field_28.elements[i].region == region)
+            if (neighbours.elements[i].region == region)
                 break;
         return i;
     }
 
-    int field_8;                        // a tile of it: x,
-    int field_c;                        // and y
-    BYTE field_10;                      // bit 0: in the tunnels; bits 1 and 2 the kind of
+    int inner_x;                        // a tile of it: x,
+    int inner_y;                        // and y
+    BYTE ground_kind;                   // bit 0: in the tunnels; bits 1 and 2 the kind of
                                         // ground, as bits 3 to 5 of a unit's values' +0x98;
                                         // bit 7: cleared by 0x55cdb0
     BYTE unknown_11;
-    WORD field_12;                      // how far it is from where the search began
-    WORD field_14;                      // the search that saw it last
-    RECT field_18;                      // its edges
-    RegionArray field_28;               // the regions beside it, and
-    Class_00733d80 field_3c;            // a number for each
+    WORD way_distance;                  // how far it is from where the search began
+    WORD last_search;                   // the search that saw it last
+    RECT edges;                         // its edges
+    RegionArray neighbours;             // the regions beside it, and
+    NumberWordArray neighbour_ways;     // a number for each
 };
 
 __forceinline MapRegion::MapRegion(int x, int y, BYTE kind, const RECT &edges)
 {
     construct();
-    field_8 = x;
-    field_c = y;
-    field_10 = kind;
-    field_14 = 0;
-    field_18 = edges;
-    field_28.start();
-    set_vftable(&field_3c, &Class_00733d80::vftable);
-    field_3c.elements = 0;
-    field_3c.grow_by = 0;
-    field_3c.room = 0;
-    field_3c.count = 0;
+    inner_x = x;
+    inner_y = y;
+    ground_kind = kind;
+    last_search = 0;
+    this->edges = edges;
+    neighbours.start();
+    set_vftable(&neighbour_ways, &NumberWordArray::vftable);
+    neighbour_ways.elements = 0;
+    neighbour_ways.grow_by = 0;
+    neighbour_ways.room = 0;
+    neighbour_ways.count = 0;
     set_vftable(this, &vftable);
 }
 
-inline Type_0063b4f0::~Type_0063b4f0()
+inline HeldRegion::~HeldRegion()
 {
     if (region)
         region->less();
 }
 
 #ifdef PORT
-inline Type_0063b4f0::Type_0063b4f0(const Type_0063b4f0 &other) : region(other.region)
+inline HeldRegion::HeldRegion(const HeldRegion &other) : region(other.region)
 {
     if (region)
         region->more();
 }
 #endif
 
-__forceinline void Type_0063b4f0::set(MapRegion *region)
+__forceinline void HeldRegion::set(MapRegion *region)
 {
     MapRegion *old = this->region;
     this->region = region;
@@ -185,7 +185,7 @@ __forceinline void Type_0063b4f0::set(MapRegion *region)
         old->less();
 }
 
-inline void destruct_elements(Type_0063b4f0 *elements, int count)
+inline void destruct_elements(HeldRegion *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->region)
@@ -195,7 +195,7 @@ inline void destruct_elements(Type_0063b4f0 *elements, int count)
 inline void RegionArray::add(MapRegion *region)
 {
     int index = count;
-    FUN_0063b4f0(index + 1, -1, 1);
+    set_size(index + 1, -1, 1);
     elements[index].set(region);
 }
 
@@ -208,10 +208,10 @@ enum {
 
 __forceinline void MapRegion::link(MapRegion *region, short way)
 {
-    int index = field_3c.count;
-    field_3c.FUN_00525b90(index + 1, -1, 1);
-    field_3c.elements[index] = way;
-    field_28.add(region);
+    int index = neighbour_ways.count;
+    neighbour_ways.set_size(index + 1, -1, 1);
+    neighbour_ways.elements[index] = way;
+    neighbours.add(region);
 }
 
 inline void RegionArray::add_inline(MapRegion *region)
@@ -224,8 +224,8 @@ inline void RegionArray::add_inline(MapRegion *region)
 // The regions of each sector, by y (the tunnels' after the surface's 16) and
 // x; and by layer, kind (0 on the ground, 1 afloat or in the air), y and x,
 // which of its sector's a tile is in, from 1, or 0 for none
-extern "C" RegionArray DAT_0089a0a0[2 * 16][16];
-extern "C" BYTE DAT_0089c8a0[2][2][256][256];
+extern "C" RegionArray g_sector_regions[2 * 16][16];
+extern "C" BYTE g_region_numbers[2][2][256][256];
 
 #ifdef PORT
 // The original's callers look a tile past the map's edges, too. Before the
@@ -236,10 +236,10 @@ extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 static inline int region_number_at(int x, int y, int layer, int kind)
 {
     int at = ((layer * 2 + (kind & 1)) * 256 + y) * 256 + x;
-    if (at < 0 || at >= (int)sizeof DAT_0089c8a0)
+    if (at < 0 || at >= (int)sizeof g_region_numbers)
         return 0;
-    int number = (&DAT_0089c8a0[0][0][0][0])[at];
-    return number <= DAT_0089a0a0[y / 16 + layer * 16][x / 16].count ? number : 0;
+    int number = (&g_region_numbers[0][0][0][0])[at];
+    return number <= g_sector_regions[y / 16 + layer * 16][x / 16].count ? number : 0;
 }
 #endif
 
@@ -247,12 +247,12 @@ static __forceinline MapRegion *region_at(int x, int y, int layer, int kind)
 {
 #ifdef PORT
     int number = region_number_at(x, y, layer, kind);
-    return number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].elements[number - 1].region : 0;
+    return number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1].region : 0;
 #else
-    return (DAT_0089c8a0[layer][kind & 1][y][x]
-        ? (const Type_0063b4f0 &)DAT_0089a0a0[y / 16 + layer * 16][x / 16]
-              .elements[DAT_0089c8a0[layer][kind & 1][y][x] - 1]
-        : (const Type_0063b4f0 &)Type_0063b4f0(0)).region;
+    return (g_region_numbers[layer][kind & 1][y][x]
+        ? (const HeldRegion &)g_sector_regions[y / 16 + layer * 16][x / 16]
+              .elements[g_region_numbers[layer][kind & 1][y][x] - 1]
+        : (const HeldRegion &)HeldRegion(0)).region;
 #endif
 }
 

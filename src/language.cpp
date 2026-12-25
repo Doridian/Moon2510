@@ -15,33 +15,33 @@
 // --- the map -------------------------------------------------------------------
 
 // An entry (0x10 bytes)
-struct LSType_0075aa28 {
-    LSType_0075aa28 *field_0;           // the next in its bucket, or in the free list
+struct LanguageEntry {
+    LanguageEntry *next;                // the next in its bucket, or in the free list
     unsigned field_4;                   // its hash
-    ByteText field_8;                   // the key
-    WideText field_c;                   // the text
+    ByteText key;                       // the key
+    WideText text;                      // the text
 };
 
 // The texts (the shape of MFC's CMap: keys compared with case ignored)
-class LSClass_0075aa28 {
+class LanguageTable {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075aa28 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual LanguageTable *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;
 
-    LSType_0075aa28 *FUN_006a1260();    // a new entry (MFC's NewAssoc)
+    LanguageEntry *FUN_006a1260();      // a new entry (MFC's NewAssoc)
 
     // The key's entry, or 0 (MFC's GetAssocAt)
-    __forceinline LSType_0075aa28 *find(const char *key, unsigned &hash)
+    __forceinline LanguageEntry *find(const char *key, unsigned &hash)
     {
-        hash = hash_ignoring_case(key) % field_8;
-        if (!field_4)
+        hash = hash_ignoring_case(key) % bucket_count;
+        if (!buckets)
             return 0;
-        for (LSType_0075aa28 *entry = field_4[hash]; entry; entry = entry->field_0)
-            if (FUN_006ffdb0(&entry->field_8, &key))
+        for (LanguageEntry *entry = buckets[hash]; entry; entry = entry->next)
+            if (is_same_text(&entry->key, &key))
                 return entry;
         return 0;
     }
@@ -50,10 +50,10 @@ public:
     __forceinline int lookup(const char *key, WideText *text)
     {
         unsigned hash;
-        LSType_0075aa28 *entry = find(key, hash);
+        LanguageEntry *entry = find(key, hash);
         if (!entry)
             return 0;
-        text->ref(&entry->field_c);
+        text->ref(&entry->text);
         return 1;
     }
 
@@ -61,32 +61,32 @@ public:
     __forceinline WideText &at(const char *key)
     {
         unsigned hash;
-        LSType_0075aa28 *entry = find(key, hash);
+        LanguageEntry *entry = find(key, hash);
         if (!entry) {
-            if (!field_4) {
-                unsigned size = field_8;
-                field_4 = (LSType_0075aa28 **)allocate_cleared(size * sizeof(LSType_0075aa28 *));
-                memset(field_4, 0, size * sizeof(LSType_0075aa28 *));
-                field_8 = size;
+            if (!buckets) {
+                unsigned size = bucket_count;
+                buckets = (LanguageEntry **)allocate_cleared(size * sizeof(LanguageEntry *));
+                memset(buckets, 0, size * sizeof(LanguageEntry *));
+                bucket_count = size;
             }
             entry = FUN_006a1260();
             entry->field_4 = hash;
-            entry->field_8.assign(key);
-            entry->field_0 = field_4[hash];
-            field_4[hash] = entry;
+            entry->key.assign(key);
+            entry->next = buckets[hash];
+            buckets[hash] = entry;
         }
-        return entry->field_c;
+        return entry->text;
     }
 
-    LSType_0075aa28 **field_4;          // the buckets
-    unsigned field_8;                   // how many
-    int field_c;                        // the entries
-    LSType_0075aa28 *field_10;          // the free entries
-    BlockLink *field_14;                // the blocks
-    int field_18;                       // entries to a block
+    LanguageEntry **buckets;            // the buckets
+    unsigned bucket_count;              // how many
+    int count;                          // the entries
+    LanguageEntry *free_entries;        // the free entries
+    BlockLink *blocks;                  // the blocks
+    int block_size;                     // entries to a block
 };
 
-extern "C" LSClass_0075aa28 DAT_00a66d28;
+extern "C" LanguageTable g_texts_by_key;
 
 // Made as the program starts, and its end left with atexit
 extern "C" BYTE DAT_00a66d20;               // that it's over
@@ -95,70 +95,70 @@ extern "C" void FUN_006ed9e0()
     if (DAT_00a66d20 & 1)
         return;
     DAT_00a66d20 |= 1;
-    set_vftable(&DAT_00a66d28, &LSClass_0075aa28::vftable);
-    if (DAT_00a66d28.field_4) {
-        for (unsigned i = 0; i < DAT_00a66d28.field_8; i++) {
-            for (LSType_0075aa28 *entry = DAT_00a66d28.field_4[i]; entry; entry = entry->field_0) {
-                destruct_strings((ByteText *)&entry->field_c, 1);
-                destruct_strings(&entry->field_8, 1);
+    set_vftable(&g_texts_by_key, &LanguageTable::vftable);
+    if (g_texts_by_key.buckets) {
+        for (unsigned i = 0; i < g_texts_by_key.bucket_count; i++) {
+            for (LanguageEntry *entry = g_texts_by_key.buckets[i]; entry; entry = entry->next) {
+                destruct_strings((ByteText *)&entry->text, 1);
+                destruct_strings(&entry->key, 1);
             }
         }
-        deallocate(DAT_00a66d28.field_4);
+        deallocate(g_texts_by_key.buckets);
     }
-    DAT_00a66d28.field_4 = 0;
-    DAT_00a66d28.field_c = 0;
-    DAT_00a66d28.field_10 = 0;
-    DAT_00a66d28.field_14->free_chain();
-    DAT_00a66d28.field_14 = 0;
-    set_vftable(&DAT_00a66d28, &ArrayRoot::vftable);
+    g_texts_by_key.buckets = 0;
+    g_texts_by_key.count = 0;
+    g_texts_by_key.free_entries = 0;
+    g_texts_by_key.blocks->free_chain();
+    g_texts_by_key.blocks = 0;
+    set_vftable(&g_texts_by_key, &ArrayRoot::vftable);
 }
 extern "C" void FUN_006ed9a0()
 {
-    set_vftable(&DAT_00a66d28, &LSClass_0075aa28::vftable);
-    DAT_00a66d28.field_4 = 0;
-    DAT_00a66d28.field_8 = 17;
-    DAT_00a66d28.field_c = 0;
-    DAT_00a66d28.field_10 = 0;
-    DAT_00a66d28.field_14 = 0;
-    DAT_00a66d28.field_18 = 10;
+    set_vftable(&g_texts_by_key, &LanguageTable::vftable);
+    g_texts_by_key.buckets = 0;
+    g_texts_by_key.bucket_count = 17;
+    g_texts_by_key.count = 0;
+    g_texts_by_key.free_entries = 0;
+    g_texts_by_key.blocks = 0;
+    g_texts_by_key.block_size = 10;
     atexit(FUN_006ed9e0);
 }
 
-LSType_0075aa28 *LSClass_0075aa28::FUN_006a1260()
+LanguageEntry *LanguageTable::FUN_006a1260()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(LSType_0075aa28));
-        LSType_0075aa28 *entry = (LSType_0075aa28 *)(block + 1) + field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->field_0 = field_10;
-            field_10 = entry;
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_size, sizeof(LanguageEntry));
+        LanguageEntry *entry = (LanguageEntry *)(block + 1) + block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    LSType_0075aa28 *entry = field_10;
-    field_10 = entry->field_0;
-    field_c++;
-    construct_strings(&entry->field_8, 1);
-    construct_strings(&entry->field_c, 1);
+    LanguageEntry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    construct_strings(&entry->key, 1);
+    construct_strings(&entry->text, 1);
     return entry;
 }
 
-LSClass_0075aa28 *LSClass_0075aa28::deleting_destructor(unsigned flags)
+LanguageTable *LanguageTable::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        for (unsigned i = 0; i < field_8; i++)
-            for (LSType_0075aa28 *entry = field_4[i]; entry; entry = entry->field_0) {
-                destruct_strings(&entry->field_c, 1);
-                destruct_strings(&entry->field_8, 1);
+    if (buckets) {
+        for (unsigned i = 0; i < bucket_count; i++)
+            for (LanguageEntry *entry = buckets[i]; entry; entry = entry->next) {
+                destruct_strings(&entry->text, 1);
+                destruct_strings(&entry->key, 1);
             }
     }
-    if (field_4)
-        deallocate(field_4);
-    field_4 = 0;
-    field_c = 0;
-    field_10 = 0;
-    field_14->free_chain();
-    field_14 = 0;
+    if (buckets)
+        deallocate(buckets);
+    buckets = 0;
+    count = 0;
+    free_entries = 0;
+    blocks->free_chain();
+    blocks = 0;
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
         deallocate(this);
@@ -177,23 +177,23 @@ static __forceinline void widen(WideText *out, const char *key)
 }
 
 // The characters of the key's text, which the map keeps
-extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key)
+extern "C" const WCHAR *__stdcall kept_text(const char *key)
 {
     WideText text;
     text.init();
-    if (!DAT_00a66d28.lookup(key, &text)) {
+    if (!g_texts_by_key.lookup(key, &text)) {
         ByteText bytes;
         bytes.make(key);
         WideText wide;
         bytes.to_wide(&wide);
         WideText value;
         value.copy(&wide);
-        WideText &there = DAT_00a66d28.at(key);
+        WideText &there = g_texts_by_key.at(key);
         there.ref(&value);
         value.release();
         wide.destroy();
         bytes.release();
-        DAT_00a66d28.lookup(key, &text);
+        g_texts_by_key.lookup(key, &text);
     }
     text.release();
     return text.buffer->text;
@@ -202,7 +202,7 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key)
 // The text, into out: 1 if there's one, else the key is it from now on
 extern "C" int __stdcall look_up_text_or_key(WideText *out, const char *key)
 {
-    if (DAT_00a66d28.lookup(key, out))
+    if (g_texts_by_key.lookup(key, out))
         return 1;
     ByteText bytes;
     bytes.make(key);
@@ -213,15 +213,15 @@ extern "C" int __stdcall look_up_text_or_key(WideText *out, const char *key)
     out->ref(&value);
     value.release();
     wide.release();
-    DAT_00a66d28.at(bytes.buffer->text).ref(out);
+    g_texts_by_key.at(bytes.buffer->text).ref(out);
     bytes.release();
     return 0;
 }
 
 // The same without that: without a text out is empty
-extern "C" int __stdcall FUN_006ee020(WideText *out, const char *key)
+extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key)
 {
-    if (DAT_00a66d28.lookup(key, out))
+    if (g_texts_by_key.lookup(key, out))
         return 1;
     WideText none;
     none.init();
@@ -266,7 +266,7 @@ extern "C" int __stdcall load_language_table(Stream *stream)
             }
             WideText none;
             none.init();
-            DAT_00a66d28.at(key.buffer->text).ref(&text);
+            g_texts_by_key.at(key.buffer->text).ref(&text);
             none.release();
         }
         read = 1;
@@ -278,14 +278,14 @@ extern "C" int __stdcall load_language_table(Stream *stream)
 }
 
 // The files' names, sorted (0x18 bytes)
-class __declspec(novtable) LSClass_00751168 : public ByteTextArray {
+class __declspec(novtable) FileNameList : public ByteTextArray {
 public:
     static const Vftable vftable;
 
-    LSClass_00751168 *construct();      // the constructor
-    void LS_00706270(int low, int high);        // from low to high (-1: the last) sorted
+    FileNameList *construct();          // the constructor
+    void sort_part(int low, int high);          // from low to high (-1: the last) sorted
 
-    int (__stdcall *field_14)(const ByteText *a, const char *b);        // sorted with this:
+    int (__stdcall *is_before)(const ByteText *a, const char *b);       // sorted with this:
                                                                         // whether a is before b
 };
 class LSClass_0075aa38 {
@@ -295,9 +295,9 @@ public:
     void *deleting_destructor(unsigned flags);  // the deleting destructor, of one or (bit 1) an array
 };
 
-static __forceinline void destroy_names(LSClass_00751168 *names)
+static __forceinline void destroy_names(FileNameList *names)
 {
-    set_vftable(names, &Class_0072b690::vftable);
+    set_vftable(names, &ByteTextList::vftable);
     if (names->elements) {
         destruct_strings(names->elements, names->count);
         deallocate(names->elements);
@@ -307,7 +307,7 @@ static __forceinline void destroy_names(LSClass_00751168 *names)
 }
 void *LSClass_0075aa38::deleting_destructor(unsigned flags)
 {
-    LSClass_00751168 *names = (LSClass_00751168 *)this;
+    FileNameList *names = (FileNameList *)this;
     if (flags & 2) {
         // How many there are is kept before them
         int *count = (int *)names - 1;
@@ -328,15 +328,15 @@ extern "C" int __stdcall LS_00706160(const ByteText *a, const char *b)
     return _stricmp(a->buffer->text, b) < 0;
 }
 
-LSClass_00751168 *LSClass_00751168::construct()
+FileNameList *FileNameList::construct()
 {
     ByteTextArray::construct();
-    set_vftable(this, &LSClass_00751168::vftable);
+    set_vftable(this, &FileNameList::vftable);
     return this;
 }
 
 // A quicksort
-void LSClass_00751168::LS_00706270(int low, int high)
+void FileNameList::sort_part(int low, int high)
 {
     if (high == -1) {
         high = count - 1;
@@ -349,9 +349,9 @@ void LSClass_00751168::LS_00706270(int low, int high)
     int j = high;
     if (i < j) {
         do {
-            while (field_14(&elements[i], middle.buffer->text))
+            while (is_before(&elements[i], middle.buffer->text))
                 i++;
-            while (field_14(&middle, elements[j].buffer->text))
+            while (is_before(&middle, elements[j].buffer->text))
                 j--;
             if (j < i)
                 break;
@@ -364,9 +364,9 @@ void LSClass_00751168::LS_00706270(int low, int high)
             j--;
         } while (i < j);
         if (low < j)
-            LS_00706270(low, j);
+            sort_part(low, j);
         if (i < high)
-            LS_00706270(i, high);
+            sort_part(i, high);
     }
     middle.release();
 }
@@ -376,31 +376,31 @@ extern "C" const char DAT_00756938[];   // the pattern of the files' names
 // Every language file read: whether the last one was good
 extern "C" int __stdcall FUN_006ee3e0()
 {
-    FUN_006fe4c0((int (__stdcall *)(ByteText *, const char *))look_up_text_or_key);
+    set_look_up_function((int (__stdcall *)(ByteText *, const char *))look_up_text_or_key);
     ByteText name;
     name.init();
     int read = 0;
     int search = g_index.find_first(DAT_00756938, &name);
     if (search >= 0) {
-        LSClass_00751168 names;
+        FileNameList names;
         names.construct();
-        names.field_14 = LS_00706160;
+        names.is_before = LS_00706160;
         set_vftable(&names, &LSClass_0075aa38::vftable);
         do
             names.add(name.buffer->text);
         while (!g_index.find_next(search, &name));
         g_index.find_close(search);
-        names.LS_00706270(0, -1);
+        names.sort_part(0, -1);
         for (int i = 0; i < names.count; i++) {
             IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
             if (file)
-                file = file->FUN_006f5730(names.elements[i].buffer->text, MODE_READ);
+                file = file->construct_opened(names.elements[i].buffer->text, MODE_READ);
             ObjectStream stream;
-            stream.FUN_006eee00(file);
+            stream.construct_on(file);
             read = load_language_table(&stream);
-            stream.FUN_006eeed0();
+            stream.destruct_called();
         }
-        set_vftable(&names, &Class_0072b690::vftable);
+        set_vftable(&names, &ByteTextList::vftable);
         if (names.elements) {
             destruct_strings(names.elements, names.count);
             deallocate(names.elements);

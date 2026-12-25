@@ -13,7 +13,7 @@
 // A design finished (0x46f830) and one changed (0x46f870), which the game
 // takes from the queue at the part's +0x10c in its next tick (0x4c86b0; the
 // design dialog fills it). Word 0: the record it starts from, by its id, or
-// -1 for the unit that's the order's target (0x4b92c0). The rest, -1 to keep:
+// -1 for the unit that's the order's target (ProductionRecord::construct_from_unit). The rest, -1 to keep:
 // word 1 the entry it's built on, 2 its shield, 3 the equipment in its first
 // place, 4 the equipment in that. -2 empties one. A changed one keeps its id.
 const WORD RECORD_ADDED = 0xFFFE;

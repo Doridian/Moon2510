@@ -26,14 +26,14 @@ static __forceinline ComboBox *box(Dialog *page, int id)
 
 static __forceinline int has_slot(RunningScript *copy, int slot)
 {
-    return copy->script.loaded->handlers.elements[slot].field_0 != 0;
+    return copy->script.loaded->handlers.elements[slot].function != 0;
 }
 
 // A choice's text, title and states from the script, where it has the slot
 static __forceinline const WCHAR *choice_text(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->script.loaded->FUN_006cfa00(slot, copy->variables());
+        return copy->script.loaded->present_state_text(slot, copy->variables());
     return g_empty_wide_text;
 }
 
@@ -47,21 +47,21 @@ static __forceinline const WCHAR *choice_title(RunningScript *copy, int slot)
 static __forceinline const WCHAR *choice_state(RunningScript *copy, int slot, int state)
 {
     if (has_slot(copy, slot))
-        return copy->script.loaded->FUN_006cfac0(slot, state);
+        return copy->script.loaded->state_text(slot, state);
     return 0;
 }
 
 static __forceinline int choice(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->script.loaded->FUN_006cfa70(slot, copy->variables());
+        return copy->script.loaded->state_number(slot, copy->variables());
     return -1;
 }
 
 static __forceinline int has_choice(RunningScript *copy, int slot)
 {
     return has_slot(copy, slot)
-           && copy->script.loaded->FUN_006cfa70(slot, copy->variables()) >= 0;
+           && copy->script.loaded->state_number(slot, copy->variables()) >= 0;
 }
 
 // A choice shown in the page's box: its title, its states, and the one
@@ -69,7 +69,7 @@ static __forceinline int has_choice(RunningScript *copy, int slot)
 static __forceinline void show_choice(Dialog *page, RunningScript *copy, int slot,
                                       int shown)
 {
-    page->FUN_0062af90(CHOICE_TITLES_ID + shown, choice_title(copy, slot));
+    page->set_text(CHOICE_TITLES_ID + shown, choice_title(copy, slot));
     int state = 0;
     const WCHAR *line;
     while ((line = choice_state(copy, slot, state++)) != 0)

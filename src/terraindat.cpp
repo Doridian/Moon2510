@@ -9,16 +9,16 @@
 #include "mapview.h"
 
 extern "C" TileTable g_tile_table;              // the terrain's tiles
-extern "C" GUID DAT_0091c8a8;                   // the id of the file they're from
+extern "C" GUID g_terrain_file_id;              // the id of the file they're from
 extern "C" ByteText DAT_0091c8a0;               // its name, in the file or the index
-extern "C" DWORD DAT_0078b098;                  // the tile set, in the low byte
+extern "C" DWORD g_terrain_type;                // the tile set, in the low byte
 
 
 extern "C" int __stdcall FUN_00562790(WORD *corners);
-extern "C" int __stdcall FUN_004692a0(Level *level, int a);
+extern "C" int __stdcall redraw_level(Level *level, int a);
 extern "C" int __stdcall FUN_005ce270(const char *file);
-extern "C" void __stdcall FUN_00562860(CountedObject **objects, int count);    // level.cpp
-extern "C" void __stdcall FUN_0046a0d0(int step);
+extern "C" void __stdcall destroy_objects(CountedObject **objects, int count);  // level.cpp
+extern "C" void __stdcall show_loading_step(int step);
 
 enum {
     MAGIC_TERRAIN_4 = 0x04004454,
@@ -31,52 +31,52 @@ enum {
 // MFC's RemoveAll and InitHashTable
 static __forceinline void empty_tiles()
 {
-    if (g_tile_table.field_4) {
-        for (unsigned i = 0; i < g_tile_table.field_8; i++)
-            for (TileTable::Entry *entry = g_tile_table.field_4[i]; entry;
+    if (g_tile_table.buckets) {
+        for (unsigned i = 0; i < g_tile_table.bucket_count; i++)
+            for (TileTable::Entry *entry = g_tile_table.buckets[i]; entry;
                  entry = entry->next)
-                FUN_00562860((CountedObject **)&entry->field_c, 1);
-        if (g_tile_table.field_4)
-            deallocate(g_tile_table.field_4);
+                destroy_objects((CountedObject **)&entry->numbers, 1);
+        if (g_tile_table.buckets)
+            deallocate(g_tile_table.buckets);
     }
-    g_tile_table.field_4 = 0;
-    g_tile_table.field_c = 0;
-    g_tile_table.field_10 = 0;
-    g_tile_table.field_14->free_chain();
-    g_tile_table.field_14 = 0;
-    if (g_tile_table.field_4) {
-        deallocate(g_tile_table.field_4);
-        g_tile_table.field_4 = 0;
+    g_tile_table.buckets = 0;
+    g_tile_table.count = 0;
+    g_tile_table.free_entries = 0;
+    g_tile_table.blocks->free_chain();
+    g_tile_table.blocks = 0;
+    if (g_tile_table.buckets) {
+        deallocate(g_tile_table.buckets);
+        g_tile_table.buckets = 0;
     }
-    g_tile_table.field_4 = (TileTable::Entry **)allocate_cleared(
+    g_tile_table.buckets = (TileTable::Entry **)allocate_cleared(
         TERRAIN_BUCKETS * sizeof(TileTable::Entry *));
-    memset(g_tile_table.field_4, 0, TERRAIN_BUCKETS * sizeof(TileTable::Entry *));
-    g_tile_table.field_8 = TERRAIN_BUCKETS;
+    memset(g_tile_table.buckets, 0, TERRAIN_BUCKETS * sizeof(TileTable::Entry *));
+    g_tile_table.bucket_count = TERRAIN_BUCKETS;
 }
 
 // MFC's operator []
-static __forceinline Class_0073a9b8 *&tiles_of(WORD key)
+static __forceinline ShortArray *&tiles_of(WORD key)
 {
-    unsigned hash = (key >> 4) % g_tile_table.field_8;
+    unsigned hash = (key >> 4) % g_tile_table.bucket_count;
     TileTable::Entry *entry = 0;
-    if (!g_tile_table.field_4) {
-        unsigned buckets = g_tile_table.field_8;
-        g_tile_table.field_4 = (TileTable::Entry **)allocate_cleared(
+    if (!g_tile_table.buckets) {
+        unsigned buckets = g_tile_table.bucket_count;
+        g_tile_table.buckets = (TileTable::Entry **)allocate_cleared(
             buckets * sizeof(TileTable::Entry *));
-        memset(g_tile_table.field_4, 0, buckets * sizeof(TileTable::Entry *));
-        g_tile_table.field_8 = buckets;
+        memset(g_tile_table.buckets, 0, buckets * sizeof(TileTable::Entry *));
+        g_tile_table.bucket_count = buckets;
     } else
-        for (entry = g_tile_table.field_4[hash]; entry; entry = entry->next)
+        for (entry = g_tile_table.buckets[hash]; entry; entry = entry->next)
             if (entry->key == key)
                 break;
     if (!entry) {
         entry = g_tile_table.FUN_0056d3e0();
         entry->bucket = hash;
         entry->key = key;
-        entry->next = g_tile_table.field_4[hash];
-        g_tile_table.field_4[hash] = entry;
+        entry->next = g_tile_table.buckets[hash];
+        g_tile_table.buckets[hash] = entry;
     }
-    return entry->field_c;
+    return entry->numbers;
 }
 
 // Its first number, from the index or the file, and its name with it
@@ -111,20 +111,20 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
 {
     ByteText textures;
     textures.init();
-    if (DAT_0091c8a8 == *id) {
+    if (g_terrain_file_id == *id) {
         textures.release();
         return 1;
     }
     empty_tiles();
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    stream.FUN_006eee00(file ? file->FUN_006f5780(id, MODE_READ) : 0);
+    stream.construct_on(file ? file->construct_by_id(id, MODE_READ) : 0);
     if (!open_terrain(stream, id)) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         textures.release();
         return 0;
     }
-    stream.read(&DAT_0078b098, 1);
+    stream.read(&g_terrain_type, 1);
     for (int tile = 0; tile < TERRAIN_TILES; tile++) {
         if (!stream.good())
             break;
@@ -133,19 +133,19 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
         if (key == 0xffff)
             break;
         int turned = FUN_00562790(&key);
-        Class_0073a9b8 *tiles;
+        ShortArray *tiles;
         if (!g_tile_table.lookup(key, tiles)) {
-            tiles = (Class_0073a9b8 *)allocate_cleared(sizeof(Class_0073a9b8));
+            tiles = (ShortArray *)allocate_cleared(sizeof(ShortArray));
             if (tiles) {
                 tiles->elements = 0;
                 tiles->grow_by = 0;
                 tiles->room = 0;
                 tiles->count = 0;
-                set_vftable(tiles, &Class_0073a9b8::vftable);
+                set_vftable(tiles, &ShortArray::vftable);
             }
         }
         int size = tiles->count;
-        tiles->FUN_00525b90(size + 1, -1, 1);
+        tiles->set_size(size + 1, -1, 1);
         tiles->elements[size] = (WORD)(turned << 9 | tile);
         tiles_of(key) = tiles;
     }
@@ -153,14 +153,14 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
     read_string(&stream, &textures);
     stream.read(colours, sizeof colours);
     if (!stream.good()) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         textures.release();
         return 0;
     }
-    stream.FUN_006eef90();
-    memcpy(&DAT_0078a094[7][SHADE_GROUND], colours, sizeof colours);
-    FUN_004692a0(0, 0);
-    DAT_0091c8a8 = *id;
+    stream.own_finish();
+    memcpy(&g_map_shades[7][SHADE_GROUND], colours, sizeof colours);
+    redraw_level(0, 0);
+    g_terrain_file_id = *id;
     int loaded;
     {
         ByteText path;
@@ -168,8 +168,8 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
                                             textures.buffer->text, 0)->buffer->text);
         path.release();
     }
-    FUN_0046a0d0(1);
-    stream.FUN_006eeed0();
+    show_loading_step(1);
+    stream.destruct_called();
     textures.release();
     return loaded;
 }

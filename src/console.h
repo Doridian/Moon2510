@@ -1,7 +1,7 @@
 // The console's commands and variables: each a name, a help text and either
 // a variable's address or a function, given by most subsystems in static
-// initializers (311 calls of 0x6f1480). A line of text runs one, sets it or
-// shows it (0x6f1f00); a line can also wait for a time (0x6f2320).
+// initializers (311 calls of ConsoleEntry::add). A line of text runs one, sets it or
+// shows it (Console::run_line); a line can also wait for a time (Console::run_later).
 #ifndef E2150_CONSOLE_H
 #define E2150_CONSOLE_H
 
@@ -11,7 +11,7 @@
 #include "counted.h"
 #include "string.h"
 
-// What a command's argument and result can be (ConsoleEntry::field_8 has
+// What a command's argument and result can be (ConsoleEntry::entry_flags has
 // one in its low four bits and one in the next four)
 enum {
     KIND_NONE = 1,
@@ -21,7 +21,7 @@ enum {
     KIND_TEXT = 5
 };
 
-// The other bits of ConsoleEntry::field_8
+// The other bits of ConsoleEntry::entry_flags
 enum {
     COMMAND_NO_ARGUMENT = 0x100,        // an argument is refused
     COMMAND_DEFAULT = 0x200,            // field_14 stands for a missing argument
@@ -30,41 +30,41 @@ enum {
 };
 
 // A value of one of the kinds
-union Type_006f1910 {
-    int field_0;
-    unsigned field_0_unsigned;
-    float field_0_float;
-    const char *field_0_text;
+union ConsoleValue {
+    int as_int;
+    unsigned as_unsigned;
+    float as_float;
+    const char *as_text;
 };
 
 // One given as a limit, by its constructor: of an int or of a float, which
 // have the same code
-struct Type_006f0080 {
-    Type_006f0080(int value);
-    Type_006f0080(float value);
+struct ConsoleLimit {
+    ConsoleLimit(int value);
+    ConsoleLimit(float value);
 
-    Type_006f1910 field_0;
+    ConsoleValue value;
 };
 
 // Where a command goes: a variable, or a function of the argument's kind
 // giving the result's, with the object before the argument if there is one
-union Type_006f1650 {
-    Type_006f1910 *variable;
-    void (__stdcall *run)(Type_006f1910 argument);
-    int (__stdcall *run_int)(Type_006f1910 argument);
-    float (__stdcall *run_float)(Type_006f1910 argument);
-    int (__stdcall *run_object_int)(void *object, Type_006f1910 argument);
-    float (__stdcall *run_object_float)(void *object, Type_006f1910 argument);
+union ConsoleTarget {
+    ConsoleValue *variable;
+    void (__stdcall *run)(ConsoleValue argument);
+    int (__stdcall *run_int)(ConsoleValue argument);
+    float (__stdcall *run_float)(ConsoleValue argument);
+    int (__stdcall *run_object_int)(void *object, ConsoleValue argument);
+    float (__stdcall *run_object_float)(void *object, ConsoleValue argument);
     int (__stdcall *text)(const char *argument);
 };
 
 // The kinds' limits when a command gives none (a static in an inline
 // function, at 0xa66d44): the lowest and the highest, by kind - 1
-struct Type_00a66d44 {
-    Type_00a66d44();
-    ~Type_00a66d44() {}
+struct DefaultLimits {
+    DefaultLimits();
+    ~DefaultLimits() {}
 
-    Type_006f1910 field_0[KIND_TEXT][2];
+    ConsoleValue by_kind[KIND_TEXT][2];
 };
 
 // A command or a variable (0x24 bytes)
@@ -74,78 +74,79 @@ public:
     // three take its arguments from after the variable itself, not from the
     // stack: a va_start of a reference.
     ConsoleEntry *__cdecl add_int(const char *name, int &variable, ...);
-    ConsoleEntry *__cdecl FUN_006f0260(const char *name, unsigned &variable, ...);
+    ConsoleEntry *__cdecl set_variable(const char *name, unsigned &variable, ...);
     ConsoleEntry *__cdecl add_float(const char *name, float &variable, ...);
     // Of a function giving nothing: of no argument, an int, an unsigned, a text
-    ConsoleEntry *__cdecl FUN_006f0600(const char *name, void (__stdcall *function)(), ...);
-    ConsoleEntry *__cdecl FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...);
-    ConsoleEntry *__cdecl FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...);
-    ConsoleEntry *__cdecl FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...);
+    ConsoleEntry *__cdecl set_function(const char *name, void (__stdcall *function)(), ...);
+    ConsoleEntry *__cdecl set_int_function(const char *name, void (__stdcall *function)(int), ...);
+    ConsoleEntry *__cdecl set_unsigned_function(const char *name, void (__stdcall *function)(unsigned), ...);
+    ConsoleEntry *__cdecl set_text_function(const char *name, void (__stdcall *function)(const char *), ...);
     // Of a function giving an int: of no argument, an int, a text
     ConsoleEntry *__cdecl add_int_function(const char *name, int (__stdcall *function)(), ...);
-    ConsoleEntry *__cdecl FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...);
-    ConsoleEntry *__cdecl FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...);
+    ConsoleEntry *__cdecl set_int_int_function(const char *name, int (__stdcall *function)(int), ...);
+    ConsoleEntry *__cdecl set_int_text_function(const char *name, int (__stdcall *function)(const char *),
+                                                ...);
     // The same of a text, called with an object: the first argument after
     // the function, which the name's format starts at too
-    ConsoleEntry *__cdecl add_text_function(const char *name, int (__stdcall *function)(Type_006f1910), ...);
+    ConsoleEntry *__cdecl add_text_function(const char *name, int (__stdcall *function)(ConsoleValue), ...);
 
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
-    ConsoleEntry *limits(Type_006f0080 lowest, Type_006f0080 highest);
-    ConsoleEntry *FUN_006f1430(Type_006f0080 bits);
-    ConsoleEntry *FUN_006f1460(Type_006f0080 value);
+    ConsoleEntry *limits(ConsoleLimit lowest, ConsoleLimit highest);
+    ConsoleEntry *FUN_006f1430(ConsoleLimit bits);
+    ConsoleEntry *FUN_006f1460(ConsoleLimit value);
 
-    void FUN_004630c0();                // the destructor, out of line (src/setup.cpp)
+    void destruct_called();             // the destructor, out of line (src/setup.cpp)
 
     int add();                          // a copy added to the console's; 0 if the name is taken
 
-    ConsoleEntry *FUN_006f15d0(const ConsoleEntry *other);      // the assignment
-    ConsoleEntry *FUN_006f2800();       // the constructor: no name
+    ConsoleEntry *assign(const ConsoleEntry *other);            // the assignment
+    ConsoleEntry *construct_called();   // the constructor: no name
 
     int run(const char *text); // run or set with the argument in the text, and shown
     // The argument read from the text; given: whether there was one. 0,
     // with a message, if it's no such argument.
-    int FUN_006f1790(const char *text, Type_006f1910 *argument, int *given);
+    int read_argument(const char *text, ConsoleValue *argument, int *given);
     // Its result (or the variable) shown, and the argument; 0 with nowhere to write
-    int tell_result(const Type_006f1910 *result, const Type_006f1910 *argument);
+    int tell_result(const ConsoleValue *result, const ConsoleValue *argument);
     void tell_use();                    // its kinds, name, limits and help shown
 
     __forceinline void construct()
     {
-        field_0.buffer = 0;
-        field_0.init();
-        field_4.buffer = 0;
-        field_4.init();
+        name.buffer = 0;
+        name.init();
+        help.buffer = 0;
+        help.init();
     }
     __forceinline void destruct()
     {
-        field_4.release();
-        field_4.buffer = 0;
-        field_0.release();
-        field_0.buffer = 0;
+        help.release();
+        help.buffer = 0;
+        name.release();
+        name.buffer = 0;
     }
     __forceinline void copy(const ConsoleEntry *other)
     {
-        field_0.ref(&other->field_0);
-        field_4.ref(&other->field_4);
-        field_8 = other->field_8;
-        field_c = other->field_c;
-        field_10 = other->field_10;
-        field_14 = other->field_14;
-        field_18 = other->field_18;
-        field_1c = other->field_1c;
-        field_20 = other->field_20;
+        name.ref(&other->name);
+        help.ref(&other->help);
+        entry_flags = other->entry_flags;
+        lowest = other->lowest;
+        highest = other->highest;
+        default_argument = other->default_argument;
+        changed_bits = other->changed_bits;
+        target = other->target;
+        target_object = other->target_object;
     }
 
-    ByteText field_0;                   // its name
-    ByteText field_4;                   // its help
-    int field_8;                        // bits: the kinds, COMMAND_*
-    Type_006f1910 field_c;              // the lowest
-    Type_006f1910 field_10;             // the highest
-    Type_006f1910 field_14;             // for a missing argument
-    int field_18;                       // the bits COMMAND_BIT changes
-    Type_006f1650 field_1c;             // what it runs or sets
-    void *field_20;                     // the object, 0 for none
+    ByteText name;                      // its name
+    ByteText help;                      // its help
+    int entry_flags;                    // bits: the kinds, COMMAND_*
+    ConsoleValue lowest;                // the lowest
+    ConsoleValue highest;               // the highest
+    ConsoleValue default_argument;      // for a missing argument
+    int changed_bits;                   // the bits COMMAND_BIT changes
+    ConsoleTarget target;               // what it runs or sets
+    void *target_object;                // the object, 0 for none
 };
 
 // A command that is only made to be added: a temporary, which one of the
@@ -154,32 +155,32 @@ struct Command : public ConsoleEntry {
     __forceinline ~Command() { destruct(); }
 };
 
-// A line waiting for its time (0x1c bytes; made inline, 0x6f2320)
-class Class_0073d044 : public CountedObject {
+// A line waiting for its time (0x1c bytes; made inline, Console::run_later)
+class WaitingLine : public CountedObject {
 public:
     static const Vftable vftable;
 
-    Class_0073d044 *FUN_006f25b0(unsigned flags);   // the deleting destructor (slot 3)
+    WaitingLine *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 3)
 
-    unsigned field_c;                   // the time
-    int field_10;                       // the time until it's run again, 0 for never
-    int field_14;                       // how many times more, 0 for ever
-    ByteText field_18;                  // the line
+    unsigned due_time;                  // the time
+    int period;                         // the time until it's run again, 0 for never
+    int times_left;                     // how many times more, 0 for ever
+    ByteText line;                      // the line
 };
 
 // The waiting lines (0x18 bytes), sorted: the shape of the arrays in
 // src/array.h, with what decides an element's place
-class Class_0073d034 {
+class WaitingLineArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073d034 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual WaitingLineArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     // The size (shared with src/array.h's ObjectArray)
-    void FUN_0056cee0(int size, int grow, int release);
+    void set_size(int size, int grow, int release);
 
     // Elements first to first + count let go of and the rest moved down
     // (MFC's RemoveAt)
@@ -193,20 +194,20 @@ public:
     }
 
     // MFC's InsertAt, with a count of 1
-    __forceinline void insert_at(int index, Class_0073d044 *item, int count)
+    __forceinline void insert_at(int index, WaitingLine *item, int count)
     {
         if (index >= this->count) {
-            FUN_0056cee0(index + count, -1, 1);
+            set_size(index + count, -1, 1);
         } else {
             int size = this->count;
-            FUN_0056cee0(size + count, -1, 1);
+            set_size(size + count, -1, 1);
             let_go(&elements[size], count);
-            FUN_0071eb10(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
+            move_bytes(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
             construct_elements((Reference *)&elements[index], count);
         }
         for (; count; count--) {
-            Class_0073d044 **slot = &elements[index++];
-            Class_0073d044 *old = *slot;
+            WaitingLine **slot = &elements[index++];
+            WaitingLine *old = *slot;
             *slot = item;
             if (item)
                 item->references++;
@@ -215,12 +216,12 @@ public:
     }
 
     // The item put after the last it goes after
-    __forceinline void add_sorted(Class_0073d044 *item)
+    __forceinline void add_sorted(WaitingLine *item)
     {
         int from = 0, to = count;
         while (from < to) {
             int middle = (to + from) / 2;
-            if (field_14(&elements[middle], item))
+            if (comes_after(&elements[middle], item))
                 from = middle + 1;
             else
                 to = middle;
@@ -231,10 +232,10 @@ public:
     // An element as its constructor leaves it
     struct Reference {
         Reference() : object(0) {}
-        Class_0073d044 *object;
+        WaitingLine *object;
     };
 
-    static __forceinline void let_go(Class_0073d044 **elements, int count)
+    static __forceinline void let_go(WaitingLine **elements, int count)
     {
         for (; count; count--, elements++)
             ::let_go(*elements);
@@ -251,17 +252,17 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
 
-    Class_0073d044 **elements;          // the elements
+    WaitingLine **elements;             // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
     // Whether the item goes after the element
-    int (__stdcall *field_14)(Class_0073d044 *const *element, const Class_0073d044 *item);
+    int (__stdcall *comes_after)(WaitingLine *const *element, const WaitingLine *item);
 };
 
-// The vtable a Class_0073d034 has while it lives (the constructor's), the
+// The vtable a WaitingLineArray has while it lives (the constructor's), the
 // same four slots
-class Class_0073d014 {
+class LivingLineArray {
 public:
     static const Vftable vftable;
 };
@@ -271,32 +272,32 @@ public:
 class Console {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
+    virtual int read(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Console *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     Console *construct();               // the constructor
-    void FUN_006f1db0();                // the destructor
+    void destruct_called();             // the destructor
     // Where it writes, and a line to run first (or 0); 0 without the first
-    int FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line);
+    int start(void (__stdcall *write)(const WCHAR *text), const char *line);
     // A line run: a command with its argument, "@" and a file of lines, or
     // "[+[+]]time[,period[,count]]:" and a line to run then
     int run_line(const char *line);
     // A line to run at a time (from: 0 as given, 1 from now, 2 from the
     // last one's), again after each period, count times
-    int FUN_006f2320(unsigned time, int period, int count, int from, const char *line);
+    int run_later(unsigned time, int period, int count, int from, const char *line);
     // The time (one more, if less than 0) and the lines due run; whether
     // any was
-    int FUN_006f2600(int time);
-    int FUN_006f2830(ConsoleEntry *command);    // added, unless the name is taken
-    int FUN_006f29a0(const char *name); // the name's place, or -1
+    int run_due_lines(int time);
+    int add_entry(ConsoleEntry *command);       // added, unless the name is taken
+    int find_entry(const char *name); // the name's place, or -1
 
     // A text written, formatted (__cdecl: a member with ...); 0 with nowhere to write
-    int __cdecl FUN_006f27b0(const char *format, ...);
+    int __cdecl write(const char *format, ...);
 
-    void FUN_006c5cd0(int size, int grow, int release);     // the size (src/array.h's NumberArray)
+    void set_size(int size, int grow, int release);         // the size (src/array.h's NumberArray)
 
     __forceinline void destruct()
     {
@@ -308,30 +309,30 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
 
-    // 0x6f29a0 inline
+    // find_entry inline
     __forceinline int find(const char *name)
     {
         int i;
         for (i = count - 1; i >= 0; i--) {
             ConsoleEntry *command = elements[i];
-            if (_stricmp(command->field_0.buffer->text, name) == 0)
+            if (_stricmp(command->name.buffer->text, name) == 0)
                 break;
         }
         return i;
     }
 
-    // 0x6f2830 inline, where SetSize isn't
+    // add_entry inline, where SetSize isn't
     __forceinline int add(ConsoleEntry *command)
     {
         for (int i = count - 1; i >= 0; i--) {
-            const char *name = command->field_0.buffer->text;
+            const char *name = command->name.buffer->text;
             ConsoleEntry *other = elements[i];
-            if (_stricmp(other->field_0.buffer->text, name) == 0)
+            if (_stricmp(other->name.buffer->text, name) == 0)
                 return 0;
         }
         int index = count;
         if (index >= count)
-            FUN_006c5cd0(index + 1, -1, 1);
+            set_size(index + 1, -1, 1);
         elements[index] = command;
         return 1;
     }
@@ -341,25 +342,25 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step
-    Class_0073d034 field_14;            // the waiting lines
-    unsigned field_2c;                  // the time
-    unsigned field_30;                  // the time of the last line made to wait
-    void (__stdcall *field_34)(const WCHAR *text);   // where it writes
+    WaitingLineArray waiting_lines;     // the waiting lines
+    unsigned current_time;              // the time
+    unsigned last_time;                 // the time of the last line made to wait
+    void (__stdcall *write_function)(const WCHAR *text);  // where it writes
 };
 
 extern "C" Console g_console;
 
 // The console's commands about itself: the commands a pattern fits (all,
 // without one) shown, the waiting lines of the times shown, or dropped
-extern "C" void __stdcall FUN_006f29e0(const char *pattern);
-extern "C" int __stdcall FUN_006f2c00(const char *times);
-extern "C" int __stdcall FUN_006f2ca0(const char *times);
+extern "C" void __stdcall show_commands_command(const char *pattern);
+extern "C" int __stdcall show_waiting_lines_command(const char *times);
+extern "C" int __stdcall drop_waiting_lines_command(const char *times);
 
 // 0 if a text fits a pattern of "?" and "*", case blind
-extern "C" int __stdcall FUN_006f2ab0(const char *pattern, const char *text);
+extern "C" int __stdcall differs_from_pattern(const char *pattern, const char *text);
 
 // Up to count numbers with commas between them read into numbers; where it
 // stopped (at the 0, if the text is only that)
-extern "C" const char *__stdcall FUN_006f2da0(const char *text, int count, int *numbers);
+extern "C" const char *__stdcall read_numbers_called(const char *text, int count, int *numbers);
 
 #endif

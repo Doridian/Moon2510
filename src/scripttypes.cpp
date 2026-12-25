@@ -10,126 +10,126 @@
 
 // --- a function's description -------------------------------------------------
 
-__forceinline void Class_0073cecc::construct()
+__forceinline void ScriptFunctionType::construct()
 {
     Counted::construct();
-    field_8.buffer = 0;
-    field_8.init();
-    field_c.object = 0;
-    field_10.construct();
+    name.buffer = 0;
+    name.init();
+    result_type.object = 0;
+    argument_types.construct();
     field_38.object = 0;
 }
 
 // What it gives and takes, up to the 0 at the end of the types
-__forceinline void Class_0073cecc::take_types(ScriptType *result, ScriptType **types)
+__forceinline void ScriptFunctionType::take_types(ScriptType *result, ScriptType **types)
 {
     if (result) {
-        field_c.hold(result);
+        result_type.hold(result);
         for (ScriptType *type = *types; type; type = *++types) {
-            int index = field_10.count;
-            array_set_size(&field_10, index + 1);
-            field_10.elements[index].hold(type);
+            int index = argument_types.count;
+            array_set_size(&argument_types, index + 1);
+            argument_types.elements[index].hold(type);
         }
     }
 }
 
-Class_0073cecc *__cdecl Class_0073cecc::FUN_006cdba0(const char *name, ScriptType *result,
+ScriptFunctionType *__cdecl ScriptFunctionType::FUN_006cdba0(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
-    set_vftable(this, &Class_0073cecc::vftable);
-    field_8.assign(name);
+    set_vftable(this, &ScriptFunctionType::vftable);
+    this->name.assign(name);
     take_types(result, TYPES_AFTER(result));
     field_2c = 0;
-    field_24 = -1;
+    native_index = -1;
     return this;
 }
 
-Class_0073cecc *__cdecl Class_0073cecc::FUN_006d1010(const char *name, ScriptType *result,
+ScriptFunctionType *__cdecl ScriptFunctionType::FUN_006d1010(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
     set_vftable(this, &Class_0073cf40::vftable);
-    field_8.assign(name);
+    this->name.assign(name);
     take_types(result, TYPES_AFTER(result));
     field_2c = 0;
-    field_24 = -1;
+    native_index = -1;
     return this;
 }
 
-Class_0073cecc *Class_0073cecc::LS_006e4490(unsigned flags)
+ScriptFunctionType *ScriptFunctionType::own_deleting_destructor(unsigned flags)
 {
-    ((Class_0073cf5c *)this)->destruct();
+    ((NativeFunction *)this)->destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073cf5c *__cdecl Class_0073cf5c::FUN_006d13b0(const void *native, int flag,
+NativeFunction *__cdecl NativeFunction::FUN_006d13b0(const void *native, int flag,
                                                      const char *name, ScriptType *result, TYPES)
 {
     construct();
-    set_vftable(this, &Class_0073cf5c::vftable);
+    set_vftable(this, &NativeFunction::vftable);
     field_30 = 0;
     field_34 = 0;
-    field_8.assign(name);
+    this->name.assign(name);
     if (result) {
-        field_c.hold(result);
+        result_type.hold(result);
         ScriptType **type_at = TYPES_AFTER(result);
         for (ScriptType *type = *type_at; type; type = *++type_at)
-            field_10.add(type);
+            argument_types.add(type);
     }
-    int index = DAT_00a66ce0.count;
-    if (index >= DAT_00a66ce0.count)
-        array_set_size(&DAT_00a66ce0, index + 1);
-    DAT_00a66ce0.elements[index] = native;
-    field_24 = index;
+    int index = g_natives.count;
+    if (index >= g_natives.count)
+        array_set_size(&g_natives, index + 1);
+    g_natives.elements[index] = native;
+    native_index = index;
     field_2c = flag;
     return this;
 }
 
-void Class_0073cf5c::destruct()
+void NativeFunction::destruct()
 {
-    set_vftable(this, &Class_0073cf5c::vftable);
+    set_vftable(this, &NativeFunction::vftable);
     field_38.destroy();
-    set_vftable(&field_10, &LSClass_00770c30::vftable);
-    if (field_10.elements) {
-        HeldObject<ScriptType> *types = field_10.elements;
-        for (int count = field_10.count; count; count--, types++)
+    set_vftable(&argument_types, &LSClass_00770c30::vftable);
+    if (argument_types.elements) {
+        HeldObject<ScriptType> *types = argument_types.elements;
+        for (int count = argument_types.count; count; count--, types++)
             if (types->object)
                 types->object->release_reference();
-        deallocate(field_10.elements);
-        field_10.elements = 0;
+        deallocate(argument_types.elements);
+        argument_types.elements = 0;
     }
-    set_vftable(&field_10, &ArrayRoot::vftable);
-    field_c.destroy();
-    field_8.destroy();
+    set_vftable(&argument_types, &ArrayRoot::vftable);
+    result_type.destroy();
+    name.destroy();
     Counted::destruct();
 }
 
-Class_0073cf5c *Class_0073cf5c::FUN_006d1640(unsigned flags)
+NativeFunction *NativeFunction::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0073cf5c::vftable);
+    set_vftable(this, &NativeFunction::vftable);
     field_38.destroy();
-    set_vftable(&field_10, &LSClass_00770c30::vftable);
-    if (field_10.elements) {
-        HeldObject<ScriptType> *types = field_10.elements;
-        for (int count = field_10.count; count; count--, types++)
+    set_vftable(&argument_types, &LSClass_00770c30::vftable);
+    if (argument_types.elements) {
+        HeldObject<ScriptType> *types = argument_types.elements;
+        for (int count = argument_types.count; count; count--, types++)
             if (types->object)
                 types->object->release_reference();
-        deallocate(field_10.elements);
-        field_10.elements = 0;
+        deallocate(argument_types.elements);
+        argument_types.elements = 0;
     }
-    set_vftable(&field_10, &ArrayRoot::vftable);
-    field_c.destroy();
-    field_8.destroy();
+    set_vftable(&argument_types, &ArrayRoot::vftable);
+    result_type.destroy();
+    name.destroy();
     Counted::destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073cf5c *Class_0073cf5c::LS_007051d0()
+NativeFunction *NativeFunction::LS_007051d0()
 {
     field_30 = 1;
     return this;
@@ -137,18 +137,18 @@ Class_0073cf5c *Class_0073cf5c::LS_007051d0()
 
 // --- a list of them -----------------------------------------------------------
 
-Class_0073cf64 *Class_0073cf64::construct()
+FunctionList *FunctionList::construct()
 {
     Counted::construct();
-    field_8.construct();
-    set_vftable(this, &Class_0073cf64::vftable);
+    functions.construct();
+    set_vftable(this, &FunctionList::vftable);
     return this;
 }
 
-Class_0073cf64 *Class_0073cf64::FUN_006d1830(unsigned flags)
+FunctionList *FunctionList::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0073cf64::vftable);
-    field_8.destroy();
+    set_vftable(this, &FunctionList::vftable);
+    functions.destroy();
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -160,14 +160,14 @@ Class_0073cf64 *Class_0073cf64::FUN_006d1830(unsigned flags)
 __forceinline void ScriptType::construct()
 {
     Counted::construct();
-    field_10.buffer = 0;
-    field_10.init();
+    name.buffer = 0;
+    name.init();
     field_14.object = 0;
-    field_18.object = 0;
-    field_1c.object = 0;
-    field_20.object = 0;
-    field_24.object = 0;
-    field_28.object = 0;
+    natives.object = 0;
+    state_functions.object = 0;
+    events.object = 0;
+    base_type.object = 0;
+    element_type.object = 0;
     field_30.construct();
     field_4c.construct();
 }
@@ -178,9 +178,9 @@ ScriptType *ScriptType::FUN_006d0250(int kind)
     field_44 = 0;
     field_48 = 0;
     set_vftable(this, &ScriptType::vftable);
-    field_8 = kind;
-    field_c = 4;
-    field_2c = -1;
+    value_kind = kind;
+    value_size = 4;
+    type_index = -1;
     return this;
 }
 
@@ -188,12 +188,12 @@ ScriptType *ScriptType::FUN_006ed670(const char *name, int kind)
 {
     construct();
     set_vftable(this, &ScriptType::vftable);
-    field_8 = kind;
-    field_c = 4;
-    field_10.assign(name);
+    value_kind = kind;
+    value_size = 4;
+    this->name.assign(name);
     field_44 = 0;
     field_48 = 0;
-    field_2c = -1;
+    type_index = -1;
     return this;
 }
 
@@ -201,12 +201,12 @@ ScriptType *ScriptType::FUN_006ee9c0(int, ScriptType *of)
 {
     construct();
     set_vftable(this, &ScriptType::vftable);
-    field_8 = 5;
-    field_28.hold(of);
+    value_kind = 5;
+    element_type.hold(of);
     field_44 = 0;
     field_48 = 0;
-    field_c = 4;
-    field_2c = -1;
+    value_size = 4;
+    type_index = -1;
     return this;
 }
 
@@ -215,17 +215,17 @@ void ScriptType::destruct()
     set_vftable(this, &ScriptType::vftable);
     field_4c.destroy();
     field_30.destroy();
-    field_28.destroy();
-    field_24.destroy();
-    field_20.destroy();
-    field_1c.destroy();
-    field_18.destroy();
+    element_type.destroy();
+    base_type.destroy();
+    events.destroy();
+    state_functions.destroy();
+    natives.destroy();
     field_14.destroy();
-    field_10.destroy();
+    name.destroy();
     Counted::destruct();
 }
 
-ScriptType *ScriptType::FUN_006d0220(unsigned flags)
+ScriptType *ScriptType::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -238,12 +238,12 @@ ScriptType *ScriptType::FUN_006d0220(unsigned flags)
 void ScriptType::FUN_006ed880()
 {
     field_14.let_go();
-    field_18.let_go();
-    field_1c.let_go();
-    field_20.let_go();
-    if (field_24)
-        field_24->FUN_006ed880();
-    field_24.let_go();
+    natives.let_go();
+    state_functions.let_go();
+    events.let_go();
+    if (base_type)
+        base_type->FUN_006ed880();
+    base_type.let_go();
     if (field_30.elements) {
         destruct_elements(field_30.elements, field_30.count);
         deallocate(field_30.elements);
@@ -252,44 +252,44 @@ void ScriptType::FUN_006ed880()
     field_30.count = field_30.room = 0;
 }
 
-ScriptType *ScriptType::LS_007050b0(ScriptType *base)
+ScriptType *ScriptType::set_base(ScriptType *base)
 {
-    field_24.hold(base);
+    base_type.hold(base);
     return this;
 }
 
 // One more in a list, made with the first, which takes over its reference
-static __forceinline void add(HeldObject<Class_0073cf64> &list, Class_0073cecc *function)
+static __forceinline void add(HeldObject<FunctionList> &list, ScriptFunctionType *function)
 {
     if (!list) {
-        Class_0073cf64 *made = (Class_0073cf64 *)allocate_cleared(sizeof(Class_0073cf64));
+        FunctionList *made = (FunctionList *)allocate_cleared(sizeof(FunctionList));
         list.take(made ? made->construct() : 0);
     }
-    list->field_8.add(function);
+    list->functions.add(function);
     function->less();
 }
 
-ScriptType *ScriptType::FUN_006ee6e0(Class_0073cecc *state)
+ScriptType *ScriptType::FUN_006ee6e0(ScriptFunctionType *state)
 {
-    add(field_1c, state);
+    add(state_functions, state);
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ee790(Class_0073cecc *event)
+ScriptType *ScriptType::FUN_006ee790(ScriptFunctionType *event)
 {
-    add(field_20, event);
+    add(events, event);
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ee630(Class_0073cecc *native)
+ScriptType *ScriptType::FUN_006ee630(ScriptFunctionType *native)
 {
-    add(field_18, native);
+    add(natives, native);
     return this;
 }
 
-void ScriptType::LS_007051c0(int index)
+void ScriptType::set_type_index(int index)
 {
-    field_2c = index;
+    type_index = index;
 }
 
 int ScriptType::LS_007051e0()
@@ -300,36 +300,36 @@ int ScriptType::LS_007051e0()
 // The types let go of: what each holds first, since they hold each other
 extern "C" void FUN_006ed750()
 {
-    for (int i = 0; i < DAT_00a66cf8.count; i++) {
-        ScriptType *type = DAT_00a66cf8.elements[i];
+    for (int i = 0; i < g_script_types.count; i++) {
+        ScriptType *type = g_script_types.elements[i];
         if (type->field_14)
             type->field_14->release_reference();
         type->field_14.object = 0;
-        if (type->field_18)
-            type->field_18->release_reference();
-        type->field_18.object = 0;
-        type->field_1c.let_go();
-        type->field_20.let_go();
-        if (type->field_24)
-            type->field_24->FUN_006ed880();
-        type->field_24.let_go();
-        type->field_30.FUN_006d1b10(0, -1, 1);
+        if (type->natives)
+            type->natives->release_reference();
+        type->natives.object = 0;
+        type->state_functions.let_go();
+        type->events.let_go();
+        if (type->base_type)
+            type->base_type->FUN_006ed880();
+        type->base_type.let_go();
+        type->field_30.set_size(0, -1, 1);
     }
-    if (DAT_00a66cf8.elements) {
-        HeldObject<ScriptType> *types = DAT_00a66cf8.elements;
-        for (int count = DAT_00a66cf8.count; count; count--, types++)
+    if (g_script_types.elements) {
+        HeldObject<ScriptType> *types = g_script_types.elements;
+        for (int count = g_script_types.count; count; count--, types++)
             types->destruct();
-        deallocate(DAT_00a66cf8.elements);
-        DAT_00a66cf8.elements = 0;
+        deallocate(g_script_types.elements);
+        g_script_types.elements = 0;
     }
-    DAT_00a66cf8.count = DAT_00a66cf8.room = 0;
+    g_script_types.count = g_script_types.room = 0;
 }
 
 // The stream the script natives read and write a running copy's variables
 // through (src/natives_runtime.cpp)
-extern "C" Stream *DAT_00a66d1c;
+extern "C" Stream *g_script_state_stream;
 
 extern "C" void __stdcall FUN_006d1e20(Stream *stream)
 {
-    DAT_00a66d1c = stream;
+    g_script_state_stream = stream;
 }

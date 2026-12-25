@@ -107,7 +107,7 @@ of an i386 COFF object (what `cl /c` writes) with the original's:
 - both disassembled (capstone), every operand that's an address replaced
   by what it names: our relocation's symbol, or the original target's
   name from `symbols.tsv` and the map. Unnamed data is `DAT_xxxxxxxx`, so
-  our C can declare `extern int DAT_00767b28;` and still compare equal.
+  our C can declare `extern int g_is_one_level_file;` and still compare equal.
   The executable's import slots are named `_imp__F`, as VC6's
   `__imp__F@N` is;
 - `match` (same bytes, jumps and names), `reloc` (same bytes, but not the

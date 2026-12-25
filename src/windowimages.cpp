@@ -13,8 +13,8 @@
 
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
-extern "C" float DAT_009dd0f0;
-extern "C" float DAT_009dd0f8;
+extern "C" float g_texture_edge_near;
+extern "C" float g_texture_edge_far;
 
 // One of a piece's sizes in a place that's smaller: where it starts, by the
 // flags' two bits: 1 its middle, 2 anywhere, 3 its end
@@ -32,8 +32,8 @@ static __forceinline int piece_start(int start, int end, int size, int how)
     return start;
 }
 
-int Window::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                         Texture *texture, int number, BYTE flags)
+int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *piece,
+                      Texture *texture, int number, BYTE flags)
 {
     RECT part = *piece;
     if (!(flags & 4)) {
@@ -45,37 +45,37 @@ int Window::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RECT *piec
         part.bottom = rect->bottom - rect->top + part.top;
     }
     float shown[4];
-    float across = (float)texture->texture_images.elements[number].field_c;
+    float across = (float)texture->texture_images.elements[number].width;
     int width = rect->right - rect->left;
     int height = rect->bottom - rect->top;
-    shown[0] = (part.left + DAT_009dd0f0 * 32.0f) / across;
-    shown[2] = (part.top + DAT_009dd0f0 * 32.0f)
-        / texture->texture_images.elements[texture->FUN_00569a10(number)].field_10;
+    shown[0] = (part.left + g_texture_edge_near * 32.0f) / across;
+    shown[2] = (part.top + g_texture_edge_near * 32.0f)
+        / texture->texture_images.elements[texture->image_index(number)].height;
     float right = (float)part.right;
     if (width > 1)
         right += (width - part.right + part.left) / (width - 1);
-    shown[1] = (right + DAT_009dd0f8 * 32.0f) / across;
+    shown[1] = (right + g_texture_edge_far * 32.0f) / across;
     float bottom = (float)part.bottom;
     if (height > 1)
         bottom += (height - part.bottom + part.top) / (height - 1);
-    shown[3] = (bottom + DAT_009dd0f8 * 32.0f)
+    shown[3] = (bottom + g_texture_edge_far * 32.0f)
         / (int)texture->texture_images.elements[texture->image((unsigned)number >> 24 & 0xf,
-                                                   (unsigned)number >> 12 & texture->field_10,
-                                                   texture->field_c & number)].field_10;
+                                                   (unsigned)number >> 12 & texture->second_mask,
+                                                   texture->third_mask & number)].height;
     ScreenPicture *made = new_rectangle(rect);
     if (!made)
         return 0;
     int last = out->count;
     set_size(out, last + 1, -1, 1, (NoSlot *)0);
     out->elements[last] = made;
-    return made->LS_0066eda0(shown, texture, (WORD)number, 0xffffffff, 0, 1, 0, 0, 0, 0);
+    return made->make_picture(shown, texture, (WORD)number, 0xffffffff, 0, 1, 0, 0, 0, 0);
 }
 
 // A line of a text as it's looked at: where its characters end, and its first and
 // last in the text; each looked up when it's asked for
 static __forceinline int line_at(const WindowLook *look, int line)
 {
-    return look->field_2c.elements[line];
+    return look->line_lengths.elements[line];
 }
 
 static __forceinline int line_start(const WindowLook *look, int line)
@@ -96,50 +96,50 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
     RECT place = inner_place();
     RECT at;
     at.left = at.top = at.right = at.bottom = 0;
-    unsigned chosen = FUN_0049bd90_s13();
+    unsigned chosen = caret_and_selection();
     int state = this->state();
     int i;
-    if (of && chosen == (unsigned)of->field_40) {
-        for (i = 0; i < of->field_44.count; i++) {
+    if (of && chosen == (unsigned)of->caret_and_selection) {
+        for (i = 0; i < of->selection_pictures.count; i++) {
             ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
             // Of the text's characters, though it's the selected parts that are counted
-            copy = copy ? copy->LS_0066ec20(of->characters.elements[i]) : 0;
-            int last = made->field_44.count;
-            made->field_44.FUN_00668e80(last + 1, -1, 1);
-            made->field_44.elements[last] = copy;
+            copy = copy ? copy->construct_like(of->characters.elements[i]) : 0;
+            int last = made->selection_pictures.count;
+            made->selection_pictures.set_size(last + 1, -1, 1);
+            made->selection_pictures.elements[last] = copy;
             const RECT &now = look->piece((WORD)state, 1);
-            const RECT &then = look->piece((WORD)of->field_8, 1);
+            const RECT &then = look->piece((WORD)of->state, 1);
             const RECT &now_side = look->piece((WORD)state, 3);
-            const RECT &then_side = look->piece((WORD)of->field_8, 3);
+            const RECT &then_side = look->piece((WORD)of->state, 3);
             int by = then.top - then.bottom - now.top + now.bottom;
-            ScreenPicture *moved = made->field_44.elements[i];
+            ScreenPicture *moved = made->selection_pictures.elements[i];
             OffsetRect(&moved->screen_rect,
                        now_side.right - then_side.right - now_side.left + then_side.left, by);
-            moved->field_58 += by;
-            moved->field_54 += by;
+            moved->drawn_bottom += by;
+            moved->drawn_top += by;
         }
         if ((chosen & 0x3ff) == 0x3ff)
             return 1;
         ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-        made->field_58 = copy ? copy->LS_0066ec20(of->field_58) : 0;
+        made->caret = copy ? copy->construct_like(of->caret) : 0;
         const RECT &now = look->piece((WORD)state, 1);
-        const RECT &then = look->piece((WORD)of->field_8, 1);
+        const RECT &then = look->piece((WORD)of->state, 1);
         Look *own = look;
         GameFont *font = own->called_font_first((WORD)this->state());
         const RECT &now_side = look->piece((WORD)state, 3);
-        const RECT &then_side = look->piece((WORD)of->field_8, 3);
-        int by = font->field_52071 - then.bottom - now.top + then.top + now.bottom;
-        ScreenPicture *caret = made->field_58;
+        const RECT &then_side = look->piece((WORD)of->state, 3);
+        int by = font->descent - then.bottom - now.top + then.top + now.bottom;
+        ScreenPicture *caret = made->caret;
         OffsetRect(&caret->screen_rect,
                    now_side.right - then_side.right - now_side.left + then_side.left, by);
-        caret->field_54 += by;
-        caret->field_58 += by;
+        caret->drawn_top += by;
+        caret->drawn_bottom += by;
         return 1;
     }
 
-    made->field_40 = chosen;
-    made->field_44.FUN_00668e80(0, -1, 1);
-    made->field_58 = 0;
+    made->caret_and_selection = chosen;
+    made->selection_pictures.set_size(0, -1, 1);
+    made->caret = 0;
     DWORD color = look->called_values((WORD)state, 0)
         ? *look->called_values((WORD)state, 0) : 0xffffffff;
     int caret = chosen & 0x3ff;
@@ -147,18 +147,18 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
     int last = chosen >> 20 & 0x3ff;
     GameFont *font = look->called_font_first((WORD)state);
     int before = 0;                     // the characters of the lines above
-    for (i = 0; i < made->field_2c.count; i++) {
+    for (i = 0; i < made->line_lengths.count; i++) {
         if (line_at(made, i) < 0)
             continue;
         if (caret != 0x3ff
             && ((line_start(made, i) < caret && line_end(made, i) >= caret)
                 || (caret == line_start(made, i) && line_at(made, i) & 0x40000000))) {
             at = made->characters.elements[before - line_start(made, i) + caret]->screen_rect;
-            ScreenPicture *shown = font->FUN_0065e970(
-                '|', at.left - (font->field_52064 < 0 ? font->field_52064 : 0),
-                font->line_height * i + made->field_28, &place, color, 10, 0, 0, 0);
+            ScreenPicture *shown = font->draw_character(
+                '|', at.left - (font->shadow_x < 0 ? font->shadow_x : 0),
+                font->line_height * i + made->text_top, &place, color, 10, 0, 0, 0);
             if (shown)
-                made->field_58 = shown;
+                made->caret = shown;
         }
         if (first <= last || last == 0x3ff || first == 0x3ff) {
             if (first == 0x3ff || first <= line_start(made, i))
@@ -182,7 +182,7 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
                 if (whole->right != whole->left) {
                     int number = state_image(look, 0, 0);
                     Texture *texture = state_texture(look, 0, 0);
-                    FUN_00666320(&made->field_44, &at, state_piece(look, 0, 0), texture, number, 0);
+                    add_piece(&made->selection_pictures, &at, state_piece(look, 0, 0), texture, number, 0);
                 }
             }
         }
@@ -207,28 +207,28 @@ void Window::update()
         window_flags &= ~0xc0;
         return;
     }
-    text.assign(FUN_0049bd90_s11() ? FUN_0049bd90_s11() : L"");
-    unsigned flags = FUN_0049bd90_s12();
-    int chosen = FUN_0049bd90_s13();
+    text.assign(shown_text() ? shown_text() : L"");
+    unsigned flags = text_flags();
+    int chosen = caret_and_selection();
     int i;
     for (i = 0; i < images.count; i++) {
         WindowLook *image = images.elements[i];
-        if ((int)image->field_8 == state) {
-            if (image->field_24.is(text.chars()) && images.elements[i]->field_20 == flags
-                && images.elements[i]->field_40 == chosen)
+        if ((int)image->state == state) {
+            if (image->text.is(text.chars()) && images.elements[i]->text_flags == flags
+                && images.elements[i]->caret_and_selection == chosen)
                 break;
             if (same_state < 0)
                 same_state = i;
-        } else if (same_text < 0 && image->field_24.is(text.chars())
-                   && look->called_font_first((WORD)images.elements[i]->field_8)
+        } else if (same_text < 0 && image->text.is(text.chars())
+                   && look->called_font_first((WORD)images.elements[i]->state)
                        == look->called_font_first((WORD)state)) {
-            const RECT &then = look->freed_piece((WORD)images.elements[i]->field_8, 0);
+            const RECT &then = look->freed_piece((WORD)images.elements[i]->state, 0);
             const RECT &now = look->freed_piece((WORD)state, 0);
             if (then.right - then.left == now.right - now.left) {
-                const RECT &then_high = look->freed_piece((WORD)images.elements[i]->field_8, 0);
+                const RECT &then_high = look->freed_piece((WORD)images.elements[i]->state, 0);
                 const RECT &now_high = look->freed_piece((WORD)state, 0);
                 if (then_high.bottom - then_high.top == now_high.bottom - now_high.top
-                    && flags == images.elements[i]->field_20)
+                    && flags == images.elements[i]->text_flags)
                     same_text = i;
             }
         }
@@ -244,12 +244,12 @@ void Window::update()
         WindowLook *made = (WindowLook *)allocate_cleared(sizeof(WindowLook));
         if (!made || !(made = made->construct()))
             return;
-        LS_00671830(made, same_state < 0 ? 0 : images.elements[same_state]);
+        make_frame_images(made, same_state < 0 ? 0 : images.elements[same_state]);
         if (text.buffer && text.buffer->length || flags & 0x100) {
             if (same_text < 0)
-                LS_006745b0(made, 0);
+                make_text_images(made, 0);
             else
-                LS_006745b0(made, images.elements[same_text]);
+                make_text_images(made, images.elements[same_text]);
         }
         if (flags & 0x100)
             make_caret_and_selection(made, same_text < 0 ? 0 : images.elements[same_text]);
@@ -261,6 +261,6 @@ void Window::update()
     }
     window_flags &= ~0xc0;
     Window *child;
-    for (i = 0; (child = FUN_005463a0(i)) != 0; i++)
+    for (i = 0; (child = child_window(i)) != 0; i++)
         child->update();
 }

@@ -1,4 +1,4 @@
-// The map editor's dialog to open a map (0x6b37e0).
+// The map editor's dialog to open a map (open_map_dialog).
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,11 +12,11 @@
 #include "entryname.h"
 
 extern "C" HINSTANCE g_instance;
-extern "C" UnitCommand *DAT_00a40258;       // the command the dialog gives as it's closed
-extern "C" BYTE DAT_00a4028c;               // which of the two lists are constructed, by bit
-extern "C" void FUN_006b4a10();
-extern "C" void FUN_006b4a60();
-extern "C" int __stdcall FUN_005602e0(const GUID *id, Type_00568f70 *header, unsigned version);
+extern "C" UnitCommand *g_open_map_command;  // the command the dialog gives as it's closed
+extern "C" BYTE g_map_lists_made;           // which of the two lists are constructed, by bit
+extern "C" void end_map_titles();
+extern "C" void end_map_files();
+extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 
 enum {
     BUTTON_OPEN = 1,
@@ -36,23 +36,23 @@ const int NAME_LENGTH = 0x40;               // a command's name of a map
 
 static __forceinline void construct_lists()
 {
-    if (!(DAT_00a4028c & 1)) {
-        DAT_00a4028c |= 1;
-        DAT_00a40278.FUN_006fff60();
-        atexit(FUN_006b4a60);
+    if (!(g_map_lists_made & 1)) {
+        g_map_lists_made |= 1;
+        g_map_files.construct_called();
+        atexit(end_map_files);
     }
-    if (!(DAT_00a4028c & 2)) {
-        DAT_00a4028c |= 2;
-        DAT_00a40260.LS_00718670();
-        atexit(FUN_006b4a10);
+    if (!(g_map_lists_made & 2)) {
+        g_map_lists_made |= 2;
+        g_map_titles.construct_empty();
+        atexit(end_map_titles);
     }
 }
 
-static __forceinline void destruct_header(Type_00568f70 &header)
+static __forceinline void destruct_header(FullMissionHeader &header)
 {
-    header.field_b8.destroy();
-    header.field_a4.destroy();
-    header.header.field_0.destroy();
+    header.tile_set_file.destroy();
+    header.land_name.destroy();
+    header.header.mission_name.destroy();
 }
 
 // What a file is called without its path and its extension, in the text's place
@@ -66,28 +66,28 @@ static __forceinline void cut_name(ByteText &path, int start)
 static __forceinline int is_listed(const char *file)
 {
     int i;
-    for (i = 0; i < DAT_00a40278.count; i++)
-        if (DAT_00a40278.elements[i].is(file))
+    for (i = 0; i < g_map_files.count; i++)
+        if (g_map_files.elements[i].is(file))
             break;
-    return i < DAT_00a40278.count;
+    return i < g_map_files.count;
 }
 
 // A map listed by its file, if its header can be read: its title, and what
 // the file is called
-static __forceinline void list_map(ByteText &path, int start, Type_00568f70 &header,
+static __forceinline void list_map(ByteText &path, int start, FullMissionHeader &header,
                                    ByteText &key, WideText &title)
 {
     GUID id = *id_in_index(path.buffer->text);
-    if (!FUN_005602e0(&id, &header, 0))
+    if (!read_map_header(&id, &header, 0))
         return;
-    key.assign(header.field_a4.buffer->text);
+    key.assign(header.land_name.buffer->text);
     if (key.buffer->length)
         look_up_text(&title, key.buffer->text);
     else
         empty_text(title);
     cut_name(path, start);
-    DAT_00a40260.add(title.buffer->text);
-    DAT_00a40278.add(path.buffer->text);
+    g_map_titles.add(title.buffer->text);
+    g_map_files.add(path.buffer->text);
 }
 
 static __forceinline void read_pattern(int resource, ByteText &pattern)
@@ -100,7 +100,7 @@ static __forceinline void read_pattern(int resource, ByteText &pattern)
 // Both lists made: every map there is, but those whose names begin with ! only
 // if the console's variable asks for them. Whether there's any
 static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &title,
-                                   Type_00568f70 &header, ByteText &key, ByteText &other_key)
+                                   FullMissionHeader &header, ByteText &key, ByteText &other_key)
 {
     read_pattern(PATTERN_MAPS, pattern);
     int start = pattern.find('\\', -1) + 1;
@@ -108,7 +108,7 @@ static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &
     if (search < 0)
         return NO_MAPS;
     do {
-        if (DAT_00a66a2c || path.own_char(start) != '!')
+        if (g_editor_singleplayer || path.own_char(start) != '!')
             list_map(path, start, header, key, title);
     } while (!g_index.find_next(search, &path));
     g_index.find_close(search);
@@ -121,7 +121,7 @@ static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &
         return NO_OTHER_MAPS;
     do {
         cut_name(path, start);
-        if ((DAT_00a66a2c || path.own_char(0) != '!') && !is_listed(path.buffer->text))
+        if ((g_editor_singleplayer || path.own_char(0) != '!') && !is_listed(path.buffer->text))
             list_map(path, start, header, other_key, title);
     } while (!g_index.find_next(search, &path));
     g_index.find_close(search);
@@ -144,12 +144,12 @@ static __forceinline void convert(WideText &to, const ByteText &from)
 
 static __forceinline void show_texts(ListControl *list, ByteTextArray *texts)
 {
-    list->LS_006437e0((Class_00734fac *)texts);
+    list->LS_006437e0((FileNameArray *)texts);
 }
 
 static __forceinline void show_texts(ListControl *list, WideTextArray *texts)
 {
-    list->FUN_00635070((LSClass_00759cf0 *)texts);
+    list->add_lines((ListTextArray *)texts);
 }
 
 static __forceinline int is_before(const ByteText &a, const ByteText &b)
@@ -218,18 +218,18 @@ static __forceinline void open_chosen(Dialog *dialog)
     int line = ((ListControl *)dialog->control(LIST_MAPS))->selection();
     if (line < 0)
         return;
-    strcpy(name, DAT_00a40278.elements[line].buffer->text);
-    DAT_00a40258 = new_command();
-    DAT_00a40258->type = COMMAND_OPEN_MAP;
-    DAT_00a40258->field_18 = ADDRESS_WORD(name);
+    strcpy(name, g_map_files.elements[line].buffer->text);
+    g_open_map_command = new_command();
+    g_open_map_command->type = COMMAND_OPEN_MAP;
+    g_open_map_command->parameter = ADDRESS_WORD(name);
     dialog->close(-1);
     if (g_editor_preview) {
         g_editor_preview->close(-1);
-        set_window(g_editor_preview, (Dialog *)DAT_0073cd98);
+        set_window(g_editor_preview, (Dialog *)g_null_object_editor);
     }
 }
 
-extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     construct_lists();
     ByteText path, key, pattern, other_key;
@@ -242,9 +242,9 @@ extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, 
     int result = 1;
     switch (message) {
     case 1: {
-        Type_00568f70 header;
+        FullMissionHeader header;
         header.construct();
-        DAT_00a40258 = 0;
+        g_open_map_command = 0;
         int listed = list_maps(path, pattern, title, header, key, other_key);
         if (listed == MAPS_LISTED) {
             dialog->message(0, BUTTON_BY_FILE, 0);
@@ -259,10 +259,10 @@ extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, 
         break;
     }
     case 2:
-        if (DAT_00a40258)
-            queue_command(DAT_00a40258);
-        DAT_00a40260.set_size(0, -1, 1);
-        DAT_00a40278.FUN_004095a0(0, -1, 1);
+        if (g_open_map_command)
+            queue_command(g_open_map_command);
+        g_map_titles.set_size(0, -1, 1);
+        g_map_files.set_size(0, -1, 1);
         break;
     case 0:
     case WM_LBUTTONDBLCLK:
@@ -276,13 +276,13 @@ extern "C" int __stdcall FUN_006b37e0(Dialog *dialog, unsigned message, int id, 
             break;
         case BUTTON_BY_TITLE: {
             WideText least, other;
-            sort_maps((ListControl *)dialog->control(LIST_MAPS), DAT_00a40260, DAT_00a40278, least,
+            sort_maps((ListControl *)dialog->control(LIST_MAPS), g_map_titles, g_map_files, least,
                       other);
             break;
         }
         case BUTTON_BY_FILE: {
             ByteText least, other;
-            sort_maps((ListControl *)dialog->control(LIST_MAPS), DAT_00a40278, DAT_00a40260, least,
+            sort_maps((ListControl *)dialog->control(LIST_MAPS), g_map_files, g_map_titles, least,
                       other);
             break;
         }

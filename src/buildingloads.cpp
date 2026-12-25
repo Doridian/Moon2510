@@ -26,7 +26,7 @@ __forceinline int is_ours(Building *building, CountedObject *object)
 }
 
 // MFC's RemoveAt, the element let go of out of line
-static __forceinline void drop_at(Class_0072cd00 &waiting, int index)
+static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -40,13 +40,13 @@ static __forceinline void drop_at(Class_0072cd00 &waiting, int index)
 
 __forceinline void ObjectWithOrders::let_go()
 {
-    set_vftable(&field_10, &Class_0072b6b0::vftable);
+    set_vftable(&field_10, &NumberArrayBase::vftable);
     if (field_10.elements) {
         FUN_005f0340(field_10.elements, field_10.count);
         deallocate(field_10.elements);
         field_10.elements = 0;
     }
-    ((Class_0072b6b0 *)&field_10)->FUN_00431d00();
+    ((NumberArrayBase *)&field_10)->FUN_00431d00();
     ::let_go(object);
 }
 
@@ -62,7 +62,7 @@ static __forceinline int lacks(MapObject *object)
 __forceinline int Building::ammunition(int id)
 {
     PlayerResearch *research = player_part()->player->research;
-    return research->FUN_0052bff0(id);
+    return research->best_entry_of_group(id);
 }
 
 // Those for whom its player now has ammunition, moved to those that wait
@@ -84,24 +84,24 @@ void Building::FUN_00431a80()
         }
         hold(object, field_2c0.elements[i].object);
         int a = field_2c0.elements[i].field_4;
-        int tick = field_2c0.elements[i].field_c;
+        int tick = field_2c0.elements[i].since_tick;
         field_2c0.remove_at(i);
         count--;
-        FUN_004313d0(object, tick, a);
+        add_waiting_unit(object, tick, a);
     }
     let_go(object);
 }
 
 // --- what one of them lacks -------------------------------------------------------
 
-static __forceinline void add(Class_007377e4 &loads, int weapon, int id, int count)
+static __forceinline void add(AmmunitionLoadArray &loads, int weapon, int id, int count)
 {
     int index = loads.count;
-    loads.FUN_004bd970(index + 1, -1, 1);
-    Type_0054f070 *load = &loads.elements[index];
-    load->field_0 = weapon;
-    load->field_4 = id;
-    load->field_8 = count;
+    loads.set_size(index + 1, -1, 1);
+    AmmunitionLoad *load = &loads.elements[index];
+    load->weapon_number = weapon;
+    load->ammunition_entry = id;
+    load->amount = count;
 }
 
 BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
@@ -110,17 +110,17 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
     *cost = 0;
     *weight = 0;
     hold(what->supplied_unit, (CActive *)waiting->object);
-    what->field_4 = 0;
-    what->field_8 = waiting->field_c;
-    if (what->field_c.count > 0)
-        what->field_c.count = 0;
+    what->urgency = 0;
+    what->asked_tick = waiting->since_tick;
+    if (what->ammunition.count > 0)
+        what->ammunition.count = 0;
     CActive *object = what->supplied_unit;
     if (IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->building_kind == BUILDING_SILO) {
         Building *silo = (Building *)object;
         if (silo->state != 0xd || !silo->is_on)
             return 1;
-        int id = ammunition(silo->field_224);
+        int id = ammunition(silo->ammunition_entry);
         if (id == -1)
             return 0;
         ParameterValue *values = ::entry_values(id);
@@ -128,14 +128,14 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
             return 0;
         *cost = values[0x10 / 4].word;
         *weight = values[0x5c / 4].word;
-        add(what->field_c, -1, id, 1);
+        add(what->ammunition, -1, id, 1);
         return 3;
     }
     int left_out = 0;
     int needs = 0;
     if (IS_A(object, OBJECT_MINELAYER)) {
         MineLayer *flyer = (MineLayer *)object;
-        int count = flyer->entry_values[0xd0 / 4] - flyer->field_198;
+        int count = flyer->entry_values[0xd0 / 4] - flyer->ammunition;
         if (count) {
             int id = flyer->entry_values[0xcc / 4];
             needs = 1;
@@ -146,7 +146,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
                 return 0;
             *cost += values[0x10 / 4].word * count;
             *weight += values[0x54 / 4].word * count;
-            add(what->field_c, -1, id, count);
+            add(what->ammunition, -1, id, count);
         }
     }
     for (int i = 0; i < 4; i++) {
@@ -155,7 +155,7 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
             continue;
         if (lacks(weapon) && waiting->field_10.index_of(i * 2) == -1) {
             needs = 1;
-            int id = ammunition(((Weapon *)weapon)->field_7c);
+            int id = ammunition(((Weapon *)weapon)->ammunition_entry);
             if (id != -1) {
                 int count = weapon->entry_values[0x88 / 4] - ((Weapon *)weapon)->ammunition;
                 ParameterValue *values = ::entry_values(id);
@@ -166,13 +166,13 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
                 }
                 *cost += values[0x10 / 4].word * count;
                 *weight += values[0x5c / 4].word * count;
-                add(what->field_c, i * 2, id, count);
+                add(what->ammunition, i * 2, id, count);
             }
         }
         weapon = weapon->child(0);
         if (weapon && lacks(weapon) && waiting->field_10.index_of(i * 2 + 1) == -1) {
             needs = 1;
-            int id = ammunition(((Weapon *)weapon)->field_7c);
+            int id = ammunition(((Weapon *)weapon)->ammunition_entry);
             if (id != -1) {
                 int count = weapon->entry_values[0x88 / 4] - ((Weapon *)weapon)->ammunition;
                 ParameterValue *values = ::entry_values(id);
@@ -183,11 +183,11 @@ BYTE Building::FUN_004324b0(ObjectWithOrders *waiting, int room, int money,
                 }
                 *cost += values[0x10 / 4].word * count;
                 *weight += values[0x5c / 4].word * count;
-                add(what->field_c, i * 2 + 1, id, count);
+                add(what->ammunition, i * 2 + 1, id, count);
             }
         }
     }
-    if (what->field_c.count == 0)
+    if (what->ammunition.count == 0)
         return needs == 0;
     return 2 + !left_out;
 }
@@ -212,7 +212,7 @@ int Building::FUN_00432bd0(CActive *vehicle)
             break;
         }
     }
-    destruct_array(&what->field_c, &Class_0072cd80::vftable, what->field_c.elements);
+    destruct_array(&what->ammunition, &Class_0072cd80::vftable, what->ammunition.elements);
     let_go(what->supplied_unit);
     return found;
 }
@@ -238,7 +238,7 @@ int Building::FUN_00433270()
                 && ((Building *)object)->building_kind == BUILDING_SILO) {
                 Building *silo = (Building *)object;
                 if (silo->state == 0xd && silo->is_on) {
-                    int id = ammunition(silo->field_224);
+                    int id = ammunition(silo->ammunition_entry);
                     if (id != -1) {
                         total += ::entry_values(id)[0x5c / 4].word;
                         if (total >= field_2a8)
@@ -248,7 +248,7 @@ int Building::FUN_00433270()
             } else {
                 if (IS_A(object, OBJECT_MINELAYER)) {
                     MineLayer *flyer = (MineLayer *)object;
-                    int lack = flyer->entry_values[0xd0 / 4] - flyer->field_198;
+                    int lack = flyer->entry_values[0xd0 / 4] - flyer->ammunition;
                     if (lack) {
                         total += ::entry_values(flyer->entry_values[0xcc / 4])[0x54 / 4].word * lack;
                         if (total >= field_2a8)
@@ -261,7 +261,7 @@ int Building::FUN_00433270()
                         continue;
                     if (lacks(weapon)
                         && waiting_orders.elements[i].field_10.index_of(k * 2) == -1) {
-                        int id = ammunition(((Weapon *)weapon)->field_7c);
+                        int id = ammunition(((Weapon *)weapon)->ammunition_entry);
                         if (id != -1) {
                             total += ::entry_values(id)[0x5c / 4].word
                                      * (weapon->entry_values[0x88 / 4]
@@ -273,7 +273,7 @@ int Building::FUN_00433270()
                     weapon = weapon->child(0);
                     if (weapon && lacks(weapon)
                         && waiting_orders.elements[i].field_10.index_of(k * 2 + 1) == -1) {
-                        int id = ammunition(((Weapon *)weapon)->field_7c);
+                        int id = ammunition(((Weapon *)weapon)->ammunition_entry);
                         if (id != -1) {
                             total += ::entry_values(id)[0x5c / 4].word
                                      * (weapon->entry_values[0x88 / 4]
@@ -293,24 +293,24 @@ int Building::FUN_00433270()
 // --- a vehicle loaded ---------------------------------------------------------------
 
 // A pair of the unit and the vehicle that goes to it added, both held
-static __forceinline void add(Class_0072ccf0 &pairs, const Type_00438150 &pair)
+static __forceinline void add(HeldPairArray &pairs, const HeldPair &pair)
 {
     int index = pairs.count;
-    pairs.FUN_0058f7a0(index + 1, -1, 1);
-    Type_00438150 *to = &pairs.elements[index];
+    pairs.set_size(index + 1, -1, 1);
+    HeldPair *to = &pairs.elements[index];
     hold(to->field_0, pair.field_0);
     hold(to->field_4, pair.field_4);
 }
 
 static __forceinline void destroy(SupplyRequest *what)
 {
-    destruct_array(&what->field_c, &Class_0072cd80::vftable, what->field_c.elements);
+    destruct_array(&what->ammunition, &Class_0072cd80::vftable, what->ammunition.elements);
     let_go(what->supplied_unit);
 }
 
 static __forceinline void destroy_called(SupplyRequest *what)
 {
-    ((Type_00438a80 *)&what->field_c)->destruct();
+    ((Type_00438a80 *)&what->ammunition)->destruct();
     let_go(what->supplied_unit);
 }
 
@@ -351,16 +351,16 @@ void Building::FUN_00431d10(SupplyVehicle *vehicle)
                 break;
             }
             player_part()->pay(cost, 12);
-            Type_00438150 pair;
+            HeldPair pair;
             start(pair.field_0, waiting_orders.elements[i].object);
             start(pair.field_4, (CountedObject *)vehicle);
-            add(field_2d4, pair);
-            for (int k = 0; k < what->field_c.count; k++)
-                waiting_orders.elements[i].field_10.insert(what->field_c.elements[k].field_0);
+            add(object_pairs, pair);
+            for (int k = 0; k < what->ammunition.count; k++)
+                waiting_orders.elements[i].field_10.insert(what->ammunition.elements[k].weapon_number);
             let_go(pair.field_4);
             FUN_00497010(&pair.field_0);
             i++;
-            destroy(what.operator->());
+            ::destroy(what.operator->());
         } else {
             if (cost > player_part()->money
                 || !vehicle->FUN_0054df50(what.operator->(), weight, &room)) {
@@ -368,10 +368,10 @@ void Building::FUN_00431d10(SupplyVehicle *vehicle)
                 break;
             }
             player_part()->pay(cost, 12);
-            Type_00438150 pair;
+            HeldPair pair;
             start(pair.field_0, waiting_orders.elements[i].object);
             start(pair.field_4, (CountedObject *)vehicle);
-            add(field_2d4, pair);
+            add(object_pairs, pair);
             {
                 int move = waiting_orders.count - (i + 1);
                 ObjectWithOrders *gone = &waiting_orders.elements[i];
@@ -387,7 +387,7 @@ void Building::FUN_00431d10(SupplyVehicle *vehicle)
             count--;
             let_go(pair.field_4);
             let_go(pair.field_0);
-            destroy(what.operator->());
+            ::destroy(what.operator->());
         }
     }
     vehicle->FUN_0054e070();

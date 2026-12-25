@@ -16,23 +16,23 @@
 extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
 extern "C" Level *g_current_level;          // the current level
-extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
+extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 extern "C" int DAT_009db7e0;            // where the camera is, in 1/256: x,
 extern "C" int DAT_009db7dc;            // y
 extern "C" int DAT_009db7d8;            // and z
 
 // The console's commands' settings
 extern "C" int DAT_007501d0;            // the way every mesh faces, or -1
-extern "C" ByteText DAT_009db874;       // a texture shown
+extern "C" ByteText g_shown_texture_name;  // a texture shown
 extern "C" int DAT_009db878;            // the meshes in one texture
 extern "C" int DAT_009db8c4;            // what isn't seen is drawn too
 
 // The marks over the units and buildings (src/screendraw.cpp)
-extern "C" Mesh *DAT_009db86c;
-extern "C" Mesh *DAT_009db868;
-extern "C" Mesh *DAT_009db864;
-extern "C" Mesh *LSDAT_009fca30;
-extern "C" Mesh *LSDAT_009fca2c;
+extern "C" Mesh *g_noise_mesh;
+extern "C" Mesh *g_scream_mesh;
+extern "C" Mesh *g_disabled_mesh;
+extern "C" Mesh *g_disabled_building_mesh;
+extern "C" Mesh *g_no_power_mesh;
 
 extern "C" const char DAT_00750bf8[];   // what tells of a mesh with no texture
 extern "C" const char DAT_00750c0c[];   // that texture's file
@@ -54,7 +54,7 @@ static __forceinline int footprint_seen(PlacedObject *object, int x, int y)
 {
     for (int i = -3; i < 3; i++)
         for (int j = -3; j < 3; j++)
-            if (object->FUN_00548850(i, j) && FUN_00481960(i + x, j + y))
+            if (object->stands_on(i, j) && cell_corner_bits(i + x, j + y))
                 return 1;
     return 0;
 }
@@ -65,13 +65,13 @@ static __forceinline void gather(PlacedObject *object)
     Mesh *mesh = object->mesh;
     mesh->add_spot_lights(object);
     mesh->add_omni_lights(object);
-    if (!object->field_54) {
+    if (!object->is_one_tile) {
         int x = (WORD)object->position.x >> 8;
         int y = (WORD)object->position.y >> 8;
         if (corners(x, y) || footprint_seen(object, x, y))
             g_seen_objects.add(object);
-    } else if (FUN_00481960((WORD)object->position.x >> 8,
-                            (WORD)object->position.y >> 8)) {
+    } else if (cell_corner_bits((WORD)object->position.x >> 8,
+                                (WORD)object->position.y >> 8)) {
         if (!mesh->mesh_kind && !IS(object, 0x80401))
             g_seen_objects.add(object);
         else if (((TreeMesh *)mesh)->is_drawn_first())
@@ -81,8 +81,8 @@ static __forceinline void gather(PlacedObject *object)
     } else if (IS(object, 0x1100401)) {
         // Its other end may be
         Position end;
-        object->FUN_00547ac0_s321(&end);
-        if (FUN_00481960((WORD)end.x >> 8, (WORD)end.y >> 8))
+        object->get_far_end(&end);
+        if (cell_corner_bits((WORD)end.x >> 8, (WORD)end.y >> 8))
             g_seen_effects.add(object);
     }
 }
@@ -109,9 +109,9 @@ extern "C" void __stdcall gather_objects(int all, int layer)
             ListSlot *cell = (ListSlot *)&g_cells[y * GRID_WIDTH + x];
             int index = -1;
             while (cell->next(&index)) {
-                PlacedObject *object = ((MapObject *)cell->array->elements[index])->FUN_004775b0(0);
+                PlacedObject *object = ((MapObject *)cell->array->elements[index])->visit_once(0);
                 if (object && (WORD)object->position.z >> 13 == layer
-                    && (all || object->FUN_0054b6c0(player) || DAT_009db8c4))
+                    && (all || object->is_seen_by(player) || DAT_009db8c4))
                     gather(object);
             }
         }
@@ -171,7 +171,7 @@ extern "C" int nearer_first(const void *a, const void *b)
 static __forceinline void put_mark(const MapObject *object)
 {
     Position point(0, 0, 0);
-    object->mesh->FUN_005f0030(MARK_SLOT, 0, &point);
+    object->mesh->position_of_slot(MARK_SLOT, 0, &point);
     put_node((WORD)object->position.x * TILE, (WORD)object->position.y * TILE,
              height_of(object) * TILE);
     if ((WORD)point.x != NO_SLOT) {
@@ -182,8 +182,8 @@ static __forceinline void put_mark(const MapObject *object)
         g_node_to_map.rows[3][1] = ALONG(1);
         g_node_to_map.rows[3][2] = ALONG(2);
     }
-    turn_node(object->heading, -object->field_2b & 0xff, object->field_2c);
-    DAT_009dd094 = 0;
+    turn_node(object->heading, -object->tilt & 0xff, object->roll);
+    g_texture_image_index = 0;
 }
 
 // The object under the mouse: the first, or a nearer one at a depth
@@ -208,13 +208,13 @@ static __forceinline double turned_origin(int axis)
 
 static __forceinline double node_depth()
 {
-    double x = turned_origin(0) + g_camera_record.field_0[0];
-    double y = turned_origin(1) + g_camera_record.field_0[1];
+    double x = turned_origin(0) + g_camera_record.offset[0];
+    double y = turned_origin(1) + g_camera_record.offset[1];
     double z = turned_origin(2);
-    return (g_camera_record.field_0[2]
-            - ((x * g_camera_record.field_64[0] + y * g_camera_record.field_64[1])
-                   * g_camera_record.field_6c[1]
-               + z * g_camera_record.field_6c[0]))
+    return (g_camera_record.offset[2]
+            - ((x * g_camera_record.row_factors[0] + y * g_camera_record.row_factors[1])
+                   * g_camera_record.depth_factors[1]
+               + z * g_camera_record.depth_factors[0]))
         * g_depth_step;
 }
 
@@ -229,12 +229,12 @@ static __forceinline double object_depth(const MapObject *object)
 }
 
 #define UNDER_MOUSE(depth)                                                       \
-    if (!*under && DAT_009db8d0) {                                               \
+    if (!*under && g_mouse_in_drawn_view) {                                      \
         *under = object;                                                         \
         object->references++;                                                    \
     } else {                                                                     \
         double how_far = depth;                                                  \
-        if (nearest > how_far && DAT_009db8d0) {                                 \
+        if (nearest > how_far && g_mouse_in_drawn_view) {                        \
             nearest = (float)how_far;                                            \
             found(under, object);                                                \
         }                                                                        \
@@ -248,10 +248,10 @@ static __forceinline unsigned draw_part(MapObject *part, const float *place)
     put_at(place);
     turn_to(part);
     Matrix matrix = g_matrix_stack[g_matrix_stack_size - 1];
-    g_barrel_tilt = part->field_2b;
+    g_barrel_tilt = part->tilt;
     matrix.multiply(&g_node_to_map);
     g_node_to_map = matrix;
-    mesh->field_18 = frames_of(part);
+    mesh->animation_places = frames_of(part);
     return mesh->draw(part);
 }
 
@@ -259,18 +259,18 @@ static __forceinline unsigned draw_part(MapObject *part, const float *place)
 // hot it is
 static __forceinline void set_looks(PlacedObject *object, Texture *texture)
 {
-    DAT_009dcd9c = object->FUN_00546c40();
+    g_view_turn = object->FUN_00546c40();
     unsigned harm = object->max_hp();
     if (harm)
         harm = ((harm - object->GetHP()) << 4) / (harm + 1);
-    DAT_009dd094 = (object->FUN_0049bd90_s81() | harm << 12) << 12;
+    g_texture_image_index = (object->get_player_number() | harm << 12) << 12;
     if (DAT_009db878) {
-        DAT_009dc3d0 = 0;
-        texture->use(DAT_009dd094, 0x1000);
-        DAT_009dc3d0 = 1;
+        g_takes_no_images = 0;
+        texture->use(g_texture_image_index, 0x1000);
+        g_takes_no_images = 1;
     }
-    DAT_009dd098 = object->field_60 >> 4;
-    unsigned most = (WORD)object->FUN_005463b0_s55();
+    g_image_over_view = object->cover >> 4;
+    unsigned most = (WORD)object->get_max_temperature();
     if (most) {
         unsigned heat = object->GetTemperature();
         unsigned quarter = most >> 2;
@@ -292,22 +292,22 @@ static __forceinline int short_of_power(Building *building, WORD player,
     int needs = building->entry_values[53] > 0;
     return needs && !(building->building_flags & 4) && kind != 0x23 && kind != 0x24
         && building->player_part()->player->player_bit == player
-        && (unsigned)part->get_level()->field_40 > 80;
+        && (unsigned)part->get_level()->mission_ticks > 80;
 }
 
 // The kept faces' textures as the arrays make them and let them go
-static __forceinline void construct_elements(Type_005fff60 *elements, int count)
+static __forceinline void construct_elements(KeptLook *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
-        ::new ((void *)&elements->field_0) Type_005ca120;
+        ::new ((void *)&elements->texture) HeldMeshTexture;
 }
 
-static __forceinline void destruct_elements(Type_005fff60 *elements, int count)
+static __forceinline void destruct_elements(KeptLook *elements, int count)
 {
     for (; count; count--, elements++)
-        if (elements->field_0)
-            elements->field_0->release_reference();
+        if (elements->texture)
+            elements->texture->release_reference();
 }
 
 // Room for so many more kept faces
@@ -318,7 +318,7 @@ extern "C" void __stdcall draw_objects(MapObject **under)
     float nearest = FAR_AWAY;
     PlayerPart *part_of_player = g_interface->get_part();
     WORD player = part_of_player->player->player_bit;
-    Texture *texture = FUN_005ece90(DAT_00750c0c);
+    Texture *texture = find_texture(DAT_00750c0c);
     float x, y, z;
     camera_place(&x, &y, &z);
     DAT_009db7e0 = (int)(x * 256.0f);
@@ -329,68 +329,68 @@ extern "C" void __stdcall draw_objects(MapObject **under)
     for (int i = 0; i < g_seen_objects.count; i++) {
         PlacedObject *object = (PlacedObject *)g_seen_objects.elements[i];
         Mesh *mesh = object->mesh;
-        mesh->field_18 = frames_of(object);
+        mesh->animation_places = frames_of(object);
         put_node((WORD)object->position.x * TILE, (WORD)object->position.y * TILE,
                  height_of(object) * TILE);
         turn_node(DAT_007501d0 != -1 ? DAT_007501d0 : object->heading,
-                  -object->field_2b & 0xff, object->field_2c);
+                  -object->tilt & 0xff, object->roll);
         set_looks(object, texture);
-        if (!((GeometryMesh *)mesh)->field_5d8.field_2c)
+        if (!((GeometryMesh *)mesh)->first_node.texture)
             MessageBoxA(0, DAT_00750bf8, mesh->name.chars(), 0);
-        if (mesh->draw(object) && DAT_009db570 && object->FUN_00546c50_s297())
+        if (mesh->draw(object) && g_looks_under_mouse && object->is_numbered())
             UNDER_MOUSE(object_depth(object));
         for (int slot = 0; slot < 4; slot++) {
             MapObject *part = object->child(slot);
             if (!part)
                 continue;
             push_matrix();
-            if (draw_part(part, mesh->field_1c[slot]) && DAT_009db570
-                && object->FUN_00546c50_s297())
+            if (draw_part(part, mesh->points_of_slots[slot]) && g_looks_under_mouse
+                && object->is_numbered())
                 UNDER_MOUSE(node_depth());
             MapObject *on_it = part->child(0);
             if (on_it) {
                 push_matrix();
-                if (draw_part(on_it, part->mesh->field_1c[0]) && DAT_009db570
-                    && object->FUN_00546c50_s297())
+                if (draw_part(on_it, part->mesh->points_of_slots[0]) && g_looks_under_mouse
+                    && object->is_numbered())
                     UNDER_MOUSE(node_depth());
                 g_matrix_stack_size--;
             }
             pop_matrix();
         }
-        g_ambient_light = DAT_009dcfe8;
-        DAT_009dc3d0 = 0;
+        g_ambient_light = g_scene_ambient_light;
+        g_takes_no_images = 0;
 
         // The marks over it
         if (object->FUN_005463a0_s307(player) && object->LS_004ede90()) {
             put_mark(object);
-            DAT_009db86c->draw(0);
+            g_noise_mesh->draw(0);
         }
         if (IS(object, OBJECT_ACTIVE)) {
             CActive *unit = (CActive *)object;
             if (unit->field_c3 & 0x11) {
                 put_mark(unit);
-                DAT_009db868->draw(0);
+                g_scream_mesh->draw(0);
             }
             if (unit->flags & 8) {
                 put_mark(unit);
                 if (IS(unit, OBJECT_BUILDING))
-                    LSDAT_009fca30->draw(0);
+                    g_disabled_building_mesh->draw(0);
                 else
-                    DAT_009db864->draw(0);
+                    g_disabled_mesh->draw(0);
             }
             if (IS(unit, OBJECT_BUILDING)
                 && short_of_power((Building *)unit, player, part_of_player)) {
                 put_mark(unit);
-                LSDAT_009fca2c->draw(0);
+                g_no_power_mesh->draw(0);
             }
         }
 
-        if (DAT_009dcdb8 + ROOM > DAT_009dcdc0.count) {
-            array_set_size_step(&DAT_009dcf50, DAT_009dcf50.count + ROOM * 3, -1, 0);
-            array_set_size_step(&DAT_009dcdc0, DAT_009dcdc0.count + ROOM, -1, 0);
+        if (g_kept_face_count + ROOM > g_kept_looks.count) {
+            array_set_size_step(&g_kept_vertices, g_kept_vertices.count + ROOM * 3, -1, 0);
+            array_set_size_step(&g_kept_looks, g_kept_looks.count + ROOM, -1, 0);
         }
     }
-    DAT_009dc3d0 = 0;
+    g_takes_no_images = 0;
     if (texture)
         texture->release_reference();
 }

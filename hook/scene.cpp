@@ -15,7 +15,7 @@ extern "C" unsigned g_world_tick;    // the world tick counter
 
 static void mark(int entry, int x, int y, BYTE turn)
 {
-    GroundMark *made = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
     if (!made)
         return;
     made->construct();
@@ -24,16 +24,16 @@ static void mark(int entry, int x, int y, BYTE turn)
     made->make_from_entry(entry);
     made->set_seen_by(0xffff);          // seen by every player
     made->place_at(&at, turned, 1);
-    made->FUN_0045ebd0();
+    made->mark_cell();
     made->give_up();
 }
 
 extern "C" void *__stdcall FUN_00460b30(unsigned size);    // the beams' pool
-extern "C" void *__stdcall FUN_0045fcf0(unsigned size);    // the shots'
+extern "C" void *__stdcall allocate_shot(unsigned size);   // the shots'
 
 static void join(int entry, MapObject *from, MapObject *to)
 {
-    Class_0072c21c *made = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
+    BuildingBeam *made = (BuildingBeam *)FUN_00460b30(sizeof(BuildingBeam));
     if (!made)
         return;
     made->construct();
@@ -50,32 +50,33 @@ static Position above(int x, int y, int height)
 
 static void shoot(int entry, Position from, Position to)
 {
-    Shot *made = (Shot *)FUN_0045fcf0(sizeof(Shot));
+    Shot *made = (Shot *)allocate_shot(sizeof(Shot));
     if (!made)
         return;
     BYTE turned[4] = { 0, 0, 0, 0 };
     made->construct();
     made->make_from_entry(entry);
     made->set_seen_by(0xffff);          // seen by every player
-    made->FUN_0049bea0(0, 0x10, 0, 0, 0);
+    made->set_shooter(0, 0x10, 0, 0, 0);
     made->place_at(&from, turned, 1);
-    made->FUN_0049ca20(&to);
+    made->aim_at_position(&to);
     made->give_up();
 }
 
-extern "C" int DAT_009db890, DAT_009db88c, DAT_009db888, DAT_009db884, DAT_009db880, DAT_009db87c;
-extern "C" int DAT_007501c8, LSDAT_009fca4c, DAT_009db8e0;
+extern "C" int g_shows_hit_points_bar, g_shows_shield_bar, g_shows_electronics_bar, g_shows_ammunition_bar,
+    g_shows_experience_bar, g_shows_temperature_bar;
+extern "C" int DAT_007501c8, g_shows_damaged_selection, DAT_009db8e0;
 
 static void bars(WORD which)
 {
-    DAT_009db890 = (which & BAR_HP) != 0;
-    DAT_009db88c = (which & BAR_SHIELD) != 0;
-    DAT_009db888 = (which & BAR_ELECTRONICS) != 0;
-    DAT_009db884 = (which & BAR_AMMO) != 0;
-    DAT_009db880 = (which & BAR_RANK) != 0;
-    DAT_009db87c = (which & BAR_TEMPERATURE) != 0;
+    g_shows_hit_points_bar = (which & BAR_HP) != 0;
+    g_shows_shield_bar = (which & BAR_SHIELD) != 0;
+    g_shows_electronics_bar = (which & BAR_ELECTRONICS) != 0;
+    g_shows_ammunition_bar = (which & BAR_AMMO) != 0;
+    g_shows_experience_bar = (which & BAR_RANK) != 0;
+    g_shows_temperature_bar = (which & BAR_TEMPERATURE) != 0;
     DAT_007501c8 = (which & BAR_UNDER_MOUSE) != 0;
-    LSDAT_009fca4c = (which & BAR_HIT_LATELY) != 0;
+    g_shows_damaged_selection = (which & BAR_HIT_LATELY) != 0;
     DAT_009db8e0 = (which & BAR_OTHERS_MARKS) != 0;
 }
 
@@ -83,13 +84,13 @@ static void state(CActive *unit, int which, short value)
 {
     switch (which) {
     case STATE_HP: unit->hit_points = value; break;
-    case STATE_SHIELD_KIND: unit->FUN_0040d7d0(value); break;
+    case STATE_SHIELD_KIND: unit->own_fit_shield(value); break;
     case STATE_SHIELD: unit->shield = value; break;
     case STATE_ELECTRONICS: unit->electronics = value; break;
     case STATE_TEMPERATURE: unit->temperature = value; break;
-    case STATE_RANK: unit->field_ba = (BYTE)value; break;
+    case STATE_RANK: unit->rank = (BYTE)value; break;
     case STATE_SEEN: unit->set_seen_by((WORD)value); break;
-    case STATE_HIT_NOW: unit->field_d0 = g_world_tick; break;
+    case STATE_HIT_NOW: unit->last_hit_tick = g_world_tick; break;
     }
 }
 
@@ -101,10 +102,10 @@ static bool unit_order(WORD type, const short *p, MapObject *const *objects, int
         bars(p[0]);
         return true;
     case SELECTED:
-        g_interface->FUN_00480330(0);
+        g_interface->unselect(0);
         for (i = 0; i < count; i++)
-            g_interface->FUN_0047fed0(static_cast<CActive *>(objects[i]), 0,
-                                      g_interface->level_index);
+            g_interface->select(static_cast<CActive *>(objects[i]), 0,
+                                g_interface->level_index);
         return true;
     case GROUPED:
         if (count) {
@@ -161,11 +162,11 @@ bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int c
         return true;
     case SETTING:
         if (p[0] == FOG_OF_WAR)
-            FUN_00618840(p[1]);
+            set_fog_mode(p[1]);
         else if (p[1])
-            FUN_00618870(p[0]);
+            switch_graph_on(p[0]);
         else
-            FUN_00618a60(p[0]);
+            switch_graph_off(p[0]);
         return true;
     }
     return false;

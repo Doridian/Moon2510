@@ -41,7 +41,7 @@ static __forceinline void pay(CActive *unit, int cost)
 static __forceinline void count_one(CActive *unit)
 {
     PlayerPart *player = unit->player_part();
-    player->statistics.field_4c++;
+    player->statistics.shields_bought++;
 }
 
 // The unit's own class finds its parts again after they changed
@@ -99,21 +99,21 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
     pay(this, cost);
     int change = FUN_00411b00(entry_values[(0x6c / 4) + place]);
     if (change != -1) {
-        Class_0073832c *changing = (Class_0073832c *)make_map_object(change, 0, 0);
-        changing->FUN_00550db0(this, what, place, entry, upper);
+        WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
+        changing->put_on_unit(this, what, place, entry, upper);
         if (changing)
             changing->give_up();
     } else {
         if ((what & 1) && (what & 2)) {
             MapObject *old = child(place);
             if (old)
-                FUN_00630160(old, place);
+                remove_child(old, place);
             MapObject *made = make_map_object(entry, 0, 0);
-            FUN_00667c90(made, place, 0);
-            made->FUN_00547ac0(-1);
+            put_child(made, place, 0);
+            made->set_up(-1);
             MapObject *on_it = make_map_object(upper, 0, 0);
-            made->FUN_00667c90(on_it, -1, 0);
-            on_it->FUN_00547ac0(-1);
+            made->put_child(on_it, -1, 0);
+            on_it->set_up(-1);
             on_it->give_up();
             made->give_up();
         } else if (what & 1) {
@@ -125,13 +125,13 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
                     if (kept)
                         ++kept->references;
                 }
-                FUN_00630160(old, place);
+                remove_child(old, place);
             }
             MapObject *made = make_map_object(entry, 0, 0);
-            FUN_00667c90(made, place, 0);
-            made->FUN_00547ac0(-1);
+            put_child(made, place, 0);
+            made->set_up(-1);
             if (kept && masks_match(made->entry_values[0x40 / 4], kept->entry_values[0x3c / 4]))
-                made->FUN_00667c90(kept, -1, 0);
+                made->put_child(kept, -1, 0);
             made->give_up();
             if (kept)
                 kept->give_up();
@@ -140,15 +140,15 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
             if (!mount)
                 return;
             if (mount->child(0))
-                mount->FUN_00630160(mount->child(0), -1);
+                mount->remove_child(mount->child(0), -1);
             MapObject *on_it = make_map_object(entry, 0, 0);
-            mount->FUN_00667c90(on_it, -1, 0);
-            on_it->FUN_00547ac0(-1);
+            mount->put_child(on_it, -1, 0);
+            on_it->set_up(-1);
             on_it->give_up();
         } else {
             MapObject *old = child(place);
             if (old)
-                FUN_00630160(old, place);
+                remove_child(old, place);
         }
         player_part()->FUN_004cdbb0(this, 2);
         parts_changed(this);
@@ -165,7 +165,7 @@ static __forceinline int paid(CActive *unit, int entry)
         if (unit->player_part()->is_base == 1)
             unit->player_part()->say(5, 0);
         else
-            unit->FUN_004107b0(4, 0);
+            unit->say_message(4, 0);
         return 0;
     }
     pay(unit, cost);
@@ -189,13 +189,13 @@ void CActive::FUN_004113b0()
         if (!mount)
             continue;
         int mounted = mount->entry_id;
-        int entry = player_part()->player->research->FUN_0052c0d0(mounted);
+        int entry = player_part()->player->research->best_part(mounted);
         if (entry == -1 || (entry & 0xffff) <= (mount->entry_id & 0xffff))
             entry = -1;
         MapObject *on_it = mount->child(0);
         if (on_it) {
             int mounted = on_it->entry_id;
-            upper = player_part()->player->research->FUN_0052c0d0(mounted);
+            upper = player_part()->player->research->best_part(mounted);
             if (upper == -1 || (upper & 0xffff) <= (on_it->entry_id & 0xffff))
                 upper = -1;
         }
@@ -220,11 +220,11 @@ void CActive::FUN_004113b0()
             continue;
         int change = FUN_00411b00(entry_values[(0x6c / 4) + place]);
         if (change != -1) {
-            Class_0073832c *changing = (Class_0073832c *)make_map_object(change, 0, 0);
+            WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
             if (entry == -1)
-                changing->FUN_00550db0(this, what, place, upper, -1);
+                changing->put_on_unit(this, what, place, upper, -1);
             else
-                changing->FUN_00550db0(this, what, place, entry, upper);
+                changing->put_on_unit(this, what, place, entry, upper);
             if (changing)
                 changing->give_up();
         } else {
@@ -236,30 +236,30 @@ void CActive::FUN_004113b0()
                     if (has_kind(old, 0x102)) {
                         weapon = 1;
                         count = ((Weapon *)old)->ammunition;
-                        looks = ((Weapon *)old)->field_70;
+                        looks = ((Weapon *)old)->seeks_targets;
                     }
                     MapObject *old_upper = old->child(0);
                     if (old_upper && has_kind(old_upper, 0x102)) {
                         upper_weapon = 1;
                         upper_count = ((Weapon *)old_upper)->ammunition;
-                        upper_looks = ((Weapon *)old_upper)->field_70;
+                        upper_looks = ((Weapon *)old_upper)->seeks_targets;
                     }
-                    FUN_00630160(old, place);
+                    remove_child(old, place);
                 }
                 MapObject *made = make_map_object(entry, 0, 0);
-                FUN_00667c90(made, place, 0);
-                made->FUN_00547ac0(-1);
+                put_child(made, place, 0);
+                made->set_up(-1);
                 if (weapon && has_kind(made, 0x102)) {
-                    ((Weapon *)made)->FUN_0044cfb0(count);
-                    ((Weapon *)made)->FUN_00452990(looks);
+                    ((Weapon *)made)->set_ammunition(count);
+                    ((Weapon *)made)->set_seeks_targets(looks);
                 }
                 MapObject *made_upper = make_map_object(upper, 0, 0);
-                made->FUN_00667c90(made_upper, -1, 0);
-                made_upper->FUN_00547ac0(-1);
+                made->put_child(made_upper, -1, 0);
+                made_upper->set_up(-1);
                 // The game asks the lower one's kind, not the upper one's
                 if (upper_weapon && has_kind(made, 0x102)) {
-                    ((Weapon *)made_upper)->FUN_0044cfb0(upper_count);
-                    ((Weapon *)made_upper)->FUN_00452990(upper_looks);
+                    ((Weapon *)made_upper)->set_ammunition(upper_count);
+                    ((Weapon *)made_upper)->set_seeks_targets(upper_looks);
                 }
                 made_upper->give_up();
                 made->give_up();
@@ -271,24 +271,24 @@ void CActive::FUN_004113b0()
                     if (has_kind(old, 0x102)) {
                         weapon = 1;
                         count = ((Weapon *)old)->ammunition;
-                        looks = ((Weapon *)old)->field_70;
+                        looks = ((Weapon *)old)->seeks_targets;
                     }
                     if (old->child(0)) {
                         kept = old->child(0);
                         if (kept)
                             ++kept->references;
                     }
-                    FUN_00630160(old, place);
+                    remove_child(old, place);
                 }
                 MapObject *made = make_map_object(entry, 0, 0);
-                FUN_00667c90(made, place, 0);
-                made->FUN_00547ac0(-1);
+                put_child(made, place, 0);
+                made->set_up(-1);
                 if (weapon && has_kind(made, 0x102)) {
-                    ((Weapon *)made)->FUN_0044cfb0(count);
-                    ((Weapon *)made)->FUN_00452990(looks);
+                    ((Weapon *)made)->set_ammunition(count);
+                    ((Weapon *)made)->set_seeks_targets(looks);
                 }
                 if (kept && masks_match(made->entry_values[0x40 / 4], kept->entry_values[0x3c / 4]))
-                    made->FUN_00667c90(kept, -1, 0);
+                    made->put_child(kept, -1, 0);
                 made->give_up();
                 if (kept)
                     kept->give_up();
@@ -302,16 +302,16 @@ void CActive::FUN_004113b0()
                     if (has_kind(old, 0x102)) {
                         weapon = 1;
                         upper_count = ((Weapon *)old)->ammunition;
-                        upper_looks = ((Weapon *)old)->field_70;
+                        upper_looks = ((Weapon *)old)->seeks_targets;
                     }
-                    holder->FUN_00630160(holder->child(0), -1);
+                    holder->remove_child(holder->child(0), -1);
                 }
                 MapObject *made = make_map_object(upper, 0, 0);
-                holder->FUN_00667c90(made, -1, 0);
-                made->FUN_00547ac0(-1);
+                holder->put_child(made, -1, 0);
+                made->set_up(-1);
                 if (weapon && has_kind(made, 0x102)) {
-                    ((Weapon *)made)->FUN_0044cfb0(upper_count);
-                    ((Weapon *)made)->FUN_00452990(upper_looks);
+                    ((Weapon *)made)->set_ammunition(upper_count);
+                    ((Weapon *)made)->set_seeks_targets(upper_looks);
                 }
                 made->give_up();
             }

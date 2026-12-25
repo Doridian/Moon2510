@@ -10,20 +10,20 @@
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int g_mouse_position;
-extern "C" int DAT_00a3d534;
+extern "C" int g_mouse_position_y;
 extern "C" int g_screen_width;
 extern "C" int g_screen_height;
-extern "C" float DAT_00a3d2dc;          // the dialogs' scale, down
+extern "C" float g_dialog_unit_scale;   // the dialogs' scale, down
 
 // The windows shown, the last the topmost
-extern "C" Window *__stdcall FUN_00668150(int x, int y);            // the topmost at a point, or 0
-extern "C" void __stdcall FUN_00668980(Window *window);              // taken from them
+extern "C" Window *__stdcall child_window_at(int x, int y);         // the topmost at a point, or 0
+extern "C" void __stdcall remove_shown_window(Window *window);       // taken from them
 
 // Placed for its control, and drawn
-__forceinline int Class_0073c02c::put(Window *control, int left, int top, int right,
-                                      int bottom, Look *look)
+__forceinline int ScrollThumb::put(Window *control, int left, int top, int right,
+                                   int bottom, Look *look)
 {
-    field_58 = control;
+    this->control = control;
     RECT rect;
     rect.left = left;
     rect.top = top;
@@ -34,7 +34,7 @@ __forceinline int Class_0073c02c::put(Window *control, int left, int top, int ri
 
 // --- the thumbs -------------------------------------------------------------
 
-Class_0073c02c *Class_0073c02c::FUN_00630170(unsigned flags)
+ScrollThumb *ScrollThumb::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -43,17 +43,17 @@ Class_0073c02c *Class_0073c02c::FUN_00630170(unsigned flags)
     return this;
 }
 
-int Class_0073c02c::FUN_006301a0()
+int ScrollThumb::own_state()
 {
-    return field_58->state();
+    return control->state();
 }
 
-Window *Class_0073c02c::FUN_006301b0()
+Window *ScrollThumb::FUN_006301b0()
 {
-    return field_58;
+    return control;
 }
 
-Class_0073c0b0 *Class_0073c0b0::FUN_00630e30(unsigned flags)
+ProgressThumb *ProgressThumb::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -63,7 +63,7 @@ Class_0073c0b0 *Class_0073c0b0::FUN_00630e30(unsigned flags)
 
 // --- sliders ----------------------------------------------------------------
 
-Class_0073bf7c *Class_0073bf7c::FUN_0062f660(unsigned flags)
+RangeControl *RangeControl::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     let_go_window(thumb);
@@ -73,53 +73,53 @@ Class_0073bf7c *Class_0073bf7c::FUN_0062f660(unsigned flags)
     return this;
 }
 
-void Class_0073bf7c::destruct()
+void RangeControl::destruct()
 {
     set_vftable(this, &vftable);
     let_go_window(thumb);
     destroy_control(this);
 }
 
-int Class_0073bf7c::FUN_0062f720(unsigned flags, const RECT *rect, Window *window, int id,
-                                 Look *look, Look *thumb, unsigned where)
+int RangeControl::make_range_control(unsigned flags, const RECT *rect, Window *window, int id,
+                                     Look *look, Look *thumb, unsigned where)
 {
     RECT whole;
-    field_6c = 0;
-    Class_0073c02c *part = new_part<Class_0073c02c>();
+    thumb_share = 0;
+    ScrollThumb *part = new_part<ScrollThumb>();
     if (this->thumb)
         this->thumb->release_reference();
     this->thumb = part;
     if (flags & 0x10000) {
-        if (!FUN_0062b080(flags, rect, look, window, id, where))
+        if (!make(flags, rect, look, window, id, where))
             return 0;
         whole = this->rect();
         int start = height(look->piece(0, 1)) + screen_place.top;
         int end = screen_place.bottom - height(look->piece(0, 2));
-        field_70 = end - height(thumb->piece(0, 0)) - start;
-        field_74 = start;
+        thumb_travel = end - height(thumb->piece(0, 0)) - start;
+        thumb_start = start;
         int last = height(thumb->piece(0, 0)) + start;
-        Type_005d6b60 place;
-        Class_0073c02c *made = (Class_0073c02c *)this->thumb;
-        place.FUN_005d6b60();
-        made->field_58 = this;
+        ClearedRect place;
+        ScrollThumb *made = (ScrollThumb *)this->thumb;
+        place.clear();
+        made->control = this;
         place.left = whole.left;
         place.top = start;
         place.right = whole.right;
         place.bottom = last;
         made->place(place, thumb, 0);
     } else {
-        if (!FUN_0062b080(flags, rect, look, window, id, where))
+        if (!make(flags, rect, look, window, id, where))
             return 0;
         whole = this->rect();
         int start = width(look->piece(0, 3)) + screen_place.left;
         int end = screen_place.right - width(look->piece(0, 4));
-        field_70 = end - width(thumb->piece(0, 0)) - start;
-        field_74 = start;
+        thumb_travel = end - width(thumb->piece(0, 0)) - start;
+        thumb_start = start;
         int last = width(thumb->piece(0, 0)) + start;
-        Type_005d6b60 place;
-        Class_0073c02c *made = (Class_0073c02c *)this->thumb;
-        place.FUN_005d6b60();
-        made->field_58 = this;
+        ClearedRect place;
+        ScrollThumb *made = (ScrollThumb *)this->thumb;
+        place.clear();
+        made->control = this;
         place.left = start;
         place.top = whole.top;
         place.right = last;
@@ -129,49 +129,49 @@ int Class_0073bf7c::FUN_0062f720(unsigned flags, const RECT *rect, Window *windo
     return 1;
 }
 
-void Class_0073bf7c::FUN_0062fa70(float at)
+void RangeControl::put_thumb(float at)
 {
     put(at);
 }
 
-Window *Class_0073bf7c::FUN_0062faf0(int index)
+Window *RangeControl::own_child_window(int index)
 {
     if (index == 0)
         return thumb;
     return 0;
 }
 
-int Class_0073bf7c::FUN_0062fb10(int x, int y)
+int RangeControl::FUN_0062fb10(int x, int y)
 {
     if (control_flags & 0x10000)
-        field_74 += y;
+        thumb_start += y;
     else
-        field_74 += x;
+        thumb_start += x;
     return 1;
 }
 
-int Class_0073bf7c::FUN_0062fb50(int x, int y)
+int RangeControl::part_at(int x, int y)
 {
     int on;
     if (control_flags & 0x10000) {
-        if (y < field_74)
+        if (y < thumb_start)
             on = 1;
         else if (y < thumb->screen_place.top)
             on = 2;
         else if (y < thumb->screen_place.bottom)
             on = 0;
-        else if (y >= height(thumb->screen_place) + field_70 + field_74)
+        else if (y >= height(thumb->screen_place) + thumb_travel + thumb_start)
             on = -1;
         else
             on = -2;
     } else {
-        if (x < field_74)
+        if (x < thumb_start)
             on = 1;
         else if (x < thumb->screen_place.left)
             on = 2;
         else if (x < thumb->screen_place.right)
             on = 0;
-        else if (x >= width(thumb->screen_place) + field_70 + field_74)
+        else if (x >= width(thumb->screen_place) + thumb_travel + thumb_start)
             on = -1;
         else
             on = -2;
@@ -181,98 +181,98 @@ int Class_0073bf7c::FUN_0062fb50(int x, int y)
     return on;
 }
 
-int Class_0073bf7c::FUN_0062fc00(int x, int y, int keys)
+int RangeControl::own_left_pressed(int x, int y, int keys)
 {
     if (control_flags & 1)
         return 0;
-    int on = field_78 = FUN_0062fb50(x, y);
+    int on = pressed_part = part_at(x, y);
     if (magnitude(on) == 2) {
         float at;
         if (control_flags & 0x10000)
-            at = (float)(y - height(thumb->screen_place) / 2 - field_74);
+            at = (float)(y - height(thumb->screen_place) / 2 - thumb_start);
         else
-            at = (float)(x - width(thumb->screen_place) / 2 - field_74);
+            at = (float)(x - width(thumb->screen_place) / 2 - thumb_start);
         if (at < 0)
             at = 0;
-        float range = (float)field_70;
+        float range = (float)thumb_travel;
         if (at > range)
             at = range;
-        at = FUN_00630150(at / range, 0);
-        field_6c = -1;
+        at = next_place(at / range, 0);
+        thumb_share = -1;
         put(at);
-        FUN_00630160_s43(field_6c, 1);
+        thumb_moved(thumb_share, 1);
     } else
-        parent()->FUN_005e4480(this, 1);
+        parent()->set_focus_child(this, 1);
     return 1;
 }
 
-int Class_0073bf7c::FUN_0062fd70(int x, int y, int keys)
+int RangeControl::own_left_released(int x, int y, int keys)
 {
     int captured;
-    if (parent()->FUN_005463a0_s28(&captured) == this && captured) {
-        if (field_78 == 0) {
+    if (parent()->focus_child(&captured) == this && captured) {
+        if (pressed_part == 0) {
             float at;
             if (control_flags & 0x10000)
-                at = (float)(thumb->screen_place.top - field_74);
+                at = (float)(thumb->screen_place.top - thumb_start);
             else
-                at = (float)(thumb->screen_place.left - field_74);
-            at = FUN_00630150(at / field_70, 0);
-            field_6c = -1;
+                at = (float)(thumb->screen_place.left - thumb_start);
+            at = next_place(at / thumb_travel, 0);
+            thumb_share = -1;
             put(at);
         }
-        FUN_00630160_s43(field_6c, 1);
-        parent()->FUN_005e4480(0, 0);
+        thumb_moved(thumb_share, 1);
+        parent()->set_focus_child(0, 0);
         return 1;
     }
     return 0;
 }
 
-int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
+int RangeControl::own_mouse_moved(int x, int y, int keys)
 {
     int captured;
-    if (parent()->FUN_005463a0_s28(&captured) == this && captured) {
-        int on = FUN_0062fb50(x, y);
-        if (field_78 == 0) {
+    if (parent()->focus_child(&captured) == this && captured) {
+        int on = part_at(x, y);
+        if (pressed_part == 0) {
             // The control's breadth, for the thumb's length
             float at;
             int size = control_flags & 0x10000 ? width(screen_place) : height(screen_place);
             if (control_flags & 0x10000) {
-                if (y - size / 2 < field_74) {
-                    thumb->move_by(0, field_74 - thumb->screen_place.top);
-                    FUN_00630160_s43(0, 0);
-                } else if (y - size / 2 > field_70 + field_74) {
-                    thumb->move_by(0, field_70 - thumb->screen_place.top + field_74);
-                    FUN_00630160_s43(1, 0);
+                if (y - size / 2 < thumb_start) {
+                    thumb->move_by(0, thumb_start - thumb->screen_place.top);
+                    thumb_moved(0, 0);
+                } else if (y - size / 2 > thumb_travel + thumb_start) {
+                    thumb->move_by(0, thumb_travel - thumb->screen_place.top + thumb_start);
+                    thumb_moved(1, 0);
                 } else {
-                    at = FUN_00630150((float)(y - size / 2 - field_74) / field_70, 0);
-                    thumb->move_by(0, (int)(__int64)(field_70 * at + field_74
+                    at = next_place((float)(y - size / 2 - thumb_start) / thumb_travel, 0);
+                    thumb->move_by(0, (int)(__int64)(thumb_travel * at + thumb_start
                                                      - thumb->screen_place.top));
-                    FUN_00630160_s43(at, 0);
+                    thumb_moved(at, 0);
                 }
             } else {
-                if (x - size / 2 < field_74) {
-                    thumb->move_by(field_74 - thumb->screen_place.left, 0);
-                    FUN_00630160_s43(0, 0);
-                } else if (x - size / 2 > field_70 + field_74) {
-                    thumb->move_by(field_70 - thumb->screen_place.left + field_74, 0);
-                    FUN_00630160_s43(1, 0);
+                if (x - size / 2 < thumb_start) {
+                    thumb->move_by(thumb_start - thumb->screen_place.left, 0);
+                    thumb_moved(0, 0);
+                } else if (x - size / 2 > thumb_travel + thumb_start) {
+                    thumb->move_by(thumb_travel - thumb->screen_place.left + thumb_start, 0);
+                    thumb_moved(1, 0);
                 } else {
-                    at = FUN_00630150((float)(x - size / 2 - field_74) / field_70, 0);
-                    thumb->move_by((int)(__int64)(field_70 * at + field_74
+                    at = next_place((float)(x - size / 2 - thumb_start) / thumb_travel, 0);
+                    thumb->move_by((int)(__int64)(thumb_travel * at + thumb_start
                                                   - thumb->screen_place.left), 0);
-                    FUN_00630160_s43(at, 0);
+                    thumb_moved(at, 0);
                 }
             }
-        } else if ((field_78 == 1 || field_78 == -1) && on == field_78) {
-            put(FUN_00630150(field_6c, field_78));
-            FUN_00630160_s43(field_6c, 0);
+        } else if ((pressed_part == 1 || pressed_part == -1) && on == pressed_part) {
+            put(next_place(thumb_share, pressed_part));
+            thumb_moved(thumb_share, 0);
         }
         return -1;
     }
     return -1;
 }
 
-KeptFloat Class_0073bf7c::FUN_00630150(float at, int step)
+KeptFloat RangeControl::next_place(float at, int step)
 {
     return at;
 }
@@ -283,15 +283,15 @@ ScrollBar *ScrollBar::construct()
 {
     construct_control(this);
     thumb = 0;
-    field_7c = 0;
-    field_80 = 0;
+    value = 0;
+    lowest = 0;
     keep_vftable(this, &vftable);
-    field_84 = 100;
+    highest = 100;
     return this;
 }
 
-int ScrollBar::FUN_006301f0(unsigned flags, const RECT *rect, Window *window, int id,
-                            Look *look)
+int ScrollBar::make_scroll_bar(unsigned flags, const RECT *rect, Window *window, int id,
+                               Look *look)
 {
     unsigned where = in_pixels(flags);
     unsigned own = bits(flags);
@@ -311,26 +311,26 @@ int ScrollBar::FUN_006301f0(unsigned flags, const RECT *rect, Window *window, in
             where |= 8;
     }
     Look *thumb = g_looks[*look->values(0, 2)];
-    return FUN_0062f720(own, rect, window, id, look, thumb, where);
+    return make_range_control(own, rect, window, id, look, thumb, where);
 }
 
-int ScrollBar::FUN_00630310(int value, int redraw)
+int ScrollBar::set_value(int value, int redraw)
 {
-    if (value < field_80 || value > field_84)
+    if (value < lowest || value > highest)
         return 0;
-    if (field_7c != value) {
-        field_7c = value;
-        put((float)(value - field_80) / (field_84 - field_80));
+    if (this->value != value) {
+        this->value = value;
+        put((float)(value - lowest) / (highest - lowest));
         if (redraw)
             update();
     }
     return 1;
 }
 
-void ScrollBar::FUN_006303e0(int low, int high, int redraw)
+void ScrollBar::set_range(int low, int high, int redraw)
 {
-    field_80 = low;
-    field_84 = high;
+    lowest = low;
+    highest = high;
     if (low >= high) {
         if (!(control_flags & 1) && !(control_flags & 0x4000)) {
             control_flags |= 0x4000;
@@ -338,110 +338,110 @@ void ScrollBar::FUN_006303e0(int low, int high, int redraw)
         }
         return;
     }
-    if (field_7c < low)
-        field_7c = low;
-    if (field_7c > high)
-        field_7c = high;
-    put((float)(field_7c - low) / (high - low));
+    if (value < low)
+        value = low;
+    if (value > high)
+        value = high;
+    put((float)(value - low) / (high - low));
     if (redraw)
         update();
 }
 
-KeptFloat ScrollBar::FUN_006304c0(float at, int step)
+KeptFloat ScrollBar::own_next_place(float at, int step)
 {
-    float range = (float)(field_84 - field_80);
-    int value = (int)(__int64)(range * at + field_80 + 0.5);
+    float range = (float)(highest - lowest);
+    int value = (int)(__int64)(range * at + lowest + 0.5);
     if (step == 1) {
-        if (value > field_80)
+        if (value > lowest)
             value--;
     } else if (step == -1) {
-        if (value < field_84)
+        if (value < highest)
             value++;
     }
-    return (value - field_80) / range;
+    return (value - lowest) / range;
 }
 
-void ScrollBar::FUN_00630530(float at, int last)
+void ScrollBar::own_thumb_moved(float at, int last)
 {
-    field_7c = (int)(__int64)((field_84 - field_80) * at + field_80 + 0.5);
-    FUN_00630580(field_7c, last);
+    value = (int)(__int64)((highest - lowest) * at + lowest + 0.5);
+    send_scrolled(value, last);
 }
 
-int ScrollBar::FUN_00630580(int value, int last)
+int ScrollBar::send_scrolled(int value, int last)
 {
-    if (field_60 != -1)
+    if (id != -1)
         return send(WM_HSCROLL + (last != 0), value);
     return 0;
 }
 
-void Class_0073c26c::FUN_006320c0(int value, int last)
+void ScrollControlBar::FUN_006320c0(int value, int last)
 {
-    ((ScrollControl *)parent())->FUN_00631eb0(this, value, last);
+    ((ScrollControl *)parent())->bar_moved(this, value, last);
 }
 
 // --- a slider with a value ----------------------------------------------------
 
-Class_0073b690 *Class_0073b690::construct()
+Slider *Slider::construct()
 {
     construct_control(this);
     thumb = 0;
-    field_7c = 0;
-    field_80 = 0;
-    field_84 = 100;
-    field_98 = 0;
-    field_90 = 0;
+    value = 0;
+    lowest = 0;
+    highest = 100;
+    slider_value = 0;
+    slider_lowest = 0;
     set_vftable(this, &vftable);
-    field_94 = 100;
+    slider_highest = 100;
     return this;
 }
 
-int Class_0073b690::FUN_00630620(unsigned flags, const RECT *rect, Window *window, int id,
-                                 Look *look)
+int Slider::make_slider(unsigned flags, const RECT *rect, Window *window, int id,
+                        Look *look)
 {
     if (!look)
         look = g_looks[15];
     Look *thumb = g_looks[*look->values(0, 2)];
     unsigned where = in_pixels(flags);
-    return FUN_0062f720(bits(flags), rect, window, id, look, thumb, where);
+    return make_range_control(bits(flags), rect, window, id, look, thumb, where);
 }
 
-void Class_0073b690::set_range(int low, int high, int put)
+void Slider::set_range(int low, int high, int put)
 {
-    if (field_98 < low)
-        field_98 = low;
-    if (field_98 > high)
-        field_98 = high;
-    field_90 = low;
-    field_94 = high;
+    if (slider_value < low)
+        slider_value = low;
+    if (slider_value > high)
+        slider_value = high;
+    slider_lowest = low;
+    slider_highest = high;
     if (put)
-        Class_0073bf7c::put((float)(field_98 - low) / (high - low));
+        RangeControl::put((float)(slider_value - low) / (high - low));
 }
 
-void Class_0073b690::set_value(int value)
+void Slider::set_value(int value)
 {
-    field_98 = value;
-    put((float)(value - field_90) / (field_94 - field_90));
+    slider_value = value;
+    put((float)(value - slider_lowest) / (slider_highest - slider_lowest));
 }
 
-KeptFloat Class_0073b690::FUN_00630860(float at, int step)
+KeptFloat Slider::own_next_place(float at, int step)
 {
-    float range = (float)(field_94 - field_90);
-    int value = (int)(__int64)(range * at + field_90 + 0.5);
+    float range = (float)(slider_highest - slider_lowest);
+    int value = (int)(__int64)(range * at + slider_lowest + 0.5);
     if (step == 1) {
-        if (value > field_90)
+        if (value > slider_lowest)
             value--;
     } else if (step == -1) {
-        if (value < field_94)
+        if (value < slider_highest)
             value++;
     }
-    return (value - field_90) / range;
+    return (value - slider_lowest) / range;
 }
 
-int Class_0073b690::FUN_006308d0(float at, int last)
+int Slider::own_thumb_moved(float at, int last)
 {
-    int value = (int)(__int64)((field_94 - field_90) * at + field_90 + 0.5);
-    field_98 = value;
-    if (field_60 != -1)
+    int value = (int)(__int64)((slider_highest - slider_lowest) * at + slider_lowest + 0.5);
+    slider_value = value;
+    if (id != -1)
         return send(WM_HSCROLL + (last != 0), value);
     return 0;
 }
@@ -451,19 +451,19 @@ int Class_0073b690::FUN_006308d0(float at, int last)
 ProgressBar *ProgressBar::construct()
 {
     construct_control(this);
-    field_68 = 0;
-    field_74 = 0;
-    field_6c = 0;
+    full_part = 0;
+    value = 0;
+    lowest = 0;
     keep_vftable(this, &vftable);
-    field_70 = 100;
+    highest = 100;
     field_78 = 1;
     return this;
 }
 
-ProgressBar *ProgressBar::FUN_006309a0(unsigned flags)
+ProgressBar *ProgressBar::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    let_go_window(field_68);
+    let_go_window(full_part);
     destroy_control(this);
     if (flags & 1)
         deallocate(this);
@@ -477,7 +477,7 @@ ScrollControl *ScrollControl::construct()
     construct_control(this);
     bar_across = 0;
     bar_upright = 0;
-    field_70 = 0;
+    corner = 0;
     focus = 0;
     keep_vftable(this, &vftable);
     return this;
@@ -487,13 +487,13 @@ __forceinline void ScrollControl::destroy()
 {
     set_vftable(this, &vftable);
     let_go_window(focus);
-    let_go_window(field_70);
+    let_go_window(corner);
     let_go_window(bar_upright);
     let_go_window(bar_across);
     destroy_control(this);
 }
 
-ScrollControl *ScrollControl::FUN_00630e90(unsigned flags)
+ScrollControl *ScrollControl::own_deleting_destructor(unsigned flags)
 {
     destroy();
     if (flags & 1)
@@ -506,10 +506,10 @@ void ScrollControl::destruct()
     destroy();
 }
 
-int ScrollControl::FUN_00630ff0(unsigned flags, const RECT *rect, Look *look,
+int ScrollControl::make_scroll_control(unsigned flags, const RECT *rect, Look *look,
                                   Window *window, int id, unsigned where)
 {
-    return FUN_0062b080(flags, rect, look, window, id, where);
+    return make(flags, rect, look, window, id, where);
 }
 
 template <class T>
@@ -521,13 +521,13 @@ __forceinline void clear_slot_called(T *&slot)
     slot = (T *)none;
 }
 
-__forceinline Class_0073c26c *new_bar()
+__forceinline ScrollControlBar *new_bar()
 {
-    Class_0073c26c *bar = (Class_0073c26c *)allocate_cleared(sizeof *bar);
+    ScrollControlBar *bar = (ScrollControlBar *)allocate_cleared(sizeof *bar);
     if (bar) {
         bar->construct();
-        bar->field_88 = 0;
-        set_vftable(bar, &Class_0073c26c::vftable);
+        bar->scroll_control = 0;
+        set_vftable(bar, &ScrollControlBar::vftable);
         return bar;
     }
     return 0;
@@ -535,26 +535,26 @@ __forceinline Class_0073c26c *new_bar()
 
 // Made for a control, which has the only reference to it: its window's list
 // lets go of it
-__forceinline int Class_0073c26c::make(unsigned flags, RECT rect, Window *window,
-                                       ScrollControl *control, Look *look)
+__forceinline int ScrollControlBar::make(unsigned flags, RECT rect, Window *window,
+                                         ScrollControl *control, Look *look)
 {
-    field_88 = control;
-    if (!FUN_006301f0(flags, &rect, window, -1, look))
+    scroll_control = control;
+    if (!make_scroll_bar(flags, &rect, window, -1, look))
         return 0;
     ++references;
-    ((Dialog *)window)->FUN_00629300(this);
+    ((Dialog *)window)->remove_child(this);
     return 1;
 }
 
 // The corner put between two bars
-__forceinline int Class_0073c1e8::make(RECT rect, Window *control, Look *look)
+__forceinline int ScrollCorner::make(RECT rect, Window *control, Look *look)
 {
     if (!look)
         look = g_looks[12];
-    field_58 = control;
+    this->control = control;
     rect.bottom = rect.top + look->height;
     rect.right = rect.left + look->width;
-    if (!Window::FUN_0065f100(&rect, look))
+    if (!Window::open_window(&rect, look))
         return 0;
     update();
     return 1;
@@ -565,7 +565,7 @@ __forceinline int Class_0073c1e8::make(RECT rect, Window *control, Look *look)
 // the corner between them. Without a range it's taken away, or disabled. The
 // other's old lowest value is compared with the range's highest, which looks
 // like a slip.
-int ScrollControl::FUN_00631020(int low, int high)
+int ScrollControl::set_range_across(int low, int high)
 {
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
@@ -585,33 +585,33 @@ int ScrollControl::FUN_00631020(int low, int high)
             rect.right = screen_place.right - width(this->look->piece(0, 4));
         rect.top = rect.bottom - look->height;
         take_called(bar_across, (ScrollBar *)new_bar());
-        Class_0073c26c *bar = (Class_0073c26c *)bar_across;
-        bar->make(0x90000000, rect, field_58, this, look);
+        ScrollControlBar *bar = (ScrollControlBar *)bar_across;
+        bar->make(0x90000000, rect, window, this, look);
         if (bar_upright) {
-            first = bar_upright->field_80;
-            last = bar_upright->field_84;
-            value = bar_upright->field_7c;
+            first = bar_upright->lowest;
+            last = bar_upright->highest;
+            value = bar_upright->value;
             int disabled = bar_upright->control_flags & 1;
             rect = bar_upright->screen_place;
             rect.bottom = bar_across->screen_place.top;
             take_called(bar_upright, (ScrollBar *)new_bar());
-            ((Class_0073c26c *)bar_upright)->make(0x90000001, rect, field_58, this, 0);
-            bar_upright->FUN_006303e0(first, last, 1);
+            ((ScrollControlBar *)bar_upright)->make(0x90000001, rect, window, this, 0);
+            bar_upright->set_range(first, last, 1);
             bar_upright->set_called(value);
             bar_upright->change_bits_called(1, disabled);
             if (first >= high)
                 bar_upright->change_bits_called(1, 1);
-            take_called(field_70, (Window *)new_part<Class_0073c1e8>());
+            take_called(corner, (Window *)new_part<ScrollCorner>());
             rect.top = bar_across->screen_place.top;
             rect.left = bar_upright->screen_place.left;
             look = g_looks[this->look->called_values(0, 2)[2]];
-            Class_0073c1e8 *corner = (Class_0073c1e8 *)field_70;
+            ScrollCorner *corner = (ScrollCorner *)this->corner;
             corner->make(rect, this, look);
         }
     }
     if (bar_across && low < high) {
         bar_across->change_bits_called(1, 0);
-        bar_across->FUN_006303e0(low, high, 1);
+        bar_across->set_range(low, high, 1);
     }
     if (bar_across && low >= high) {
         if (control_flags & 0x20000) {
@@ -620,17 +620,17 @@ int ScrollControl::FUN_00631020(int low, int high)
         } else {
             clear_slot_called(bar_across);
             if (bar_upright) {
-                clear_slot_called(field_70);
-                first = bar_upright->field_80;
-                last = bar_upright->field_84;
-                value = bar_upright->field_7c;
+                clear_slot_called(corner);
+                first = bar_upright->lowest;
+                last = bar_upright->highest;
+                value = bar_upright->value;
                 rect = bar_upright->screen_place;
                 rect.bottom = screen_place.bottom - height(look->freed_piece(0, 2));
                 take_called(bar_upright, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[1]];
-                Class_0073c26c *upright = (Class_0073c26c *)bar_upright;
-                upright->make(0x90000001, rect, field_58, this, look);
-                bar_upright->FUN_006303e0(first, last, 1);
+                ScrollControlBar *upright = (ScrollControlBar *)bar_upright;
+                upright->make(0x90000001, rect, window, this, look);
+                bar_upright->set_range(first, last, 1);
                 bar_upright->set_called(value);
             }
         }
@@ -640,7 +640,7 @@ int ScrollControl::FUN_00631020(int low, int high)
 
 // The bar across is made again as an upright one when this one goes: the
 // original's slip
-int ScrollControl::FUN_00631710(int low, int high)
+int ScrollControl::set_range_upright(int low, int high)
 {
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
@@ -651,7 +651,7 @@ int ScrollControl::FUN_00631710(int low, int high)
         if ((!bar_upright && height(inner_place()) <= across->height)
             || (bar_upright && height(inner_place()) <= look->height + across->height)) {
             clear_slot_called(bar_across);
-            clear_slot_called(field_70);
+            clear_slot_called(corner);
         }
         look = g_looks[this->look->called_values(0, 2)[1]];
         inner_place();
@@ -660,33 +660,33 @@ int ScrollControl::FUN_00631710(int low, int high)
         rect = inner_place();
         rect.left = rect.right - look->width;
         take_called(bar_upright, (ScrollBar *)new_bar());
-        Class_0073c26c *bar = (Class_0073c26c *)bar_upright;
-        bar->make(0x90000001, rect, field_58, this, look);
+        ScrollControlBar *bar = (ScrollControlBar *)bar_upright;
+        bar->make(0x90000001, rect, window, this, look);
         if (bar_across) {
-            first = bar_across->field_80;
-            last = bar_across->field_84;
-            value = bar_across->field_7c;
+            first = bar_across->lowest;
+            last = bar_across->highest;
+            value = bar_across->value;
             int disabled = bar_across->control_flags & 1;
             rect = bar_across->screen_place;
             rect.right = bar_upright->screen_place.left;
             take_called(bar_across, (ScrollBar *)new_bar());
-            ((Class_0073c26c *)bar_across)->make(0x90000000, rect, field_58, this, 0);
-            bar_across->FUN_006303e0(first, last, 1);
+            ((ScrollControlBar *)bar_across)->make(0x90000000, rect, window, this, 0);
+            bar_across->set_range(first, last, 1);
             bar_across->set_called(value);
             bar_across->change_bits_called(1, disabled);
             if (first >= high)
                 bar_upright->change_bits_called(1, 1);
-            take_called(field_70, (Window *)new_part<Class_0073c1e8>());
+            take_called(corner, (Window *)new_part<ScrollCorner>());
             rect.top = bar_across->screen_place.top;
             rect.left = bar_upright->screen_place.left;
             look = g_looks[this->look->called_values(0, 2)[2]];
-            Class_0073c1e8 *corner = (Class_0073c1e8 *)field_70;
+            ScrollCorner *corner = (ScrollCorner *)this->corner;
             corner->make(rect, this, look);
         }
     }
     if (bar_upright && low < high) {
         bar_upright->change_bits_called(1, 0);
-        bar_upright->FUN_006303e0(low, high, 1);
+        bar_upright->set_range(low, high, 1);
     }
     if (bar_upright && low >= high) {
         if (control_flags & 0x10000) {
@@ -695,17 +695,17 @@ int ScrollControl::FUN_00631710(int low, int high)
         } else {
             clear_slot_called(bar_upright);
             if (bar_across) {
-                clear_slot_called(field_70);
-                first = bar_across->field_80;
-                last = bar_across->field_84;
-                value = bar_across->field_7c;
+                clear_slot_called(corner);
+                first = bar_across->lowest;
+                last = bar_across->highest;
+                value = bar_across->value;
                 rect = bar_across->screen_place;
                 rect.right = screen_place.right - width(look->freed_piece(0, 4));
                 take_called(bar_across, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[0]];
-                Class_0073c26c *across = (Class_0073c26c *)bar_across;
-                across->make(0x90000001, rect, field_58, this, look);
-                bar_across->FUN_006303e0(first, last, 1);
+                ScrollControlBar *across = (ScrollControlBar *)bar_across;
+                across->make(0x90000001, rect, window, this, look);
+                bar_across->set_range(first, last, 1);
                 bar_across->set_called(value);
             }
         }
@@ -713,7 +713,7 @@ int ScrollControl::FUN_00631710(int low, int high)
     return 1;
 }
 
-Window *ScrollControl::FUN_00631e00(int index)
+Window *ScrollControl::own_child_window(int index)
 {
     switch (index) {
     case 0:
@@ -725,73 +725,73 @@ Window *ScrollControl::FUN_00631e00(int index)
         }
         return 0;
     case 2:
-        return field_70;
+        return corner;
     }
     return 0;
 }
 
-Window *ScrollControl::FUN_00631e50(int x, int y)
+Window *ScrollControl::own_window_at(int x, int y)
 {
     POINT point = { x, y };
     if (PtInRect(&screen_place, point) && !(control_flags & 0x4001)) {
         Window *found;
-        if (bar_upright && (found = bar_upright->FUN_00667ca0(x, y)))
+        if (bar_upright && (found = bar_upright->window_at(x, y)))
             return found;
-        if (bar_across && (found = bar_across->FUN_00667ca0(x, y)))
+        if (bar_across && (found = bar_across->window_at(x, y)))
             return found;
         return this;
     }
     return 0;
 }
 
-void ScrollControl::FUN_00631eb0(ScrollBar *bar, int value, int last)
+void ScrollControl::bar_moved(ScrollBar *bar, int value, int last)
 {
     if (bar_upright == bar)
-        FUN_00630160_s44(value, last);
+        scroll_down(value, last);
     else
-        FUN_00630160_s43(value, last);
+        scroll_across(value, last);
 }
 
-int ScrollControl::FUN_00631ee0(int x, int y, int keys)
+int ScrollControl::own_left_released(int x, int y, int keys)
 {
     if (focus)
-        return focus->FUN_00667c90_s18(x, y, keys);
-    parent()->FUN_005e4480(this, 0);
+        return focus->left_released(x, y, keys);
+    parent()->set_focus_child(this, 0);
     return 0;
 }
 
-int ScrollControl::FUN_00631f20(int focus)
+int ScrollControl::own_set_focus(int focus)
 {
     HeldWindow child;
     if (!focus) {
         if (this->focus) {
             child.set(this->focus);
-            child.field_0->set_focus(0);
+            child.window->set_focus(0);
             clear_slot(this->focus);
         }
     } else if (this->focus) {
         child.set(this->focus);
-        child.field_0->set_focus(1);
+        child.window->set_focus(1);
     }
     return 1;
 }
 
-Window *ScrollControl::FUN_00631fa0(int *captured)
+Window *ScrollControl::own_focus_child(int *captured)
 {
     *captured = 1;
     return focus;
 }
 
-void ScrollControl::FUN_00631fc0(Window *child, int capture)
+void ScrollControl::own_set_focus_child(Window *child, int capture)
 {
     if (child)
         assign_window(focus, child);
     else
         clear_slot(focus);
-    parent()->FUN_005e4480(this, capture);
+    parent()->set_focus_child(this, capture);
 }
 
-RECT ScrollControl::FUN_00632030()
+RECT ScrollControl::own_inner_place()
 {
     RECT rect = Window::inner_place();
     if (bar_upright)
@@ -801,7 +801,7 @@ RECT ScrollControl::FUN_00632030()
     return rect;
 }
 
-void ScrollControl::FUN_00632080(RECT *rect)
+void ScrollControl::own_place_inside_frame(RECT *rect)
 {
     Window::place_inside_frame(rect);
     if (bar_upright)
@@ -812,33 +812,33 @@ void ScrollControl::FUN_00632080(RECT *rect)
 
 // --- a list's lines -------------------------------------------------------------
 
-Class_0073c320 *Class_0073c320::FUN_006320f0(unsigned flags)
+ListLine *ListLine::own_deleting_destructor(unsigned flags)
 {
     keep_vftable(this, &vftable);
-    field_58.release();
-    field_58.buffer = 0;
+    line_text.release();
+    line_text.buffer = 0;
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-const WCHAR *Class_0073c320::FUN_00632140()
+const WCHAR *ListLine::own_shown_text()
 {
-    return field_58.buffer->text;
+    return line_text.buffer->text;
 }
 
-unsigned Class_0073c320::FUN_00632150()
+unsigned ListLine::own_text_flags()
 {
-    return ((field_60 & 0x10000) | 0x28400) >> 10 | (field_60 & 0x20000 ? 8 : 4)
-           | (field_5c & 0x3ff) << 12;
+    return ((line_bits & 0x10000) | 0x28400) >> 10 | (line_bits & 0x20000 ? 8 : 4)
+           | (scrolled_across & 0x3ff) << 12;
 }
 
-int Class_0073c320::FUN_00632190()
+int ListLine::own_state()
 {
-    if (field_60 & 0x4000)
+    if (line_bits & 0x4000)
         return -1;
-    return field_60 & 0x3fff;
+    return line_bits & 0x3fff;
 }
 
 // --- lists ----------------------------------------------------------------------
@@ -848,7 +848,7 @@ __forceinline ScrollControl *construct_scrolled(ScrollControl *control)
     construct_control(control);
     control->bar_across = 0;
     control->bar_upright = 0;
-    control->field_70 = 0;
+    control->corner = 0;
     control->focus = 0;
     return control;
 }
@@ -857,8 +857,8 @@ ListControl *ListControl::construct()
 {
     construct_scrolled(this);
     construct_window_array(&texts);
-    construct_window_array(&field_8c);
-    construct_window_array(&field_a0);
+    construct_window_array(&text_sizes);
+    construct_window_array(&selected_marks);
     construct_window_array(&field_b4);
     selected_line = -1;
     construct_window_array(&shown_lines);
@@ -867,8 +867,8 @@ ListControl *ListControl::construct()
     return this;
 }
 
-int ListControl::FUN_006323a0(unsigned flags, const RECT *rect, Window *window, int id,
-                              Look *look)
+int ListControl::make_list(unsigned flags, const RECT *rect, Window *window, int id,
+                           Look *look)
 {
     unsigned own = 0;
     if (flags & 0x800)
@@ -893,13 +893,13 @@ int ListControl::FUN_006323a0(unsigned flags, const RECT *rect, Window *window, 
         own |= 0x2000000;
     if (flags & 0x800000)
         own |= 0x4000000;
-    if (!FUN_0062b080(own | bits(flags), rect, look ? look : g_looks[6], window, id,
-                      in_pixels(flags)))
+    if (!make(own | bits(flags), rect, look ? look : g_looks[6], window, id,
+              in_pixels(flags)))
         return 0;
     if (own & 0x10000)
-        FUN_00631710(0, 0);
+        set_range_upright(0, 0);
     if (own & 0x20000)
-        FUN_00631020(0, 0);
+        set_range_across(0, 0);
     return 1;
 }
 
@@ -911,10 +911,10 @@ void ListControl::FUN_006324d0(int on)
         control_flags &= ~0x8000000;
 }
 
-unsigned ListControl::FUN_00632500(int enable)
+unsigned ListControl::own_enable(int enable)
 {
     if (!enable && control_flags & 2)
-        FUN_005e4480(0, 0);
+        set_focus_child(0, 0);
     unsigned was = control_flags & 1;
     set_bits(!enable ? control_flags | 1 : control_flags & ~1);
     return was;
@@ -928,21 +928,21 @@ __forceinline void ScrollControl::focus_on(Window *child)
         clear_slot(focus);
 }
 
-void ListControl::FUN_006325b0(Window *child, int capture)
+void ListControl::own_set_focus_child(Window *child, int capture)
 {
     focus_on(child);
     if (!(control_flags & 0x2000000) && !child)
-        parent()->FUN_005e4480(0, 0);
+        parent()->set_focus_child(0, 0);
     else
-        parent()->FUN_005e4480(this, capture);
+        parent()->set_focus_child(this, capture);
 }
 
-Window *ListControl::FUN_00632650(int index)
+Window *ListControl::own_child_window(int index)
 {
     if (index < shown_lines.count) {
         HeldWindow line;
         line.set(shown_lines.elements[index]);
-        return line.field_0;
+        return line.window;
     }
     index -= shown_lines.count;
     switch (index) {
@@ -955,7 +955,7 @@ Window *ListControl::FUN_00632650(int index)
         }
         return 0;
     case 2:
-        return field_70;
+        return corner;
     }
     return 0;
 }
@@ -965,14 +965,14 @@ __forceinline GameFont *Look::called_font(WORD state)
 {
     HeldReference found;
     found.held = 0;
-    states.FUN_004961e0(state, &found.held);
+    states.find_state(state, &found.held);
     int font = found.held->values.first();
     if (font < 0) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -986,22 +986,22 @@ __forceinline void pass_elements(T *elements, int count)
 }
 
 // MFC's InsertAt for the lines' bytes, inline
-__forceinline void insert_at(Class_00751cc0 &bytes, int index, BYTE value, int count)
+__forceinline void insert_at(ScriptByteArray &bytes, int index, BYTE value, int count)
 {
     if (index >= bytes.count) {
-        bytes.FUN_0063acb0(index + count, -1, 1);
+        bytes.set_size(index + count, -1, 1);
     } else {
         int size = bytes.count;
-        bytes.FUN_0063acb0(size + count, -1, 1);
+        bytes.set_size(size + count, -1, 1);
         pass_elements(&bytes.elements[size], count);
-        FUN_0071eb10(&bytes.elements[index + count], &bytes.elements[index], size - index);
+        move_bytes(&bytes.elements[index + count], &bytes.elements[index], size - index);
         construct_elements(&bytes.elements[index], count);
     }
     for (; count; count--)
         bytes.elements[index++] = value;
 }
 
-__forceinline void remove_at(Class_00751cc0 &bytes, int index)
+__forceinline void remove_at(ScriptByteArray &bytes, int index)
 {
     int move = bytes.count - (index + 1);
     pass_elements(&bytes.elements[index], 1);
@@ -1011,14 +1011,14 @@ __forceinline void remove_at(Class_00751cc0 &bytes, int index)
 }
 
 // A new line, with the empty text
-__forceinline Class_0073c320 *new_line()
+__forceinline ListLine *new_line()
 {
-    Class_0073c320 *line = (Class_0073c320 *)allocate_cleared(sizeof *line);
+    ListLine *line = (ListLine *)allocate_cleared(sizeof *line);
     if (line) {
         line->construct();
-        line->field_58.buffer = 0;
-        line->field_58.init();
-        set_vftable(line, &Class_0073c320::vftable);
+        line->line_text.buffer = 0;
+        line->line_text.init();
+        set_vftable(line, &ListLine::vftable);
         return line;
     }
     return 0;
@@ -1026,42 +1026,42 @@ __forceinline Class_0073c320 *new_line()
 
 // What it shows, its color's index and how it's drawn (field_40's bits 26
 // and 27 of its list), and where
-__forceinline void Class_0073c320::show(const RECT *rect, Look *look, const WCHAR *text,
+__forceinline void ListLine::show(const RECT *rect, Look *look, const WCHAR *text,
                                        int hidden, BYTE data, unsigned tabs, unsigned plain,
                                        int across)
 {
-    field_58.assign(text);
-    field_5c = across;
-    field_60 = (hidden ? 0 : 1) | 0x8001 | (plain ? 0x20000 : 0) | (tabs ? 0x10000 : 0) | (data | 0x80) << 8;
-    Class_0073c320::FUN_0065f100(rect, look);
+    line_text.assign(text);
+    scrolled_across = across;
+    line_bits = (hidden ? 0 : 1) | 0x8001 | (plain ? 0x20000 : 0) | (tabs ? 0x10000 : 0) | (data | 0x80) << 8;
+    ListLine::open_window(rect, look);
 }
 
 // The array of a list's strings: MFC's InsertAt with a count of one, inline
-__forceinline void insert_at(LSClass_00759cf0 &texts, int index, WideText &text)
+__forceinline void insert_at(ListTextArray &texts, int index, WideText &text)
 {
     int size = texts.count;
     if (index >= size) {
-        texts.FUN_004095a0(index + 1, -1, 1);
+        texts.set_size(index + 1, -1, 1);
     } else {
-        texts.FUN_004095a0(size + 1, -1, 1);
+        texts.set_size(size + 1, -1, 1);
         destruct_strings(&texts.elements[size], 1);
-        FUN_0071eb10(&texts.elements[index + 1], &texts.elements[index],
-                     (size - index) * sizeof *texts.elements);
+        move_bytes(&texts.elements[index + 1], &texts.elements[index],
+                   (size - index) * sizeof *texts.elements);
         construct_strings(&texts.elements[index], 1);
     }
     texts.elements[index].ref(&text);
 }
 
 // And of the room each of them takes
-__forceinline void insert_at(LSClass_00759ce0 &sizes, int index, const SIZE &size)
+__forceinline void insert_at(TextSizeArray &sizes, int index, const SIZE &size)
 {
     int count = sizes.count;
     if (index >= count) {
-        sizes.LS_0067ece0(index + 1, -1, 1);
+        sizes.set_size(index + 1, -1, 1);
     } else {
-        sizes.LS_0067ece0(count + 1, -1, 1);
-        FUN_0071eb10(&sizes.elements[index + 1], &sizes.elements[index],
-                     (count - index) * sizeof *sizes.elements);
+        sizes.set_size(count + 1, -1, 1);
+        move_bytes(&sizes.elements[index + 1], &sizes.elements[index],
+                   (count - index) * sizeof *sizes.elements);
         memset(&sizes.elements[index], 0, sizeof *sizes.elements);
     }
     sizes.elements[index] = size;
@@ -1070,7 +1070,7 @@ __forceinline void insert_at(LSClass_00759ce0 &sizes, int index, const SIZE &siz
 // How many lines there are from the first shown to the one that goes over the
 // place's bottom, or to the last; and how high they are together. All in the
 // font of the lines' look, whatever its state
-int ListControl::LS_006401e0(int *room)
+int ListControl::count_fitting_lines(int *room)
 {
     Look *look = g_looks[this->look->found_values_freed(0, 2)[3]];
     int lines = 0;
@@ -1090,9 +1090,9 @@ int ListControl::LS_006401e0(int *room)
 // do: whether either was
 __forceinline int ListControl::bar_changed()
 {
-    int lines = LS_006401e0(0);
+    int lines = count_fitting_lines(0);
     if (!(control_flags & 0x10000) && !bar_upright && lines < texts.size()) {
-        FUN_00631710(0, texts.size() - lines - 1);
+        set_range_upright(0, texts.size() - lines - 1);
         return 1;
     }
     if (!(control_flags & 0x10000) && bar_upright && lines == texts.size()) {
@@ -1118,7 +1118,7 @@ __forceinline void ListControl::show_line(int index, const RECT *client, Look *l
 // asked for. The bars are made or given a longer range, the lines on the
 // screen moved down, and the new one shown if it's among them. 0 if the line
 // is before the first or after the last
-int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
+int ListControl::add_line(int line, const WCHAR *text, BYTE data)
 {
     RECT client = { 0, 0, 0, 0 };
     int remade = 0;
@@ -1130,31 +1130,31 @@ int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
     SIZE size = measure_text(text, control_flags >> 20 & 0x40, look->called_font(0), 0, 0);
     int widest = size.cx;
     int room = 0;
-    int lines = LS_006401e0(&room);
+    int lines = count_fitting_lines(&room);
     client = inner_place();
     do {
         again = 0;
         if (texts.size() + 1 > lines) {
             if (bar_upright) {
-                FUN_00631710(0, texts.size() - lines + 2);
+                set_range_upright(0, texts.size() - lines + 2);
             } else if (!(control_flags & 0x40000)
                        && (control_flags & 0x10000 || lines < texts.size()
                            || size.cy + room >= height(inner_place()))) {
-                FUN_00631710(0, 1);
+                set_range_upright(0, 1);
                 client = inner_place();
                 again = remade = 1;
-                for (i = 0; i < field_8c.count; i++)
-                    if (field_8c.elements[i].cx > widest)
-                        widest = field_8c.elements[i].cx;
+                for (i = 0; i < text_sizes.count; i++)
+                    if (text_sizes.elements[i].cx > widest)
+                        widest = text_sizes.elements[i].cx;
             }
         }
         if (widest > width(client)) {
             if (bar_across) {
                 int over = widest - width(client);
-                if (over > bar_across->field_84 || bar_across->is_disabled() && over > 0)
-                    FUN_00631020(bar_across->field_80, over);
+                if (over > bar_across->highest || bar_across->is_disabled() && over > 0)
+                    set_range_across(bar_across->lowest, over);
             } else if (!(control_flags & 0x80000)) {
-                FUN_00631020(0, widest - width(client));
+                set_range_across(0, widest - width(client));
                 client = inner_place();
                 again = remade = 1;
             }
@@ -1172,12 +1172,12 @@ int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         insert_at(texts, line, kept);
         kept.release();
     }
-    insert_at(field_8c, line, size);
+    insert_at(text_sizes, line, size);
     insert_at(field_b4, line, data, 1);
     if (selected_line >= line)
         selected_line++;
     if ((int)(control_flags & 0x300000) >= 0x200000)
-        insert_at(field_a0, line, 0, 1);
+        insert_at(selected_marks, line, 0, 1);
     if (line < first_line) {
         if (!(control_flags & 0x40000)) {
             first_line++;
@@ -1197,7 +1197,7 @@ int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
     }
     line -= first_line;
     if (remade) {
-        FUN_00633cb0(&client, look);
+        make_shown_lines(&client, look);
         return 1;
     }
     if (line && (line > shown_lines.size() || !shown_lines.at(line - 1)))
@@ -1219,17 +1219,17 @@ int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         } else {
             // One that meets the frame's bottom is made again, up to the
             // place's: with the byte of the line after those there were
-            Class_0073c320 *shown = shown_lines.at(i);
+            ListLine *shown = shown_lines.at(i);
             const RECT &frame = this->look->freed_piece(0, 2);
             if (shown->screen_place.bottom >= inner_place().bottom - height(frame)) {
                 client.top = shown_lines.at(i)->screen_place.top;
                 client.bottom = inner_place().bottom;
-                Class_0073c320 *&last = shown_lines.elements[i];
+                ListLine *&last = shown_lines.elements[i];
                 if (last)
                     last->give_up();
                 last = 0;
-                Class_0073c320 *made = new_line();
-                Class_0073c320 *&place = shown_lines.elements[i];
+                ListLine *made = new_line();
+                ListLine *&place = shown_lines.elements[i];
                 if (place)
                     place->give_up();
                 place = made;
@@ -1238,11 +1238,11 @@ int ListControl::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         }
     }
     if (bar_changed())
-        FUN_00633cb0(TEMPORARY(inner_place()), look);
+        make_shown_lines(TEMPORARY(inner_place()), look);
     return 1;
 }
 
-int ListControl::FUN_006331e0(int line)
+int ListControl::remove_line(int line)
 {
     RECT client = { 0, 0, 0, 0 };
     int remade = 0;
@@ -1254,7 +1254,7 @@ int ListControl::FUN_006331e0(int line)
     int widest = 0;
     for (i = 0; i < texts.size(); i++) {
         if (i != line) {
-            SIZE size = field_8c.elements[i];
+            SIZE size = text_sizes.elements[i];
             if (size.cx > widest)
                 widest = size.cx;
         }
@@ -1263,10 +1263,10 @@ int ListControl::FUN_006331e0(int line)
     do {
         again = 0;
         if (bar_upright) {
-            if (LS_006401e0(0) < texts.size() - 1) {
-                FUN_00631710(0, texts.size() - LS_006401e0(0) - 1);
+            if (count_fitting_lines(0) < texts.size() - 1) {
+                set_range_upright(0, texts.size() - count_fitting_lines(0) - 1);
             } else if (!bar_upright->is_disabled()) {
-                FUN_00631710(0, 0);
+                set_range_upright(0, 0);
                 client = inner_place();
                 again = remade = 1;
             }
@@ -1278,23 +1278,23 @@ int ListControl::FUN_006331e0(int line)
                     bar_across->set_called(over);
                     remade = 1;
                 }
-                FUN_00631020(0, over);
+                set_range_across(0, over);
             } else if (!bar_across->is_disabled()) {
-                FUN_00631020(0, 0);
+                set_range_across(0, 0);
                 client = inner_place();
                 again = remade = 1;
             }
         }
     } while (again);
     texts.remove_at(line);
-    int move = field_8c.count - (line + 1);
+    int move = text_sizes.count - (line + 1);
     if (move)
-        memcpy(&field_8c.elements[line], &field_8c.elements[line + 1],
-               move * sizeof *field_8c.elements);
-    field_8c.count--;
+        memcpy(&text_sizes.elements[line], &text_sizes.elements[line + 1],
+               move * sizeof *text_sizes.elements);
+    text_sizes.count--;
     remove_at(field_b4, line);
     if ((int)(control_flags & 0x300000) >= 0x200000)
-        remove_at(field_a0, line);
+        remove_at(selected_marks, line);
     if (selected_line == line)
         selected_line = -1;
     if (selected_line > line)
@@ -1309,7 +1309,7 @@ int ListControl::FUN_006331e0(int line)
             remade = 1;
         }
     }
-    int lines = LS_006401e0(0);
+    int lines = count_fitting_lines(0);
     // The original takes the one after the last on the screen too, and copies
     // past the array's end
     if (line >= first_line && line < first_line + shown_lines.size()) {
@@ -1352,7 +1352,7 @@ int ListControl::FUN_006331e0(int line)
         if (!bar_changed())
             return 1;
     }
-    FUN_00633cb0(&client, look);
+    make_shown_lines(&client, look);
     return 1;
 }
 
@@ -1361,7 +1361,7 @@ int ListControl::scroll_to_line(int line)
 {
     int room;
     RECT client = inner_place();
-    int last = LS_006401e0(&room) - 1;
+    int last = count_fitting_lines(&room) - 1;
     if (line >= texts.count)
         line = texts.count - 1;
     if (line < 0)
@@ -1372,7 +1372,7 @@ int ListControl::scroll_to_line(int line)
         while (line > first_line + last
                || line == first_line + last && room > height(inner_place())) {
             first_line++;
-            last = LS_006401e0(&room);
+            last = count_fitting_lines(&room);
             inner_place();
             last--;
         }
@@ -1382,29 +1382,29 @@ int ListControl::scroll_to_line(int line)
     if (bar_upright)
         bar_upright->set_cleared(first_line);
     if (shown_lines.size())
-        FUN_00633cb0(&client, shown_lines.at(0)->look);
+        make_shown_lines(&client, shown_lines.at(0)->look);
     return 1;
 }
 
 // The lines from the first shown, as many as fit in the place, each made
 // again; then those that are selected shown so. Without a look, the one they
 // have is kept, and they're measured in the state's font
-void ListControl::FUN_00633cb0(const RECT *rect, Look *look)
+void ListControl::make_shown_lines(const RECT *rect, Look *look)
 {
     RECT client = *rect;
     int i;
     if (!look)
         look = shown_lines.size() ? shown_lines.at(0)->look
                                 : g_looks[this->look->freed_values(0, 2)[3]];
-    shown_lines.FUN_0063b4f0(0, -1, 1);
+    shown_lines.set_size_called(0, -1, 1);
     int room;
-    int lines = LS_006401e0(&room);
+    int lines = count_fitting_lines(&room);
     for (i = 0; i < lines; i++) {
         shown_lines.add_called(new_line());
         const WCHAR *text = texts.at(first_line + i).chars();
         unsigned flags = (control_flags & 0x4000000 | 0x100000) >> 20;
-        GameFont *font = look ? look->FUN_006378e0(0)
-                                   : this->look->FUN_006378e0(state());
+        GameFont *font = look ? look->state_font(0)
+                                   : this->look->state_font(state());
         SIZE size = measure_text(text, flags, font,
                                  flags & 0x10 ? width(inner_place()) : -1, 0);
         client.bottom = client.top + size.cy < rect->bottom ? client.top + size.cy : rect->bottom;
@@ -1417,31 +1417,31 @@ void ListControl::FUN_00633cb0(const RECT *rect, Look *look)
         client.top = client.bottom;
     }
     if (selected_line >= first_line && selected_line < first_line + i) {
-        shown_lines.at(selected_line - first_line)->field_60 &= ~1;
+        shown_lines.at(selected_line - first_line)->line_bits &= ~1;
         shown_lines.at(selected_line - first_line)->update();
     }
-    for (int line = first_line; line < first_line + i && line < field_a0.count; line++) {
-        if (field_a0.elements[line]) {
-            shown_lines.at(line - first_line)->field_60 &= ~1;
+    for (int line = first_line; line < first_line + i && line < selected_marks.count; line++) {
+        if (selected_marks.elements[line]) {
+            shown_lines.at(line - first_line)->line_bits &= ~1;
             shown_lines.at(line - first_line)->update();
         }
     }
 }
 
-int ListControl::FUN_00634750(int x, int y, int keys)
+int ListControl::own_left_released(int x, int y, int keys)
 {
     if (focus)
-        return focus->FUN_00667c90_s18(x, y, keys);
-    parent()->FUN_005e4480(control_flags & 0x2000000 ? this : 0, 0);
+        return focus->left_released(x, y, keys);
+    parent()->set_focus_child(control_flags & 0x2000000 ? this : 0, 0);
     return 0;
 }
 
-int ListControl::FUN_006347a0(int x, int y, int keys)
+int ListControl::own_double_clicked(int x, int y, int keys)
 {
     int line = shown_lines.count - 1;
     for (; line >= 0; line--) {
         POINT point = { x, y };
-        Class_0073c320 *shown = shown_lines.elements[line];
+        ListLine *shown = shown_lines.elements[line];
         if (PtInRect(&shown->screen_place, point))
             break;
     }
@@ -1450,14 +1450,14 @@ int ListControl::FUN_006347a0(int x, int y, int keys)
     return send(WM_LBUTTONDBLCLK, MAKELONG(x, y));
 }
 
-int ListControl::FUN_00634b80(int focus)
+int ListControl::own_set_focus(int focus)
 {
     {
         HeldWindow child;
         if (!focus) {
             if (this->focus) {
                 child.set(this->focus);
-                child.field_0->set_focus(0);
+                child.window->set_focus(0);
                 Window *none = 0;
                 if (this->focus)
                     this->focus->release_reference();
@@ -1465,7 +1465,7 @@ int ListControl::FUN_00634b80(int focus)
             }
         } else if (this->focus) {
             child.set(this->focus);
-            child.field_0->set_focus(1);
+            child.window->set_focus(1);
         }
     }
     if (!focus)
@@ -1478,10 +1478,10 @@ int ListControl::FUN_00634b80(int focus)
     return 1;
 }
 
-int ListControl::FUN_00634d80(int x, int last)
+int ListControl::own_scroll_across(int x, int last)
 {
     for (int i = 0; i < shown_lines.count; i++)
-        shown_lines.elements[i]->field_5c = x;
+        shown_lines.elements[i]->scrolled_across = x;
     update();
     return 1;
 }
@@ -1494,7 +1494,7 @@ int ListControl::select_line(int line)
         int before = selected_line;
         if (before >= 0) {
             if (is_shown(before)) {
-                shown_lines.elements[before - first_line]->field_60 |= 1;
+                shown_lines.elements[before - first_line]->line_bits |= 1;
                 shown_lines.elements[before - first_line]->update();
             }
             selected_line = -1;
@@ -1502,7 +1502,7 @@ int ListControl::select_line(int line)
         if (line >= 0) {
             selected_line = line;
             if (is_shown(line)) {
-                shown_lines.elements[line - first_line]->field_60 &= ~1;
+                shown_lines.elements[line - first_line]->line_bits &= ~1;
                 shown_lines.elements[line - first_line]->update();
             }
         }
@@ -1516,25 +1516,25 @@ int ListControl::select_line(int line)
 __forceinline void ListControl::show_selected(int line, int select)
 {
     if (is_shown(line)) {
-        Class_0073c320 *shown = shown_lines.elements[line - first_line];
-        shown->field_60 = (shown->field_60 & ~1) | !select;
+        ListLine *shown = shown_lines.elements[line - first_line];
+        shown->line_bits = (shown->line_bits & ~1) | !select;
         shown_lines.elements[line - first_line]->update();
     }
 }
 
 // The original's own slip: with all the lines (-1), the line it draws again
 // each time is select's, not the one it's at
-int ListControl::FUN_00634ec0(int line, int select)
+int ListControl::set_line_selected(int line, int select)
 {
     if ((int)(control_flags & 0x300000) < 0x200000 || line < -1 || line >= texts.count)
         return -1;
     if (line < 0) {
         for (int i = 0; i < texts.count; i++) {
-            field_a0.elements[i] = select;
+            selected_marks.elements[i] = select;
             show_selected((BYTE)select, select);
         }
-    } else if (field_a0.elements[line] != select) {
-        field_a0.elements[line] = select;
+    } else if (selected_marks.elements[line] != select) {
+        selected_marks.elements[line] = select;
         show_selected(line, (BYTE)select);
     }
     return 1;
@@ -1544,36 +1544,36 @@ int ListControl::FUN_00634ec0(int line, int select)
 struct HeldText {
     __forceinline HeldText(const WideText &text)
     {
-        field_0 = text.buffer;
+        buffer = text.buffer;
         ++text.buffer->references;
     }
     __forceinline ~HeldText()
     {
-        if (field_0) {
-            int left = field_0->references - 1;
-            field_0->references = left;
+        if (buffer) {
+            int left = buffer->references - 1;
+            buffer->references = left;
             if (left == 0)
-                deallocate(field_0);
+                deallocate(buffer);
         }
     }
 
-    WideText::Buffer *field_0;
+    WideText::Buffer *buffer;
 };
 
-int ListControl::FUN_00635000(int line, WideText *text)
+int ListControl::line_text(int line, WideText *text)
 {
     if (line < 0 || line >= texts.count)
         return -1;
     {
         HeldText held(texts.elements[line]);
         text->release();
-        text->buffer = held.field_0;
+        text->buffer = held.buffer;
         ++text->buffer->references;
     }
     return text->buffer->length;
 }
 
-int ListControl::FUN_00635070(LSClass_00759cf0 *lines)
+int ListControl::add_lines(ListTextArray *lines)
 {
     for (int i = 0; i < lines->count; i++)
         if (add_last(lines->elements[i].buffer->text) == -1)
@@ -1583,17 +1583,17 @@ int ListControl::FUN_00635070(LSClass_00759cf0 *lines)
 
 void ListControl::clear()
 {
-    shown_lines.FUN_0063b4f0(0, -1, 1);
-    texts.FUN_004095a0(0, -1, 1);
-    field_8c.LS_0067ece0(0, -1, 1);
-    field_b4.FUN_0063acb0(0, -1, 1);
-    field_a0.FUN_0063acb0(0, -1, 1);
+    shown_lines.set_size_called(0, -1, 1);
+    texts.set_size(0, -1, 1);
+    text_sizes.set_size(0, -1, 1);
+    field_b4.set_size(0, -1, 1);
+    selected_marks.set_size(0, -1, 1);
     first_line = 0;
     selected_line = -1;
     if (bar_across)
-        FUN_00631020(0, 0);
+        set_range_across(0, 0);
     if (bar_upright)
-        FUN_00631710(0, 0);
+        set_range_upright(0, 0);
 }
 
 int ListControl::FUN_00635130(int after, const WCHAR *text)
@@ -1607,7 +1607,7 @@ int ListControl::FUN_00635130(int after, const WCHAR *text)
         bool same;
         {
             HeldText held(texts.elements[line]);
-            same = _wcsnicmp(held.field_0->text, text, length) == 0;
+            same = _wcsnicmp(held.buffer->text, text, length) == 0;
         }
         if (same)
             return line;
@@ -1627,7 +1627,7 @@ __forceinline int ListControl::find(int after, const WCHAR *text)
         bool same;
         {
             HeldText held(texts.elements[line]);
-            same = _wcsicmp(held.field_0->text, text) == 0;
+            same = _wcsicmp(held.buffer->text, text) == 0;
         }
         if (same)
             return line;
@@ -1657,26 +1657,26 @@ void ListControl::scroll_to(int line)
     Look *look = g_looks[this->look->found_values_freed(0, 2)[3]];
     RECT client = inner_place();
     first_line = line;
-    FUN_00633cb0(&client, look);
+    make_shown_lines(&client, look);
     if (bar_upright)
         bar_upright->set(first_line);
 }
 
-int ListControl::FUN_00409090()
+int ListControl::chosen_line()
 {
     if ((control_flags & 0x300000) || selected_line < 0)
         return -1;
     return selected_line;
 }
 
-int ListControl::FUN_006354a0(const POINT *point)
+int ListControl::line_at(const POINT *point)
 {
     if (is_in(inner_place(), point) && shown_lines.count) {
         int line;
         {
             HeldWindow first;
             first.set(shown_lines.elements[0]);
-            line = height(first.field_0->screen_place);
+            line = height(first.window->screen_place);
             line = (point->y - inner_place().top) / line;
         }
         if (line < shown_lines.count)
@@ -1685,52 +1685,52 @@ int ListControl::FUN_006354a0(const POINT *point)
     return -1;
 }
 
-void ListControl::FUN_00635550(int message, int param)
+void ListControl::tell_parent(int message, int param)
 {
-    if (((Dialog *)field_58)->field_8c->LS_0066c280(this, param))
+    if (((Dialog *)window)->input_method_text->choose_candidate(this, param))
         set_shown(0);
     send(message, param);
 }
 
 // --- a combo box's list -----------------------------------------------------------
 
-int Class_0073c3d4::FUN_00635590(const RECT *rect, Window *window, ComboBox *box,
-                                 int shown, int disabled, int a, int b, int c,
-                                 Look *look)
+int ComboList::make_combo_list(const RECT *rect, Window *window, ComboBox *box,
+                               int shown, int disabled, int a, int b, int c,
+                               Look *look)
 {
-    field_e8 = box;
+    combo_box = box;
     if (!look)
         look = g_looks[6];
-    if (!FUN_006323a0(0x80000000 | (shown ? 0x10000000 : 0) | (disabled ? 0x8000000 : 0)
+    if (!make_list(0x80000000 | (shown ? 0x10000000 : 0) | (disabled ? 0x8000000 : 0)
                           | (a ? 0x800000 : 0) | (b ? 0x10 : 0) | (c ? 0x20 : 0),
-                      rect, window, 0, look))
+                   rect, window, 0, look))
         return 0;
-    ((Dialog *)window)->FUN_00629300(this);
+    ((Dialog *)window)->remove_child(this);
     return 1;
 }
 
-Window *Class_0073c3d4::FUN_00635610()
+Window *ComboList::own_parent()
 {
-    return field_e8;
+    return combo_box;
 }
 
-int Class_0073c3d4::FUN_00635620(int x, int y, int keys)
+int ComboList::own_left_pressed(int x, int y, int keys)
 {
     control_flags |= 0x2000000;
-    return ListControl::FUN_00634390(x, y, keys);
+    return ListControl::own_left_pressed(x, y, keys);
 }
 
-int Class_0073c3d4::FUN_00635650(int key, int keys)
+int ComboList::own_key_pressed(int key, int keys)
 {
     if ((BYTE)(key >> 8) == VK_RETURN)
-        return field_e8->FUN_00667c90_s17(-1, -1, 0);
+        return combo_box->left_pressed(-1, -1, 0);
     control_flags &= ~0x2000000;
-    return ListControl::FUN_006348e0(key, keys);
+    return ListControl::own_key_pressed(key, keys);
 }
 
-void Class_0073c3d4::FUN_00635690(int message, int param)
+void ComboList::own_tell_parent(int message, int param)
 {
-    field_e8->FUN_00639220(message, control_flags & 0x2000000 ? param : -1 - param);
+    combo_box->list_told(message, control_flags & 0x2000000 ? param : -1 - param);
 }
 
 // --- texts to edit ------------------------------------------------------------------
@@ -1745,7 +1745,7 @@ EditControl *EditControl::construct()
     return this;
 }
 
-void EditControl::FUN_00635b90(int on)
+void EditControl::set_wrapped(int on)
 {
     if (on)
         control_flags |= 0x80000;
@@ -1753,7 +1753,7 @@ void EditControl::FUN_00635b90(int on)
         control_flags &= ~0x80000;
 }
 
-unsigned EditControl::FUN_00635d80()
+unsigned EditControl::own_text_flags()
 {
     unsigned align = 0;
     switch (control_flags & 0x300000) {
@@ -1769,10 +1769,10 @@ unsigned EditControl::FUN_00635d80()
     }
     return (((control_flags & 0x400000) | 0x840000) >> 1 | (~control_flags & 0x2000000)
             | (control_flags & 0x800000)) >> 17
-           | ((field_86 << 10) | field_84) << 12 | align;
+           | ((field_86 << 10) | scrolled_across) << 12 | align;
 }
 
-unsigned EditControl::FUN_00635df0()
+unsigned EditControl::own_caret_and_selection()
 {
     unsigned at;
     if (caret != -1 && control_flags & 2 && !(control_flags & 0x2000000))
@@ -1780,38 +1780,38 @@ unsigned EditControl::FUN_00635df0()
     else
         at = 0x3ff;
     unsigned range;
-    if (field_7c > field_80)
+    if (selection_start > selection_end)
         range = 0xff7fe;                // from -2 to -3
     else {
-        unsigned from = field_7c != -1 ? field_7c & 0x3ff : 0x3ff;
-        unsigned to = field_80 != -1 ? field_80 & 0x3ff : 0x3ff;
+        unsigned from = selection_start != -1 ? selection_start & 0x3ff : 0x3ff;
+        unsigned to = selection_end != -1 ? selection_end & 0x3ff : 0x3ff;
         range = to << 10 | from;
     }
     return range << 10 | at;
 }
 
-int EditControl::FUN_00635f10(int x, int y, int keys)
+int EditControl::own_left_pressed(int x, int y, int keys)
 {
     if (focus)
-        return focus->FUN_00667c90_s17(x, y, keys);
-    parent()->FUN_005e4480(this, 1);
+        return focus->left_pressed(x, y, keys);
+    parent()->set_focus_child(this, 1);
     if (caret >= 0 && !(control_flags & 1) && !(control_flags & 0x2000000)) {
-        int at = FUN_006661e0(x, y);
+        int at = character_at(x, y);
         if (at >= 0) {
             caret = at;
             update();
-            ((Dialog *)field_58)->field_8c->LS_0066cd50();
+            ((Dialog *)window)->input_method_text->place_beside_caret();
             return 1;
         }
     }
     return 0;
 }
 
-int EditControl::FUN_00635f90(int x, int y, int keys)
+int EditControl::own_pressed_anywhere(int x, int y, int keys)
 {
     int captured;
-    if (parent()->FUN_005463a0_s28(&captured) == this
-        && FUN_00637e20(WM_PARENTNOTIFY, MAKELONG(x, y)))
+    if (parent()->focus_child(&captured) == this
+        && tell_window(WM_PARENTNOTIFY, MAKELONG(x, y)))
         return 1;
     return 0;
 }
@@ -1827,8 +1827,8 @@ __forceinline GameFont *Look::font(HeldReference &found)
             found.held->release_reference();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -1839,16 +1839,16 @@ __forceinline GameFont *Look::font_called(HeldReference &found)
     states.find(0, found);
     int font = found.held->values.first();
     if (font < 0) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
 // A look's font by its state, or 0: the one that isn't inline
-GameFont *Look::FUN_006378e0(WORD state)
+GameFont *Look::state_font(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1858,7 +1858,7 @@ GameFont *Look::FUN_006378e0(WORD state)
         found.let_go();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
+    GameFont *made = g_font_list[font];
     found.let_go();
     return made;
 }
@@ -1868,15 +1868,15 @@ __forceinline GameFont *Look::called_font_freed(WORD state)
 {
     HeldReference found;
     found.held = 0;
-    states.FUN_004961e0(state, &found.held);
-    int font = found.held->values.FUN_00494e60();
+    states.find_state(state, &found.held);
+    int font = found.held->values.first_called();
     if (font < 0) {
         if (found.held)
             found.held->release_reference();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -1961,31 +1961,31 @@ static __forceinline void line_end(EditControl *edit)
 static __forceinline void select_to_caret(EditControl *edit, int keys, int caret)
 {
     if (keys & 4) {
-        if (edit->field_7c > edit->field_80) {
+        if (edit->selection_start > edit->selection_end) {
             if (caret < edit->caret) {
-                edit->field_7c = caret;
-                edit->field_80 = edit->caret;
+                edit->selection_start = caret;
+                edit->selection_end = edit->caret;
             } else {
-                edit->field_7c = edit->caret;
-                edit->field_80 = caret;
+                edit->selection_start = edit->caret;
+                edit->selection_end = caret;
             }
         } else {
-            if (edit->field_7c == caret)
-                edit->field_7c = edit->caret;
+            if (edit->selection_start == caret)
+                edit->selection_start = edit->caret;
             else
-                edit->field_80 = edit->caret;
-            if (edit->field_7c == edit->field_80) {
-                edit->field_7c = 0;
-                edit->field_80 = -1;
-            } else if (edit->field_7c > edit->field_80) {
-                int last = edit->field_7c;
-                edit->field_7c = edit->field_80;
-                edit->field_80 = last;
+                edit->selection_end = edit->caret;
+            if (edit->selection_start == edit->selection_end) {
+                edit->selection_start = 0;
+                edit->selection_end = -1;
+            } else if (edit->selection_start > edit->selection_end) {
+                int last = edit->selection_start;
+                edit->selection_start = edit->selection_end;
+                edit->selection_end = last;
             }
         }
     } else {
-        edit->field_7c = 0;
-        edit->field_80 = -1;
+        edit->selection_start = 0;
+        edit->selection_end = -1;
     }
 }
 
@@ -1998,7 +1998,7 @@ static __forceinline void delete_after(EditControl *edit, WideText &text)
     edit->text.ref(edit->text.left(&part, edit->caret));
     part.release();
     edit->text.append(text.buffer->text);
-    edit->FUN_00637120(1);
+    edit->scroll_to_caret(1);
 }
 
 // And the one before it
@@ -2011,10 +2011,10 @@ static __forceinline void delete_before(EditControl *edit, WideText &text)
     edit->text.ref(edit->text.left(&part, edit->caret));
     part.release();
     edit->text.append(text.buffer->text);
-    edit->FUN_00637120(1);
+    edit->scroll_to_caret(1);
 }
 
-int EditControl::FUN_00635ff0(int key, int keys)
+int EditControl::own_key_pressed(int key, int keys)
 {
     WideText text;
     text.init();
@@ -2022,10 +2022,10 @@ int EditControl::FUN_00635ff0(int key, int keys)
     WideText before;
     before.init();
     int caret = this->caret;
-    int from = field_7c;
-    int to = field_80;
+    int from = selection_start;
+    int to = selection_end;
     before.ref(&this->text);
-    if (open_method() && ((Dialog *)field_58)->field_8c->LS_0066ce30(key, keys)) {
+    if (open_method() && ((Dialog *)window)->input_method_text->tell_key(key, keys)) {
         before.release();
         text.release();
         return 1;
@@ -2033,7 +2033,7 @@ int EditControl::FUN_00635ff0(int key, int keys)
     int character = key & 0xffff00;
     if ((character < 0x2000 || character > 0xff00) && character != 0xd00 && character != 0x900) {
         key &= 0xff;
-        if (!FUN_00637e20(0x106, key)) {
+        if (!tell_window(0x106, key)) {
             before.release();
             text.release();
             return 0;
@@ -2063,24 +2063,24 @@ int EditControl::FUN_00635ff0(int key, int keys)
             select_to_caret(this, keys, caret);
         }
         if (key == VK_DELETE && keys & 4 || key == VK_INSERT && keys & 8)
-            if (field_7c < field_80)
-                FUN_00637b10();
-        if (key == VK_DELETE && field_7c >= field_80 && this->caret >= 0) {
+            if (selection_start < selection_end)
+                copy_selection();
+        if (key == VK_DELETE && selection_start >= selection_end && this->caret >= 0) {
             delete_after(this, text);
         }
         if (key == VK_DELETE || key == VK_INSERT && keys & 4) {
-            if (field_7c < field_80) {
-                FUN_00637980();
-                FUN_00637120(1);
+            if (selection_start < selection_end) {
+                delete_selection();
+                scroll_to_caret(1);
                 update();
             }
         }
         if (key == VK_INSERT && keys & 4 && this->caret >= 0)
-            FUN_00637c20();
+            paste();
         if (key == VK_BACK && this->caret > 0) {
-            if (field_7c < field_80) {      // what's selected goes, else one before the caret
-                FUN_00637980();
-                FUN_00637120(1);
+            if (selection_start < selection_end) {  // what's selected goes, else one before the caret
+                delete_selection();
+                scroll_to_caret(1);
                 update();
             } else {
                 delete_before(this, text);
@@ -2098,19 +2098,19 @@ int EditControl::FUN_00635ff0(int key, int keys)
             text.release();
             return 0;
         }
-        if ((!(control_flags & 0x1000000) || typed >= '0' && typed <= '9') && FUN_00637e20(0x102, typed)
+        if ((!(control_flags & 0x1000000) || typed >= '0' && typed <= '9') && tell_window(0x102, typed)
             && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
             if (typed == '\r') {
                 if (!(control_flags & 0x8000000)) {
-                    FUN_00637e20(0x501, 1);
+                    tell_window(0x501, 1);
                     before.release();
                     text.release();
                     return 1;
                 }
-                this->caret = FUN_00636d60(L"\n");
+                this->caret = replace_selection(L"\n");
             } else {
                 text.assign(typed);
-                this->caret = FUN_00636d60(text.buffer->text);
+                this->caret = replace_selection(text.buffer->text);
             }
         }
         typed = (BYTE)(key >> 16);
@@ -2118,30 +2118,30 @@ int EditControl::FUN_00635ff0(int key, int keys)
             byte = (char)typed;
             MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
             if ((!(control_flags & 0x1000000) || typed >= '0' && typed <= '9')
-                && FUN_00637e20(0x102, typed)
+                && tell_window(0x102, typed)
                 && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
                 if (typed == '\r') {
                     if (!(control_flags & 0x8000000)) {
-                        FUN_00637e20(0x501, 1);
+                        tell_window(0x501, 1);
                         before.release();
                         text.release();
                         return 1;
                     }
-                    this->caret = FUN_00636d60(L"\n");
+                    this->caret = replace_selection(L"\n");
                 } else {
                     text.assign(typed);
-                    this->caret = FUN_00636d60(text.buffer->text);
+                    this->caret = replace_selection(text.buffer->text);
                 }
             }
         }
     }
-    if (!this->text.is(before.buffer->text) || this->caret != caret || field_7c != from
-        || field_80 != to) {
+    if (!this->text.is(before.buffer->text) || this->caret != caret || selection_start != from
+        || selection_end != to) {
         if (!this->text.is(before.buffer->text) || this->caret != caret)
-            FUN_00637120(0);
-        FUN_00637e20(EN_UPDATE, 0);
+            scroll_to_caret(0);
+        tell_window(EN_UPDATE, 0);
         update();
-        FUN_00637e20(EN_CHANGE, 0);
+        tell_window(EN_CHANGE, 0);
     }
     before.release();
     text.release();
@@ -2150,27 +2150,27 @@ int EditControl::FUN_00635ff0(int key, int keys)
 
 // The bars are made, or their ranges set, when asked for and not turned off;
 // then it's scrolled so that the caret shows, when field_64's bits 28 and 29
-// say so. 0x665980 gives the caret's place for its index: its left in bits 0
+// say so. measure_text gives the caret's place for its index: its left in bits 0
 // to 9, its right in 12 to 21, its line from 22
-void EditControl::FUN_00637120(int bars)
+void EditControl::scroll_to_caret(int bars)
 {
     if (bars && (control_flags & 0x10000 || control_flags & 0x20000 && !(control_flags & 0x400000))) {
         int again;
         do {
             RECT client = inner_place();
-            SIZE size = measure_text(text.buffer->text, FUN_0049bd90_s12(),
+            SIZE size = measure_text(text.buffer->text, text_flags(),
                                      look->called_font_first(0), width(client), 0);
             again = 0;
             if (size.cx > width(client)) {
                 if (bar_across) {
-                    FUN_00631020(0, size.cx - width(client));
+                    set_range_across(0, size.cx - width(client));
                 } else if (!(control_flags & 0x80000)) {
-                    FUN_00631020(0, size.cx - width(client));
+                    set_range_across(0, size.cx - width(client));
                     client = inner_place();
                     again = 1;
                 }
             } else if (bar_across && bar_across->is_enabled()) {
-                FUN_00631020(0, 0);
+                set_range_across(0, 0);
                 client = inner_place();
                 again = 1;
             }
@@ -2178,21 +2178,21 @@ void EditControl::FUN_00637120(int bars)
                 if (bar_upright) {
                     int line = look->called_font_first(0)->line_height;
                     look->called_font_first(0);
-                    FUN_00631710(0, (size.cy - height(client)) / line + 1);
+                    set_range_upright(0, (size.cy - height(client)) / line + 1);
                 } else if (!(control_flags & 0x40000)) {
-                    FUN_00631710(0, 1);
+                    set_range_upright(0, 1);
                     again = 1;
                 }
             } else if (bar_upright && bar_upright->is_enabled()) {
-                FUN_00631710(0, 0);
+                set_range_upright(0, 0);
                 again = 1;
             }
         } while (again);
     }
-    field_84 = bar_across ? bar_across->field_7c : 0;
+    scrolled_across = bar_across ? bar_across->value : 0;
     int top;
     if (bar_upright) {
-        int row = bar_upright->field_7c;
+        int row = bar_upright->value;
         int line = look->called_font(0)->line_height;
         look->called_font_freed(0);
         top = line * row;
@@ -2204,18 +2204,18 @@ void EditControl::FUN_00637120(int bars)
         RECT client = inner_place();
         int &caret = bars;      // its place in the same variable
         caret = this->caret;
-        measure_text(text.buffer->text, FUN_0049bd90_s12(), look->called_font_freed(0),
+        measure_text(text.buffer->text, text_flags(), look->called_font_freed(0),
                      width(client), &caret);
         if (control_flags & 0x10000000
             && (bar_across && bar_across->is_enabled() || control_flags & 0x80000)) {
-            if ((caret & 0x3ff) < field_84) {
-                field_84 = caret & 0x3ff;
+            if ((caret & 0x3ff) < scrolled_across) {
+                scrolled_across = caret & 0x3ff;
                 if (bar_across)
-                    bar_across->set_called(field_84);
-            } else if ((caret >> 12 & 0x3ff) > width(client) + field_84) {
-                field_84 = (caret >> 12 & 0x3ff) - client.right + client.left;
+                    bar_across->set_called(scrolled_across);
+            } else if ((caret >> 12 & 0x3ff) > width(client) + scrolled_across) {
+                scrolled_across = (caret >> 12 & 0x3ff) - client.right + client.left;
                 if (bar_across)
-                    bar_across->set_called(field_84);
+                    bar_across->set_called(scrolled_across);
             }
         }
         if (control_flags & 0x20000000
@@ -2240,18 +2240,18 @@ void EditControl::FUN_00637120(int bars)
                 int lines = look->called_font_freed(0)->line_height;
                 look->called_font_first(0);
                 line = look->called_font_first(0)->line_height;
-                look->FUN_006378e0(0);
+                look->state_font(0);
                 field_86 = ((caret >> 22) - height(client) / lines + 1) * line;
             }
         }
     }
 }
 
-int EditControl::FUN_00636b70(int lines, int last)
+int EditControl::own_scroll_down(int lines, int last)
 {
-    if (LS_004082b0()) {
+    if (has_scrolling_text()) {
         text_scroll = -lines;
-        field_38 = 1;
+        lines_changed = 1;
         return 1;
     }
     HeldReference found, again;
@@ -2269,25 +2269,25 @@ int EditControl::FUN_00636b70(int lines, int last)
     return 1;
 }
 
-int EditControl::FUN_00636c80(short x, int last)
+int EditControl::own_scroll_across(short x, int last)
 {
-    field_84 = x;
+    scrolled_across = x;
     update();
     return 1;
 }
 
-int EditControl::FUN_00636ca0(const WCHAR *text)
+int EditControl::own_set_shown_text(const WCHAR *text)
 {
     this->text.assign(L"");
-    field_7c = field_80 = 0;
+    selection_start = selection_end = 0;
     if (!(control_flags & 0x2000000))
         caret = 0;
     else
         caret = -1;
-    FUN_00636d60(text);
+    replace_selection(text);
     update();
     // One that scrolls: its last line two thirds of its height up
-    if (control_flags & 0x2000000 && visible() && LS_004082b0()) {
+    if (control_flags & 0x2000000 && visible() && has_scrolling_text()) {
         const WindowLook *image = images.elements[0];
         if (image->characters.count && image->glyphs.count) {
             int first = 0;
@@ -2296,33 +2296,34 @@ int EditControl::FUN_00636ca0(const WCHAR *text)
             int last = image->glyphs.count - 1;
             RECT client = inner_place();
             int bottom = image->characters.elements[image->glyphs.elements[last].elements[0]]->screen_rect.bottom;
-            FUN_00631710(0, (client.top - client.bottom) * 2 / 3 - images.elements[0]->characters.elements[
+            set_range_upright(0, (client.top - client.bottom) * 2 / 3 - images.elements[0]->characters.elements[
                                 images.elements[0]->glyphs.elements[first].elements[0]]->screen_rect.top + bottom);
-            FUN_00631020(0, -1);
+            set_range_across(0, -1);
         }
     }
     return 1;
 }
 
-const WCHAR *EditControl::FUN_00636d50()
+const WCHAR *EditControl::own_get_shown_text()
 {
     return text.buffer->text;
 }
 
-void EditControl::FUN_00637b10()
+void EditControl::copy_selection()
 {
-    if (field_7c < field_80) {
+    if (selection_start < selection_end) {
         int lines = 0;
-        for (int i = field_7c; i < field_80; i++)
+        for (int i = selection_start; i < selection_end; i++)
             if (text.own_char(i) == '\n')
                 lines++;
         OpenClipboard(g_hMainWindow);
         EmptyClipboard();
         HGLOBAL block = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,
-                                    (lines - field_7c + field_80) * sizeof(WCHAR) + sizeof(WCHAR));
+                                    (lines - selection_start + selection_end) * sizeof(WCHAR)
+                                    + sizeof(WCHAR));
         WCHAR *to = (WCHAR *)GlobalLock(block);
         int out = 0;
-        for (int from = field_7c; from < field_80; from++, out++) {
+        for (int from = selection_start; from < selection_end; from++, out++) {
             if (text.own_char(from) != '\n')
                 to[out] = text.own_char(from);
             else {
@@ -2346,28 +2347,28 @@ void EditControl::destruct()
     destroy();
 }
 
-void EditControl::FUN_00635e70(Window *child, int capture)
+void EditControl::own_set_focus_child(Window *child, int capture)
 {
     focus_on(child);
     if (control_flags & 0x2000000 && !child)
-        parent()->FUN_005e4480(0, 0);
+        parent()->set_focus_child(0, 0);
     else
-        parent()->FUN_005e4480(this, capture);
+        parent()->set_focus_child(this, capture);
 }
 
-int EditControl::FUN_00637e20(int message, int param)
+int EditControl::tell_window(int message, int param)
 {
     return send(message, param);
 }
 
-ComboBox *Class_0073c490::FUN_00637f40()
+ComboBox *ComboText::own_parent()
 {
-    return field_98;
+    return combo_box;
 }
 
-int Class_0073c490::FUN_00637f50(int message, int param)
+int ComboText::own_tell_window(int message, int param)
 {
-    return field_98->FUN_006392d0(message, param);
+    return combo_box->text_told(message, param);
 }
 
 // --- combo boxes ----------------------------------------------------------------------
@@ -2375,21 +2376,21 @@ int Class_0073c490::FUN_00637f50(int message, int param)
 ComboBox *ComboBox::construct()
 {
     construct_control(this);
-    field_68 = 0;
+    edit = 0;
     list = 0;
-    field_70 = 0;
-    field_74 = 0;
+    open_button = 0;
+    focus_part = 0;
     keep_vftable(this, &vftable);
     return this;
 }
 
-ComboBox *ComboBox::FUN_00637fa0(unsigned flags)
+ComboBox *ComboBox::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    let_go_window(field_74);
-    let_go_window(field_70);
+    let_go_window(focus_part);
+    let_go_window(open_button);
     let_go_window(list);
-    let_go_window(field_68);
+    let_go_window(edit);
     destroy_control(this);
     if (flags & 1)
         deallocate(this);
@@ -2397,34 +2398,34 @@ ComboBox *ComboBox::FUN_00637fa0(unsigned flags)
 }
 
 // A new text, list or button of a combo box
-__forceinline Class_0073c490 *new_box_text()
+__forceinline ComboText *new_box_text()
 {
-    Class_0073c490 *text = (Class_0073c490 *)allocate_cleared(sizeof *text);
+    ComboText *text = (ComboText *)allocate_cleared(sizeof *text);
     if (text) {
         text->construct();
-        set_vftable(text, &Class_0073c490::vftable);
+        set_vftable(text, &ComboText::vftable);
         return text;
     }
     return 0;
 }
 
-__forceinline Class_0073c3d4 *new_box_list()
+__forceinline ComboList *new_box_list()
 {
-    Class_0073c3d4 *list = (Class_0073c3d4 *)allocate_cleared(sizeof *list);
+    ComboList *list = (ComboList *)allocate_cleared(sizeof *list);
     if (list) {
         list->ListControl::construct();
-        set_vftable(list, &Class_0073c3d4::vftable);
+        set_vftable(list, &ComboList::vftable);
         return list;
     }
     return 0;
 }
 
-__forceinline Class_0073bed0 *new_box_button()
+__forceinline ComboButton *new_box_button()
 {
-    Class_0073bed0 *button = (Class_0073bed0 *)allocate_cleared(sizeof *button);
+    ComboButton *button = (ComboButton *)allocate_cleared(sizeof *button);
     if (button) {
         button->construct();
-        set_vftable(button, &Class_0073bed0::vftable);
+        set_vftable(button, &ComboButton::vftable);
         return button;
     }
     return 0;
@@ -2432,28 +2433,28 @@ __forceinline Class_0073bed0 *new_box_button()
 
 // They're made in pixels, shown, and held by the box alone: the window lets
 // go of them
-__forceinline int Class_0073bed0::make(const RECT *rect, Window *window, ComboBox *box,
-                                       int disabled, Look *look)
+__forceinline int ComboButton::make(const RECT *rect, Window *window, ComboBox *box,
+                                    int disabled, Look *look)
 {
-    field_84 = box;
+    combo_box = box;
     if (!look)
         look = g_looks[0x2f];
-    if (!LS_00639810(g_empty_wide_text, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!make_by_text(g_empty_wide_text, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
         return 0;
-    ((Dialog *)window)->FUN_00629300(this);
+    ((Dialog *)window)->remove_child(this);
     return 1;
 }
 
-__forceinline int Class_0073c490::make(const RECT *rect, Window *window, ComboBox *box,
-                                       unsigned style, int disabled, int a, Look *look)
+__forceinline int ComboText::make(const RECT *rect, Window *window, ComboBox *box,
+                                  unsigned style, int disabled, int a, Look *look)
 {
-    field_98 = box;
+    combo_box = box;
     if (!look)
         look = g_looks[6];
-    if (!FUN_006357c0(0x90000000 | (disabled ? 0x8000000 : 0) | (a ? 0x800000 : 0) | style, rect,
-                      window, 0, look))
+    if (!make_edit(0x90000000 | (disabled ? 0x8000000 : 0) | (a ? 0x800000 : 0) | style, rect,
+                   window, 0, look))
         return 0;
-    ((Dialog *)window)->FUN_00629300(this);
+    ((Dialog *)window)->remove_child(this);
     return 1;
 }
 
@@ -2462,8 +2463,8 @@ __forceinline int Class_0073c490::make(const RECT *rect, Window *window, ComboBo
 // same, the text only to be read. field_20 is all of it with the list, which
 // goes above when the window has no room for it below. Without room for one
 // line of a list there's none
-int ComboBox::FUN_00638060(unsigned flags, const RECT *rect, Window *window, int id,
-                           Look *look)
+int ComboBox::make_combo_box(unsigned flags, const RECT *rect, Window *window, int id,
+                             Look *look)
 {
     RECT place = *rect;
     unsigned own = bits(flags);
@@ -2480,13 +2481,13 @@ int ComboBox::FUN_00638060(unsigned flags, const RECT *rect, Window *window, int
     switch (flags & 3) {
     case 3:
         place.left = place.right - place.bottom + place.top;
-        assign_window_called(field_70, (Control *)new_box_button());
-        ((Class_0073bed0 *)field_70)->make(&place, window, this, own & 1,
+        assign_window_called(open_button, (Control *)new_box_button());
+        ((ComboButton *)open_button)->make(&place, window, this, own & 1,
                                            g_looks[look->called_values(0, 2)[5]]);
         place.right = place.left;
         place.left = screen_place.left;
-        assign_window_called(field_68, new_box_text());
-        field_68->make(&place, window, this, 0x800, own & 1, own & 0x80000, look);
+        assign_window_called(edit, new_box_text());
+        edit->make(&place, window, this, 0x800, own & 1, own & 0x80000, look);
         place.right = screen_place.right;
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
@@ -2494,29 +2495,29 @@ int ComboBox::FUN_00638060(unsigned flags, const RECT *rect, Window *window, int
                                                          ->called_values(0, 2)[3]]
                                                 ->called_font_first(0)->line_height - look->height) {
             if (place.bottom > ((Dialog *)window)->shown_place().bottom) {
-                if (field_68->screen_place.top + height(look->piece(0, 1)) - place.bottom + place.top
+                if (edit->screen_place.top + height(look->piece(0, 1)) - place.bottom + place.top
                     >= ((Dialog *)window)->shown_place().top) {
                     OffsetRect(&place, 0, place.top - look->called_font_first(0)->line_height
                                               - place.bottom);
                     screen_place.top = place.top;
-                    screen_place.bottom = field_68->screen_place.bottom;
+                    screen_place.bottom = edit->screen_place.bottom;
                 }
             }
             assign_window_called(list, new_box_list());
-            list->FUN_00635590(&place, window, this, 0, own & 1, own & 0x80000,
+            list->make_combo_list(&place, window, this, 0, own & 1, own & 0x80000,
                            flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
             own |= 0x30000;
         }
         break;
     case 2:
         place.left = place.right - place.bottom + place.top;
-        assign_window_called(field_70, (Control *)new_box_button());
-        ((Class_0073bed0 *)field_70)->make(&place, window, this, own & 1,
+        assign_window_called(open_button, (Control *)new_box_button());
+        ((ComboButton *)open_button)->make(&place, window, this, own & 1,
                                            g_looks[look->called_values(0, 2)[5]]);
         place.right = place.left;
         place.left = screen_place.left;
-        assign_window_called(field_68, new_box_text());
-        field_68->make(&place, window, this, 0, own & 1, own & 0x80000, look);
+        assign_window_called(edit, new_box_text());
+        edit->make(&place, window, this, 0, own & 1, own & 0x80000, look);
         place.right = screen_place.right;
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
@@ -2525,52 +2526,52 @@ int ComboBox::FUN_00638060(unsigned flags, const RECT *rect, Window *window, int
                                                 ->called_font_first(0)->line_height - look->height) {
             // The window's own place here, without its sliding
             if (place.bottom > window->screen_place.bottom) {
-                if (field_68->screen_place.top + height(look->piece(0, 1)) - place.bottom + place.top
+                if (edit->screen_place.top + height(look->piece(0, 1)) - place.bottom + place.top
                     >= window->screen_place.top) {
                     OffsetRect(&place, 0, place.top - look->called_font_first(0)->line_height
                                               - place.bottom);
                     screen_place.top = place.top;
-                    screen_place.bottom = field_68->screen_place.bottom;
+                    screen_place.bottom = edit->screen_place.bottom;
                 }
             }
             assign_window_called(list, new_box_list());
-            list->FUN_00635590(&place, window, this, 0, own & 1, own & 0x80000,
+            list->make_combo_list(&place, window, this, 0, own & 1, own & 0x80000,
                            flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
             own |= 0x20000;
         }
         break;
     case 1:
-        assign_window_called(field_68, new_box_text());
-        field_68->make(&place, window, this, 0, own & 1, own & 0x80000, look);
+        assign_window_called(edit, new_box_text());
+        edit->make(&place, window, this, 0, own & 1, own & 0x80000, look);
         place.top = place.bottom;
         place.bottom = screen_place.bottom;
         if (place.bottom - place.top >= g_looks[g_looks[look->called_values(0, 2)[4]]
                                                          ->called_values(0, 2)[3]]
                                                 ->called_font_first(0)->line_height - look->height) {
             assign_window_called(list, new_box_list());
-            list->FUN_00635590(&place, window, this, 1, own & 1, own & 0x80000,
-                               flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
+            list->make_combo_list(&place, window, this, 1, own & 1, own & 0x80000,
+                                  flags & 0x10, flags & 0x20, g_looks[look->called_values(0, 2)[4]]);
             own |= 0x10000;
         }
         break;
     }
-    return FUN_0062b080(own & ~1, &screen_place, g_looks[2], window, id, 0x10);
+    return make(own & ~1, &screen_place, g_looks[2], window, id, 0x10);
 }
 
-void ComboBox::FUN_00638c60(Window *child, int capture)
+void ComboBox::own_set_focus_child(Window *child, int capture)
 {
-    Window *held = field_74;
+    Window *held = focus_part;
     if (held)
         ++held->references;
-    if (child && child == field_74) {
+    if (child && child == focus_part) {
         if (capture)
             control_flags |= 0x40000;
         else
             control_flags &= ~0x40000;
-        parent()->FUN_005e4480(this, capture);
+        parent()->set_focus_child(this, capture);
     } else {
-        if (field_74)
-            field_74->set_focus(0);
+        if (focus_part)
+            focus_part->set_focus(0);
         Window *before = held;
         held = child;
         if (child)
@@ -2582,136 +2583,136 @@ void ComboBox::FUN_00638c60(Window *child, int capture)
                 control_flags |= 0x40000;
             else
                 control_flags &= ~0x40000;
-            assign_window(field_74, child);
-            parent()->FUN_005e4480(this, capture);
-            field_74->set_focus(1);
-        } else if (field_74) {
-            parent()->FUN_005e4480(this, 1);
-            clear_slot(field_74);
+            assign_window(focus_part, child);
+            parent()->set_focus_child(this, capture);
+            focus_part->set_focus(1);
+        } else if (focus_part) {
+            parent()->set_focus_child(this, 1);
+            clear_slot(focus_part);
         }
     }
     if (held)
         held->give_up();
 }
 
-Window *ComboBox::FUN_00638da0(int *captured)
+Window *ComboBox::own_focus_child(int *captured)
 {
     *captured = control_flags & 0x40000;
-    return field_74;
+    return focus_part;
 }
 
-int ComboBox::FUN_00638dc0(int x, int y)
+int ComboBox::own_contains(int x, int y)
 {
-    if (field_68->control_flags & 1)
+    if (edit->control_flags & 1)
         return 0;
     return Window::contains(x, y);
 }
 
-unsigned ComboBox::FUN_00638df0(int enable)
+unsigned ComboBox::own_enable(int enable)
 {
-    unsigned was = field_68->control_flags & 1;
+    unsigned was = edit->control_flags & 1;
     if (!enable && drops())
         list->change_bits_called(0x4000, 1);
-    field_68->enable(enable);
-    if (field_70)
-        field_70->enable(enable);
+    edit->enable(enable);
+    if (open_button)
+        open_button->enable(enable);
     if (list)
         list->enable(enable);
     return was;
 }
 
-int ComboBox::FUN_00638e90(int x, int y, int keys)
+int ComboBox::own_left_pressed(int x, int y, int keys)
 {
-    assign_window(field_74, FUN_00667ca0(x, y));
-    if (field_74 && field_74 != field_68)
-        return field_74->FUN_00667c90_s17(x, y, keys);
+    assign_window(focus_part, window_at(x, y));
+    if (focus_part && focus_part != edit)
+        return focus_part->left_pressed(x, y, keys);
     set_focus(0);
-    parent()->FUN_005e4480(0, 0);
+    parent()->set_focus_child(0, 0);
     return 0;
 }
 
-int ComboBox::FUN_00638f10(int x, int y, int keys)
+int ComboBox::own_left_released(int x, int y, int keys)
 {
-    if (field_74)
-        return field_74->FUN_00667c90_s18(x, y, keys);
+    if (focus_part)
+        return focus_part->left_released(x, y, keys);
     return 0;
 }
 
-int ComboBox::FUN_00638f40(int x, int y, int keys)
+int ComboBox::own_pressed_anywhere(int x, int y, int keys)
 {
-    if (field_74)
-        return field_74->FUN_00667c90_s21(x, y, keys);
+    if (focus_part)
+        return focus_part->pressed_anywhere(x, y, keys);
     return 0;
 }
 
-int ComboBox::FUN_00638f70(int x, int y, int keys)
+int ComboBox::own_mouse_moved(int x, int y, int keys)
 {
-    if (field_74)
-        return field_74->FUN_00667c90(x, y, keys);
+    if (focus_part)
+        return focus_part->mouse_moved(x, y, keys);
     return -1;
 }
 
-int ComboBox::FUN_00638fa0(int key, int b)
+int ComboBox::own_key_pressed(int key, int b)
 {
-    if (field_74)
-        return field_74->FUN_00630160(key, b);
+    if (focus_part)
+        return focus_part->key_pressed(key, b);
     return 0;
 }
 
-int ComboBox::FUN_00638fd0(int key, int b)
+int ComboBox::own_key_released(int key, int b)
 {
-    if (field_74)
-        return field_74->FUN_00630160_s24(key, b);
+    if (focus_part)
+        return focus_part->key_released(key, b);
     return 0;
 }
 
-int ComboBox::FUN_00639000(int focus)
+int ComboBox::own_set_focus(int focus)
 {
-    if (field_68->control_flags & 1)
+    if (edit->control_flags & 1)
         return 0;
-    if (field_74)
-        field_74->set_focus(focus);
+    if (focus_part)
+        focus_part->set_focus(focus);
     if (!focus && drops())
         list->change_bits(0x4000, 1);
     return 1;
 }
 
-Window *ComboBox::FUN_006390e0(int index)
+Window *ComboBox::own_child_window(int index)
 {
     if (index == 0)
-        return field_68;
+        return edit;
     if (index == 1) {
-        if (field_70)
-            return field_70;
+        if (open_button)
+            return open_button;
         return list;
     }
-    if (index == 2 && field_70)
+    if (index == 2 && open_button)
         return list;
     return 0;
 }
 
-Window *ComboBox::FUN_00639120(int x, int y)
+Window *ComboBox::own_window_at(int x, int y)
 {
     if (!(control_flags & 0x4000)) {
         Window *found;
-        if (field_70 && (found = field_70->FUN_00667ca0(x, y)))
+        if (open_button && (found = open_button->window_at(x, y)))
             return found;
-        if (field_68 && (found = field_68->FUN_00667ca0(x, y)))
+        if (edit && (found = edit->window_at(x, y)))
             return found;
-        if (list && (found = list->FUN_00667ca0(x, y)))
+        if (list && (found = list->window_at(x, y)))
             return found;
     }
     return 0;
 }
 
-const WCHAR *ComboBox::FUN_00639180()
+const WCHAR *ComboBox::own_get_shown_text()
 {
-    return field_68->FUN_0062b510();
+    return edit->get_shown_text();
 }
 
-int ComboBox::FUN_00639190(const WCHAR *text)
+int ComboBox::own_set_shown_text(const WCHAR *text)
 {
-    return field_68->FUN_005463a0_s37(text);
+    return edit->set_shown_text(text);
 }
 
 // A line's text
@@ -2733,14 +2734,14 @@ int ComboBox::select_line(int line)
 {
     if (list->select_line(line) < 0)
         return -1;
-    field_68->FUN_005463a0_s37(list->text(line));
+    edit->set_shown_text(list->text(line));
     return line;
 }
 
-int ComboBox::FUN_00639220(int message, int param)
+int ComboBox::list_told(int message, int param)
 {
     if (message == 0x11) {
-        field_68->FUN_005463a0_s37(list->text(param < 0 ? -1 - param : param));
+        edit->set_shown_text(list->text(param < 0 ? -1 - param : param));
         if (param >= 0)
             set_focus(0);
         send(WM_SIZE, param);
@@ -2748,22 +2749,22 @@ int ComboBox::FUN_00639220(int message, int param)
     return 1;
 }
 
-int ComboBox::FUN_006392d0(int message, int param)
+int ComboBox::text_told(int message, int param)
 {
     if (message != WM_PARENTNOTIFY) {
         send(message, 0);
         send(WM_SIZE, 0);
     } else
-        FUN_00639370(0, param);
+        button_told(0, param);
     return 1;
 }
 
-int ComboBox::FUN_00639370(int value, int last)
+int ComboBox::button_told(int value, int last)
 {
-    if (value == 0 && drops() && !(field_68->control_flags & 1)) {
-        list->FUN_0062b350(0x4000, ~list->control_flags >> 14 & 1);
+    if (value == 0 && drops() && !(edit->control_flags & 1)) {
+        list->change_flags(0x4000, ~list->control_flags >> 14 & 1);
         if (~list->control_flags & 0x4000) {
-            FUN_005e4480(list, 0);
+            set_focus_child(list, 0);
             if (list->texts.count && list->chosen() < 0)
                 select_line(0);
         }
@@ -2784,7 +2785,7 @@ TabControl *TabControl::construct()
     return this;
 }
 
-TabControl *TabControl::FUN_00639460(unsigned flags)
+TabControl *TabControl::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     let_go_window(field_94);
@@ -2796,7 +2797,7 @@ TabControl *TabControl::FUN_00639460(unsigned flags)
     return this;
 }
 
-int TabControl::FUN_00639cd0(int index)
+int TabControl::remove_page(int index)
 {
     int moved = 0;
     int next = -1;
@@ -2824,43 +2825,43 @@ int TabControl::FUN_00639cd0(int index)
     return 1;
 }
 
-int TabControl::FUN_00639e80(int index)
+int TabControl::show_page(int index)
 {
     return show(index);
 }
 
-Window *TabControl::FUN_00639ee0(int index)
+Window *TabControl::own_child_window(int index)
 {
     int page = index / 2;
     if (page >= labels.count)
         return 0;
     if (index % 2) {
         HeldWindow held(pages.elements[page]);
-        return held.field_0;
+        return held.window;
     }
     HeldWindow held(labels.elements[page]);
-    return held.field_0;
+    return held.window;
 }
 
-Window *TabControl::FUN_00639f60(int x, int y)
+Window *TabControl::own_window_at(int x, int y)
 {
     POINT point = { x, y };
     if (PtInRect(&screen_place, point) && page_index != -1 && !(control_flags & 0x4000))
-        return pages.elements[page_index]->FUN_00667ca0(x, y);
+        return pages.elements[page_index]->window_at(x, y);
     for (int i = 0; i < labels.count; i++)
         if (labels.elements[i]->holds(x, y))
             return this;
     return 0;
 }
 
-int TabControl::FUN_00639fe0(int x, int y, int keys)
+int TabControl::own_mouse_moved(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90(x, y, keys);
+        return pages.elements[page_index]->mouse_moved(x, y, keys);
     return -1;
 }
 
-int TabControl::FUN_0063a010(int x, int y, int keys)
+int TabControl::own_left_pressed(int x, int y, int keys)
 {
     for (int i = labels.count - 1; i >= 0; i--)
         if (labels.elements[i]->contains(x, y) && send(TCN_SELCHANGING, i)) {
@@ -2870,77 +2871,77 @@ int TabControl::FUN_0063a010(int x, int y, int keys)
             return 1;
         }
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s17(x, y, keys);
+        return pages.elements[page_index]->left_pressed(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a190(int x, int y, int keys)
+int TabControl::own_left_released(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s18(x, y, keys);
+        return pages.elements[page_index]->left_released(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a1c0(int x, int y, int keys)
+int TabControl::own_right_pressed(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s19(x, y, keys);
+        return pages.elements[page_index]->right_pressed(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a1f0(int x, int y, int keys)
+int TabControl::own_right_released(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s20(x, y, keys);
+        return pages.elements[page_index]->right_released(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a220(int x, int y, int keys)
+int TabControl::own_pressed_anywhere(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s21(x, y, keys);
+        return pages.elements[page_index]->pressed_anywhere(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a250(int x, int y, int keys)
+int TabControl::own_double_clicked(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00667c90_s22(x, y, keys);
+        return pages.elements[page_index]->double_clicked(x, y, keys);
     return 0;
 }
 
-int TabControl::FUN_0063a280(int key, int b)
+int TabControl::own_key_pressed(int key, int b)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00630160(key, b);
+        return pages.elements[page_index]->key_pressed(key, b);
     return 0;
 }
 
-int TabControl::FUN_0063a2b0(int key, int b)
+int TabControl::own_key_released(int key, int b)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->FUN_00630160_s24(key, b);
+        return pages.elements[page_index]->key_released(key, b);
     return 0;
 }
 
-int TabControl::FUN_0063a2e0(int id)
+int TabControl::own_press_by_key(int id)
 {
-    if (page_index != -1 && !(control_flags & 0x4000) && pages.elements[page_index]->FUN_0062aca0(id))
+    if (page_index != -1 && !(control_flags & 0x4000) && pages.elements[page_index]->press_key_control(id))
         return 1;
     for (int i = 0; i < labels.count; i++)
-        if (labels.elements[i]->FUN_0063a400(id))
+        if (labels.elements[i]->press_by_id(id))
             return 1;
     return 0;
 }
 
-void TabControl::FUN_0063a350(Window *child, int capture)
+void TabControl::own_set_focus_child(Window *child, int capture)
 {
-    parent()->FUN_005e4480(child ? this : 0, capture);
+    parent()->set_focus_child(child ? this : 0, capture);
 }
 
 Window *TabControl::FUN_0063a380(int id)
 {
-    if (field_60 == id)
+    if (this->id == id)
         return this;
     for (int i = 0; i < pages.count; i++) {
         Window *found = pages.elements[i]->control(id);
@@ -2950,28 +2951,28 @@ Window *TabControl::FUN_0063a380(int id)
     return 0;
 }
 
-int Class_0073c548::FUN_0063a3d0()
+int TabLabel::own_state()
 {
-    return field_58->labels.elements[field_58->page_index] == this;
+    return tabs->labels.elements[tabs->page_index] == this;
 }
 
-const WCHAR *Class_0073c548::FUN_0063a3f0()
+const WCHAR *TabLabel::own_shown_text()
 {
-    return field_5c.buffer->text;
+    return label.buffer->text;
 }
 
-int Class_0073c548::FUN_0063a400(int id)
+int TabLabel::press_by_id(int id)
 {
-    if (field_60 != -1 && id == field_60)
-        return field_58->FUN_00667c90_s17((screen_place.right + screen_place.left) / 2,
-                                          (screen_place.bottom + screen_place.top) / 2, 0);
+    if (this->id != -1 && id == this->id)
+        return tabs->left_pressed((screen_place.right + screen_place.left) / 2,
+                                  (screen_place.bottom + screen_place.top) / 2, 0);
     return 0;
 }
 
-Class_0073c548 *Class_0073c548::FUN_0063a770(unsigned flags)
+TabLabel *TabLabel::own_deleting_destructor(unsigned flags)
 {
-    field_5c.release();
-    field_5c.buffer = 0;
+    label.release();
+    label.buffer = 0;
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -2980,20 +2981,20 @@ Class_0073c548 *Class_0073c548::FUN_0063a770(unsigned flags)
 
 // --- windows in windows ------------------------------------------------------------------
 
-__forceinline void Class_0073c5d0::construct()
+__forceinline void InnerDialog::construct()
 {
-    FUN_00626d60();
-    field_90 = 0;
+    Dialog::construct();
+    outer_window = 0;
 }
 
-Class_0073c5d0 *Class_0073c5d0::FUN_0063a450()
+InnerDialog *InnerDialog::construct_called()
 {
     construct();
     keep_vftable(this, &vftable);
     return this;
 }
 
-Class_0073c5d0 *Class_0073c5d0::FUN_0063a4a0(int a, Look *look)
+InnerDialog *InnerDialog::construct_made(int a, Look *look)
 {
     construct();
     set_vftable(this, &vftable);
@@ -3003,17 +3004,17 @@ Class_0073c5d0 *Class_0073c5d0::FUN_0063a4a0(int a, Look *look)
     return this;
 }
 
-int Class_0073c5d0::FUN_0063a510(unsigned style, const RECT *rect, Look *look)
+int InnerDialog::make_inner_dialog(unsigned style, const RECT *rect, Look *look)
 {
-    return FUN_00626f20(style, rect, look ? look : g_looks[21]);
+    return make_dialog(style, rect, look ? look : g_looks[21]);
 }
 
-Window *Class_0073c5d0::FUN_0062f4c0()
+Window *InnerDialog::own_parent()
 {
-    return field_90;
+    return outer_window;
 }
 
-void Class_0073c5d0::FUN_0063a540(Window *child, int capture)
+void InnerDialog::own_set_focus_child(Window *child, int capture)
 {
     Window *held = focus;
     if (held)
@@ -3023,7 +3024,7 @@ void Class_0073c5d0::FUN_0063a540(Window *child, int capture)
             dialog_flags |= 0x400000;
         else
             dialog_flags &= ~0x400000;
-        parent()->FUN_005e4480(this, capture);
+        parent()->set_focus_child(this, capture);
     } else {
         if (focus)
             focus->set_focus(0);
@@ -3039,11 +3040,11 @@ void Class_0073c5d0::FUN_0063a540(Window *child, int capture)
             else
                 dialog_flags &= ~0x400000;
             assign_window(focus, child);
-            parent()->FUN_005e4480(this, capture);
+            parent()->set_focus_child(this, capture);
             focus->set_focus(1);
         } else if (focus) {
             dialog_flags &= ~0x800000;
-            parent()->FUN_005e4480(0, 0);
+            parent()->set_focus_child(0, 0);
             clear_slot(focus);
         }
     }
@@ -3052,42 +3053,42 @@ void Class_0073c5d0::FUN_0063a540(Window *child, int capture)
 }
 
 // Shown or hidden: whether it was hidden, 0 for one that's not made
-int Class_0073c5d0::FUN_0063a690(int show)
+int InnerDialog::own_set_shown(int show)
 {
     return show_window(show);
 }
 
-int Class_0073c5d0::FUN_0063a6f0(int message, int id, int param)
+int InnerDialog::own_message(int message, int id, int param)
 {
-    return field_90->outermost()->message(message, id, param);
+    return outer_window->outermost()->message(message, id, param);
 }
 
 // The same, for a window in none
-int Class_0073be14::FUN_0062f510(int show)
+int MeshWindow::FUN_0062f510(int show)
 {
     return show_window(show);
 }
 
 // Its children drawn
-void Class_0073be14::FUN_0062f4d0(int a)
+void MeshWindow::own_draw_window(int a)
 {
     int index = 0;
-    for (Window *child = FUN_005463a0(0); child; child = FUN_005463a0(index)) {
-        child->FUN_00667640(a & ~2);
+    for (Window *child = child_window(0); child; child = child_window(index)) {
+        child->draw_window(a & ~2);
         index++;
     }
 }
 
-Dialog *Dialog::FUN_0062f410(unsigned flags)
+Dialog *Dialog::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_8c)
-        field_8c->LS_0066c210();
-    let_go_window(field_8c);
+    if (input_method_text)
+        input_method_text->give_up_control();
+    let_go_window(input_method_text);
     destroy_windows(&children);
     let_go_window(focus);
-    field_58.release();
-    field_58.buffer = 0;
+    title.release();
+    title.buffer = 0;
     Window::destruct();
     if (flags & 1)
         deallocate(this);
@@ -3099,40 +3100,40 @@ Dialog *Dialog::FUN_0062f410(unsigned flags)
 ControlTip *ControlTip::construct()
 {
     Window::construct();
-    field_58 = 0xffffffff;
-    field_5c.buffer = 0;
-    field_5c.init();
-    field_60.left = 0;
-    field_60.top = 0;
-    field_60.right = 0;
-    field_60.bottom = 0;
+    tip_flags = 0xffffffff;
+    tip_text.buffer = 0;
+    tip_text.init();
+    shown_over.left = 0;
+    shown_over.top = 0;
+    shown_over.right = 0;
+    shown_over.bottom = 0;
     keep_vftable(this, &vftable);
     return this;
 }
 
-int ControlTip::FUN_0063a7c0(const WCHAR *text, Control *control, int align,
-                             Look *look, const RECT *place)
+int ControlTip::make_for_control(const WCHAR *text, Control *control, int align,
+                                 Look *look, const RECT *place)
 {
-    if (FUN_0063a850(text, &control->screen_place, align, look, place, control)) {
+    if (make_tip(text, &control->screen_place, align, look, place, control)) {
         if (this)
-            assign_window(control->field_5c, this);
+            assign_window(control->tip, this);
         else
-            clear_slot(control->field_5c);
+            clear_slot(control->tip);
         return 1;
     }
     return 0;
 }
 
-int ControlTip::FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags,
-                             Look *look, const RECT *place, Window *control)
+int ControlTip::make_tip(const WCHAR *text, const RECT *over, unsigned flags,
+                         Look *look, const RECT *place, Window *control)
 {
     RECT rect = { 0, 0, 0, 0 };
     if (!look)
         look = g_looks[19];
-    field_60 = *over;
-    field_5c.assign(text);
-    field_7c = -1;
-    field_70 = control;
+    shown_over = *over;
+    tip_text.assign(text);
+    show_tick = -1;
+    this->control = control;
     HeldReference found;
     SIZE size = measure_text(text, flags >> 17 & 0x40, look->font_called(found), -1, 0);
     if (!place)
@@ -3141,145 +3142,145 @@ int ControlTip::FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags
     rect.top = place->top;
     rect.right = size.cx - look->width + rect.left;
     rect.bottom = size.cy - look->height + rect.top;
-    field_58 = 0xc000;
+    tip_flags = 0xc000;
     unsigned align = flags & 0x1f;
     if (align == 1)
-        field_58 = 0x4000c000;
+        tip_flags = 0x4000c000;
     else if (align == 0)
-        field_58 = 0xc000;
+        tip_flags = 0xc000;
     else if (align == 2)
-        field_58 = 0x2000c000;
+        tip_flags = 0x2000c000;
     if (flags & 0x800000)
-        field_58 |= 0x1000000;
-    if (!Window::FUN_0065f100(&rect, look))
+        tip_flags |= 0x1000000;
+    if (!Window::open_window(&rect, look))
         return 0;
-    int last = DAT_00a3d2b0.count;
-    if (last >= DAT_00a3d2b0.count)
-        DAT_00a3d2b0.FUN_0063b4f0(last + 1, -1, 1);
-    assign_window(DAT_00a3d2b0.elements[last], this);
+    int last = g_shown_windows.count;
+    if (last >= g_shown_windows.count)
+        g_shown_windows.set_size_called(last + 1, -1, 1);
+    assign_window(g_shown_windows.elements[last], this);
     give_up();
     update();
     return 1;
 }
 
-int ControlTip::FUN_0063aa60()
+int ControlTip::close_tip()
 {
-    field_58 &= ~0x8000;
-    FUN_00668980(this);
+    tip_flags &= ~0x8000;
+    remove_shown_window(this);
     return 1;
 }
 
-int ControlTip::FUN_0063aa80()
+int ControlTip::own_close_window()
 {
-    field_58 &= ~0x8000;
+    tip_flags &= ~0x8000;
     return 1;
 }
 
-int ControlTip::FUN_0063aa90()
+int ControlTip::own_state()
 {
-    return field_58 & 0x4000 ? -1 : 0;
+    return tip_flags & 0x4000 ? -1 : 0;
 }
 
-int ControlTip::FUN_0063aaa0(DWORD ticks)
+int ControlTip::own_frame_passed(DWORD ticks)
 {
-    if (!(field_58 & 0x10000)) {
-        int y = DAT_00a3d534 / 8;
+    if (!(tip_flags & 0x10000)) {
+        int y = g_mouse_position_y / 8;
         int x = g_mouse_position / 8;
         POINT point = { x, y };
-        if (PtInRect(&field_60, point) && (!field_70 || FUN_00668150(x, y) == field_70)) {
-            if (field_7c == -1) {
-                field_74 = x;
-                field_7c = ticks;
-                field_78 = y;
+        if (PtInRect(&shown_over, point) && (!control || child_window_at(x, y) == control)) {
+            if (show_tick == -1) {
+                last_x = x;
+                show_tick = ticks;
+                last_y = y;
                 return 1;
             }
-            if (field_7c < ticks) {
-                if (field_58 & 0x4000) {
-                    int below = (int)(DAT_00a3d2dc * 24.0f);
-                    field_58 &= ~0x4000;
+            if (show_tick < ticks) {
+                if (tip_flags & 0x4000) {
+                    int below = (int)(g_dialog_unit_scale * 24.0f);
+                    tip_flags &= ~0x4000;
                     // Below the mouse, or above it where there's no room
-                    if (screen_place.bottom - screen_place.top + below + y > (int)DAT_009dcfc4)
+                    if (screen_place.bottom - screen_place.top + below + y > (int)g_screen_height_float)
                         below = screen_place.top - screen_place.bottom;
                     y += below;
-                    int width = (int)DAT_009dcfc8;
+                    int width = (int)g_screen_width_float;
                     if (screen_place.right - screen_place.left + x > width)
                         x = screen_place.left - screen_place.right + width;
                     move_by(x - screen_place.left, y - screen_place.top);
                     update();
                 }
-            } else if (x != field_74 || y != field_78) {
-                field_74 = x;
-                field_7c = ticks;
-                field_78 = y;
+            } else if (x != last_x || y != last_y) {
+                last_x = x;
+                show_tick = ticks;
+                last_y = y;
             }
             return 1;
         }
     }
-    if (field_7c != -1) {
-        field_7c = -1;
-        if (!(field_58 & 0x4000)) {
-            field_58 |= 0x4000;
+    if (show_tick != -1) {
+        show_tick = -1;
+        if (!(tip_flags & 0x4000)) {
+            tip_flags |= 0x4000;
             update();
         }
     }
     return 1;
 }
 
-int ControlTip::FUN_0063ac00()
+int ControlTip::own_is_window_open()
 {
-    return field_58 & 0x8000;
+    return tip_flags & 0x8000;
 }
 
-int ControlTip::FUN_0063ac10(int on)
+int ControlTip::set_on(int on)
 {
     turn(on);
     return 1;
 }
 
-unsigned ControlTip::FUN_0063ac70()
+unsigned ControlTip::own_text_flags()
 {
     unsigned flags = 0;
-    if (!(field_58 & 0x40000000))
-        flags = field_58 & 0x20000000 ? 8 : 4;
-    if (field_58 & 0x1000000)
+    if (!(tip_flags & 0x40000000))
+        flags = tip_flags & 0x20000000 ? 8 : 4;
+    if (tip_flags & 0x1000000)
         flags |= 0x40;
     return flags;
 }
 
 // --- buttons --------------------------------------------------------------------------------
 
-Button *Button::FUN_0062f570(unsigned flags)
+Button *Button::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    Window **end = &field_70[4];
+    Window **end = &button_parts[4];
     int count = 4;
     do {
         end--;
         let_go_window(*end);
     } while (--count);
-    let_go_window(field_6c);
-    keep_vftable(this, &Class_0073ba34::vftable);
-    field_68.release();
-    field_68.buffer = 0;
+    let_go_window(inner_button);
+    keep_vftable(this, &LabelledControl::vftable);
+    label.release();
+    label.buffer = 0;
     destroy_control(this);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Button::FUN_0062e230(int message, int param)
+int Button::send_called(int message, int param)
 {
     return send(message, param);
 }
 
-ComboBox *Class_0073bed0::FUN_0062f630()
+ComboBox *ComboButton::own_parent()
 {
-    return field_84;
+    return combo_box;
 }
 
-void Class_0073bed0::FUN_0062f640(int message, int param)
+void ComboButton::FUN_0062f640(int message, int param)
 {
-    field_84->FUN_00639370(message, param);
+    combo_box->button_told(message, param);
 }
 
 // --- the windows' arrays ---------------------------------------------------------------------
@@ -3304,7 +3305,7 @@ __forceinline void destroy_windows_inline(A *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-Class_0073b254 *Class_0073b254::deleting_destructor(unsigned flags)
+WindowArrayInUse *WindowArrayInUse::deleting_destructor(unsigned flags)
 {
     destroy_windows_inline(this);
     if (flags & 1)
@@ -3312,7 +3313,7 @@ Class_0073b254 *Class_0073b254::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073b5d8 *Class_0073b5d8::deleting_destructor(unsigned flags)
+TabPageArray *TabPageArray::deleting_destructor(unsigned flags)
 {
     destroy_windows_inline(this);
     if (flags & 1)
@@ -3320,7 +3321,7 @@ Class_0073b5d8 *Class_0073b5d8::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073b5c8 *Class_0073b5c8::deleting_destructor(unsigned flags)
+TabLabelArray *TabLabelArray::deleting_destructor(unsigned flags)
 {
     destroy_windows_inline(this);
     if (flags & 1)

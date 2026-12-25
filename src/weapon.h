@@ -15,14 +15,14 @@ class VehicleArray;
 
 // The shots a weapon keeps hold of (0x14 bytes; constructor 0x455980): the
 // shape of MFC's CArray, its first three slots ObjectArray's
-class Class_0072dd6c {
+class ShotArray {
 public:
     virtual unsigned class_bits();
     virtual int FUN_004159c0(Stream *stream);           // read
     virtual int FUN_00474150(Stream *stream);           // written
-    virtual Class_0072dd6c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ShotArray *deleting_destructor(unsigned flags);       // the deleting destructor
 
-    Class_0072dd6c *construct();        // the constructor: empty
+    ShotArray *construct();             // the constructor: empty
 
     static const Vftable vftable;
 
@@ -40,125 +40,125 @@ struct Class_0072dd80 {
 };
 
 // A weapon's parameters, what its code reads of them (+0x10's)
-struct Type_0044c910 {
+struct WeaponValues {
     BYTE unknown_00[0x38];
-    int field_38;                       // its range: 0x455560 adds its unit's rank's
-    unsigned field_3c;                  // bit 0: its barrel goes down from level, not up
+    int range;                          // its range: 0x455560 adds its unit's rank's
+    unsigned options;                   // bit 0: its barrel goes down from level, not up
     BYTE unknown_40[0x4c - 0x40];
-    int field_4c;                       // how far past the end of its turn a target can be
-    unsigned field_50;                  // the same of its barrel
+    int turn_tolerance;                 // how far past the end of its turn a target can be
+    unsigned barrel_tolerance;          // the same of its barrel
     int field_54;                       // 1: it shows its rockets, 2: its barrel stays
-    int field_58;                       // the barrel's angle once it has opened
-    int field_5c;                       // how many shots it fires before it loads
+    int open_barrel_angle;              // the barrel's angle once it has opened
+    int burst_shots;                    // how many shots it fires before it loads
     BYTE unknown_60[4];
-    int field_64;                       // its ammunition's entry
-    unsigned field_68;                  // how it fires, 1 to 14 and 17: FUN_00455670's
+    int ammunition_entry;               // its ammunition's entry
+    unsigned firing_kind;               // how it fires, 1 to 14 and 17: firing_kind's
     int field_6c;
-    int field_70;                       // what it adds to its ammunition's distance
-    int field_74;                       // what it adds to its ammunition's value 0x84
-    int field_78;                       // how much ammunition it waits for (0x44c910)
-    int field_7c;                       // the ticks it loads for, less by its unit's rank's
-    int field_80;                       // whether it waits for any
-    int field_84;
-    int field_88;                       // the most ammunition it holds
+    int added_distance;                 // what it adds to its ammunition's distance
+    int added_damage;                   // what it adds to its ammunition's value 0x84
+    int ammunition_to_wait_for;         // how much ammunition it waits for (Weapon::own_make_from_entry)
+    int loading_ticks;                  // the ticks it loads for, less by its unit's rank's
+    int waits_for_ammunition;           // whether it waits for any
+    int shot_ticks;
+    int most_ammunition;                // the most ammunition it holds
     BYTE unknown_8c[4];
-    int field_90;                       // the entry of its shots' flash, or -1
+    int flash_entry;                    // the entry of its shots' flash, or -1
 };
 
-// What a path is found to be (0x453620, 0x452c80)
+// What a path is found to be (Weapon::find_path, 0x452c80)
 enum {
     PATH_CLEAR = 4
 };
 
 // Which way a weapon points, and its barrel
-struct Type_0044e700 {
-    signed char field_0;
-    signed char field_1;
+struct WeaponAngles {
+    signed char heading;
+    signed char barrel_angle;
     signed char field_2;
 };
 
 // A weapon (0x108 bytes; constructor 0x44c760): the kind 0x102
-class Weapon : public Class_0072f50c {
+class Weapon : public Mount {
 public:
-    virtual int FUN_004554c0();         // how far its shots go, in 1/256
+    virtual int weapon_range();         // how far its shots go, in 1/256
 
     static const Vftable vftable;
 
     Weapon *construct();                // the constructor
 
     // Its own functions in the base's slots
-    Weapon *FUN_0044c840(unsigned flags);           // 3, the deleting destructor
-    int FUN_0044d4e0(Stream *stream);           // 1: read
-    int FUN_0044d890(Stream *stream);           // 2: written
-    int FUN_0044c910(int entry);        // 6: made of an entry
-    void FUN_0044cab0(int number);      // 7: put on a unit, by its number, -1 to ask it
-    void FUN_0044d070();                // 14: its objects let go of
-    void FUN_0044d160(Level *level);            // 15: those of a level
-    BYTE FUN_00455450(CountedObject *object);   // 17: a shot coming at it
-    void FUN_004526f0(CountedObject *object, MapObject *other);         // 18: a target gone,
+    Weapon *own_deleting_destructor(unsigned flags);  // 3, the deleting destructor
+    int own_read(Stream *stream);               // 1: read
+    int own_write(Stream *stream);              // 2: written
+    int own_make_from_entry(int entry);  // 6: made of an entry
+    void own_set_up(int number);        // 7: put on a unit, by its number, -1 to ask it
+    void own_release_all();             // 14: its objects let go of
+    void own_leave_level(Level *level);         // 15: those of a level
+    BYTE own_answer_shot(CountedObject *object);  // 17: a shot coming at it
+    void own_forget_target(CountedObject *object, MapObject *other);    // 18: a target gone,
                                         // or its player's another
-    WORD FUN_00455410();                 // 58, 59: its ammunition, with what's on it
-    WORD FUN_00455430();
-    int FUN_0044f560(int a);            // 40: its tick
-    void FUN_0044d2c0();                // 61
-    int FUN_0044e650();                 // 292: turned to where it rests: 1 once it is
+    WORD own_get_ammo();                 // 58, 59: its ammunition, with what's on it
+    WORD own_max_ammo();
+    int own_tick(int a);                // 40: its tick
+    void own_be_destroyed();            // 61
+    int own_is_at_rest();               // 292: turned to where it rests: 1 once it is
 
     // Its ammunition
-    void FUN_0044ccf0(int entry, int count);    // loaded with so many more
-    void FUN_0044cfb0(int count);       // left with so many: its unit's script told
+    void load_ammunition(int entry, int count);  // loaded with so many more
+    void set_ammunition(int count);     // left with so many: its unit's script told
 
     // Its target
-    void FUN_0044e970(CountedObject *object, int a, int b);     // asked to fire at an object
-    void FUN_0044ea00(int x, int y, int z, int a, int b);       // and at a tile
-    void FUN_0044ef20(CountedObject *object, int a);    // an object its target
-    void FUN_0044f290(WORD x, WORD y, WORD z, int a);   // a point its target
-    void FUN_0044eb10();                // none
-    void FUN_0044ed30();                // none, and it turns back
+    void fire_at_object(CountedObject *object, int a, int b);   // asked to fire at an object
+    void fire_at_tile(int x, int y, int z, int a, int b);       // and at a tile
+    void set_target_object(CountedObject *object, int a);  // an object its target
+    void set_target_point(WORD x, WORD y, WORD z, int a);  // a point its target
+    void clear_target();                // none
+    void clear_target_and_turn_back();  // none, and it turns back
     void FUN_00455490(CountedObject *object);   // an object its target, unless it has one
-    void FUN_00452990(int a);           // 1: it looks for targets itself
-    void FUN_00450e20();                // a target looked for, every so many ticks
-    void FUN_00450b40();                // its target looked at again, once a burst is over
+    void set_seeks_targets(int a);      // 1: it looks for targets itself
+    void look_for_target();             // a target looked for, every so many ticks
+    void look_at_target_again();        // its target looked at again, once a burst is over
 
     // Fired from a point; the ticks its burst takes left in *ticks. 0: it goes
     // on, 1: it's over, 2: it can't
     BYTE fire(const Position *from, int *ticks);
 
     // Where it is and where it points
-    void muzzle_position(int spot, Position *position, Type_0044e700 *angles, int turned);
-    void FUN_0044e900(Position *position, BYTE *facing);        // where it fires from
-    int FUN_0044e4b0(char from, char to);   // a tick of its turn: 1 once it points there
+    void muzzle_position(int spot, Position *position, WeaponAngles *angles, int turned);
+    void firing_place(Position *position, BYTE *facing);        // where it fires from
+    int tick_turn(char from, char to);      // a tick of its turn: 1 once it points there
 
     int aim_at(const Position *to);             // a tick of its turn to a point, its barrel's
                                         // too: 1 once both point there
     // The flash of a shot, unless its parameters have none
-    void FUN_004552f0(const Position *position, const BYTE *directions);
+    void show_flash(const Position *position, const BYTE *directions);
 
     // Whether it can hit
-    void FUN_0044dc40(const Position *from, const Position *to, CountedObject *target,
-                      Position *hit, CountedObject **object, int *distance, int a);
+    void trace_shot(const Position *from, const Position *to, CountedObject *target,
+                    Position *hit, CountedObject **object, int *distance, int a);
     BYTE FUN_00452b90(CountedObject *object);
     BYTE FUN_00452c80(int x, int y, int z);
     BYTE FUN_00453580(MapObject *object, Position *from, BYTE facing);
-    BYTE FUN_00453620(MapObject *object, Position *to, Position *aim,
-                      Position *from, BYTE facing);
+    BYTE find_path(MapObject *object, Position *to, Position *aim,
+                   Position *from, BYTE facing);
     int FUN_00453bf0(CountedObject *object, const Position *to, const Position *from);
-    int FUN_00453ce0(Type_0042cb30 to, const Position *from);
+    int FUN_00453ce0(PositionArgument to, const Position *from);
     int FUN_00453dd0(const Position *from, CountedObject *object, const Position *to);
-    int FUN_00453fc0(const Position *from, int angle, CountedObject *object,
-                     const Position *to);
+    int shot_gets_there(const Position *from, int angle, CountedObject *object,
+                        const Position *to);
     int FUN_00454af0(const Position *from, CountedObject *object, const Position *to);
 
-    int FUN_00453200(CountedObject *object);    // which way an object is, in eighths
-    int FUN_004533e0(Position position);        // and a point
+    int way_to_object(CountedObject *object);   // which way an object is, in eighths
+    int way_to_point(Position position);        // and a point
 
     // What it is
     int FUN_0044dc30();                 // whether it's one of the kind 2
     int FUN_00455560();                 // its range
-    int FUN_00455580();                 // what it does by its ammunition's values in 20
+    int harm_in_20_ticks();             // what it does by its ammunition's values in 20
                                         // ticks, or -1
-    int FUN_00455670();                 // how it fires, 0 to 14
+    int firing_kind();                  // how it fires, 0 to 14
 
-    Type_0044c910 *values() { return (Type_0044c910 *)entry_values; }
+    WeaponValues *values() { return (WeaponValues *)entry_values; }
     CActive *unit() { return (CActive *)mounted_on; }
 
     BYTE state;                         // its state: 0 at rest, 1 out of ammunition, 2 looking
@@ -166,67 +166,67 @@ public:
                                         // doesn't turn), 5 firing, 6 and 7 done with it
     BYTE unknown_69[3];
     int ticks_to_look;                  // ticks until it looks at its target again
-    BYTE field_70;                      // 1: it looks for targets itself
+    BYTE seeks_targets;                 // 1: it looks for targets itself
     WORD weapon_flags;                  // bits: 0 it waits for ammunition, 1 value 0x6c's bit 1,
                                         // 2 its unit flies, 3 its unit is a building, 4 it
                                         // shows its rockets, 5 it turns, 6 its barrel moves,
                                         // 7 it fires as kinds 2 and 9 do, 8 value 0x6c's bit 0
-    BYTE field_74;
-    int field_78;                       // ticks
-    int field_7c;                       // its ammunition's entry
+    BYTE options;
+    int idle_ticks;                     // ticks
+    int ammunition_entry;               // its ammunition's entry
     int ammunition;                     // how much of it there is
-    int field_84;                       // the ticks it loads for (value 0x7c)
-    int field_88;                       // value 0x84
-    int field_8c;                       // the shots before it loads (value 0x5c)
-    int field_90;                       // how much ammunition it waits for: 1, or what it
+    int loading_ticks;                  // the ticks it loads for (value 0x7c)
+    int shot_ticks;                     // value 0x84
+    int shots_before_loading;           // the shots before it loads (value 0x5c)
+    int ammunition_to_wait_for;         // how much ammunition it waits for: 1, or what it
                                         // fires before it loads or half of that
-    int field_94;                       // which shot of the burst is next, from 0
-    BYTE field_98;                      // its number on its unit
-    int field_9c;
-    int field_a0;                       // whether its target is a point
-    BYTE field_a4;                      // 1 or 2 (0x453bf0)
+    int burst_shot_index;               // which shot of the burst is next, from 0
+    BYTE number_on_unit;                // its number on its unit
+    int shots_to_fire;
+    int has_target_point;               // whether its target is a point
+    BYTE turning_way;                   // 1 or 2 (0x453bf0)
     CountedObject *target;              // its target, held
-    BYTE field_ac;                      // the part of it aimed at (slot 23)
+    BYTE target_part;                   // the part of it aimed at (slot 23)
     Position weapon_position;           // its position
-    Position field_b4;
-    int field_bc;
-    BYTE field_c0;
-    Position field_c2;                  // where its unit was as it got the target
-    Position field_c8;                  // and the target
-    int field_d0;
-    int field_d4;                       // whether its barrel points at it, and
-    int field_d8;                       // whether it can hit
-    Class_0072dd6c *shots;              // its shots, 0 until it fires the first
+    Position hit_position;
+    int hits_target;
+    BYTE traced_heading;
+    Position traced_unit_position;      // where its unit was as it got the target
+    Position traced_target_position;    // and the target
+    int is_in_range;
+    int is_turned_to_target;            // whether its barrel points at it, and
+    int can_hit;                        // whether it can hit
+    ShotArray *shots;                   // its shots, 0 until it fires the first
     CountedObject *weapon_target;       // held
-    int field_e4;
+    int had_target;
     int field_e8;
-    WORD field_ec;                      // how high its muzzle is (the mesh's first spot)
-    CountedObject *field_f0;            // held
-    Position field_f4;
-    Position field_fa;
-    BYTE field_100;
-    BYTE field_101;                     // 4: 0x4526f0 lets go of +0xf4
+    WORD muzzle_height;                 // how high its muzzle is (the mesh's first spot)
+    CountedObject *path_target;         // held
+    Position path_end;
+    Position path_start;
+    BYTE path_facing;
+    BYTE path_state;                    // 4: own_forget_target lets go of +0xf4
 };
 
 // Another mount (0x7c bytes; vtable 0x73118c): the kind 0x802
-class Class_0073118c : public Class_0072f50c {
+class EquipmentMount : public Mount {
 public:
     static const Vftable vftable;
 
-    Class_0073118c *construct();        // the constructor
+    EquipmentMount *construct();        // the constructor
     // Its own functions in the base's slots
-    Class_0073118c *FUN_004978a0(unsigned flags);   // 3: the deleting destructor
-    int FUN_004978d0(Stream *stream);           // 1: read
-    int FUN_00497930(Stream *stream);           // 2: written
-    int FUN_004979a0(int entry);        // 6: made of an entry
-    int FUN_004979e0(int a);            // 40: a tick
+    EquipmentMount *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
+    int own_read(Stream *stream);               // 1: read
+    int own_write(Stream *stream);              // 2: written
+    int own_make_from_entry(int entry);  // 6: made of an entry
+    int own_tick(int a);                // 40: a tick
     void FUN_00497a30();                // what it does every 21 ticks
 
-    int field_68;                       // the ticks left: 21 at first
-    unsigned field_6c;                  // its values' +0x4c, bits 0 to 3: 0x4b6aa0's and the
+    int ticks_left;                     // the ticks left: 21 at first
+    unsigned equipment_kinds;           // its values' +0x4c, bits 0 to 3: 0x4b6aa0's and the
                                         // three after it; 8 what 0x583ca0 looks for, 2 and 4
                                         // 0x583e10
-    int field_70;                       // and +0x54: how far it turns in a tick
+    int turn_a_tick;                    // and +0x54: how far it turns in a tick
 };
 
 #endif

@@ -12,11 +12,11 @@
 
 // A counted object held, as an array's element
 struct Reference {
-    CountedObject *field_0;
+    CountedObject *object;
 
     __forceinline void destroy()
     {
-        let_go(field_0);
+        let_go(object);
     }
 };
 
@@ -27,8 +27,8 @@ static __forceinline void destruct_elements(Reference *elements, int count)
 }
 
 // SavedRect where its constructor is inline: empty
-struct Inline_006ffa90 : SavedRect {
-    Inline_006ffa90()
+struct EmptyRect : SavedRect {
+    EmptyRect()
     {
         left = 0;
         top = 0;
@@ -44,8 +44,8 @@ class Type_00474ad0;
     class __declspec(novtable) name {                                       \
     public:                                                                 \
         virtual unsigned class_bits();                                      \
-        virtual int FUN_00404120(int a);                                    \
-        virtual int FUN_00404120_s2(int a);                                 \
+        virtual int read(int a);                                            \
+        virtual int write(int a);                                           \
         virtual name *destructor(unsigned flags);                           \
                                                                             \
         static const Vftable vftable;                                       \
@@ -56,29 +56,29 @@ class Type_00474ad0;
         int grow_by;                    /* the step it grows by */          \
     };
 
-ARRAY_BASE(Class_007309a0, FUN_0046b1f0, Type_0046ae60)
-ARRAY_BASE(Class_00730a78, FUN_00474a90, Type_00473630)
+ARRAY_BASE(Class_007309a0, FUN_0046b1f0, MessageTime)
+ARRAY_BASE(Class_00730a78, FUN_00474a90, MoneyTransfer)
 ARRAY_BASE(Class_00730a88, FUN_00474ad0, Type_00474ad0)
 ARRAY_BASE(Class_00730ac8, FUN_00474b40, Reference)
 ARRAY_BASE(Class_00730ad8, FUN_00474bd0, Reference)
 ARRAY_BASE(Class_00733c90, FUN_004d27a0, Reference)
 ARRAY_BASE(Class_00733c80, FUN_004d2960, Reference)
-ARRAY_BASE(Class_00733bd4, FUN_004d2830, Type_0046ae60)
+ARRAY_BASE(Class_00733bd4, FUN_004d2830, MessageTime)
 
 // One whose vtable alone is used
 class Class_00730a98 { public: static const Vftable vftable; };
 
 // The base of the arrays of rectangles, and the array (0x14 bytes)
-class __declspec(novtable) Class_007309c0 {
+class __declspec(novtable) RectangleArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_007309c0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual RectangleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Inline_006ffa90 *elements;         // the elements
+    EmptyRect *elements;               // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -92,11 +92,11 @@ public:
 
     static const Vftable vftable;
 
-    typedef Inline_006ffa90 Element;
+    typedef EmptyRect Element;
 
-    void FUN_0046afc0(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
-    Inline_006ffa90 *elements;         // the elements
+    EmptyRect *elements;               // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -109,12 +109,12 @@ extern "C" Stream *__stdcall FUN_0046b830(Stream *stream,
                                           OrderedVehicle *order);                  // and read
 
 // The array of the vehicles waiting (0x14 bytes; a player's +0xb8)
-class __declspec(novtable) Class_00730ab8 {
+class __declspec(novtable) WaitingVehicleArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);
+    virtual int read(Stream *stream);
     virtual int FUN_00474150(Stream *stream);
-    virtual Class_00730ab8 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual WaitingVehicleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -128,7 +128,7 @@ public:
 struct Type_00474c60 {
     int FUN_00474c60(Stream *stream);
 
-    Class_00730ab8 *field_0;
+    WaitingVehicleArray *field_0;
 };
 
 // An array and its elements let go of: the vtable of its base stored first.
@@ -155,7 +155,7 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
 }
 
 // The values of files in the index (0x4639f0)
-class __declspec(novtable) Class_00730990 {
+class __declspec(novtable) FileValueArray {
 public:
     virtual unsigned class_bits();
     virtual int FUN_0046a900(Stream *stream);           // read from a stream
@@ -163,9 +163,9 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_0046ae60(int size, int grow, int release);     // Class_00733bc4's
+    void set_size(int size, int grow, int release);         // MessageTimeArray's
 
-    Type_0046ae60 *elements;            // the elements: two words each
+    MessageTime *elements;              // the elements: two words each
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by

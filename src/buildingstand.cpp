@@ -10,13 +10,13 @@
 #include "buildingkind.h"
 #include "objectkind.h"
 
-extern "C" BYTE DAT_007b00a0[256][256];     // by tile the tunnels' look; 'A' where none
+extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
 
-extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
+extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall FUN_0054a280(unsigned bits, unsigned __int64 *joined);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height, float *volume);
-extern "C" int __stdcall FUN_006af180(const int *corners);
+extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
+extern "C" int __stdcall is_flat_enough(const int *corners);
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
 
@@ -43,7 +43,7 @@ static __forceinline int is_open(const Position &point)
         ground = (BYTE)tile & 15;
     else
         ground = tile >> ((BYTE)point.z + 18) & 1 ? 0 : 15;
-    return ((DAT_0073a890 & 0xffff) & 1 << ground) != 0;
+    return ((g_ground_kinds_to_stand & 0xffff) & 1 << ground) != 0;
 }
 
 // Whether none is on the tile already, or it's of no matter: any, or it's
@@ -61,10 +61,10 @@ static __forceinline int is_uneven(int x, int y, int height, Held<Building> &fou
 {
     if ((g_tiles[y][x] & 0x7000) != 0x4000)
         return 0;
-    FUN_00549010(x, y, 0, (CountedObject **)&found.object);
+    first_object_on(x, y, 0, (CountedObject **)&found.object);
     if (!found.object || !IS_A(found.object, OBJECT_BUILDING))
         return 0;
-    int at = found.object->building_kind == BUILDING_WALL ? found.object->field_260
+    int at = found.object->building_kind == BUILDING_WALL ? found.object->levelled_height
                                              : found.object->position.z;
     return abs(at - height) > 0x30;
 }
@@ -122,7 +122,7 @@ static __forceinline int tunnels_are_free(const Position *position, unsigned __i
                 return 0;
             if (position->z == 1 && !(g_tiles[y][x] & 0x80000))
                 return 0;
-            if (!(g_tiles[y][x] & 0x80000) && DAT_007b00a0[y][x] == 'A')
+            if (!(g_tiles[y][x] & 0x80000) && g_tunnel_tile_looks[y][x] == 'A')
                 return 0;
             if (g_tiles[y][x] & 0x38000
                 && !(one && x == taken->x && y == taken->y && taken->z == 1))
@@ -164,7 +164,7 @@ static __forceinline int find_doors(Building *building, int kind, const Position
                     second.y = first.y;
                     second.z = 1;
                     has_second = 1;
-                } else if (DAT_007b00a0[first.y >> 8][first.x >> 8] == 'A')
+                } else if (g_tunnel_tile_looks[first.y >> 8][first.x >> 8] == 'A')
                     return 0;
             } else {
                 second.x = first.x;
@@ -217,16 +217,16 @@ static __forceinline int is_level_at_door(const Position &door, const RECT &tile
                          ? height
                          : g_ground_height[at_y][at_x];
     }
-    return FUN_006af180(corners);
+    return is_flat_enough(corners);
 }
 
-// 0 if it can't; else what FUN_0042a030 says of its supply
+// 0 if it can't; else what supply_reaches says of its supply
 BYTE Building::FUN_00428630(const Position *position, int direction, int any, int one,
                             Position *taken)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
-    if (!player_part()->LS_004d1090(position->x, position->y, position->z))
+    if (!player_part()->is_near_starting_place(position->x, position->y, position->z))
         return 0;
     if (position->z == 1 && values()->kind != 0x19)
         return 0;
@@ -240,7 +240,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     unsigned __int64 around;
     unsigned __int64 rows;
     FUN_0054a280(cells, &around);
-    FUN_0054a2d0(cells, &rows);
+    turned_footprint_rows(cells, &rows);
     around &= ~rows;
     // Those that stand on what the ground has there
     int on_it = values()->kind == 9 || values()->kind == 0x1f || values()->kind == 0x20;
@@ -268,11 +268,11 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     }
     RECT tiles = { 0, 0, 0, 0 };
     unsigned __int64 own;
-    FUN_0054a2d0(cells, &own);
+    turned_footprint_rows(cells, &own);
     edges_of_bits(own, position->x - left - 1, position->y - up - 1, &tiles);
     int height;
     float volume;
-    if (!FUN_006ae180(tiles, &player_part()->get_level()->edges, &height, &volume))
+    if (!can_be_levelled(tiles, &player_part()->get_level()->edges, &height, &volume))
         return 0;
     if (!is_level_about(position, around, left, up, edges, height, found))
         return 0;
@@ -281,8 +281,8 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     if (has_first && !is_level_at_door(first, tiles, height))
         return 0;
     if (values()->kind == 0x19)
-        return FUN_0042a030(position, values()->field_d4 * 2);
-    return FUN_0042a030(position, values()->field_d4);
+        return supply_reaches(position, values()->power_needed * 2);
+    return supply_reaches(position, values()->power_needed);
 }
 
 // The same for a harbour, whose door's side has to be at the water
@@ -300,7 +300,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     int column;
     int row;
     unsigned side;
-    FUN_0042a9e0(direction, &column, &row, &side);
+    door_tile(direction, &column, &row, &side);
     int door_x = position->x - left + column;
     int door_y = position->y - up + row;
     int wet = 0;
@@ -308,7 +308,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     case 0:
         for (i = 0; i < 4; i++)
             if (1 << (15 - row * 4 - i) & cells
-                && DAT_0073a894 & 1 << (g_tiles[door_y - 1][position->x - left + i] & 15)) {
+                && g_water_kinds & 1 << (g_tiles[door_y - 1][position->x - left + i] & 15)) {
                 wet = 1;
                 break;
             }
@@ -316,7 +316,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     case 1:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - i * 4 - column)
-                && DAT_0073a894 & 1 << (g_tiles[position->y - up + i][door_x + 1] & 15)) {
+                && g_water_kinds & 1 << (g_tiles[position->y - up + i][door_x + 1] & 15)) {
                 wet = 1;
                 break;
             }
@@ -324,7 +324,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     case 2:
         for (i = 0; i < 4; i++)
             if (1 << (15 - row * 4 - i) & cells
-                && DAT_0073a894 & 1 << (g_tiles[door_y + 1][position->x - left + i] & 15)) {
+                && g_water_kinds & 1 << (g_tiles[door_y + 1][position->x - left + i] & 15)) {
                 wet = 1;
                 break;
             }
@@ -332,7 +332,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     case 3:
         for (i = 0; i < 4; i++)
             if (cells & 1 << (15 - i * 4 - column)
-                && DAT_0073a894 & 1 << (g_tiles[position->y - up + i][door_x - 1] & 15)) {
+                && g_water_kinds & 1 << (g_tiles[position->y - up + i][door_x - 1] & 15)) {
                 wet = 1;
                 break;
             }
@@ -345,7 +345,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     unsigned __int64 around;
     unsigned __int64 rows;
     FUN_0054a280(cells, &around);
-    FUN_0054a2d0(cells, &rows);
+    turned_footprint_rows(cells, &rows);
     around &= ~rows;
     int margin = player_part()->get_level()->border;
     if (door_x - edges.left - margin < 4 || edges.right - margin - door_x < 4
@@ -383,11 +383,11 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     }
     RECT tiles = { 0, 0, 0, 0 };
     unsigned __int64 own;
-    FUN_0054a2d0(cells, &own);
+    turned_footprint_rows(cells, &own);
     edges_of_bits(own, position->x - left - 1, position->y - up - 1, &tiles);
     int height;
     float volume;
-    if (!FUN_006ae180(tiles, &player_part()->get_level()->edges, &height, &volume))
+    if (!can_be_levelled(tiles, &player_part()->get_level()->edges, &height, &volume))
         return 0;
     for (down = 0; down < 6; down++)
         for (along = 0; along < 6; along++) {
@@ -400,5 +400,5 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
             if (is_uneven(x, y, height, found))
                 return 0;
         }
-    return FUN_0042a030(position, values()->field_d4);
+    return supply_reaches(position, values()->power_needed);
 }

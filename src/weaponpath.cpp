@@ -25,15 +25,15 @@ static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facin
 {
     weapon->unit()->FUN_004152c0(position, facing);
     position->z += weapon->field_66;
-    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5 || weapon->weapon_flags & 8)
-        position->z += weapon->field_ec;
+    if (weapon->values()->firing_kind >= 3 && weapon->values()->firing_kind <= 5 || weapon->weapon_flags & 8)
+        position->z += weapon->muzzle_height;
 }
 
 // How far something is as a kind of weapon has it: some over the ground alone
 static __forceinline int far_off(Weapon *weapon, const Position *from,
                                  const Position *to)
 {
-    int kind = weapon->values()->field_68;
+    int kind = weapon->values()->firing_kind;
     if (kind == 11 || kind == 8 || kind == 17)
         return ::length_of(magnitude(to->x - from->x),
                            magnitude(to->y - from->y));
@@ -46,11 +46,11 @@ static __forceinline int far_off(Weapon *weapon, const Position *from,
 static __forceinline int is_past_turn(Weapon *weapon, const Position *from,
                                       const Position *to, BYTE facing)
 {
-    if (!weapon->field_5c && weapon->weapon_flags & 0x20) {
+    if (!weapon->turns_all_round && weapon->weapon_flags & 0x20) {
         signed char off = angle_of(to->x - from->x, to->y - from->y)
-                          - facing - weapon->field_56;
-        if ((BYTE)magnitude(off) > weapon->field_58
-            && (BYTE)magnitude(off) - weapon->field_58 > weapon->values()->field_4c)
+                          - facing - weapon->middle_heading;
+        if ((BYTE)magnitude(off) > weapon->turn_range
+            && (BYTE)magnitude(off) - weapon->turn_range > weapon->values()->turn_tolerance)
             return 1;
     }
     return 0;
@@ -61,7 +61,7 @@ static __forceinline int is_past_barrel(Weapon *weapon, const Position *from,
                                         const Position *to)
 {
     if (weapon->weapon_flags & 0x40)
-        switch (weapon->values()->field_68) {
+        switch (weapon->values()->firing_kind) {
         case 1:
         case 3:
         case 4:
@@ -71,9 +71,9 @@ static __forceinline int is_past_barrel(Weapon *weapon, const Position *from,
             int up = slope_of(to->z - from->z,
                               ::length_of(magnitude(from->x - to->x),
                                           magnitude(from->y - to->y)));
-            int low = (signed char)weapon->field_61;
-            if (up < low || up > (signed char)weapon->field_60)
-                if ((int)weapon->values()->field_50 < (up < low ? low - up : up - low))
+            int low = (signed char)weapon->lowest_tilt;
+            if (up < low || up > (signed char)weapon->highest_tilt)
+                if ((int)weapon->values()->barrel_tolerance < (up < low ? low - up : up - low))
                     return 1;
         }
         }
@@ -89,11 +89,11 @@ BYTE Weapon::FUN_00452c80(int x, int y, int z)
     muzzle(this, &from, &facing);
     if (from.z >> 13 != z)
         return 0;
-    if (far_off(this, &from, &to) > FUN_004554c0())
+    if (far_off(this, &from, &to) > weapon_range())
         return 0;
     if (!FUN_00453ce0(by_value(to), &from))
         return 3;
-    if (!field_5c && weapon_flags & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
+    if (!turns_all_round && weapon_flags & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
         return 1;
     if (is_past_barrel(this, &from, &to))
         return 2;
@@ -101,45 +101,45 @@ BYTE Weapon::FUN_00452c80(int x, int y, int z)
 }
 
 // The way to an object, kept until one of them is another
-BYTE Weapon::FUN_00453620(MapObject *object, Position *to, Position *aim,
-                          Position *from, BYTE facing)
+BYTE Weapon::find_path(MapObject *object, Position *to, Position *aim,
+                       Position *from, BYTE facing)
 {
-    if (object == field_f0 && to->x == field_f4.x && to->y == field_f4.y
-        && to->z == field_f4.z && from->x == field_fa.x
-        && from->y == field_fa.y && from->z == field_fa.z
-        && facing == field_100)
-        return field_101;
-    hold(field_f0, (CountedObject *)object);
-    field_f4.copy(*to);
-    field_fa.copy(*from);
-    field_100 = facing;
+    if (object == path_target && to->x == path_end.x && to->y == path_end.y
+        && to->z == path_end.z && from->x == path_start.x
+        && from->y == path_start.y && from->z == path_start.z
+        && facing == path_facing)
+        return path_state;
+    hold(path_target, (CountedObject *)object);
+    path_end.copy(*to);
+    path_start.copy(*from);
+    path_facing = facing;
     if ((from->z ^ to->z) & 0xe000)
         return 0;
     int distance = far_off(this, from, to);
-    int kind = values()->field_68;
+    int kind = values()->firing_kind;
     if ((kind == 11 || kind == 8 || kind == 17) && object) {
         int whole = ::length_of(magnitude(object->position.x - from->x),
                                 magnitude(object->position.y - from->y));
         if (whole <= distance)
             distance = whole;
     }
-    if (distance > FUN_004554c0()) {
-        field_101 = 0;
+    if (distance > weapon_range()) {
+        path_state = 0;
         return 0;
     }
     if (!FUN_00453bf0(object, aim, from)) {
-        field_101 = 3;
+        path_state = 3;
         return 3;
     }
     if (is_past_turn(this, from, to, facing)) {
-        field_101 = 1;
+        path_state = 1;
         return 1;
     }
     if (is_past_barrel(this, from, to)) {
-        field_101 = 2;
+        path_state = 2;
         return 2;
     }
-    field_101 = PATH_CLEAR;
+    path_state = PATH_CLEAR;
     return PATH_CLEAR;
 }
 
@@ -149,8 +149,8 @@ extern "C" float g_cosines[256];        // the cosines and the sines by 256ths o
 extern "C" float g_sines[256];
 
 // What's at a point: 3 something, given back, 4 the ground, by src/shot.cpp
-extern "C" int __stdcall FUN_004a3020(const Position *position, CountedObject **object,
-                                      CountedObject *except, int a);
+extern "C" int __stdcall what_is_at(const Position *position, CountedObject **object,
+                                    CountedObject *except, int a);
 
 // How far two points are, in the same layer
 static __forceinline int between(const Position *a, const Position *b)
@@ -181,8 +181,8 @@ static __forceinline void raise_middle(Position *middle, int off, int flat)
 
 // Whether a shot that begins at an angle gets to an object, or within a tile
 // of a point: 1 if straight there, 2 if only over the middle of its arc
-int Weapon::FUN_00453fc0(const Position *from, int angle, CountedObject *object,
-                         const Position *to)
+int Weapon::shot_gets_there(const Position *from, int angle, CountedObject *object,
+                            const Position *to)
 {
     CountedObject *met = 0;
     Position at(0, 0, 0);
@@ -247,7 +247,7 @@ int Weapon::FUN_00453fc0(const Position *from, int angle, CountedObject *object,
             at.z = z >> 8;
             if ((short)at.z < 0)
                 at.z = 0;
-            switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
+            switch (what_is_at(&at, &met, mounted_on, 0)) {
             case 3:
                 if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                     let_go(met);
@@ -272,7 +272,7 @@ int Weapon::FUN_00453fc0(const Position *from, int angle, CountedObject *object,
             at.z = curve_z >> 8;
             if ((short)at.z < 0)
                 at.z = 0;
-            switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
+            switch (what_is_at(&at, &met, mounted_on, 0)) {
             case 3:
                 if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                     let_go(met);
@@ -322,7 +322,7 @@ int Weapon::FUN_00454af0(const Position *from, CountedObject *object,
     middle.z += (to->z - from->z) / 2;
     int flat = ::length_of(magnitude(from->x - to->x),
                            magnitude(from->y - to->y));
-    int off = values()->field_58
+    int off = values()->open_barrel_angle
               - slope_of((to->z & 0x1fff) - (from->z & 0x1fff), flat);
     int way_z = 0;
     if (off) {
@@ -346,7 +346,7 @@ int Weapon::FUN_00454af0(const Position *from, CountedObject *object,
         at.z = z >> 8;
         if ((short)at.z < 0)
             at.z = 0;
-        switch (FUN_004a3020(&at, &met, mounted_on, 0)) {
+        switch (what_is_at(&at, &met, mounted_on, 0)) {
         case 3:
             if (object ? met == object && met != mounted_on : between(&at, to) < 0x100) {
                 let_go(met);

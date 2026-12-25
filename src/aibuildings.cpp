@@ -65,9 +65,9 @@ static __forceinline int count_inline(PlayerPart *part, int kind)
 // Something carried by a building meant to be built: count of it
 static __forceinline void plan_carried(PartAi *ai, int number, int count)
 {
-    Type_0058f470 *plan = ai->FUN_0057ceb0(0xff);
+    BuildingPlan *plan = ai->add_plan(0xff);
     plan->field_0 = 1;
-    plan->field_8 = number;
+    plan->building_number = number;
     plan->field_18 = count;
 }
 
@@ -79,7 +79,7 @@ static __forceinline int is_supply(int kind)
 
 static __forceinline BOOL needs_power(Building *building)
 {
-    return (unsigned)building->values()->field_d4 > 0;
+    return (unsigned)building->values()->power_needed > 0;
 }
 
 void PartAi::FUN_00586280()
@@ -97,7 +97,7 @@ void PartAi::FUN_00586280()
                     if (kind == 4)
                         given += building->values()->field_f0;
                     else
-                        needed += building->values()->field_d4;
+                        needed += building->values()->power_needed;
                 } else
                     made += building->FUN_004203c0();
             }
@@ -108,7 +108,7 @@ void PartAi::FUN_00586280()
             int number = 0x10000;
             Building *building;
             for (; (building = numbered(part, number)) != 0; number++)
-                if (building->FUN_0042efe0() < 7) {
+                if (building->carried_count() < 7) {
                     plan_carried(this, number, 7);
                     ai_flags &= ~0x10;
                     return;
@@ -129,14 +129,14 @@ void PartAi::FUN_00586280()
             int n = -1;
             Building *supplier;
             while ((supplier = building->FUN_0041f150(&n).object) != 0) {
-                int most = supplier->values()->field_e0;
-            if (supplier->FUN_0042efe0() >= most)
+                int most = supplier->values()->carried_capacity;
+            if (supplier->carried_count() >= most)
                     continue;
-                int needed = building->values()->field_d4;
+                int needed = building->values()->power_needed;
                 int most_given = supplier->FUN_00422d30();
                 if (most_given - supplier->FUN_00422d70() < needed) {
                     int number = supplier->ai_number;
-                    int count = supplier->FUN_0042efe0() + 1;
+                    int count = supplier->carried_count() + 1;
                     plan_carried(this, number, count);
                     ai_flags &= ~0x10;
                     return;
@@ -165,7 +165,7 @@ void PartAi::FUN_00586280()
 // The first of an enemy's buildings in the level of a kind, or of any for -1
 static __forceinline Building *enemy_building(PartAi *ai, int kind)
 {
-    Player *enemy = g_players[ai->field_ec];
+    Player *enemy = g_players[ai->chosen_enemy];
     Level *level = ai->part->get_level();
     if (!enemy)
         return 0;
@@ -194,20 +194,20 @@ void PartAi::FUN_00580b30()
 {
     if (!(features & 0x80000))
         return;
-    FUN_0057e850();
-    if (field_ec < 0)
+    choose_enemy();
+    if (chosen_enemy < 0)
         return;
     for (int number = 0x170000; number < 0x170004; number++) {
         Building *launcher = numbered(part, number);
         if (!launcher)
             continue;
-        while (field_20c.count && !(field_20c.elements[0]->flags & 2))
-            List<ByDeleting>::remove_at(&field_20c, 0);
+        while (buildings_to_attack.count && !(buildings_to_attack.elements[0]->flags & 2))
+            List<ByDeleting>::remove_at(&buildings_to_attack, 0);
         Building *target = 0;
-        if (field_20c.count)
-            target = (Building *)field_20c.elements[0];
-        for (int i = 0; i < field_2b0.count; i++) {
-            target = enemy_building(this, field_2b0.elements[i]);
+        if (buildings_to_attack.count)
+            target = (Building *)buildings_to_attack.elements[0];
+        for (int i = 0; i < building_kinds_to_attack.count; i++) {
+            target = enemy_building(this, building_kinds_to_attack.elements[i]);
             if (target)
                 break;
         }

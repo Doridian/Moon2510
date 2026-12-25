@@ -1,5 +1,5 @@
-// The map editor's rows of buttons (0x6b8bf0, 0x6bb600): made to fill a part
-// of a page of its panel.
+// The map editor's rows of buttons (MapEditor::make_buttons, MapEditor::make_group_buttons): made to fill a
+// part of a page of its panel.
 #include <windows.h>
 #include <math.h>
 #include "editor.h"
@@ -7,12 +7,12 @@
 #include "string.h"
 #include "editorwidgets.h"
 
-extern "C" const WCHAR LSDAT_00764114[];    // %d
+extern "C" const WCHAR g_wide_integer_format[];  // %d
 extern "C" const WCHAR DAT_00754768[];      // 0
-extern "C" const char DAT_00754708[];       // translateEditorWrecks
-extern "C" const char DAT_00754720[];       // translateEditorStones
-extern "C" const char DAT_00754738[];       // translateEditorTrees
-extern "C" const char DAT_00754750[];       // translateEditorBridges
+extern "C" const char g_editor_wrecks_key[];  // translateEditorWrecks
+extern "C" const char g_editor_stones_key[];  // translateEditorStones
+extern "C" const char g_editor_trees_key[];  // translateEditorTrees
+extern "C" const char g_editor_bridges_key[];  // translateEditorBridges
 
 // The buttons that have a name of their own, in the panel's order
 struct Named_button {
@@ -48,7 +48,7 @@ static __forceinline int across(int count, int &lines, int fewer)
 // table's too, or first_id and on. With a caption that comes first, as a
 // text. The space between them is gap, or what's left if it's below 0. The
 // room they take, or -1, -1 if there isn't enough
-SIZE MapEditor::FUN_006b8bf0(Window *window, RECT area, int count, unsigned flags, int own_ids,
+SIZE MapEditor::make_buttons(Window *window, RECT area, int count, unsigned flags, int own_ids,
                              int first_id, int named, int first, int by_rows, int fewer,
                              const WCHAR *caption, const WCHAR *format, int gap)
 {
@@ -126,7 +126,7 @@ SIZE MapEditor::FUN_006b8bf0(Window *window, RECT area, int count, unsigned flag
                     look_up_text(&text, LSDAT_00772d48[first + i].key);
                 else
                     format_wide(&text, format, i + 1);
-                button->LS_00639810(text.buffer->text, flags, &place, window, id, 0);
+                button->make_by_text(text.buffer->text, flags, &place, window, id, 0);
                 i++;
             }
             flags &= ~FIRST;
@@ -140,8 +140,8 @@ static __forceinline Button *add_numbered(WideText &text, int number, int id, un
                                                  RECT &place, int step, Window *window)
 {
     Button *button = new_button();
-    format_wide(&text, LSDAT_00764114, number);
-    button->LS_00639810(text.buffer->text, VISIBLE | kind, &place, window, id, 0);
+    format_wide(&text, g_wide_integer_format, number);
+    button->make_by_text(text.buffer->text, VISIBLE | kind, &place, window, id, 0);
     place.left += step;
     place.right += step;
     return button;
@@ -150,7 +150,7 @@ static __forceinline Button *add_numbered(WideText &text, int number, int id, un
 // The four rows of what's put at random or one by one: trees, stones, wrecks
 // and bridges. The stones that have no entries come last and are hidden.
 // The room they take
-SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
+SIZE MapEditor::make_group_buttons(Window *window, RECT area)
 {
     Local_text text;
     RECT place = {0, 0, 0, 0};
@@ -160,7 +160,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     SIZE size = measure(text, LOOK_BUTTON);
     int width = button_size(look_width, size.cx);
     int height = button_size(look_height, size.cy);
-    look_up_text(&text, DAT_00754750);
+    look_up_text(&text, g_editor_bridges_key);
     size = measure(text, LOOK_BUTTON);
     int label_width = button_size(look_width, size.cx);
     int label_height = button_size(look_height, size.cy);
@@ -169,7 +169,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     int left = area.left + gap;
     int i;
 
-    look_up_text(&text, DAT_00754738);
+    look_up_text(&text, g_editor_trees_key);
     place.left = left;
     place.right = left + label_width;
     place.top = area.top + gap;
@@ -184,7 +184,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.right = left + label_width;
     place.top += gap + label_height;
     place.bottom += gap + label_height;
-    look_up_text(&text, DAT_00754720);
+    look_up_text(&text, g_editor_stones_key);
     make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
@@ -200,7 +200,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.right = left + label_width;
     place.top += gap + label_height;
     place.bottom += gap + label_height;
-    look_up_text(&text, DAT_00754708);
+    look_up_text(&text, g_editor_wrecks_key);
     make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;
@@ -211,7 +211,7 @@ SIZE MapEditor::FUN_006bb600(Window *window, RECT area)
     place.right = left + label_width;
     place.top += gap + label_height;
     place.bottom += gap + label_height;
-    look_up_text(&text, DAT_00754750);
+    look_up_text(&text, g_editor_bridges_key);
     make_label(text.buffer->text, VISIBLE, place, window);
     place.left += gap + label_width;
     place.right = place.left + width;

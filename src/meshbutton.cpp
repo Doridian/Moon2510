@@ -13,7 +13,7 @@
 // the sun's direction; a design's nine meshes drawn at a place on the screen,
 // and one more from there, turned and moved: whether the mouse is on it; the
 // last ends it
-extern "C" void __stdcall FUN_005d6380(unsigned ambient, unsigned sun, float x, float y, float z);
+extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z);
 extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float distance,
                                       float angle, float slope, float x, float y, float z,
                                       float right, float down, int image);
@@ -21,10 +21,10 @@ extern "C" int __stdcall FUN_005d6d60(Mesh *mesh, float turn, float lean, float 
                                       float x, float y, float z);
 extern "C" void __stdcall FUN_005d6f30(const RECT *place);
 
-extern "C" int DAT_00751230;
+extern "C" int g_nearer_is_smaller;
 extern "C" int g_view_index;           // the current view, below 0 for the interface's
-extern "C" float DAT_009dd0dc[2];       // what's added to a left and a top, and to a right and a
-extern "C" float DAT_009dd0e4[2];       // bottom, by the filter (src/looks.cpp)
+extern "C" float g_picture_edge_offset[2];  // what's added to a left and a top, and to a right and a
+extern "C" float g_picture_far_edge_offset[2];  // bottom, by the filter (src/looks.cpp)
 extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" DWORD g_frame_count;         // the interface's
 extern "C" const float g_pi;            // pi
@@ -32,13 +32,13 @@ extern "C" const float g_pi;            // pi
 // A place filled with a colour, as far as it can be
 static __forceinline void fill(float left, float right, float top, float bottom, DWORD color)
 {
-    if (DAT_00751230) {
+    if (g_nearer_is_smaller) {
         g_test_depth(0);
-        DAT_009dd064(left, right, top, bottom, 0.0f, 1.0f, 0.0f, 1.0f, color, DAT_009dcfbc - 0.001f);
+        g_draw_rectangle(left, right, top, bottom, 0.0f, 1.0f, 0.0f, 1.0f, color, g_depth_far - 0.001f);
         g_test_depth(1);
     } else {
-        DAT_009dd130(0);
-        DAT_009dd064(left, right, top, bottom, 0.0f, 1.0f, 0.0f, 1.0f, color, DAT_009dcfbc - 0.001f);
+        g_set_textured(0);
+        g_draw_rectangle(left, right, top, bottom, 0.0f, 1.0f, 0.0f, 1.0f, color, g_depth_far - 0.001f);
     }
 }
 
@@ -53,10 +53,10 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
         old->release_reference();
 }
 
-__forceinline void LSType_0063c3c0::set(LSClass_007595ac *mesh)
+__forceinline void HeldButtonMesh::set(ButtonMesh *mesh)
 {
-    LSClass_007595ac *old = field_0;
-    field_0 = mesh;
+    ButtonMesh *old = this->mesh;
+    this->mesh = mesh;
     if (mesh)
         ++mesh->references;
     if (old && --old->references == 0)
@@ -65,25 +65,25 @@ __forceinline void LSType_0063c3c0::set(LSClass_007595ac *mesh)
 
 // --- the meshes by their number ----------------------------------------------------------
 
-__forceinline Class_0073be04::Entry *Class_0073be04::entry(unsigned number, unsigned &bucket) const
+__forceinline ControlTable::Entry *ControlTable::entry(unsigned number, unsigned &bucket) const
 {
-    bucket = (number >> 4) % field_8;
-    if (!field_4)
+    bucket = (number >> 4) % bucket_count;
+    if (!buckets)
         return 0;
-    for (Entry *entry = field_4[bucket]; entry; entry = entry->field_0)
-        if (entry->field_8 == number)
+    for (Entry *entry = buckets[bucket]; entry; entry = entry->next)
+        if (entry->key == number)
             return entry;
     return 0;
 }
 
 // MFC's Lookup: held, or 0
-__forceinline LSClass_007595ac *Class_0073be04::lookup(unsigned number) const
+__forceinline ButtonMesh *ControlTable::lookup(unsigned number) const
 {
-    LSClass_007595ac *mesh = 0;
-    if (field_4)
-        for (Entry *entry = field_4[(number >> 4) % field_8]; entry; entry = entry->field_0)
-            if (entry->field_8 == number) {
-                mesh = entry->field_c.field_0;
+    ButtonMesh *mesh = 0;
+    if (buckets)
+        for (Entry *entry = buckets[(number >> 4) % bucket_count]; entry; entry = entry->next)
+            if (entry->key == number) {
+                mesh = entry->mesh.mesh;
                 if (mesh)
                     ++mesh->references;
                 break;
@@ -92,75 +92,75 @@ __forceinline LSClass_007595ac *Class_0073be04::lookup(unsigned number) const
 }
 
 // MFC's NewAssoc
-__forceinline Class_0073be04::Entry *Class_0073be04::new_entry()
+__forceinline ControlTable::Entry *ControlTable::new_entry()
 {
-    if (!field_10) {
-        Entry *entry = (Entry *)(add_pool_block(&field_14, field_18, sizeof(Entry)) + 1);
-        entry += field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->field_0 = field_10;
-            field_10 = entry;
+    if (!free_entries) {
+        Entry *entry = (Entry *)(add_pool_block(&blocks, block_size, sizeof(Entry)) + 1);
+        entry += block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Entry *entry = field_10;
-    field_10 = entry->field_0;
-    field_c++;
-    entry->field_8 = 0;
-    construct_elements(&entry->field_c, 1);
+    Entry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    entry->key = 0;
+    construct_elements(&entry->mesh, 1);
     return entry;
 }
 
 // MFC's operator []
-__forceinline LSType_0063c3c0 &Class_0073be04::at(unsigned number)
+__forceinline HeldButtonMesh &ControlTable::at(unsigned number)
 {
     unsigned bucket;
     Entry *entry;
     if ((entry = this->entry(number, bucket)) == 0) {
-        if (!field_4) {
-            unsigned count = field_8;
-            field_4 = (Entry **)allocate_cleared(count * sizeof(Entry *));
-            memset(field_4, 0, count * sizeof(Entry *));
-            field_8 = count;
+        if (!buckets) {
+            unsigned count = bucket_count;
+            buckets = (Entry **)allocate_cleared(count * sizeof(Entry *));
+            memset(buckets, 0, count * sizeof(Entry *));
+            bucket_count = count;
         }
         entry = new_entry();
-        entry->field_4 = bucket;
-        entry->field_8 = number;
-        entry->field_0 = field_4[bucket];
-        field_4[bucket] = entry;
+        entry->bucket = bucket;
+        entry->key = number;
+        entry->next = buckets[bucket];
+        buckets[bucket] = entry;
     }
-    return entry->field_c;
+    return entry->mesh;
 }
 
 // MFC's RemoveAll
-__forceinline void Class_0073be04::remove_all()
+__forceinline void ControlTable::remove_all()
 {
-    if (field_4)
-        for (unsigned i = 0; i < field_8; i++)
-            for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
-                if (entry->field_c.field_0)
-                    entry->field_c.field_0->less();
-    if (field_4)
-        deallocate(field_4);
-    field_4 = 0;
-    field_c = 0;
-    field_10 = 0;
-    field_14->free_chain();
-    field_14 = 0;
+    if (buckets)
+        for (unsigned i = 0; i < bucket_count; i++)
+            for (Entry *entry = buckets[i]; entry; entry = entry->next)
+                if (entry->mesh.mesh)
+                    entry->mesh.mesh->less();
+    if (buckets)
+        deallocate(buckets);
+    buckets = 0;
+    count = 0;
+    free_entries = 0;
+    blocks->free_chain();
+    blocks = 0;
 }
 
-Class_0073be04 *Class_0073be04::construct(int block)
+ControlTable *ControlTable::construct(int block)
 {
-    field_4 = 0;
-    field_c = 0;
-    field_10 = 0;
-    field_14 = 0;
+    buckets = 0;
+    count = 0;
+    free_entries = 0;
+    blocks = 0;
     set_vftable(this, &vftable);
-    field_8 = 17;
-    field_18 = block;
+    bucket_count = 17;
+    block_size = block;
     return this;
 }
 
-Class_0073be04 *Class_0073be04::FUN_0063b080(unsigned flags)
+ControlTable *ControlTable::FUN_0063b080(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all();
@@ -171,56 +171,56 @@ Class_0073be04 *Class_0073be04::FUN_0063b080(unsigned flags)
 }
 
 // MFC's RemoveKey
-__forceinline void Class_0073be04::remove(unsigned number)
+__forceinline void ControlTable::remove(unsigned number)
 {
-    if (!field_4)
+    if (!buckets)
         return;
-    Entry **link = &field_4[(number >> 4) % field_8];
-    for (Entry *entry = *link; entry; entry = entry->field_0) {
-        if (entry->field_8 == number) {
-            *link = entry->field_0;
-            if (entry->field_c.field_0)
-                entry->field_c.field_0->less();
-            entry->field_0 = field_10;
-            field_10 = entry;
-            if (--field_c == 0)
+    Entry **link = &buckets[(number >> 4) % bucket_count];
+    for (Entry *entry = *link; entry; entry = entry->next) {
+        if (entry->key == number) {
+            *link = entry->next;
+            if (entry->mesh.mesh)
+                entry->mesh.mesh->less();
+            entry->next = free_entries;
+            free_entries = entry;
+            if (--count == 0)
                 remove_all();
             return;
         }
-        link = &entry->field_0;
+        link = &entry->next;
     }
 }
 
-LSClass_007595ac *LSClass_007595ac::LS_0063c580(unsigned flags)
+ButtonMesh *ButtonMesh::own_deleting_destructor(unsigned flags)
 {
-    if (field_8)
-        field_8->release_reference();
+    if (mesh)
+        mesh->release_reference();
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073be04::Entry *Class_0073be04::LS_0064a7b0() const
+ControlTable::Entry *ControlTable::first_position() const
 {
-    return field_c == 0 ? 0 : (Entry *)-1;
+    return count == 0 ? 0 : (Entry *)-1;
 }
 
-void Class_0073be04::LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const
+void ControlTable::next_entry(Entry *&position, unsigned &number, HeldButtonMesh &mesh) const
 {
     Entry *entry = position;
     if (entry == (Entry *)-1)
-        for (unsigned i = 0; i < field_8; i++)
-            if ((entry = field_4[i]) != 0)
+        for (unsigned i = 0; i < bucket_count; i++)
+            if ((entry = buckets[i]) != 0)
                 break;
     Entry *after;
-    if ((after = entry->field_0) == 0)
-        for (unsigned i = entry->field_4 + 1; i < field_8; i++)
-            if ((after = field_4[i]) != 0)
+    if ((after = entry->next) == 0)
+        for (unsigned i = entry->bucket + 1; i < bucket_count; i++)
+            if ((after = buckets[i]) != 0)
                 break;
     position = after;
-    number = entry->field_8;
-    mesh.set(entry->field_c.field_0);
+    number = entry->key;
+    mesh.set(entry->mesh.mesh);
 }
 
 // --- made and gone -----------------------------------------------------------------------
@@ -228,115 +228,115 @@ void Class_0073be04::LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063
 MeshButton *MeshButton::construct()
 {
     Control::construct();
-    field_68.buffer = 0;
-    field_68.init();
-    field_6c = 0;
-    field_70[0] = 0;
-    field_70[1] = 0;
-    field_70[2] = 0;
-    field_70[3] = 0;
-    field_84 = 0;
-    memset(field_88, 0, sizeof field_88);
-    set_vftable(&field_d4, &Class_0073be04::vftable);
-    field_d4.field_4 = 0;
-    field_d4.field_8 = 17;
-    field_d4.field_c = 0;
-    field_d4.field_10 = 0;
-    field_d4.field_14 = 0;
-    field_d4.field_18 = 10;
+    label.buffer = 0;
+    label.init();
+    inner_button = 0;
+    button_parts[0] = 0;
+    button_parts[1] = 0;
+    button_parts[2] = 0;
+    button_parts[3] = 0;
+    mesh_window = 0;
+    memset(meshes, 0, sizeof meshes);
+    set_vftable(&added_meshes, &ControlTable::vftable);
+    added_meshes.buckets = 0;
+    added_meshes.bucket_count = 17;
+    added_meshes.count = 0;
+    added_meshes.free_entries = 0;
+    added_meshes.blocks = 0;
+    added_meshes.block_size = 10;
     set_vftable(this, &vftable);
     return this;
 }
 
-MeshButton *MeshButton::FUN_0062e2f0(unsigned flags)
+MeshButton *MeshButton::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    set_vftable(&field_d4, &Class_0073be04::vftable);
-    if (field_d4.field_4)
-        for (unsigned i = 0; i < field_d4.field_8; i++)
-            for (Class_0073be04::Entry *entry = field_d4.field_4[i]; entry; entry = entry->field_0)
-                entry->field_c.FUN_006cde90();
-    if (field_d4.field_4)
-        deallocate(field_d4.field_4);
-    field_d4.field_4 = 0;
-    field_d4.field_c = 0;
-    field_d4.field_10 = 0;
-    field_d4.field_14->free_chain();
-    field_d4.field_14 = 0;
-    set_vftable(&field_d4, &ArrayRoot::vftable);
-    Mesh **mesh = &field_88[9];
+    set_vftable(&added_meshes, &ControlTable::vftable);
+    if (added_meshes.buckets)
+        for (unsigned i = 0; i < added_meshes.bucket_count; i++)
+            for (ControlTable::Entry *entry = added_meshes.buckets[i]; entry; entry = entry->next)
+                entry->mesh.let_go();
+    if (added_meshes.buckets)
+        deallocate(added_meshes.buckets);
+    added_meshes.buckets = 0;
+    added_meshes.count = 0;
+    added_meshes.free_entries = 0;
+    added_meshes.blocks->free_chain();
+    added_meshes.blocks = 0;
+    set_vftable(&added_meshes, &ArrayRoot::vftable);
+    Mesh **mesh = &meshes[9];
     int count = 9;
     do {
         mesh--;
         if (*mesh)
             (*mesh)->release_reference();
     } while (--count);
-    if (field_84)
-        field_84->less();
+    if (mesh_window)
+        mesh_window->less();
     keep_vftable(this, &Button::vftable);
-    Window **end = &field_70[4];
+    Window **end = &button_parts[4];
     count = 4;
     do {
         end--;
         if (*end)
             (*end)->less();
     } while (--count);
-    if (field_6c)
-        field_6c->less();
-    keep_vftable(this, &Class_0073ba34::vftable);
-    field_68.release();
-    field_68.buffer = 0;
+    if (inner_button)
+        inner_button->less();
+    keep_vftable(this, &LabelledControl::vftable);
+    label.release();
+    label.buffer = 0;
     destroy_control(this);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int MeshButton::FUN_0062e490(unsigned flags, const RECT *rect, Window *window, int id,
-                             Look *look)
+int MeshButton::make_mesh_button(unsigned flags, const RECT *rect, Window *window, int id,
+                                 Look *look)
 {
     unsigned kind = flags & 0xf;
     if (kind == 7 || !(flags & 0x1000) && (kind == 2 || kind == 3 || kind == 4 || kind == 9))
         return 0;
     if (!look)
         look = g_looks[20];
-    if (!LS_00639840(g_empty_wide_text, flags, 0, rect, window, id, look))
+    if (!make_extended(g_empty_wide_text, flags, 0, rect, window, id, look))
         return 0;
-    Class_0073be14 *inside = (Class_0073be14 *)allocate_cleared(sizeof(Class_0073be14));
+    MeshWindow *inside = (MeshWindow *)allocate_cleared(sizeof(MeshWindow));
     if (inside) {
-        inside->FUN_00626e10(flags | 0x400001, rect, g_looks[2]);
-        set_vftable(inside, &Class_0073be14::vftable);
-        inside->field_90 = this;
+        inside->construct_made(flags | 0x400001, rect, g_looks[2]);
+        set_vftable(inside, &MeshWindow::vftable);
+        inside->button = this;
     } else
         inside = 0;
-    take(field_84, inside);
-    field_c0[0] = 0.125f;
-    field_c0[2] = 0;
-    field_c0[1] = 0;
+    take(mesh_window, inside);
+    turn[0] = 0.125f;
+    turn[2] = 0;
+    turn[1] = 0;
     if (!(flags & 0x4000))
         control_flags |= 0x100000;
     if (flags & 0x2000)
         control_flags |= 0x200000;
     field_d0 = 0;
-    field_cc = 0;
+    mesh_colour = 0;
     return 1;
 }
 
-Window *MeshButton::FUN_0062ee40(int index)
+Window *MeshButton::own_child_window(int index)
 {
     if (index)
         return 0;
-    return field_84;
+    return mesh_window;
 }
 
-unsigned Button::FUN_0062e150(int enable)
+unsigned Button::own_enable(int enable)
 {
     int captured;
-    if (parent()->FUN_005463a0_s28(&captured) == this)
-        parent()->FUN_005e4480(0, 0);
+    if (parent()->focus_child(&captured) == this)
+        parent()->set_focus_child(0, 0);
     control_flags &= ~4;
-    if (field_6c)
-        field_6c->enable(enable);
+    if (inner_button)
+        inner_button->enable(enable);
     unsigned was = control_flags & 1;
     set_bits(!enable ? control_flags | 1 : control_flags & ~1);
     return was;
@@ -344,50 +344,50 @@ unsigned Button::FUN_0062e150(int enable)
 
 // --- its meshes --------------------------------------------------------------------------
 
-void MeshButton::FUN_0062ec80(Mesh **meshes, int colour, float a, float b, float c,
-                              float d, float e)
+void MeshButton::set_meshes(Mesh **meshes, int colour, float a, float b, float c,
+                            float d, float e)
 {
     for (int i = 0; i < 9; i++)
-        set_mesh(field_88[i], meshes[i]);
-    field_cc = colour;
-    field_ac[0] = a;
-    field_ac[1] = b;
+        set_mesh(this->meshes[i], meshes[i]);
+    mesh_colour = colour;
+    mesh_view[0] = a;
+    mesh_view[1] = b;
     field_d0 = 0;
-    field_ac[2] = c;
-    field_ac[3] = d;
-    field_ac[4] = e;
+    mesh_view[2] = c;
+    mesh_view[3] = d;
+    mesh_view[4] = e;
 }
 
-void MeshButton::FUN_0062ed00(float a, float b, float c)
+void MeshButton::set_turning(float a, float b, float c)
 {
-    field_c0[0] = g_pi * a * 0.1f;
-    field_c0[1] = g_pi * b * 0.1f;
-    field_c0[2] = g_pi * c * 0.1f;
+    turn[0] = g_pi * a * 0.1f;
+    turn[1] = g_pi * b * 0.1f;
+    turn[2] = g_pi * c * 0.1f;
 }
 
-void MeshButton::FUN_0062ed50(int colour, float a, float b, float c, float d, float e)
+void MeshButton::set_mesh_view(int colour, float a, float b, float c, float d, float e)
 {
-    field_cc = colour;
-    field_ac[0] = a;
-    field_ac[1] = b;
-    field_ac[2] = c;
+    mesh_colour = colour;
+    mesh_view[0] = a;
+    mesh_view[1] = b;
+    mesh_view[2] = c;
     field_d0 = 0;
-    field_ac[3] = d;
-    field_ac[4] = e;
+    mesh_view[3] = d;
+    mesh_view[4] = e;
 }
 
-void MeshButton::FUN_0062ed90(float a, float b, float c)
+void MeshButton::set_turn(float a, float b, float c)
 {
-    field_c0[0] = a;
-    field_c0[1] = b;
-    field_c0[2] = c;
+    turn[0] = a;
+    turn[1] = b;
+    turn[2] = c;
 }
 
-void MeshButton::FUN_0062edc0(float *a, float *b, float *c)
+void MeshButton::get_turn(float *a, float *b, float *c)
 {
-    *a = field_c0[0];
-    *b = field_c0[1];
-    *c = field_c0[2];
+    *a = turn[0];
+    *b = turn[1];
+    *c = turn[2];
     if (control_flags & 0x100000) {
         *a *= g_world_tick;
         *b *= g_world_tick;
@@ -395,56 +395,57 @@ void MeshButton::FUN_0062edc0(float *a, float *b, float *c)
     }
 }
 
-void MeshButton::FUN_0062ee60(unsigned number, Mesh *mesh, float a, float b, float c,
-                              float d, float e, float f)
+void MeshButton::add_mesh(unsigned number, Mesh *mesh, float a, float b, float c,
+                          float d, float e, float f)
 {
-    LSClass_007595ac *made = (LSClass_007595ac *)allocate_cleared(sizeof(LSClass_007595ac));
+    ButtonMesh *made = (ButtonMesh *)allocate_cleared(sizeof(ButtonMesh));
     if (made) {
         made->construct();
-        made->field_8 = 0;
-        set_vftable(made, &LSClass_007595ac::vftable);
+        made->mesh = 0;
+        set_vftable(made, &ButtonMesh::vftable);
     } else
         made = 0;
-    set_mesh(made->field_8, mesh);
-    made->field_c = a;
+    set_mesh(made->mesh, mesh);
+    made->x = a;
     made->field_10 = b;
     made->field_14 = c;
     made->field_18 = d;
     made->field_1c = e;
     made->field_20 = f;
-    made->field_24 = 0;
-    field_d4.at(number).set(made);
+    made->is_mouse_on = 0;
+    added_meshes.at(number).set(made);
     made->less();
 }
 
-void MeshButton::FUN_0062f060(unsigned number)
+void MeshButton::remove_mesh(unsigned number)
 {
-    field_d4.remove(number);
+    added_meshes.remove(number);
 }
 
-int MeshButton::FUN_0062f1c0(unsigned number)
+int MeshButton::is_mouse_on_mesh(unsigned number)
 {
-    if (field_d4.field_4)
-        for (Class_0073be04::Entry *entry = field_d4.field_4[(number >> 4) % field_d4.field_8]; entry;
-             entry = entry->field_0)
-            if (entry->field_8 == number) {
-                LSClass_007595ac *mesh = entry->field_c.field_0;
+    if (added_meshes.buckets)
+        for (ControlTable::Entry *entry = added_meshes.buckets[(number >> 4) % added_meshes.bucket_count];
+             entry;
+             entry = entry->next)
+            if (entry->key == number) {
+                ButtonMesh *mesh = entry->mesh.mesh;
                 if (mesh)
                     ++mesh->references;
-                int on = mesh->field_24;
+                int on = mesh->is_mouse_on;
                 mesh->less();
                 return on;
             }
     return 0;
 }
 
-void MeshButton::FUN_0062f230(unsigned number, float a, float b, float c)
+void MeshButton::move_mesh(unsigned number, float a, float b, float c)
 {
-    LSClass_007595ac *mesh = field_d4.lookup(number);
-    mesh->field_c = a;
+    ButtonMesh *mesh = added_meshes.lookup(number);
+    mesh->x = a;
     mesh->field_10 = b;
     mesh->field_14 = c;
-    field_d4.at(number).set(mesh);
+    added_meshes.at(number).set(mesh);
     mesh->less();
 }
 
@@ -460,12 +461,12 @@ int LSType_0063bbe0::LS_0063bbf0() const
     return bottom - top;
 }
 
-const LSType_0063bbe0 *Look::FUN_006634e0(WORD state, int index)
+const LSType_0063bbe0 *Look::state_piece_rect(WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
     states.find(state, found);
-    const RECT *piece = &found.held->field_10[index];
+    const RECT *piece = &found.held->pieces[index];
     found.let_go();
     return (const LSType_0063bbe0 *)piece;
 }
@@ -477,49 +478,49 @@ extern "C" DWORD LS_0063bc00()
 
 // Its look, then its meshes in its place, unless it's hidden; what goes wrong
 // in it is passed over
-void MeshButton::FUN_0062e5b0(int how)
+void MeshButton::own_draw_window(int how)
 {
     DWORD back = 0xff000000;
-    LSType_0063c3c0 more;
+    HeldButtonMesh more;
     __try {
         if (!(control_flags & 0x4000)) {
-            LS_0063bc80(0);
-            if (look->FUN_006634e0(state(), 0)->LS_0063bbe0() > 0
-                && look->FUN_006634e0(state(), 0)->LS_0063bbf0() > 0)
+            draw_images(0);
+            if (look->state_piece_rect(state(), 0)->LS_0063bbe0() > 0
+                && look->state_piece_rect(state(), 0)->LS_0063bbf0() > 0)
                 back = 0;
-            else if (look->FUN_00629170(state(), 0))
-                back = *look->FUN_00629170(state(), 0);
+            else if (look->state_values(state(), 0))
+                back = *look->state_values(state(), 0);
             RECT place = inner_place();
-            DAT_009dd130(0);
+            g_set_textured(0);
             g_blend_alpha();
-            fill(place.left + DAT_009dd0dc[1], place.right + DAT_009dd0e4[1],
-                 place.top + DAT_009dd0dc[1], place.bottom + DAT_009dd0e4[1], back);
-            const DWORD *light = (const DWORD *)look->FUN_00629170(state(), 4);
-            FUN_005d6380(light[0], light[1], (float)light[2], (float)light[3], (float)light[4]);
+            fill(place.left + g_picture_edge_offset[1], place.right + g_picture_far_edge_offset[1],
+                 place.top + g_picture_edge_offset[1], place.bottom + g_picture_far_edge_offset[1], back);
+            const DWORD *light = (const DWORD *)look->state_values(state(), 4);
+            light_button_scene(light[0], light[1], (float)light[2], (float)light[3], (float)light[4]);
             if (control_flags & 0x200000)
                 g_test_depth(0);
-            if (field_88[0]) {
+            if (meshes[0]) {
                 RECT place = inner_place();
-                FUN_005d6480(field_88, &place, field_ac[0], field_ac[3], field_ac[4],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * field_c0[0],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * field_c0[1],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * field_c0[2],
-                             field_ac[1], field_ac[2], field_cc);
+                FUN_005d6480(meshes, &place, mesh_view[0], mesh_view[3], mesh_view[4],
+                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[0],
+                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[1],
+                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[2],
+                             mesh_view[1], mesh_view[2], mesh_colour);
             }
-            Class_0073be04::Entry *position = field_d4.LS_0064a7b0();
+            ControlTable::Entry *position = added_meshes.first_position();
             while (position) {
                 unsigned number;
-                field_d4.LS_0064a7c0(position, number, more);
-                LSClass_007595ac *mesh = more.field_0;
-                mesh->field_24 = FUN_005d6d60(mesh->field_8, mesh->field_c, mesh->field_10,
-                                              mesh->field_14, mesh->field_18, mesh->field_1c,
-                                              mesh->field_20);
+                added_meshes.next_entry(position, number, more);
+                ButtonMesh *mesh = more.mesh;
+                mesh->is_mouse_on = FUN_005d6d60(mesh->mesh, mesh->x, mesh->field_10,
+                                                 mesh->field_14, mesh->field_18, mesh->field_1c,
+                                                 mesh->field_20);
             }
             RECT whole = inner_place();
             FUN_005d6f30(&whole);
             if (control_flags & 0x200000)
                 g_test_depth(1);
-            LS_0063be50(0);
+            draw_children(0);
         }
     } __except (1) {
         // a view that was begun is ended
@@ -530,6 +531,6 @@ void MeshButton::FUN_0062e5b0(int how)
                 g_test_depth(1);
         }
     }
-    if (more.field_0)
-        more.field_0->less();
+    if (more.mesh)
+        more.mesh->less();
 }

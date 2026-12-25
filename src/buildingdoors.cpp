@@ -25,8 +25,8 @@ static __forceinline int is_free(int x, int y, int layer, int boat)
     if (cell >> (layer * 3 + 12) & 7)
         return 0;
     if (boat)
-        return 1 << ground(cell, layer) & DAT_0073a894;
-    return 1 << ground(cell, layer) & (WORD)DAT_0073a890;
+        return 1 << ground(cell, layer) & g_water_kinds;
+    return 1 << ground(cell, layer) & (WORD)g_ground_kinds_to_stand;
 }
 
 // The free tile so far from a tile in a direction, or the first one in the
@@ -96,7 +96,7 @@ static __forceinline int can_stand(int x, int y, int layer, const RECT *edges)
     if (x < edges->left || x >= edges->right || y < edges->top || y >= edges->bottom)
         return 0;
     DWORD cell = g_tiles[y][x];
-    return ((WORD)DAT_0073a890 & 1 << ground(cell, layer))
+    return ((WORD)g_ground_kinds_to_stand & 1 << ground(cell, layer))
         && (cell >> (layer * 3 + 12) & 7) != 4;
 }
 
@@ -176,7 +176,7 @@ static __forceinline int quarter(int x, int y)
 
 // The tiles of its footprint from its mesh's slot 0x2e on, the way slot 0x2f
 // is from it, marked as what comes out of it goes over them
-void Building::FUN_00430770()
+void Building::mark_exit_tiles()
 {
     Position from(0, 0, 0);
     Position to(0, 0, 0);
@@ -203,28 +203,28 @@ void Building::FUN_00430770()
         for (; down >= 0; down--) {
             if (!(cells & 1 << (15 - down * 4 - along)))
                 return;
-            FUN_00547ad0(0x40, along - left + x, down - up + y, layer, 1);
+            show_on_tile(0x40, along - left + x, down - up + y, layer, 1);
         }
         break;
     case 1:
         for (; along < 4; along++) {
             if (!(cells & 1 << (15 - down * 4 - along)))
                 return;
-            FUN_00547ad0(0x40, along - left + x, down - up + y, layer, 1);
+            show_on_tile(0x40, along - left + x, down - up + y, layer, 1);
         }
         break;
     case 2:
         for (; down < 4; down++) {
             if (!(cells & 1 << (15 - down * 4 - along)))
                 return;
-            FUN_00547ad0(0x40, along - left + x, down - up + y, layer, 1);
+            show_on_tile(0x40, along - left + x, down - up + y, layer, 1);
         }
         break;
     case 3:
         for (; along >= 0; along--) {
             if (!(cells & 1 << (15 - down * 4 - along)))
                 return;
-            FUN_00547ad0(0x40, along - left + x, down - up + y, layer, 1);
+            show_on_tile(0x40, along - left + x, down - up + y, layer, 1);
         }
         break;
     }
@@ -234,17 +234,17 @@ void Building::FUN_00430770()
 // it; of the kind 0x19, the one it goes with
 void Building::FUN_00430d10(ObjectArray *out)
 {
-    out->FUN_0056cee0(0, -1, 1);
+    out->set_size(0, -1, 1);
     if (building_kind == BUILDING_TELEPORT) {
         ObjectArray **list = player_part()->buildings_slot();
         int i = -1;
         while (List<ByDestructor>::next_live(*list, i)) {
             Building *building = (Building *)(*list)->elements[i];
             if (building != this && building->building_kind == BUILDING_TELEPORT && building->is_on
-                && building->field_294 == this)
+                && building->linked_building == this)
                 add(out, building);
         }
-    } else if (building_kind == BUILDING_TUNNEL_ENTRANCE && field_294) {
-        add_inline(out, field_294);
+    } else if (building_kind == BUILDING_TUNNEL_ENTRANCE && linked_building) {
+        add_inline(out, linked_building);
     }
 }

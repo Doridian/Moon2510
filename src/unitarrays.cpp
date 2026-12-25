@@ -20,7 +20,7 @@ static __forceinline void let_go_elements(CountedObject **element, int count)
 static __forceinline void let_go_elements(FoundUnit *element, int count)
 {
     for (; count; count--, element++)
-        let_go(element->field_0);
+        let_go(element->unit);
 }
 
 template <class A, class T>
@@ -43,33 +43,33 @@ CommandArray *CommandArray::deleting_destructor(unsigned flags)
     return delete_array(this, &Class_0072bcb8::vftable, (CountedObject **)0, flags);
 }
 
-Class_0072b6ec *Class_0072b6ec::deleting_destructor(unsigned flags)
+FoundUnitArray *FoundUnitArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072b6ec::vftable, (FoundUnit *)0, flags);
+    return delete_array(this, &FoundUnitArray::vftable, (FoundUnit *)0, flags);
 }
 
 ObjectArray *ObjectArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072bce4::vftable, (CountedObject **)0, flags);
+    return delete_array(this, &HeldObjectArrayBase::vftable, (CountedObject **)0, flags);
 }
 
 // --- the array of units found -------------------------------------------------
 
-static __forceinline void destroy(Class_0072b6dc *array)
+static __forceinline void destroy(SortedFoundUnitArray *array)
 {
-    set_vftable(array, &Class_0072b6ec::vftable);
+    set_vftable(array, &FoundUnitArray::vftable);
     if (array->elements) {
         FoundUnit *element = array->elements;
         for (int count = array->count; count; count--, element++)
-            if (element->field_0)
-                element->field_0->release_reference();
+            if (element->unit)
+                element->unit->release_reference();
         deallocate(array->elements);
         array->elements = 0;
     }
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-Class_0072b6dc *Class_0072b6dc::FUN_00415b10(unsigned flags)
+SortedFoundUnitArray *SortedFoundUnitArray::own_deleting_destructor(unsigned flags)
 {
     destroy(this);
     if (flags & 1)
@@ -79,7 +79,7 @@ Class_0072b6dc *Class_0072b6dc::FUN_00415b10(unsigned flags)
 
 extern "C" int __stdcall FUN_00415b80(const FoundUnit *a, const FoundUnit *b)
 {
-    return a->field_4 < b->field_4;
+    return a->distance < b->distance;
 }
 
 // The static one made and, as the program ends, given back
@@ -89,18 +89,18 @@ extern "C" void FUN_0040bae0()
 {
     if (!(DAT_0075e158 & 1)) {
         DAT_0075e158 |= 1;
-        destroy(&DAT_0075e160);
+        destroy(&g_found_units);
     }
 }
 
 extern "C" void FUN_0040baa0()
 {
-    DAT_0075e160.elements = 0;
-    DAT_0075e160.grow_by = 0;
-    DAT_0075e160.room = 0;
-    DAT_0075e160.count = 0;
-    DAT_0075e160.field_14 = FUN_00415b80;
-    set_vftable(&DAT_0075e160, &Class_0072b6dc::vftable);
+    g_found_units.elements = 0;
+    g_found_units.grow_by = 0;
+    g_found_units.room = 0;
+    g_found_units.count = 0;
+    g_found_units.is_before = FUN_00415b80;
+    set_vftable(&g_found_units, &SortedFoundUnitArray::vftable);
     atexit(FUN_0040bae0);
 }
 
@@ -108,12 +108,12 @@ extern "C" void FUN_0040baa0()
 
 // The buildings 0x413240 finds: made as it's first called, given back as the
 // program ends
-extern "C" ObjectArray DAT_0075a040;
+extern "C" ObjectArray g_found_buildings;
 extern "C" BYTE DAT_0075a054;           // bit 0: it's made
 
 static __forceinline void destroy(ObjectArray *array)
 {
-    set_vftable(array, &Class_0072bce4::vftable);
+    set_vftable(array, &HeldObjectArrayBase::vftable);
     if (array->elements) {
         CountedObject **element = array->elements;
         int count = array->count;
@@ -128,20 +128,20 @@ static __forceinline void destroy(ObjectArray *array)
 
 extern "C" void FUN_00413630()
 {
-    destroy(&DAT_0075a040);
+    destroy(&g_found_buildings);
 }
 
 // MFC's RemoveAll: the elements given back out of line, one by one
 static __forceinline void destruct(FoundUnit *element, int count)
 {
     for (; count; count--, element++)
-        ((Type_00404820 *)element)->FUN_00404820(0);
+        ((ArrayElement *)element)->deleting_destructor(0);
 }
 
 static __forceinline void destruct(UnitCommand **element, int count)
 {
     for (; count; count--, element++)
-        ((Type_00404820 *)element)->FUN_00404820(0);
+        ((ArrayElement *)element)->deleting_destructor(0);
 }
 
 template <class A>
@@ -165,7 +165,7 @@ static __forceinline void set(CountedObject *&slot, CountedObject *const &object
     let_go(old);
 }
 
-int Class_0072b6ec::FUN_004157c0(Stream *stream)
+int FoundUnitArray::FUN_004157c0(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -176,26 +176,26 @@ int Class_0072b6ec::FUN_004157c0(Stream *stream)
     ::remove_all(this);
     for (int i = 0; i < count; i++) {
         FoundUnit read;
-        stream->read_object(&read.field_0);
-        read_value(stream, read.field_4);
+        stream->read_object(&read.unit);
+        read_value(stream, read.distance);
         int index = this->count;
-        FUN_00415ba0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         FoundUnit &element = elements[index];
-        ::set(element.field_0, read.field_0);
-        element.field_4 = read.field_4;
+        ::set(element.unit, read.unit);
+        element.distance = read.distance;
     }
     return 1;
 }
 
-int Class_0072b6ec::FUN_00415930(Stream *stream)
+int FoundUnitArray::FUN_00415930(Stream *stream)
 {
     int count = this->count;
     stream->write(&count, sizeof count);
     write_value(stream, grow_by);
     for (int i = 0; i < this->count; i++) {
         FoundUnit &element = elements[i];
-        stream->write_object(element.field_0);
-        write_value(stream, element.field_4);
+        stream->write_object(element.unit);
+        write_value(stream, element.distance);
     }
     return 1;
 }
@@ -214,14 +214,14 @@ int CommandArray::FUN_004159c0(Stream *stream)
         stream->read_object(&read);
         CountedObject *object = read;
         int index = this->count;
-        FUN_0056cee0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         ::set(((CountedObject **)elements)[index], object);
         ::let_go(read);
     }
     return 1;
 }
 
-void Class_0072b6ec::FUN_00415ba0(int size, int grow, int release)
+void FoundUnitArray::set_size(int size, int grow, int release)
 {
     if (grow != -1)
         grow_by = grow;
@@ -261,7 +261,7 @@ void Class_0072b6ec::FUN_00415ba0(int size, int grow, int release)
 
 // Quicksort, about the middle one; last -1: the whole array.
 // Inline once in 0x413fb0
-__forceinline void Class_0072b6dc::FUN_00415e30(int first, int last)
+__forceinline void SortedFoundUnitArray::sort(int first, int last)
 {
     if (last == -1) {
         last = count - 1;
@@ -273,9 +273,9 @@ __forceinline void Class_0072b6dc::FUN_00415e30(int first, int last)
     FoundUnit middle(elements[(first + last) / 2]);
     if (first < last) {
         do {
-            while (field_14(&elements[first], &middle))
+            while (is_before(&elements[first], &middle))
                 first++;
-            while (field_14(&middle, &elements[last]))
+            while (is_before(&middle, &elements[last]))
                 last--;
             if (first > last)
                 break;
@@ -286,21 +286,21 @@ __forceinline void Class_0072b6dc::FUN_00415e30(int first, int last)
             last--;
         } while (first < last);
         if (from < last)
-            FUN_00415e30(from, last);
+            sort(from, last);
         if (first < to)
-            FUN_00415e30(first, to);
+            sort(first, to);
     }
 }
 
 extern "C" void FUN_00413fb0()
 {
-    DAT_0075e160.FUN_00415e30(0, -1);
+    g_found_units.sort(0, -1);
 }
 
 static __forceinline void add(ObjectArray &array, Building *building)
 {
     int index = array.count;
-    array.FUN_0056cee0(index + 1, -1, 1);
+    array.set_size(index + 1, -1, 1);
     hold(array.elements[index], (CountedObject *)building);
 }
 
@@ -308,25 +308,25 @@ Building *CActive::FUN_00413240(int kind)
 {
     if (!(DAT_0075a054 & 1)) {
         DAT_0075a054 |= 1;
-        DAT_0075a040.elements = 0;
-        DAT_0075a040.grow_by = 0;
-        DAT_0075a040.room = 0;
-        DAT_0075a040.count = 0;
-        set_vftable(&DAT_0075a040, &ObjectArray::vftable);
+        g_found_buildings.elements = 0;
+        g_found_buildings.grow_by = 0;
+        g_found_buildings.room = 0;
+        g_found_buildings.count = 0;
+        set_vftable(&g_found_buildings, &ObjectArray::vftable);
         atexit(FUN_00413630);
     }
     Position at(0, 0, 0);
-    int count = DAT_0075a040.count;
+    int count = g_found_buildings.count;
     if (count > 0) {
-        CountedObject **element = DAT_0075a040.elements;
+        CountedObject **element = g_found_buildings.elements;
         for (int i = 0; i < count; i++, element++)
-            ((Type_00404820 *)element)->FUN_00404820(0);
-        DAT_0075a040.count = 0;
+            ((ArrayElement *)element)->deleting_destructor(0);
+        g_found_buildings.count = 0;
     }
     Building *best;
-    start(best, FUN_00412f80(kind));
+    start(best, nearest_building_of_kind(kind));
     if (best) {
-        add(DAT_0075a040, best);
+        add(g_found_buildings, best);
         at.assign(&best->position);
         int most = far_apart(position, at);
         most += most / 2;
@@ -342,17 +342,17 @@ Building *CActive::FUN_00413240(int kind)
             at.y = building->position.y;
             at.z = building->position.z;
             if (far_apart(position, at) <= most)
-                add(DAT_0075a040, building);
+                add(g_found_buildings, building);
         }
         int turn = player_part()->field_284++;
-        hold(best, (Building *)DAT_0075a040.elements[turn % DAT_0075a040.count]);
+        hold(best, (Building *)g_found_buildings.elements[turn % g_found_buildings.count]);
     }
-    int left = DAT_0075a040.count;
+    int left = g_found_buildings.count;
     if (left > 0) {
-        CountedObject **element = DAT_0075a040.elements;
+        CountedObject **element = g_found_buildings.elements;
         for (; left; left--, element++)
             let_go(*element);
-        DAT_0075a040.count = 0;
+        g_found_buildings.count = 0;
     }
     let_go(best);
     return best;

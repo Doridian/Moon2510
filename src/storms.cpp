@@ -8,12 +8,12 @@
 #include "angles.h"
 #include "objectkind.h"
 
-extern "C" void *__stdcall FUN_0045fcf0(unsigned size);    // the shots' pool
+extern "C" void *__stdcall allocate_shot(unsigned size);   // the shots' pool
 
 // A shot by an entry of a group, for no player: all may see it
 static __forceinline Shot *make_shot(int entry)
 {
-    Shot *made = (Shot *)FUN_0045fcf0(sizeof(Shot));
+    Shot *made = (Shot *)allocate_shot(sizeof(Shot));
     Shot *shot = made ? made->construct() : 0;
     shot->make_from_entry(entry);
     shot->set_seen_by(0xffff);
@@ -33,15 +33,15 @@ void Weather::FUN_0056fe20(Position *position, int entry)
         part = 1;
     }
     facing[1] = 0x40;
-    Shot *shot = make_shot((field_60 & 0xffff0000) + entry);
-    shot->FUN_0049bea0(0, 0x10, 0, 0, 0);
+    Shot *shot = make_shot((lightning_entries & 0xffff0000) + entry);
+    shot->set_shooter(0, 0x10, 0, 0, 0);
     shot->place_at(position, facing, 1);
     if (object) {
         Position nearest(0, 0, 0);
-        int at = ((PlacedObject *)object)->FUN_004777d0(position, &nearest);
+        int at = ((PlacedObject *)object)->nearest_target_point(position, &nearest);
         shot->FUN_0049d400(object, position, at, part);
     } else
-        shot->FUN_0049ca20(position);
+        shot->aim_at_position(position);
     if (object)
         object->give_up();
     shot->give_up();
@@ -51,11 +51,11 @@ void Weather::FUN_0056fe20(Position *position, int entry)
 void Weather::FUN_0056ff90(Position *from, Position *to, int entry)
 {
     BYTE facing[3] = { 0, 0, 0 };
-    Shot *shot = make_shot((field_68 & 0xffff0000) + entry);
-    shot->FUN_0049bea0(0, length_of(magnitude(from->x - to->x),
-                                    magnitude(from->y - to->y),
-                                    magnitude(from->z - to->z)), 0, 0, 0);
+    Shot *shot = make_shot((meteor_entries & 0xffff0000) + entry);
+    shot->set_shooter(0, length_of(magnitude(from->x - to->x),
+                                   magnitude(from->y - to->y),
+                                   magnitude(from->z - to->z)), 0, 0, 0);
     shot->place_at(from, facing, 1);
-    shot->FUN_0049ca20(to);
+    shot->aim_at_position(to);
     shot->give_up();
 }

@@ -1,11 +1,11 @@
 // The player's input by frame, for the replay harness (docs/HOOK.md, "Input").
 //
 // The game's main thread (0x40a980) draws in a loop, and each time round it
-// first calls 0x657ec0, which reads the mouse and the keyboard (0x66ec40) and
+// first calls 0x657ec0, which reads the mouse and the keyboard (tick_input) and
 // has the interface act on them. The tick thread is kept out meanwhile (the
-// semaphore DAT_00759f28). E2150_INPUT_IN=FILE: from the first world tick on,
-// the probe on the call of 0x66ec40 hands the game FILE's input in place of
-// DirectInput's, through the functions 0x66ec40 itself hands each event to.
+// semaphore g_tick_mutex). E2150_INPUT_IN=FILE: from the first world tick on,
+// the probe on the call of tick_input hands the game FILE's input in place of
+// DirectInput's, through the functions tick_input itself hands each event to.
 //
 // For a frame to come at the same place in every run, frames and ticks take
 // turns: a tick waits for the frame after the last one, and a frame for the
@@ -36,21 +36,21 @@
 #include "../src/view.h"
 #include "../src/window.h"
 
-extern "C" int __stdcall FUN_0066ec40(int a);           // the devices read
-extern "C" void __stdcall FUN_0066ef40(InputEvent *event);      // an event of the mouse's
-extern "C" void __stdcall FUN_0066f240(InputEvent *event);      // and of the keyboard's
+extern "C" int __stdcall tick_input(int a);             // the devices read
+extern "C" void __stdcall mouse_button_event(InputEvent *event);  // an event of the mouse's
+extern "C" void __stdcall keyboard_event(InputEvent *event);    // and of the keyboard's
 extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
 extern "C" void __stdcall FUN_0046a1c0(int won, int b);         // the players' results written down
-extern "C" HANDLE DAT_00759f28;         // held by the thread that ticks or draws
-extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
-extern "C" HANDLE DAT_00759f00;         // set for the tick thread to end
-extern "C" DWORD DAT_00759ef0;          // the shortest a frame takes, 64 bits
+extern "C" HANDLE g_tick_mutex;         // held by the thread that ticks or draws
+extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
+extern "C" HANDLE g_tick_thread_end;    // set for the tick thread to end
+extern "C" DWORD g_shortest_frame_interval;  // the shortest a frame takes, 64 bits
 extern "C" DWORD g_frame_count;         // the frame counter
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
-extern "C" int DAT_00a3d534;
+extern "C" int g_mouse_position_y;
 extern "C" BYTE g_mouse_buttons;        // its buttons down, a bit each
-extern "C" MapObject *DAT_009dcd10;             // the object under it
-extern "C" Class_0073b254 DAT_00a3d2b0;         // the windows on the screen
+extern "C" MapObject *g_object_under_mouse;     // the object under it
+extern "C" WindowArrayInUse g_shown_windows;    // the windows on the screen
 
 const DWORD FRAME_COUNTER = 0x100000;   // where the frame counter starts: past the menus'
 const DWORD FRAME_TIME = 50;            // milliseconds, for a double click: a tick's
@@ -122,14 +122,14 @@ static DWORD hash_window(DWORD hash, Window *window, int depth, int &count)
     hash = fnv(hash, &window->screen_place, sizeof window->screen_place);
     hash = fnv_int(hash, window->window_flags);
     hash = fnv_int(hash, window->state());
-    const WCHAR *text = window->FUN_0049bd90_s11();
+    const WCHAR *text = window->shown_text();
     if (g_frame == g_windows && g_log != INVALID_HANDLE_VALUE)
         tell_window(window, text, window->state(), depth);
     if (text)
         hash = fnv(hash, text, lstrlenW(text) * sizeof *text);
     if (depth < DEPTH)
         for (int i = 0;; i++) {
-            Window *child = window->FUN_005463a0(i);
+            Window *child = window->child_window(i);
             if (!child)
                 break;
             hash = hash_window(hash, child, depth + 1, count);
@@ -151,15 +151,15 @@ static void look(Shown &s)
     int i;
     s.windows = FNV;
     s.count = 0;
-    for (i = 0; i < DAT_00a3d2b0.count; i++)
-        s.windows = hash_window(s.windows, DAT_00a3d2b0.elements[i], 0, s.count);
+    for (i = 0; i < g_shown_windows.count; i++)
+        s.windows = hash_window(s.windows, g_shown_windows.elements[i], 0, s.count);
     s.camera = FNV;
     const View *view = current_view();
     if (view) {
-        const Type_005fb9b0 &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
+        const CameraRecord &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
         s.camera = fnv(s.camera, c.look_at, sizeof c.look_at);
-        s.camera = fnv(s.camera, &c.field_3c, sizeof c.field_3c);
-        s.camera = fnv(s.camera, &c.field_54, sizeof c.field_54);
+        s.camera = fnv(s.camera, &c.angle, sizeof c.angle);
+        s.camera = fnv(s.camera, &c.wanted_slope, sizeof c.wanted_slope);
     }
     s.game = s.selected = FNV;
     s.selection = 0;
@@ -168,16 +168,16 @@ static void look(Shown &s)
         return;
     DWORD h = s.game;
     h = fnv_int(h, g->level_index);
-    h = fnv_int(h, g->field_38);
+    h = fnv_int(h, g->chosen_group);
     h = fnv_int(h, g->mouse_state);
-    h = fnv_int(h, g->field_208);
-    h = fnv_int(h, g->field_20c);
-    h = fnv_int(h, g->field_210);
+    h = fnv_int(h, g->usual_cursor);
+    h = fnv_int(h, g->order_cursor_shown);
+    h = fnv_int(h, g->click_place_kind);
     h = fnv_int(h, g->click_command);
-    h = fnv_int(h, g->field_28c);
-    h = fnv(h, g->field_358, sizeof g->field_358);
-    h = fnv_int(h, g->field_36c);
-    h = fnv_int(h, g->field_394);
+    h = fnv_int(h, g->recording_state);
+    h = fnv(h, g->page_tabs, sizeof g->page_tabs);
+    h = fnv_int(h, g->shown_money);
+    h = fnv_int(h, g->building_tip_shown);
     h = fnv_int(h, g->dialog ? g->dialog->class_bits() : 0);
     s.game = h;
     for (i = 0; i < 4; i++) {
@@ -197,11 +197,11 @@ static void see()
     look(s);
     orders_answer(&s, sizeof s);
     orders_answer(&g_mouse_position, sizeof g_mouse_position);
-    orders_answer(&DAT_00a3d534, sizeof DAT_00a3d534);
-    DWORD over = hash_object(FNV, DAT_009dcd10);
+    orders_answer(&g_mouse_position_y, sizeof g_mouse_position_y);
+    DWORD over = hash_object(FNV, g_object_under_mouse);
     orders_answer(&over, sizeof over);
-    orders_answer(&DAT_009dcd8c, sizeof DAT_009dcd8c);
-    orders_answer(&DAT_009dcd90, sizeof DAT_009dcd90);
+    orders_answer(&g_tile_under_mouse_x, sizeof g_tile_under_mouse_x);
+    orders_answer(&g_tile_under_mouse_y, sizeof g_tile_under_mouse_y);
     if (g_log == INVALID_HANDLE_VALUE)
         return;
     const DWORD *a = (const DWORD *)&s, *b = (const DWORD *)&last;
@@ -213,15 +213,16 @@ static void see()
     last = s;
     const GameInterface *g = g_interface;
     Position at(0, 0, 0);
-    if (DAT_009dcd10)
-        at = DAT_009dcd10->position;
+    if (g_object_under_mouse)
+        at = g_object_under_mouse->position;
     char line[320];
     DWORD n;
     wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
                     " mouse %d,%d %02x over %08lx at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
               g_frame, g_world_tick, s.count, s.windows, s.game, s.selection, s.selected,
-              s.camera, g_mouse_position / 8, DAT_00a3d534 / 8, g_mouse_buttons,
-              DAT_009dcd10 ? class_of(DAT_009dcd10) : 0, at.x, at.y, at.z, DAT_009dcd8c, DAT_009dcd90,
+              s.camera, g_mouse_position / 8, g_mouse_position_y / 8, g_mouse_buttons,
+              g_object_under_mouse ? class_of(g_object_under_mouse) : 0, at.x, at.y, at.z,
+              g_tile_under_mouse_x, g_tile_under_mouse_y,
               g ? g->mouse_state : 0, g ? g->click_command : 0,
               g && g->dialog ? g->dialog->class_bits() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
@@ -270,11 +271,11 @@ static void act(const InputRecord &r)
     switch (r.kind) {
     case INPUT_MOVE:
         g_mouse_position = v[0] * 8;
-        DAT_00a3d534 = v[1] * 8;
+        g_mouse_position_y = v[1] * 8;
         break;
     case INPUT_BUTTON:
         e.what += 0xc;
-        FUN_0066ef40(&e);
+        mouse_button_event(&e);
         break;
     case INPUT_KEY:
         // The game has Windows make the characters, by the thread's own keys
@@ -284,7 +285,7 @@ static void act(const InputRecord &r)
             keys[VK_SHIFT] = v[1] ? 0x80 : 0;
             SetKeyboardState(keys);
         }
-        FUN_0066f240(&e);
+        keyboard_event(&e);
         break;
     case INPUT_CAMERA:
         FUN_005725c0(v[0], v[1], v[2], v[3], v[4], 0, 0);
@@ -292,11 +293,11 @@ static void act(const InputRecord &r)
     case INPUT_WHEEL:
         e.what = 8;
         e.data = v[0];
-        FUN_0066ef40(&e);
+        mouse_button_event(&e);
         break;
     case INPUT_STATISTICS:
         FUN_0046a1c0(1, -1);
-        g_interface->FUN_0048e370();
+        g_interface->show_mission_end();
         break;
     }
 }
@@ -304,20 +305,20 @@ static void act(const InputRecord &r)
 // Whether the tick thread ticks: the game isn't paused, or ending
 static bool running()
 {
-    return WaitForSingleObject(DAT_00759f24, 0) == WAIT_OBJECT_0
-        && WaitForSingleObject(DAT_00759f00, 0) != WAIT_OBJECT_0;
+    return WaitForSingleObject(g_not_paused_event, 0) == WAIT_OBJECT_0
+        && WaitForSingleObject(g_tick_thread_end, 0) != WAIT_OBJECT_0;
 }
 
-// 0x657ecd: the main thread's call of 0x66ec40, as a frame begins
+// 0x657ecd: the main thread's call of tick_input, as a frame begins
 extern "C" int __stdcall probe_input(int a)
 {
     recording_frame();
     if (!g_active)
-        return FUN_0066ec40(a);
+        return tick_input(a);
     while (!g_ticked && running()) {
-        ReleaseSemaphore(DAT_00759f28, 1, NULL);
+        ReleaseSemaphore(g_tick_mutex, 1, NULL);
         Sleep(1);
-        WaitForSingleObject(DAT_00759f28, INFINITE);
+        WaitForSingleObject(g_tick_mutex, INFINITE);
     }
     if (!g_ticked)
         clock_step();
@@ -338,18 +339,18 @@ void input_after_tick()
     if (g_in == INVALID_HANDLE_VALUE)
         return;
     if (!g_active) {
-        DAT_00759ef0 = 0;
-        DAT_007518bc = 1000.0f;         // as frames_before_tick has it
+        g_shortest_frame_interval = 0;
+        g_draw_distance = 1000.0f;      // as frames_before_tick has it
         g_mouse_position = 512 * 8;     // the middle of the screen, away from its edges
-        DAT_00a3d534 = 384 * 8;
+        g_mouse_position_y = 384 * 8;
         g_active = true;
     }
     g_ticked = true;
     g_framed = false;
     // the frame's turn: this thread takes the semaphore back once it's drawn,
     // unless it's told to end, as the game's own loop has it
-    HANDLE wait[2] = { DAT_00759f00, DAT_00759f28 };
-    ReleaseSemaphore(DAT_00759f28, 1, NULL);
+    HANDLE wait[2] = { g_tick_thread_end, g_tick_mutex };
+    ReleaseSemaphore(g_tick_mutex, 1, NULL);
     while (!g_framed && running())
         Sleep(1);
     WaitForMultipleObjects(2, wait, FALSE, INFINITE);

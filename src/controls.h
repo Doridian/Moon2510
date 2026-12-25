@@ -9,7 +9,7 @@
 #include "widgets.h"
 
 // The null windows' slots are cleared with
-static Window *const DAT_0073b1b8 = 0;
+static Window *const g_null_window_controls = 0;
 
 __forceinline int magnitude(int value)
 {
@@ -54,7 +54,7 @@ __forceinline void clear_slot(T *&slot)
     slot = (T *)none;
 }
 
-// What 0x62f720 and the controls made of others hand on of their own bits:
+// What RangeControl::make_range_control and the controls made of others hand on of their own bits:
 // 10: whether it's in pixels; field_40's bits
 __forceinline unsigned in_pixels(unsigned flags)
 {
@@ -83,7 +83,7 @@ __forceinline T *new_part()
     T *part = (T *)allocate_cleared(sizeof(T));
     if (part) {
         part->construct();
-        part->field_58 = 0;
+        part->control = 0;
         set_vftable(part, &T::vftable);
         return part;
     }
@@ -93,10 +93,10 @@ __forceinline T *new_part()
 // A control's tip closed, if it's open, and let go of
 __forceinline void drop_tip(Control *control)
 {
-    if (control->field_5c) {
-        if (control->field_5c->FUN_00546c50_s3())
-            control->field_5c->FUN_0063aa60();
-        clear_slot(control->field_5c);
+    if (control->tip) {
+        if (control->tip->is_window_open())
+            control->tip->close_tip();
+        clear_slot(control->tip);
     }
 }
 
@@ -104,8 +104,8 @@ __forceinline void drop_tip(Control *control)
 __forceinline void construct_control(Control *control)
 {
     control->Window::construct();
-    control->field_58 = 0;
-    control->field_5c = 0;
+    control->window = 0;
+    control->tip = 0;
     control->control_flags = 0;
 }
 
@@ -113,7 +113,7 @@ __forceinline void destroy_control(Control *control)
 {
     set_vftable(control, &Control::vftable);
     drop_tip(control);
-    let_go_window(control->field_5c);
+    let_go_window(control->tip);
     control->Window::destruct();
 }
 
@@ -149,17 +149,17 @@ __forceinline void Look::play(WORD state)
     HeldReference found;
     found.held = 0;
     states.find(state, found);
-    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
+    int sound = found.held->values.values ? found.held->values.values[1] : -1;
     if (sound < 0) {
         if (found.held)
             found.held->release_reference();
         return;
     }
-    Sound *made = DAT_00a3d31c[sound];
+    Sound *made = g_look_sound_elements[sound];
     if (found.held)
         found.held->release_reference();
     if (made)
-        FUN_006756a0(made);
+        play_sound(made);
 }
 
 // The same, the state let go another way once its sound is found
@@ -168,16 +168,16 @@ __forceinline void Look::play_called(WORD state)
     HeldReference found;
     found.held = 0;
     states.find(state, found);
-    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
+    int sound = found.held->values.values ? found.held->values.values[1] : -1;
     if (sound < 0) {
         if (found.held)
             found.held->release_reference();
         return;
     }
-    Sound *made = DAT_00a3d31c[sound];
-    found.FUN_006cde90();
+    Sound *made = g_look_sound_elements[sound];
+    found.let_go_called();
     if (made)
-        FUN_006756a0(made);
+        play_sound(made);
 }
 
 __forceinline void Look::play_let_go(WORD state)
@@ -185,16 +185,16 @@ __forceinline void Look::play_let_go(WORD state)
     HeldReference found;
     found.held = 0;
     states.find(state, found);
-    int sound = found.held->values.field_4 ? found.held->values.field_4[1] : -1;
+    int sound = found.held->values.values ? found.held->values.values[1] : -1;
     if (sound < 0) {
         if (found.held)
             found.held->release_reference();
         return;
     }
-    Sound *made = DAT_00a3d31c[sound];
+    Sound *made = g_look_sound_elements[sound];
     found.let_go();
     if (made)
-        FUN_006756a0(made);
+        play_sound(made);
 }
 
 // How far the mouse has moved from a point: the longer way and half the other

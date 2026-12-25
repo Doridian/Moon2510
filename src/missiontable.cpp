@@ -1,4 +1,4 @@
-// The table at 0x9d0918 (src/mission.h): its elements' constructor,
+// The table at g_mission_table (src/mission.h): its elements' constructor,
 // destructors and assignment, and its array's SetSize and destructor. And the
 // state beside it: the campaign's script let go of, what ends a mission.
 #include <windows.h>
@@ -7,12 +7,12 @@
 #include "setsize.h"
 #include "script.h"
 
-void Class_0073aa4c::FUN_00573000(int size, int grow, int release)
+void MissionTableBase::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-Class_0073aa4c *Class_0073aa4c::deleting_destructor(unsigned flags)
+MissionTableBase *MissionTableBase::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
@@ -28,24 +28,24 @@ Class_0073aa4c *Class_0073aa4c::deleting_destructor(unsigned flags)
 
 TableEntry *TableEntry::FUN_00573410()
 {
-    start(field_0);
+    start(file_name);
     start(field_4);
-    start(field_8);
+    start(text);
     return this;
 }
 
 void TableEntry::FUN_00573450()
 {
-    end(field_8);
+    end(text);
     end(field_4);
-    end(field_0);
+    end(file_name);
 }
 
 TableEntry *TableEntry::deleting_destructor(unsigned flags)
 {
-    end(field_8);
+    end(text);
     end(field_4);
-    end(field_0);
+    end(file_name);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -53,33 +53,33 @@ TableEntry *TableEntry::deleting_destructor(unsigned flags)
 
 TableEntry *TableEntry::FUN_00573530(const TableEntry *other)
 {
-    field_0.ref(&other->field_0);
+    file_name.ref(&other->file_name);
     field_4.ref(&other->field_4);
-    field_8.ref(&other->field_8);
-    field_c = other->field_c;
+    text.ref(&other->text);
+    state_bits = other->state_bits;
     field_10 = other->field_10;
     field_14 = other->field_14;
     field_18 = other->field_18;
     field_1c = other->field_1c;
     int i;
     for (i = 0; i < 3; i++)
-        field_20[i] = other->field_20[i];
+        travel_times[i] = other->travel_times[i];
     for (i = 0; i < 4; i++)
-        field_20[3 + i] = other->field_20[3 + i];
+        travel_times[3 + i] = other->travel_times[3 + i];
     return this;
 }
 
 // --- the state beside it --------------------------------------------------------
 
-extern "C" int DAT_007497ec;            // the mission chosen; -1 for none
+extern "C" int g_ai_start_mission;      // the mission chosen; -1 for none
 extern "C" int DAT_009d08d4;
 extern "C" int DAT_009d08d8;            // with DAT_009d08dc, the mission ended
 extern "C" int DAT_009d08dc;
-extern "C" int DAT_009d0908;            // the levels that take part, a bit each
-extern "C" int DAT_009d0914;
-extern "C" int DAT_009d092c;
+extern "C" int g_levels_taking_part;    // the levels that take part, a bit each
+extern "C" int g_can_choose_mission;
+extern "C" int g_campaign_mesh_index;
 // Only in Lost Souls
-extern "C" int LSDAT_009f1b1c;
+extern "C" int g_forbidden_commands;
 
 extern "C" void FUN_00624350();
 extern "C" void FUN_00465870();
@@ -87,54 +87,54 @@ extern "C" void FUN_00465870();
 // The table emptied: MFC's RemoveAll
 static __forceinline void empty_table()
 {
-    if (DAT_009d0918.elements) {
-        TableEntry *entry = DAT_009d0918.elements;
-        for (int count = DAT_009d0918.count; count; count--, entry++)
+    if (g_mission_table.elements) {
+        TableEntry *entry = g_mission_table.elements;
+        for (int count = g_mission_table.count; count; count--, entry++)
             entry->FUN_00573450();
-        deallocate(DAT_009d0918.elements);
-        DAT_009d0918.elements = 0;
+        deallocate(g_mission_table.elements);
+        g_mission_table.elements = 0;
     }
-    DAT_009d0918.count = DAT_009d0918.room = 0;
+    g_mission_table.count = g_mission_table.room = 0;
 }
 
 Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
 {
-    DAT_009d0944 = 0;
-    DAT_009d0908 = 0xf;
+    g_campaign_script = 0;
+    g_levels_taking_part = 0xf;
     DAT_009d08dc = 0;
     DAT_009d08d8 = 0;
     DAT_009d08d4 = 0;
     empty_table();
-    DAT_009d0914 = 0;
-    DAT_009d092c = 0;
-    LSDAT_009f1b1c = 0;
+    g_can_choose_mission = 0;
+    g_campaign_mesh_index = 0;
+    g_forbidden_commands = 0;
     FUN_00624350();
     return this;
 }
 
 void Type_00570bc0::FUN_00570c50()
 {
-    DAT_009d0914 = 0;
-    DAT_009d092c = 0;
-    LSDAT_009f1b1c = 0;
+    g_can_choose_mission = 0;
+    g_campaign_mesh_index = 0;
+    g_forbidden_commands = 0;
 }
 
 extern "C" int FUN_00571090()
 {
-    DAT_009d0918.FUN_00573000(0, -1, 1);
-    RunningScript *script = DAT_009d0944;
+    g_mission_table.set_size(0, -1, 1);
+    RunningScript *script = g_campaign_script;
     if (script) {
-        script->FUN_006ce200();
+        script->end();
         deallocate(script);
-        DAT_009d0944 = 0;
+        g_campaign_script = 0;
     }
-    DAT_009d0908 = 0xf;
+    g_levels_taking_part = 0xf;
     DAT_009d08dc = 0;
     DAT_009d08d8 = 0;
     empty_table();
-    DAT_009d0914 = 0;
-    DAT_009d092c = 0;
-    LSDAT_009f1b1c = 0;
+    g_can_choose_mission = 0;
+    g_campaign_mesh_index = 0;
+    g_forbidden_commands = 0;
     FUN_00624350();
     return 1;
 }
@@ -159,13 +159,13 @@ extern "C" void FUN_00572310()
     DAT_009d08d8 = 1;
 }
 
-extern "C" void __stdcall FUN_00572320(int mission)
+extern "C" void __stdcall start_chosen_mission(int mission)
 {
-    DAT_009d0914 = 0;
-    DAT_007497ec = mission;
+    g_can_choose_mission = 0;
+    g_ai_start_mission = mission;
 }
 
 extern "C" unsigned __stdcall FUN_005729e0(int level)
 {
-    return DAT_009d0908 & 1 << level;
+    return g_levels_taking_part & 1 << level;
 }

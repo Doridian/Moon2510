@@ -10,7 +10,7 @@ extern "C" const char DAT_00757624[];       // a dot, a number, a dot and a numb
 extern "C" char DAT_00740cc0[];             // the version resource's root
 
 // The executable's product version, without what's 0 at its end; whether it has one
-extern "C" int __stdcall LS_00718e40(ByteText *out)
+extern "C" int __stdcall version_text(ByteText *out)
 {
     ByteText none;
     none.init();
@@ -46,32 +46,32 @@ extern "C" int __stdcall LS_00718e40(ByteText *out)
     return 1;
 }
 
-static __forceinline void add_name(Class_0072b690 *names, const char *name)
+static __forceinline void add_name(ByteTextList *names, const char *name)
 {
     int index = names->count;
-    names->FUN_004095a0(index + 1, -1, 1);
+    names->set_size(index + 1, -1, 1);
     names->elements[index].assign(name);
 }
 
-int Type_005f4bf0::FUN_007005c0(Class_0072b690 *names)
+int SettingsKey::FUN_007005c0(ByteTextList *names)
 {
     ByteText name;
     name.init();
     DWORD count, longest, length;
-    names->FUN_004095a0(0, -1, 1);
-    if (field_0 && !RegQueryInfoKeyA(field_0, 0, 0, 0, &count, &longest, 0, 0, 0, 0, 0, 0)) {
+    names->set_size(0, -1, 1);
+    if (player_key && !RegQueryInfoKeyA(player_key, 0, 0, 0, &count, &longest, 0, 0, 0, 0, 0, 0)) {
         while ((int)--count >= 0) {
             length = longest + 1;
-            if (!RegEnumKeyExA(field_0, count, name.get_buffer(longest, 0), &length, 0, 0, 0, 0)) {
+            if (!RegEnumKeyExA(player_key, count, name.get_buffer(longest, 0), &length, 0, 0, 0, 0)) {
                 name.release_buffer(length);
                 add_name(names, name.buffer->text);
             }
         }
     }
-    if (field_4 && !RegQueryInfoKeyA(field_4, 0, 0, 0, &count, &longest, 0, 0, 0, 0, 0, 0)) {
+    if (machine_key && !RegQueryInfoKeyA(machine_key, 0, 0, 0, &count, &longest, 0, 0, 0, 0, 0, 0)) {
         while ((int)--count >= 0) {
             length = longest + 1;
-            if (!RegEnumKeyExA(field_4, count, name.get_buffer(longest, 0), &length, 0, 0, 0, 0)) {
+            if (!RegEnumKeyExA(machine_key, count, name.get_buffer(longest, 0), &length, 0, 0, 0, 0)) {
                 name.release_buffer(length);
                 int i;
                 for (i = names->count - 1; i >= 0; i--)

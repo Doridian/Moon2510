@@ -14,7 +14,7 @@ __forceinline const int *says(Look *look, int kind)
     found.held = 0;
     if (!look->states.find(0, found) || !found.held)
         return 0;
-    const int *values = found.held->values.FUN_0065bfe0(kind);
+    const int *values = found.held->values.of_kind(kind);
     found.let_go();
     return values;
 }
@@ -25,46 +25,46 @@ __forceinline const int *says_called(Look *look, int kind)
     found.held = 0;
     if (!look->states.find(0, found) || !found.held)
         return 0;
-    const int *values = found.held->values.FUN_0065bfe0(kind);
-    found.FUN_006cde90();
+    const int *values = found.held->values.of_kind(kind);
+    found.let_go_called();
     return values;
 }
 
-void Dialog::FUN_00629a10(int *x, int *y, int step, int across, int down)
+void Dialog::slide_step(int *x, int *y, int step, int across, int down)
 {
     if (dialog_flags & 0x80000) {
         *x = 0;
         if (says(look, 3)) {
             int share = says(look, 3)[step + 1];
             if (share == 0)
-                *y = field_68 - screen_place.top + down;
+                *y = slide_start - screen_place.top + down;
             else if (share == 100)
-                *y = field_64 - screen_place.top;
+                *y = slide_end - screen_place.top;
             else
-                *y = (field_64 - field_68 - down) * share / 100 - screen_place.top + field_68 + down;
+                *y = (slide_end - slide_start - down) * share / 100 - screen_place.top + slide_start + down;
         }
     } else {
         *y = 0;
         if (says(look, 3)) {
             int share = says_called(look, 3)[step + 1];
             if (share == 0)
-                *x = field_68 - screen_place.left + across;
+                *x = slide_start - screen_place.left + across;
             else if (share == 100)
-                *x = field_64 - screen_place.left;
+                *x = slide_end - screen_place.left;
             else
-                *x = (field_64 - field_68 - across) * share / 100 - screen_place.left + field_68
+                *x = (slide_end - slide_start - across) * share / 100 - screen_place.left + slide_start
                      + across;
         }
     }
 }
 
-void Dialog::FUN_00629c80(int *x, int *y, int across, int down)
+void Dialog::soft_slide_step(int *x, int *y, int across, int down)
 {
     if (dialog_flags & 0x80000) {
         *x = 0;
-        *y = (style & 0x10000000 ? field_64 : field_68 + down) - screen_place.top;
+        *y = (style & 0x10000000 ? slide_end : slide_start + down) - screen_place.top;
     } else {
-        *x = (style & 0x10000000 ? field_64 : field_68 + across) - screen_place.left;
+        *x = (style & 0x10000000 ? slide_end : slide_start + across) - screen_place.left;
         *y = 0;
     }
     int to_x = *x;
@@ -88,7 +88,7 @@ __forceinline void Dialog::hide()
     if (dialog_flags & 0x40000)
         update();
     else
-        close(field_4c_result);
+        close(result);
 }
 
 // The slide over, and the window told, by message 0x14, if it's open
@@ -97,10 +97,10 @@ __forceinline void Dialog::end()
     dialog_flags &= ~SLIDING;
     dialog_flags &= ~0x2000;
     if (dialog_flags & 0x8000)
-        message(0x14, field_4c_result, 0);
+        message(0x14, result, 0);
 }
 
-void Dialog::LS_006354d0(Window *beside, int at_once, int across, int down)
+void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down)
 {
     if (!(dialog_flags & SLIDING))
         return;
@@ -121,9 +121,9 @@ void Dialog::LS_006354d0(Window *beside, int at_once, int across, int down)
         if (!(style & 0x10000000)) {
             if (dialog_flags & 0x80000) {
                 x = 0;
-                y = field_68 - screen_place.top;
+                y = slide_start - screen_place.top;
             } else {
-                x = field_68 - screen_place.left;
+                x = slide_start - screen_place.left;
                 y = 0;
             }
             move_by(x, y);
@@ -141,12 +141,12 @@ void Dialog::LS_006354d0(Window *beside, int at_once, int across, int down)
             end();
             return;
         }
-        FUN_00629a10(&x, &y, ((int)dialog_flags >> 24) - 2, across, down);
+        slide_step(&x, &y, ((int)dialog_flags >> 24) - 2, across, down);
         move_by(x, y);
         dialog_flags += (style & 0x10000000 ? 1 : -1) << 24;
         return;
     }
-    FUN_00629c80(&x, &y, across, down);
+    soft_slide_step(&x, &y, across, down);
     if (!x && !y) {
         if (!(style & 0x10000000))
             hide();
@@ -163,7 +163,7 @@ extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned messa
     case WM_CHAR:
         break;
     case WM_TIMER:
-        window->LS_006354d0(0, 0, 0, 0);
+        window->step_slide_beside(0, 0, 0, 0);
         break;
     }
     return 1;

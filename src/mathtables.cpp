@@ -9,10 +9,10 @@
 #define TURN 256
 #define PI 3.1415926535
 
-extern "C" float DAT_00a69500[TURN];            // the tangents
+extern "C" float g_tangents[TURN];              // the tangents
 extern "C" WORD DAT_00a673fc[65][65];           // the length of (x, y), rounded down
 extern "C" BYTE DAT_00a671fc[256];              // how many bits a byte has set
-extern "C" BYTE DAT_00a672fc[256];              // the random bytes
+extern "C" BYTE g_random_bytes[256];            // the random bytes
 
 class Type_006fe330 {
 public:
@@ -26,7 +26,7 @@ Type_006fe330 *Type_006fe330::construct()
         double angle = i * (2 * PI / TURN);
         g_sines[i] = (float)sin(angle);
         g_cosines[i] = (float)cos(angle);
-        DAT_00a69500[i] = (float)tan(angle);
+        g_tangents[i] = (float)tan(angle);
     }
     for (int y = 0; y < 65; y++)
         for (int x = 0; x <= y; x++)
@@ -40,7 +40,7 @@ Type_006fe330 *Type_006fe330::construct()
     }
     srand(17);
     for (i = 0; i < 256; i++)
-        DAT_00a672fc[i] = rand() * 255 / RAND_MAX;
+        g_random_bytes[i] = rand() * 255 / RAND_MAX;
     return this;
 }
 

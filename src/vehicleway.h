@@ -10,7 +10,7 @@
 
 extern "C" const BYTE g_opposite_ways[8];       // the ways back, by way
 
-extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
 // What's returned besides a way (0 to 7) and the ticks to wait (below 0)
@@ -58,7 +58,7 @@ static __forceinline void empty(RegionArray &regions)
 static __forceinline void remove_from(RegionArray &regions, int index, int count)
 {
     int move = regions.count - count - index;
-    Type_0063b4f0 *gone = &regions.elements[index];
+    HeldRegion *gone = &regions.elements[index];
     for (int left = count; left; left--, gone++)
         if (gone->region)
             gone->region->less();

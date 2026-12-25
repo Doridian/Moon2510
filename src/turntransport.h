@@ -71,6 +71,6 @@ public:
                                            DWORD *bytes) = 0;
     virtual LONG __stdcall CancelMessage(int number, DWORD flags) = 0;
 };
-extern "C" TurnTransport *DAT_00a3ea00;
+extern "C" TurnTransport *g_turn_transport;
 
 #endif

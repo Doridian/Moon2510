@@ -9,10 +9,10 @@
 
 extern "C" WORD g_ground_height[256][256];      // the ground's height, by a tile's corner,
 extern "C" WORD g_water_height[256][256];       // the water's in the low 13 bits,
-extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2; bit 7: turned
+extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2; bit 7: turned
 
 // Whether a tile with such corners isn't too steep
-extern "C" int __stdcall FUN_006af180(const int *corners);
+extern "C" int __stdcall is_flat_enough(const int *corners);
 
 // Where a tile's corner is among the four, by its column and its row
 extern "C" const int DAT_00742044[2][2];
@@ -21,7 +21,7 @@ const DWORD TUNNEL = 0x80000;
 const DWORD TAKEN_BELOW = 0x38000;      // what stands on a tile in the tunnels
 
 // Whether a vehicle can stand on a tile, by its ground's kind
-#define CAN_STAND(cell, layer) ((WORD)DAT_0073a890 & 1 << ground(cell, layer))
+#define CAN_STAND(cell, layer) ((WORD)g_ground_kinds_to_stand & 1 << ground(cell, layer))
 
 // What a tile has of a corner's height
 #define HEIGHT(layer, x, y) (!(layer) ? g_ground_height[y][x] : 0x800)
@@ -74,8 +74,8 @@ static __forceinline BYTE standing(int x, int y, int layer)
     }
 
 #define CLEAR_CORNERS()                                                                           \
-    if (field_1dc.count > 0)                                                                      \
-        field_1dc.count = 0
+    if (corners_to_change.count > 0)                                                              \
+        corners_to_change.count = 0
 
 // Where to stand in the tunnels for a point of its list: where it is, if
 // that's beside it; on the point before; or on the nearest free tile beside
@@ -141,7 +141,7 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
     int none_free = 1;
     if (!points.count)
         return 0;
-    field_1b4 = values()->field_e0;
+    work_ticks = values()->field_e0;
     FUN_00445d20();
     FUN_00446fe0();
     int layer = position.z >> 13;
@@ -151,15 +151,15 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
      && (!standing(x_, y_, layer) || (x_) == high_byte(position.x) && (y_) == high_byte(position.y)))
     // Round the corner from the last two points, for one across from the one
     // before last
-    if (work == 3 && field_1d6.z) {
+    if (work == 3 && point_before_last.z) {
         int x = points.elements[0].x;
         int y = points.elements[0].y;
-        if (absolute(x - field_1d6.x) > 0 && absolute(y - field_1d6.y) > 0) {
-            int dx = field_1d0.x - x;
+        if (absolute(x - point_before_last.x) > 0 && absolute(y - point_before_last.y) > 0) {
+            int dx = last_point.x - x;
             if (absolute(dx) > 0)
                 x += dx > 0 ? -1 : 1;
             else
-                y += field_1d0.y - y > 0 ? -1 : 1;
+                y += last_point.y - y > 0 ? -1 : 1;
             x = (WORD)x;
             y = (WORD)y;
             if (CAN_WORK(x, y, 0)) {
@@ -171,7 +171,7 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
         }
     }
     if (work == 3 || work == 4) {
-        if (!field_1d0.z) {
+        if (!last_point.z) {
             // On the far side of the first point from the second
             if (points.count > 1) {
                 Position *points = this->points.elements;
@@ -196,15 +196,15 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
             }
         } else {
             // On the last point, or the one before
-            if (CAN_WORK(field_1d0.x, field_1d0.y, work != 3)) {
-                out->x = field_1d0.x;
-                out->y = field_1d0.y;
+            if (CAN_WORK(last_point.x, last_point.y, work != 3)) {
+                out->x = last_point.x;
+                out->y = last_point.y;
                 CLEAR_CORNERS();
                 return 1;
             }
-            if (work == 3 && field_1d6.z && CAN_WORK(field_1d6.x, field_1d6.y, 0)) {
-                out->x = field_1d6.x;
-                out->y = field_1d6.y;
+            if (work == 3 && point_before_last.z && CAN_WORK(point_before_last.x, point_before_last.y, 0)) {
+                out->x = point_before_last.x;
+                out->y = point_before_last.y;
                 CLEAR_CORNERS();
                 return 1;
             }
@@ -230,8 +230,8 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
         for (int column = left; column <= right; column++) {
             if (column == x && row == y)
                 continue;
-            if (work == 2 && field_1b8 == 1 && field_1f0
-                && !((Building *)field_1f0)->FUN_0042d460(points.elements, column, row))
+            if (work == 2 && field_1b8 == 1 && last_wall
+                && !((Building *)last_wall)->FUN_0042d460(points.elements, column, row))
                 continue;
             if ((work == 2 || work == 5 || work == 6 || work == 7 || work == 8)
                 && !BESIDE(column, row, x, y))
@@ -273,25 +273,25 @@ int BuilderVehicle::FUN_00445300(int x, int y, int layer)
         return 0;
     int corners[4];
     int height = 0;
-    int count = field_1dc.count;
+    int count = corners_to_change.count;
     for (int row = y; row <= y + 1; row++)
         for (int column = x; column <= x + 1; column++) {
             int i;
             for (i = 0; i < count; i++)
-                if (column == field_1dc.elements[i].field_0 && row == field_1dc.elements[i].field_1) {
-                    height = field_1dc.elements[i].field_c;
+                if (column == corners_to_change.elements[i].x && row == corners_to_change.elements[i].y) {
+                    height = corners_to_change.elements[i].wanted_height;
                     break;
                 }
             if (i == count)
                 height = HEIGHT(layer, column, row);
             corners[DAT_00742044[column - x][row - y]] = height;
         }
-    return FUN_006af180(corners);
+    return is_flat_enough(corners);
 }
 
 // Where to stand for a tile: the nearest one beside it that's free, or its
 // own; failing those the nearest a vehicle stands on. 0 if there's none
-int BuilderVehicle::FUN_00445480(int x, int y, int layer, Position *out)
+int BuilderVehicle::place_beside_tile(int x, int y, int layer, Position *out)
 {
     int best = 0x7fffffff;
     int found = 0;
@@ -324,7 +324,7 @@ int BuilderVehicle::FUN_00445480(int x, int y, int layer, Position *out)
 // MFC's Add for a corner
 static __forceinline void add_corner(GroundPointArray *corners, int x, int y, int kind)
 {
-    Type_0044c530 corner((BYTE)x, (BYTE)y, (BYTE)kind);
+    CornerHeight corner((BYTE)x, (BYTE)y, (BYTE)kind);
     int index = corners->count;
     corners->FUN_0044c530(index + 1, -1, 1);
     corners->elements[index] = corner;
@@ -347,23 +347,23 @@ void BuilderVehicle::FUN_00445d20()
 // it's within the area
 #define RIGHT(by, kind)                                                                           \
     if (AT_X < area.right - (by))                                                                 \
-    add_corner(&field_1dc, AT_X + (by), AT_Y, kind)
+    add_corner(&corners_to_change, AT_X + (by), AT_Y, kind)
 #define LEFT(kind)                                                                                \
     if (AT_X > area.left)                                                                         \
-    add_corner(&field_1dc, AT_X - 1, AT_Y, kind)
+    add_corner(&corners_to_change, AT_X - 1, AT_Y, kind)
 #define BELOW(by, kind)                                                                           \
     if (AT_Y < area.bottom - (by))                                                                \
-    add_corner(&field_1dc, AT_X, AT_Y + (by), kind)
+    add_corner(&corners_to_change, AT_X, AT_Y + (by), kind)
 #define ABOVE(by, kind)                                                                           \
     if (AT_Y > area.top + (by) - 1)                                                               \
-    add_corner(&field_1dc, AT_X, AT_Y - (by), kind)
+    add_corner(&corners_to_change, AT_X, AT_Y - (by), kind)
 // Whether the way turns there, that corner beside the point after next
 #define TURNS_LEFT                                                                                \
     (count >= 3 && AT_Y - POINT(1).y == 1 && AT_X - POINT(2).x == 1)
 #define TURNS_UP                                                                                  \
     (count >= 3 && AT_X - POINT(1).x == 1 && AT_Y - POINT(2).y == 1)
-    if (!field_1d0.z) {
-        add_corner(&field_1dc, AT_X, AT_Y, 1);
+    if (!last_point.z) {
+        add_corner(&corners_to_change, AT_X, AT_Y, 1);
         if (count == 1) {
             RIGHT(1, 3);
             LEFT(5);
@@ -380,8 +380,8 @@ void BuilderVehicle::FUN_00445d20()
                 ABOVE(1, 5);
         }
     } else if (count == 1) {
-        add_corner(&field_1dc, AT_X, AT_Y, 1);
-        if (absolute(AT_X - field_1d0.x) <= 0) {
+        add_corner(&corners_to_change, AT_X, AT_Y, 1);
+        if (absolute(AT_X - last_point.x) <= 0) {
             RIGHT(1, 3);
             LEFT(5);
             RIGHT(2, 5);
@@ -391,8 +391,8 @@ void BuilderVehicle::FUN_00445d20()
             BELOW(2, 5);
         }
     } else {
-        add_corner(&field_1dc, AT_X, AT_Y, 0);
-        if (absolute(AT_X - field_1d0.x) <= 0) {
+        add_corner(&corners_to_change, AT_X, AT_Y, 0);
+        if (absolute(AT_X - last_point.x) <= 0) {
             int to = AT_X - POINT(1).x;
             if (to == 1) {
                 RIGHT(1, 2);
@@ -411,8 +411,8 @@ void BuilderVehicle::FUN_00445d20()
                 BELOW(1, 2);
                 BELOW(2, 4);
             } else if (to == -1) {
-                if (field_1d0.x - POINT(1).x == -1) {
-                    if (field_1d6.z && field_1d0.y - field_1d6.y == 1) {
+                if (last_point.x - POINT(1).x == -1) {
+                    if (point_before_last.z && last_point.y - point_before_last.y == 1) {
                         ABOVE(1, 2);
                         ABOVE(2, 4);
                     } else {
@@ -440,7 +440,7 @@ void BuilderVehicle::FUN_00445d20()
 
 // Left on a tile no vehicle can stand on, with no way off it, it gets one, to
 // the first of the tiles around that one can stand on
-void BuilderVehicle::FUN_00445750()
+void BuilderVehicle::make_way_off()
 {
     int layer = position.z >> 13;
     int y = high_byte(position.y);
@@ -510,67 +510,67 @@ void BuilderVehicle::FUN_00446fe0()
         return;
     int layer = position.z >> 13;
     int i = 0;
-    while (i < field_1dc.count) {
-        int y = field_1dc.elements[i].field_1;
-        int x = field_1dc.elements[i].field_0;
+    while (i < corners_to_change.count) {
+        int y = corners_to_change.elements[i].y;
+        int x = corners_to_change.elements[i].x;
         if (standing(x, y, layer) == 4 || standing(x - 1, y, layer) == 4
             || standing(x, y - 1, layer) == 4 || standing(x - 1, y - 1, layer) == 4
-            || (DAT_008780a0[y][x] & 7) == 1
+            || (g_terrain_kinds[y][x] & 7) == 1
             || !layer && (g_tiles[y][x] & 15) == 6
-            || DAT_0073a894 & 1 << ground(g_tiles[y][x], layer)
+            || g_water_kinds & 1 << ground(g_tiles[y][x], layer)
             || (g_water_height[y][x] & 0x1fff) >= HEIGHT(layer, x, y))
-            remove_at(&field_1dc, i);
+            remove_at(&corners_to_change, i);
         else
             i++;
     }
-    int left = field_1dc.count;
+    int left = corners_to_change.count;
     if (!left)
         return;
     int sum = 0;
     for (i = 0; i < left; i++)
-        sum += HEIGHT(layer, field_1dc.elements[i].field_0, field_1dc.elements[i].field_1);
-    int mean = sum / field_1dc.count;
-    for (i = 0; i < field_1dc.count; i++) {
-        int height = HEIGHT(layer, field_1dc.elements[i].field_0, field_1dc.elements[i].field_1);
-        Type_0044c530 *corner = &field_1dc.elements[i];
-        switch (corner->field_2) {
+        sum += HEIGHT(layer, corners_to_change.elements[i].x, corners_to_change.elements[i].y);
+    int mean = sum / corners_to_change.count;
+    for (i = 0; i < corners_to_change.count; i++) {
+        int height = HEIGHT(layer, corners_to_change.elements[i].x, corners_to_change.elements[i].y);
+        CornerHeight *corner = &corners_to_change.elements[i];
+        switch (corner->corner_kind) {
         case 0:
         case 2:
-            corner->field_c = mean - 0xa0;
+            corner->wanted_height = mean - 0xa0;
             break;
         case 1:
         case 3:
-            corner->field_c = mean - 0x50;
+            corner->wanted_height = mean - 0x50;
             break;
         case 4:
-            corner->field_c = mean + 0x80;
+            corner->wanted_height = mean + 0x80;
             break;
         case 5:
-            corner->field_c = mean + 0x40;
+            corner->wanted_height = mean + 0x40;
             break;
         default:
-            corner->field_c = mean;
+            corner->wanted_height = mean;
             break;
         }
-        if (corner->field_2 <= 5) {
-            int own = corner->field_c;
-            if ((corner->field_2 <= 3 ? own > height + 0x28 : own < height - 0x28)
-                || (g_water_height[corner->field_1][corner->field_0] & 0x1fff) >= own) {
-                remove_at(&field_1dc, i);
+        if (corner->corner_kind <= 5) {
+            int own = corner->wanted_height;
+            if ((corner->corner_kind <= 3 ? own > height + 0x28 : own < height - 0x28)
+                || (g_water_height[corner->y][corner->x] & 0x1fff) >= own) {
+                remove_at(&corners_to_change, i);
                 continue;
             }
         }
-        corner->field_4 = corner->field_c - height;
+        corner->to_rise = corner->wanted_height - height;
         corner->field_8 = 0;
-        if (field_1b4)
-            corner->field_3 = (BYTE)(corner->field_4 / field_1b4);
+        if (work_ticks)
+            corner->step = (BYTE)(corner->to_rise / work_ticks);
         else
-            corner->field_3 = 0;
-        if (!corner->field_3) {
-            if (corner->field_4 > 0)
-                corner->field_3 = 1;
-            else if (corner->field_4 < 0)
-                corner->field_3 = 0xff;
+            corner->step = 0;
+        if (!corner->step) {
+            if (corner->to_rise > 0)
+                corner->step = 1;
+            else if (corner->to_rise < 0)
+                corner->step = 0xff;
         }
     }
 }

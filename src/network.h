@@ -8,23 +8,23 @@
 #include "turntransport.h"
 
 // A message to all the others, in full and in order: 0 if the session's lost
-extern "C" int __stdcall FUN_00696a20(const void *data, int size);
+extern "C" int __stdcall send_to_others(const void *data, int size);
 // The next message come put in a buffer: its size, more than there's room for
 // if it isn't put there, or 0 if the session's lost. From any player, or from
 // one by its index
 extern "C" int __stdcall FUN_00696a70(void *buffer, int size);
 extern "C" int __stdcall FUN_006969b0(int player, void *buffer, int size);
 // A player, by its index, put out of the session
-extern "C" int __stdcall FUN_00696f40(int player);
+extern "C" int __stdcall put_player_out(int player);
 // The files between them (src/transfers.cpp, over src/turnlink.h).
 // A file, by its id, sent to a player, by its index: the transfer's number
-extern "C" int __stdcall FUN_00697020(const GUID *id, int player);
+extern "C" int __stdcall send_file_to_player(const GUID *id, int player);
 // A file from another player awaited under a transfer's number, by a name or 0
-extern "C" int __stdcall FUN_006974e0(int transfer, int player, const char *name);
+extern "C" int __stdcall await_file(int transfer, int player, const char *name);
 // A transfer to or from a player given up
-extern "C" int __stdcall FUN_00697ce0(int transfer, int player);
+extern "C" int __stdcall give_up_transfer(int transfer, int player);
 // A transfer to another player stopped, which is told of it
-extern "C" int __stdcall FUN_006972a0(int transfer);
+extern "C" int __stdcall stop_transfer(int transfer);
 
 // The session's own description, as the others see it: read into a buffer, its
 // size, and set
@@ -43,12 +43,12 @@ extern "C" void __cdecl FUN_00695d60();
 enum { NETWORK_HOST = 0x100 };
 static __forceinline int network_player_flags(int player, DWORD *flags)
 {
-    return DAT_00a3ea00->GetPlayerFlags(player, flags);
+    return g_turn_transport->GetPlayerFlags(player, flags);
 }
 
-// What it tells the game, which the menu's pages look at with DAT_00a3e9b4 held
-extern "C" HANDLE DAT_00a3e9b4;         // a semaphore of one
-extern "C" int DAT_00a3e9dc;            // the players or what they've chosen changed
+// What it tells the game, which the menu's pages look at with g_turns_mutex held
+extern "C" HANDLE g_turns_mutex;        // a semaphore of one
+extern "C" int g_players_changed;       // the players or what they've chosen changed
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the host was last heard of
 extern "C" int g_own_player;            // this machine's player
 

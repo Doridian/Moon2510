@@ -31,39 +31,39 @@
 #include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_0073675c = 0;
+static CountedObject *const g_null_object_marks = 0;
 
 // The console's interface.DrawWaterBasePlaces, and whether it's there
-extern "C" int DAT_00748ea0;
+extern "C" int g_draws_water_base_places;
 extern "C" int DAT_00789cb8;
 
-// By tile, a bit: whether 0x5439c0 has found how it is, and whether it can
+// By tile, a bit: whether OrderMarks::mark_water_base_places has found how it is, and whether it can
 // have a building of kind 7; by layer, how
-extern "C" DWORD DAT_00787cb8[0x800];
-extern "C" DWORD DAT_00785cb8[0x800];
-extern "C" DWORD DAT_00781cb8[2 * 0x800];
+extern "C" DWORD g_water_base_checked[0x800];
+extern "C" DWORD g_water_base_possible[0x800];
+extern "C" DWORD g_marked_tiles[2 * 0x800];
 
 // Whether a bridge can begin at a tile, two wide or one
-extern "C" int __stdcall FUN_004402b0(int x, int y, int layer);
-extern "C" int __stdcall FUN_004403e0(int x, int y, int layer);
+extern "C" int __stdcall can_begin_wide_bridge(int x, int y, int layer);
+extern "C" int __stdcall can_begin_narrow_bridge(int x, int y, int layer);
 
 // Whether a work can be done at a point (src/builder.cpp)
-extern "C" int __stdcall FUN_0043fc90(int work, int x, int y, int layer,
-                                      const Position *position, const RECT *edges, int own,
-                                      int any);
+extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
+                                        const Position *position, const RECT *edges, int own,
+                                        int any);
 
 // By row, what the camera shows of a dragged rectangle
-extern "C" Type_004812f0 DAT_007814b8[256];
+extern "C" Span g_drag_rows[256];
 
-extern "C" int FUN_004911e0();          // whether it's as the camera shows it (src/interface.cpp)
+extern "C" int drag_follows_camera();   // whether it's as the camera shows it (src/interface.cpp)
 
 // By cell, players' bits (a player's at its +0x30); whether a set one says that
-// the player sees the cell or, as DAT_00767f70's, that he doesn't isn't settled
+// the player sees the cell or, as g_unseen_cells's, that he doesn't isn't settled
 extern "C" WORD DAT_00769f70[GRID_WIDTH][GRID_WIDTH];
 
 // By tile: the terrain's kinds, bits 0 to 2; 1 is where an order's place can't
-// be (0x53bad0)
-extern "C" BYTE DAT_008780a0[256][256];
+// be (OrderMarks::keep_possible_tiles)
+extern "C" BYTE g_terrain_kinds[256][256];
 
 // The deleting destructors' vtables
 class Class_00736788 { public: static const Vftable vftable; };
@@ -86,7 +86,7 @@ static __forceinline void destruct_elements(OrderMark *elements, int count)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(Type_00544a00 *, int)
+static __forceinline void destruct_elements(BuildingReach *, int)
 {
 }
 
@@ -128,24 +128,24 @@ __forceinline void OrderMarkArray::remove_at(int index)
 
 __forceinline void OrderMark::construct()
 {
-    field_c = 0;
-    field_10 = 0;
-    construct_array(&field_30);
-    field_4a.clear();
-    field_50.clear();
-    new (&field_56) Position;
+    command = 0;
+    building = 0;
+    construct_array(&tiles);
+    line_start.clear();
+    second_tile.clear();
+    new (&builder_place) Position;
     new (&last_tile) Position;
-    field_68 = 0;
+    target = 0;
     set_vftable(this, &vftable);
 }
 
 __forceinline void OrderMark::destroy()
 {
     set_vftable(this, &vftable);
-    let_go(field_68);
-    destroy_array(&field_30, &Class_0072cd20::vftable);
-    let_go(field_10);
-    let_go(field_c);
+    let_go(target);
+    destroy_array(&tiles, &PositionArrayBase::vftable);
+    let_go(building);
+    let_go(command);
 }
 
 // A mark of a function's own
@@ -159,7 +159,7 @@ extern "C" void FUN_00538180()
 {
     BYTE made[sizeof(ConsoleEntry)];
     ConsoleEntry *variable = (ConsoleEntry *)made;
-    DAT_00789cb8 = variable->add_int("interface.DrawWaterBasePlaces", DAT_00748ea0)
+    DAT_00789cb8 = variable->add_int("interface.DrawWaterBasePlaces", g_draws_water_base_places)
                        ->add();
     variable->destruct();
 }
@@ -169,7 +169,7 @@ __forceinline void mark_one(OrderMarks *marks, OrderedUnitMarks *orders, int on)
 {
     int count = orders->marks.count;
     for (int i = 0; i < count; i++)
-        marks->FUN_005432c0(&orders->marks.elements[i], on);
+        marks->show_mark(&orders->marks.elements[i], on);
 }
 
 // Every unit's
@@ -183,23 +183,23 @@ __forceinline void OrderMarks::mark_orders(int on)
 // All that's shown, marked
 __forceinline void OrderMarks::mark_all(int on)
 {
-    if (field_70)
-        FUN_0053e2b0(on);
-    if (field_88)
-        FUN_0053e5b0(on);
-    if (field_8c)
+    if (reaches_shown)
+        mark_reaches(on);
+    if (ground_marks_shown)
+        mark_ground_bits(on);
+    if (orders_shown)
         mark_orders(on);
 }
 
 // The same with the orders' out of line
 __forceinline void OrderMarks::show()
 {
-    if (field_70)
-        FUN_0053e2b0(1);
-    if (field_88)
-        FUN_0053e5b0(1);
-    if (field_8c)
-        FUN_00543220(1);
+    if (reaches_shown)
+        mark_reaches(1);
+    if (ground_marks_shown)
+        mark_ground_bits(1);
+    if (orders_shown)
+        mark_orders_called(1);
 }
 
 // The building held marked where it is
@@ -207,7 +207,7 @@ __forceinline void OrderMarks::mark_building(int on)
 {
     MapObject *building = object;
     const RECT *edges = &marked_part->get_level()->edges;
-    FUN_0053ca20(edges, building, &marked_tile, field_58, field_48, on);
+    mark_footprint(edges, building, &marked_tile, building_direction, tile_states, on);
 }
 
 // Kind 7's place, from one tile to another
@@ -215,8 +215,8 @@ __forceinline void OrderMarks::mark_between(int on)
 {
     int border = marked_part->get_level()->border;
     const RECT *edges = &marked_part->get_level()->edges;
-    FUN_0053c430(*edges, border, &marked_tile, &field_42,
-                 marked_tile.z, field_10, field_14, field_1c, field_18, on);
+    mark_area(*edges, border, &marked_tile, &other_end,
+              marked_tile.z, is_area, ground_kinds, mark_impossible, mark_possible, on);
 }
 
 static __forceinline int same(const RECT &a, const RECT &b)
@@ -242,19 +242,19 @@ static __forceinline int fits(int layers, int layer)
 // Whether a bridge's first tile is still to be given
 __forceinline int OrderMarks::waits() const
 {
-    return field_8 == 3 && order_step == 4 || field_8 == 4 && order_step == 6;
+    return place_kind == 3 && order_step == 4 || place_kind == 4 && order_step == 6;
 }
 
 // The building held is of kind 7, and its places are drawn
 #define DRAWS_WATER                                                             \
-    (DAT_00748ea0 && field_8 == 8 && object &&                                  \
+    (g_draws_water_base_places && place_kind == 8 && object &&                  \
      ((BuildingValues *)object->entry_values)->kind == 7)
 
 // The places found forgotten
 __forceinline void OrderMarks::clear_found()
 {
     if (DRAWS_WATER)
-        memset(DAT_00787cb8, 0, sizeof DAT_00787cb8);
+        memset(g_water_base_checked, 0, sizeof g_water_base_checked);
 }
 
 // Whether the current view shows the surface (0 without one)
@@ -262,7 +262,7 @@ static __forceinline int view_surface()
 {
     View *view = current_view();
     if (view)
-        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_84 == 0;
+        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].layer == 0;
     return 0;
 }
 
@@ -270,7 +270,7 @@ static __forceinline int view_surface()
 static __forceinline int camera_surface()
 {
     if (current_view())
-        return g_camera_records.elements[get_view(-1)->FUN_004030c0(-1)->record_index].field_84 == 0;
+        return g_camera_records.elements[get_view(-1)->get_camera(-1)->record_index].layer == 0;
     return 0;
 }
 
@@ -279,69 +279,69 @@ static __forceinline int shown_surface()
 {
     if (current_view()) {
         View *view = get_view(-1);
-        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_84 == 0;
+        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].layer == 0;
     }
     return 0;
 }
 
 OrderMarks *OrderMarks::construct()
 {
-    construct_array(&field_28);
+    construct_array(&tiles);
     marked_tile.clear();
-    field_42.clear();
+    other_end.clear();
     object = 0;
-    field_5c = 0;
-    field_60.left = 0;
-    field_60.top = 0;
-    field_60.right = 0;
-    field_60.bottom = 0;
-    construct_array(&field_74);
+    builder = 0;
+    shown_tiles.left = 0;
+    shown_tiles.top = 0;
+    shown_tiles.right = 0;
+    shown_tiles.bottom = 0;
+    construct_array(&reaches);
     construct_array(&units);
     set_vftable(this, &Class_00736788::vftable);
-    field_4 = 0;
-    field_4c = -1;
+    calls_to_refresh = 0;
+    building_entry = -1;
     order_step = 0;
-    field_58 = 0;
-    field_9 = 0;
+    building_direction = 0;
+    place_layers = 0;
     marked_part = 0;
-    field_10 = 0;
-    field_14 = 1;
-    field_18 = 1;
-    field_1c = 1;
-    field_70 = 0;
-    field_88 = 0;
-    field_8c = 1;
-    field_90 = 1;
-    field_a8 = 0;
-    FUN_0053d720();
-    if (DAT_00748ea0)
-        memset(DAT_00787cb8, 0, sizeof DAT_00787cb8);
+    is_area = 0;
+    ground_kinds = 1;
+    mark_possible = 1;
+    mark_impossible = 1;
+    reaches_shown = 0;
+    ground_marks_shown = 0;
+    orders_shown = 1;
+    all_orders_shown = 1;
+    ordered_building_count = 0;
+    set_mark_pictures();
+    if (g_draws_water_base_places)
+        memset(g_water_base_checked, 0, sizeof g_water_base_checked);
     return this;
 }
 
 void OrderMarks::destruct()
 {
     set_vftable(this, &Class_00736788::vftable);
-    destroy_array(&units, &Class_007367bc::vftable);
-    destroy_array(&field_74, &Class_007367ac::vftable);
-    let_go(field_5c);
-    let_go(object);
-    destroy_array(&field_28, &Class_0072cd20::vftable);
+    destroy_array(&units, &OrderedUnitMarksArrayBase::vftable);
+    destroy_array(&reaches, &BuildingReachArrayBase::vftable);
+    ::let_go(builder);
+    ::let_go(object);
+    destroy_array(&tiles, &PositionArrayBase::vftable);
 }
 
-void OrderMarks::FUN_005389c0()
+void OrderMarks::remake()
 {
-    FUN_0053d720();
+    set_mark_pictures();
     mark_all(1);
-    FUN_0053d410();
+    show_place_again();
 }
 
-void OrderMarks::FUN_00538a60()
+void OrderMarks::let_go()
 {
     if (order_step)
-        FUN_0053b500();
-    clear(object, DAT_0073675c);
-    clear(field_5c, DAT_0073675c);
+        hide_place();
+    clear(object, g_null_object_marks);
+    clear(builder, g_null_object_marks);
     if (units.elements) {
         destruct_elements(units.elements, units.count);
         deallocate(units.elements);
@@ -350,27 +350,27 @@ void OrderMarks::FUN_00538a60()
     units.count = units.room = 0;
 }
 
-void OrderMarks::FUN_00538b30(PlayerPart *part)
+void OrderMarks::set_part(PlayerPart *part)
 {
     if (marked_part)
         mark_all(0);
     marked_part = part;
     if (part) {
-        if (field_70)
-            FUN_0053de20();
+        if (reaches_shown)
+            find_reaches();
         if (units.count > 0 && units.elements[0].source == 0) {
             units.remove_at(0);
         }
-        field_a8 = 0;
-        if (field_70 || field_88) {
-            if (field_70)
-                FUN_0053e2b0(0);
-            if (field_88)
-                FUN_0053e5b0(0);
-            if (field_70)
-                FUN_0053e2b0(1);
-            if (field_88)
-                FUN_0053e5b0(1);
+        ordered_building_count = 0;
+        if (reaches_shown || ground_marks_shown) {
+            if (reaches_shown)
+                mark_reaches(0);
+            if (ground_marks_shown)
+                mark_ground_bits(0);
+            if (reaches_shown)
+                mark_reaches(1);
+            if (ground_marks_shown)
+                mark_ground_bits(1);
         }
         if (!order_step) {
             int left = marked_part->get_level()->edges.left;
@@ -380,108 +380,108 @@ void OrderMarks::FUN_00538b30(PlayerPart *part)
             marked_tile.z = 0;
         }
     }
-    FUN_0053d720();
+    set_mark_pictures();
 }
 
-void OrderMarks::FUN_00539180(BYTE layers, int shown, int a)
+void OrderMarks::begin_tile(BYTE layers, int shown, int a)
 {
-    field_9 = layers;
-    field_c = shown;
-    field_8 = 0;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_shown = shown;
+    place_kind = 0;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 1;
     mark_orders(0);
     mark_all(1);
 }
 
-void OrderMarks::FUN_00539290(BYTE layers, int command)
+void OrderMarks::begin_area(BYTE layers, int command)
 {
-    field_9 = layers;
-    field_8 = 1;
-    FUN_005396c0(command, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 1;
+    find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 2;
 }
 
-void OrderMarks::FUN_005392d0(BYTE layers, int command)
+void OrderMarks::begin_second_area(BYTE layers, int command)
 {
-    field_9 = layers;
-    field_8 = 2;
-    FUN_005396c0(command, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 2;
+    find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 2;
 }
 
-void OrderMarks::FUN_00539310(BYTE layers)
+void OrderMarks::begin_wide_bridge(BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 3;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 3;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 4;
     marked_tile.z = !view_surface();
-    g_interface->FUN_00481360(&field_60);
-    FUN_0053d270(1);
+    g_interface->get_shown_tiles(&shown_tiles);
+    mark_bridge_starts(1);
 }
 
-void OrderMarks::FUN_005393b0(BYTE layers)
+void OrderMarks::begin_narrow_bridge(BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 4;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 4;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 6;
     marked_tile.z = !view_surface();
-    g_interface->FUN_00481360(&field_60);
-    FUN_0053d270(1);
+    g_interface->get_shown_tiles(&shown_tiles);
+    mark_bridge_starts(1);
 }
 
 void OrderMarks::FUN_00539450(BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 5;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 5;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 8;
 }
 
 void OrderMarks::FUN_00539490(BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 6;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 6;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 10;
 }
 
-void OrderMarks::FUN_005394d0(BYTE layers, int command)
+void OrderMarks::begin_line(BYTE layers, int command)
 {
-    field_9 = layers;
-    field_8 = 7;
-    FUN_005396c0(command, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 7;
+    find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 2;
 }
 
-void OrderMarks::FUN_00539510(int entry, BYTE layers)
+void OrderMarks::begin_building(int entry, BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 8;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 8;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 1;
-    field_4c = entry;
+    building_entry = entry;
     clear(object, make_map_object(entry, marked_part, 1));
     marked_tile.x = 0;
     marked_tile.y = 0;
     clear_found();
     if (DRAWS_WATER) {
-        g_interface->FUN_00481360(&field_60);
-        FUN_005439c0(&field_60, marked_tile.z, field_58, 1);
+        g_interface->get_shown_tiles(&shown_tiles);
+        mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 1);
     }
 }
 
-void OrderMarks::FUN_00539600(MapObject *builder, BYTE layers)
+void OrderMarks::begin_builder_building(MapObject *builder, BYTE layers)
 {
-    field_9 = layers;
-    field_8 = 9;
-    FUN_005396c0(2, &field_10, &field_14, &field_18, &field_1c, 0);
+    place_layers = layers;
+    place_kind = 9;
+    find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
     order_step = 1;
-    hold(field_5c, builder);
-    field_4c = ((BuildingValues *)field_5c->entry_values)->field_dc;
-    clear(object, make_map_object(field_4c, marked_part, 1));
+    hold(this->builder, builder);
+    building_entry = ((BuildingValues *)this->builder->entry_values)->carried_building_entry;
+    clear(object, make_map_object(building_entry, marked_part, 1));
     marked_tile.x = 0;
     marked_tile.y = 0;
 }
@@ -501,8 +501,8 @@ static __forceinline int ground_kinds(MapObject *unit)
 
 // A command's marks: whether it's of an area, the kinds of ground, and the
 // marks where it can and can't be
-void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *other,
-                              MapObject *builder)
+void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark, int *other,
+                                    MapObject *builder)
 {
     if (command == 2) {
         *a = 0;
@@ -565,7 +565,7 @@ void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *
         *mark = 0x1b;
         *other = 0x1c;
         if (builder)
-            *kinds |= ground_kinds(builder);
+            *kinds |= ::ground_kinds(builder);
         else {
             ListSlot *list = g_interface->selected_here();
             int index = -1;
@@ -574,7 +574,7 @@ void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *
                 if (IS_A(unit, OBJECT_MINELAYER) && unit->player_part() &&
                     g_interface->get_part()->player->player_bit ==
                         unit->player_part()->player->player_bit)
-                    *kinds |= ground_kinds(unit);
+                    *kinds |= ::ground_kinds(unit);
             }
         }
         if (!*kinds)
@@ -589,30 +589,30 @@ void OrderMarks::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, int *
     *other = 1;
 }
 
-void OrderMarks::FUN_0053b390()
+void OrderMarks::turn_building()
 {
-    if (field_8 != 8 || order_step != 1 || !object)
+    if (place_kind != 8 || order_step != 1 || !object)
         return;
     if (DRAWS_WATER)
-        FUN_005439c0(&field_60, marked_tile.z, field_58, 0);
+        mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
     clear_found();
     mark_building(0);
     mark_all(1);
-    field_58 = (field_58 + 1) % 4;
-    FUN_00539a20(marked_tile.x, marked_tile.y, marked_tile.z, 0, 1, -1);
+    building_direction = (building_direction + 1) % 4;
+    place_over_tile(marked_tile.x, marked_tile.y, marked_tile.z, 0, 1, -1);
 }
 
-void OrderMarks::FUN_0053b500()
+void OrderMarks::hide_place()
 {
     if (!order_step) {
-        clear(object, DAT_0073675c);
-        clear(field_5c, DAT_0073675c);
+        clear(object, g_null_object_marks);
+        clear(builder, g_null_object_marks);
         return;
     }
-    switch (field_8) {
+    switch (place_kind) {
     case 0:
         order_step = 0;
-        if (field_c) {
+        if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
         }
@@ -620,7 +620,7 @@ void OrderMarks::FUN_0053b500()
     case 1:
     case 2:
         if (order_step == 3) {
-            FUN_0053bd80(&field_28, marked_tile.z, field_18, field_1c, 0);
+            mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             show();
         }
         break;
@@ -632,43 +632,43 @@ void OrderMarks::FUN_0053b500()
         break;
     case 8:
         if (DRAWS_WATER)
-            FUN_005439c0(&field_60, marked_tile.z, field_58, 0);
+            mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
         mark_building(0);
         show();
-        clear(object, DAT_0073675c);
-        clear(field_5c, DAT_0073675c);
+        clear(object, g_null_object_marks);
+        clear(builder, g_null_object_marks);
         break;
     case 9:
-        FUN_0053d0b0(&marked_tile, field_48, 0);
+        mark_tile(&marked_tile, tile_states, 0);
         show();
-        clear(object, DAT_0073675c);
-        clear(field_5c, DAT_0073675c);
+        clear(object, g_null_object_marks);
+        clear(builder, g_null_object_marks);
         break;
     case 3:
         if (order_step == 4)
-            FUN_0053d270(0);
+            mark_bridge_starts(0);
         else if (order_step == 5) {
-            FUN_0053c190(&field_28, marked_tile.z, 0);
+            mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
     case 4:
         if (order_step == 6)
-            FUN_0053d270(0);
+            mark_bridge_starts(0);
         else if (order_step == 7) {
-            FUN_0053c190(&field_28, marked_tile.z, 0);
+            mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
     case 5:
         if (order_step == 9) {
-            FUN_0053c300(&field_28, marked_tile.z, 0);
+            mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
     case 6:
         if (order_step == 11) {
-            FUN_0053c300(&field_28, marked_tile.z, 0);
+            mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
@@ -676,27 +676,27 @@ void OrderMarks::FUN_0053b500()
     order_step = 0;
 }
 
-void OrderMarks::FUN_0053b9a0(Position *tile)
+void OrderMarks::get_tile(Position *tile)
 {
     tile->copy(marked_tile);
 }
 
-void OrderMarks::FUN_0053b9d0(int *entry, Position *tile, int *direction)
+void OrderMarks::get_building_place(int *entry, Position *tile, int *direction)
 {
-    *entry = field_4c;
+    *entry = building_entry;
     tile->copy(marked_tile);
-    if (field_8 == 8)
-        *direction = field_58;
+    if (place_kind == 8)
+        *direction = building_direction;
     else
         *direction = 0;
-    clear(object, DAT_0073675c);
-    clear(field_5c, DAT_0073675c);
+    clear(object, g_null_object_marks);
+    clear(builder, g_null_object_marks);
 }
 
-void OrderMarks::FUN_0053ba90(Position *from, Position *to)
+void OrderMarks::get_ends(Position *from, Position *to)
 {
     from->copy(marked_tile);
-    to->copy(field_42);
+    to->copy(other_end);
 }
 
 // Whether an order can be on a tile, by the kinds of ground its units take
@@ -710,20 +710,20 @@ static __forceinline int can_be(int x, int y, int layer, int asks, int kinds)
         return 1;
     if (kinds & 8) {
         DWORD cell = g_tiles[y][x];
-        if (!(DAT_0073a894 & 1 << ground(cell, layer)) && occupant(x, y, layer) == 0 &&
-            (layer || (g_tiles[y][x] & 15) != 5) && (DAT_008780a0[y][x] & 7) != 1 &&
+        if (!(g_water_kinds & 1 << ground(cell, layer)) && occupant(x, y, layer) == 0 &&
+            (layer || (g_tiles[y][x] & 15) != 5) && (g_terrain_kinds[y][x] & 7) != 1 &&
             (!(kinds & 16) || layer || (cell & 15) != 6))
             can = 1;
     } else {
         if (kinds & 1) {
             DWORD cell = g_tiles[y][x];
-            if (((WORD)DAT_0073a890 & 1 << ground(cell, layer)) &&
+            if (((WORD)g_ground_kinds_to_stand & 1 << ground(cell, layer)) &&
                 (!(kinds & 16) || layer || (cell & 15) != 6) &&
                 (occupant(x, y, layer) == 0 && (layer || (g_tiles[y][x] & 15) != 5) ||
                  (kinds & 4) && ground(cell, layer) == 5))
                 can = 1;
         }
-        if ((kinds & 2) && (DAT_0073a894 & 1 << ground(g_tiles[y][x], layer)))
+        if ((kinds & 2) && (g_water_kinds & 1 << ground(g_tiles[y][x], layer)))
             can = 1;
     }
     return can;
@@ -738,8 +738,8 @@ static __forceinline void shrink(RECT &edges, int border)
     edges.bottom += -1 - border;
 }
 
-void OrderMarks::FUN_0053bad0(RECT edges, int border, PositionArray *tiles, int layer, int a,
-                              int kinds)
+void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tiles, int layer, int a,
+                                     int kinds)
 {
     shrink(edges, border);
     int count = tiles->count;
@@ -751,7 +751,7 @@ void OrderMarks::FUN_0053bad0(RECT edges, int border, PositionArray *tiles, int 
         if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
             // (0x20: only near a friend's starting place)
             int can = can_be(x, y, layer, a, kinds);
-            if (a && can && (kinds & 0x20) && !marked_part->LS_004d1090(x, y, layer))
+            if (a && can && (kinds & 0x20) && !marked_part->is_near_starting_place(x, y, layer))
                 can = 0;
             tile->z = can;
         } else {
@@ -760,8 +760,8 @@ void OrderMarks::FUN_0053bad0(RECT edges, int border, PositionArray *tiles, int 
     }
 }
 
-void OrderMarks::FUN_0053be70(RECT edges, int border, PositionArray *tiles, int a, int kinds,
-                              int mark, int other, int on)
+void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, int a, int kinds,
+                                  int mark, int other, int on)
 {
     shrink(edges, border);
     int count = tiles->count;
@@ -771,7 +771,7 @@ void OrderMarks::FUN_0053be70(RECT edges, int border, PositionArray *tiles, int 
         int x = tile.x;
         int y = tile.y;
         int layer = tile.z;
-        if (!(DAT_00767f70[layer][y >> 2][x >> 2] & marked_part->player->player_bit) && x >= edges.left &&
+        if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) && x >= edges.left &&
             x < edges.right && y >= edges.top && y < edges.bottom) {
             if (on)
                 shown = can_be(x, y, layer, a, kinds) ? mark : other;
@@ -781,9 +781,9 @@ void OrderMarks::FUN_0053be70(RECT edges, int border, PositionArray *tiles, int 
     }
 }
 
-void OrderMarks::FUN_0053c430(RECT edges, int border, const Position *from,
-                              const Position *to, int layer, int a, int kinds, int other,
-                              int mark, int on)
+void OrderMarks::mark_area(RECT edges, int border, const Position *from,
+                           const Position *to, int layer, int a, int kinds, int other,
+                           int mark, int on)
 {
     shrink(edges, border);
     int first_x, first_y, last_x, last_y;
@@ -804,7 +804,7 @@ void OrderMarks::FUN_0053c430(RECT edges, int border, const Position *from,
     int shown = 0;
     for (int y = first_y; y <= last_y; y++)
         for (int x = first_x; x <= last_x; x++) {
-            if (!(DAT_00767f70[layer][y >> 2][x >> 2] & marked_part->player->player_bit) &&
+            if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) &&
                 x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
                 if (on)
                     shown = can_be(x, y, layer, a, kinds) ? mark : other;
@@ -814,7 +814,7 @@ void OrderMarks::FUN_0053c430(RECT edges, int border, const Position *from,
         }
 }
 
-void OrderMarks::FUN_0053bd80(PositionArray *tiles, int layer, int mark, int other, int on)
+void OrderMarks::mark_tiles_by_sight(PositionArray *tiles, int layer, int mark, int other, int on)
 {
     int count = tiles->count;
     for (int i = 0; i < count; i++) {
@@ -823,7 +823,7 @@ void OrderMarks::FUN_0053bd80(PositionArray *tiles, int layer, int mark, int oth
         int shown;
         if (on) {
             if (tile.z &&
-                !(DAT_00767f70[layer][tile.y >> 2][tile.x >> 2] &
+                !(g_unseen_cells[layer][tile.y >> 2][tile.x >> 2] &
                   marked_part->player->player_bit))
                 shown = mark;
             else
@@ -834,14 +834,14 @@ void OrderMarks::FUN_0053bd80(PositionArray *tiles, int layer, int mark, int oth
     }
 }
 
-void OrderMarks::FUN_0053c190(PositionArray *tiles, int layer, int on)
+void OrderMarks::mark_bridge_tiles(PositionArray *tiles, int layer, int on)
 {
     int count = tiles->count;
     if (on) {
         for (int i = 0; i < count; i++) {
             Position tile(&tiles->elements[i]);
             int mark;
-            if (!(DAT_00767f70[layer][tile.y >> 2][tile.x >> 2] &
+            if (!(g_unseen_cells[layer][tile.y >> 2][tile.x >> 2] &
                   marked_part->player->player_bit)) {
                 switch (tile.z) {
                 case 0:
@@ -869,7 +869,7 @@ void OrderMarks::FUN_0053c190(PositionArray *tiles, int layer, int on)
     }
 }
 
-void OrderMarks::FUN_0053c300(PositionArray *tiles, int layer, int on)
+void OrderMarks::mark_tiles(PositionArray *tiles, int layer, int on)
 {
     int count = tiles->count;
     if (on) {
@@ -897,7 +897,7 @@ void OrderMarks::FUN_0053c300(PositionArray *tiles, int layer, int on)
     }
 }
 
-// The mark by what 0x41e4c0 says of a building on a tile
+// The mark by what Building::can_carry_at says of a building on a tile
 static __forceinline int gather_mark(int how)
 {
     if (how == 0)
@@ -909,7 +909,7 @@ static __forceinline int gather_mark(int how)
     return how == 3 ? 9 : 6;
 }
 
-void OrderMarks::FUN_0053d0b0(const Position *tile, int how, int on)
+void OrderMarks::mark_tile(const Position *tile, int how, int on)
 {
     int mark;
     if (on)
@@ -919,7 +919,7 @@ void OrderMarks::FUN_0053d0b0(const Position *tile, int how, int on)
     set_mark(tile->x, tile->y, tile->z, mark);
 }
 
-void OrderMarks::FUN_0053d140(MapObject *object, Position *tile, int mark, int on)
+void OrderMarks::mark_target(MapObject *object, Position *tile, int mark, int on)
 {
     if (on) {
         if (!object)
@@ -932,47 +932,47 @@ void OrderMarks::FUN_0053d140(MapObject *object, Position *tile, int mark, int o
             now.z != tile->z)
             set_mark(tile->x, tile->y, tile->z, 0);
         tile->copy(now);
-        if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46())
+        if (object->is_wall() && !object->is_flier_down())
             return;
     }
     set_mark(tile->x, tile->y, tile->z, on ? mark : 0);
 }
 
-void OrderMarks::FUN_0053d270(int on)
+void OrderMarks::mark_bridge_starts(int on)
 {
-    int (__stdcall *can)(int, int, int) = FUN_004402b0;
-    if (field_8 != 3)
-        can = FUN_004403e0;
+    int (__stdcall *can)(int, int, int) = can_begin_wide_bridge;
+    if (place_kind != 3)
+        can = can_begin_narrow_bridge;
     if (on) {
-        for (int y = field_60.top; y <= field_60.bottom; y++)
-            for (int x = field_60.left; x <= field_60.right; x++)
-                if (!(DAT_00767f70[0][y >> 2][x >> 2] & marked_part->player->player_bit) &&
+        for (int y = shown_tiles.top; y <= shown_tiles.bottom; y++)
+            for (int x = shown_tiles.left; x <= shown_tiles.right; x++)
+                if (!(g_unseen_cells[0][y >> 2][x >> 2] & marked_part->player->player_bit) &&
                     can(x, y, 0))
                     set_mark(x, y, 0, 22);
     } else {
-        for (int y = field_60.top; y <= field_60.bottom; y++)
-            for (int x = field_60.left; x <= field_60.right; x++)
+        for (int y = shown_tiles.top; y <= shown_tiles.bottom; y++)
+            for (int x = shown_tiles.left; x <= shown_tiles.right; x++)
                 set_mark(x, y, 0, 0);
         mark_all(1);
     }
 }
 
-void OrderMarks::FUN_0053d410()
+void OrderMarks::show_place_again()
 {
-    if (FUN_0053d500()) {
+    if (has_place()) {
         RECT edges = marked_part->get_level()->edges;
-        if (DAT_009dcd8c >= edges.left && DAT_009dcd8c < edges.right &&
-            DAT_009dcd90 >= edges.top && DAT_009dcd90 < edges.bottom)
-            FUN_00539a20(DAT_009dcd8c, DAT_009dcd90, !view_surface(), 0, 1, -1);
+        if (g_tile_under_mouse_x >= edges.left && g_tile_under_mouse_x < edges.right &&
+            g_tile_under_mouse_y >= edges.top && g_tile_under_mouse_y < edges.bottom)
+            place_over_tile(g_tile_under_mouse_x, g_tile_under_mouse_y, !view_surface(), 0, 1, -1);
     } else if (waits())
-        FUN_0053d270(1);
+        mark_bridge_starts(1);
 }
 
-int OrderMarks::FUN_0053d500()
+int OrderMarks::has_place()
 {
     if (!order_step)
         return 0;
-    switch (field_8) {
+    switch (place_kind) {
     case 0:
         return 1;
     case 1:
@@ -996,76 +996,76 @@ int OrderMarks::FUN_0053d500()
     return 0;
 }
 
-void OrderMarks::FUN_0053d590()
+void OrderMarks::forget_place()
 {
-    field_4 = 0;
+    calls_to_refresh = 0;
 }
 
-void OrderMarks::FUN_0053d5a0()
+void OrderMarks::refresh()
 {
-    if (field_4-- > 0)
+    if (calls_to_refresh-- > 0)
         return;
-    field_4 = field_90 ? 10 : 15;
-    BYTE changed = FUN_00540cf0();
+    calls_to_refresh = all_orders_shown ? 10 : 15;
+    BYTE changed = refresh_orders();
     if (changed) {
-        FUN_005437a0(changed);
+        show_changes(changed);
         return;
     }
     if (waits()) {
-        Inline_006ffa90 shown;
-        g_interface->FUN_00481360(&shown);
-        if (!same(shown, field_60)) {
-            FUN_0053d270(0);
+        EmptyRect shown;
+        g_interface->get_shown_tiles(&shown);
+        if (!same(shown, shown_tiles)) {
+            mark_bridge_starts(0);
             mark_all(1);
-            field_60 = shown;
-            FUN_0053d270(1);
+            shown_tiles = shown;
+            mark_bridge_starts(1);
         }
     } else
-        FUN_00543cf0(1);
+        follow_camera(1);
 }
 
-void OrderMarks::FUN_0053d720()
+void OrderMarks::set_mark_pictures()
 {
-    DAT_00a30474[1] = 1;
-    DAT_00a30474[2] = 2;
-    DAT_00a30474[3] = 5;
-    DAT_00a30474[4] = 4;
-    DAT_00a30474[5] = 8;
-    DAT_00a30474[6] = 9;
-    DAT_00a30474[7] = 10;
-    DAT_00a30474[8] = 11;
-    DAT_00a30474[10] = 20;
-    DAT_00a30474[11] = 21;
-    DAT_00a30474[12] = 22;
-    DAT_00a30474[13] = 23;
-    DAT_00a30474[14] = 6;
-    DAT_00a30474[15] = 16;
-    DAT_00a30474[16] = 17;
-    DAT_00a30474[17] = 18;
-    DAT_00a30474[18] = 19;
-    DAT_00a30474[19] = 14;
-    DAT_00a30474[20] = 15;
-    DAT_00a30474[21] = 24;
-    DAT_00a30474[22] = 25;
-    DAT_00a30474[23] = 26;
-    DAT_00a30474[24] = 12;
-    DAT_00a30474[25] = 13;
-    DAT_00a30474[26] = 27;
-    DAT_00a30474[27] = 63;
-    DAT_00a30474[0] = 0;
-    DAT_00a30474[28] = 61;
-    DAT_00a30474[9] = 6;
-    DAT_00a30474[29] = 3;
-    DAT_00a30474[30] = 7;
+    g_mark_pictures[1] = 1;
+    g_mark_pictures[2] = 2;
+    g_mark_pictures[3] = 5;
+    g_mark_pictures[4] = 4;
+    g_mark_pictures[5] = 8;
+    g_mark_pictures[6] = 9;
+    g_mark_pictures[7] = 10;
+    g_mark_pictures[8] = 11;
+    g_mark_pictures[10] = 20;
+    g_mark_pictures[11] = 21;
+    g_mark_pictures[12] = 22;
+    g_mark_pictures[13] = 23;
+    g_mark_pictures[14] = 6;
+    g_mark_pictures[15] = 16;
+    g_mark_pictures[16] = 17;
+    g_mark_pictures[17] = 18;
+    g_mark_pictures[18] = 19;
+    g_mark_pictures[19] = 14;
+    g_mark_pictures[20] = 15;
+    g_mark_pictures[21] = 24;
+    g_mark_pictures[22] = 25;
+    g_mark_pictures[23] = 26;
+    g_mark_pictures[24] = 12;
+    g_mark_pictures[25] = 13;
+    g_mark_pictures[26] = 27;
+    g_mark_pictures[27] = 63;
+    g_mark_pictures[0] = 0;
+    g_mark_pictures[28] = 61;
+    g_mark_pictures[9] = 6;
+    g_mark_pictures[29] = 3;
+    g_mark_pictures[30] = 7;
 }
 
-void OrderMarks::FUN_0053d860(int drawn, const Position *from, const Position *to,
-                              int camera, BYTE keys)
+void OrderMarks::draw_drag_rectangle(int drawn, const Position *from, const Position *to,
+                                     int camera, BYTE keys)
 {
-    if (!FUN_004911e0())
-        FUN_0053d8b0(drawn, from, to, keys);
+    if (!drag_follows_camera())
+        draw_straight_drag_rectangle(drawn, from, to, keys);
     else
-        FUN_0053dab0(drawn, from, to, camera, keys);
+        draw_camera_drag_rectangle(drawn, from, to, camera, keys);
 }
 
 // A dragged rectangle's mark, by the keys held
@@ -1092,8 +1092,8 @@ static __forceinline int drag_mark(int drawn, BYTE keys)
     return mark;
 }
 
-void OrderMarks::FUN_0053d8b0(int drawn, const Position *from, const Position *to,
-                              BYTE keys)
+void OrderMarks::draw_straight_drag_rectangle(int drawn, const Position *from, const Position *to,
+                                              BYTE keys)
 {
     int layer = !shown_surface();
     int top, bottom, left, right;
@@ -1119,131 +1119,132 @@ void OrderMarks::FUN_0053d8b0(int drawn, const Position *from, const Position *t
         mark_all(1);
 }
 
-void OrderMarks::FUN_0053dab0(int drawn, const Position *from, const Position *to,
-                              int camera, BYTE keys)
+void OrderMarks::draw_camera_drag_rectangle(int drawn, const Position *from, const Position *to,
+                                            int camera, BYTE keys)
 {
     int layer = !camera_surface();
     int mark = drag_mark(drawn, keys);
     const RECT *edges = &marked_part->get_level()->edges;
-    FUN_00480ce0(edges, from->x, from->y,
-                               to->x, to->y, camera, DAT_007814b8);
+    rows_of_rectangle(edges, from->x, from->y,
+                               to->x, to->y, camera, g_drag_rows);
     for (int y = 0; y < 256; y++)
-        if (DAT_007814b8[y].field_0 != -1)
-            for (int x = DAT_007814b8[y].field_0; x <= DAT_007814b8[y].field_4; x++)
+        if (g_drag_rows[y].first != -1)
+            for (int x = g_drag_rows[y].first; x <= g_drag_rows[y].last; x++)
                 set_mark(x, y, layer, mark);
     if (!drawn)
         mark_all(1);
 }
 
-void OrderMarks::FUN_0053dc90()
+void OrderMarks::show_reaches()
 {
-    field_70 = !field_70;
-    if (field_70) {
-        FUN_0053de20();
-        FUN_0053e2b0(1);
-        if (field_88)
-            FUN_0053e5b0(1);
-        if (field_8c)
+    reaches_shown = !reaches_shown;
+    if (reaches_shown) {
+        find_reaches();
+        mark_reaches(1);
+        if (ground_marks_shown)
+            mark_ground_bits(1);
+        if (orders_shown)
             mark_orders(1);
     } else {
-        FUN_0053e2b0(0);
-        if (field_74.count > 0)
-            field_74.count = 0;
-        if (field_88)
-            FUN_0053e5b0(1);
-        if (field_8c)
+        mark_reaches(0);
+        if (reaches.count > 0)
+            reaches.count = 0;
+        if (ground_marks_shown)
+            mark_ground_bits(1);
+        if (orders_shown)
             mark_orders(1);
     }
-    FUN_0053d410();
+    show_place_again();
 }
 
-void OrderMarks::FUN_0053dd60(int found)
+void OrderMarks::refresh_reaches(int found)
 {
-    if (!field_70)
+    if (!reaches_shown)
         return;
     if (!found)
-        FUN_0053e2b0(0);
-    FUN_0053de20();
-    FUN_0053e2b0(1);
-    if (field_88)
-        FUN_0053e5b0(1);
-    if (field_8c)
+        mark_reaches(0);
+    find_reaches();
+    mark_reaches(1);
+    if (ground_marks_shown)
+        mark_ground_bits(1);
+    if (orders_shown)
         mark_orders(1);
-    FUN_0053d410();
+    show_place_again();
 }
 
-void OrderMarks::FUN_0053e2b0(int on)
+void OrderMarks::mark_reaches(int on)
 {
     int i;
     if (on) {
-        int count = field_74.count;
+        int count = reaches.count;
         for (i = 0; i < count; i++) {
-            Type_00544a00 *source = &field_74.elements[i];
-            if (source->field_c > source->field_8)
-                FUN_0053e350(source, source->field_c, 5);
+            BuildingReach *source = &reaches.elements[i];
+            if (source->second_reach > source->first_reach)
+                mark_reach(source, source->second_reach, 5);
         }
         for (i = 0; i < count; i++) {
-            Type_00544a00 *source = &field_74.elements[i];
-            FUN_0053e350(source, source->field_8, 4);
+            BuildingReach *source = &reaches.elements[i];
+            mark_reach(source, source->first_reach, 4);
         }
     } else {
-        int count = field_74.count;
+        int count = reaches.count;
         for (i = 0; i < count; i++) {
-            Type_00544a00 *source = &field_74.elements[i];
-            FUN_0053e350(source, source->field_8 < source->field_c ? source->field_c : source->field_8,
-                         0);
+            BuildingReach *source = &reaches.elements[i];
+            mark_reach(source, source->first_reach < source->second_reach
+                       ? source->second_reach : source->first_reach,
+                       0);
         }
     }
 }
 
-void OrderMarks::FUN_0053e350(const Type_00544a00 *source, int distance, int mark)
+void OrderMarks::mark_reach(const BuildingReach *source, int distance, int mark)
 {
     RECT edges = marked_part->get_level()->edges;
-    int left = source->field_0.x - distance;
+    int left = source->tile.x - distance;
     if (left < edges.left)
         left = edges.left;
-    int right = source->field_0.x + distance;
+    int right = source->tile.x + distance;
     if (right >= edges.right)
         right = edges.right - 1;
-    int top = source->field_0.y - distance;
+    int top = source->tile.y - distance;
     if (top < edges.top)
         top = edges.top;
-    int bottom = source->field_0.y + distance;
+    int bottom = source->tile.y + distance;
     if (bottom >= edges.bottom)
         bottom = edges.bottom - 1;
     for (int y = top; y <= bottom; y++)
         for (int x = left; x <= right; x++) {
-            int down = y - source->field_0.y;
+            int down = y - source->tile.y;
             if (down < 0)
                 down = -down;
-            int across = x - source->field_0.x;
+            int across = x - source->tile.x;
             if (across < 0)
                 across = -across;
             if ((across >= down ? across + down / 2 : down + across / 2) <= distance)
-                set_mark(x, y, source->field_0.z, mark);
+                set_mark(x, y, source->tile.z, mark);
         }
 }
 
-void OrderMarks::FUN_0053e480()
+void OrderMarks::toggle_ground_marks()
 {
-    field_88 = !field_88;
-    if (field_88) {
-        if (field_70)
-            FUN_0053e2b0(1);
-        FUN_0053e5b0(1);
-        if (field_8c)
+    ground_marks_shown = !ground_marks_shown;
+    if (ground_marks_shown) {
+        if (reaches_shown)
+            mark_reaches(1);
+        mark_ground_bits(1);
+        if (orders_shown)
             mark_orders(1);
     } else {
-        FUN_0053e5b0(0);
-        if (field_70)
-            FUN_0053e2b0(1);
-        if (field_8c)
+        mark_ground_bits(0);
+        if (reaches_shown)
+            mark_reaches(1);
+        if (orders_shown)
             mark_orders(1);
     }
-    FUN_0053d410();
+    show_place_again();
 }
 
-void OrderMarks::FUN_0053e5b0(int on)
+void OrderMarks::mark_ground_bits(int on)
 {
     int mark = on ? 29 : 0;
     RECT edges = marked_part->get_level()->edges;
@@ -1266,11 +1267,11 @@ void OrderMarks::FUN_0053e5b0(int on)
             }
 }
 
-void OrderMarks::FUN_0053e6f0()
+void OrderMarks::switch_orders()
 {
-    field_8c = !field_8c;
-    if (field_8c) {
-        FUN_0053ea40();
+    orders_shown = !orders_shown;
+    if (orders_shown) {
+        selection_changed();
         return;
     }
     mark_orders(0);
@@ -1278,17 +1279,17 @@ void OrderMarks::FUN_0053e6f0()
         destruct_elements(units.elements, units.count);
         units.count = 0;
     }
-    if (field_70)
-        FUN_0053e2b0(1);
-    if (field_88)
-        FUN_0053e5b0(1);
-    FUN_0053d410();
+    if (reaches_shown)
+        mark_reaches(1);
+    if (ground_marks_shown)
+        mark_ground_bits(1);
+    show_place_again();
 }
 
-void OrderMarks::FUN_0053e7d0()
+void OrderMarks::switch_all_orders()
 {
-    field_90 = !field_90;
-    if (field_8c) {
+    all_orders_shown = !all_orders_shown;
+    if (orders_shown) {
         mark_orders(0);
         int count = units.count;
         for (int i = 0; i < count;) {
@@ -1298,7 +1299,7 @@ void OrderMarks::FUN_0053e7d0()
             } else
                 i++;
         }
-        FUN_0053ea40();
+        selection_changed();
         mark_all(1);
     } else {
         mark_orders(0);
@@ -1306,43 +1307,43 @@ void OrderMarks::FUN_0053e7d0()
             destruct_elements(units.elements, units.count);
             units.count = 0;
         }
-        if (field_70)
-            FUN_0053e2b0(1);
-        if (field_88)
-            FUN_0053e5b0(1);
+        if (reaches_shown)
+            mark_reaches(1);
+        if (ground_marks_shown)
+            mark_ground_bits(1);
     }
-    FUN_0053d410();
+    show_place_again();
 }
 
-void OrderMarks::FUN_00543220(int on)
+void OrderMarks::mark_orders_called(int on)
 {
     mark_orders(on);
 }
 
-void OrderMarks::FUN_00543280(OrderedUnitMarks *orders, int on)
+void OrderMarks::mark_one_called(OrderedUnitMarks *orders, int on)
 {
     mark_one(this, orders, on);
 }
 
-void OrderMarks::FUN_005437a0(BYTE what)
+void OrderMarks::show_changes(BYTE what)
 {
     if (!what)
         return;
-    if (FUN_0053d500()) {
-        FUN_0053d410();
+    if (has_place()) {
+        show_place_again();
         return;
     }
     if ((what & 1) && (what & 2))
         mark_all(1);
     else if (what & 1) {
-        if (field_8c)
+        if (orders_shown)
             mark_orders(1);
     } else if (what & 2)
         mark_all(1);
     if (waits())
-        FUN_0053d270(1);
+        mark_bridge_starts(1);
     else
-        FUN_00543cf0(1);
+        follow_camera(1);
 }
 
 // A tile's bit in the tables above; the second layer's follow the first's
@@ -1366,11 +1367,11 @@ static __forceinline void bit_clear(DWORD *bits, int at)
     bits[at >> 5] &= ~(1 << (at & 31));
 }
 
-void OrderMarks::FUN_005439c0(const RECT *tiles, int layer, int direction, int on)
+void OrderMarks::mark_water_base_places(const RECT *tiles, int layer, int direction, int on)
 {
     Position where(0, 0, 0);
     Position tile(0, 0, 0);
-    if (!DAT_00748ea0)
+    if (!g_draws_water_base_places)
         return;
     if (on) {
         if (!object || ((BuildingValues *)object->entry_values)->kind != 7)
@@ -1379,34 +1380,34 @@ void OrderMarks::FUN_005439c0(const RECT *tiles, int layer, int direction, int o
         for (int y = tiles->top; y <= tiles->bottom; y++) {
             tile.y = y;
             for (int x = tiles->left; x <= tiles->right; x++) {
-                if (!bit_test(DAT_00787cb8, bit_of(x, y, 0))) {
-                    bit_set(DAT_00787cb8, bit_of(x, y, 0));
+                if (!bit_test(g_water_base_checked, bit_of(x, y, 0))) {
+                    bit_set(g_water_base_checked, bit_of(x, y, 0));
                     tile.x = x;
                     int how = ((Building *)object)->FUN_004292d0(&tile, direction, 0, 0,
                                                                  &where);
                     if (how) {
-                        bit_set(DAT_00785cb8, bit_of(x, y, 0));
+                        bit_set(g_water_base_possible, bit_of(x, y, 0));
                         switch (how) {
                         case 1:
-                            bit_set(DAT_00781cb8, bit_of(x, y, 0));
-                            bit_clear(DAT_00781cb8, bit_of(x, y, 1));
+                            bit_set(g_marked_tiles, bit_of(x, y, 0));
+                            bit_clear(g_marked_tiles, bit_of(x, y, 1));
                             set_mark(x, y, 0, 7);
                             break;
                         case 2:
-                            bit_clear(DAT_00781cb8, bit_of(x, y, 0));
-                            bit_set(DAT_00781cb8, bit_of(x, y, 1));
+                            bit_clear(g_marked_tiles, bit_of(x, y, 0));
+                            bit_set(g_marked_tiles, bit_of(x, y, 1));
                             set_mark(x, y, 0, 8);
                             break;
                         case 3:
-                            bit_set(DAT_00781cb8, bit_of(x, y, 0));
-                            bit_set(DAT_00781cb8, bit_of(x, y, 1));
+                            bit_set(g_marked_tiles, bit_of(x, y, 0));
+                            bit_set(g_marked_tiles, bit_of(x, y, 1));
                             set_mark(x, y, 0, 9);
                         }
                     } else
-                        bit_clear(DAT_00785cb8, bit_of(x, y, 0));
-                } else if (bit_test(DAT_00785cb8, bit_of(x, y, 0))) {
-                    if (bit_test(DAT_00781cb8, bit_of(x, y, 1))) {
-                        if (bit_test(DAT_00781cb8, bit_of(x, y, 0)))
+                        bit_clear(g_water_base_possible, bit_of(x, y, 0));
+                } else if (bit_test(g_water_base_possible, bit_of(x, y, 0))) {
+                    if (bit_test(g_marked_tiles, bit_of(x, y, 1))) {
+                        if (bit_test(g_marked_tiles, bit_of(x, y, 0)))
                             set_mark(x, y, 0, 9);
                         else
                             set_mark(x, y, 0, 8);
@@ -1418,36 +1419,36 @@ void OrderMarks::FUN_005439c0(const RECT *tiles, int layer, int direction, int o
     } else {
         for (int y = tiles->top; y <= tiles->bottom; y++)
             for (int x = tiles->left; x <= tiles->right; x++)
-                if (bit_test(DAT_00787cb8, bit_of(x, y, 0)) &&
-                    bit_test(DAT_00785cb8, bit_of(x, y, 0)))
+                if (bit_test(g_water_base_checked, bit_of(x, y, 0)) &&
+                    bit_test(g_water_base_possible, bit_of(x, y, 0)))
                     set_mark(x, y, 0, 0);
     }
 }
 
-void OrderMarks::FUN_00543cf0(int a)
+void OrderMarks::follow_camera(int a)
 {
     if (!DRAWS_WATER)
         return;
-    Inline_006ffa90 shown;
-    g_interface->FUN_00481360(&shown);
-    if (same(shown, field_60))
+    EmptyRect shown;
+    g_interface->get_shown_tiles(&shown);
+    if (same(shown, shown_tiles))
         return;
     if (DRAWS_WATER)
-        FUN_005439c0(&field_60, marked_tile.z, field_58, 0);
-    if (field_70)
-        FUN_0053e2b0(1);
-    if (field_88)
-        FUN_0053e5b0(1);
-    if (field_8c) {
+        mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
+    if (reaches_shown)
+        mark_reaches(1);
+    if (ground_marks_shown)
+        mark_ground_bits(1);
+    if (orders_shown) {
         int count = units.count;
         for (int i = 0; i < count; i++)
-            FUN_00543280(&units.elements[i], 1);
+            mark_one_called(&units.elements[i], 1);
     }
-    field_60 = shown;
+    shown_tiles = shown;
     if (DRAWS_WATER)
-        FUN_005439c0(&field_60, marked_tile.z, field_58, 1);
+        mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 1);
     if (a) {
-        if (!fits(field_9, marked_tile.z))
+        if (!fits(place_layers, marked_tile.z))
             return;
         if (marked_tile.z == 0 || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)
             mark_building(1);
@@ -1458,36 +1459,36 @@ void OrderMarks::FUN_00543cf0(int a)
 // kind)
 static __forceinline void gather_point(CActive *&unit, Position *point)
 {
-    if (((Building *)unit)->FUN_0042ea00())
-        ((Building *)unit)->FUN_004346e0(point);
+    if (((Building *)unit)->get_makes_units())
+        ((Building *)unit)->get_exit_target(point);
     else if (((Building *)unit)->building_kind == BUILDING_SUPPLY_CENTER)
-        ((Building *)unit)->FUN_004346e0(point);
+        ((Building *)unit)->get_exit_target(point);
     else if (((Building *)unit)->building_kind == BUILDING_TRANSPORT_CENTER)
-        ((Building *)unit)->FUN_004346e0(point);
+        ((Building *)unit)->get_exit_target(point);
     else if (((Building *)unit)->building_kind == BUILDING_TUNNEL_ENTRANCE)
-        ((Building *)unit)->FUN_004346e0(point);
+        ((Building *)unit)->get_exit_target(point);
     else
-        ((Building *)unit)->FUN_004346e0(point);
+        ((Building *)unit)->get_exit_target(point);
 }
 
 // Brought up to date: 3 if it's elsewhere, 2 if it's gone (a building with no
 // such point), else 0
-BYTE OrderMarks::FUN_00543110(OrderedUnitMarks *orders)
+BYTE OrderMarks::refresh_gathering_point(OrderedUnitMarks *orders)
 {
     if (orders->marks.count > 0) {
         Position now(0, 0, 0);
         Building *building = (Building *)orders->unit;
         Position *last = &orders->marks.elements[0].last_tile;
-        if (building->FUN_0042ea00())
-            building->FUN_004346e0(&now);
+        if (building->get_makes_units())
+            building->get_exit_target(&now);
         else if (building->building_kind == BUILDING_SUPPLY_CENTER)
-            building->FUN_004346e0(&now);
+            building->get_exit_target(&now);
         else if (building->building_kind == BUILDING_TRANSPORT_CENTER)
-            building->FUN_004346e0(&now);
+            building->get_exit_target(&now);
         else if (building->building_kind == BUILDING_TUNNEL_ENTRANCE)
-            building->FUN_004346e0(&now);
+            building->get_exit_target(&now);
         else if (building->building_kind == BUILDING_TELEPORT)
-            building->FUN_004346e0(&now);
+            building->get_exit_target(&now);
         else {
             if (last->x) {
                 set_mark(last->x, last->y, last->z, 0);
@@ -1508,7 +1509,7 @@ BYTE OrderMarks::FUN_00543110(OrderedUnitMarks *orders)
 }
 
 // A building's gathering point marked, the first of its marks
-void OrderMarks::FUN_00540ac0(CActive *unit, OrderedUnitMarks *orders)
+void OrderMarks::mark_gathering_point(CActive *unit, OrderedUnitMarks *orders)
 {
     if (orders->marks.count > 0) {
         destruct_elements(orders->marks.elements, orders->marks.count);
@@ -1517,24 +1518,24 @@ void OrderMarks::FUN_00540ac0(CActive *unit, OrderedUnitMarks *orders)
     orders->source = 2;
     hold(orders->unit, unit);
     MADE_MARK(mark);
-    mark.field_4 = 8;
-    mark.field_8 = 0;
+    mark.mark_kind = 8;
+    mark.place_owner = 0;
     gather_point(unit, &mark.last_tile);
     int size = orders->marks.count;
-    orders->marks.FUN_00544640(size + 1, -1, 1);
-    orders->marks.elements[size].FUN_005377f0(&mark);
+    orders->marks.set_size(size + 1, -1, 1);
+    orders->marks.elements[size].assign(&mark);
     mark.destroy();
 }
 
 // A builder's points it's done with taken from an order's mark, their marks
 // too: whether there's any left. gone: bit 1 set if it changed.
-int OrderMarks::FUN_005429d0(BuilderVehicle *builder, OrderMark *mark, BYTE *gone)
+int OrderMarks::drop_done_builder_points(BuilderVehicle *builder, OrderMark *mark, BYTE *gone)
 {
     Position at(0, 0, 0);
-    switch (mark->field_4) {
+    switch (mark->mark_kind) {
     case 0:
         if (builder->FUN_00449f50())
-            FUN_005432c0(mark, 0);
+            show_mark(mark, 0);
         else
             return 1;
         break;
@@ -1542,13 +1543,13 @@ int OrderMarks::FUN_005429d0(BuilderVehicle *builder, OrderMark *mark, BYTE *gon
     case 4:
     case 5:
         if (builder->FUN_0044a2c0(&at)) {
-            int count = mark->field_30.count;
+            int count = mark->tiles.count;
             while (count > 0) {
-                Position *point = mark->field_30.elements;
+                Position *point = mark->tiles.elements;
                 if (at.x == point->x && at.y == point->y)
                     break;
-                set_mark(point->x, point->y, mark->field_1c, 0);
-                mark->field_30.remove_at(0);
+                set_mark(point->x, point->y, mark->tile_layer, 0);
+                mark->tiles.remove_at(0);
                 *gone |= 2;
                 count--;
             }
@@ -1556,7 +1557,7 @@ int OrderMarks::FUN_005429d0(BuilderVehicle *builder, OrderMark *mark, BYTE *gon
                 return 1;
             return 0;
         }
-        FUN_005432c0(mark, 0);
+        show_mark(mark, 0);
         break;
     }
     *gone |= 2;
@@ -1564,19 +1565,19 @@ int OrderMarks::FUN_005429d0(BuilderVehicle *builder, OrderMark *mark, BYTE *gon
 }
 
 // The same for a unit that lays mines
-int OrderMarks::FUN_00542b10(MineLayer *layer, OrderMark *mark, BYTE *gone)
+int OrderMarks::drop_done_layer_points(MineLayer *layer, OrderMark *mark, BYTE *gone)
 {
     Position at(0, 0, 0);
-    switch (mark->field_4) {
+    switch (mark->mark_kind) {
     case 6:
         if (layer->FUN_00534050(&at)) {
-            int count = mark->field_30.count;
+            int count = mark->tiles.count;
             while (count > 0) {
-                Position *point = mark->field_30.elements;
+                Position *point = mark->tiles.elements;
                 if (at.x == point->x && at.y == point->y)
                     break;
                 set_mark(point->x, point->y, point->z, 0);
-                mark->field_30.remove_at(0);
+                mark->tiles.remove_at(0);
                 *gone |= 2;
                 count--;
             }
@@ -1584,21 +1585,21 @@ int OrderMarks::FUN_00542b10(MineLayer *layer, OrderMark *mark, BYTE *gone)
                 return 1;
             return 0;
         }
-        FUN_005432c0(mark, 0);
+        show_mark(mark, 0);
         break;
     case 7: {
         int direction;
         if (layer->FUN_005340a0(&at, &direction)) {
-            if (at.x != mark->field_56.x || at.y != mark->field_56.y ||
-                at.z != mark->field_56.z || direction != mark->field_5c) {
-                FUN_005432c0(mark, 0);
-                mark->field_56.copy(at);
-                mark->field_5c = direction;
+            if (at.x != mark->builder_place.x || at.y != mark->builder_place.y ||
+                at.z != mark->builder_place.z || direction != mark->builder_direction) {
+                show_mark(mark, 0);
+                mark->builder_place.copy(at);
+                mark->builder_direction = direction;
                 *gone |= 2;
             }
             return 1;
         }
-        FUN_005432c0(mark, 0);
+        show_mark(mark, 0);
         break;
     }
     }
@@ -1621,14 +1622,14 @@ static __forceinline int is_in_level(MapObject *const &target, PlayerPart *const
 }
 
 // The same for a unit that carries
-int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
+int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
 {
-    if (mark->field_4 == 9) {
-        if (!mark->field_8)
-            hold(mark->field_68, (MapObject *)unit->FUN_004b58f0());
-        if (is_in_level(mark->field_68, marked_part) &&
-            (mark->field_8 || unit->FUN_004b58f0())) {
-            Position tile(&mark->field_68->position);
+    if (mark->mark_kind == 9) {
+        if (!mark->place_owner)
+            hold(mark->target, (MapObject *)unit->get_followed_object());
+        if (is_in_level(mark->target, marked_part) &&
+            (mark->place_owner || unit->get_followed_object())) {
+            Position tile(&mark->target->position);
             tile.x = high_byte(tile.x);
             tile.y = high_byte(tile.y);
             tile.z >>= 13;
@@ -1639,51 +1640,51 @@ int OrderMarks::FUN_00542ca0(Vehicle *unit, OrderMark *mark, BYTE *gone)
                 *gone |= 3;
             return 1;
         }
-        FUN_0053d140(mark->field_68, &mark->last_tile, mark->field_28, 0);
+        mark_target(mark->target, &mark->last_tile, mark->mark_possible, 0);
         *gone |= 2;
         return 0;
     }
-    if (mark->field_8)
+    if (mark->place_owner)
         return 1;
     Position at(Position::unset);
     if (IS_A(unit, OBJECT_CARRIER)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
-        if (mark->field_4 == 10) {
+        if (mark->mark_kind == 10) {
             if (!carrier->FUN_0045b620())
                 goto none;
             at.clear();
-            carrier->FUN_0045b630(&at);
+            carrier->get_source_tile(&at);
         } else {
-            if (!carrier->FUN_0045b660())
+            if (!carrier->has_target_tile())
                 goto none;
             at.clear();
-            carrier->FUN_0045b670(&at);
+            carrier->get_target_tile(&at);
         }
     } else if ((unit->class_bits() & 0x4c00101) == 0x4c00101) {
-        Class_00731b44 *carrier = (Class_00731b44 *)unit;
-        if (mark->field_4 == 10) {
-            if (!carrier->FUN_0049b0a0())
+        HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
+        if (mark->mark_kind == 10) {
+            if (!carrier->has_source_tile())
                 goto none;
             at.clear();
-            carrier->FUN_0049b0b0(&at);
+            carrier->get_source_tile(&at);
         } else {
-            if (!carrier->FUN_0049b0e0())
+            if (!carrier->has_target_tile())
                 goto none;
             at.clear();
-            carrier->FUN_0049b0f0(&at);
+            carrier->get_target_tile(&at);
         }
     } else if (IS_A(unit, OBJECT_TRANSPORTER)) {
         Transporter *carrier = (Transporter *)unit;
-        if (mark->field_4 == 10) {
-            if (!carrier->LS_005522c0())
+        if (mark->mark_kind == 10) {
+            if (!carrier->has_source_tile())
                 goto none;
             at.clear();
-            carrier->LS_005522d0(&at);
+            carrier->get_source_tile(&at);
         } else {
-            if (!carrier->LS_00552300())
+            if (!carrier->has_target_tile())
                 goto none;
             at.clear();
-            carrier->LS_00552310(&at);
+            carrier->get_target_tile(&at);
         }
     } else
         return 1;
@@ -1702,28 +1703,28 @@ none:
 }
 
 // One of an order's marks shown, or taken away: by its kind
-void OrderMarks::FUN_005432c0(OrderMark *mark, int on)
+void OrderMarks::show_mark(OrderMark *mark, int on)
 {
-    switch (mark->field_4) {
+    switch (mark->mark_kind) {
     case 0: {
-        Position tile(mark->field_14, mark->field_18, mark->field_1c);
-        MapObject *building = mark->field_10;
+        Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
+        MapObject *building = mark->building;
         const RECT *edges = &marked_part->get_level()->edges;
-        FUN_0053ca20(edges, building, &tile, mark->field_20, mark->field_24, on);
+        mark_footprint(edges, building, &tile, mark->direction, mark->placing_answer, on);
         break;
     }
     case 1: {
-        Position tile(mark->field_14, mark->field_18, mark->field_1c);
+        Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
         set_mark(tile.x, tile.y, tile.z,
-                 on ? gather_mark(mark->field_24) : 0);
+                 on ? gather_mark(mark->placing_answer) : 0);
         break;
     }
     case 2: {
-        Position tile(mark->field_14, mark->field_18, mark->field_1c);
+        Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
         int shown;
         if (on) {
-            if (mark->field_24 &&
-                !(DAT_00767f70[tile.z][tile.y >> 2][tile.x >> 2] &
+            if (mark->placing_answer &&
+                !(g_unseen_cells[tile.z][tile.y >> 2][tile.x >> 2] &
                   marked_part->player->player_bit))
                 shown = 0x14;
             else
@@ -1734,35 +1735,37 @@ void OrderMarks::FUN_005432c0(OrderMark *mark, int on)
         break;
     }
     case 3:
-        FUN_0053bd80(&mark->field_30, mark->field_1c, mark->field_28, mark->field_2c, on);
+        mark_tiles_by_sight(&mark->tiles, mark->tile_layer, mark->mark_possible, mark->mark_impossible, on);
         break;
     case 4:
-        FUN_0053c190(&mark->field_30, mark->field_1c, on);
+        mark_bridge_tiles(&mark->tiles, mark->tile_layer, on);
         break;
     case 5:
-        FUN_0053c300(&mark->field_30, mark->field_1c, on);
+        mark_tiles(&mark->tiles, mark->tile_layer, on);
         break;
     case 6: {
         int border = marked_part->get_level()->border;
-        FUN_0053be70(marked_part->get_level()->edges, border, &mark->field_30, mark->field_44,
-                     mark->field_48, mark->field_28, mark->field_2c, on);
+        mark_order_tiles(marked_part->get_level()->edges, border, &mark->tiles, mark->is_area,
+                         mark->ground_kinds, mark->mark_possible, mark->mark_impossible, on);
         break;
     }
     case 7:
-        if (mark->field_5c == -1) {
+        if (mark->builder_direction == -1) {
             int border = marked_part->get_level()->border;
-            FUN_0053c430(marked_part->get_level()->edges, border, &mark->field_4a,
-                         &mark->field_50, mark->field_4a.z, mark->field_44, mark->field_48,
-                         mark->field_2c, mark->field_28, on);
+            mark_area(marked_part->get_level()->edges, border, &mark->line_start,
+                      &mark->second_tile, mark->line_start.z, mark->is_area, mark->ground_kinds,
+                      mark->mark_impossible, mark->mark_possible, on);
         } else {
             int border = marked_part->get_level()->border;
-            FUN_0053c770(marked_part->get_level()->edges, border, &mark->field_4a,
-                         &mark->field_50, mark->field_4a.z, &mark->field_56, mark->field_5c,
-                         mark->field_44, mark->field_48, mark->field_2c, mark->field_28, on);
+            resize_marked_area(marked_part->get_level()->edges, border, &mark->line_start,
+                               &mark->second_tile, mark->line_start.z, &mark->builder_place,
+                               mark->builder_direction,
+                               mark->is_area, mark->ground_kinds, mark->mark_impossible, mark->mark_possible,
+                               on);
         }
         break;
     case 8: {
-        int placing = field_8 == 0 && order_step == 1;
+        int placing = place_kind == 0 && order_step == 1;
         int shown;
         if (on) {
             if (placing)
@@ -1775,67 +1778,67 @@ void OrderMarks::FUN_005432c0(OrderMark *mark, int on)
     }
     case 9: {
         MapObject *target;
-        if (!mark->field_8)
-            target = mark->field_68;
+        if (!mark->place_owner)
+            target = mark->target;
         else {
-            if (!mark->field_c)
+            if (!mark->command)
                 return;
-            target = (MapObject *)mark->field_c->target_object;
+            target = (MapObject *)mark->command->target_object;
         }
         if (!target)
             return;
         if (on && !is_in_level(target, marked_part))
             return;
-        FUN_0053d140(target, &mark->last_tile, mark->field_28, on);
+        mark_target(target, &mark->last_tile, mark->mark_possible, on);
         break;
     }
     case 10:
     case 11:
         set_mark(mark->last_tile.x, mark->last_tile.y, mark->last_tile.z,
-                 on ? mark->field_28 : 0);
+                 on ? mark->mark_possible : 0);
         break;
     }
 }
 
 // A building ordered: its tile, and what's to be said of it
-void OrderMarks::FUN_0053f480(OrderMark *mark, const OrderedVehicle *ordered, int own)
+void OrderMarks::set_building_mark(OrderMark *mark, const OrderedVehicle *ordered, int own)
 {
     if (!ordered->command)
         return;
-    mark->field_8 = 0;
-    clear(mark->field_10, make_map_object(ordered->command->field_1c, marked_part, 1));
-    mark->field_14 = ordered->command->parameters[0];
-    mark->field_18 = ordered->command->parameters[1];
-    mark->field_1c = ordered->command->parameters[2];
-    mark->field_20 = ordered->command->parameters[3];
-    if (ordered->field_c) {
-        if (DAT_00767f70[mark->field_1c][mark->field_18 >> 2][mark->field_14 >> 2] &
+    mark->place_owner = 0;
+    clear(mark->building, make_map_object(ordered->command->field_1c, marked_part, 1));
+    mark->tile_x = ordered->command->parameters[0];
+    mark->tile_y = ordered->command->parameters[1];
+    mark->tile_layer = ordered->command->parameters[2];
+    mark->direction = ordered->command->parameters[3];
+    if (ordered->ordered_by) {
+        if (g_unseen_cells[mark->tile_layer][mark->tile_y >> 2][mark->tile_x >> 2] &
             marked_part->player->player_bit)
-            mark->field_24 = 0;
+            mark->placing_answer = 0;
         else
-            mark->field_24 = ((Building *)ordered->field_c)
-                                 ->FUN_0041e4c0((Building *)mark->field_10, mark->field_14,
-                                                mark->field_18, mark->field_1c, 1, own);
-        mark->field_4 = 1;
-    } else if (((Building *)mark->field_10)->building_kind == BUILDING_LASER_WALL) {
+            mark->placing_answer = ((Building *)ordered->ordered_by)
+                                 ->can_carry_at((Building *)mark->building, mark->tile_x,
+                                                mark->tile_y, mark->tile_layer, 1, own);
+        mark->mark_kind = 1;
+    } else if (((Building *)mark->building)->building_kind == BUILDING_LASER_WALL) {
         if (own)
-            mark->field_24 = 1;
+            mark->placing_answer = 1;
         else {
             Position nowhere(0, 0, 0);
-            mark->field_24 = FUN_0043fc90(2, mark->field_14, mark->field_18, mark->field_1c,
-                                          &nowhere, &marked_part->get_level()->edges, 0, 1);
+            mark->placing_answer = can_do_work_at(2, mark->tile_x, mark->tile_y, mark->tile_layer,
+                                                  &nowhere, &marked_part->get_level()->edges, 0, 1);
         }
-        mark->field_4 = 2;
+        mark->mark_kind = 2;
     } else {
-        if (DAT_00767f70[mark->field_1c][mark->field_18 >> 2][mark->field_14 >> 2] &
+        if (g_unseen_cells[mark->tile_layer][mark->tile_y >> 2][mark->tile_x >> 2] &
             marked_part->player->player_bit)
-            mark->field_24 = 0;
+            mark->placing_answer = 0;
         else {
-            Position where(mark->field_14, mark->field_18, mark->field_1c);
-            mark->field_24 = ((Building *)mark->field_10)
-                                 ->FUN_00428600(&where, mark->field_20, own);
+            Position where(mark->tile_x, mark->tile_y, mark->tile_layer);
+            mark->placing_answer = ((Building *)mark->building)
+                                 ->can_stand_at(&where, mark->direction, own);
         }
-        mark->field_4 = 0;
+        mark->mark_kind = 0;
     }
 }
 
@@ -1854,16 +1857,16 @@ PositionArray *PositionArray::construct()
 
 // Their constructors and destructors out of line, and copies
 
-OrderMark *OrderMark::FUN_005376c0()
+OrderMark *OrderMark::construct_called()
 {
-    field_c = 0;
-    field_10 = 0;
-    construct_array(&field_30);
-    field_4a.clear();
-    field_50.clear();
-    field_56.clear();
+    command = 0;
+    building = 0;
+    construct_array(&tiles);
+    line_start.clear();
+    second_tile.clear();
+    builder_place.clear();
     last_tile.clear();
-    field_68 = 0;
+    target = 0;
     set_vftable(this, &vftable);
     return this;
 }
@@ -1887,7 +1890,7 @@ static __forceinline void construct_elements(OrderMark *elements, int count)
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_005376c0();
+            elements->construct_called();
 }
 
 // MFC's CopyElements
@@ -1901,32 +1904,32 @@ static __forceinline void copy_elements(T *to, const T *from, int count)
 static __forceinline void copy_elements(OrderMark *to, const OrderMark *from, int count)
 {
     while (count--)
-        (to++)->FUN_005377f0(from++);
+        (to++)->assign(from++);
 }
 
-OrderMark *OrderMark::FUN_005377f0(const OrderMark *from)
+OrderMark *OrderMark::assign(const OrderMark *from)
 {
-    field_4 = from->field_4;
-    field_8 = from->field_8;
-    hold(field_c, from->field_c);
-    hold(field_10, from->field_10);
-    field_14 = from->field_14;
-    field_18 = from->field_18;
-    field_1c = from->field_1c;
-    field_20 = from->field_20;
-    field_24 = from->field_24;
-    field_28 = from->field_28;
-    field_2c = from->field_2c;
-    field_30.FUN_00416040(from->field_30.count, -1, 1);
-    copy_elements(field_30.elements, from->field_30.elements, from->field_30.count);
-    field_44 = from->field_44;
-    field_48 = from->field_48;
-    field_4a = from->field_4a;
-    field_50 = from->field_50;
-    field_56 = from->field_56;
-    field_5c = from->field_5c;
+    mark_kind = from->mark_kind;
+    place_owner = from->place_owner;
+    hold(command, from->command);
+    hold(building, from->building);
+    tile_x = from->tile_x;
+    tile_y = from->tile_y;
+    tile_layer = from->tile_layer;
+    direction = from->direction;
+    placing_answer = from->placing_answer;
+    mark_possible = from->mark_possible;
+    mark_impossible = from->mark_impossible;
+    tiles.set_size_called(from->tiles.count, -1, 1);
+    copy_elements(tiles.elements, from->tiles.elements, from->tiles.count);
+    is_area = from->is_area;
+    ground_kinds = from->ground_kinds;
+    line_start = from->line_start;
+    second_tile = from->second_tile;
+    builder_place = from->builder_place;
+    builder_direction = from->builder_direction;
     last_tile = from->last_tile;
-    hold(field_68, from->field_68);
+    hold(target, from->target);
     return this;
 }
 
@@ -1942,21 +1945,21 @@ OrderedUnitMarks *OrderedUnitMarks::construct()
 OrderedUnitMarks *OrderedUnitMarks::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    destroy_array(&marks, &Class_00736778::vftable);
+    destroy_array(&marks, &OrderMarkArrayBase::vftable);
     let_go(unit);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-OrderedUnitMarks *OrderedUnitMarks::FUN_00537e60(const OrderedUnitMarks *from)
+OrderedUnitMarks *OrderedUnitMarks::assign(const OrderedUnitMarks *from)
 {
     source = from->source;
     current_count = from->current_count;
     hold(unit, from->unit);
-    field_10 = from->field_10;
-    field_14 = from->field_14;
-    field_18 = from->field_18;
+    last_first_order = from->last_first_order;
+    last_order_count = from->last_order_count;
+    last_repeats = from->last_repeats;
     array_set_size(&marks, from->marks.count);
     copy_elements(marks.elements, from->marks.elements, from->marks.count);
     return this;
@@ -1964,15 +1967,15 @@ OrderedUnitMarks *OrderedUnitMarks::FUN_00537e60(const OrderedUnitMarks *from)
 
 OrderMarkArray *OrderMarkArray::deleting_destructor(unsigned flags)
 {
-    destroy_array(this, &Class_00736778::vftable);
+    destroy_array(this, &OrderMarkArrayBase::vftable);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073679c *Class_0073679c::deleting_destructor(unsigned flags)
+BuildingReachArray *BuildingReachArray::deleting_destructor(unsigned flags)
 {
-    destroy_array(this, &Class_007367ac::vftable);
+    destroy_array(this, &BuildingReachArrayBase::vftable);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -1980,7 +1983,7 @@ Class_0073679c *Class_0073679c::deleting_destructor(unsigned flags)
 
 OrderedUnitMarksArray *OrderedUnitMarksArray::deleting_destructor(unsigned flags)
 {
-    destroy_array(this, &Class_007367bc::vftable);
+    destroy_array(this, &OrderedUnitMarksArrayBase::vftable);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -1989,11 +1992,11 @@ OrderedUnitMarksArray *OrderedUnitMarksArray::deleting_destructor(unsigned flags
 OrderMarks *OrderMarks::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_00736788::vftable);
-    destroy_array(&units, &Class_007367bc::vftable);
-    destroy_array(&field_74, &Class_007367ac::vftable);
-    let_go(field_5c);
-    let_go(object);
-    destroy_array(&field_28, &Class_0072cd20::vftable);
+    destroy_array(&units, &OrderedUnitMarksArrayBase::vftable);
+    destroy_array(&reaches, &BuildingReachArrayBase::vftable);
+    ::let_go(builder);
+    ::let_go(object);
+    destroy_array(&tiles, &PositionArrayBase::vftable);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -2005,120 +2008,120 @@ OrderMarks *OrderMarks::deleting_destructor(unsigned flags)
     if (!(&part)->slot(stream))                                                 \
         stream->status = STATUS_MISUSE
 
-extern "C" Stream *__stdcall FUN_005379a0(Stream *stream, OrderMark *mark)
+extern "C" Stream *__stdcall write_order_mark(Stream *stream, OrderMark *mark)
 {
-    write_value(stream, mark->field_4);
-    write_value(stream, mark->field_8);
-    stream->write_object(mark->field_c);
-    stream->write_object(mark->field_10);
-    write_value(stream, mark->field_14);
-    write_value(stream, mark->field_18);
-    write_value(stream, mark->field_1c);
-    write_value(stream, mark->field_20);
-    write_value(stream, mark->field_24);
-    write_value(stream, mark->field_28);
-    write_value(stream, mark->field_2c);
-    STREAM_PART(mark->field_30, FUN_00438870);
-    write_value(stream, mark->field_44);
-    write_value(stream, mark->field_48);
-    write_position(stream, mark->field_4a);
-    write_position(stream, mark->field_50);
-    write_position(stream, mark->field_56);
-    write_value(stream, mark->field_5c);
+    write_value(stream, mark->mark_kind);
+    write_value(stream, mark->place_owner);
+    stream->write_object(mark->command);
+    stream->write_object(mark->building);
+    write_value(stream, mark->tile_x);
+    write_value(stream, mark->tile_y);
+    write_value(stream, mark->tile_layer);
+    write_value(stream, mark->direction);
+    write_value(stream, mark->placing_answer);
+    write_value(stream, mark->mark_possible);
+    write_value(stream, mark->mark_impossible);
+    STREAM_PART(mark->tiles, write);
+    write_value(stream, mark->is_area);
+    write_value(stream, mark->ground_kinds);
+    write_position(stream, mark->line_start);
+    write_position(stream, mark->second_tile);
+    write_position(stream, mark->builder_place);
+    write_value(stream, mark->builder_direction);
     write_position(stream, mark->last_tile);
-    stream->write_object(mark->field_68);
+    stream->write_object(mark->target);
     return stream;
 }
 
-extern "C" Stream *__stdcall FUN_00537b40(Stream *stream, OrderMark *mark)
+extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark)
 {
-    read_value(stream, mark->field_4);
-    read_value(stream, mark->field_8);
-    read_object(stream, mark->field_c);
-    read_object(stream, mark->field_10);
-    read_value(stream, mark->field_14);
-    read_value(stream, mark->field_18);
-    read_value(stream, mark->field_1c);
-    read_value(stream, mark->field_20);
-    read_value(stream, mark->field_24);
-    read_value(stream, mark->field_28);
-    read_value(stream, mark->field_2c);
-    STREAM_PART(mark->field_30, FUN_00438790);
-    read_value(stream, mark->field_44);
-    read_value(stream, mark->field_48);
-    read_position(stream, mark->field_4a);
-    read_position(stream, mark->field_50);
-    read_position(stream, mark->field_56);
-    read_value(stream, mark->field_5c);
+    read_value(stream, mark->mark_kind);
+    read_value(stream, mark->place_owner);
+    read_object(stream, mark->command);
+    read_object(stream, mark->building);
+    read_value(stream, mark->tile_x);
+    read_value(stream, mark->tile_y);
+    read_value(stream, mark->tile_layer);
+    read_value(stream, mark->direction);
+    read_value(stream, mark->placing_answer);
+    read_value(stream, mark->mark_possible);
+    read_value(stream, mark->mark_impossible);
+    STREAM_PART(mark->tiles, read);
+    read_value(stream, mark->is_area);
+    read_value(stream, mark->ground_kinds);
+    read_position(stream, mark->line_start);
+    read_position(stream, mark->second_tile);
+    read_position(stream, mark->builder_place);
+    read_value(stream, mark->builder_direction);
     read_position(stream, mark->last_tile);
-    read_object(stream, mark->field_68);
+    read_object(stream, mark->target);
     return stream;
 }
 
 extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
 extern "C" void __stdcall write_entry_id(Stream *stream, int id);
 
-extern "C" Stream *__stdcall FUN_00538560(Stream *stream, OrderMarks *marks)
+extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks)
 {
-    write_value(stream, marks->field_4);
-    write_value(stream, marks->field_8);
-    write_value(stream, marks->field_9);
-    write_value(stream, marks->field_c);
-    write_value(stream, marks->field_10);
-    write_value(stream, marks->field_14);
-    write_value(stream, marks->field_18);
-    write_value(stream, marks->field_1c);
+    write_value(stream, marks->calls_to_refresh);
+    write_value(stream, marks->place_kind);
+    write_value(stream, marks->place_layers);
+    write_value(stream, marks->place_shown);
+    write_value(stream, marks->is_area);
+    write_value(stream, marks->ground_kinds);
+    write_value(stream, marks->mark_possible);
+    write_value(stream, marks->mark_impossible);
     stream->write_object((CountedObject *)marks->marked_part);
     write_value(stream, marks->order_step);
-    STREAM_PART(marks->field_28, FUN_00438870);
+    STREAM_PART(marks->tiles, write);
     write_position(stream, marks->marked_tile);
-    write_position(stream, marks->field_42);
-    write_value(stream, marks->field_48);
-    write_entry_id(stream, marks->field_4c);
+    write_position(stream, marks->other_end);
+    write_value(stream, marks->tile_states);
+    write_entry_id(stream, marks->building_entry);
     write_value(stream, marks->field_50);
     stream->write_object(marks->object);
-    write_value(stream, marks->field_58);
-    stream->write_object(marks->field_5c);
-    STREAM_PART(marks->field_60, write);
-    write_value(stream, marks->field_70);
-    STREAM_PART(marks->field_74, FUN_00544230);
-    write_value(stream, marks->field_88);
-    write_value(stream, marks->field_8c);
-    write_value(stream, marks->field_90);
-    STREAM_PART(marks->units, FUN_005444f0);
-    write_value(stream, marks->field_a8);
+    write_value(stream, marks->building_direction);
+    stream->write_object(marks->builder);
+    STREAM_PART(marks->shown_tiles, write);
+    write_value(stream, marks->reaches_shown);
+    STREAM_PART(marks->reaches, write);
+    write_value(stream, marks->ground_marks_shown);
+    write_value(stream, marks->orders_shown);
+    write_value(stream, marks->all_orders_shown);
+    STREAM_PART(marks->units, write);
+    write_value(stream, marks->ordered_building_count);
     return stream;
 }
 
-extern "C" Stream *__stdcall FUN_00538790(Stream *stream, OrderMarks *marks)
+extern "C" Stream *__stdcall read_order_marks(Stream *stream, OrderMarks *marks)
 {
-    read_value(stream, marks->field_4);
-    read_value(stream, marks->field_8);
-    read_value(stream, marks->field_9);
-    read_value(stream, marks->field_c);
-    read_value(stream, marks->field_10);
-    read_value(stream, marks->field_14);
-    read_value(stream, marks->field_18);
-    read_value(stream, marks->field_1c);
+    read_value(stream, marks->calls_to_refresh);
+    read_value(stream, marks->place_kind);
+    read_value(stream, marks->place_layers);
+    read_value(stream, marks->place_shown);
+    read_value(stream, marks->is_area);
+    read_value(stream, marks->ground_kinds);
+    read_value(stream, marks->mark_possible);
+    read_value(stream, marks->mark_impossible);
     stream->read_object((CountedObject **)&marks->marked_part);
     read_value(stream, marks->order_step);
-    STREAM_PART(marks->field_28, FUN_00438790);
+    STREAM_PART(marks->tiles, read);
     read_position(stream, marks->marked_tile);
-    read_position(stream, marks->field_42);
-    read_value(stream, marks->field_48);
-    read_entry_id(stream, &marks->field_4c);
+    read_position(stream, marks->other_end);
+    read_value(stream, marks->tile_states);
+    read_entry_id(stream, &marks->building_entry);
     read_value(stream, marks->field_50);
     read_object(stream, marks->object);
-    read_value(stream, marks->field_58);
-    read_object(stream, marks->field_5c);
-    STREAM_PART(marks->field_60, read);
-    read_value(stream, marks->field_70);
-    STREAM_PART(marks->field_74, FUN_00544110);
-    read_value(stream, marks->field_88);
-    read_value(stream, marks->field_8c);
-    read_value(stream, marks->field_90);
-    STREAM_PART(marks->units, FUN_00544300);
-    read_value(stream, marks->field_a8);
+    read_value(stream, marks->building_direction);
+    read_object(stream, marks->builder);
+    STREAM_PART(marks->shown_tiles, read);
+    read_value(stream, marks->reaches_shown);
+    STREAM_PART(marks->reaches, read);
+    read_value(stream, marks->ground_marks_shown);
+    read_value(stream, marks->orders_shown);
+    read_value(stream, marks->all_orders_shown);
+    STREAM_PART(marks->units, read);
+    read_value(stream, marks->ordered_building_count);
     return stream;
 }
 
@@ -2145,14 +2148,14 @@ static __forceinline int is_in(MapObject *object, Level *level)
     return object->player_part()->get_level() == level;
 }
 
-void OrderMarks::LS_005398b0(Level *level)
+void OrderMarks::let_go_of_level(Level *level)
 {
     if (object && is_in(object, level)) {
         clear(object, 0);
         order_step = 0;
     }
-    if (field_5c && is_in(field_5c, level)) {
-        clear(field_5c, 0);
+    if (builder && is_in(builder, level)) {
+        clear(builder, 0);
         order_step = 0;
     }
     int count = units.count;
@@ -2167,22 +2170,22 @@ void OrderMarks::LS_005398b0(Level *level)
         int marks = units.elements[i].marks.count;
         for (int j = 0; j < marks; ) {
             int gone = 0;
-            if (units.elements[i].marks.elements[j].field_c
-                && units.elements[i].marks.elements[j].field_c->target_object
-                && ((MapObject *)units.elements[i].marks.elements[j].field_c->target_object)->player_part()
-                && is_in((MapObject *)units.elements[i].marks.elements[j].field_c->target_object, level)) {
-                clear(units.elements[i].marks.elements[j].field_c, 0);
+            if (units.elements[i].marks.elements[j].command
+                && units.elements[i].marks.elements[j].command->target_object
+                && ((MapObject *)units.elements[i].marks.elements[j].command->target_object)->player_part()
+                && is_in((MapObject *)units.elements[i].marks.elements[j].command->target_object, level)) {
+                clear(units.elements[i].marks.elements[j].command, 0);
                 gone = 1;
             }
-            if (units.elements[i].marks.elements[j].field_10
-                && is_in(units.elements[i].marks.elements[j].field_10, level)) {
-                clear(units.elements[i].marks.elements[j].field_10, 0);
+            if (units.elements[i].marks.elements[j].building
+                && is_in(units.elements[i].marks.elements[j].building, level)) {
+                clear(units.elements[i].marks.elements[j].building, 0);
                 gone = 1;
             }
-            if (units.elements[i].marks.elements[j].field_68
-                && units.elements[i].marks.elements[j].field_68->player_part()
-                && is_in(units.elements[i].marks.elements[j].field_68, level)) {
-                clear(units.elements[i].marks.elements[j].field_68, 0);
+            if (units.elements[i].marks.elements[j].target
+                && units.elements[i].marks.elements[j].target->player_part()
+                && is_in(units.elements[i].marks.elements[j].target, level)) {
+                clear(units.elements[i].marks.elements[j].target, 0);
                 gone = 1;
             }
             if (gone) {
@@ -2197,8 +2200,8 @@ void OrderMarks::LS_005398b0(Level *level)
 
 // --- the footprint of a building --------------------------------------------
 
-void OrderMarks::FUN_0053ca20(const RECT *edges, MapObject *building,
-                              const Position *tile, int direction, int how, int on)
+void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
+                                const Position *tile, int direction, int how, int on)
 {
     if (!building)
         return;
@@ -2241,10 +2244,10 @@ void OrderMarks::FUN_0053ca20(const RECT *edges, MapObject *building,
             if (cells & 1 << (15 - row * 4 - column))
                 set_mark(tile->x - corner_x + column, tile->y - corner_y + row,
                          tile->z, mark);
-    // The two tiles 0x429e00 gives
+    // The two tiles Building::door_points gives
     int first_x, first_y, second_x, second_y;
-    ((Building *)building)->FUN_00429e00(tile->x, tile->y, direction << 6,
-                                         &first_x, &first_y, &second_x, &second_y);
+    ((Building *)building)->door_points(tile->x, tile->y, direction << 6,
+                                        &first_x, &first_y, &second_x, &second_y);
     int way = on ? 10 : 0;
     if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
         && first_y < edges->bottom)
@@ -2390,9 +2393,9 @@ void OrderMarks::FUN_0053ca20(const RECT *edges, MapObject *building,
         set_mark(x, y, tile->z, on ? mark : 0);
 }
 
-void OrderMarks::FUN_0053c770(RECT edges, int border, const Position *from,
-                              const Position *to, int layer, const Position *tile,
-                              int side, int a, int kinds, int other, int mark, int on)
+void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from,
+                                    const Position *to, int layer, const Position *tile,
+                                    int side, int a, int kinds, int other, int mark, int on)
 {
     Position end(0, 0, 0);
     Position first(0, 0, 0);
@@ -2457,9 +2460,9 @@ void OrderMarks::FUN_0053c770(RECT edges, int border, const Position *from,
     default:
         return;
     }
-    FUN_0053c430(edges, border, tile, &end, layer, a, kinds, other, mark, on);
+    mark_area(edges, border, tile, &end, layer, a, kinds, other, mark, on);
     if (first.x <= last.x && first.y <= last.y)
-        FUN_0053c430(edges, border, &first, &last, layer, a, kinds, other, mark, on);
+        mark_area(edges, border, &first, &last, layer, a, kinds, other, mark, on);
 }
 
 // --- an order's place, tile by tile -----------------------------------------
@@ -2477,13 +2480,13 @@ static __forceinline int is_tile(const Position &tile, int x, int y, int layer)
     return x == tile.x && y == tile.y && layer == tile.z;
 }
 
-int OrderMarks::FUN_0053ae20(int x, int y, int layer)
+int OrderMarks::give_place(int x, int y, int layer)
 {
     switch (order_step) {
     case 1:
-        switch (field_8) {
+        switch (place_kind) {
         case 0:
-            if (field_c) {
+            if (place_shown) {
                 set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
                 mark_all(1);
             }
@@ -2491,18 +2494,18 @@ int OrderMarks::FUN_0053ae20(int x, int y, int layer)
         case 8:
         case 9:
             if (DRAWS_WATER)
-                FUN_005439c0(&field_60, marked_tile.z, field_58, 0);
-            if (!field_48)
+                mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
+            if (!tile_states)
                 return 0;
-            if (field_8 == 8) {
+            if (place_kind == 8) {
                 mark_building(0);
                 mark_all(1);
             } else {
-                FUN_0053d0b0(&marked_tile, field_48, 0);
+                mark_tile(&marked_tile, tile_states, 0);
                 show();
             }
-            clear(object, DAT_0073675c);
-            clear(field_5c, DAT_0073675c);
+            clear(object, g_null_object_marks);
+            clear(builder, g_null_object_marks);
             break;
         default:
             return 1;
@@ -2514,10 +2517,10 @@ int OrderMarks::FUN_0053ae20(int x, int y, int layer)
         order_step = 3;
         return 0;
     case 3:
-        switch (field_8) {
+        switch (place_kind) {
         case 1:
         case 2:
-            FUN_0053bd80(&field_28, marked_tile.z, field_18, field_1c, 0);
+            mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             mark_all(1);
             break;
         case 7:
@@ -2528,22 +2531,22 @@ int OrderMarks::FUN_0053ae20(int x, int y, int layer)
         order_step = 0;
         return 1;
     case 4:
-        FUN_0053d270(0);
+        mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
         order_step = 5;
         return 0;
     case 5:
-        FUN_0053c190(&field_28, marked_tile.z, 0);
+        mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
         order_step = 0;
         return 1;
     case 6:
-        FUN_0053d270(0);
+        mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
         order_step = 7;
         return 0;
     case 7:
-        FUN_0053c190(&field_28, marked_tile.z, 0);
+        mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
         order_step = 0;
         return 1;
@@ -2552,7 +2555,7 @@ int OrderMarks::FUN_0053ae20(int x, int y, int layer)
         order_step = 9;
         return 0;
     case 9:
-        FUN_0053c300(&field_28, marked_tile.z, 0);
+        mark_tiles(&tiles, marked_tile.z, 0);
         show();
         order_step = 0;
         return 1;
@@ -2561,7 +2564,7 @@ int OrderMarks::FUN_0053ae20(int x, int y, int layer)
         order_step = 11;
         return 0;
     case 11:
-        FUN_0053c300(&field_28, marked_tile.z, 0);
+        mark_tiles(&tiles, marked_tile.z, 0);
         show();
         order_step = 0;
         return 1;
@@ -2573,24 +2576,24 @@ extern "C" int is_paused();             // whether the game is paused
 
 // Whether the part shown hasn't seen a tile (it's its player's bit, set)
 #define UNSEEN(x, y, layer)                                                                 \
-    (DAT_00767f70[layer][(y) >> 2][(x) >> 2] & marked_part->player->player_bit)
+    (g_unseen_cells[layer][(y) >> 2][(x) >> 2] & marked_part->player->player_bit)
 #define UNSEEN_TILE(tile) UNSEEN((tile).x, (tile).y, (tile).z)
 
 // While the game is paused what the camera shows may have changed: the
 // places a bridge can begin at marked again
 #define SHOW_AGAIN                                                                          \
     if (is_paused()) {                                                                      \
-        Inline_006ffa90 shown;                                                              \
-        g_interface->FUN_00481360(&shown);                                                  \
-        if (!same(shown, field_60)) {                                                       \
-            FUN_0053d270(0);                                                                \
+        EmptyRect shown;                                                                    \
+        g_interface->get_shown_tiles(&shown);                                               \
+        if (!same(shown, shown_tiles)) {                                                    \
+            mark_bridge_starts(0);                                                          \
             show();                                                                         \
-            field_60 = shown;                                                               \
-            FUN_0053d270(1);                                                                \
+            shown_tiles = shown;                                                            \
+            mark_bridge_starts(1);                                                          \
         }                                                                                   \
     }
 
-int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
+int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
 {
     if (!a) {
         switch (order_step) {
@@ -2598,189 +2601,189 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
         case 1:
         case 2:
             if (is_tile(marked_tile, x, y, layer))
-                return field_48;
+                return tile_states;
             break;
         case 3:
-            if (is_tile(field_42, x, y, layer))
-                return field_48;
+            if (is_tile(other_end, x, y, layer))
+                return tile_states;
             break;
         case 4:
         case 6:
         case 8:
         case 10:
             if (is_tile(marked_tile, x, y, layer))
-                return field_48;
+                return tile_states;
             break;
         case 5:
         case 7:
         case 9:
         case 11:
-            if (is_tile(field_42, x, y, layer))
-                return field_48;
+            if (is_tile(other_end, x, y, layer))
+                return tile_states;
             break;
         default:
             return 1;
         }
     }
-    switch (field_8) {
+    switch (place_kind) {
     case 0:
-        if (field_c) {
+        if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
         }
         put_tile(marked_tile, x, y, layer);
-        if (field_c)
-            set_mark(marked_tile.x, marked_tile.y, marked_tile.z, field_c);
+        if (place_shown)
+            set_mark(marked_tile.x, marked_tile.y, marked_tile.z, place_shown);
         if (UNSEEN_TILE(marked_tile))
-            field_48 = 0;
+            tile_states = 0;
         else
-            field_48 = 1;
-        return field_48;
+            tile_states = 1;
+        return tile_states;
     case 1:
     case 2:
         if (order_step == 2) {
             put_tile(marked_tile, x, y, layer);
-            if (!UNSEEN_TILE(marked_tile) && fits(field_9, layer)
-                && (!(field_14 & 0x20)
-                    || marked_part->LS_004d1090(marked_tile.x, marked_tile.y, marked_tile.z)))
-                field_48 = 1;
+            if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer)
+                && (!(ground_kinds & 0x20)
+                    || marked_part->is_near_starting_place(marked_tile.x, marked_tile.y, marked_tile.z)))
+                tile_states = 1;
             else
-                field_48 = 0;
-            return field_48;
+                tile_states = 0;
+            return tile_states;
         }
-        FUN_0053bd80(&field_28, marked_tile.z, field_18, field_1c, 0);
+        mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
         show();
-        put_tile(field_42, x, y, layer);
-        line_tiles(by_value(marked_tile), by_value(field_42), field_8 == 1 ? 1 : 2, &field_28);
+        put_tile(other_end, x, y, layer);
+        line_tiles(by_value(marked_tile), by_value(other_end), place_kind == 1 ? 1 : 2, &tiles);
         {
             int border = marked_part->get_level()->border;
             const RECT *edges = &marked_part->get_level()->edges;
-            FUN_0053bad0(*edges, border, &field_28, marked_tile.z, field_10, field_14);
+            keep_possible_tiles(*edges, border, &tiles, marked_tile.z, is_area, ground_kinds);
         }
-        if (!fits(field_9, layer)) {
-            field_48 = 0;
-            return field_48;
+        if (!fits(place_layers, layer)) {
+            tile_states = 0;
+            return tile_states;
         }
-        FUN_0053bd80(&field_28, marked_tile.z, field_18, field_1c, 1);
-        if (UNSEEN_TILE(field_42))
-            field_48 = 0;
+        mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 1);
+        if (UNSEEN_TILE(other_end))
+            tile_states = 0;
         else
-            field_48 = 1;
-        return field_48;
+            tile_states = 1;
+        return tile_states;
     case 3:
         if (order_step == 4) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
-                field_48 = 0;
+                tile_states = 0;
             else
-                field_48 = FUN_004402b0(marked_tile.x, marked_tile.y, marked_tile.z);
-            return field_48;
+                tile_states = can_begin_wide_bridge(marked_tile.x, marked_tile.y, marked_tile.z);
+            return tile_states;
         } else {
-            FUN_0053c190(&field_28, marked_tile.z, 0);
+            mark_bridge_tiles(&tiles, marked_tile.z, 0);
             mark_all(1);
-            put_tile(field_42, x, y, layer);
+            put_tile(other_end, x, y, layer);
             int height;
-            field_48 = FUN_00440820(by_value(marked_tile), by_value(field_42), &field_28, &height);
-            if (UNSEEN_TILE(field_42))
-                field_48 = 0;
-            if (!fits(field_9, layer))
+            tile_states = plan_bridge(by_value(marked_tile), by_value(other_end), &tiles, &height);
+            if (UNSEEN_TILE(other_end))
+                tile_states = 0;
+            if (!fits(place_layers, layer))
                 return 0;
-            FUN_0053c190(&field_28, marked_tile.z, 1);
-            return field_48;
+            mark_bridge_tiles(&tiles, marked_tile.z, 1);
+            return tile_states;
         }
     case 4:
         if (order_step == 6) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
-                field_48 = 0;
+                tile_states = 0;
             else
-                field_48 = FUN_004403e0(marked_tile.x, marked_tile.y, marked_tile.z);
-            return field_48;
+                tile_states = can_begin_narrow_bridge(marked_tile.x, marked_tile.y, marked_tile.z);
+            return tile_states;
         } else {
-            FUN_0053c190(&field_28, marked_tile.z, 0);
+            mark_bridge_tiles(&tiles, marked_tile.z, 0);
             mark_all(1);
-            put_tile(field_42, x, y, layer);
+            put_tile(other_end, x, y, layer);
             int height;
-            field_48 = FUN_00441370(by_value(marked_tile), by_value(field_42), &field_28, &height);
-            if (UNSEEN_TILE(field_42))
-                field_48 = 0;
-            if (!fits(field_9, layer))
+            tile_states = FUN_00441370(by_value(marked_tile), by_value(other_end), &tiles, &height);
+            if (UNSEEN_TILE(other_end))
+                tile_states = 0;
+            if (!fits(place_layers, layer))
                 return 0;
-            FUN_0053c190(&field_28, marked_tile.z, 1);
-            return field_48;
+            mark_bridge_tiles(&tiles, marked_tile.z, 1);
+            return tile_states;
         }
     case 5:
         if (order_step == 8) {
             put_tile(marked_tile, x, y, layer);
-            field_48 = FUN_00443ce0(marked_tile.x, marked_tile.y, marked_tile.z);
-            if (field_48 && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
+            tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
+            if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x - 1, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x + 1, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x, marked_tile.y + 1, marked_tile.z))
-                field_48 = 0;
-            return field_48;
+                tile_states = 0;
+            return tile_states;
         }
-        FUN_0053c300(&field_28, marked_tile.z, 0);
+        mark_tiles(&tiles, marked_tile.z, 0);
         mark_all(1);
-        put_tile(field_42, x, y, layer);
-        field_48 = FUN_00443d40(by_value(marked_tile), by_value(field_42), &field_28);
-        if (!fits(field_9, layer))
+        put_tile(other_end, x, y, layer);
+        tile_states = plan_tunnel(by_value(marked_tile), by_value(other_end), &tiles);
+        if (!fits(place_layers, layer))
             return 0;
-        FUN_0053c300(&field_28, marked_tile.z, 1);
-        return field_48;
+        mark_tiles(&tiles, marked_tile.z, 1);
+        return tile_states;
     case 6:
         if (order_step == 10) {
             put_tile(marked_tile, x, y, layer);
-            field_48 = FUN_00443ce0(marked_tile.x, marked_tile.y, marked_tile.z);
-            if (field_48 && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
+            tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
+            if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x - 1, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x + 1, marked_tile.y, marked_tile.z)
                 && UNSEEN(marked_tile.x, marked_tile.y + 1, marked_tile.z))
-                field_48 = 0;
-            return field_48;
+                tile_states = 0;
+            return tile_states;
         }
-        FUN_0053c300(&field_28, marked_tile.z, 0);
+        mark_tiles(&tiles, marked_tile.z, 0);
         mark_all(1);
-        put_tile(field_42, x, y, layer);
-        field_48 = FUN_00444080(by_value(marked_tile), by_value(field_42), &field_28);
-        if (!fits(field_9, layer))
+        put_tile(other_end, x, y, layer);
+        tile_states = plan_narrow_tunnel(by_value(marked_tile), by_value(other_end), &tiles);
+        if (!fits(place_layers, layer))
             return 0;
-        FUN_0053c300(&field_28, marked_tile.z, 1);
-        return field_48;
+        mark_tiles(&tiles, marked_tile.z, 1);
+        return tile_states;
     case 7:
         if (order_step == 2) {
             put_tile(marked_tile, x, y, layer);
-            if (!UNSEEN_TILE(marked_tile) && fits(field_9, layer))
-                field_48 = 1;
+            if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer))
+                tile_states = 1;
             else
-                field_48 = 0;
-            return field_48;
+                tile_states = 0;
+            return tile_states;
         }
         mark_between(0);
         show();
-        put_tile(field_42, x, y, layer);
-        if (!fits(field_9, layer)) {
-            field_48 = 0;
-            return field_48;
+        put_tile(other_end, x, y, layer);
+        if (!fits(place_layers, layer)) {
+            tile_states = 0;
+            return tile_states;
         }
         mark_between(1);
-        if (UNSEEN_TILE(field_42))
-            field_48 = 0;
+        if (UNSEEN_TILE(other_end))
+            tile_states = 0;
         else
-            field_48 = 1;
-        return field_48;
+            tile_states = 1;
+        return tile_states;
     case 8:
         if (!object)
             return 0;
         mark_building(0);
         show();
         if (DRAWS_WATER)
-            FUN_005439c0(&field_60, marked_tile.z, field_58, 1);
+            mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 1);
         put_tile(marked_tile, x, y, layer);
         if (UNSEEN_TILE(marked_tile))
-            field_48 = 0;
+            tile_states = 0;
         else {
             // Asked for a player who isn't the one shown: its for the time
             PlayerPart *part = 0;
@@ -2790,7 +2793,7 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             }
             int kind = ((BuildingValues *)object->entry_values)->kind;
             if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
-                field_48 = ((Building *)object)->FUN_00429c40(&marked_tile);
+                tile_states = ((Building *)object)->FUN_00429c40(&marked_tile);
             else if (b == -1 && marked_part->player->race != RACE_LC) {
                 // Whether one of the builders selected can come to it
                 ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
@@ -2812,94 +2815,94 @@ int OrderMarks::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
                     from.x = builder->position.tile_x();
                     from.y = builder->position.tile_y();
                     from.z = builder->position.z >> 13;
-                    field_48 = ((Building *)object)
-                                   ->FUN_00428630(&marked_tile, field_58, 0, 1, &from);
+                    tile_states = ((Building *)object)
+                                   ->FUN_00428630(&marked_tile, building_direction, 0, 1, &from);
                     release(builder);
                 } else
-                    field_48 = ((Building *)object)->FUN_00428600(&marked_tile, field_58, 0);
+                    tile_states = ((Building *)object)->can_stand_at(&marked_tile, building_direction, 0);
             } else
-                field_48 = ((Building *)object)->FUN_00428600(&marked_tile, field_58, 0);
+                tile_states = ((Building *)object)->can_stand_at(&marked_tile, building_direction, 0);
             if (part)
                 object->set_player_part(part);
         }
         if (is_paused())
-            FUN_00543cf0(0);
-        if (!fits(field_9, layer))
+            follow_camera(0);
+        if (!fits(place_layers, layer))
             return 0;
         if (layer == 1 && ((Building *)object)->building_kind != BUILDING_TUNNEL_ENTRANCE)
             return 0;
         mark_building(1);
-        return field_48 != 0;
+        return tile_states != 0;
     case 9:
-        if (!field_5c || !object)
+        if (!builder || !object)
             return 0;
-        FUN_0053d0b0(&marked_tile, field_48, 0);
+        mark_tile(&marked_tile, tile_states, 0);
         mark_all(1);
         put_tile(marked_tile, x, y, layer);
         if (UNSEEN_TILE(marked_tile))
-            field_48 = 0;
+            tile_states = 0;
         else
-            field_48 = ((Building *)field_5c)
-                           ->FUN_0041e4c0((Building *)object, marked_tile.x,
+            tile_states = ((Building *)builder)
+                           ->can_carry_at((Building *)object, marked_tile.x,
                                           marked_tile.y, marked_tile.z, 0, 0);
-        if (!fits(field_9, layer))
+        if (!fits(place_layers, layer))
             return 0;
-        FUN_0053d0b0(&marked_tile, field_48, 1);
-        return field_48 != 0;
+        mark_tile(&marked_tile, tile_states, 1);
+        return tile_states != 0;
     }
     return 0;
 }
 
 // --- how far the buildings reach, found -------------------------------------
 
-static __forceinline void put_reach(Type_00544a00 &to, MapObject *building)
+static __forceinline void put_reach(BuildingReach &to, MapObject *building)
 {
     const BuildingValues *values = (const BuildingValues *)building->entry_values;
     Position at(&building->position);
-    to.field_0.x = at.x >> 8;
-    to.field_0.y = at.y >> 8;
-    to.field_0.z = 0;
-    to.field_8 = values->field_e8;
-    to.field_c = values->field_ec;
+    to.tile.x = at.x >> 8;
+    to.tile.y = at.y >> 8;
+    to.tile.z = 0;
+    to.first_reach = values->field_e8;
+    to.second_reach = values->field_ec;
 }
 
 // Its fields alone: what lies between them stays as it was
-static __forceinline void copy_reach(Type_00544a00 &to, const Type_00544a00 &from)
+static __forceinline void copy_reach(BuildingReach &to, const BuildingReach &from)
 {
-    to.field_0.copy(from.field_0);
-    to.field_8 = from.field_8;
-    to.field_c = from.field_c;
+    to.tile.copy(from.tile);
+    to.first_reach = from.first_reach;
+    to.second_reach = from.second_reach;
 }
 
-static __forceinline void construct_elements(Type_00544a00 *elements, int count)
+static __forceinline void construct_elements(BuildingReach *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
-        new (&elements->field_0) Position;
+        new (&elements->tile) Position;
 }
 
-void OrderMarks::FUN_0053de20()
+void OrderMarks::find_reaches()
 {
-    Type_00544a00 reach;
-    if (field_74.count > 0)
-        field_74.count = 0;
+    BuildingReach reach;
+    if (reaches.count > 0)
+        reaches.count = 0;
     if (marked_part->player->race == RACE_LC)
         return;
-    ObjectArray **sources = marked_part->FUN_004c82d0();
+    ObjectArray **sources = marked_part->get_sources();
     int i = -1;
     while (List<ByDeleting>::next_live(*sources, i)) {
         Building *source = (Building *)(*sources)->elements[i];
         put_reach(reach, source);
-        int index = field_74.count;
-        field_74.FUN_00544a00(index + 1, -1, 1);
-        copy_reach(field_74.elements[index], reach);
+        int index = reaches.count;
+        reaches.set_size(index + 1, -1, 1);
+        copy_reach(reaches.elements[index], reach);
         ObjectArray **supplied = &((Building *)(*sources)->elements[i])->supplied;
         int j = -1;
         while (List<ByDestructor>::next_live(*supplied, j)) {
             put_reach(reach, (MapObject *)(*supplied)->elements[j]);
-            index = field_74.count;
-            array_set_size(&field_74, index + 1);
-            copy_reach(field_74.elements[index], reach);
+            index = reaches.count;
+            array_set_size(&reaches, index + 1);
+            copy_reach(reaches.elements[index], reach);
         }
     }
 }
@@ -2923,7 +2926,7 @@ static __forceinline void remove_all(OrderMarkArray *marks)
     }
 }
 
-static __forceinline void remove_all(Class_00730a68 *ordered)
+static __forceinline void remove_all(OrderedVehicleArray *ordered)
 {
     if (ordered->count > 0) {
         OrderedVehicle *gone = ordered->elements;
@@ -2937,29 +2940,29 @@ static __forceinline void remove_all(Class_00730a68 *ordered)
 static __forceinline void add(OrderMarkArray *marks, const OrderMark *mark)
 {
     int index = marks->count;
-    marks->FUN_00544640(index + 1, -1, 1);
-    marks->elements[index].FUN_005377f0(mark);
+    marks->set_size(index + 1, -1, 1);
+    marks->elements[index].assign(mark);
 }
 
 static __forceinline void add(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
 {
     int index = orders->count;
-    orders->FUN_00544be0(index + 1, -1, 1);
-    orders->elements[index].FUN_00537e60(one);
+    orders->set_size(index + 1, -1, 1);
+    orders->elements[index].assign(one);
 }
 
 static __forceinline void put_first(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
 {
     int size = orders->count;
     if (size <= 0)
-        orders->FUN_00544be0(1, -1, 1);
+        orders->set_size(1, -1, 1);
     else {
-        orders->FUN_00544be0(size + 1, -1, 1);
+        orders->set_size(size + 1, -1, 1);
         destruct_elements(&orders->elements[size], 1);
-        FUN_0071eb10(&orders->elements[1], orders->elements, size * sizeof *orders->elements);
+        move_bytes(&orders->elements[1], orders->elements, size * sizeof *orders->elements);
         construct_elements(orders->elements, 1);
     }
-    orders->elements[0].FUN_00537e60(one);
+    orders->elements[0].assign(one);
 }
 
 // An empty one on the stack, its destructor inline
@@ -2982,24 +2985,24 @@ static __forceinline int is_of_kind(CountedObject *object, unsigned kind)
     return (object->class_bits() & kind) == kind;
 }
 
-void OrderMarks::FUN_0053ea40()
+void OrderMarks::selection_changed()
 {
     BYTE changed = 0;
-    if (!field_8c)
+    if (!orders_shown)
         return;
     if (marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);
         destroy(made);
-        FUN_0053f0b0(&units.elements[0]);
+        mark_ordered_buildings(&units.elements[0]);
         changed = 1;
     }
     int count = units.count;
     for (int n = 0; n < count;) {
         OrderedUnitMarks *orders = &units.elements[n];
         if ((orders->source == 1 || orders->source == 2)
-            && !(orders->unit && orders->unit->FUN_0049bd90_s295()
+            && !(orders->unit && orders->unit->is_selected()
                  && units.elements[n].unit->flags & 4
                  && units.elements[n].unit->player_part()->get_level()
                         == marked_part->get_level())) {
@@ -3017,9 +3020,9 @@ void OrderMarks::FUN_0053ea40()
         if (object->player_part()->player->player_bit != marked_part->player->player_bit)
             continue;
         if (!(is_of_kind(object, 0x2c00101) || is_of_kind(object, 0x8c00101)
-              || field_90 && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
+              || all_orders_shown && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
               || is_of_kind(object, 0x10101)
-                 && (((Building *)object)->FUN_0042ea00()
+                 && (((Building *)object)->get_makes_units()
                      || ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER
                      || ((Building *)object)->building_kind == BUILDING_TRANSPORT_CENTER
                      || ((Building *)object)->building_kind == BUILDING_TELEPORT
@@ -3035,34 +3038,34 @@ void OrderMarks::FUN_0053ea40()
                 MADE_ORDERS(made);
                 add(&units, &made);
                 destroy(made);
-                FUN_00540ac0(object, &units.elements[units.count - 1]);
+                mark_gathering_point(object, &units.elements[units.count - 1]);
             } else {
                 MADE_ORDERS(made);
                 add(&units, &made);
                 destroy(made);
-                FUN_0053f690(object, &units.elements[units.count - 1]);
+                mark_unit_orders(object, &units.elements[units.count - 1]);
             }
             changed |= 1;
         }
     }
-    FUN_005437a0(changed);
+    show_changes(changed);
 }
 
 // The player's buildings ordered, those on their way after them
-extern "C" Class_00730a68 DAT_007814a0;
+extern "C" OrderedVehicleArray g_ordered_buildings;
 extern "C" BYTE DAT_007814b4;           // bit 0 once it's made
 
 extern "C" void __cdecl FUN_0053f420()
 {
-    set_vftable(&DAT_007814a0, &Class_00730a88::vftable);
-    if (DAT_007814a0.elements) {
-        OrderedVehicle *gone = DAT_007814a0.elements;
-        for (int count = DAT_007814a0.count; count; count--, gone++)
+    set_vftable(&g_ordered_buildings, &Class_00730a88::vftable);
+    if (g_ordered_buildings.elements) {
+        OrderedVehicle *gone = g_ordered_buildings.elements;
+        for (int count = g_ordered_buildings.count; count; count--, gone++)
             gone->deleting_destructor(0);
-        deallocate(DAT_007814a0.elements);
-        DAT_007814a0.elements = 0;
+        deallocate(g_ordered_buildings.elements);
+        g_ordered_buildings.elements = 0;
     }
-    set_vftable(&DAT_007814a0, &ArrayRoot::vftable);
+    set_vftable(&g_ordered_buildings, &ArrayRoot::vftable);
 }
 
 static __forceinline void copy_ordered(OrderedVehicle *to, const OrderedVehicle *from, int count)
@@ -3071,42 +3074,42 @@ static __forceinline void copy_ordered(OrderedVehicle *to, const OrderedVehicle 
         (to++)->FUN_00474cd0(from++);
 }
 
-void OrderMarks::FUN_0053f0b0(OrderedUnitMarks *orders)
+void OrderMarks::mark_ordered_buildings(OrderedUnitMarks *orders)
 {
     orders->source = 0;
-    orders->field_10 = -1;
-    orders->field_14 = -1;
-    orders->field_18 = 0;
-    clear(orders->unit, DAT_0073675c);
+    orders->last_first_order = -1;
+    orders->last_order_count = -1;
+    orders->last_repeats = 0;
+    clear(orders->unit, g_null_object_marks);
     remove_all(&orders->marks);
     if (!(DAT_007814b4 & 1)) {
         DAT_007814b4 |= 1;
-        construct_array(&DAT_007814a0);
+        construct_array(&g_ordered_buildings);
         atexit(FUN_0053f420);
     }
-    remove_all(&DAT_007814a0);
-    const Class_00730a68 *from = &marked_part->player->ordered_vehicles;
-    DAT_007814a0.FUN_00474350(from->count, -1, 1);
-    copy_ordered(DAT_007814a0.elements, from->elements, from->count);
-    from = &marked_part->player->field_ec;
-    int waiting = DAT_007814a0.count;
-    DAT_007814a0.FUN_00474350(waiting + from->count, -1, 1);
-    copy_ordered(&DAT_007814a0.elements[waiting], from->elements, from->count);
-    field_a8 = DAT_007814a0.count;
-    int count = DAT_007814a0.count;
+    remove_all(&g_ordered_buildings);
+    const OrderedVehicleArray *from = &marked_part->player->ordered_vehicles;
+    g_ordered_buildings.set_size(from->count, -1, 1);
+    copy_ordered(g_ordered_buildings.elements, from->elements, from->count);
+    from = &marked_part->player->orders_on_their_way;
+    int waiting = g_ordered_buildings.count;
+    g_ordered_buildings.set_size(waiting + from->count, -1, 1);
+    copy_ordered(&g_ordered_buildings.elements[waiting], from->elements, from->count);
+    ordered_building_count = g_ordered_buildings.count;
+    int count = g_ordered_buildings.count;
     for (int i = 0; i < count; i++) {
-        const OrderedVehicle *ordered = &DAT_007814a0.elements[i];
-        if (ordered->command && ordered->field_8 == marked_part) {
+        const OrderedVehicle *ordered = &g_ordered_buildings.elements[i];
+        if (ordered->command && ordered->paying_part == marked_part) {
             MADE_MARK(mark);
-            FUN_0053f480(&mark, ordered, waiting <= i);
+            set_building_mark(&mark, ordered, waiting <= i);
             add(&orders->marks, &mark);
             mark.destroy();
         }
     }
-    remove_all(&DAT_007814a0);
+    remove_all(&g_ordered_buildings);
 }
 
-void OrderMarks::FUN_0053f690(CActive *unit, OrderedUnitMarks *orders)
+void OrderMarks::mark_unit_orders(CActive *unit, OrderedUnitMarks *orders)
 {
     remove_all(&orders->marks);
     orders->source = 1;
@@ -3115,21 +3118,21 @@ void OrderMarks::FUN_0053f690(CActive *unit, OrderedUnitMarks *orders)
     if (!unit)
         return;
     if (is_of_kind(unit, 0xc00101))
-        command = (UnitCommand *)((ScriptedUnit *)unit)->field_fc.object;
+        command = (UnitCommand *)((ScriptedUnit *)unit)->command_in_hand.object;
     else if (is_of_kind(unit, 0x20101))
-        command = ((UnitList *)unit)->field_150;
+        command = ((UnitList *)unit)->list_command;
     if (command) {
         MADE_MARK(mark);
-        if (FUN_0053ff90(unit, command, 1, &mark))
+        if (mark_command(unit, command, 1, &mark))
             add(&orders->marks, &mark);
         mark.destroy();
     }
     int repeats = unit->command_flags & 1;
     int count = unit->commands.count;
     int i = unit->command_index;
-    orders->field_10 = i;
-    orders->field_14 = count;
-    orders->field_18 = repeats;
+    orders->last_first_order = i;
+    orders->last_order_count = count;
+    orders->last_repeats = repeats;
     if (i < 0) {
         if (repeats || i == -2)
             i = 0;
@@ -3138,12 +3141,12 @@ void OrderMarks::FUN_0053f690(CActive *unit, OrderedUnitMarks *orders)
     if (i >= 0)
         for (; i < count; i++) {
             MADE_MARK(mark);
-            if (FUN_0053ff90(unit, (UnitCommand *)unit->commands.elements[i], 0, &mark))
+            if (mark_command(unit, (UnitCommand *)unit->commands.elements[i], 0, &mark))
                 add(&orders->marks, &mark);
             mark.destroy();
         }
-    if (field_90)
-        FUN_0053f9f0(unit, orders);
+    if (all_orders_shown)
+        mark_own_work(unit, orders);
 }
 
 // --- the orders found, brought up to date --------------------------------
@@ -3157,82 +3160,82 @@ static __forceinline void put_first(OrderMarkArray *marks, const OrderMark *mark
     else {
         array_set_size(marks, size + 1);
         destruct_elements(&marks->elements[size], 1);
-        FUN_0071eb10(&marks->elements[1], marks->elements, size * sizeof *marks->elements);
+        move_bytes(&marks->elements[1], marks->elements, size * sizeof *marks->elements);
         construct_elements(marks->elements, 1);
     }
-    marks->elements[0].FUN_005377f0(mark);
+    marks->elements[0].assign(mark);
 }
 
 // The function's own list of what's ordered
-extern "C" Class_00730a68 DAT_00781488;
+extern "C" OrderedVehicleArray g_own_ordered_vehicles;
 extern "C" BYTE DAT_0078149c;           // bit 0 once it's made
 
 extern "C" void __cdecl FUN_00541480()
 {
-    set_vftable(&DAT_00781488, &Class_00730a88::vftable);
-    if (DAT_00781488.elements) {
-        OrderedVehicle *gone = DAT_00781488.elements;
-        for (int count = DAT_00781488.count; count; count--, gone++)
+    set_vftable(&g_own_ordered_vehicles, &Class_00730a88::vftable);
+    if (g_own_ordered_vehicles.elements) {
+        OrderedVehicle *gone = g_own_ordered_vehicles.elements;
+        for (int count = g_own_ordered_vehicles.count; count; count--, gone++)
             gone->deleting_destructor(0);
-        deallocate(DAT_00781488.elements);
-        DAT_00781488.elements = 0;
+        deallocate(g_own_ordered_vehicles.elements);
+        g_own_ordered_vehicles.elements = 0;
     }
-    set_vftable(&DAT_00781488, &ArrayRoot::vftable);
+    set_vftable(&g_own_ordered_vehicles, &ArrayRoot::vftable);
 }
 
 // Whether a mark is of what a command orders: the building, its tile and its
 // direction
 static __forceinline int is_ordered(const OrderMark *mark, const UnitCommand *command)
 {
-    return command->field_1c == (int)mark->field_10->entry_id
-        && command->parameters[0] == mark->field_14 && command->parameters[1] == mark->field_18
-        && command->parameters[2] == mark->field_1c && command->parameters[3] == mark->field_20;
+    return command->field_1c == (int)mark->building->entry_id
+        && command->parameters[0] == mark->tile_x && command->parameters[1] == mark->tile_y
+        && command->parameters[2] == mark->tile_layer && command->parameters[3] == mark->direction;
 }
 
-BYTE OrderMarks::FUN_00540f60(OrderedUnitMarks *orders)
+BYTE OrderMarks::refresh_ordered_buildings(OrderedUnitMarks *orders)
 {
     if (!(DAT_0078149c & 1)) {
         DAT_0078149c |= 1;
-        construct_array(&DAT_00781488);
+        construct_array(&g_own_ordered_vehicles);
         atexit(FUN_00541480);
     }
-    remove_all(&DAT_00781488);
+    remove_all(&g_own_ordered_vehicles);
     BYTE changed = 0;
-    const Class_00730a68 *from = &marked_part->player->ordered_vehicles;
-    DAT_00781488.FUN_00474350(from->count, -1, 1);
-    copy_ordered(DAT_00781488.elements, from->elements, from->count);
-    int waiting = DAT_00781488.count;
-    from = &marked_part->player->field_ec;
-    DAT_00781488.FUN_00474350(waiting + from->count, -1, 1);
-    copy_ordered(&DAT_00781488.elements[waiting], from->elements, from->count);
-    int count = DAT_00781488.count;
-    if (count == field_a8) {
-        remove_all(&DAT_00781488);
+    const OrderedVehicleArray *from = &marked_part->player->ordered_vehicles;
+    g_own_ordered_vehicles.set_size(from->count, -1, 1);
+    copy_ordered(g_own_ordered_vehicles.elements, from->elements, from->count);
+    int waiting = g_own_ordered_vehicles.count;
+    from = &marked_part->player->orders_on_their_way;
+    g_own_ordered_vehicles.set_size(waiting + from->count, -1, 1);
+    copy_ordered(&g_own_ordered_vehicles.elements[waiting], from->elements, from->count);
+    int count = g_own_ordered_vehicles.count;
+    if (count == ordered_building_count) {
+        remove_all(&g_own_ordered_vehicles);
         return 0;
     }
-    field_a8 = count;
+    ordered_building_count = count;
     int marks = orders->marks.count;
     for (int n = 0; n < marks;) {
         OrderMark *mark = &orders->marks.elements[n];
         int i;
         for (i = 0; i < count; i++) {
-            const OrderedVehicle *ordered = &DAT_00781488.elements[i];
-            if (ordered->command && ordered->field_8 == marked_part
+            const OrderedVehicle *ordered = &g_own_ordered_vehicles.elements[i];
+            if (ordered->command && ordered->paying_part == marked_part
                 && is_ordered(mark, ordered->command))
                 break;
         }
         if (i == count) {
             changed |= 2;
-            FUN_005432c0(mark, 0);
+            show_mark(mark, 0);
             orders->marks.remove_at(n);
             marks--;
         } else
             n++;
     }
     for (int i = 0; i < count; i++) {
-        const OrderedVehicle *ordered = &DAT_00781488.elements[i];
+        const OrderedVehicle *ordered = &g_own_ordered_vehicles.elements[i];
         const UnitCommand *command = ordered->command;
-        if (!command || ordered->field_8 != marked_part)
+        if (!command || ordered->paying_part != marked_part)
             continue;
         int k;
         int known = orders->marks.count;
@@ -3241,17 +3244,17 @@ BYTE OrderMarks::FUN_00540f60(OrderedUnitMarks *orders)
                 break;
         if (k == known) {
             MADE_MARK(mark);
-            FUN_0053f480(&mark, ordered, waiting <= i);
+            set_building_mark(&mark, ordered, waiting <= i);
             add(&orders->marks, &mark);
             changed |= 1;
             mark.destroy();
         }
     }
-    remove_all(&DAT_00781488);
+    remove_all(&g_own_ordered_vehicles);
     return changed;
 }
 
-BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
+BYTE OrderMarks::refresh_unit_orders(OrderedUnitMarks *orders)
 {
     CActive *unit = orders->unit;
     BYTE changed = 0;
@@ -3259,51 +3262,51 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
         return 2;
     UnitCommand *command = 0;
     if (is_of_kind(unit, 0xc00101))
-        command = (UnitCommand *)((ScriptedUnit *)unit)->field_fc.object;
+        command = (UnitCommand *)((ScriptedUnit *)unit)->command_in_hand.object;
     else if (is_of_kind(unit, 0x20101))
-        command = ((UnitList *)unit)->field_150;
+        command = ((UnitList *)unit)->list_command;
     int count = unit->commands.count;
     int first = unit->command_index;
     int repeats = unit->command_flags & 1;
     int kept = 0;
     int is_new;
-    if (orders->marks.count > 0 && orders->marks.elements[0].field_8 == 1) {
+    if (orders->marks.count > 0 && orders->marks.elements[0].place_owner == 1) {
         OrderMark *mark = &orders->marks.elements[0];
-        if (mark->field_c == command) {
-            int kind = mark->field_4;
+        if (mark->command == command) {
+            int kind = mark->mark_kind;
             int left = 0;
             kept = 1;
             is_new = 0;
             if (kind >= 0 && kind <= 5) {
                 if (is_of_kind(unit, 0x2c00101))
-                    left = FUN_005429d0((BuilderVehicle *)unit, &orders->marks.elements[0],
-                                        &changed);
+                    left = drop_done_builder_points((BuilderVehicle *)unit, &orders->marks.elements[0],
+                                                    &changed);
             } else if (kind >= 6 && kind <= 7) {
                 if (is_of_kind(unit, 0x8c00101))
-                    left = FUN_00542b10((MineLayer *)unit, &orders->marks.elements[0],
-                                        &changed);
+                    left = drop_done_layer_points((MineLayer *)unit, &orders->marks.elements[0],
+                                                  &changed);
             } else
-                left = FUN_00542ca0((Vehicle *)unit, mark, &changed);
+                left = refresh_carrier_mark((Vehicle *)unit, mark, &changed);
             if (!left)
                 orders->marks.remove_at(0);
         } else {
-            FUN_005432c0(mark, 0);
+            show_mark(mark, 0);
             orders->marks.remove_at(0);
             changed |= 2;
             is_new = command != 0;
         }
     } else
         is_new = command != 0;
-    if (field_90) {
+    if (all_orders_shown) {
         int marks = orders->marks.count;
         for (int i = kept != 0; i < marks;) {
             OrderMark *mark = &orders->marks.elements[i];
-            if (mark->field_4 >= 9 && !FUN_00542ca0((Vehicle *)unit, mark, &changed)) {
+            if (mark->mark_kind >= 9 && !refresh_carrier_mark((Vehicle *)unit, mark, &changed)) {
                 mark = &orders->marks.elements[i];
-                if (!mark->field_8) {
-                    if (mark->field_4 == 9)
+                if (!mark->place_owner) {
+                    if (mark->mark_kind == 9)
                         orders->current_count &= ~1;
-                    else if (mark->field_4 == 10)
+                    else if (mark->mark_kind == 10)
                         orders->current_count &= ~2;
                     else
                         orders->current_count &= ~4;
@@ -3313,12 +3316,13 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
             } else
                 i++;
         }
-        FUN_00542430(orders, &changed);
+        refresh_own_work(orders, &changed);
     }
-    if (orders->field_10 != first || orders->field_14 != count || orders->field_18 != repeats) {
-        orders->field_10 = first;
-        orders->field_14 = count;
-        orders->field_18 = repeats;
+    if (orders->last_first_order != first || orders->last_order_count != count || orders->last_repeats
+        != repeats) {
+        orders->last_first_order = first;
+        orders->last_order_count = count;
+        orders->last_repeats = repeats;
         if (first < 0) {
             if (repeats || first == -2)
                 first = 0;
@@ -3328,8 +3332,8 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
             int marks = orders->marks.count;
             for (int i = 0; i < marks;) {
                 OrderMark *mark = &orders->marks.elements[i];
-                if (mark->field_8 == 2) {
-                    FUN_005432c0(mark, 0);
+                if (mark->place_owner == 2) {
+                    show_mark(mark, 0);
                     orders->marks.remove_at(i);
                     changed |= 2;
                     marks--;
@@ -3339,15 +3343,15 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
         } else {
             int i = 0;
             int marks = orders->marks.count;
-            if (marks > 0 && orders->marks.elements[0].field_8 == 1)
+            if (marks > 0 && orders->marks.elements[0].place_owner == 1)
                 i = 1;
             while (i < marks) {
                 int k;
                 for (k = first; k < count; k++)
-                    if (orders->marks.elements[i].field_c == unit->commands.elements[k])
+                    if (orders->marks.elements[i].command == unit->commands.elements[k])
                         break;
-                if (k == count && orders->marks.elements[i].field_8) {
-                    FUN_005432c0(&orders->marks.elements[i], 0);
+                if (k == count && orders->marks.elements[i].place_owner) {
+                    show_mark(&orders->marks.elements[i], 0);
                     orders->marks.remove_at(i);
                     changed |= 2;
                     marks--;
@@ -3360,11 +3364,11 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
                 int marks = orders->marks.count;
                 int k;
                 for (k = 0; k < marks; k++)
-                    if (orders->marks.elements[k].field_c == unit->commands.elements[i])
+                    if (orders->marks.elements[k].command == unit->commands.elements[i])
                         break;
                 if (k == marks) {
                     MADE_MARK(mark);
-                    if (FUN_0053ff90(unit, (UnitCommand *)unit->commands.elements[i], 0,
+                    if (mark_command(unit, (UnitCommand *)unit->commands.elements[i], 0,
                                      &mark)) {
                         add(&orders->marks, &mark);
                         changed |= 1;
@@ -3377,24 +3381,24 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
         int marks = orders->marks.count;
         int i;
         for (i = 0; i < marks; i++)
-            if (orders->marks.elements[i].field_c == command)
+            if (orders->marks.elements[i].command == command)
                 break;
         if (i < marks) {
             OrderMark *mark = &orders->marks.elements[i];
-            int kind = mark->field_4;
-            mark->field_8 = 1;
+            int kind = mark->mark_kind;
+            mark->place_owner = 1;
             if (kind >= 6 && kind <= 7 && orders->unit
                 && is_of_kind(orders->unit, 0x8c00101))
-                ((MineLayer *)orders->unit)->FUN_005340a0(&mark->field_56,
-                                                          &mark->field_5c);
+                ((MineLayer *)orders->unit)->FUN_005340a0(&mark->builder_place,
+                                                          &mark->builder_direction);
             for (; i > 0; i--) {
-                FUN_005432c0(&orders->marks.elements[0], 0);
+                show_mark(&orders->marks.elements[0], 0);
                 orders->marks.remove_at(0);
                 changed |= 2;
             }
         } else {
             MADE_MARK(mark);
-            if (FUN_0053ff90(unit, command, 1, &mark)) {
+            if (mark_command(unit, command, 1, &mark)) {
                 put_first(&orders->marks, &mark);
                 changed |= 1;
             }
@@ -3404,15 +3408,15 @@ BYTE OrderMarks::FUN_005414e0(OrderedUnitMarks *orders)
     return changed;
 }
 
-BYTE OrderMarks::FUN_00540cf0()
+BYTE OrderMarks::refresh_orders()
 {
     BYTE changed = 0;
-    if (field_8c && marked_part->player->race == RACE_LC
+    if (orders_shown && marked_part->player->race == RACE_LC
         && (units.count == 0 || units.elements[0].source != 0)) {
         MADE_ORDERS(made);
         put_first(&units, &made);
         destroy(made);
-        FUN_0053f0b0(&units.elements[0]);
+        mark_ordered_buildings(&units.elements[0]);
         changed = 1;
     }
     int count = units.count;
@@ -3421,13 +3425,13 @@ BYTE OrderMarks::FUN_00540cf0()
         OrderedUnitMarks *orders = &units.elements[i];
         switch (orders->source) {
         case 0:
-            done = FUN_00540f60(orders);
+            done = refresh_ordered_buildings(orders);
             break;
         case 1:
-            done = FUN_005414e0(orders);
+            done = refresh_unit_orders(orders);
             break;
         case 2:
-            done = FUN_00543110(orders);
+            done = refresh_gathering_point(orders);
             break;
         }
         changed |= done;
@@ -3436,13 +3440,13 @@ BYTE OrderMarks::FUN_00540cf0()
 }
 
 // What a unit that carries has of its own, marked where it isn't yet
-// (field_8's bits: 1 its target, 2 where it takes from, 4 where it brings to)
+// (place_owner's bits: 1 its target, 2 where it takes from, 4 where it brings to)
 #define CARRIER_MARK(KIND, SHOWN, BIT, WHERE)                                               \
     {                                                                                       \
         MADE_MARK(mark);                                                                    \
-        mark.field_8 = 0;                                                                   \
-        mark.field_4 = KIND;                                                                \
-        mark.field_28 = SHOWN;                                                              \
+        mark.place_owner = 0;                                                               \
+        mark.mark_kind = KIND;                                                              \
+        mark.mark_possible = SHOWN;                                                         \
         WHERE;                                                                              \
         add(&orders->marks, &mark);                                                         \
         orders->current_count |= BIT;                                                       \
@@ -3450,7 +3454,7 @@ BYTE OrderMarks::FUN_00540cf0()
         mark.destroy();                                                                     \
     }
 
-void OrderMarks::FUN_00542430(OrderedUnitMarks *orders, BYTE *found)
+void OrderMarks::refresh_own_work(OrderedUnitMarks *orders, BYTE *found)
 {
     CActive *unit = orders->unit;
     if (!unit)
@@ -3458,54 +3462,54 @@ void OrderMarks::FUN_00542430(OrderedUnitMarks *orders, BYTE *found)
     if (is_of_kind(unit, 0x10c00101)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
         if (carrier->FUN_0045b620() && !(orders->current_count & 2))
-            CARRIER_MARK(10, 10, 2, carrier->FUN_0045b630(&mark.last_tile))
-        if (carrier->FUN_0045b660() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->FUN_0045b670(&mark.last_tile))
+            CARRIER_MARK(10, 10, 2, carrier->get_source_tile(&mark.last_tile))
+        if (carrier->has_target_tile() && !(orders->current_count & 4))
+            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
     } else if (is_of_kind(unit, 0x4c00101)) {
-        Class_00731b44 *carrier = (Class_00731b44 *)unit;
-        if (carrier->FUN_0049b0a0() && !(orders->current_count & 2)) {
+        HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
+        if (carrier->has_source_tile() && !(orders->current_count & 2)) {
             MADE_MARK(mark);
-            carrier->FUN_0049b0b0(&mark.last_tile);
+            carrier->get_source_tile(&mark.last_tile);
             if (g_resources[mark.last_tile.y][mark.last_tile.x]) {
-                mark.field_8 = 0;
-                mark.field_4 = 10;
-                mark.field_28 = 0x1f;
+                mark.place_owner = 0;
+                mark.mark_kind = 10;
+                mark.mark_possible = 0x1f;
                 add(&orders->marks, &mark);
                 orders->current_count |= 2;
                 *found |= 1;
             }
             mark.destroy();
         }
-        if (carrier->FUN_0049b0e0() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->FUN_0049b0f0(&mark.last_tile))
+        if (carrier->has_target_tile() && !(orders->current_count & 4))
+            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
     } else if (is_of_kind(unit, 0x40c00101)) {
         Transporter *carrier = (Transporter *)unit;
-        if (carrier->LS_005522c0() && !(orders->current_count & 2))
-            CARRIER_MARK(10, 0x1f, 2, carrier->LS_005522d0(&mark.last_tile))
-        if (carrier->LS_00552300() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->LS_00552310(&mark.last_tile))
-        MapObject *target = (MapObject *)carrier->FUN_004b58f0();
+        if (carrier->has_source_tile() && !(orders->current_count & 2))
+            CARRIER_MARK(10, 0x1f, 2, carrier->get_source_tile(&mark.last_tile))
+        if (carrier->has_target_tile() && !(orders->current_count & 4))
+            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
+        MapObject *target = (MapObject *)carrier->get_followed_object();
         if (target && !(orders->current_count & 1))
-            CARRIER_MARK(9, 0x1f, 1, hold(mark.field_68, target))
+            CARRIER_MARK(9, 0x1f, 1, hold(mark.target, target))
     } else if (is_of_kind(unit, 0xc00101)) {
-        MapObject *target = (MapObject *)((Vehicle *)unit)->FUN_004b58f0();
+        MapObject *target = (MapObject *)((Vehicle *)unit)->get_followed_object();
         if (target && !(orders->current_count & 1))
-            CARRIER_MARK(9, 0x1e, 1, hold(mark.field_68, target);
+            CARRIER_MARK(9, 0x1e, 1, hold(mark.target, target);
                          if (is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101))
-                             mark.field_28 = 0x1f)
+                             mark.mark_possible = 0x1f)
     }
 }
 
 // --- what a unit's orders mark ------------------------------------------------------------
 
-extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's type, or 0
+extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
 // A command's marks begun: carried out now or waiting
 static __forceinline void begin(OrderMark *mark, int what, UnitCommand *command, int now)
 {
-    mark->field_4 = what;
-    mark->field_8 = now ? 1 : 2;
-    hold(mark->field_c, command);
+    mark->mark_kind = what;
+    mark->place_owner = now ? 1 : 2;
+    hold(mark->command, command);
 }
 
 // One that asks for a tile, or a building, of a unit that carries
@@ -3513,22 +3517,22 @@ static __forceinline void begin(OrderMark *mark, int what, UnitCommand *command,
     {                                                                           \
         MADE_MARK(mark);                                                        \
         call(&mark.last_tile);                                                  \
-        mark.field_4 = what;                                                    \
-        mark.field_8 = 0;                                                       \
-        mark.field_28 = picture;                                                \
+        mark.mark_kind = what;                                                  \
+        mark.place_owner = 0;                                                   \
+        mark.mark_possible = picture;                                           \
         add(&orders->marks, &mark);                                             \
         orders->current_count |= bit;                                           \
         mark.destroy();                                                         \
     }
 
 // Its target's
-#define MARK_TARGET(target, picture)                                            \
+#define MARK_TARGET(target_, picture)                                           \
     {                                                                           \
         MADE_MARK(mark);                                                        \
-        mark.field_4 = 9;                                                       \
-        mark.field_8 = 0;                                                       \
-        hold(mark.field_68, (MapObject *)target);                               \
-        mark.field_28 = picture;                                                \
+        mark.mark_kind = 9;                                                     \
+        mark.place_owner = 0;                                                   \
+        hold(mark.target, (MapObject *)target_);                                \
+        mark.mark_possible = picture;                                           \
         add(&orders->marks, &mark);                                             \
         orders->current_count |= 1;                                             \
         mark.destroy();                                                         \
@@ -3549,41 +3553,41 @@ static __forceinline int can_be_shown(CountedObject *target, const OrderMarks *m
 
 // What a unit does of itself: the tiles a carrier takes from and brings to,
 // and what the others are after
-void OrderMarks::FUN_0053f9f0(CActive *unit, OrderedUnitMarks *orders)
+void OrderMarks::mark_own_work(CActive *unit, OrderedUnitMarks *orders)
 {
     if (is_of_kind(unit, 0x10c00101)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
         if (carrier->FUN_0045b620())
-            MARK_POINT(10, 10, carrier->FUN_0045b630, 2)
-        if (carrier->FUN_0045b660())
-            MARK_POINT(11, 10, carrier->FUN_0045b670, 4)
+            MARK_POINT(10, 10, carrier->get_source_tile, 2)
+        if (carrier->has_target_tile())
+            MARK_POINT(11, 10, carrier->get_target_tile, 4)
     } else if (is_of_kind(unit, 0x4c00101)) {
-        Class_00731b44 *carrier = (Class_00731b44 *)unit;
-        if (carrier->FUN_0049b0a0()) {
+        HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
+        if (carrier->has_source_tile()) {
             MADE_MARK(mark);
-            carrier->FUN_0049b0b0(&mark.last_tile);
+            carrier->get_source_tile(&mark.last_tile);
             if (g_resources[mark.last_tile.y][mark.last_tile.x]) {
-                mark.field_4 = 10;
-                mark.field_8 = 0;
-                mark.field_28 = 0x1f;
+                mark.mark_kind = 10;
+                mark.place_owner = 0;
+                mark.mark_possible = 0x1f;
                 add(&orders->marks, &mark);
                 orders->current_count |= 2;
             }
             mark.destroy();
         }
-        if (carrier->FUN_0049b0e0())
-            MARK_POINT(11, 10, carrier->FUN_0049b0f0, 4)
+        if (carrier->has_target_tile())
+            MARK_POINT(11, 10, carrier->get_target_tile, 4)
     } else if (is_of_kind(unit, 0x40c00101)) {
         Transporter *carrier = (Transporter *)unit;
-        if (carrier->LS_005522c0())
-            MARK_POINT(10, 0x1f, carrier->LS_005522d0, 2)
-        if (carrier->LS_00552300())
-            MARK_POINT(11, 10, carrier->LS_00552310, 4)
-        CountedObject *target = carrier->FUN_004b58f0();
+        if (carrier->has_source_tile())
+            MARK_POINT(10, 0x1f, carrier->get_source_tile, 2)
+        if (carrier->has_target_tile())
+            MARK_POINT(11, 10, carrier->get_target_tile, 4)
+        CountedObject *target = carrier->get_followed_object();
         if (can_be_shown(target, this))
             MARK_TARGET(target, 0x1f)
     } else if (is_of_kind(unit, 0xc00101)) {
-        CountedObject *target = ((Vehicle *)unit)->FUN_004b58f0();
+        CountedObject *target = ((Vehicle *)unit)->get_followed_object();
         if (can_be_shown(target, this))
             MARK_TARGET(target, is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101)
                                     ? 0x1f : 0x1e)
@@ -3591,7 +3595,7 @@ void OrderMarks::FUN_0053f9f0(CActive *unit, OrderedUnitMarks *orders)
 }
 
 // A unit's command marked, being carried out or waiting: 0 where it marks nothing
-int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
+int OrderMarks::mark_command(MapObject *unit, UnitCommand *command, int now,
                              OrderMark *mark)
 {
     switch (command->type) {
@@ -3612,15 +3616,15 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
     case 0x2b:
     case 0x2c:
         if (unit && is_of_kind(unit, 0x8c00101))
-            return FUN_00540820((MineLayer *)unit, command, now, mark);
+            return mark_layer_order((MineLayer *)unit, command, now, mark);
         return 0;
     }
-    if (!field_90)
+    if (!all_orders_shown)
         return 0;
-    const CommandType *type = FUN_00458a60(command->type);
+    const CommandType *type = command_type_of(command->type);
     if (!type)
         return 0;
-    switch (type->field_6) {
+    switch (type->target_kind) {
     case 3:
         if (!command->target_object)
             return 0;
@@ -3630,13 +3634,13 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
     default:
         return 0;
     }
-    mark->field_8 = now ? 1 : 2;
-    hold(mark->field_c, command);
-    if (type->field_6 == 3) {
-        mark->field_4 = 9;
-        hold(mark->field_68, (MapObject *)command->target_object);
+    mark->place_owner = now ? 1 : 2;
+    hold(mark->command, command);
+    if (type->target_kind == 3) {
+        mark->mark_kind = 9;
+        hold(mark->target, (MapObject *)command->target_object);
     } else {
-        mark->field_4 = 10;
+        mark->mark_kind = 10;
         mark->last_tile.x = command->parameters[0];
         mark->last_tile.y = command->parameters[1];
         mark->last_tile.z = command->parameters[2];
@@ -3646,14 +3650,14 @@ int OrderMarks::FUN_0053ff90(MapObject *unit, UnitCommand *command, int now,
     case COMMAND_ENTER:
     case COMMAND_TRANSPORTER_PUT_UNIT_TO_POINT:
     case COMMAND_TRANSPORTER_DROP_UNIT_TO_POINT:
-        mark->field_28 = 10;
+        mark->mark_possible = 10;
         return 1;
     case COMMAND_ATTACK:
     case COMMAND_ATTACK_ON_POINT:
-        mark->field_28 = 0x1e;
+        mark->mark_possible = 0x1e;
         return 1;
     default:
-        mark->field_28 = 0x1f;
+        mark->mark_possible = 0x1f;
         return 1;
     }
 }
@@ -3675,21 +3679,21 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         if (now && builder->FUN_00449f50())
             return 0;
         begin(mark, 0, command, now);
-        clear(mark->field_10, make_map_object(command->field_1c, marked_part, 1));
-        mark->field_14 = command->parameters[0];
-        mark->field_18 = command->parameters[1];
-        mark->field_1c = command->parameters[2];
-        mark->field_20 = command->parameters[3];
-        if (DAT_00767f70[mark->field_1c][mark->field_18 >> 2][mark->field_14 >> 2]
+        clear(mark->building, make_map_object(command->field_1c, marked_part, 1));
+        mark->tile_x = command->parameters[0];
+        mark->tile_y = command->parameters[1];
+        mark->tile_layer = command->parameters[2];
+        mark->direction = command->parameters[3];
+        if (g_unseen_cells[mark->tile_layer][mark->tile_y >> 2][mark->tile_x >> 2]
             & marked_part->player->player_bit) {
-            mark->field_24 = 0;
+            mark->placing_answer = 0;
             return 1;
         }
         Position from(builder->position.tile_x(), builder->position.tile_y(),
                       builder->position.layer());
-        Position at(mark->field_14, mark->field_18, mark->field_1c);
-        mark->field_24 = ((Building *)mark->field_10)
-                             ->FUN_00428630(&at, mark->field_20, 0, 1, &from);
+        Position at(mark->tile_x, mark->tile_y, mark->tile_layer);
+        mark->placing_answer = ((Building *)mark->building)
+                             ->FUN_00428630(&at, mark->direction, 0, 1, &from);
         return 1;
     }
     case COMMAND_DITCH:
@@ -3697,60 +3701,60 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
     case COMMAND_WALL:
     case 0x24:
         if (now) {
-            if (!builder->FUN_00449f80(&mark->field_30))
+            if (!builder->copy_points_left(&mark->tiles))
                 return 0;
             begin(mark, 3, command, 1);
-            mark->field_1c = 0;
-            FUN_005396c0(command->type, &asks, &kinds, &mark->field_28, &mark->field_2c, 0);
+            mark->tile_layer = 0;
+            find_command_marks(command->type, &asks, &kinds, &mark->mark_possible, &mark->mark_impossible, 0);
             return 1;
         }
         begin(mark, 3, command, 0);
-        mark->field_1c = 0;
+        mark->tile_layer = 0;
         {
             TILES(from, to, command);
             line_tiles(by_value(from), by_value(to), command->type == 0x24 ? 2 : 1,
-                       &mark->field_30);
+                       &mark->tiles);
         }
-        FUN_005396c0(command->type, &asks, &kinds, &mark->field_28, &mark->field_2c, 0);
-        FUN_0053bad0(marked_part->get_level()->edges, marked_part->get_level()->border,
-                     &mark->field_30, mark->field_1c, asks, kinds);
+        find_command_marks(command->type, &asks, &kinds, &mark->mark_possible, &mark->mark_impossible, 0);
+        keep_possible_tiles(marked_part->get_level()->edges, marked_part->get_level()->border,
+                            &mark->tiles, mark->tile_layer, asks, kinds);
         return 1;
     case COMMAND_WIDE_BRIDGE:
     case COMMAND_NARROW_BRIDGE: {
         if (now) {
-            if (!builder->FUN_00449f80(&mark->field_30))
+            if (!builder->copy_points_left(&mark->tiles))
                 return 0;
             begin(mark, 4, command, 1);
-            mark->field_1c = 0;
+            mark->tile_layer = 0;
             return 1;
         }
         begin(mark, 4, command, 0);
-        mark->field_1c = 0;
+        mark->tile_layer = 0;
         TILES(from, to, command);
         if (command->type == COMMAND_WIDE_BRIDGE)
-            FUN_00440820(by_value(from), by_value(to), &mark->field_30, &height);
+            plan_bridge(by_value(from), by_value(to), &mark->tiles, &height);
         else
-            FUN_00441370(by_value(from), by_value(to), &mark->field_30, &height);
+            FUN_00441370(by_value(from), by_value(to), &mark->tiles, &height);
         return 1;
     }
     case COMMAND_WIDE_TUNNEL:
     case COMMAND_NARROW_TUNNEL: {
         if (now) {
-            if (!builder->FUN_00449f80(&mark->field_30))
+            if (!builder->copy_points_left(&mark->tiles))
                 return 0;
             begin(mark, 5, command, 1);
-            mark->field_1c = 1;
+            mark->tile_layer = 1;
             return 1;
         }
         begin(mark, 5, command, 0);
-        mark->field_1c = 1;
+        mark->tile_layer = 1;
         TILES(from, to, command);
         // A bridge's number, which it never is here: every tunnel is marked
         // as one of 0x28's
         if (command->type == COMMAND_WIDE_BRIDGE)
-            FUN_00443d40(by_value(from), by_value(to), &mark->field_30);
+            plan_tunnel(by_value(from), by_value(to), &mark->tiles);
         else
-            FUN_00444080(by_value(from), by_value(to), &mark->field_30);
+            plan_narrow_tunnel(by_value(from), by_value(to), &mark->tiles);
         return 1;
     }
     }
@@ -3758,54 +3762,54 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
 }
 
 // The same for one that lays: an area's, or a line's
-int OrderMarks::FUN_00540820(MineLayer *layer, UnitCommand *command, int now,
-                             OrderMark *mark)
+int OrderMarks::mark_layer_order(MineLayer *layer, UnitCommand *command, int now,
+                                 OrderMark *mark)
 {
     switch (command->type) {
     case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
-        mark->field_4a.x = command->parameters[0];
-        mark->field_4a.y = command->parameters[1];
-        mark->field_4a.z = command->parameters[2];
-        mark->field_50.x = command->parameters[3];
-        mark->field_50.y = command->parameters[4];
-        mark->field_50.z = command->parameters[5];
-        if (mark->field_4a.x > mark->field_50.x) {
-            WORD swapped = mark->field_4a.x;
-            mark->field_4a.x = mark->field_50.x;
-            mark->field_50.x = swapped;
+        mark->line_start.x = command->parameters[0];
+        mark->line_start.y = command->parameters[1];
+        mark->line_start.z = command->parameters[2];
+        mark->second_tile.x = command->parameters[3];
+        mark->second_tile.y = command->parameters[4];
+        mark->second_tile.z = command->parameters[5];
+        if (mark->line_start.x > mark->second_tile.x) {
+            WORD swapped = mark->line_start.x;
+            mark->line_start.x = mark->second_tile.x;
+            mark->second_tile.x = swapped;
         }
-        if (mark->field_4a.y > mark->field_50.y) {
-            WORD swapped = mark->field_4a.y;
-            mark->field_4a.y = mark->field_50.y;
-            mark->field_50.y = swapped;
+        if (mark->line_start.y > mark->second_tile.y) {
+            WORD swapped = mark->line_start.y;
+            mark->line_start.y = mark->second_tile.y;
+            mark->second_tile.y = swapped;
         }
         if (now) {
-            if (!layer->FUN_005340a0(&mark->field_56, &mark->field_5c))
+            if (!layer->FUN_005340a0(&mark->builder_place, &mark->builder_direction))
                 return 0;
-            mark->field_4 = 7;
-            mark->field_8 = 1;
+            mark->mark_kind = 7;
+            mark->place_owner = 1;
         } else {
-            mark->field_4 = 7;
-            mark->field_8 = 2;
-            mark->field_5c = -1;
+            mark->mark_kind = 7;
+            mark->place_owner = 2;
+            mark->builder_direction = -1;
         }
-        FUN_005396c0(command->type, &mark->field_44, &mark->field_48, &mark->field_28,
-                     &mark->field_2c, 0);
+        find_command_marks(command->type, &mark->is_area, &mark->ground_kinds, &mark->mark_possible,
+                           &mark->mark_impossible, 0);
         return 1;
     case 0x2c:
         if (now) {
-            if (!layer->FUN_00533e00(&mark->field_30))
+            if (!layer->FUN_00533e00(&mark->tiles))
                 return 0;
             begin(mark, 6, command, 1);
         } else {
             begin(mark, 6, command, 0);
             TILES(from, to, command);
-            line_tiles(by_value(from), by_value(to), 1, &mark->field_30);
+            line_tiles(by_value(from), by_value(to), 1, &mark->tiles);
         }
-        FUN_005396c0(command->type, &mark->field_44, &mark->field_48, &mark->field_28,
-                     &mark->field_2c, 0);
+        find_command_marks(command->type, &mark->is_area, &mark->ground_kinds, &mark->mark_possible,
+                           &mark->mark_impossible, 0);
         return 1;
     }
     return 0;
@@ -3814,30 +3818,30 @@ int OrderMarks::FUN_00540820(MineLayer *layer, UnitCommand *command, int now,
 
 void PositionArray::destruct()
 {
-    destroy_array(this, &Class_0072cd20::vftable);
+    destroy_array(this, &PositionArrayBase::vftable);
 }
 
 void OrderMarkArray::destruct()
 {
-    destroy_array(this, &Class_00736778::vftable);
+    destroy_array(this, &OrderMarkArrayBase::vftable);
 }
 
-void OrderMarkArray::FUN_00544640(int size, int grow, int release)
+void OrderMarkArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void Class_0073679c::FUN_00544a00(int size, int grow, int release)
+void BuildingReachArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void OrderedUnitMarksArray::FUN_00544be0(int size, int grow, int release)
+void OrderedUnitMarksArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-int OrderMarkArray::FUN_00543ec0(Stream *stream)
+int OrderMarkArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -3846,29 +3850,29 @@ int OrderMarkArray::FUN_00543ec0(Stream *stream)
     array_set_size_step(this, 0, grow, 1);
     for (int i = 0; i < count; i++) {
         MADE_MARK(mark);
-        FUN_00537b40(stream, &mark);
+        read_order_mark(stream, &mark);
         int index = this->count;
-        FUN_00544640(index + 1, -1, 1);
-        elements[index].FUN_005377f0(&mark);
+        set_size(index + 1, -1, 1);
+        elements[index].assign(&mark);
         set_vftable(&mark, &OrderMark::vftable);
-        let_go(mark.field_68);
-        mark.field_30.destruct();
-        let_go(mark.field_10);
-        let_go(mark.field_c);
+        let_go(mark.target);
+        mark.tiles.destruct();
+        let_go(mark.building);
+        let_go(mark.command);
     }
     return 1;
 }
 
-int OrderMarkArray::FUN_00544090(Stream *stream)
+int OrderMarkArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++)
-        FUN_005379a0(stream, &elements[i]);
+        write_order_mark(stream, &elements[i]);
     return 1;
 }
 
-int Class_0073679c::FUN_00544110(Stream *stream)
+int BuildingReachArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -3876,32 +3880,32 @@ int Class_0073679c::FUN_00544110(Stream *stream)
     read_value(stream, grow);
     array_set_size_step(this, 0, grow, 1);
     for (int i = 0; i < count; i++) {
-        Type_00544a00 reach;
-        reach.field_0.clear();
-        read_position(stream, reach.field_0);
-        read_value(stream, reach.field_8);
-        read_value(stream, reach.field_c);
+        BuildingReach reach;
+        reach.tile.clear();
+        read_position(stream, reach.tile);
+        read_value(stream, reach.first_reach);
+        read_value(stream, reach.second_reach);
         int index = this->count;
-        FUN_00544a00(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = reach;
     }
     return 1;
 }
 
-int Class_0073679c::FUN_00544230(Stream *stream)
+int BuildingReachArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
-        Type_00544a00 &reach = elements[i];
-        write_position(stream, reach.field_0);
-        write_value(stream, reach.field_8);
-        write_value(stream, reach.field_c);
+        BuildingReach &reach = elements[i];
+        write_position(stream, reach.tile);
+        write_value(stream, reach.first_reach);
+        write_value(stream, reach.second_reach);
     }
     return 1;
 }
 
-int OrderedUnitMarksArray::FUN_00544300(Stream *stream)
+int OrderedUnitMarksArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -3918,13 +3922,13 @@ int OrderedUnitMarksArray::FUN_00544300(Stream *stream)
         read_value(stream, orders.source);
         read_value(stream, orders.current_count);
         read_object(stream, orders.unit);
-        read_value(stream, orders.field_10);
-        read_value(stream, orders.field_14);
-        read_value(stream, orders.field_18);
-        STREAM_PART(orders.marks, FUN_00543ec0);
+        read_value(stream, orders.last_first_order);
+        read_value(stream, orders.last_order_count);
+        read_value(stream, orders.last_repeats);
+        STREAM_PART(orders.marks, read);
         int index = this->count;
-        FUN_00544be0(index + 1, -1, 1);
-        elements[index].FUN_00537e60(&orders);
+        set_size(index + 1, -1, 1);
+        elements[index].assign(&orders);
         set_vftable(&orders, &OrderedUnitMarks::vftable);
         orders.marks.destruct();
         let_go(orders.unit);
@@ -3932,7 +3936,7 @@ int OrderedUnitMarksArray::FUN_00544300(Stream *stream)
     return 1;
 }
 
-int OrderedUnitMarksArray::FUN_005444f0(Stream *stream)
+int OrderedUnitMarksArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -3941,10 +3945,10 @@ int OrderedUnitMarksArray::FUN_005444f0(Stream *stream)
         write_value(stream, orders.source);
         write_value(stream, orders.current_count);
         stream->write_object(orders.unit);
-        write_value(stream, orders.field_10);
-        write_value(stream, orders.field_14);
-        write_value(stream, orders.field_18);
-        STREAM_PART(orders.marks, FUN_00544090);
+        write_value(stream, orders.last_first_order);
+        write_value(stream, orders.last_order_count);
+        write_value(stream, orders.last_repeats);
+        STREAM_PART(orders.marks, write);
     }
     return 1;
 }

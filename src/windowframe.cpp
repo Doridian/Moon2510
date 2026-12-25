@@ -36,14 +36,14 @@ static __forceinline Texture *called_texture(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
-    look->states.FUN_004961e0(state, &found.held);
-    int image = found.held->field_a0[index];
+    look->states.find_state(state, &found.held);
+    int image = found.held->piece_images[index];
     if (image < 0) {
         found.held->release_reference();
         return 0;
     }
-    Texture *texture = DAT_00a3d330.elements[image & 0xff];
-    found.FUN_006cde90();
+    Texture *texture = g_look_textures.elements[image & 0xff];
+    found.let_go_called();
     return texture;
 }
 
@@ -51,13 +51,13 @@ static __forceinline int called_image(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
-    look->states.FUN_004961e0(state, &found.held);
-    int image = found.held->field_a0[index];
+    look->states.find_state(state, &found.held);
+    int image = found.held->piece_images[index];
     if (image < 0) {
         found.held->release_reference();
         return -1;
     }
-    found.FUN_006cde90();
+    found.let_go_called();
     return image >> 8;
 }
 
@@ -68,22 +68,22 @@ static __forceinline int is_of(Look *look, WORD state, int index, Texture *textu
         && called_image(look, state, index) == number;
 }
 
-// Where in it a piece that's cut starts, by FUN_00666320's flags
+// Where in it a piece that's cut starts, by add_piece's flags
 static __forceinline unsigned starts(Look *look)
 {
-    int bits = look->field_4;
+    int bits = look->look_flags;
     return (bits >> 6 & 3) << 4 | bits >> 4 & 3;
 }
 
 // A look like another's: its pictures copied
 static __forceinline void copy_look(WindowLook *made, const WindowLook *of)
 {
-    for (int i = 0; i < of->field_c.count; i++) {
+    for (int i = 0; i < of->pieces.count; i++) {
         ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-        copy = copy ? copy->LS_0066ec20(of->field_c.elements[i]) : 0;
-        int last = made->field_c.count;
-        made->field_c.FUN_00668e80(last + 1, -1, 1);
-        made->field_c.elements[last] = copy;
+        copy = copy ? copy->construct_like(of->pieces.elements[i]) : 0;
+        int last = made->pieces.count;
+        made->pieces.set_size(last + 1, -1, 1);
+        made->pieces.elements[last] = copy;
     }
 }
 
@@ -138,19 +138,19 @@ static __forceinline void choose_filling(Window *window, const RECT &place, unsi
                                          int across, int down)
 {
     if (place.right - place.left != across && across) {
-        if (window->look->field_4 & 4)
+        if (window->look->look_flags & 4)
             bits = STRETCHED;
         else if (place.right - place.left < across)
             bits = CUT;
         else if (window->look->held_piece(0, MIDDLE).left == 0
                  && window->look->held_piece(0, MIDDLE).right
-                     == state_texture(window->look, 0, MIDDLE)->texture_images.elements->field_c)
+                     == state_texture(window->look, 0, MIDDLE)->texture_images.elements->width)
             bits = WRAPS;
         else
             bits = REPEATED;
     }
     if (place.bottom - place.top != down && down) {
-        if (window->look->field_4 & 8) {
+        if (window->look->look_flags & 8) {
             bits |= STRETCHED_DOWN;
         } else if (place.bottom - place.top < down) {
             bits |= CUT_DOWN;
@@ -160,7 +160,7 @@ static __forceinline void choose_filling(Window *window, const RECT &place, unsi
                 int whole = window->look->held_piece(0, MIDDLE).bottom;
                 Texture *texture = called_texture(window->look, 0, MIDDLE);
                 wraps = whole
-                    == texture->texture_images.elements[texture->FUN_00569a10(0)].field_10;
+                    == texture->texture_images.elements[texture->image_index(0)].height;
             }
             bits |= wraps ? WRAPS_DOWN : REPEATED_DOWN;
         }
@@ -207,13 +207,13 @@ static __forceinline void put_side(Window *window, WindowLook *made, int state, 
     from.left = called(window->look, state, side).left;
     from.right = called(window->look, state, side).right;
     if (!(bits & REPEATED_DOWN))
-        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
-                             starts(window->look) | bits & STRETCHED_DOWN);
+        window->add_piece(&made->pieces, &place, &from, texture, number,
+                          starts(window->look) | bits & STRETCHED_DOWN);
     else
-        window->FUN_006668e0(&made->field_c, &place, &from, texture, number,
-                             window->screen_place.top - place.top + top,
-                             place.bottom - window->screen_place.bottom + bottom,
-                             starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+        window->add_piece_down(&made->pieces, &place, &from, texture, number,
+                               window->screen_place.top - place.top + top,
+                               place.bottom - window->screen_place.bottom + bottom,
+                               starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // The top or the bottom, with the corners its image goes on in that aren't drawn yet
@@ -223,35 +223,35 @@ static __forceinline void put_edge(Window *window, WindowLook *made, int state, 
 {
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
-    Texture *texture = window->look->FUN_00663550(state, edge);
-    int number = window->look->FUN_006635f0(state, edge);
+    Texture *texture = window->look->state_texture(state, edge);
+    int number = window->look->state_image(state, edge);
     if (!(bits & with_first)
-        && (!left || (window->look->FUN_00663550(state, first) == texture
-                      && window->look->FUN_006635f0(state, first) == number && !(bits & STRETCHED)
-                      && window->look->FUN_006634e0(state, first)->top
-                          == window->look->FUN_006634e0(state, edge)->top
-                      && window->look->FUN_006634e0(state, first)->right
-                          == window->look->FUN_006634e0(state, edge)->left))) {
+        && (!left || (window->look->state_texture(state, first) == texture
+                      && window->look->state_image(state, first) == number && !(bits & STRETCHED)
+                      && window->look->state_piece_rect(state, first)->top
+                          == window->look->state_piece_rect(state, edge)->top
+                      && window->look->state_piece_rect(state, first)->right
+                          == window->look->state_piece_rect(state, edge)->left))) {
         place.left = window->screen_place.left;
         bits |= with_first;
-        from.left = window->look->FUN_006634e0(state, first)->left;
+        from.left = window->look->state_piece_rect(state, first)->left;
     } else {
         place.left = window->screen_place.left + left;
-        from.left = window->look->FUN_006634e0(state, edge)->left;
+        from.left = window->look->state_piece_rect(state, edge)->left;
     }
     if (!(bits & with_last)
-        && (!right || (window->look->FUN_00663550(state, last) == texture
-                      && window->look->FUN_006635f0(state, last) == number && !(bits & STRETCHED)
-                      && window->look->FUN_006634e0(state, last)->top
-                          == window->look->FUN_006634e0(state, edge)->top
-                      && window->look->FUN_006634e0(state, last)->left
-                          == window->look->FUN_006634e0(state, edge)->right))) {
+        && (!right || (window->look->state_texture(state, last) == texture
+                      && window->look->state_image(state, last) == number && !(bits & STRETCHED)
+                      && window->look->state_piece_rect(state, last)->top
+                          == window->look->state_piece_rect(state, edge)->top
+                      && window->look->state_piece_rect(state, last)->left
+                          == window->look->state_piece_rect(state, edge)->right))) {
         place.right = window->screen_place.right;
         bits |= with_last;
-        from.right = window->look->FUN_006634e0(state, last)->right;
+        from.right = window->look->state_piece_rect(state, last)->right;
     } else {
         place.right = window->screen_place.right - right;
-        from.right = window->look->FUN_006634e0(state, edge)->right;
+        from.right = window->look->state_piece_rect(state, edge)->right;
     }
     if (edge == TOP) {
         place.top = window->screen_place.top;
@@ -260,16 +260,16 @@ static __forceinline void put_edge(Window *window, WindowLook *made, int state, 
         place.bottom = window->screen_place.bottom;
         place.top = place.bottom - bottom;
     }
-    from.top = window->look->FUN_006634e0(state, edge)->top;
-    from.bottom = window->look->FUN_006634e0(state, edge)->bottom;
+    from.top = window->look->state_piece_rect(state, edge)->top;
+    from.bottom = window->look->state_piece_rect(state, edge)->bottom;
     if (!(bits & REPEATED))
-        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
-                             starts(window->look) | bits & STRETCHED);
+        window->add_piece(&made->pieces, &place, &from, texture, number,
+                          starts(window->look) | bits & STRETCHED);
     else
-        window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
-                             window->screen_place.left - place.left + left,
-                             place.right - window->screen_place.right + right,
-                             starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+        window->add_piece_across(&made->pieces, &place, &from, texture, number,
+                                 window->screen_place.left - place.left + left,
+                                 place.right - window->screen_place.right + right,
+                                 starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // A row of the middle put side by side, with what the two sides go on in
@@ -289,10 +289,10 @@ static __forceinline void put_row(Window *window, WindowLook *made, int state, R
     } else {
         from.right = called(window->look, state, MIDDLE).right;
     }
-    window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
-                         window->screen_place.left - place.left + left,
-                         place.right - window->screen_place.right + right,
-                         starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
+    window->add_piece_across(&made->pieces, &place, &from, texture, number,
+                             window->screen_place.left - place.left + left,
+                             place.right - window->screen_place.right + right,
+                             starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
 }
 
 // The middle, with the sides it goes with: stretched, or once and again across and
@@ -327,7 +327,7 @@ static __forceinline void put_middle(Window *window, WindowLook *made, int state
         } else {
             from.bottom = called(window->look, state, MIDDLE).bottom;
         }
-        window->FUN_00666320(&made->field_c, &place, &from, texture, number,
+        window->add_piece(&made->pieces, &place, &from, texture, number,
                      starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
     } else if (!(bits & REPEATED)) {
         from.left = called(window->look, state, MIDDLE).left;
@@ -344,7 +344,7 @@ static __forceinline void put_middle(Window *window, WindowLook *made, int state
         } else {
             from.bottom = called(window->look, state, MIDDLE).bottom;
         }
-        window->FUN_006668e0(&made->field_c, &place, &from, texture, number,
+        window->add_piece_down(&made->pieces, &place, &from, texture, number,
                      window->screen_place.top - place.top + top,
                          place.bottom - window->screen_place.bottom + bottom,
                      starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
@@ -363,7 +363,7 @@ static __forceinline void put_middle(Window *window, WindowLook *made, int state
         } else {
             from.right = called(window->look, state, MIDDLE).right;
         }
-        window->FUN_00666a10(&made->field_c, &place, &from, texture, number,
+        window->add_piece_across(&made->pieces, &place, &from, texture, number,
                      window->screen_place.left - place.left + left,
                          place.right - window->screen_place.right + right,
                      starts(window->look) | bits & (STRETCHED | STRETCHED_DOWN));
@@ -404,34 +404,34 @@ static __forceinline void put_corners(Window *window, WindowLook *made, int stat
     if (!(bits & WITH_TOP_LEFT)) {
         RECT corner = {window->screen_place.left, window->screen_place.top,
             window->screen_place.left + left, window->screen_place.top + top};
-        window->FUN_00663690(&made->field_c, &corner, state, TOP_LEFT);
+        window->add_state_piece(&made->pieces, &corner, state, TOP_LEFT);
     }
     if (!(bits & WITH_TOP_RIGHT)) {
         RECT corner = {window->screen_place.right - right, window->screen_place.top,
             window->screen_place.right, window->screen_place.top + top};
-        window->FUN_00663690(&made->field_c, &corner, state, TOP_RIGHT);
+        window->add_state_piece(&made->pieces, &corner, state, TOP_RIGHT);
     }
     if (!(bits & WITH_BOTTOM_LEFT)) {
         RECT corner = {window->screen_place.left, window->screen_place.bottom - bottom,
             window->screen_place.left + left,
                        window->screen_place.bottom};
-        window->FUN_00663690(&made->field_c, &corner, state, BOTTOM_LEFT);
+        window->add_state_piece(&made->pieces, &corner, state, BOTTOM_LEFT);
     }
     if (!(bits & WITH_BOTTOM_RIGHT)) {
         RECT corner = {window->screen_place.right - right, window->screen_place.bottom - bottom,
             window->screen_place.right,
                        window->screen_place.bottom};
-        window->FUN_00663690(&made->field_c, &corner, state, BOTTOM_RIGHT);
+        window->add_state_piece(&made->pieces, &corner, state, BOTTOM_RIGHT);
     }
 }
 
-int Window::LS_00671830(WindowLook *made, const WindowLook *of)
+int Window::make_frame_images(WindowLook *made, const WindowLook *of)
 {
     int state = this->state();
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
     unsigned bits = 0;
-    made->field_8 = state;
+    made->state = state;
     if (of) {
         copy_look(made, of);
         return 1;

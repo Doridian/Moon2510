@@ -23,33 +23,33 @@ template <class T>
 class __declspec(novtable) NameMap {
 public:
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or free
-        unsigned field_4;               // the bucket
-        ByteText field_8;               // the name
-        T field_c;
+        Entry *next;                    // the next in its bucket, or free
+        unsigned bucket;                // the bucket
+        ByteText name;                  // the name
+        T value;
     };
 
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int read(int a);
+    virtual int write(int a);
 
     __forceinline void construct()
     {
         buckets = 0;
-        field_8 = 17;
-        field_c = 0;
-        field_10 = 0;
-        field_14 = 0;
-        field_18 = 10;
+        bucket_count = 17;
+        count = 0;
+        free_entries = 0;
+        blocks = 0;
+        block_size = 10;
     }
 
     // MFC's GetAssocAt
     __forceinline Entry *find(const char *name, unsigned &bucket)
     {
-        bucket = hash_ignoring_case(name) % field_8;
+        bucket = hash_ignoring_case(name) % bucket_count;
         if (buckets)
-            for (Entry *entry = buckets[bucket]; entry; entry = entry->field_0)
-                if (FUN_006ffdb0(&entry->field_8, &name))
+            for (Entry *entry = buckets[bucket]; entry; entry = entry->next)
+                if (is_same_text(&entry->name, &name))
                     return entry;
         return 0;
     }
@@ -59,7 +59,7 @@ public:
     {
         unsigned bucket;
         Entry *entry = find(name, bucket);
-        return entry ? &entry->field_c : 0;
+        return entry ? &entry->value : 0;
     }
 
     // MFC's operator []
@@ -69,47 +69,47 @@ public:
         Entry *entry = find(name, bucket);
         if (!entry) {
             if (!buckets) {
-                unsigned size = field_8;
+                unsigned size = bucket_count;
                 buckets = (Entry **)allocate_cleared(size * sizeof(Entry *));
                 memset(buckets, 0, size * sizeof(Entry *));
-                field_8 = size;
+                bucket_count = size;
             }
-            if (!field_10) {
-                BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
-                Entry *free = (Entry *)(block + 1) + field_18 - 1;
-                for (int i = field_18 - 1; i >= 0; i--, free--) {
-                    free->field_0 = field_10;
-                    field_10 = free;
+            if (!free_entries) {
+                BlockLink *block = add_pool_block(&blocks, block_size, sizeof(Entry));
+                Entry *free = (Entry *)(block + 1) + block_size - 1;
+                for (int i = block_size - 1; i >= 0; i--, free--) {
+                    free->next = free_entries;
+                    free_entries = free;
                 }
             }
-            entry = field_10;
-            field_10 = entry->field_0;
-            field_c++;
-            construct_strings(&entry->field_8, 1);
-            entry->field_c = 0;
-            entry->field_4 = bucket;
-            entry->field_8.assign(name);
-            entry->field_0 = buckets[bucket];
+            entry = free_entries;
+            free_entries = entry->next;
+            count++;
+            construct_strings(&entry->name, 1);
+            entry->value = 0;
+            entry->bucket = bucket;
+            entry->name.assign(name);
+            entry->next = buckets[bucket];
             buckets[bucket] = entry;
         }
-        return entry->field_c;
+        return entry->value;
     }
 
     // MFC's RemoveAll
     __forceinline void remove_all()
     {
         if (buckets) {
-            for (unsigned i = 0; i < field_8; i++)
-                for (Entry *entry = buckets[i]; entry; entry = entry->field_0)
-                    destruct_strings(&entry->field_8, 1);
+            for (unsigned i = 0; i < bucket_count; i++)
+                for (Entry *entry = buckets[i]; entry; entry = entry->next)
+                    destruct_strings(&entry->name, 1);
         }
         if (buckets)
             deallocate(buckets);
         buckets = 0;
-        field_c = 0;
-        field_10 = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        count = 0;
+        free_entries = 0;
+        blocks->free_chain();
+        blocks = 0;
     }
 
     // MFC's RemoveKey
@@ -117,31 +117,31 @@ public:
     {
         if (!buckets)
             return;
-        Entry **previous = &buckets[hash_ignoring_case(name) % field_8];
-        for (Entry *entry = *previous; entry; entry = entry->field_0) {
-            if (FUN_006ffdb0(&entry->field_8, &name)) {
-                *previous = entry->field_0;
-                destruct_strings(&entry->field_8, 1);
-                entry->field_0 = field_10;
-                field_10 = entry;
-                if (--field_c == 0)
+        Entry **previous = &buckets[hash_ignoring_case(name) % bucket_count];
+        for (Entry *entry = *previous; entry; entry = entry->next) {
+            if (is_same_text(&entry->name, &name)) {
+                *previous = entry->next;
+                destruct_strings(&entry->name, 1);
+                entry->next = free_entries;
+                free_entries = entry;
+                if (--count == 0)
                     remove_all();
                 return;
             }
-            previous = &entry->field_0;
+            previous = &entry->next;
         }
     }
 
     Entry **buckets;                    // the buckets
-    unsigned field_8;                   // how many
-    int field_c;                        // the entries
-    Entry *field_10;                    // the free ones
-    BlockLink *field_14;                // the blocks they come from
-    int field_18;                       // entries to a block
+    unsigned bucket_count;              // how many
+    int count;                          // the entries
+    Entry *free_entries;                // the free ones
+    BlockLink *blocks;                  // the blocks they come from
+    int block_size;                     // entries to a block
 };
 
 // Where a sound goes on, and how far from its end, at 22050 a second
-struct Type_0073cc5c {
+struct SoundLoop {
     int operator=(int) { return 0; }    // made as it is
 
     int field_0;
@@ -149,53 +149,53 @@ struct Type_0073cc5c {
 };
 
 // The sounds read, by file (0x1c bytes; vtable 0x73cc4c)
-class __declspec(novtable) Class_0073cc4c : public NameMap<Sound *> {
+class __declspec(novtable) SoundMap : public NameMap<Sound *> {
 public:
-    virtual Class_0073cc4c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual SoundMap *deleting_destructor(unsigned flags);        // the deleting destructor
 
     static const Vftable vftable;
 };
 
 // Where they go on (vtable 0x73cc5c)
-class __declspec(novtable) Class_0073cc5c : public NameMap<Type_0073cc5c> {
+class __declspec(novtable) SoundLoopMap : public NameMap<SoundLoop> {
 public:
-    virtual Class_0073cc5c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual SoundLoopMap *deleting_destructor(unsigned flags);    // the deleting destructor
 
     static const Vftable vftable;
 };
 
 // The packs read (vtable 0x73cc6c)
-class __declspec(novtable) Class_0073cc6c : public NameMap<Type_00676bd0 *> {
+class __declspec(novtable) SoundPackMap : public NameMap<SoundPack *> {
 public:
-    virtual Class_0073cc6c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual SoundPackMap *deleting_destructor(unsigned flags);    // the deleting destructor
 
     static const Vftable vftable;
 };
 
 // What's been found by the entries of the parameters (vtable 0x73cc2c): the
 // same by number
-class __declspec(novtable) Class_0073cc2c {
+class __declspec(novtable) EntrySoundMap {
 public:
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or free
+        Entry *next;                    // the next in its bucket, or free
         unsigned field_4;               // the bucket
-        int field_8;                    // the parameters' entry
-        MessageSoundArray *field_c;
+        int entry_id;                   // the parameters' entry
+        MessageSoundArray *sounds;
     };
 
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073cc2c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual EntrySoundMap *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
     __forceinline Entry *find(int number, unsigned &bucket)
     {
-        bucket = ((unsigned)number >> 4) % field_8;
-        if (field_4)
-            for (Entry *entry = field_4[bucket]; entry; entry = entry->field_0)
-                if (entry->field_8 == number)
+        bucket = ((unsigned)number >> 4) % bucket_count;
+        if (buckets)
+            for (Entry *entry = buckets[bucket]; entry; entry = entry->next)
+                if (entry->entry_id == number)
                     return entry;
         return 0;
     }
@@ -205,82 +205,82 @@ public:
         unsigned bucket;
         Entry *entry = find(number, bucket);
         if (!entry) {
-            if (!field_4) {
-                unsigned size = field_8;
-                field_4 = (Entry **)allocate_cleared(size * sizeof(Entry *));
-                memset(field_4, 0, size * sizeof(Entry *));
-                field_8 = size;
+            if (!buckets) {
+                unsigned size = bucket_count;
+                buckets = (Entry **)allocate_cleared(size * sizeof(Entry *));
+                memset(buckets, 0, size * sizeof(Entry *));
+                bucket_count = size;
             }
-            if (!field_10) {
-                BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
-                Entry *free = (Entry *)(block + 1) + field_18 - 1;
-                for (int i = field_18 - 1; i >= 0; i--, free--) {
-                    free->field_0 = field_10;
-                    field_10 = free;
+            if (!free_entries) {
+                BlockLink *block = add_pool_block(&blocks, block_size, sizeof(Entry));
+                Entry *free = (Entry *)(block + 1) + block_size - 1;
+                for (int i = block_size - 1; i >= 0; i--, free--) {
+                    free->next = free_entries;
+                    free_entries = free;
                 }
             }
-            entry = field_10;
-            field_10 = entry->field_0;
-            field_c++;
-            entry->field_8 = 0;
-            entry->field_c = 0;
+            entry = free_entries;
+            free_entries = entry->next;
+            count++;
+            entry->entry_id = 0;
+            entry->sounds = 0;
             entry->field_4 = bucket;
-            entry->field_8 = number;
-            entry->field_0 = field_4[bucket];
-            field_4[bucket] = entry;
+            entry->entry_id = number;
+            entry->next = buckets[bucket];
+            buckets[bucket] = entry;
         }
-        return entry->field_c;
+        return entry->sounds;
     }
 
     __forceinline void remove_all()
     {
-        if (field_4) {
-            for (unsigned i = 0; i < field_8; i++)
-                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+        if (buckets) {
+            for (unsigned i = 0; i < bucket_count; i++)
+                for (Entry *entry = buckets[i]; entry; entry = entry->next)
                     ;
         }
-        if (field_4)
-            deallocate(field_4);
-        field_4 = 0;
-        field_c = 0;
-        field_10 = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        if (buckets)
+            deallocate(buckets);
+        buckets = 0;
+        count = 0;
+        free_entries = 0;
+        blocks->free_chain();
+        blocks = 0;
     }
 
     __forceinline void remove(int number)
     {
-        if (!field_4)
+        if (!buckets)
             return;
-        Entry **previous = &field_4[((unsigned)number >> 4) % field_8];
-        for (Entry *entry = *previous; entry; entry = entry->field_0) {
-            if (entry->field_8 == number) {
-                *previous = entry->field_0;
-                entry->field_0 = field_10;
-                field_10 = entry;
-                if (--field_c == 0)
+        Entry **previous = &buckets[((unsigned)number >> 4) % bucket_count];
+        for (Entry *entry = *previous; entry; entry = entry->next) {
+            if (entry->entry_id == number) {
+                *previous = entry->next;
+                entry->next = free_entries;
+                free_entries = entry;
+                if (--count == 0)
                     remove_all();
                 return;
             }
-            previous = &entry->field_0;
+            previous = &entry->next;
         }
     }
 
-    Entry **field_4;                    // the buckets
-    unsigned field_8;                   // how many
-    int field_c;                        // the entries
-    Entry *field_10;                    // the free ones
-    BlockLink *field_14;                // the blocks they come from
-    int field_18;                       // entries to a block
+    Entry **buckets;                    // the buckets
+    unsigned bucket_count;              // how many
+    int count;                          // the entries
+    Entry *free_entries;                // the free ones
+    BlockLink *blocks;                  // the blocks they come from
+    int block_size;                     // entries to a block
 };
 
 extern "C" BYTE DAT_00a3e180;           // bit 0: the messages' map has ended
-extern "C" Class_0073cc2c DAT_00a3e188;
-extern "C" BYTE DAT_00a3e1a8;           // bit 0: the sounds', bit 1: where they go on
-extern "C" Class_0073cc4c DAT_00a3e1d0;
-extern "C" Class_0073cc5c DAT_00a3e1b0;
+extern "C" EntrySoundMap g_entry_sounds;
+extern "C" BYTE g_ended_sound_file_statics;  // bit 0: the sounds', bit 1: where they go on
+extern "C" SoundMap g_sounds;
+extern "C" SoundLoopMap g_sound_loops;
 extern "C" BYTE DAT_00a3e1f0;           // bit 0: the packs'
-extern "C" Class_0073cc6c DAT_00a3e1f8;
+extern "C" SoundPackMap g_sound_packs;
 
 extern "C" void FUN_00675880();
 extern "C" void FUN_00675fe0();
@@ -296,28 +296,28 @@ static __forceinline void end_map(M *map)
     set_vftable(map, &ArrayRoot::vftable);
 }
 
-void Type_006775f0::construct()
+void PackSound::construct()
 {
-    field_0 = 0;
+    sound = 0;
 }
 
 // --- a sound's and a pack's ends ---------------------------------------------
 
-static __forceinline void destruct_elements(Type_006775f0 *elements, int count)
+static __forceinline void destruct_elements(PackSound *elements, int count)
 {
     for (; count; count--, elements++)
-        if (elements->field_0)
-            elements->field_0->release_reference();
+        if (elements->sound)
+            elements->sound->release_reference();
 }
 
-static __forceinline void destruct_elements(Type_00675f70 *elements, int count)
+static __forceinline void destruct_elements(HeldSoundPack *elements, int count)
 {
     for (; count; count--, elements++)
-        if (elements->field_0)
-            elements->field_0->FUN_00676bd0();
+        if (elements->pack)
+            elements->pack->release_reference();
 }
 
-static __forceinline void construct_elements(Type_006775f0 *elements, int count)
+static __forceinline void construct_elements(PackSound *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -325,12 +325,12 @@ static __forceinline void construct_elements(Type_006775f0 *elements, int count)
             elements->construct();
 }
 
-static __forceinline void construct_elements(Type_00675f70 *elements, int count)
+static __forceinline void construct_elements(HeldSoundPack *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->field_0 = 0;
+            elements->pack = 0;
 }
 
 template <class A>
@@ -345,11 +345,11 @@ static __forceinline void end_array(A *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-static __forceinline void end_pack(Type_00676bd0 *pack)
+static __forceinline void end_pack(SoundPack *pack)
 {
-    end_array(&pack->field_8);
-    pack->field_4.release();
-    pack->field_4.buffer = 0;
+    end_array(&pack->sounds);
+    pack->name.release();
+    pack->name.buffer = 0;
     deallocate(pack);
 }
 
@@ -363,13 +363,13 @@ static __forceinline void end_messages(MessageSoundArray *messages)
 
 extern "C" void FUN_00675840()
 {
-    set_vftable(&DAT_00a3e188, &Class_0073cc2c::vftable);
-    DAT_00a3e188.field_4 = 0;
-    DAT_00a3e188.field_8 = 17;
-    DAT_00a3e188.field_c = 0;
-    DAT_00a3e188.field_10 = 0;
-    DAT_00a3e188.field_14 = 0;
-    DAT_00a3e188.field_18 = 10;
+    set_vftable(&g_entry_sounds, &EntrySoundMap::vftable);
+    g_entry_sounds.buckets = 0;
+    g_entry_sounds.bucket_count = 17;
+    g_entry_sounds.count = 0;
+    g_entry_sounds.free_entries = 0;
+    g_entry_sounds.blocks = 0;
+    g_entry_sounds.block_size = 10;
     atexit(FUN_00675880);
 }
 
@@ -377,25 +377,25 @@ extern "C" void FUN_00675880()
 {
     if (!(DAT_00a3e180 & 1)) {
         DAT_00a3e180 |= 1;
-        end_map(&DAT_00a3e188);
+        end_map(&g_entry_sounds);
     }
 }
 
 int MessageSoundArray::release_reference()
 {
-    if (--field_14)
-        return field_14;
-    DAT_00a3e188.remove(field_18);
+    if (--references)
+        return references;
+    g_entry_sounds.remove(entry);
     end_messages(this);
     return 0;
 }
 
-extern "C" MessageSoundArray *__stdcall FUN_00675a30(int entry)
+extern "C" MessageSoundArray *__stdcall load_message_sounds(int entry)
 {
     unsigned bucket;
-    if (Class_0073cc2c::Entry *known = DAT_00a3e188.find(entry, bucket)) {
-        known->field_c->field_14++;
-        return known->field_c;
+    if (EntrySoundMap::Entry *known = g_entry_sounds.find(entry, bucket)) {
+        known->sounds->references++;
+        return known->sounds;
     }
     MessageSoundArray *made = (MessageSoundArray *)allocate_cleared(sizeof(MessageSoundArray));
     if (made) {
@@ -404,10 +404,10 @@ extern "C" MessageSoundArray *__stdcall FUN_00675a30(int entry)
         made->room = 0;
         made->count = 0;
         set_vftable(made, &MessageSoundArray::vftable);
-        made->field_14 = 1;
+        made->references = 1;
     }
-    if (made->FUN_00675c20(entry)) {
-        DAT_00a3e188.at(entry) = made;
+    if (made->find_packs(entry)) {
+        g_entry_sounds.at(entry) = made;
         return made;
     }
     if (made)
@@ -415,25 +415,25 @@ extern "C" MessageSoundArray *__stdcall FUN_00675a30(int entry)
     return 0;
 }
 
-int MessageSoundArray::FUN_00675c20(int entry)
+int MessageSoundArray::find_packs(int entry)
 {
-    field_18 = entry;
-    ParameterEntry *values = g_parameters.entry_by_id(field_18);
-    int count = values->field_10;
+    this->entry = entry;
+    ParameterEntry *values = g_parameters.entry_by_id(this->entry);
+    int count = values->value_count;
     ADDRESS_FIELD(const char) *names = (ADDRESS_FIELD(const char) *)values->values;
     array_set_size(this, count, -1, 1);
     for (int i = 0; i < count; i++)
         if (names[i]) {
-            Type_00676bd0 *pack = FUN_00676d50(names[i]);
-            Type_00675f70 *slot = &elements[i];
-            if (slot->field_0)
-                slot->field_0->FUN_00676bd0();
-            slot->field_0 = pack;
+            SoundPack *pack = load_sound_pack(names[i]);
+            HeldSoundPack *slot = &elements[i];
+            if (slot->pack)
+                slot->pack->release_reference();
+            slot->pack = pack;
         }
     return 1;
 }
 
-Class_0073cc2c *Class_0073cc2c::deleting_destructor(unsigned flags)
+EntrySoundMap *EntrySoundMap::deleting_destructor(unsigned flags)
 {
     end_map(this);
     if (flags & 1)
@@ -449,10 +449,10 @@ MessageSoundArray *MessageSoundArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-Type_00675f70 *Type_00675f70::deleting_destructor(unsigned flags)
+HeldSoundPack *HeldSoundPack::deleting_destructor(unsigned flags)
 {
-    if (field_0)
-        field_0->FUN_00676bd0();
+    if (pack)
+        pack->release_reference();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -462,78 +462,78 @@ Type_00675f70 *Type_00675f70::deleting_destructor(unsigned flags)
 
 extern "C" void FUN_00675fa0()
 {
-    set_vftable(&DAT_00a3e1d0, &Class_0073cc4c::vftable);
-    DAT_00a3e1d0.construct();
+    set_vftable(&g_sounds, &SoundMap::vftable);
+    g_sounds.construct();
     atexit(FUN_00675fe0);
 }
 
 extern "C" void FUN_00675fe0()
 {
-    if (!(DAT_00a3e1a8 & 1)) {
-        DAT_00a3e1a8 |= 1;
-        end_map(&DAT_00a3e1d0);
+    if (!(g_ended_sound_file_statics & 1)) {
+        g_ended_sound_file_statics |= 1;
+        end_map(&g_sounds);
     }
 }
 
 extern "C" void FUN_00676090()
 {
-    set_vftable(&DAT_00a3e1b0, &Class_0073cc5c::vftable);
-    DAT_00a3e1b0.construct();
+    set_vftable(&g_sound_loops, &SoundLoopMap::vftable);
+    g_sound_loops.construct();
     atexit(FUN_006760d0);
 }
 
 extern "C" void FUN_006760d0()
 {
-    if (!(DAT_00a3e1a8 & 2)) {
-        DAT_00a3e1a8 |= 2;
-        end_map(&DAT_00a3e1b0);
+    if (!(g_ended_sound_file_statics & 2)) {
+        g_ended_sound_file_statics |= 2;
+        end_map(&g_sound_loops);
     }
 }
 
-int Class_0073cbd4::release_reference()
+int SoundSamples::release_reference()
 {
-    if (--field_4)
-        return field_4;
-    DAT_00a3e1d0.remove(field_8.chars());
+    if (--references)
+        return references;
+    g_sounds.remove(file_name.chars());
     deleting_destructor(1);
     return 0;
 }
 
-extern "C" Sound *__stdcall FUN_006762a0(const char *name)
+extern "C" Sound *__stdcall load_sound(const char *name)
 {
-    if (Sound **known = DAT_00a3e1d0.lookup(name)) {
-        (*known)->field_4++;
+    if (Sound **known = g_sounds.lookup(name)) {
+        (*known)->references++;
         return *known;
     }
     Sound *made = (Sound *)allocate_cleared(sizeof(Sound));
     if (made) {
-        made->field_4 = 1;
-        made->field_8.buffer = 0;
-        made->field_8.init();
-        made->field_20 = 0;
-        set_vftable(made, &Class_0073cbd4::vftable);
-        made->field_c = 0;
-        made->field_10 = 0;
-        made->field_18 = 0;
-        made->field_14 = 0;
-        made->field_28 = 0;
-        made->field_1c = 0;
+        made->references = 1;
+        made->file_name.buffer = 0;
+        made->file_name.init();
+        made->samples = 0;
+        set_vftable(made, &SoundSamples::vftable);
+        made->byte_count = 0;
+        made->sample_count = 0;
+        made->loop_margin = 0;
+        made->loop_start = 0;
+        made->playing_count = 0;
+        made->is_track = 0;
     }
-    made->field_8.assign(name);
-    made->field_24 = 0;
-    DAT_00a3e1d0.at(name) = made;
-    if (Type_0073cc5c *loop = DAT_00a3e1b0.lookup(name)) {
+    made->file_name.assign(name);
+    made->is_loaded = 0;
+    g_sounds.at(name) = made;
+    if (SoundLoop *loop = g_sound_loops.lookup(name)) {
         int from = loop->field_0;
         int before = loop->field_4;
-        if (DAT_00a3e158 == 22050) {
-            made->field_14 = from;
-            made->field_18 = before;
+        if (g_sample_rate == 22050) {
+            made->loop_start = from;
+            made->loop_margin = before;
         } else {
-            made->field_14 = from * 2;
-            made->field_18 = before * 2;
+            made->loop_start = from * 2;
+            made->loop_margin = before * 2;
         }
     }
-    return made->FUN_006765b0() ? made : 0;
+    return made->load_file() ? made : 0;
 }
 
 // How a file of samples starts, and each of its parts
@@ -555,18 +555,18 @@ const DWORD DATA_MARK = 0x61746164;
     if (!stream.read(&value, sizeof value)->good())                             \
         break;
 
-int Class_0073cbd4::FUN_006765b0()
+int SoundSamples::load_file()
 {
     char path[260];
-    if (DAT_00a3e158 == 22050)
+    if (g_sample_rate == 22050)
         strcpy(path, "Wave22KH\\");
-    else if (DAT_00a3e158 == 44100)
+    else if (g_sample_rate == 44100)
         strcpy(path, "Wave44KH\\");
     else
         return 0;
-    strcat(path, field_8.chars());
+    strcat(path, file_name.chars());
     IndexedFile stream;
-    stream.FUN_006f54f0();
+    stream.construct_called();
     do {
         DWORD mark, size;
         RiffFormat format;
@@ -584,7 +584,7 @@ int Class_0073cbd4::FUN_006765b0()
         READ(part)
         if (part != FORMAT_MARK)
             break;
-        field_24 = 1;
+        is_loaded = 1;
         READ(size)
         if (size != sizeof format)
             break;
@@ -603,36 +603,36 @@ int Class_0073cbd4::FUN_006765b0()
                 goto failed;
         }
         READ(size)
-        if (format.field_0 != 1 || format.field_2 != 1 || format.field_4 != (DWORD)DAT_00a3e158
+        if (format.field_0 != 1 || format.field_2 != 1 || format.field_4 != (DWORD)g_sample_rate
             || format.field_c != 2)
             break;
         short *samples = (short *)allocate_cleared(size + 7 & ~7);
-        if (field_20)
-            deallocate(field_20);
-        field_20 = samples;
+        if (this->samples)
+            deallocate(this->samples);
+        this->samples = samples;
         if (!stream.read(samples, size)->good())
             break;
-        field_c = size + 7 & ~7;
-        field_10 = field_c >> 1;
-        for (; size < field_c; size++)
-            ((BYTE *)field_20)[size] = ((BYTE *)field_20)[field_c - 1];
-        stream.FUN_006f5910();
+        byte_count = size + 7 & ~7;
+        sample_count = byte_count >> 1;
+        for (; size < byte_count; size++)
+            ((BYTE *)this->samples)[size] = ((BYTE *)this->samples)[byte_count - 1];
+        stream.destruct_called();
         return 1;
     } while (0);
 failed:
-    stream.FUN_006f5910();
+    stream.destruct_called();
     return 0;
 }
 
-void Class_0073cbd4::FUN_00676910()
+void SoundSamples::free_samples()
 {
-    if (field_20)
-        deallocate(field_20);
-    field_20 = 0;
-    field_24 = 0;
+    if (samples)
+        deallocate(samples);
+    samples = 0;
+    is_loaded = 0;
 }
 
-Class_0073cc4c *Class_0073cc4c::deleting_destructor(unsigned flags)
+SoundMap *SoundMap::deleting_destructor(unsigned flags)
 {
     end_map(this);
     if (flags & 1)
@@ -640,7 +640,7 @@ Class_0073cc4c *Class_0073cc4c::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073cc5c *Class_0073cc5c::deleting_destructor(unsigned flags)
+SoundLoopMap *SoundLoopMap::deleting_destructor(unsigned flags)
 {
     end_map(this);
     if (flags & 1)
@@ -652,7 +652,7 @@ Class_0073cc5c *Class_0073cc5c::deleting_destructor(unsigned flags)
 
 static __forceinline int add_command()
 {
-    if (!Command().FUN_006f0600("Wavepack.ReloadAll", FUN_00677420)->add())
+    if (!Command().set_function("Wavepack.ReloadAll", FUN_00677420)->add())
         return 0;
     return 1;
 }
@@ -664,8 +664,8 @@ extern "C" void FUN_00676a60()
 
 extern "C" void FUN_00676ae0()
 {
-    set_vftable(&DAT_00a3e1f8, &Class_0073cc6c::vftable);
-    DAT_00a3e1f8.construct();
+    set_vftable(&g_sound_packs, &SoundPackMap::vftable);
+    g_sound_packs.construct();
     atexit(FUN_00676b20);
 }
 
@@ -673,42 +673,42 @@ extern "C" void FUN_00676b20()
 {
     if (!(DAT_00a3e1f0 & 1)) {
         DAT_00a3e1f0 |= 1;
-        end_map(&DAT_00a3e1f8);
+        end_map(&g_sound_packs);
     }
 }
 
-int Type_00676bd0::FUN_00676bd0()
+int SoundPack::release_reference()
 {
-    if (--field_0)
-        return field_0;
-    DAT_00a3e1f8.remove(field_4.chars());
+    if (--references)
+        return references;
+    g_sound_packs.remove(name.chars());
     end_pack(this);
     return 0;
 }
 
-extern "C" Type_00676bd0 *__stdcall FUN_00676d50(const char *name)
+extern "C" SoundPack *__stdcall load_sound_pack(const char *name)
 {
-    if (Type_00676bd0 **known = DAT_00a3e1f8.lookup(name)) {
-        (*known)->field_0++;
+    if (SoundPack **known = g_sound_packs.lookup(name)) {
+        (*known)->references++;
         return *known;
     }
-    Type_00676bd0 *made = (Type_00676bd0 *)allocate_cleared(sizeof(Type_00676bd0));
+    SoundPack *made = (SoundPack *)allocate_cleared(sizeof(SoundPack));
     if (made) {
-        made->field_0 = 1;
-        made->field_4.buffer = 0;
-        made->field_4.init();
-        made->field_8.elements = 0;
-        made->field_8.grow_by = 0;
-        made->field_8.room = 0;
-        made->field_8.count = 0;
-        set_vftable(&made->field_8, &Class_0073cc7c::vftable);
+        made->references = 1;
+        made->name.buffer = 0;
+        made->name.init();
+        made->sounds.elements = 0;
+        made->sounds.grow_by = 0;
+        made->sounds.room = 0;
+        made->sounds.count = 0;
+        set_vftable(&made->sounds, &PackSoundArray::vftable);
     }
-    if (!made->FUN_00677000(name)) {
+    if (!made->read_pack(name)) {
         if (made)
             end_pack(made);
         return 0;
     }
-    DAT_00a3e1f8.at(name) = made;
+    g_sound_packs.at(name) = made;
     return made;
 }
 
@@ -725,94 +725,94 @@ struct PackHeader {
 
 const DWORD PACK_MARK = 0x4b5057;
 
-int Type_00676bd0::FUN_00677000(const char *name)
+int SoundPack::read_pack(const char *name)
 {
-    field_4.assign(name);
+    this->name.assign(name);
     IndexedFile stream;
-    stream.FUN_006f54f0();
+    stream.construct_called();
     PackHeader header;
     if (FUN_006f5980(&stream, "sounds", "%s.wpk", name)
         && stream.read(&header, sizeof header)->good()
         && header.field_0 == PACK_MARK && header.field_4 == 0) {
-        field_1c = header.field_8;
-        field_20 = header.field_c;
-        field_24 = header.field_10;
-        array_set_size(&field_8, header.field_8 + header.field_c + header.field_10, -1, 1);
+        first_lot_count = header.field_8;
+        second_lot_count = header.field_c;
+        third_lot_count = header.field_10;
+        array_set_size(&sounds, header.field_8 + header.field_c + header.field_10, -1, 1);
         char *text = (char *)allocate_cleared(header.field_14 + 1);
         if (stream.read(text, header.field_14)->good()) {
             char *from = text;
-            for (int i = 0; i < field_8.count; i++) {
+            for (int i = 0; i < sounds.count; i++) {
                 int volume;
                 memcpy(&volume, from, sizeof volume);
                 from += sizeof volume;
-                field_8.elements[i].field_4 = volume;
-                Type_006775f0 *slot = &field_8.elements[i];
-                Sound *sound = FUN_006762a0(from);
-                if (slot->field_0)
-                    slot->field_0->release_reference();
-                slot->field_0 = sound;
+                sounds.elements[i].volume = volume;
+                PackSound *slot = &sounds.elements[i];
+                Sound *sound = load_sound(from);
+                if (slot->sound)
+                    slot->sound->release_reference();
+                slot->sound = sound;
                 while (*from)
                     from++;
                 from++;
             }
             if (text)
                 deallocate(text);
-            stream.FUN_006f5910();
+            stream.destruct_called();
             return 1;
         }
     }
-    stream.FUN_006f5910();
+    stream.destruct_called();
     return 0;
 }
 
-Sound *Type_00676bd0::FUN_006773b0(unsigned *volume, int lot)
+Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 {
     srand((unsigned)game_clock());
     unsigned index = 0;
     switch (lot) {
     case 0:
-        index = (unsigned)rand() % (unsigned)field_1c;
+        index = (unsigned)rand() % (unsigned)first_lot_count;
         break;
     case 1:
-        index = (unsigned)rand() % (unsigned)field_20 + field_1c;
+        index = (unsigned)rand() % (unsigned)second_lot_count + first_lot_count;
         break;
     case 2:
-        index = (unsigned)rand() % (unsigned)field_24 + field_1c + field_20;
+        index = (unsigned)rand() % (unsigned)third_lot_count + first_lot_count + second_lot_count;
         break;
     }
-    *volume = field_8.elements[index].field_4;
-    return field_8.elements[index].field_0;
+    *volume = sounds.elements[index].volume;
+    return sounds.elements[index].sound;
 }
 
 // Every pack read again
 extern "C" void __stdcall FUN_00677420()
 {
-    typedef Class_0073cc6c::Entry Entry;
-    Entry *position = DAT_00a3e1f8.field_c ? (Entry *)-1 : 0;
+    typedef SoundPackMap::Entry Entry;
+    Entry *position = g_sound_packs.count ? (Entry *)-1 : 0;
     while (position) {
         ByteText name;
         name.init();
         Entry *entry = position;
         if (entry == (Entry *)-1) {
-            for (unsigned i = 0; i < DAT_00a3e1f8.field_8; i++)
-                if ((entry = DAT_00a3e1f8.buckets[i]) != 0)
+            for (unsigned i = 0; i < g_sound_packs.bucket_count; i++)
+                if ((entry = g_sound_packs.buckets[i]) != 0)
                     break;
         }
-        Entry *following = entry->field_0;
+        Entry *following = entry->next;
         if (!following) {
-            for (unsigned i = entry->field_4 + 1; i < DAT_00a3e1f8.field_8; i++)
-                if ((following = DAT_00a3e1f8.buckets[i]) != 0)
+            for (unsigned i = entry->bucket + 1; i < g_sound_packs.bucket_count; i++)
+                if ((following = g_sound_packs.buckets[i]) != 0)
                     break;
         }
         position = following;
-        name.ref(&entry->field_8);
-        Type_00676bd0 *pack = entry->field_c;
-        pack->FUN_00677000(pack->field_4.chars());
+        name.ref(&entry->name);
+        SoundPack *pack = entry->value;
+        pack->read_pack(pack->name.chars());
         name.release();
     }
 }
 
-Class_0073cc6c *Class_0073cc6c::deleting_destructor(unsigned flags)
+SoundPackMap *SoundPackMap::deleting_destructor(unsigned flags)
 {
     end_map(this);
     if (flags & 1)
@@ -820,7 +820,7 @@ Class_0073cc6c *Class_0073cc6c::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073cc7c *Class_0073cc7c::deleting_destructor(unsigned flags)
+PackSoundArray *PackSoundArray::deleting_destructor(unsigned flags)
 {
     end_array(this);
     if (flags & 1)

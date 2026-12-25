@@ -21,41 +21,41 @@ public:
 
     CarrierVehicle *construct();        // the constructor
     // Its own functions in the base's slots
-    CarrierVehicle *FUN_00459410(unsigned flags);   // 3: the deleting destructor
-    int FUN_004594f0(Stream *stream);           // 1 and 2: read, written
-    int FUN_004596b0(Stream *stream);
-    void FUN_004597c0();                // 14 and 15: let go of by a level
-    void FUN_004598a0(Level *level);
-    void FUN_004599d0(int a);           // 16
+    CarrierVehicle *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
+    int own_read(Stream *stream);               // 1 and 2: read, written
+    int own_write(Stream *stream);
+    void own_release_all();             // 14 and 15: let go of by a level
+    void own_leave_level(Level *level);
+    void own_leave_map(int a);          // 16
     void FUN_00459a50();                // 8
-    void FUN_00459b40(Class_0072eaac *cursors);  // 381: what a click on each kind of thing does
-    void FUN_00459b80(PlayerPart *part, int b);         // 394, ChangePlayer
+    void own_set_cursors(CursorTable *cursors);  // 381: what a click on each kind of thing does
+    void own_change_player(PlayerPart *part, int b);    // 394, ChangePlayer
     int tick_action();                  // 399: a tick of its action
-    void FUN_0045a720();                // 400: the action asked for taken up
-    void FUN_0045aeb0();                // 401: stopped
-    void FUN_0045b6c0();                // 209 to 211: sent to take, to give, and to take
-    void FUN_0045b6f0();                // what's on the ground at a tile
-    void FUN_0045b730(int x, int y, int z);
-    int FUN_0045b790();                 // 212 and 213: whether it's about the one, or the
-    int FUN_0045b7f0();                 // other
-    int FUN_0045b850();                 // 214: whether it has a load
-    int FUN_0045b880(Building *building);           // 215 to 219: where it takes from set,
-    Building *FUN_0045b900();           // given, and the tile it does it at
-    int FUN_0045b980();
-    int FUN_0045b9c0();
-    int FUN_0045ba00();
-    int FUN_0045ba40(Building *building);           // 220 to 224: and where it gives
-    Building *FUN_0045bac0();
-    int FUN_0045bb40();
-    int FUN_0045bb80();
-    int FUN_0045bbc0();
-    int FUN_0045bc10(int x, int y, int z);  // 225 to 227: where it would take what's on a
-    int FUN_0045bd60(int x, int y, int z);  // tile from: found and x returned, then y and
-    int FUN_0045bdc0(int x, int y, int z);  // the layer
+    void own_take_up_action();          // 400: the action asked for taken up
+    void own_stop_action();             // 401: stopped
+    void own_take_load();               // 209 to 211: sent to take, to give, and to take
+    void own_deliver_load();            // what's on the ground at a tile
+    void own_take_load_at_tile(int x, int y, int z);
+    int own_is_taking_load();           // 212 and 213: whether it's about the one, or the
+    int own_is_delivering_load();       // other
+    int own_carries_load();             // 214: whether it has a load
+    int own_set_source_building(Building *building);  // 215 to 219: where it takes from set,
+    Building *own_get_source_building();  // given, and the tile it does it at
+    int own_source_place_x();
+    int own_source_place_y();
+    int own_source_place_layer();
+    int own_set_receiving_building(Building *building);  // 220 to 224: and where it gives
+    Building *own_get_receiving_building();
+    int own_receiving_place_x();
+    int own_receiving_place_y();
+    int own_receiving_place_layer();
+    int own_load_place_x(int x, int y, int z);  // 225 to 227: where it would take what's on a
+    int own_load_place_y(int x, int y, int z);  // tile from: found and x returned, then y and
+    int own_load_place_layer(int x, int y, int z);  // the layer
     Building *FUN_0045be10();           // 228 to 230: the nearest building of the kinds 9,
     Building *FUN_0045be50();           // 10 and 11
     Building *FUN_0045be90();
-    CountedObject *FUN_0045bed0();      // 231: the nearest thing on the ground it could take
+    CountedObject *own_find_nearest_load();  // 231: the nearest thing on the ground it could take
 
     // Its other functions
     void FUN_00459a70();                // the mount it carries with found
@@ -67,9 +67,9 @@ public:
     int FUN_0045b280(Building *building);           // slot 215 and 220's, for a building
     int FUN_0045b450(Building *building);
     int FUN_0045b620();                 // whether it has one to take from, and the tile
-    void FUN_0045b630(Position *out);
-    int FUN_0045b660();                 // and one to give to
-    void FUN_0045b670(Position *out);
+    void get_source_tile(Position *out);
+    int has_target_tile();              // and one to give to
+    void get_target_tile(Position *out);
 
     // Whether it's in one of the states 0x1c to 0x20, and 0x24 to 0x28
     __forceinline int takes()
@@ -86,17 +86,17 @@ public:
     __forceinline void reserve(Building *const &building);
     __forceinline void turn_back();
 
-    Class_0072e3d8 *carrying_mount;     // the mount it carries with (kind 0x402), held
-    BYTE field_19c;                     // 1: it takes from a building, 2: from the ground
-    Position field_19e;                 // where from the ground, in tiles
-    Building *field_1a4;                // the building it takes from, held,
-    Position field_1a8;                 // and where it stands for it
-    Building *field_1b0;                // and the one it gives to
-    Position field_1b4;
-    int field_1bc;                      // whether it has reserved one of them (0x423820),
-    Building *field_1c0;                // which, held
-    BYTE field_1c4;                     // how it's to stand there: the angle
-    WORD field_1c6;                     // and the height
+    WorkingMount *carrying_mount;       // the mount it carries with (kind 0x402), held
+    BYTE source_kind;                   // 1: it takes from a building, 2: from the ground
+    Position source_tile;               // where from the ground, in tiles
+    Building *source_building;          // the building it takes from, held,
+    Position source_place;              // and where it stands for it
+    Building *receiving_building;       // and the one it gives to
+    Position receiving_place;
+    int has_reserved;                   // whether it has reserved one of them (0x423820),
+    Building *reserved_building;        // which, held
+    BYTE standing_heading;              // how it's to stand there: the angle
+    WORD standing_height;               // and the height
 };
 
 #endif

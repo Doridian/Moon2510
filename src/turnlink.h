@@ -16,43 +16,43 @@
 
 // A file sent among the machines (0x30 bytes, counted): there's one of these
 // at each end
-class Class_0073cd94 : public Counted {
+class FileSending : public Counted {
 public:
     static const Vftable vftable;
 
-    Class_0073cd94 *FUN_00697220(unsigned flags);   // slot 0, the deleting destructor
-    __forceinline Class_0073cd94 *construct();
+    FileSending *own_deleting_destructor(unsigned flags);  // slot 0, the deleting destructor
+    __forceinline FileSending *construct();
 
-    ByteText field_8;               // where it's to go, when it's received,
-    ByteText field_c;               // and where it's written until it's all there
-    unsigned __int64 field_10;      // when it last went on
-    int field_18;                   // its number
-    int field_1c;                   // the message on its way, 0 for none, -1 when it's received
-    FileStream *field_20;           // the file, open
-    int field_24;                   // the parts so far, -1 when it's done (or, sent, not begun)
-    DWORD field_28;                 // the machine
+    ByteText path;                  // where it's to go, when it's received,
+    ByteText temporary_path;        // and where it's written until it's all there
+    unsigned __int64 last_progress_time;  // when it last went on
+    int number;                     // its number
+    int message_on_way;             // the message on its way, 0 for none, -1 when it's received
+    FileStream *file;               // the file, open
+    int parts_done;                 // the parts so far, -1 when it's done (or, sent, not begun)
+    DWORD machine;                  // the machine
     int field_2c;
 };
 
 // Those there are, MFC's CArray of them
 struct TransferArray {
-    void FUN_0063b4f0(int size, int grow, int release);     // SetSize
+    void set_size(int size, int grow, int release);         // SetSize
     TransferArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
     const Vftable *field_0;
-    Class_0073cd94 **elements;          // the elements
-    int field_8;                        // how many
+    FileSending **elements;             // the elements
+    int count;                          // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
 extern "C" TransferArray g_transfers;
 
 // The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less when it failed
-extern "C" Class_0073cd94 *__stdcall FUN_006973a0();
-extern "C" int __stdcall FUN_006976e0(Class_0073cd94 *file);
+extern "C" FileSending *__stdcall FUN_006973a0();
+extern "C" int __stdcall FUN_006976e0(FileSending *file);
 // A part of one received; and one told of as over, whether it's all there
-extern "C" int __stdcall FUN_006978a0(Class_0073cd94 *file, const BYTE *part, int size);
-extern "C" int __stdcall FUN_00640f10(int number, DWORD machine, int done);
+extern "C" int __stdcall FUN_006978a0(FileSending *file, const BYTE *part, int size);
+extern "C" int __stdcall tell_transfer_progress(int number, DWORD machine, int done);
 
 static __forceinline unsigned __int64 time_now()
 {
@@ -65,13 +65,13 @@ static __forceinline unsigned __int64 time_now()
 
 static __forceinline void remove_file(int index)
 {
-    int moved = g_transfers.field_8 - (index + 1);
+    int moved = g_transfers.count - (index + 1);
     if (g_transfers.elements[index])
         g_transfers.elements[index]->less();
     if (moved)
         memcpy(&g_transfers.elements[index], &g_transfers.elements[index + 1],
-               moved * sizeof(Class_0073cd94 *));
-    g_transfers.field_8--;
+               moved * sizeof(FileSending *));
+    g_transfers.count--;
 }
 
 #endif

@@ -1,5 +1,5 @@
-// The map editor's level (0x6b5610, 0x6bf630, 0x6c4cb0): one shown, and what
-// it's checked for before it's saved.
+// The map editor's level (MapEditor::level_shown, MapEditor::check_starting_points,
+// MapEditor::check_objects): one shown, and what it's checked for before it's saved.
 #include <windows.h>
 #include <stdio.h>
 #include "editor.h"
@@ -10,9 +10,9 @@
 #include "region.h"
 #include "editorplayers.h"
 
-extern "C" const char DAT_00754870[];   // "translateEditorWrongObjects"
-extern "C" const char DAT_007547cc[];   // "translateEditorStartingPointRequired"
-extern "C" int __stdcall FUN_00569bb0(Player *player);
+extern "C" const char g_editor_wrong_objects_key[];  // "translateEditorWrongObjects"
+extern "C" const char g_editor_starting_point_required_key[];  // "translateEditorStartingPointRequired"
+extern "C" int __stdcall set_map_player(Player *player);
 
 // --- players ----------------------------------------------------------------
 
@@ -35,7 +35,7 @@ __forceinline void MapEditor::put_start(Level *level, Player *player, int number
     MapObject *object = make_map_object(field_1100, player->part_in(0), 1);
     let_go(point_objects[number]);
     point_objects[number] = object;
-    object->FUN_0049bd80(x, y, 0, 0, 1);
+    object->put_at_tile(x, y, 0, 0, 1);
     set_start(level, number, x, y);
 }
 
@@ -57,35 +57,35 @@ void MapEditor::level_shown(Level *level)
     int i;
     for (i = 0; i < 16; i++) {
         const MissionHeader::Start &start = level->header.starting_points[i];
-        if (start.field_4 & 1) {
-            int x = level->edges.left + start.field_0;
-            int y = level->edges.top + start.field_1;
-            int race = (!(start.field_4 & 1) ? -1 : start.field_0) < 0 ? -1 : start.field_4 >> 2 & 3;
+        if (start.start_flags & 1) {
+            int x = level->edges.left + start.x;
+            int y = level->edges.top + start.y;
+            int race = (!(start.start_flags & 1) ? -1 : start.x) < 0 ? -1 : start.start_flags >> 2 & 3;
             put_start(level, make_player(i, race > 0 ? race : 1), i, x, y);
         }
     }
     count_resources();
     WideText text;
     text.init();
-    format_wide(&text, L"%u", (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
-    pages[3]->FUN_0062afc0(0x52d, &text);
+    format_wide(&text, L"%u", (unsigned)(resources * g_money_per_load) / g_resource_load);
+    pages[3]->set_wide_text(0x52d, &text);
     bound_heights(0);
     check_starting_points(0);
     if (!get_part()) {
         for (i = 0; i < 16; i++)
-            if (g_players[i] && level->header.starting_points[i].field_4 & 1) {
-                FUN_0047d650(g_players[i]->part_in(0));
-                DAT_00a469e8 = i;
+            if (g_players[i] && level->header.starting_points[i].start_flags & 1) {
+                show_part(g_players[i]->part_in(0));
+                g_edited_player = i;
                 break;
             }
     }
     if (!get_part()) {
         Player *player = FUN_00469510(0, 0, 1, 0, 0, 0, 0);
-        FUN_0047d650(player->part_in(0));
+        show_part(player->part_in(0));
         put_start(level, player, 0,
                   level->edges.left + (level->edges.right - level->edges.left) / 2,
                   level->edges.top + (level->edges.bottom - level->edges.top) / 2);
-        DAT_00a469e8 = 0;
+        g_edited_player = 0;
     }
     make_friends();
     RECT &edges = g_current_level->edges;
@@ -98,16 +98,16 @@ void MapEditor::level_shown(Level *level)
             while (List<Inline>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
                 if (!object->parent)
-                    ((PlacedObject *)object)->FUN_00547ac0_s303(1);
+                    ((PlacedObject *)object)->set_seen_by_player(1);
             }
         }
-    FUN_00569bb0(get_part()->player);
+    set_map_player(get_part()->player);
     unsigned mode = g_editor_bits & 0x3ffc0;
     set_mode(0);
     set_mode(mode);
     if (g_editor_bits & 0x1400)
         combo_chosen(pages[2], 0x52b);
-    field_1128.left = field_1128.right = field_1128.top = field_1128.bottom = 0;
+    marked_tiles.left = marked_tiles.right = marked_tiles.top = marked_tiles.bottom = 0;
     text.release();
 }
 
@@ -117,7 +117,7 @@ void MapEditor::level_shown(Level *level)
 __forceinline void MapEditor::drop_held()
 {
     if (chosen) {
-        clear(chosen, DAT_0073cd98);
+        clear(chosen, g_null_object_editor);
         make_chosen();
     }
 }
@@ -140,9 +140,9 @@ int MapEditor::FUN_006c5360(int player)
     Level *level = g_current_level;
     const MissionHeader::Start &start = level->header.starting_points[player];
     int x = player, y = player;             // the original's own, if it isn't set
-    if (start.field_4 & 1) {
-        x = level->edges.left + start.field_0;
-        y = level->edges.top + start.field_1;
+    if (start.start_flags & 1) {
+        x = level->edges.left + start.x;
+        y = level->edges.top + start.y;
     }
     if (g_ground_height[y][x] > (g_water_height[y][x] & 0x1fff)) {
         int slope = g_tiles[y][x] & 0xf;
@@ -193,15 +193,15 @@ int MapEditor::FUN_006c5360(int player)
         }
         side += 2;
     } while (inside);
-    ((MapObject *)point_objects[player])->FUN_00476a20(0);
-    level->header.FUN_00568b00(player, -1, -1);
+    ((MapObject *)point_objects[player])->leave_map(0);
+    level->header.set_start(player, -1, -1);
     return 0;
 found:
     int kept = this->player;
     unsigned mode = g_editor_bits;
     this->player = player;
     g_editor_bits |= 1;
-    FUN_006c33d0(Position(x, y, 0));
+    put_point(Position(x, y, 0));
     this->player = kept;
     g_editor_bits = mode;
     return 1;
@@ -222,7 +222,7 @@ int MapEditor::check_starting_points(int a)
             while (List<ByDeleting>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
                 if (is_kind(object, 0x101))
-                    units[object->FUN_0049bd90_s81()]++;
+                    units[object->get_player_number()]++;
             }
         }
     int players = 0;
@@ -235,29 +235,29 @@ int MapEditor::check_starting_points(int a)
                 continue;
             PlayerPart *part = g_players[i]->part_in(0);
             if (get_part() != part) {
-                FUN_00468ee0(g_players[i]);
+                destroy_player(g_players[i]);
                 continue;
             }
-            FUN_0047d650(0);
-            FUN_00468ee0(g_players[i]);
+            show_part(0);
+            destroy_player(g_players[i]);
             int other;
             for (other = 0; other < 16; other++)
                 if (g_players[other]) {
-                    FUN_0047d650(g_players[other]->part_in(0));
-                    DAT_00a469e8 = other;
+                    show_part(g_players[other]->part_in(0));
+                    g_edited_player = other;
                     changed = 1;
                     drop_held();
                     break;
                 }
             if (other == 16) {
-                FUN_0047d650(make_player(0, 1)->part_in(0));
-                DAT_00a469e8 = 0;
+                show_part(make_player(0, 1)->part_in(0));
+                g_edited_player = 0;
                 drop_held();
             }
         }
         make_friends();
         if (changed)
-            FUN_00569bb0(get_part()->player);
+            set_map_player(get_part()->player);
     }
     if (a) {
         WideText format, text;
@@ -272,7 +272,7 @@ int MapEditor::check_starting_points(int a)
         missing[0] = 0;
         for (i = 0; i < 16; i++)
             if (g_players[i]
-                && !(g_current_level->header.starting_points[i].field_4 & 1 && FUN_006c5360(i))) {
+                && !(g_current_level->header.starting_points[i].start_flags & 1 && FUN_006c5360(i))) {
 #ifdef PORT                              // whose swprintf has 32-bit characters
                 char number[8];
                 sprintf(number, "%d,", i);
@@ -285,7 +285,7 @@ int MapEditor::check_starting_points(int a)
             }
         if (wcslen(missing)) {
             end[-1] = 0;
-            look_up_text(&format, DAT_007547cc);
+            look_up_text(&format, g_editor_starting_point_required_key);
             format_wide(&text, format.buffer->text, missing);
             show_message_box(text.buffer->text, 0, 0, 0, 0, 0, 0);
             text.release();
@@ -328,7 +328,7 @@ int MapEditor::check_objects(int a)
                         if (way != 1 && way != 2) {
                             found = 1;
                             if (a)
-                                object->FUN_00476a20(0);
+                                object->leave_map(0);
                         }
                     }
                 } else if (is_kind(object, 0xc00101)) {
@@ -338,7 +338,7 @@ int MapEditor::check_objects(int a)
                         if (slope == 0xb || slope == 0xc) {
                             found = 1;
                             if (a)
-                                object->FUN_00476a20(0);
+                                object->leave_map(0);
                         }
                     }
                 }
@@ -347,7 +347,7 @@ int MapEditor::check_objects(int a)
     if (!a && found) {
         WideText text;
         text.init();
-        look_up_text(&text, DAT_00754870);
+        look_up_text(&text, g_editor_wrong_objects_key);
         field_1500 = -1;
         show_message_box(text.buffer->text, 1, 0, &field_1500, 0, 0, 0);
         g_editor_bits |= 0x400000;

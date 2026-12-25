@@ -11,20 +11,20 @@
 #include "arrays.h"
 #include "commandnumbers.h"
 
-// How far a line between two places has come: the walk's own (0x411ea0)
-extern "C" void __stdcall FUN_0043fbe0(int kind, PositionArray *points, Type_0042cb30 from,
-                                       Type_0042cb30 to, Position *at, const RECT *edges,
+// How far a line between two places has come: the walk's own (line_tiles)
+extern "C" void __stdcall FUN_0043fbe0(int kind, PositionArray *points, PositionArgument from,
+                                       PositionArgument to, Position *at, const RECT *edges,
                                        int a);
 // The next of the points the kind can be at, first in the array; 0 with none
 extern "C" int __stdcall FUN_0043fae0(int kind, PositionArray *points, const Position *last,
                                       const Position *at, const RECT *edges, int a, int b);
 
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 // The two arrays it keeps between its calls
-extern "C" PositionArray DAT_00767b58;      // the row's tiles
-extern "C" CommandArray DAT_00767b40;       // and a command for each
-extern "C" BYTE DAT_00767b6c;               // bits 0 and 1 once they're made
+extern "C" PositionArray g_row_tiles;       // the row's tiles
+extern "C" CommandArray g_row_commands;     // and a command for each
+extern "C" BYTE g_orbit_statics;            // bits 0 and 1 once they're made
 
 void __cdecl FUN_00471fb0();                // their destructors (src/arraybases.cpp)
 void __cdecl FUN_00472030();
@@ -34,7 +34,7 @@ static __forceinline void construct_elements(OrderedVehicle *elements, int count
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_0046b430();
+            elements->construct_empty();
 }
 
 static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
@@ -46,15 +46,15 @@ static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
 // An order made in a function let go of, inline
 static __forceinline void destruct(OrderedVehicle *order)
 {
-    set_vftable(order, &Class_00730a18::vftable);
-    let_go(order->field_c);
+    set_vftable(order, &OrbitOrderVtable::vftable);
+    let_go(order->ordered_by);
     let_go(order->command);
 }
 
 static __forceinline void remove_points()
 {
-    if (DAT_00767b58.count > 0)
-        DAT_00767b58.count = 0;
+    if (g_row_tiles.count > 0)
+        g_row_tiles.count = 0;
 }
 
 void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
@@ -74,88 +74,88 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
         Position to(0, 0, 0);
         Position at(0, 0, 0);
         Position last(0, 0, 0);
-        if (!(DAT_00767b6c & 1)) {
-            DAT_00767b6c |= 1;
-            construct_array(&DAT_00767b58);
-            FUN_0071e4c5(FUN_00472030);
+        if (!(g_orbit_statics & 1)) {
+            g_orbit_statics |= 1;
+            construct_array(&g_row_tiles);
+            register_exit(FUN_00472030);
         }
-        if (!(DAT_00767b6c & 2)) {
-            DAT_00767b6c |= 2;
-            construct_array(&DAT_00767b40);
-            FUN_0071e4c5(FUN_00471fb0);
+        if (!(g_orbit_statics & 2)) {
+            g_orbit_statics |= 2;
+            construct_array(&g_row_commands);
+            register_exit(FUN_00471fb0);
         }
         remove_points();
-        int count = DAT_00767b40.count;
+        int count = g_row_commands.count;
         if (count > 0) {
-            Type_00404820 *gone = (Type_00404820 *)DAT_00767b40.elements;
+            ArrayElement *gone = (ArrayElement *)g_row_commands.elements;
             for (; count; count--, gone++)
-                gone->FUN_00404820(0);
-            DAT_00767b40.count = 0;
+                gone->deleting_destructor(0);
+            g_row_commands.count = 0;
         }
         from.x = command->parameters[0];
         from.y = command->parameters[1];
         to.x = command->parameters[3];
         to.y = command->parameters[4];
-        FUN_0043fbe0(2, &DAT_00767b58, by_value(from), by_value(to), &at,
+        FUN_0043fbe0(2, &g_row_tiles, by_value(from), by_value(to), &at,
                      &part->get_level()->edges, 0);
         for (;;) {
-            if (!FUN_0043fae0(2, &DAT_00767b58, &last, &at, &part->get_level()->edges, 0, 0))
+            if (!FUN_0043fae0(2, &g_row_tiles, &last, &at, &part->get_level()->edges, 0, 0))
                 break;
-            last.x = DAT_00767b58.elements[0].x;
-            last.y = DAT_00767b58.elements[0].y;
+            last.x = g_row_tiles.elements[0].x;
+            last.y = g_row_tiles.elements[0].y;
             UnitCommand *one = make_command(COMMAND_BUILD_FROM_ORBIT);
-            one->parameters[0] = (BYTE)DAT_00767b58.elements[0].x;
-            one->parameters[1] = (BYTE)DAT_00767b58.elements[0].y;
+            one->parameters[0] = (BYTE)g_row_tiles.elements[0].x;
+            one->parameters[1] = (BYTE)g_row_tiles.elements[0].y;
             one->parameters[2] = 0;
             one->parameters[3] = 0;
             one->field_1c = command->field_1c;
             // MFC's RemoveAt(0)
-            int move = DAT_00767b58.count - 1;
+            int move = g_row_tiles.count - 1;
             if (move)
-                memcpy(&DAT_00767b58.elements[0], &DAT_00767b58.elements[1],
-                       move * sizeof *DAT_00767b58.elements);
-            DAT_00767b58.count--;
-            int index = DAT_00767b40.count;
-            DAT_00767b40.FUN_0056cee0(index + 1, -1, 1);
-            hold(DAT_00767b40.elements[index], one);
+                memcpy(&g_row_tiles.elements[0], &g_row_tiles.elements[1],
+                       move * sizeof *g_row_tiles.elements);
+            g_row_tiles.count--;
+            int index = g_row_commands.count;
+            g_row_commands.set_size(index + 1, -1, 1);
+            hold(g_row_commands.elements[index], one);
             release(one);
         }
-        count = DAT_00767b40.count;
-        Class_00730a68 *orders = &ordered_vehicles;
+        count = g_row_commands.count;
+        OrderedVehicleArray *orders = &ordered_vehicles;
         for (int i = 0; i < count; i++) {
             // the tiles before and after it, -1 at the row's ends
             int before_x, before_y;
             if (i > 0) {
-                before_x = DAT_00767b40.elements[i - 1]->parameters[0];
-                before_y = DAT_00767b40.elements[i - 1]->parameters[1];
+                before_x = g_row_commands.elements[i - 1]->parameters[0];
+                before_y = g_row_commands.elements[i - 1]->parameters[1];
             } else
                 before_x = before_y = -1;
             int after_x, after_y;
             if (i < count - 1) {
-                after_x = DAT_00767b40.elements[i + 1]->parameters[0];
-                after_y = DAT_00767b40.elements[i + 1]->parameters[1];
+                after_x = g_row_commands.elements[i + 1]->parameters[0];
+                after_y = g_row_commands.elements[i + 1]->parameters[1];
             } else {
                 after_x = -1;
                 after_y = -1;
             }
             // Only the tiles near enough
-            if (!part || !part->LS_004d1090(DAT_00767b40.elements[i]->parameters[0],
-                                            DAT_00767b40.elements[i]->parameters[1], 0))
+            if (!part || !part->is_near_starting_place(g_row_commands.elements[i]->parameters[0],
+                                                       g_row_commands.elements[i]->parameters[1], 0))
                 continue;
             OrderedVehicle order;
             const OrderedVehicle *made =
-                order.construct(DAT_00767b40.elements[i], part, 0, before_x, before_y,
+                order.construct(g_row_commands.elements[i], part, 0, before_x, before_y,
                                 after_x, after_y, 0);
             int index = orders->count;
-            orders->FUN_00474350(index + 1, -1, 1);
+            orders->set_size(index + 1, -1, 1);
             orders->elements[index].FUN_00474cd0(made);
             ::destruct(&order);
         }
         remove_points();
-        count = DAT_00767b40.count;
+        count = g_row_commands.count;
         if (count > 0) {
-            CommandArray::let_go(DAT_00767b40.elements, count);
-            DAT_00767b40.count = 0;
+            CommandArray::let_go(g_row_commands.elements, count);
+            g_row_commands.count = 0;
         }
         break;
     }

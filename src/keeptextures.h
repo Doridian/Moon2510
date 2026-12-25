@@ -7,7 +7,7 @@
 
 // The textures that are kept for the dialogs, never let go of here
 extern "C" struct Type_009dc3b8 {
-    void FUN_0063b300(int size, int step, int free);    // MFC's SetSize
+    void set_size(int size, int step, int free);        // MFC's SetSize
 
     typedef Texture *Element;
 
@@ -16,7 +16,7 @@ extern "C" struct Type_009dc3b8 {
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-} DAT_009dc3b8;
+} g_kept_textures;
 
 // A slot given a texture it holds a reference to, the old one let go of
 __forceinline void hold_texture(Texture *&slot, Texture *texture)
@@ -31,13 +31,13 @@ __forceinline void hold_texture(Texture *&slot, Texture *texture)
 
 __forceinline void keep_texture(Texture *texture)
 {
-    for (int i = 0; i < DAT_009dc3b8.count; i++)
-        if (DAT_009dc3b8.elements[i] == texture)
+    for (int i = 0; i < g_kept_textures.count; i++)
+        if (g_kept_textures.elements[i] == texture)
             return;
-    int last = DAT_009dc3b8.count;
-    if (last >= DAT_009dc3b8.count)
-        DAT_009dc3b8.FUN_0063b300(last + 1, -1, 1);
-    hold_texture(DAT_009dc3b8.elements[last], texture);
+    int last = g_kept_textures.count;
+    if (last >= g_kept_textures.count)
+        g_kept_textures.set_size(last + 1, -1, 1);
+    hold_texture(g_kept_textures.elements[last], texture);
 }
 
 #endif

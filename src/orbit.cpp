@@ -30,7 +30,7 @@ static __forceinline void construct_elements(OrderedVehicle *elements, int count
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_0046b430();
+            elements->construct_empty();
 }
 
 // A slot set to an object, held, and the one before let go of
@@ -53,11 +53,11 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
                                           int empty)
 {
     this->command = 0;
-    field_c = 0;
-    *(const Vftable *volatile *)this = &Class_00730a18::vftable;
+    ordered_by = 0;
+    *(const Vftable *volatile *)this = &OrbitOrderVtable::vftable;
     set(this->command, command);
-    field_8 = part;
-    set(field_c, orderer);
+    paying_part = part;
+    set(ordered_by, orderer);
     field_24 = a;
     field_28 = b;
     field_2c = c;
@@ -66,71 +66,71 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
         Transport *vehicle =
             (Transport *)make_map_object(command->field_1c, part, 1);
         const DWORD *values = vehicle->entry_values;
-        if (vehicle->field_54)
-            field_10 = 1;
+        if (vehicle->is_one_tile)
+            room_taken = 1;
         else
-            field_10 = 3;
-        field_14 = values[0x10 / 4];
-        field_18 = 0;
+            room_taken = 3;
+        cost = values[0x10 / 4];
+        is_paid = 0;
         int kind = values[0x7c / 4];
         if (kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
             if (kind == 0x1b)
-                field_1c = 7;
+                payment_reason = 7;
             else
-                field_1c = 5;
+                payment_reason = 5;
         } else {
-            field_1c = 9;
+            payment_reason = 9;
         }
-        field_20 = values[0x14 / 4];
+        wait_ticks = values[0x14 / 4];
         const ParameterValue *carrier = g_parameters.values(values[0xc8 / 4]);
         int ground = g_ground_height[command->parameters[1]][command->parameters[0]];
         if (carrier[0x7c / 4].word > 0) {
-            field_20 -= 0xd00 / carrier[0x7c / 4].word;
+            wait_ticks -= 0xd00 / carrier[0x7c / 4].word;
             if (ground + 0x1000 >= 0x1f00) {
-                field_34 = (ground - 0xf00) / carrier[0x7c / 4].word;
-                if (field_34 < 0)
-                    field_34 = 0;
+                travel_ticks = (ground - 0xf00) / carrier[0x7c / 4].word;
+                if (travel_ticks < 0)
+                    travel_ticks = 0;
             } else {
-                field_34 = 0;
+                travel_ticks = 0;
             }
         } else {
-            field_34 = 0;
+            travel_ticks = 0;
         }
         vehicle->give_up();
-        field_38 = 0;
+        vehicle_count = 0;
     } else if (!empty) {
-        field_14 = 0;
-        field_18 = 1;
-        field_1c = 0;
-        field_20 = 0;
+        cost = 0;
+        is_paid = 1;
+        payment_reason = 0;
+        wait_ticks = 0;
         if (orderer) {
             CActive *vehicle = static_cast<CActive *>(orderer);
-            if (vehicle->field_54)
-                field_10 = 1;
+            if (vehicle->is_one_tile)
+                room_taken = 1;
             else
-                field_10 = 3;
+                room_taken = 3;
             const ParameterValue *carrier = g_parameters.values(vehicle->entry_values[0xc8 / 4]);
             int ground = g_ground_height[(BYTE)(vehicle->position.y >> 8)]
                                      [(BYTE)(vehicle->position.x >> 8)];
             if (carrier[0x7c / 4].word > 0 && ground + 0x1000 >= 0x1f00) {
-                field_34 = (ground - 0xf00) / (carrier[0x7c / 4].word * 2);
-                if (field_34 < 0)
-                    field_34 = 0;
+                travel_ticks = (ground - 0xf00) / (carrier[0x7c / 4].word * 2);
+                if (travel_ticks < 0)
+                    travel_ticks = 0;
             } else {
-                field_34 = 0;
+                travel_ticks = 0;
             }
         } else {
-            field_34 = 0;
+            travel_ticks = 0;
         }
-        field_38 = 0;
+        vehicle_count = 0;
     } else {
-        field_10 = 0;
-        field_14 = 0;
-        field_18 = 0;
-        field_1c = 0;
-        field_20 = 0;
-        field_34 = 0;
-        field_38 = 0;
+        room_taken = 0;
+        cost = 0;
+        is_paid = 0;
+        payment_reason = 0;
+        wait_ticks = 0;
+        travel_ticks = 0;
+        vehicle_count = 0;
     }
     return this;
 }
@@ -138,19 +138,19 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
 static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
 {
     hold(to->command, from->command);
-    to->field_8 = from->field_8;
-    hold(to->field_c, from->field_c);
-    to->field_10 = from->field_10;
-    to->field_14 = from->field_14;
-    to->field_18 = from->field_18;
-    to->field_1c = from->field_1c;
-    to->field_20 = from->field_20;
+    to->paying_part = from->paying_part;
+    hold(to->ordered_by, from->ordered_by);
+    to->room_taken = from->room_taken;
+    to->cost = from->cost;
+    to->is_paid = from->is_paid;
+    to->payment_reason = from->payment_reason;
+    to->wait_ticks = from->wait_ticks;
     to->field_24 = from->field_24;
     to->field_28 = from->field_28;
     to->field_2c = from->field_2c;
     to->field_30 = from->field_30;
-    to->field_34 = from->field_34;
-    to->field_38 = from->field_38;
+    to->travel_ticks = from->travel_ticks;
+    to->vehicle_count = from->vehicle_count;
 }
 
 // Its operator =
@@ -160,7 +160,7 @@ OrderedVehicle *OrderedVehicle::FUN_00474cd0(const OrderedVehicle *from)
     return this;
 }
 
-void Class_00730a68::FUN_00474350(int size, int grow, int release)
+void OrderedVehicleArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -168,16 +168,16 @@ void Class_00730a68::FUN_00474350(int size, int grow, int release)
 // An order made in a function let go of, inline
 static __forceinline void destruct(OrderedVehicle *order)
 {
-    set_vftable(order, &Class_00730a18::vftable);
-    let_go(order->field_c);
+    set_vftable(order, &OrbitOrderVtable::vftable);
+    let_go(order->ordered_by);
     let_go(order->command);
 }
 
 // One added at the end, inline
-static __forceinline void add(Class_00730a68 *orders, const OrderedVehicle *order)
+static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
 {
     int index = orders->count;
-    orders->FUN_00474350(index + 1, -1, 1);
+    orders->set_size(index + 1, -1, 1);
     copy_order(&orders->elements[index], order);
 }
 
@@ -236,10 +236,10 @@ int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
     int count = carrier->FUN_00555b30(x, y, angle, entry, orderer, a, b, c, d);
     int sent;
     if (count > 0) {
-        field_114 += count;
-        field_118[part_index(this, carrier->player_part())] += count;
+        vehicles_awaited += count;
+        vehicles_awaited_by_level[part_index(this, carrier->player_part())] += count;
         OrderedVehicle order;
-        add(&field_ec, order.construct(command, part, orderer, a, b, c, d, 1));
+        add(&orders_on_their_way, order.construct(command, part, orderer, a, b, c, d, 1));
         ::destruct(&order);
         sent = 1;
     } else {
@@ -250,7 +250,7 @@ int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
     return sent;
 }
 
-int Class_00730a68::FUN_00473bc0(Stream *stream)
+int OrderedVehicleArray::FUN_00473bc0(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -266,7 +266,7 @@ int Class_00730a68::FUN_00473bc0(Stream *stream)
     count = room = 0;
     for (int i = 0; i < size; i++) {
         OrderedVehicle order;
-        order.FUN_0046b430();
+        order.construct_empty();
         FUN_0046b830(stream, &order);
         add(this, &order);
         ::destruct(&order);
@@ -279,25 +279,25 @@ int Class_00730a68::FUN_00473bc0(Stream *stream)
 // entry says (half as many the first time)
 void Player::FUN_00471490(CActive *a)
 {
-    Class_0073933c *vehicle = static_cast<Class_0073933c *>(a);
-    field_88 += vehicle->field_114;
-    field_8c++;
-    field_c0 = 0;
-    if (field_98)
-        field_98->FUN_00423f50();
-    if ((!field_90 && field_8c >= (int)vehicle->entry_values[0x8c / 4] / 2)
-        || field_8c - field_90 >= (int)vehicle->entry_values[0x8c / 4]) {
-        field_90 = field_8c;
+    MoneyTransport *vehicle = static_cast<MoneyTransport *>(a);
+    money_sent_to_orbit += vehicle->money;
+    orbit_send_count++;
+    orbit_transport_out = 0;
+    if (orbit_building)
+        orbit_building->send_money();
+    if ((!orbit_send_count_told && orbit_send_count >= (int)vehicle->entry_values[0x8c / 4] / 2)
+        || orbit_send_count - orbit_send_count_told >= (int)vehicle->entry_values[0x8c / 4]) {
+        orbit_send_count_told = orbit_send_count;
         int id = (g_parameters.FUN_004ba710(0x10) & 0xffff0000) + race - 1;
         const ParameterValue *messages = g_parameters.values(id);
         ByteText text;
         text.init();
-        if (messages && field_94 <= 4 && messages[field_94 + 1].text) {
-            text.assign(messages[field_94 + 1].text);
-            field_94++;
+        if (messages && orbit_messages_told <= 4 && messages[orbit_messages_told + 1].text) {
+            text.assign(messages[orbit_messages_told + 1].text);
+            orbit_messages_told++;
             for (int i = 0; i < 4; i++)
-                if (parts[i] && parts[i]->FUN_004c8260()) {
-                    parts[i]->FUN_004c8260()->FUN_00489990(text);
+                if (parts[i] && parts[i]->get_game_interface()) {
+                    parts[i]->get_game_interface()->show_text(text);
                     break;
                 }
         }

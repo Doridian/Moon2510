@@ -1,6 +1,6 @@
 // What happens to an area of a level: the console's commands' and the
-// natives KillArea, DamageArea, ShowArea and HideArea's work (0x4d0920,
-// 0x4d0ef0, 0x4d1560, 0x4d1800). An area is a point, in tiles, and a radius
+// natives KillArea, DamageArea, ShowArea and HideArea's work (kill_area,
+// damage_area, show_area, hide_area). An area is a point, in tiles, and a radius
 // around it; the map's grid (src/array.h) is walked by cells of four tiles.
 #include <windows.h>
 #include <string.h>
@@ -10,13 +10,13 @@
 #include "arrays.h"
 #include "objectkind.h"
 
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
-extern "C" WORD DAT_0078b094;           // the players whose view is shown
-extern "C" WORD DAT_008880a0[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
+extern "C" WORD g_sight_shown_bit;      // the players whose view is shown
+extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
                                         // something in it
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
-extern "C" void __stdcall FUN_0056b430(int left, int top, int right, int bottom, int a, int b);
+extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
+extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int a, int b);
 
 // The distances' measure: the longer side and half the shorter
 static __forceinline int length(int x, int y)
@@ -36,10 +36,10 @@ static __forceinline int cells(int radius)
 
 // --- arrays a function keeps between its calls ------------------------------
 
-extern "C" CellArray DAT_0076cf30;          // 0x4d0920's: a cell's objects
+extern "C" CellArray g_area_cell_objects;   // kill_area's: a cell's objects
 extern "C" BYTE DAT_0076cf44;
-extern "C" CellArray DAT_0076cf18;          // 0x4d0ef0's, and their positions
-extern "C" PositionArray DAT_0076cf00;
+extern "C" CellArray g_area_objects;        // damage_area's, and their positions
+extern "C" PositionArray g_area_object_positions;
 extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
 
 #define DESTRUCT_ARRAY(array, base, T)                                      \
@@ -57,17 +57,17 @@ extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
 
 void __cdecl FUN_004d0de0()
 {
-    DESTRUCT_ARRAY(DAT_0076cf30, Class_00733c80, Reference)
+    DESTRUCT_ARRAY(g_area_cell_objects, Class_00733c80, Reference)
 }
 
 void __cdecl FUN_004d14a0()
 {
-    destruct_array(&DAT_0076cf00, &Class_0072cd20::vftable, DAT_0076cf00.elements);
+    destruct_array(&g_area_object_positions, &PositionArrayBase::vftable, g_area_object_positions.elements);
 }
 
 void __cdecl FUN_004d14e0()
 {
-    DESTRUCT_ARRAY(DAT_0076cf18, Class_00733c80, Reference)
+    DESTRUCT_ARRAY(g_area_objects, Class_00733c80, Reference)
 }
 
 // MFC's RemoveAll of an array that's a variable of its own: given a pointer
@@ -94,19 +94,19 @@ static __forceinline bool is_for(MapObject *object, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
         || (IS_A(object, OBJECT_SCENERY)
-            && ((PlacedObject *)object)->FUN_00546c50_s302() && (players & 0x8000));
+            && ((PlacedObject *)object)->can_be_hit() && (players & 0x8000));
 }
 
 // The objects in an area destroyed, a cell at a time
-extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y, int layer,
-                                       int radius)
+extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y, int layer,
+                                    int radius)
 {
     if (!(DAT_0076cf44 & 1)) {
         DAT_0076cf44 |= 1;
-        construct_array(&DAT_0076cf30);
-        FUN_0071e4c5(FUN_004d0de0);
+        construct_array(&g_area_cell_objects);
+        register_exit(FUN_004d0de0);
     }
-    REMOVE_ALL(DAT_0076cf30, ByDestructor)
+    REMOVE_ALL(g_area_cell_objects, ByDestructor)
     RECT edges = level->edges;
     int left = (x - radius) >> 2;
     if (left < (edges.left >> 2))
@@ -127,7 +127,7 @@ extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y,
         for (int column = left; column <= right; column++)
             if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
                 int cell = row * GRID_WIDTH + column;
-                if ((DAT_008880a0[cell] & players) || (players & 0x8000)) {
+                if ((g_player_stakes[cell] & players) || (players & 0x8000)) {
                     int i = -1;
                     while (List<ByDestructor>::next_live(g_cells[cell], i)) {
                         MapObject *object = ((MapObject *)
@@ -138,34 +138,34 @@ extern "C" void __stdcall FUN_004d0920(Level *level, WORD players, int x, int y,
                             && position.z >> 13 == layer
                             && length(magnitude((position.x >> 8) - x),
                                       magnitude((position.y >> 8) - y)) <= radius)
-                            add(&DAT_0076cf30, object);
+                            add(&g_area_cell_objects, object);
                     }
-                    for (int k = 0; k < DAT_0076cf30.count; k++)
-                        if (DAT_0076cf30.elements[k]->flags & 2)
-                            ((MapObject *)DAT_0076cf30.elements[k])->FUN_004778d0(0, 0);
-                    REMOVE_ALL(DAT_0076cf30, Inline)
+                    for (int k = 0; k < g_area_cell_objects.count; k++)
+                        if (g_area_cell_objects.elements[k]->flags & 2)
+                            ((MapObject *)g_area_cell_objects.elements[k])->tell_and_destroy(0, 0);
+                    REMOVE_ALL(g_area_cell_objects, Inline)
                 }
             }
-    REMOVE_ALL(DAT_0076cf30, Inline)
+    REMOVE_ALL(g_area_cell_objects, Inline)
 }
 
 // The objects in an area hit where they are, for a part of the hit points
 // they have, in hundredths
-extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y, int layer,
-                                       int radius, int percent)
+extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, int layer,
+                                      int radius, int percent)
 {
     if (!(DAT_0076cf2c & 1)) {
         DAT_0076cf2c |= 1;
-        construct_array(&DAT_0076cf18);
-        FUN_0071e4c5(FUN_004d14e0);
+        construct_array(&g_area_objects);
+        register_exit(FUN_004d14e0);
     }
     if (!(DAT_0076cf2c & 2)) {
         DAT_0076cf2c |= 2;
-        construct_array(&DAT_0076cf00);
-        FUN_0071e4c5(FUN_004d14a0);
+        construct_array(&g_area_object_positions);
+        register_exit(FUN_004d14a0);
     }
-    REMOVE_ALL(DAT_0076cf18, ByDestructor)
-    remove_all(&DAT_0076cf00);
+    REMOVE_ALL(g_area_objects, ByDestructor)
+    remove_all(&g_area_object_positions);
     RECT edges = level->edges;
     int left = (x - radius) >> 2;
     if (left < (edges.left >> 2))
@@ -186,7 +186,7 @@ extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
         for (int column = left; column <= right; column++)
             if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
                 int cell = row * GRID_WIDTH + column;
-                if ((DAT_008880a0[cell] & players) || (players & 0x8000)) {
+                if ((g_player_stakes[cell] & players) || (players & 0x8000)) {
                     int i = -1;
                     while (List<ByDestructor>::next_live(g_cells[cell], i)) {
                         MapObject *object = ((MapObject *)
@@ -197,25 +197,25 @@ extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
                             && position.z >> 13 == layer
                             && length(magnitude((position.x >> 8) - x),
                                       magnitude((position.y >> 8) - y)) <= radius) {
-                            add(&DAT_0076cf18, object);
-                            int index = DAT_0076cf00.count;
-                            DAT_0076cf00.FUN_00416040(index + 1, -1, 1);
-                            DAT_0076cf00.elements[index].copy(position);
+                            add(&g_area_objects, object);
+                            int index = g_area_object_positions.count;
+                            g_area_object_positions.set_size_called(index + 1, -1, 1);
+                            g_area_object_positions.elements[index].copy(position);
                         }
                     }
-                    for (int k = 0; k < DAT_0076cf18.count; k++)
-                        if (DAT_0076cf18.elements[k]->flags & 2) {
-                            int damage = ((MapObject *)DAT_0076cf18.elements[k])->GetHP()
+                    for (int k = 0; k < g_area_objects.count; k++)
+                        if (g_area_objects.elements[k]->flags & 2) {
+                            int damage = ((MapObject *)g_area_objects.elements[k])->GetHP()
                                          * percent / 100;
-                            ((CActive *)DAT_0076cf18.elements[k])
-                                ->FUN_0054a1c0(&DAT_0076cf00.elements[k], 0, damage, 3);
+                            ((CActive *)g_area_objects.elements[k])
+                                ->take_hit(&g_area_object_positions.elements[k], 0, damage, 3);
                         }
-                    REMOVE_ALL(DAT_0076cf18, Inline)
-                    remove_all(&DAT_0076cf00);
+                    REMOVE_ALL(g_area_objects, Inline)
+                    remove_all(&g_area_object_positions);
                 }
             }
-    REMOVE_ALL(DAT_0076cf18, Inline)
-    remove_all(&DAT_0076cf00);
+    REMOVE_ALL(g_area_objects, Inline)
+    remove_all(&g_area_object_positions);
 }
 
 // The same in Lost Souls, which can also tell the objects there, by their
@@ -224,7 +224,7 @@ extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
 #define TELL_OBJECTS                                                           \
     if (kinds) {                                                               \
         int place = row * GRID_WIDTH + column;                                 \
-        if (DAT_008880a0[place] & held) {                                      \
+        if (g_player_stakes[place] & held) {                                   \
             int i = -1;                                                        \
             while (List<Inline>::next_live(g_cells[place], i)) {               \
                 PlacedObject *object = (PlacedObject *)((MapObject *)                   \
@@ -234,12 +234,12 @@ extern "C" void __stdcall FUN_004d0ef0(Level *level, WORD players, int x, int y,
                      || (kinds & 4 && IS_A(object, OBJECT_VEHICLE)))   \
                     && object->position.z >> 13 == layer                       \
                     && !object->FUN_005463a0_s306(players))                    \
-                    object->FUN_00547ac0_s309(players);                        \
+                    object->seen_by_more(players);                             \
             }                                                                  \
         }                                                                      \
     }
 
-extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y, int layer,
+extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {
     WORD others = (WORD)~players;
@@ -265,14 +265,14 @@ extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y,
     if (bottom > ((edges.bottom - 1) >> 2))
         bottom = (edges.bottom - 1) >> 2;
     int row, column;
-    if (DAT_0078b094 & players) {
+    if (g_sight_shown_bit & players) {
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++)
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
-                    WORD &cell = DAT_00767f70[layer][row][column];
+                    WORD &cell = g_unseen_cells[layer][row][column];
                     if (cell & players) {
                         cell &= others;
-                        FUN_0046fa20(column, row, layer);
+                        redraw_map_cell(column, row, layer);
                     } else {
                         cell &= others;
                     }
@@ -282,7 +282,7 @@ extern "C" void __stdcall FUN_004d1560(Level *level, WORD players, int x, int y,
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++) {
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach)
-                    DAT_00767f70[layer][row][column] &= others;
+                    g_unseen_cells[layer][row][column] &= others;
                 TELL_OBJECTS
             }
     }
@@ -302,8 +302,8 @@ CountedObject **Type_004d2630::LS_004d2630(const int *index)
 
 // The cells of an area hidden from players: their bits put in, and the map
 // there drawn again where one's view is shown
-extern "C" void __stdcall FUN_004d1800(Level *level, WORD players, int x, int y, int layer,
-                                       int radius)
+extern "C" void __stdcall hide_area(Level *level, WORD players, int x, int y, int layer,
+                                    int radius)
 {
     RECT edges = level->edges;
     int left = (x - radius) >> 2;
@@ -322,16 +322,16 @@ extern "C" void __stdcall FUN_004d1800(Level *level, WORD players, int x, int y,
     int cell_y = y >> 2;
     int reach = cells(radius);
     int row, column;
-    if (DAT_0078b094 & players) {
+    if (g_sight_shown_bit & players) {
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++)
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach)
-                    DAT_00767f70[layer][row][column] |= players;
-        FUN_0056b430(left * 4, top * 4, right * 4 + 3, bottom * 4 + 3, -1, 1);
+                    g_unseen_cells[layer][row][column] |= players;
+        redraw_map_area(left * 4, top * 4, right * 4 + 3, bottom * 4 + 3, -1, 1);
     } else {
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++)
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach)
-                    DAT_00767f70[layer][row][column] |= players;
+                    g_unseen_cells[layer][row][column] |= players;
     }
 }

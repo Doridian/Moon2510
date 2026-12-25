@@ -7,7 +7,7 @@ a hash of its compiled code (docs/HOOK.md). So the first choice is always a form
 that VC6 compiles to the same bytes, and there are more of those than one would
 think: of the five functions tried first (381, 573, 415, 540 and 487 lines) the
 first three have 112, 371 and 345 now, the fourth 497, and none of the 8,369
-functions' hashes changed. The last (`SelectionPage::FUN_004da780`) took no cut
+functions' hashes changed. The last (`SelectionPage::refresh_building_text`) took no cut
 worth having: such functions exist too.
 
 ## A function
@@ -16,7 +16,7 @@ worth having: such functions exist too.
   with a name that says what it does, and a line above it where the name can't
   say enough. What's left reads as the list of what happens.
 - A `switch` over commands or messages is a list: one line for each case, and a
-  function for each that needs more than a call (`GameInterface::FUN_00483e00`,
+  function for each that needs more than a call (`GameInterface::do_interface_command`,
   src/gamekeys.cpp). Such a list, or a table of registrations, may be long.
 - A piece that's in the code twice is a function once: `go_to_edge` in
   src/vehiclenext.cpp was four statements in two places.

@@ -1,5 +1,5 @@
 // The game's array of counted references (0x14 bytes; constructor inline,
-// 0x46c640; 25 stores of its vtable): the shape of MFC's CArray, its
+// ObjectArray::construct; 25 stores of its vtable): the shape of MFC's CArray, its
 // elements counted references (src/counted.h). A player's part holds its
 // buildings in one (+0x2c), a building the ones it carries (+0x158).
 #ifndef E2150_ARRAY_H
@@ -16,7 +16,7 @@ class UnitList;
 class Stream;
 
 // Arrays' bases' vtable, stored by their destructors
-class Class_0072b374 { public: static const Vftable vftable; };
+class OrderArrayBase { public: static const Vftable vftable; };
 
 // The arrays' root, known by its vtable: their destructors end with it
 struct ArrayRoot {
@@ -25,20 +25,20 @@ struct ArrayRoot {
 
 // An element of the lists as its deleting destructor takes it (__thiscall on
 // the element; flags 0, so only the object is let go of)
-struct Type_00404820 {
-    CountedObject *field_0;
+struct ArrayElement {
+    CountedObject *object;
 
-    Type_00404820 *FUN_00404820(unsigned flags);
+    ArrayElement *deleting_destructor(unsigned flags);
 };
 
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
-// ObjectArray's): the AI's six at +0x14c (0x579570 stores the vtable
+// ObjectArray's): the AI's six at +0x14c (PartAi::construct stores the vtable
 // inline), of units with lists (src/unit.h): Attack gives each a command
 class UnitListArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read from a stream
-    virtual int FUN_00474150(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual UnitListArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     UnitListArray *construct();         // the constructor: empty
@@ -47,7 +47,7 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_0056cee0(int size, int grow, int release);     // ObjectArray's
+    void set_size(int size, int grow, int release);         // ObjectArray's
 
     UnitList **elements;                // the elements
     int count;                          // how many
@@ -56,7 +56,7 @@ public:
 };
 
 // The vehicles' array as a destructor leaves it first (vtable 0x733ca0)
-struct Class_00733ca0 {
+struct VehicleArrayBase {
     static const Vftable vftable;
 };
 
@@ -65,13 +65,13 @@ struct Class_00733ca0 {
 extern "C" void __fastcall FUN_00497010(CountedObject **element);
 
 // Their arrays' base, by its vtable, which the destructor stores
-class Class_0072bce4 { public: static const Vftable vftable; };
+class HeldObjectArrayBase { public: static const Vftable vftable; };
 
 class __declspec(novtable) ObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read from a stream
-    virtual int FUN_00474150(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     ObjectArray *construct();           // the constructor: empty
@@ -81,7 +81,7 @@ public:
 
     // The size; grow, unless -1, the step it grows by; release: the
     // elements let go of when it shrinks (the part's 0x4cbae0 and 0x4ca940)
-    void FUN_0056cee0(int size, int grow, int release);
+    void set_size(int size, int grow, int release);
 
     // One element let go of and the rest moved down, as the game has it
     // inline (MFC's RemoveAt with a count of one)
@@ -107,21 +107,21 @@ private:
     }
 };
 
-// The player's transports' array (Class_00730aa8, 0x14 bytes; no constructor
+// The player's transports' array (TransportArray, 0x14 bytes; no constructor
 // of its own, 0x472bf0 and 0x46bfa0 store the vtable inline): the same
 // template with another element type, its first three slots ObjectArray's.
-class Class_00730aa8 {
+class TransportArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);
-    virtual int FUN_00474150(Stream *stream);
-    virtual Class_00730aa8 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual TransportArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    Class_00730aa8 *construct();        // the constructor, inline in the first game
+    TransportArray *construct();        // the constructor, inline in the first game
 
     static const Vftable vftable;
 
-    void FUN_0056cee0(int size, int grow, int release);     // ObjectArray's
+    void set_size(int size, int grow, int release);         // ObjectArray's
 
     CountedObject **elements;           // the elements
     int count;                          // how many
@@ -135,11 +135,11 @@ public:
 class CellArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);
-    virtual int FUN_00474150(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual CellArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    CellArray *FUN_0056cbb0();          // the constructor: empty
+    CellArray *construct_called();      // the constructor: empty
     __forceinline CellArray *construct()
     {
         elements = 0;
@@ -152,7 +152,7 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_0056cee0(int size, int grow, int release);     // ObjectArray's
+    void set_size(int size, int grow, int release);         // ObjectArray's
 
     CountedObject **elements;           // the elements
     int count;                          // how many
@@ -161,7 +161,7 @@ public:
 };
 
 // A slot's array destroyed, the slot 0
-extern "C" void __stdcall FUN_0056d130(ObjectArray **slot);
+extern "C" void __stdcall delete_object_array(ObjectArray **slot);
 
 // MFC's CArray<TYPE>::SetSize, which the game has inline wherever it
 // resizes an array of plain elements (VC6's afxtempl.h): new elements
@@ -275,7 +275,7 @@ __forceinline void array_set_size_step(A *array, int new_size, int step, int fre
 #define SET_SIZE_BY(Table, array, size, step, free) array_set_size_step(array, size, step, free)
 #else
 #define SET_SIZE_BY(Table, array, size, step, free)                             \
-    ((Table *)(array))->FUN_00496090(size, step, free)
+    ((Table *)(array))->set_size(size, step, free)
 #endif
 
 // An array of plain elements as its destructor leaves it, and as its
@@ -315,8 +315,8 @@ static __forceinline void array_remove_all(A *array)
 class NumberArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00409470(Stream *stream);
-    virtual int FUN_00409530(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual NumberArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     NumberArray *construct();           // the constructor: empty (src/building.cpp)
@@ -324,7 +324,7 @@ public:
     static const Vftable vftable;
 
     void destruct();                    // the destructor, out of line
-    void FUN_006c5cd0(int size, int grow, int a);   // MFC's SetSize, out of line
+    void set_size_called(int size, int grow, int a);  // MFC's SetSize, out of line
 
     typedef int Element;
     void set_size(int size)
@@ -342,7 +342,7 @@ public:
     void add_sized(int value)
     {
         int index = count;
-        FUN_006c5cd0(index + 1, -1, 1);
+        set_size_called(index + 1, -1, 1);
         elements[index] = value;
     }
     // MFC's RemoveAt with a count of one, inline: its DestructElements
@@ -367,7 +367,7 @@ public:
 
 // The positions' arrays' own base, known by its vtable: their destructors go
 // through it
-struct Class_0072cd20 {
+struct PositionArrayBase {
     static const Vftable vftable;
 };
 
@@ -376,14 +376,14 @@ struct Class_0072cd20 {
 class PositionArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00438790(Stream *stream);           // read
-    virtual int FUN_00438870(Stream *stream);           // written
+    virtual int read(Stream *stream);                   // read
+    virtual int write(Stream *stream);                  // written
     virtual PositionArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
     // The size; grow, unless -1, the step it grows by; release: its room
     // given back at 0
-    void FUN_00416040(int size, int grow, int release);
+    void set_size_called(int size, int grow, int release);
 
     PositionArray *construct();         // the constructor: empty
     void destruct();                    // the destructor, out of line
@@ -413,15 +413,15 @@ public:
 // An array of counted references (0x14 bytes; vtable 0x73ab50, its first
 // three slots ObjectArray's; the AI's constructor stores it inline): the
 // AI's +0x20c
-class Class_0073ab50 {
+class CountedObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read from a stream
-    virtual int FUN_00474150(Stream *stream);           // written to one
-    virtual Class_0073ab50 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
+    virtual CountedObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void destruct();                    // the destructor, out of line
-    Class_0073ab50 *FUN_0058fb30(unsigned flags);   // the template's deleting destructor
+    CountedObjectArray *FUN_0058fb30(unsigned flags);  // the template's deleting destructor
 
     static const Vftable vftable;
 
@@ -465,7 +465,7 @@ const int GRID_WIDTH = 64;
 extern "C" CellArray *g_cells[GRID_WIDTH * GRID_WIDTH];
 
 // By tile: a number of 4 bits, two tiles a byte (0x54be60 sets them)
-extern "C" BYTE DAT_007e00a0[256][128];
+extern "C" BYTE g_tile_nibbles[256][128];
 
 // By cell, a byte for each of the 16 players: whether the player has a
 // stake in the cell (GetNumberOfUnits counts only those cells)
@@ -480,15 +480,15 @@ extern "C" DWORD g_tiles[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
 // CreateArtefact take them): the bits of the players who don't see it (a
 // player's at its +0x30)
-extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];
+extern "C" WORD g_unseen_cells[2][GRID_WIDTH][GRID_WIDTH];
 
 // An array of strings
-class Class_00730a00 {
+class ByteTextArrayBase {
 public:
     static const Vftable vftable;
 
-    void FUN_0064c030();                // the destructor
-    __forceinline void construct();     // with 0x7309e0, the derived class's
+    void destruct_called();             // the destructor
+    __forceinline void construct();     // with ByteTextArrayInUse, the derived class's
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
@@ -499,8 +499,8 @@ public:
         }
         set_vftable(this, &ArrayRoot::vftable);
     }
-    Class_00730a00 *deleting_destructor(unsigned flags);  // the deleting destructor
-    Class_00730a00 *FUN_0046b1a0(unsigned flags);   // the same, of its base
+    ByteTextArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
+    ByteTextArrayBase *FUN_0046b1a0(unsigned flags);  // the same, of its base
 
     Vftable *field_0;                   // the vtable
     ByteText *elements;                 // the elements
@@ -510,11 +510,11 @@ public:
 };
 
 // The same of strings of UTF-16
-class LSClass_0074faa4 {
+class WideTextList {
 public:
     static const Vftable vftable;
 
-    void LS_0065cab0();                 // the destructor
+    void destruct_called();             // the destructor
     __forceinline void construct()
     {
         elements = 0;
@@ -540,26 +540,26 @@ public:
 };
 
 // And as it is while in use
-class LSClass_0074facc : public LSClass_0074faa4 {
+class WideTextArrayInUse : public WideTextList {
 public:
     static const Vftable vftable;
 
     unsigned class_bits();              // slot 0, and the next three
     int LS_005264a0(Stream *stream);            // read from a stream
     int LS_00526130(Stream *stream);            // written to one
-    LSClass_0074facc *deleting_destructor(unsigned flags);  // the deleting destructor
-    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
+    WideTextArrayInUse *deleting_destructor(unsigned flags);  // the deleting destructor
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 };
 
 // An array of strings, as it is while in use, and how it is saved
-// (src/arraybases.cpp); Class_00730a00 is what it is let go of as
-class __declspec(novtable) Class_007309e0 {
+// (src/arraybases.cpp); ByteTextArrayBase is what it is let go of as
+class __declspec(novtable) ByteTextArrayInUse {
 public:
     static const Vftable vftable;
 
     virtual unsigned class_bits();
-    virtual int FUN_0046a720(Stream *stream);           // read from a stream
-    virtual int FUN_0046a820(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
@@ -569,9 +569,9 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-__forceinline void Class_00730a00::construct()
+__forceinline void ByteTextArrayBase::construct()
 {
-    set_vftable(this, &Class_007309e0::vftable);
+    set_vftable(this, &ByteTextArrayInUse::vftable);
     elements = 0;
     field_10 = 0;
     field_c = 0;
@@ -601,7 +601,7 @@ static __forceinline void empty_array(T &array)
         array.count = 0;
 }
 
-static __forceinline void empty_array(Class_007309e0 &array)
+static __forceinline void empty_array(ByteTextArrayInUse &array)
 {
     if (array.count > 0) {
         destruct_strings(array.elements, array.count);

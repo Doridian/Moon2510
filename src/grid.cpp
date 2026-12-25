@@ -7,7 +7,7 @@
 #include "params.h"
 #include "resize.h"
 
-CellArray *CellArray::FUN_0056cbb0()
+CellArray *CellArray::construct_called()
 {
     return construct();
 }
@@ -19,7 +19,7 @@ extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b)
 }
 
 // An element of a cell's array let go of; the array goes with its last one
-void ListSlot::FUN_0056cbf0(int index)
+void ListSlot::let_go_at(int index)
 {
     ObjectArray *array = this->array;
     int move = array->count - (index + 1);
@@ -35,19 +35,19 @@ void ListSlot::FUN_0056cbf0(int index)
     }
 }
 
-Class_0073a978 *Class_0073a978::FUN_0056ccb0(int block)
+PointTable *PointTable::FUN_0056ccb0(int block)
 {
-    field_4 = 0;
-    field_c = 0;
-    field_10 = 0;
-    field_14 = 0;
+    buckets = 0;
+    count = 0;
+    free_entries = 0;
+    blocks = 0;
     set_vftable(this, &Class_0073a988::vftable);
-    field_8 = 17;
-    field_18 = block;
+    bucket_count = 17;
+    block_entries = block;
     return this;
 }
 
-int Class_0073a978::FUN_0056c600(Stream *stream)
+int PointTable::FUN_0056c600(Stream *stream)
 {
     int count;
     read_value(stream, count);
@@ -60,14 +60,14 @@ int Class_0073a978::FUN_0056c600(Stream *stream)
     return 1;
 }
 
-int Class_0073a978::FUN_0056c770(Stream *stream)
+int PointTable::FUN_0056c770(Stream *stream)
 {
-    write_value(stream, field_c);
-    if (field_c != 0)
-        for (unsigned i = 0; i < field_8; i++)
-            for (Entry *entry = field_4[i]; entry; entry = entry->next) {
-                write_value(stream, entry->field_8);
-                write_value(stream, entry->field_c);
+    write_value(stream, count);
+    if (count != 0)
+        for (unsigned i = 0; i < bucket_count; i++)
+            for (Entry *entry = buckets[i]; entry; entry = entry->next) {
+                write_value(stream, entry->key);
+                write_value(stream, entry->value);
             }
     return 1;
 }
@@ -77,14 +77,14 @@ int Class_0073a968::FUN_0056c800(Stream *stream)
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
     for (int i = 0; i < count; i++) {
-        Type_00568470 made;
-        read_entry_id(stream, &made.field_0);
+        DelayedObject made;
+        read_entry_id(stream, &made.entry_id);
         read_value(stream, made.field_4);
         read_value(stream, made.field_8);
         read_value(stream, made.field_c);
         read_value(stream, made.field_10);
         read_value(stream, made.field_14);
-        read_value(stream, made.field_18);
+        read_value(stream, made.ticks_left);
         add(made);
     }
     return 1;
@@ -94,19 +94,19 @@ int Class_0073a968::FUN_0056c950(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
-        const Type_00568470 &made = elements[i];
-        write_entry_id(stream, made.field_0);
+        const DelayedObject &made = elements[i];
+        write_entry_id(stream, made.entry_id);
         write_value(stream, made.field_4);
         write_value(stream, made.field_8);
         write_value(stream, made.field_c);
         write_value(stream, made.field_10);
         write_value(stream, made.field_14);
-        write_value(stream, made.field_18);
+        write_value(stream, made.ticks_left);
     }
     return 1;
 }
 
-int Class_0073a9b8::FUN_0056ca70(Stream *stream)
+int ShortArray::FUN_0056ca70(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -114,13 +114,13 @@ int Class_0073a9b8::FUN_0056ca70(Stream *stream)
         WORD value;
         read_value(stream, value);
         int index = this->count;
-        FUN_00525b90(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = value;
     }
     return 1;
 }
 
-int Class_0073a9b8::FUN_0056cb30(Stream *stream)
+int ShortArray::FUN_0056cb30(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++)
@@ -128,17 +128,17 @@ int Class_0073a9b8::FUN_0056cb30(Stream *stream)
     return 1;
 }
 
-void Class_0073a968::FUN_0056cce0(int size, int grow, int release)
+void Class_0073a968::set_size(int size, int grow, int release)
 {
     resize(this, elements, size, grow, release);
 }
 
-void ObjectArray::FUN_0056cee0(int size, int grow, int release)
+void ObjectArray::set_size(int size, int grow, int release)
 {
     resize(this, *(EmptySlot **)&elements, size, grow, release);
 }
 
-extern "C" void __stdcall FUN_0056d130(ObjectArray **slot)
+extern "C" void __stdcall delete_object_array(ObjectArray **slot)
 {
     if (*slot) {
         (*slot)->deleting_destructor(1);
@@ -154,7 +154,7 @@ TileTable *TileTable::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073a978 *Class_0073a978::deleting_destructor(unsigned flags)
+PointTable *PointTable::deleting_destructor(unsigned flags)
 {
     destruct_map(this, &Class_0073a988::vftable, (Entry *)0);
     if (flags & 1)
@@ -170,7 +170,7 @@ Class_0073a968 *Class_0073a968::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073a958 *Class_0073a958::deleting_destructor(unsigned flags)
+LevelObjectArray *LevelObjectArray::deleting_destructor(unsigned flags)
 {
     destruct_array(this, &Class_0073a9a8::vftable, (EmptySlot *)0);
     if (flags & 1)
@@ -178,7 +178,7 @@ Class_0073a958 *Class_0073a958::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073a920 *Class_0073a920::deleting_destructor(unsigned flags)
+PixelPointerArray *PixelPointerArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
@@ -198,45 +198,45 @@ int Type_0056d370::FUN_0056d370(Stream *stream)
     read_value(stream, some);
     if (some) {
         field_0 = new_array((CellArray *)0);
-        field_0->FUN_004159c0(stream);
+        field_0->read(stream);
     }
     return 1;
 }
 
 TileTable::Entry *TileTable::FUN_0056d3e0()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_size, sizeof(Entry));
         Entry *entry = (Entry *)(block + 1);
-        entry += field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->next = field_10;
-            field_10 = entry;
+        entry += block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Entry *entry = field_10;
-    field_10 = entry->next;
-    field_c++;
+    Entry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
     entry->key = 0;
-    entry->field_c = 0;
+    entry->numbers = 0;
     return entry;
 }
 
-Class_0073a978::Entry *Class_0073a978::FUN_0056d440()
+PointTable::Entry *PointTable::FUN_0056d440()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_entries, sizeof(Entry));
         Entry *entry = (Entry *)(block + 1);
-        entry += field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->next = field_10;
-            field_10 = entry;
+        entry += block_entries - 1;
+        for (int i = block_entries - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Entry *entry = field_10;
-    field_10 = entry->next;
-    field_c++;
-    entry->field_8 = 0;
-    entry->field_c = 0;
+    Entry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    entry->key = 0;
+    entry->value = 0;
     return entry;
 }

@@ -27,33 +27,33 @@ int Position::write(Stream *stream)
 
 int Type_006ff990::FUN_006ff990(Stream *stream)
 {
-    read_value(stream, field_0);
-    read_value(stream, field_2);
-    read_value(stream, field_4);
+    read_value(stream, x);
+    read_value(stream, y);
+    read_value(stream, z);
     return 1;
 }
 
 int Angles::read(Stream *stream)
 {
     read_value(stream, heading);
-    read_value(stream, field_1);
-    read_value(stream, field_2);
+    read_value(stream, tilt);
+    read_value(stream, roll);
     return 1;
 }
 
 int Angles::write(Stream *stream)
 {
     write_value(stream, heading);
-    write_value(stream, field_1);
-    write_value(stream, field_2);
+    write_value(stream, tilt);
+    write_value(stream, roll);
     return 1;
 }
 
 void Angles::LS_005593f0(const Angles *from)
 {
     heading = from->heading;
-    field_1 = from->field_1;
-    field_2 = from->field_2;
+    tilt = from->tilt;
+    roll = from->roll;
 }
 
 int SavedRect::read(Stream *stream)
@@ -83,13 +83,13 @@ SavedObject *SavedObject::construct()
     return this;
 }
 
-int SavedObject::FUN_006ffb90(Stream *stream)
+int SavedObject::read(Stream *stream)
 {
     read_value(stream, field_4);
     return 1;
 }
 
-int SavedObject::FUN_006ffbb0(Stream *stream)
+int SavedObject::write(Stream *stream)
 {
     write_value(stream, field_4);
     return 1;
@@ -130,12 +130,12 @@ CountedObject *CountedObject::deleting_destructor(unsigned flags)
     return this;
 }
 
-void CountedObject::FUN_006ffb70()
+void CountedObject::set_first_flag()
 {
     flags |= 1;
 }
 
-void CountedObject::FUN_006ffb80()
+void CountedObject::release_held()
 {
     if (flags & 1)
         flags &= ~1;
@@ -171,7 +171,7 @@ void Counted::destruct()
     set_vftable(this, &vftable);
 }
 
-Class_0073d16c *Class_0073d16c::construct()
+CountedRoot *CountedRoot::construct()
 {
     set_vftable(this, &vftable);
     references = 1;
@@ -183,10 +183,10 @@ Class_0073d16c *Class_0073d16c::construct()
 // The object's kind written, if it's one of the list's: 1 if it was
 extern "C" int __stdcall write_by_kind(Stream *stream, CountedObject *object)
 {
-    for (Type_0075a030 *type = DAT_0075a030; type; type = type->field_0) {
-        unsigned kind = type->field_4;
+    for (ObjectMaker *type = g_object_kinds; type; type = type->next) {
+        unsigned kind = type->kind;
         if (kind == object->class_bits()) {
-            write_value(stream, type->field_4);
+            write_value(stream, type->kind);
             if (stream->good())
                 return 1;
             break;
@@ -201,9 +201,9 @@ extern "C" CountedObject *__stdcall read_by_kind(Stream *stream)
     unsigned kind;
     read_value(stream, kind);
     if (stream->good()) {
-        for (Type_0075a030 *type = DAT_0075a030; type; type = type->field_0)
-            if (type->field_4 == kind)
-                return type->field_c();
+        for (ObjectMaker *type = g_object_kinds; type; type = type->next)
+            if (type->kind == kind)
+                return type->make();
     }
     return 0;
 }
@@ -211,8 +211,8 @@ extern "C" CountedObject *__stdcall read_by_kind(Stream *stream)
 // An object made of the kind, or 0
 extern "C" CountedObject *__stdcall make_by_kind(unsigned kind)
 {
-    for (Type_0075a030 *type = DAT_0075a030; type; type = type->field_0)
-        if (type->field_4 == kind)
-            return type->field_c();
+    for (ObjectMaker *type = g_object_kinds; type; type = type->next)
+        if (type->kind == kind)
+            return type->make();
     return 0;
 }

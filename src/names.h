@@ -28,7 +28,7 @@ static __forceinline void bare(ByteText *name)
 }
 
 // The null id
-extern "C" const GUID DAT_00730960;
+extern "C" const GUID g_null_id;
 
 // The id a file has in the index, or the null one. The game's inline
 // function; how deep the compiler went on inlining it differs by caller.
@@ -37,14 +37,14 @@ static __forceinline const GUID &file_id(const char *name, bool deep)
     IndexRecord entry;
     entry.construct();
     if (!g_index.find_file(name, &entry)) {
-        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        ((HeldReference &)entry.archive_id).let_go_called();
         entry.entry_name.release();
         entry.entry_name.buffer = 0;
-        return DAT_00730960;
+        return g_null_id;
     }
-    const GUID &id = entry.archive_id ? entry.archive_id->field_8 : DAT_00730960;
+    const GUID &id = entry.archive_id ? entry.archive_id->id : g_null_id;
     if (!deep)
-        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        ((HeldReference &)entry.archive_id).let_go_called();
     else if (entry.archive_id)
         entry.archive_id->release_reference();
     entry.entry_name.release();
@@ -59,9 +59,9 @@ static __forceinline const GUID *id_in_index(const char *name)
     entry.construct();
     if (!g_index.find_file(name, &entry)) {
         entry.destruct();
-        return &DAT_00730960;
+        return &g_null_id;
     }
-    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
+    const GUID *id = entry.archive_id ? &entry.archive_id->id : &g_null_id;
     entry.destruct();
     return id;
 }

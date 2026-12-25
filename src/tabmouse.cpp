@@ -5,58 +5,58 @@
 #include <windows.h>
 #include "controls.h"
 
-int TabControl::LS_00649810(int x, int y, int turned, int keys)
+int TabControl::own_wheel_turned(int x, int y, int turned, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_00479fa0(x, y, turned, keys);
+        return pages.elements[page_index]->wheel_turned(x, y, turned, keys);
     return 0;
 }
 
-int TabControl::LS_00649a70(int x, int y, int keys)
+int TabControl::own_middle_pressed(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s26(x, y, keys);
+        return pages.elements[page_index]->middle_pressed(x, y, keys);
     return 0;
 }
 
-int TabControl::LS_00649aa0(int x, int y, int keys)
+int TabControl::own_middle_released(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s27(x, y, keys);
+        return pages.elements[page_index]->middle_released(x, y, keys);
     return 0;
 }
 
-int TabControl::LS_00649b30(int x, int y, int keys)
+int TabControl::own_right_pressed_anywhere(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s30(x, y, keys);
+        return pages.elements[page_index]->right_pressed_anywhere(x, y, keys);
     return 0;
 }
 
-int TabControl::LS_00649b60(int x, int y, int keys)
+int TabControl::own_right_double_clicked(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s31(x, y, keys);
+        return pages.elements[page_index]->right_double_clicked(x, y, keys);
     return 0;
 }
 
-int TabControl::LS_00649b90(int x, int y, int keys)
+int TabControl::own_middle_pressed_anywhere(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s32(x, y, keys);
+        return pages.elements[page_index]->middle_pressed_anywhere(x, y, keys);
     return 0;
 }
 
-int TabControl::LS_00649bd0(int x, int y, int keys)
+int TabControl::own_middle_double_clicked(int x, int y, int keys)
 {
     if (page_index >= 0)
-        return pages.elements[page_index]->LS_0067b000_s33(x, y, keys);
+        return pages.elements[page_index]->middle_double_clicked(x, y, keys);
     return 0;
 }
 
-int ComboBox::LS_006487f0(int x, int y, int turned, int keys)
+int ComboBox::own_wheel_turned(int x, int y, int turned, int keys)
 {
-    if (field_74)
-        return field_74->LS_00479fa0(x, y, turned, keys);
+    if (focus_part)
+        return focus_part->wheel_turned(x, y, turned, keys);
     return 0;
 }

@@ -1,14 +1,14 @@
 // Orders by tick, for the replay harness (docs/HOOK.md, "Orders").
 //
 // In a single-player game the interface applies an order to the selection
-// as soon as it's given (0x491770 calls 0x4c9fb0), from its own thread, at
-// no particular point of a tick. The multiplayer encoding (0x491f80) can't
+// as soon as it's given (GameInterface::give_command calls 0x4c9fb0), from its own thread, at
+// no particular point of a tick. The multiplayer encoding (GameInterface::encode_command) can't
 // carry it either: it names units by an ID they only have in a multiplayer
 // game. The harness gives orders its own way, at a tick boundary, on the
 // tick thread, as a script native does: a command for each unit, through
 // the unit's vtable +0x568.
 //
-// - E2150_ORDERS_OUT=FILE: the probe on 0x491770's call of 0x4c9fb0 takes
+// - E2150_ORDERS_OUT=FILE: the probe on GameInterface::give_command's call of 0x4c9fb0 takes
 //   the order (its type, its parameters, and the units, each held) instead
 //   of applying it. Before the next world tick the order is written to
 //   FILE, with the units by their place in the grid, and given.
@@ -34,7 +34,7 @@ struct Selection {
 };
 
 extern "C" unsigned g_world_tick;    // the world tick counter
-extern "C" void __stdcall FUN_00572320(int mission);    // MISSION_ORDER's
+extern "C" void __stdcall start_chosen_mission(int mission);  // MISSION_ORDER's
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX
 extern "C" void __fastcall FUN_004c9fb0(void *controller, int, UnitCommand *command, Selection **units);
@@ -145,7 +145,7 @@ static void give_player(WORD type, const BYTE *params, WORD number, GridObject *
     UnitCommand *c = part ? new_command(type, params, target) : NULL;
     if (!c)
         return;
-    part->FUN_004c96e0(c);
+    part->carry_out_player_command(c);
     release(c);
 }
 
@@ -197,7 +197,7 @@ bool orders_before_tick()
         if (r->tick > g_world_tick || end > g_inSize)
             break;
         if (r->tick == g_world_tick && r->type == MISSION_ORDER) {
-            FUN_00572320(*(const int *)r->params);
+            start_chosen_mission(*(const int *)r->params);
         } else if (r->tick == g_world_tick && r->type == SAVE_ORDER) {
             save_game(*(const int *)r->params);
         } else if (r->tick == g_world_tick && r->type == LOAD_ORDER) {

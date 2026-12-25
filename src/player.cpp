@@ -20,18 +20,18 @@
 #include "objectkind.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_00730a14 = 0;
+static CountedObject *const g_null_object_player = 0;
 
 
 // Ticks a second (20)
 extern "C" int g_ticks_a_second;
 
-// Whether a level is one of those in 0x9d0908's bits
+// Whether a level is one of those in g_levels_taking_part's bits
 extern "C" unsigned __stdcall FUN_005729e0(int level);
 
 // A cell drawn and its objects told, after its bits changed
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
-extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
+extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The level whose part is in turn
 
@@ -39,7 +39,7 @@ extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsign
 extern "C" WORD g_ground_height[256][256];
 
 // The name of a computer's player that's given none
-extern "C" WideText DAT_00789db4;
+extern "C" WideText g_default_computer_name;
 
 // A player's bits of the 128 by 64 cells of both layers, read and written as
 // one bit a cell (0x46c660, 0x46cda0)
@@ -49,34 +49,34 @@ extern "C" unsigned DAT_00767b70[256];
 static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
 {
     hold(to->command, from->command);
-    to->field_8 = from->field_8;
-    hold(to->field_c, from->field_c);
-    to->field_10 = from->field_10;
-    to->field_14 = from->field_14;
-    to->field_18 = from->field_18;
-    to->field_1c = from->field_1c;
-    to->field_20 = from->field_20;
+    to->paying_part = from->paying_part;
+    hold(to->ordered_by, from->ordered_by);
+    to->room_taken = from->room_taken;
+    to->cost = from->cost;
+    to->is_paid = from->is_paid;
+    to->payment_reason = from->payment_reason;
+    to->wait_ticks = from->wait_ticks;
     to->field_24 = from->field_24;
     to->field_28 = from->field_28;
     to->field_2c = from->field_2c;
     to->field_30 = from->field_30;
-    to->field_34 = from->field_34;
-    to->field_38 = from->field_38;
+    to->travel_ticks = from->travel_ticks;
+    to->vehicle_count = from->vehicle_count;
 }
 
 // An order made in a function let go of, inline
 static __forceinline void destruct(OrderedVehicle *order)
 {
-    set_vftable(order, &Class_00730a18::vftable);
-    let_go(order->field_c);
+    set_vftable(order, &OrbitOrderVtable::vftable);
+    let_go(order->ordered_by);
     let_go(order->command);
 }
 
 // One added at the end, inline
-static __forceinline void add(Class_00730a68 *orders, const OrderedVehicle *order)
+static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
 {
     int index = orders->count;
-    orders->FUN_00474350(index + 1, -1, 1);
+    orders->set_size(index + 1, -1, 1);
     copy_order(&orders->elements[index], order);
 }
 
@@ -94,25 +94,25 @@ extern "C" WORD g_ground_height[256][256];
 #define GROUND(position) g_ground_height[((const BYTE *)&(position).field_2)[1]][((const BYTE *)&(position).field_0)[1]]
 
 // One added at the end, inline
-static __forceinline void add_order(Class_00730a68 *orders, const OrderedVehicle *from)
+static __forceinline void add_order(OrderedVehicleArray *orders, const OrderedVehicle *from)
 {
     int index = orders->count;
-    orders->FUN_00474350(index + 1, -1, 1);
+    orders->set_size(index + 1, -1, 1);
     OrderedVehicle *to = &orders->elements[index];
     hold(to->command, from->command);
-    to->field_8 = from->field_8;
-    hold(to->field_c, from->field_c);
-    to->field_10 = from->field_10;
-    to->field_14 = from->field_14;
-    to->field_18 = from->field_18;
-    to->field_1c = from->field_1c;
-    to->field_20 = from->field_20;
+    to->paying_part = from->paying_part;
+    hold(to->ordered_by, from->ordered_by);
+    to->room_taken = from->room_taken;
+    to->cost = from->cost;
+    to->is_paid = from->is_paid;
+    to->payment_reason = from->payment_reason;
+    to->wait_ticks = from->wait_ticks;
     to->field_24 = from->field_24;
     to->field_28 = from->field_28;
     to->field_2c = from->field_2c;
     to->field_30 = from->field_30;
-    to->field_34 = from->field_34;
-    to->field_38 = from->field_38;
+    to->travel_ticks = from->travel_ticks;
+    to->vehicle_count = from->vehicle_count;
 }
 
 // The player's part in the base, or 0
@@ -154,10 +154,10 @@ ObjectArray *ObjectArray::construct()
     return this;
 }
 
-int Class_0073d16c::release_reference()
+int CountedRoot::release_reference()
 {
     if (--references == 0) {
-        Class_0073d16c *self = this;
+        CountedRoot *self = this;
         if (self)
             self->deleting_destructor(1);
         return 0;
@@ -167,18 +167,18 @@ int Class_0073d16c::release_reference()
 
 void Player::FUN_0046ddc0(const WCHAR *name)
 {
-    field_18.assign(name);
+    name_text.assign(name);
 }
 
-const WCHAR *Player::FUN_0046de30()
+const WCHAR *Player::name_characters()
 {
-    return field_18.buffer->text;
+    return name_text.buffer->text;
 }
 
-void Player::FUN_0046de40(WideText *out)
+void Player::copy_name(WideText *out)
 {
     out->release();
-    out->buffer = field_18.buffer;
+    out->buffer = name_text.buffer;
     out->buffer->references++;
 }
 
@@ -197,9 +197,9 @@ PlayerResearch *Player::get_research()
     return research;
 }
 
-Class_0073aa64 *Player::FUN_0046def0()
+ResearchAi *Player::get_research_ai()
 {
-    return field_5c;
+    return research_ai;
 }
 
 void Player::FUN_0046df00(int level)
@@ -210,7 +210,7 @@ void Player::FUN_0046df00(int level)
 
 void Player::FUN_0046f830(ProductionRecord *record)
 {
-    int id = research->FUN_0052c2f0(record);
+    int id = research->add_or_find_record(record);
     for (int level = 0; level < 4; level++)
         if (parts[level])
             parts[level]->FUN_004cdb90(id);
@@ -218,33 +218,33 @@ void Player::FUN_0046f830(ProductionRecord *record)
 
 void Player::FUN_0046f870(ProductionRecord *record)
 {
-    int change = research->FUN_0052c320(record);
+    int change = research->change_record(record);
     for (int level = 0; level < 4; level++)
         if (parts[level])
-            parts[level]->FUN_004cda70(record->record_id, -1, change);
+            parts[level]->change_designs(record->record_id, -1, change);
 }
 
 void Player::FUN_0046f8c0(int id)
 {
-    research->FUN_0052c9e0(id);
+    research->remove_record(id);
     for (int level = 0; level < 4; level++)
         if (parts[level])
-            parts[level]->FUN_004cda70(id, -1, 0);
-    field_5c->FUN_005759c0(id);
+            parts[level]->change_designs(id, -1, 0);
+    research_ai->forget_record(id);
 }
 
 void Player::FUN_0046f910(int id, int other)
 {
-    research->FUN_0052cd30(id, other);
+    research->move_record(id, other);
     for (int level = 0; level < 4; level++)
         if (parts[level])
-            parts[level]->FUN_004cda70(id, other, 3);
+            parts[level]->change_designs(id, other, 3);
 }
 
 void Player::FUN_0046f960(Player *other)
 {
     if (other && other->race == race)
-        research->FUN_005296d0(other);
+        research->take_over_research(other);
 }
 
 void Player::FUN_0046f990(Level *level)
@@ -256,7 +256,7 @@ void Player::FUN_0046f990(Level *level)
     for (int layer = 0; layer < 2; layer++)
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++)
-                DAT_00767f70[layer][y][x] |= player_bit;
+                g_unseen_cells[layer][y][x] |= player_bit;
 }
 
 void Player::FUN_0046fbc0(Level *level, int layer)
@@ -269,13 +269,13 @@ void Player::FUN_0046fbc0(Level *level, int layer)
     int bottom = (edges->bottom - 1) >> 2;
     for (int y = top; y <= bottom; y++)
         for (int x = left; x <= right; x++) {
-            WORD bits = DAT_00767f70[layer][y][x];
-            WORD friends = (field_42 | field_3e) & bits;
+            WORD bits = g_unseen_cells[layer][y][x];
+            WORD friends = (this->friends | lent_views) & bits;
             if (friends) {
-                DAT_00767f70[layer][y][x] = field_44 & field_40 & bits;
-                WORD shown = (field_42 | field_3e) & DAT_0078b094 & bits;
+                g_unseen_cells[layer][y][x] = not_friends & views_not_lent & bits;
+                WORD shown = (this->friends | lent_views) & g_sight_shown_bit & bits;
                 if (shown)
-                    FUN_0046fa20(x, y, layer);
+                    redraw_map_cell(x, y, layer);
             }
         }
 }
@@ -285,32 +285,32 @@ void Player::FUN_0046fc70(WORD bits)
     if (!(player_bit & bits)) {
         for (int k = 0; k < 16; k++)
             if ((bits & (1 << k)) && g_players[k])
-                g_players[k]->FUN_0046fce0(player_bit);
-        FUN_0046fce0(bits);
+                g_players[k]->make_allies(player_bit);
+        make_allies(bits);
         FUN_00469920();
     }
 }
 
 int Player::FUN_00470340()
 {
-    if (field_74.count == 0)
+    if (alliance_offer_numbers.count == 0)
         return -1;
-    return field_74.elements[0];
+    return alliance_offer_numbers.elements[0];
 }
 
 void Player::FUN_00470360(Building *building)
 {
-    hold(field_98, building);
+    hold(orbit_building, building);
 }
 
 void Player::FUN_004703b0(Building *building)
 {
-    if (field_98 == building) {
-        clear(field_98, DAT_00730a14);
+    if (orbit_building == building) {
+        clear(orbit_building, g_null_object_player);
     }
 }
 
-int Player::FUN_004729c0(int level)
+int Player::has_part_at(int level)
 {
     return parts[level] && FUN_005729e0(level);
 }
@@ -331,7 +331,7 @@ PlayerPart *Player::FUN_00472a20()
     return 0;
 }
 
-void Player::FUN_00472e40(Transport *transport)
+void Player::set_transport(Transport *transport)
 {
     hold(this->transport, transport);
 }
@@ -345,7 +345,7 @@ int Player::FUN_00472f60(MapObject *object)
             if (this->transport->waiting() || this->transport->leaving())
                 return 1;
             if (this->transport->transport_state == 2) {
-                PlayerPart *its_own = this->transport->field_128;
+                PlayerPart *its_own = this->transport->destination_part;
                 if (its_own != object->player_part())
                     return 1;
             }
@@ -379,7 +379,7 @@ void Player::FUN_00472ff0(MapObject *object)
 
 void Player::FUN_00473380(const char *name, int enabled)
 {
-    research->FUN_0052db90(name, enabled);
+    research->enable_research(name, enabled);
     int item = g_parameters.FUN_004ba6b0(name);
     if (item != -1)
         for (int level = 0; level < 4; level++)
@@ -389,39 +389,39 @@ void Player::FUN_00473380(const char *name, int enabled)
 
 void Player::FUN_004733d0(int level, const char *name, int enabled)
 {
-    research->FUN_0052d750(level, name, enabled);
+    research->enable_building(level, name, enabled);
     int entry = g_parameters.find_entry(name);
     if (entry != -1 && parts[level])
         parts[level]->FUN_004cdbe0(entry, enabled);
 }
 
-void Player::FUN_00473420(const Position *position)
+void Player::keep_event_position(const Position *position)
 {
-    const Position *last = &field_178[field_198 > 0 ? field_198 - 1 : 2];
+    const Position *last = &event_positions[next_event_position > 0 ? next_event_position - 1 : 2];
     if (position->x != last->x || position->y != last->y
         || position->z != last->z) {
-        Position *kept = &field_178[field_198];
+        Position *kept = &event_positions[next_event_position];
         kept->x = position->x;
         kept->y = position->y;
         kept->z = position->z;
-        field_18c[field_198] = g_ticks_a_second * 30;
-        field_198 = (field_198 + 1) % 3;
+        event_position_ticks[next_event_position] = g_ticks_a_second * 30;
+        next_event_position = (next_event_position + 1) % 3;
     }
 }
 
-int Player::FUN_004734c0()
+int Player::units_limit_left()
 {
-    return field_6c < field_68 ? field_68 - field_6c : 0;
+    return units_limit_used < units_limit ? units_limit - units_limit_used : 0;
 }
 
-void Player::FUN_004734d0(int amount)
+void Player::use_units_limit(int amount)
 {
-    field_6c += amount;
+    units_limit_used += amount;
 }
 
-void Player::FUN_004734f0(int amount)
+void Player::give_back_units_limit(int amount)
 {
-    field_6c -= amount;
+    units_limit_used -= amount;
 }
 
 // Kept only if it's a live vehicle (the bits 0xc00101 of its kind)
@@ -442,13 +442,13 @@ void Player::LS_00475090(int number, CountedObject *object, int a)
 
 // The scripts' unit, let go of first if it's no longer on the map and wasn't
 // to be kept off it
-CountedObject *Player::FUN_004735b0(int number)
+CountedObject *Player::get_script_unit(int number)
 {
     if (number < 0 || number >= 20)
         return 0;
     if (script_units[number] && ((BYTE)~(script_units[number]->flags >> 1) & 1)
         && !field_23c[number]) {
-        clear(script_units[number], DAT_00730a14);
+        clear(script_units[number], g_null_object_player);
         return script_units[number];
     }
     return script_units[number];
@@ -461,7 +461,7 @@ int Player::FUN_0046c660(Stream *stream)
     for (int layer = 0; layer < 2; layer++)
         for (int y = 0; y < 64; y++)
             for (int x = 0; x < 64; x++) {
-                WORD &cell = DAT_00767f70[layer][y][x];
+                WORD &cell = g_unseen_cells[layer][y][x];
                 if (DAT_00767b70[bit >> 5] & (1 << (bit & 31)))
                     cell |= player_bit;
                 else
@@ -478,7 +478,7 @@ int Player::FUN_0046cda0(Stream *stream)
     for (int layer = 0; layer < 2; layer++)
         for (int y = 0; y < 64; y++)
             for (int x = 0; x < 64; x++) {
-                if (DAT_00767f70[layer][y][x] & player_bit)
+                if (g_unseen_cells[layer][y][x] & player_bit)
                     DAT_00767b70[bit >> 5] |= 1 << (bit & 31);
                 bit++;
             }
@@ -498,22 +498,22 @@ int Player::FUN_0046ce50(int bits, int colour, int race, int a, int shown,
                          const WCHAR *name)
 {
     player_bit = (WORD)bits;
-    field_34 = FUN_004c8120((WORD)bits);
+    number_in_game = lowest_bit((WORD)bits);
     this->colour = colour;
-    field_54 = shown;
-    field_4c = a;
+    is_shown = shown;
+    control = a;
     if (name)
-        field_18.assign(name);
+        name_text.assign(name);
     else if (a == 1)
-        share_copy(field_18, DAT_00789db4);
+        share_copy(name_text, g_default_computer_name);
     else
-        share_copy(field_18, LSDAT_0077ade0);
-    field_42 = player_bit;
-    field_3c = 0;
-    field_3e = 0;
-    field_44 = ~player_bit;
-    field_48 = ~player_bit;
-    field_46 = 0;
+        share_copy(name_text, g_empty_wide_text_kept);
+    friends = player_bit;
+    allies = 0;
+    lent_views = 0;
+    not_friends = ~player_bit;
+    enemies = ~player_bit;
+    neutrals = 0;
     this->race = race;
     research->start_research(this, race);
     for (int level = 0; level < 4; level++)
@@ -521,8 +521,8 @@ int Player::FUN_0046ce50(int bits, int colour, int race, int a, int shown,
             PlayerPart *part = new_part();
             part->FUN_004c8100();
             parts[level] = part;
-            part->FUN_004c8150(this);
-            part->FUN_004c8270(g_levels[level], 0);
+            part->set_player(this);
+            part->set_level(g_levels[level], 0);
         }
     return 1;
 }
@@ -536,12 +536,12 @@ void Player::FUN_0046d000(RunningScript *script)
 // Slot 9: a part made for a level that's been added
 void Player::FUN_0046d030(Level *level, int base)
 {
-    research->FUN_005289b0(level_index(level));
+    research->begin_level(level_index(level));
     PlayerPart *part = new_part();
     part->FUN_004c8100();
     parts[level_index(level)] = part;
-    part->FUN_004c8150(this);
-    part->FUN_004c8270(level, (BYTE)base);
+    part->set_player(this);
+    part->set_level(level, (BYTE)base);
     FUN_0046f990(level);
 }
 
@@ -562,19 +562,19 @@ int Player::FUN_0046df20(int a)
     for (int number = 0; number < 20; number++)
         if (script_units[number] && ((BYTE)~(script_units[number]->flags >> 1) & 1)
             && !field_23c[number]) {
-            clear(script_units[number], DAT_00730a14);
+            clear(script_units[number], g_null_object_player);
         }
     FUN_00471660();
     int i = -1;
-    while (List<ByDeleting>::next_live(field_174, i)) {
-        Transport *transport = static_cast<Transport *>(field_174->elements[i]);
+    while (List<ByDeleting>::next_live(transports_from_orbit, i)) {
+        Transport *transport = static_cast<Transport *>(transports_from_orbit->elements[i]);
         if (transport)
             ++transport->references;
-        if (transport->FUN_004776d0(0)) {
+        if (transport->tick(0)) {
             Level *level = g_current_level;
-            if (transport->field_128)
-                g_current_level = transport->field_128->get_level();
-            ((ListSlot *)&field_174)->FUN_0056cbf0(i);
+            if (transport->destination_part)
+                g_current_level = transport->destination_part->get_level();
+            ((ListSlot *)&transports_from_orbit)->let_go_at(i);
             i--;
             transport->FUN_00558b70();
             g_current_level = level;
@@ -584,25 +584,25 @@ int Player::FUN_0046df20(int a)
     FUN_00472760();
     FUN_0046f200();
     for (int k = 0; k < 3; k++)
-        if (field_18c[k] > 0 && --field_18c[k] == 0) {
-            field_178[k].x = 0;
-            field_178[k].y = 0;
-            field_178[k].z = 0xffff;
+        if (event_position_ticks[k] > 0 && --event_position_ticks[k] == 0) {
+            event_positions[k].x = 0;
+            event_positions[k].y = 0;
+            event_positions[k].z = 0xffff;
         }
     FUN_004738c0();
-    int count = field_29c.count;
+    int count = special_tab_units.count;
     for (int n = 0; n < count;) {
-        MapObject *object = static_cast<MapObject *>(field_29c.elements[n]);
+        MapObject *object = static_cast<MapObject *>(special_tab_units.elements[n]);
         if (!(object->flags & 2)
             || object->player_part()->player->player_bit != player_bit) {
-            remove_object(field_29c, n);
+            remove_object(special_tab_units, n);
             count--;
         } else {
             n++;
         }
     }
     LS_00475810();
-    field_5c->FUN_00573a20(a);
+    research_ai->FUN_00573a20(a);
     return 1;
 }
 
@@ -620,11 +620,11 @@ void Player::FUN_0046e2f0(Building *lab)
         if (parts[i] == lab->player_part())
             break;
     if (i < 4)
-        field_14c[i]++;
-    FUN_0046ef20();
+        labs_by_level[i]++;
+    labs_changed();
     for (i = 0; i < 4; i++)
         if (parts[i])
-            parts[i]->FUN_004cdbd0();
+            parts[i]->labs_changed();
 }
 
 void Player::FUN_0046e680(Building *lab)
@@ -638,32 +638,32 @@ void Player::FUN_0046e680(Building *lab)
                 if (parts[i] == lab->player_part())
                     break;
             if (i < 4)
-                field_14c[i]--;
-            FUN_0046ef20();
+                labs_by_level[i]--;
+            labs_changed();
             for (i = 0; i < 4; i++)
                 if (parts[i])
-                    parts[i]->FUN_004cdbd0();
+                    parts[i]->labs_changed();
             return;
         }
 }
 
 // The 16 tiles of a cell drawn again, and slot 318 of the vehicles its
 // objects are
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer)
+extern "C" void __stdcall redraw_map_cell(int x, int y, int layer)
 {
     if (layer == 0) {
         for (int tile_x = x * 4; tile_x < x * 4 + 4; tile_x++)
             for (int tile_y = y * 4; tile_y < y * 4 + 4; tile_y++)
-                FUN_0056a730(0xf, tile_x, tile_y, 0);
+                redraw_map_tile(0xf, tile_x, tile_y, 0);
     } else {
         for (int tile_x = x * 4; tile_x < x * 4 + 4; tile_x++)
             for (int tile_y = y * 4; tile_y < y * 4 + 4; tile_y++)
-                FUN_0056a730(3, tile_x, tile_y, layer);
+                redraw_map_tile(3, tile_x, tile_y, layer);
     }
     CellArray *&cell = g_cells[y * GRID_WIDTH + x];
     int i = -1;
     while (List<Inline>::next_live_at(cell, i))
-        static_cast<MapObject *>(cell->elements[i])->vehicle()->FUN_00547ac0_s318(1);
+        static_cast<MapObject *>(cell->elements[i])->vehicle()->show_on_tiles(1);
 }
 
 // --- the vehicles of the orbit ----------------------------------------------
@@ -673,8 +673,8 @@ void Player::FUN_00470410(Building *building)
 {
     CountedObject *held = 0;
     int i = -1;
-    while (List<ByDestructor>::next_live(field_9c, i)) {
-        hold(held, field_9c->elements[i]);
+    while (List<ByDestructor>::next_live(buildings_waiting_for_transport, i)) {
+        hold(held, buildings_waiting_for_transport->elements[i]);
         if (held == building) {
             release(held);
             return;
@@ -688,47 +688,47 @@ void Player::FUN_00470410(Building *building)
             return;
         }
     }
-    FUN_00470d00(building);
+    send_transport(building);
     release(held);
 }
 
-void Player::FUN_00470d00(Building *building)
+void Player::send_transport(Building *building)
 {
-    if (!field_98)
+    if (!orbit_building)
         return;
-    if (field_a4 < 5) {
+    if (building_transports_out < 5) {
         Level *level = g_current_level;
         g_current_level = building->player_part()->get_level();
-        field_a4++;
-        field_a8[part_index(this, building->player_part())]++;
+        building_transports_out++;
+        building_transports_by_level[part_index(this, building->player_part())]++;
         if (!field_a0)
             field_a0 = new_array(field_a0);
         add(field_a0, building);
         int entry = building->entry_values[0x110 / 4];
-        Class_0073933c *vehicle = static_cast<Class_0073933c *>(
+        MoneyTransport *vehicle = static_cast<MoneyTransport *>(
                 make_map_object(entry, building->player_part(), 1));
-        vehicle->set_seen_by(building->FUN_00477df0());
-        vehicle->FUN_00556bb0(building);
+        vehicle->set_seen_by(building->players_seeing());
+        vehicle->send_to_building(building);
         g_current_level = level;
         release(vehicle);
         return;
     }
-    if (!field_9c)
-        field_9c = new_array(field_9c);
-    add_inline(field_9c, building);
+    if (!buildings_waiting_for_transport)
+        buildings_waiting_for_transport = new_array(buildings_waiting_for_transport);
+    add_inline(buildings_waiting_for_transport, building);
 }
 
 void Player::FUN_004710c0()
 {
-    if (!field_c0 && field_98) {
+    if (!orbit_transport_out && orbit_building) {
         Level *level = g_current_level;
-        g_current_level = field_98->player_part()->get_level();
-        field_c0 = 1;
-        int entry = field_98->entry_values[0x110 / 4];
-        Class_0073933c *vehicle = static_cast<Class_0073933c *>(
-                make_map_object(entry, field_98->player_part(), 1));
-        vehicle->set_seen_by(field_98->FUN_00477df0());
-        vehicle->FUN_00556bb0(field_98);
+        g_current_level = orbit_building->player_part()->get_level();
+        orbit_transport_out = 1;
+        int entry = orbit_building->entry_values[0x110 / 4];
+        MoneyTransport *vehicle = static_cast<MoneyTransport *>(
+                make_map_object(entry, orbit_building->player_part(), 1));
+        vehicle->set_seen_by(orbit_building->players_seeing());
+        vehicle->send_to_building(orbit_building);
         g_current_level = level;
         release(vehicle);
     }
@@ -736,10 +736,10 @@ void Player::FUN_004710c0()
 
 void Player::FUN_00471430(CActive *vehicle)
 {
-    field_a4--;
-    field_a8[part_index(this, vehicle->player_part())]--;
-    field_b8 = 0;
-    FUN_00471190();
+    building_transports_out--;
+    building_transports_by_level[part_index(this, vehicle->player_part())]--;
+    money_transport_out = 0;
+    send_next_transport();
 }
 
 void Player::FUN_00471650(Building *)
@@ -752,21 +752,21 @@ void Player::FUN_00471650(Building *)
 void Player::FUN_00471660()
 {
     int i = -1;
-    while (List<ByDeleting>::next_live(field_bc, i)) {
-        Class_0073933c *vehicle = static_cast<Class_0073933c *>(field_bc->elements[i]);
+    while (List<ByDeleting>::next_live(waiting_money_transports, i)) {
+        MoneyTransport *vehicle = static_cast<MoneyTransport *>(waiting_money_transports->elements[i]);
         if (vehicle)
             ++vehicle->references;
-        if (vehicle->FUN_004776d0(0) && !field_b8) {
-            field_b8 = 1;
-            ((ListSlot *)&field_bc)->FUN_0056cbf0(i);
+        if (vehicle->tick(0) && !money_transport_out) {
+            money_transport_out = 1;
+            ((ListSlot *)&waiting_money_transports)->let_go_at(i);
             i--;
-            if (field_98) {
+            if (orbit_building) {
                 Level *level = g_current_level;
-                g_current_level = field_98->player_part()->get_level();
-                field_a8[part_index(this, field_98->player_part())]++;
-                vehicle->set_player_part(field_98->player_part());
-                vehicle->set_seen_by(field_98->FUN_00477df0());
-                vehicle->FUN_00556bb0(field_98);
+                g_current_level = orbit_building->player_part()->get_level();
+                building_transports_by_level[part_index(this, orbit_building->player_part())]++;
+                vehicle->set_player_part(orbit_building->player_part());
+                vehicle->set_seen_by(orbit_building->players_seeing());
+                vehicle->send_to_building(orbit_building);
                 g_current_level = level;
             }
         }
@@ -777,9 +777,9 @@ void Player::FUN_00471660()
 // The room an order's vehicle was given back, by its part's level too
 static __forceinline void free_room(Player *player, OrderedVehicle *order)
 {
-    player->field_114 -= order->field_38;
-    player->field_118[part_index(player, order->field_8)] -= order->field_38;
-    order->field_38 = 0;
+    player->vehicles_awaited -= order->vehicle_count;
+    player->vehicles_awaited_by_level[part_index(player, order->paying_part)] -= order->vehicle_count;
+    order->vehicle_count = 0;
 }
 
 // The last order of a number for a level's part taken back, and paid back
@@ -789,11 +789,11 @@ void Player::FUN_00472070(int level, int number)
     if (part)
         for (int i = ordered_vehicles.count - 1; i >= 0; i--)
             if (ordered_vehicles.elements[i].command && ordered_vehicles.elements[i].command->field_1c == number
-                && ordered_vehicles.elements[i].field_8 == part) {
-                if (ordered_vehicles.elements[i].field_18)
-                    ordered_vehicles.elements[i].field_8->FUN_004c90d0(ordered_vehicles.elements[i].field_14,
-                                                                       ordered_vehicles.elements[i].field_1c);
-                if (ordered_vehicles.elements[i].field_38 > 0)
+                && ordered_vehicles.elements[i].paying_part == part) {
+                if (ordered_vehicles.elements[i].is_paid)
+                    ordered_vehicles.elements[i].paying_part->refund(ordered_vehicles.elements[i].cost,
+                                                                     ordered_vehicles.elements[i].payment_reason);
+                if (ordered_vehicles.elements[i].vehicle_count > 0)
                     free_room(this, &ordered_vehicles.elements[i]);
                 ordered_vehicles.remove_at(i);
                 return;
@@ -820,32 +820,32 @@ void Player::FUN_004725e0(CActive *vehicle, int count, int speed)
 {
     if (is_below(vehicle) && speed > 0) {
         OrderedVehicle order;
-        order.FUN_0046b430();
-        order.field_8 = vehicle->player_part();
-        order.field_34 = way_up(vehicle) / speed;
-        order.field_38 = count;
-        add(&field_100, &order);
+        order.construct_empty();
+        order.paying_part = vehicle->player_part();
+        order.travel_ticks = way_up(vehicle) / speed;
+        order.vehicle_count = count;
+        add(&orders_on_their_way_up, &order);
         ::destruct(&order);
     } else {
-        field_114 -= count;
-        field_118[part_index(this, vehicle->player_part())] -= count;
+        vehicles_awaited -= count;
+        vehicles_awaited_by_level[part_index(this, vehicle->player_part())] -= count;
     }
 }
 
 void Player::FUN_00472650(int a, int x, int y, int z, int angle, int number,
                           CountedObject *orderer)
 {
-    for (int i = 0; i < field_ec.count; i++) {
-        OrderedVehicle *order = &field_ec.elements[i];
+    for (int i = 0; i < orders_on_their_way.count; i++) {
+        OrderedVehicle *order = &orders_on_their_way.elements[i];
         if (order->command) {
             if (x == order->command->parameters[0] && y == order->command->parameters[1]
                 && z == order->command->parameters[2] && angle == order->command->parameters[3] << 6
-                && number == order->command->field_1c && orderer == order->field_c) {
-                field_ec.remove_at(i);
+                && number == order->command->field_1c && orderer == order->ordered_by) {
+                orders_on_their_way.remove_at(i);
                 return;
             }
-        } else if (orderer == order->field_c) {
-            field_ec.remove_at(i);
+        } else if (orderer == order->ordered_by) {
+            orders_on_their_way.remove_at(i);
             return;
         }
     }
@@ -858,56 +858,56 @@ void Player::FUN_00472650(int a, int x, int y, int z, int angle, int number,
 // gone is dropped, and paid back.
 void Player::FUN_00472760()
 {
-    int count = field_100.count;
+    int count = orders_on_their_way_up.count;
     int i;
     for (i = 0; i < count;) {
-        OrderedVehicle *order = &field_100.elements[i];
-        if (order->field_34 <= 0) {
+        OrderedVehicle *order = &orders_on_their_way_up.elements[i];
+        if (order->travel_ticks <= 0) {
             free_room(this, order);
-            field_100.remove_at(i);
+            orders_on_their_way_up.remove_at(i);
             count--;
         } else {
-            order->field_34--;
+            order->travel_ticks--;
             i++;
         }
     }
     count = ordered_vehicles.count;
     for (i = 0; i < count;) {
         OrderedVehicle *order = &ordered_vehicles.elements[i];
-        if (order->field_c && ((BYTE)~(order->field_c->flags >> 1) & 1)) {
-            if (order->field_18 && order->command)
-                order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
-            if (order->field_38 > 0)
+        if (order->ordered_by && ((BYTE)~(order->ordered_by->flags >> 1) & 1)) {
+            if (order->is_paid && order->command)
+                order->paying_part->refund(order->cost, order->payment_reason);
+            if (order->vehicle_count > 0)
                 free_room(this, order);
             ordered_vehicles.remove_at(i);
             count--;
             continue;
         }
-        if (!order->field_18 && order->field_8->money >= order->field_14) {
-            order->field_8->pay(order->field_14, order->field_1c);
-            order->field_18 = 1;
+        if (!order->is_paid && order->paying_part->money >= order->cost) {
+            order->paying_part->pay(order->cost, order->payment_reason);
+            order->is_paid = 1;
         }
-        if (order->field_18) {
-            if (order->field_20 > 0)
-                order->field_20--;
-            if (order->field_18 && order->field_20 <= 0 && order->field_34 > 0) {
-                if (order->field_38 == 0) {
-                    if (field_114 + order->field_10 <= 6) {
-                        order->field_38 = order->field_10;
-                        field_114 += order->field_10;
-                        field_118[part_index(this, order->field_8)] += order->field_10;
+        if (order->is_paid) {
+            if (order->wait_ticks > 0)
+                order->wait_ticks--;
+            if (order->is_paid && order->wait_ticks <= 0 && order->travel_ticks > 0) {
+                if (order->vehicle_count == 0) {
+                    if (vehicles_awaited + order->room_taken <= 6) {
+                        order->vehicle_count = order->room_taken;
+                        vehicles_awaited += order->room_taken;
+                        vehicles_awaited_by_level[part_index(this, order->paying_part)] += order->room_taken;
                     }
-                } else if (--order->field_34 <= 0) {
+                } else if (--order->travel_ticks <= 0) {
                     free_room(this, order);
                 }
             }
         }
-        if (order->field_18 && order->field_20 <= 0 && order->field_34 <= 0
-            && field_114 + order->field_10 <= 6) {
-            if (!FUN_00472340(order->command, order->field_8, order->field_c, order->field_24,
+        if (order->is_paid && order->wait_ticks <= 0 && order->travel_ticks <= 0
+            && vehicles_awaited + order->room_taken <= 6) {
+            if (!FUN_00472340(order->command, order->paying_part, order->ordered_by, order->field_24,
                               order->field_28, order->field_2c, order->field_30)
                 && order->command)
-                order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
+                order->paying_part->refund(order->cost, order->payment_reason);
             ordered_vehicles.remove_at(i);
             count--;
             continue;
@@ -918,9 +918,9 @@ void Player::FUN_00472760()
 
 void Player::FUN_00472bf0(CActive *transport)
 {
-    if (!field_174)
-        field_174 = new_array(field_174);
-    add_inline(field_174, transport);
+    if (!transports_from_orbit)
+        transports_from_orbit = new_array(transports_from_orbit);
+    add_inline(transports_from_orbit, transport);
 }
 
 // Whether the transport waits at the building or is on its way to it: the
@@ -929,7 +929,7 @@ int Player::FUN_00473090(Building *building)
 {
     if (transport) {
         if (transport->transport_state == 0 || transport->transport_state == 2) {
-            PlayerPart *its_own = transport->field_128;
+            PlayerPart *its_own = transport->destination_part;
             if (its_own == building->player_part() && building->FUN_004346d0())
                 return 1;
         }
@@ -940,7 +940,7 @@ int Player::FUN_00473090(Building *building)
                 return 0;
             Position position;
             int a;
-            building->FUN_00434600(&position, &a);
+            building->transport_waiting_place(&position, &a);
             if (this->transport->position.x >> 8 == position.x >> 8
                 && this->transport->position.y >> 8 == position.y >> 8)
                 return 1;
@@ -951,7 +951,7 @@ int Player::FUN_00473090(Building *building)
 
 // --- its constructor and destructor -------------------------------------------
 
-// The step the rate research takes time at, by how many labs (0x46ef20)
+// The step the rate research takes time at, by how many labs (Player::labs_changed)
 extern "C" const float DAT_007455a4;
 
 static __forceinline void clear_position(Position *position)
@@ -965,93 +965,93 @@ Player *Player::construct()
 {
     int i;
     ((SavedObject *)this)->construct();
-    field_18.buffer = 0;
-    field_18.init();
-    field_5c = 0;
-    construct_array(&field_74);
-    field_98 = 0;
-    field_9c = 0;
+    name_text.buffer = 0;
+    name_text.init();
+    research_ai = 0;
+    construct_array(&alliance_offer_numbers);
+    orbit_building = 0;
+    buildings_waiting_for_transport = 0;
     field_a0 = 0;
-    field_bc = 0;
+    waiting_money_transports = 0;
     construct_array(&money_on_its_way);
     construct_array(&ordered_vehicles);
-    construct_array(&field_ec);
-    construct_array(&field_100);
+    construct_array(&orders_on_their_way);
+    construct_array(&orders_on_their_way_up);
     construct_array(&research_queue);
     labs = 0;
     transport = 0;
-    field_174 = 0;
-    Position *position = field_178;
+    transports_from_orbit = 0;
+    Position *position = event_positions;
     for (i = 3; i; i--, position++)
         clear_position(position);
     for (i = 0; i < 20; i++)
         script_units[i] = 0;
-    construct_array(&field_29c);
+    construct_array(&special_tab_units);
     set_vftable(this, &vftable);
     PlayerResearch *research = (PlayerResearch *)allocate_cleared(sizeof(PlayerResearch));
     this->research = research ? research->construct() : 0;
     field_1c = *(const Type_0046de70 *)&g_no_guid;
     player_bit = 1;
-    colour = field_34 = FUN_004c8120(1);
-    field_3c = 0;
+    colour = number_in_game = lowest_bit(1);
+    allies = 0;
     WORD bits = player_bit;
-    field_42 = bits;
-    field_3e = 0;
-    field_40 = 0xffff;
-    field_48 = field_44 = ~bits;
-    field_46 = 0;
-    field_70 = 0;
-    field_72 = 0;
+    friends = bits;
+    lent_views = 0;
+    views_not_lent = 0xffff;
+    enemies = not_friends = ~bits;
+    neutrals = 0;
+    alliances_offered = 0;
+    alliances_received = 0;
     for (i = 0; i < 4; i++)
         parts[i] = 0;
-    field_a4 = 0;
+    building_transports_out = 0;
     for (i = 0; i < 4; i++)
-        field_a8[i] = 0;
-    field_b8 = 0;
-    field_c0 = 0;
-    field_88 = 0;
-    field_8c = 0;
-    field_90 = 0;
-    field_94 = 0;
-    field_114 = 0;
+        building_transports_by_level[i] = 0;
+    money_transport_out = 0;
+    orbit_transport_out = 0;
+    money_sent_to_orbit = 0;
+    orbit_send_count = 0;
+    orbit_send_count_told = 0;
+    orbit_messages_told = 0;
+    vehicles_awaited = 0;
     for (i = 0; i < 4; i++)
-        field_118[i] = 0;
+        vehicles_awaited_by_level[i] = 0;
     field_128 = 0;
     research_index = -1;
     lab_count = 0;
     for (i = 0; i < 4; i++)
-        field_14c[i] = 0;
-    field_15c = DAT_007455a4;
-    field_160 = 0;
-    field_164 = 0;
-    field_16c = 0;
-    field_4c = 2;
+        labs_by_level[i] = 0;
+    research_rate = DAT_007455a4;
+    ticks_to_research_payment = 0;
+    research_payment_short = 0;
+    pays_from_first_level = 0;
+    control = 2;
     field_50 = 0;
-    field_54 = 0;
+    is_shown = 0;
     field_60 = 1;
-    field_64 = 1;
-    field_68 = 150000;
-    field_6c = 0;
+    has_units_limit_set = 1;
+    units_limit = 150000;
+    units_limit_used = 0;
     for (i = 0; i < 3; i++)
-        field_178[i].z = 0xffff;
+        event_positions[i].z = 0xffff;
     for (i = 0; i < 3; i++)
-        field_18c[i] = 0;
-    field_198 = 0;
+        event_position_ticks[i] = 0;
+    next_event_position = 0;
     for (i = 0; i < 20; i++)
-        field_19c[i] = 0;
-    Class_0073aa64 *made = (Class_0073aa64 *)allocate_cleared(sizeof(Class_0073aa64));
+        script_data[i] = 0;
+    ResearchAi *made = (ResearchAi *)allocate_cleared(sizeof(ResearchAi));
     made = made ? made->construct(this) : 0;
-    if (field_5c)
-        field_5c->give_up();
-    field_5c = made;
+    if (research_ai)
+        research_ai->give_up();
+    research_ai = made;
     field_28c = 1;
     field_290 = 1;
-    field_294 = 0;
-    field_298 = 0;
+    is_research_paused = 0;
+    is_production_paused = 0;
     for (i = 0; i < 20; i++)
         field_23c[i] = 0;
     for (i = 0; i < 16; i++)
-        field_2b0[i] = 0;
+        lent_view_ticks[i] = 0;
     return this;
 }
 
@@ -1083,28 +1083,28 @@ void Player::destruct()
     for (i = 0; i < 4; i++)
         if (parts[i])
             parts[i]->deleting_destructor(1);
-    field_29c.destruct();
+    special_tab_units.destruct();
     unit = &script_units[20];
     for (i = 20; i--; )
         let_go(*--unit);
-    if (field_174)
-        FUN_0056d130((ObjectArray **)&field_174);
+    if (transports_from_orbit)
+        delete_object_array((ObjectArray **)&transports_from_orbit);
     let_go(transport);
     drop_list(labs);
     research_queue.destruct();
-    field_100.destruct();
-    field_ec.destruct();
+    orders_on_their_way_up.destruct();
+    orders_on_their_way.destruct();
     ordered_vehicles.destruct();
     money_on_its_way.destruct();
-    drop_list(field_bc);
+    drop_list(waiting_money_transports);
     drop_list(field_a0);
-    drop_list(field_9c);
-    let_go(field_98);
-    destruct_array(&field_74, &Class_0072b6b0::vftable, field_74.elements);
-    if (field_5c)
-        field_5c->give_up();
-    field_18.release();
-    field_18.buffer = 0;
+    drop_list(buildings_waiting_for_transport);
+    let_go(orbit_building);
+    destruct_array(&alliance_offer_numbers, &NumberArrayBase::vftable, alliance_offer_numbers.elements);
+    if (research_ai)
+        research_ai->give_up();
+    name_text.release();
+    name_text.buffer = 0;
     set_vftable(this, &ArrayRoot::vftable);
 }
 
@@ -1117,7 +1117,7 @@ static __forceinline void destruct_elements(PlayerPart **elements, int count)
 
 // --- its parts and the times between levels --------------------------------------
 
-void Player::FUN_00472a50(Class_00739eac *parts)
+void Player::FUN_00472a50(PlayerPartArray *parts)
 {
     if (parts->count > 0)
         parts->count = 0;
@@ -1154,10 +1154,10 @@ static __forceinline int time_between(int a, int b)
     if (a == b)
         return 0;
     if (a == 0)
-        return g_mission_entries[DAT_009d0930[0]].field_20[b];
+        return g_mission_entries[g_mission_of_level[0]].travel_times[b];
     if (b == 0)
-        return g_mission_entries[DAT_009d0930[0]].field_20[a];
-    return g_mission_entries[DAT_009d0930[a]].field_20[b - 1];
+        return g_mission_entries[g_mission_of_level[0]].travel_times[a];
+    return g_mission_entries[g_mission_of_level[a]].travel_times[b - 1];
 }
 
 int Player::FUN_00472e90(PlayerPart *from, PlayerPart *to)
@@ -1179,7 +1179,7 @@ int Player::FUN_00473190(Building *building)
         int time;
         Transport *transport = this->transport;
         if (transport->transport_state == 1)
-            return (transport->position.z - transport->field_f4.z)
+            return (transport->position.z - transport->target_position.z)
                    / transport->entry_values[0x7c / 4];
         int ground = g_ground_height[high_byte(building->position.y)][high_byte(building->position.x)];
         if (ground + 0x1000 >= 0x1f00)
@@ -1188,9 +1188,9 @@ int Player::FUN_00473190(Building *building)
         else
             time = (0x1000 - transport->entry_values[0x88 / 4]) / transport->entry_values[0x7c / 4];
         if (transport->transport_state == 0)
-            time += transport->field_114;
+            time += transport->state_ticks;
         else {
-            time += (transport->field_f4.z - transport->position.z)
+            time += (transport->target_position.z - transport->position.z)
                     / transport->entry_values[0x7c / 4];
             PlayerPart *to = building->player_part();
             PlayerPart *from = transport->player_part();
@@ -1214,24 +1214,24 @@ static __forceinline const int &smaller(const int &a, const int &b)
 // more there is to carry it, by the race
 void Player::FUN_00473630()
 {
-    Type_00473630 money;
+    MoneyTransfer money;
     int amount;
     int count;
     int a, b, c;
     PlayerPart *part;
-    if (field_4c != 1)
+    if (control != 1)
         return;
     part = parts[0];
     if (!part || !part->FUN_004d0640(&amount) || !part->FUN_004cffe0())
         return;
-    money.field_0 = amount;
-    money.field_4 = 2000;
+    money.money_left = amount;
+    money.money_each_time = 2000;
     switch (race) {
     case RACE_UCS:
         a = part->FUN_004d0190();
         b = part->FUN_004d0520();
         count = b < a ? b : a;
-        money.field_8 = count > 0 ? 600 / count : 600;
+        money.ticks_between = count > 0 ? 600 / count : 600;
         break;
     case RACE_ED:
         a = part->FUN_004d02c0();
@@ -1239,16 +1239,16 @@ void Player::FUN_00473630()
         c = part->FUN_004d0520();
         b = smaller(b, c);
         count = b < a ? b : a;
-        money.field_8 = count > 0 ? 600 / count : 600;
+        money.ticks_between = count > 0 ? 600 / count : 600;
         break;
     case RACE_LC:
         count = part->FUN_004d0520();
-        money.field_8 = count > 0 ? 600 / count : 600;
+        money.ticks_between = count > 0 ? 600 / count : 600;
         break;
     default:
         return;
     }
-    money.field_c = money.field_8;
+    money.ticks_to_next = money.ticks_between;
     money_on_its_way.add(money);
 }
 
@@ -1257,14 +1257,14 @@ void Player::FUN_004738c0()
     int count = money_on_its_way.count;
     int i = 0;
     while (i < count) {
-        if (money_on_its_way.elements[i].field_c-- <= 0) {
-            money_on_its_way.elements[i].field_c = money_on_its_way.elements[i].field_8;
-            if (field_98 && field_98->is_on) {
-                if (money_on_its_way.elements[i].field_0 > money_on_its_way.elements[i].field_4) {
-                    field_98->FUN_00423f10(money_on_its_way.elements[i].field_4);
-                    money_on_its_way.elements[i].field_0 -= money_on_its_way.elements[i].field_4;
+        if (money_on_its_way.elements[i].ticks_to_next-- <= 0) {
+            money_on_its_way.elements[i].ticks_to_next = money_on_its_way.elements[i].ticks_between;
+            if (orbit_building && orbit_building->is_on) {
+                if (money_on_its_way.elements[i].money_left > money_on_its_way.elements[i].money_each_time) {
+                    orbit_building->receive_money(money_on_its_way.elements[i].money_each_time);
+                    money_on_its_way.elements[i].money_left -= money_on_its_way.elements[i].money_each_time;
                 } else {
-                    field_98->FUN_00423f10(money_on_its_way.elements[i].field_0);
+                    orbit_building->receive_money(money_on_its_way.elements[i].money_left);
                     money_on_its_way.remove_at(i);
                     count--;
                     continue;
@@ -1279,21 +1279,21 @@ int Player::FUN_004739b0()
 {
     int sum = 0;
     for (int i = 0; i < money_on_its_way.count; i++)
-        sum += money_on_its_way.elements[i].field_0;
+        sum += money_on_its_way.elements[i].money_left;
     return sum;
 }
 
 ResearchQueueEntry *ResearchQueueEntry::construct()
 {
-    field_0 = -1;
-    field_4 = 0;
-    field_8 = 0;
+    item_index = -1;
+    queue_state = 0;
+    paid = 0;
     for (int i = 0; i < 4; i++)
-        field_c[i] = 0;
-    field_1c = 0;
-    field_20 = 0;
-    field_24 = 0;
-    field_28 = -1;
+        paid_by_part[i] = 0;
+    cost = 0;
+    time_left = 0;
+    whole_time = 0;
+    queue_number = -1;
     return this;
 }
 
@@ -1302,31 +1302,31 @@ ResearchQueueEntry *ResearchQueueEntry::construct()
 // The first of the buildings kept waiting (+0x98) that's to be served (bit 1)
 // taken out, and a vehicle sent for it; the ones before it that aren't any
 // more are dropped
-void Player::FUN_00471190()
+void Player::send_next_transport()
 {
     int i = -1;
     int first = -1;
-    if (!field_9c)
+    if (!buildings_waiting_for_transport)
         return;
-    if (!((ListSlot *)&field_9c)->next(&first))
-        FUN_0056d130(&field_9c);
-    if (!field_9c)
+    if (!((ListSlot *)&buildings_waiting_for_transport)->next(&first))
+        delete_object_array(&buildings_waiting_for_transport);
+    if (!buildings_waiting_for_transport)
         return;
     Building *building = 0;
-    while (List<ByDestructor>::next_live(field_9c, i)) {
-        hold(building, static_cast<Building *>(field_9c->elements[i]));
+    while (List<ByDestructor>::next_live(buildings_waiting_for_transport, i)) {
+        hold(building, static_cast<Building *>(buildings_waiting_for_transport->elements[i]));
         if (building->flags & 2) {
-            List<ByDeleting>::remove(field_9c, i);
+            List<ByDeleting>::remove(buildings_waiting_for_transport, i);
             break;
         }
-        CountedObject *none = DAT_00730a14;
+        CountedObject *none = g_null_object_player;
         release(building);
         building = (Building *)none;
-        List<ByDeleting>::remove(field_9c, i);
+        List<ByDeleting>::remove(buildings_waiting_for_transport, i);
         i--;
     }
     if (building) {
-        FUN_00470d00(building);
+        send_transport(building);
         release(building);
     }
 }
@@ -1342,31 +1342,31 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
             ObjectArray *list = field_a0;
             List<ByDeleting>::remove_at(list, i);
             if (field_a0->count == 0)
-                FUN_0056d130(&field_a0);
+                delete_object_array(&field_a0);
             break;
         }
     }
-    field_a8[part_index(this, a->player_part())]--;
-    if (money && field_98) {
-        a->set_player_part(field_98->player_part());
-        if (!field_bc)
-            field_bc = (ObjectArray *)new_array((Class_00730ab8 *)0);
-        add(field_bc, a);
+    building_transports_by_level[part_index(this, a->player_part())]--;
+    if (money && orbit_building) {
+        a->set_player_part(orbit_building->player_part());
+        if (!waiting_money_transports)
+            waiting_money_transports = (ObjectArray *)new_array((WaitingVehicleArray *)0);
+        add(waiting_money_transports, a);
         int ticks;
-        if (field_98) {
-            int from = level_index(field_98->player_part()->get_level());
+        if (orbit_building) {
+            int from = level_index(orbit_building->player_part()->get_level());
             int to = level_index(building->player_part()->get_level());
             ticks = time_between(from, to);
         } else {
             ticks = 0;
         }
-        static_cast<Class_0073933c *>(a)->FUN_00556d00(ticks);
+        static_cast<MoneyTransport *>(a)->FUN_00556d00(ticks);
         if (building && building->flags & 2)
             building->FUN_00423af0();
         return;
     }
-    field_a4--;
-    FUN_00471190();
+    building_transports_out--;
+    send_next_transport();
 }
 
 // One of its vehicles destroyed, by its kind
@@ -1377,67 +1377,67 @@ void Player::FUN_004709e0(CActive *a)
         // with a vehicle that was ordered: its room free once it would be up
         if (is_below(a) && a->entry_values[0x7c / 4]) {
             OrderedVehicle order;
-            order.FUN_0046b430();
-            order.field_8 = object->player_part();
-            order.field_34 = way_up(a) / (a->entry_values[0x7c / 4] * 2);
-            order.field_38 = 1;
-            add(&field_100, &order);
+            order.construct_empty();
+            order.paying_part = object->player_part();
+            order.travel_ticks = way_up(a) / (a->entry_values[0x7c / 4] * 2);
+            order.vehicle_count = 1;
+            add(&orders_on_their_way_up, &order);
             order.deleting_destructor(0);
             return;
         }
-        field_114--;
-        field_118[part_index(this, object->player_part())]--;
+        vehicles_awaited--;
+        vehicles_awaited_by_level[part_index(this, object->player_part())]--;
         return;
     }
     if ((object->class_bits() & 0x2040101) == 0x2040101) {
-        Class_0073933c *vehicle = static_cast<Class_0073933c *>(a);
+        MoneyTransport *vehicle = static_cast<MoneyTransport *>(a);
         switch (vehicle->entry_values[0x84 / 4]) {
         case 1:
-            field_a4--;
-            field_a8[part_index(this, vehicle->player_part())]--;
-            if (vehicle->field_108 == 1 || vehicle->field_108 == 6 || vehicle->field_108 == 2) {
+            building_transports_out--;
+            building_transports_by_level[part_index(this, vehicle->player_part())]--;
+            if (vehicle->state == 1 || vehicle->state == 6 || vehicle->state == 2) {
                 int i = -1;
                 while (List<ByDeleting>::next_live(field_a0, i))
-                    if (field_a0->elements[i] == vehicle->field_110) {
-                        ((ListSlot *)&field_a0)->FUN_0056cbf0(i);
+                    if (field_a0->elements[i] == vehicle->destination_building) {
+                        ((ListSlot *)&field_a0)->let_go_at(i);
                         break;
                     }
             }
-            if (vehicle->field_108 == 1 || vehicle->field_108 == 6) {
-                FUN_00470d00(vehicle->field_110);
+            if (vehicle->state == 1 || vehicle->state == 6) {
+                send_transport(vehicle->destination_building);
                 return;
             }
-            if (vehicle->field_108 == 2) {
-                FUN_00471190();
+            if (vehicle->state == 2) {
+                send_next_transport();
                 return;
             }
-            if (vehicle->field_108 == 4 || vehicle->field_108 == 7 || vehicle->field_108 == 5) {
-                field_b8 = 0;
+            if (vehicle->state == 4 || vehicle->state == 7 || vehicle->state == 5) {
+                money_transport_out = 0;
                 return;
             }
-            FUN_00471190();
+            send_next_transport();
             return;
         case 3:
         case 4:
-            field_c0 = 0;
-            if (vehicle->field_108 == 4 || vehicle->field_108 == 9 || vehicle->field_108 == 7) {
+            orbit_transport_out = 0;
+            if (vehicle->state == 4 || vehicle->state == 9 || vehicle->state == 7) {
                 FUN_004710c0();
                 return;
             }
         case 2:
-            if (field_98)
-                field_98->FUN_00423f50();
+            if (orbit_building)
+                orbit_building->send_money();
             break;
         }
         return;
     }
     if (IS_A(object, OBJECT_TRANSPORT) && object == transport) {
         // the transport between the base and the mission: another made
-        clear(transport, DAT_00730a14);
+        clear(transport, g_null_object_player);
         for (int i = 0; i < 4; i++)
-            if (parts[i] && parts[i]->is_base == 1 && parts[i]->FUN_004cf3d0()) {
+            if (parts[i] && parts[i]->is_base == 1 && parts[i]->get_transport_centre()) {
                 PlayerPart *part = parts[i];
-                part->FUN_004cf8a0(part->FUN_004cf3d0());
+                part->FUN_004cf8a0(part->get_transport_centre());
                 return;
             }
     }

@@ -7,17 +7,17 @@
 #include "widgets.h"
 #include "window.h"
 
-extern "C" const WCHAR LSDAT_00770cf4[];        // what every line starts with
+extern "C" const WCHAR g_briefing_line_start[];  // what every line starts with
 extern "C" const WCHAR LSDAT_00763e24[];        // what fills it up
-extern "C" const char LSDAT_0077ac84[];         // the empty line, in bytes
-extern "C" const WCHAR DAT_00745ccc[];          // the end of a line
-extern "C" int LSDAT_00a5db00;                  // how many lines the briefings' list shows
+extern "C" const char g_empty_line[];           // the empty line, in bytes
+extern "C" const WCHAR g_line_end[];            // the end of a line
+extern "C" int g_briefing_lines_shown;          // how many lines the briefings' list shows
 
 // The next line of a text from *start on, which is set to where the one after
 // it starts, or -1: as much as is less than width pixels wide; fill: with
 // spaces up to that
-extern "C" WideText *__stdcall LS_006300f0(WideText *out, WideText *text,
-                                           int *start, int width, int fill);
+extern "C" WideText *__stdcall take_line_called(WideText *out, WideText *text,
+                                                int *start, int width, int fill);
 // Whether a text has more lines than the list shows
 extern "C" int __stdcall LS_006305f0(WideText text, int width);
 // The characters from start to end, which are used pixels wide, with their
@@ -31,15 +31,15 @@ static __forceinline GameFont *font_of(Look *look)
 {
     HeldReference found;
     found.held = 0;
-    look->states.FUN_004961e0(0, &found.held);
-    int font = found.held->values.FUN_00494e60();
+    look->states.find_state(0, &found.held);
+    int font = found.held->values.first_called();
     if (font < 0) {
         if (found.held)
             found.held->release_reference();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -65,8 +65,8 @@ static __forceinline WideText *started(WideText *out, WideText *text,
 {
     WideText begin;
     WideText part;
-    begin.make(LSDAT_00770cf4);
-    WideText *made = LS_00716de0(out, &begin, text->middle(&part, start, count));
+    begin.make(g_briefing_line_start);
+    WideText *made = join_wide_texts(out, &begin, text->middle(&part, start, count));
     begin.destroy();
     part.destroy();
     return made;
@@ -78,7 +78,7 @@ static __forceinline int take_line(WideText &rest, WideText &line, int end)
     WideText part;
     if (end < 0) {
         end = rest.buffer->length;
-        rest.append(DAT_00745ccc);
+        rest.append(g_line_end);
     }
     if (end == 0)
         return 0;
@@ -90,7 +90,7 @@ static __forceinline int take_line(WideText &rest, WideText &line, int end)
     return 1;
 }
 
-extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
+extern "C" void __stdcall show_briefing_text(Dialog *dialog, WideText text)
 {
     WideText rest;
     WideText part;
@@ -103,7 +103,7 @@ extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
     int width = place.right - g_looks[2]->called_font_first(0)->glyphs[' '].glyph_width * 2
                 - place.left;
     WideText measured;
-    measured.FUN_00624a90(&text);
+    measured.copy_construct(&text);
     if (LS_006305f0(measured, width))
         width -= g_looks[10]->width;
     rest.ref(&text);
@@ -112,10 +112,10 @@ extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
             ByteText none;
             WideText wide;
             WideText shown;
-            none.make(LSDAT_0077ac84);
+            none.make(g_empty_line);
             none.to_wide(&wide);
             shown.copy(&wide);
-            list->FUN_006326d0(list->texts.count, shown.buffer->text, 0);
+            list->add_line(list->texts.count, shown.buffer->text, 0);
             shown.release();
             wide.destroy();
             none.destroy();
@@ -128,9 +128,9 @@ extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
             int start = 0;
             do {
                 WideText line;
-                list->FUN_006326d0(list->texts.count,
-                                   LS_006300f0(&line, &text, &start, width, 1)->buffer->text,
-                                   0);
+                list->add_line(list->texts.count,
+                               take_line_called(&line, &text, &start, width, 1)->buffer->text,
+                               0);
                 line.destroy();
                 count++;
             } while (start > 0);
@@ -138,15 +138,15 @@ extern "C" void __stdcall FUN_00624ad0(Dialog *dialog, WideText text)
     }
     // The scroll buttons, if there's more than it shows
     ((Control *)dialog->control(0x59b))->enable(0);
-    ((Control *)dialog->control(0x59b))->set_shown(count > LSDAT_00a5db00 ? 5 : 0);
+    ((Control *)dialog->control(0x59b))->set_shown(count > g_briefing_lines_shown ? 5 : 0);
     ((Control *)dialog->control(0x59c))->enable(1);
-    ((Control *)dialog->control(0x59c))->set_shown(count > LSDAT_00a5db00 ? 5 : 0);
+    ((Control *)dialog->control(0x59c))->set_shown(count > g_briefing_lines_shown ? 5 : 0);
     rest.destroy();
     text.release();
 }
 
-extern "C" WideText *__stdcall LS_006300f0(WideText *out, WideText *text,
-                                           int *start, int width, int fill)
+extern "C" WideText *__stdcall take_line_called(WideText *out, WideText *text,
+                                                int *start, int width, int fill)
 {
     GameFont *font = font_of(g_looks[2]);
     int used = font->glyphs[' '].glyph_width * 2;
@@ -181,9 +181,9 @@ extern "C" WideText *__stdcall LS_006300f0(WideText *out, WideText *text,
                 if (fill)
                     made = LS_00630980(&line, text, begin, last, up_to, spaces, font, width);
                 else {
-                    first.make(LSDAT_00770cf4);
-                    made = LS_00716de0(&line, &first,
-                                       text->middle(&part, begin, last - begin));
+                    first.make(g_briefing_line_start);
+                    made = join_wide_texts(&line, &first,
+                                           text->middle(&part, begin, last - begin));
                 }
                 out->buffer = 0;
                 out->copy(made);
@@ -236,7 +236,7 @@ extern "C" int __stdcall LS_006305f0(WideText text, int width)
     rest.ref(&text);
     for (;;) {
         while ((end = rest.find('\n', -1)) == 0) {
-            if (++count > LSDAT_00a5db00)
+            if (++count > g_briefing_lines_shown)
                 goto more;
             move(rest, rest.middle(&part, 1, rest.buffer->length - 1), part);
         }
@@ -246,9 +246,9 @@ extern "C" int __stdcall LS_006305f0(WideText text, int width)
             int start = 0;
             do {
                 WideText line;
-                LS_006300f0(&line, &text, &start, width, 1);
+                take_line_called(&line, &text, &start, width, 1);
                 line.destroy();
-                if (++count > LSDAT_00a5db00)
+                if (++count > g_briefing_lines_shown)
                     goto more;
             } while (start > 0);
         }
@@ -281,8 +281,8 @@ extern "C" WideText *__stdcall LS_00630980(WideText *out, WideText *text,
     }
     int at = text->find(' ', start);
     WideText made, first, part;
-    first.make(LSDAT_00770cf4);
-    line.ref(LS_00716de0(&made, &first, text->middle(&part, start, at - start + 1)));
+    first.make(g_briefing_line_start);
+    line.ref(join_wide_texts(&made, &first, text->middle(&part, start, at - start + 1)));
     made.destroy();
     first.destroy();
     part.destroy();

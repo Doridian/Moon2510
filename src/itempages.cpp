@@ -21,14 +21,14 @@ extern "C" int g_game_state;            // the game's state (src/natives_player.
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
 extern "C" Building *g_production_building;  // the building whose production is shown
-extern "C" CountedObject *DAT_00780ecc;     // or the object that builds
+extern "C" CountedObject *g_page_builder;   // or the object that builds
 extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
                                    int b);      // a text cut to a width (src/selection.cpp)
 extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 
 extern "C" float g_screen_scale;        // the interface's scale
-extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down,
-extern "C" BYTE DAT_00a3d456;           // and the right one
+extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down,
+extern "C" BYTE g_right_shift_key;      // and the right one
 
 static __forceinline ProgressBar *new_bar()
 {
@@ -40,65 +40,65 @@ static __forceinline ProgressBar *new_bar()
 
 // Made as a page of the tabs, its name the long or the short one by the
 // tabs' shape; the page they showed has its tips turned off
-int ItemPage::FUN_004e5550(TabControl *tabs, int index, WideText *name,
-                           WideText *name_short)
+int ItemPage::make_item_page(TabControl *tabs, int index, WideText *name,
+                             WideText *name_short)
 {
     RECT rect = { 0, 0, 0, 0 };
-    START_STATIC(DAT_00781138, DAT_0078113c, 1, FUN_004e5760)
+    START_STATIC(g_item_page_name_text, g_make_item_page_statics, 1, destruct_item_page_name_text)
     tabs->place_inside_frame(&rect);
-    FUN_0063a510(0x10000001, &rect, 0);
+    make_inner_dialog(0x10000001, &rect, 0);
     if (rect.right - rect.left > rect.bottom - rect.top)
-        DAT_00781138.ref(name);
+        g_item_page_name_text.ref(name);
     else
-        DAT_00781138.ref(name_short);
+        g_item_page_name_text.ref(name_short);
     if (tabs->page_index >= 0) {
         Dialog *shown = (Dialog *)tabs->pages.elements[tabs->page_index];
         if (shown) {
             if (shown->class_bits() == 1) {
                 SelectionPage *page = (SelectionPage *)tabs->current();
-                page->FUN_004e3320(0);
+                page->turn_command_tips(0);
                 page->turn_picture_tip(0);
-                page->FUN_004e3910(0);
+                page->turn_bar_tips_called(0);
             } else
-                ((ItemPage *)tabs->current())->FUN_004e6260(1, 0);
+                ((ItemPage *)tabs->current())->keep_tips_shown(1, 0);
         }
     }
-    if (!tabs->insert_page(index, this, DAT_00781138.buffer->text, 0))
+    if (!tabs->insert_page(index, this, g_item_page_name_text.buffer->text, 0))
         return 0;
     if (outermost() && g_selection_panel && outermost() == g_selection_panel)
-        field_98 = 1;
+        is_in_game_panel = 1;
     else if (outermost() && g_production_panel && outermost() == (Dialog *)g_production_panel)
-        field_9c = 1;
-    return FUN_004e5790(&rect);
+        is_in_production_panel = 1;
+    return make_arrows(&rect);
 }
 
 // The line of an item's tip changed, and what its label shows: the line, or
 // its name
-void ItemPage::FUN_004ec280(int index, WideText *text)
+void ItemPage::set_own_tip_text(int index, WideText *text)
 {
-    if (index >= field_d4.count || index >= field_c0.count)
+    if (index >= own_tip_texts.count || index >= names.count)
         return;
-    field_d4.elements[index].ref(text);
+    own_tip_texts.elements[index].ref(text);
     if (index < first_item || index >= items_shown + first_item ||
         index - first_item >= item_buttons.count)
         return;
-    if (FUN_0071f1df_s42() && index >= field_e8.count)
+    if (has_second_text() && index >= second_texts.count)
         return;
-    if (FUN_0071f1df_s45() && index >= field_fc.count)
+    if (has_third_text() && index >= third_texts.count)
         return;
-    if (FUN_0071f1df_s65() && index < field_d4.count &&
-        field_d4.elements[index].buffer->length) {
-        START_STATIC(DAT_007810c4, DAT_007810c8, 1, FUN_004ec650)
-        DAT_007810c4.ref(&field_d4.elements[index]);
-        wrap_text(&DAT_007810c4, field_240, g_looks[52], -1, 1);
+    if (has_own_tips() && index < own_tip_texts.count &&
+        own_tip_texts.elements[index].buffer->length) {
+        START_STATIC(g_set_own_text, g_set_own_tip_text_statics, 1, destruct_set_own_text)
+        g_set_own_text.ref(&own_tip_texts.elements[index]);
+        wrap_text(&g_set_own_text, item_text_width, g_looks[52], -1, 1);
         if (index - first_item < item_names.count && item_names.elements[index - first_item])
-            item_names.elements[index - first_item]->set_text(&DAT_007810c4);
-    } else if (g_items_have_tips && FUN_0071f1df()) {
-        if (FUN_0071f1df_s65() && index - first_item < item_names.count &&
+            item_names.elements[index - first_item]->set_text(&g_set_own_text);
+    } else if (g_items_have_tips && has_item_names()) {
+        if (has_own_tips() && index - first_item < item_names.count &&
             item_names.elements[index - first_item]) {
-            START_STATIC(DAT_007810bc, DAT_007810c8, 4, FUN_004ec5f0)
-            item_names.elements[index - first_item]->get_text(&DAT_007810bc);
-            if (DAT_007810bc.buffer->length) {
+            START_STATIC(g_set_own_shown_text, g_set_own_tip_text_statics, 4, destruct_set_own_shown_text)
+            item_names.elements[index - first_item]->get_text(&g_set_own_shown_text);
+            if (g_set_own_shown_text.buffer->length) {
                 WideText empty;
                 empty.init();
                 item_names.elements[index - first_item]->set_text(&empty);
@@ -106,42 +106,43 @@ void ItemPage::FUN_004ec280(int index, WideText *text)
             }
         }
     } else {
-        START_STATIC(DAT_007810c0, DAT_007810c8, 2, FUN_004ec620)
-        DAT_007810c0.ref(&field_c0.elements[index]);
-        wrap_text(&DAT_007810c0, field_240, g_looks[52], -1, 0);
+        START_STATIC(g_set_own_name_text, g_set_own_tip_text_statics, 2, destruct_set_own_name_text)
+        g_set_own_name_text.ref(&names.elements[index]);
+        wrap_text(&g_set_own_name_text, item_text_width, g_looks[52], -1, 0);
         if (index - first_item < item_names.count && item_names.elements[index - first_item])
-            item_names.elements[index - first_item]->set_text(&DAT_007810c0);
+            item_names.elements[index - first_item]->set_text(&g_set_own_name_text);
     }
 }
 
 // A bar of an item being made, and its texts beside it: made again narrower
 // than they were, 3/5 of the width for the second and what's left for the third
-void ItemPage::FUN_004eccd0(int index, int whole, int left)
+void ItemPage::show_progress_bar(int index, int whole, int left)
 {
-    FUN_004ed0d0();
+    hide_progress_bar();
     int first = first_item;
-    field_14c = index;
-    field_150 = whole;
-    field_154 = left;
+    progress_item = index;
+    progress_whole = whole;
+    progress_left = left;
     if (index < first || index >= items_shown + first)
         return;
-    field_224 = index - first;
+    progress_place = index - first;
     int height = g_looks[17]->height;
     RECT rect = { 0, 0, 0, 0 };
     RECT bar = { 0, 0, 0, 0 };
-    item_buttons.elements[field_224]->place_inside_frame(&rect);
+    item_buttons.elements[progress_place]->place_inside_frame(&rect);
     bar.left = rect.left - (int)(g_screen_scale * -2.0f);
     int edge = (int)(g_screen_scale * 2.0f);
     bar.right = rect.right - edge;
     bar.bottom = rect.bottom - edge;
     bar.top = bar.bottom - height;
-    field_220 = new_bar();
-    field_220->FUN_00630a10(0x90800000, &bar, item_buttons.elements[field_224]->field_84, 0x6012, 0);
-    field_220->set_range(0, field_150);
-    field_220->set_value(field_154);
-    SIZE size = LS_00678500(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
-    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43())) {
-        field_1bc.elements[field_224]->close();
+    progress_bar = new_bar();
+    progress_bar->make_progress_bar(0x90800000, &bar, item_buttons.elements[progress_place]->mesh_window,
+                                    0x6012, 0);
+    progress_bar->set_range(0, progress_whole);
+    progress_bar->set_value(progress_left);
+    SIZE size = measure_byte_text(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
+    if (has_second_text() && !(g_items_have_tips && has_tip_line())) {
+        second_text_controls.elements[progress_place]->close();
         RECT line = rect;
         line.right = (rect.right - rect.left) * 3 / 5 + rect.left;
         int step = (int)(g_screen_scale * -2.0f);
@@ -149,13 +150,13 @@ void ItemPage::FUN_004eccd0(int index, int whole, int left)
         line.bottom += step - g_looks[17]->height;
         line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
         TextControl *label = new_label();
-        label->make_text(field_e8.elements[first_item + field_224].buffer->text, 0x90000000,
-                         &line, item_buttons.elements[field_224]->field_84, field_224 + 0x6300,
+        label->make_text(second_texts.elements[first_item + progress_place].buffer->text, 0x90000000,
+                         &line, item_buttons.elements[progress_place]->mesh_window, progress_place + 0x6300,
                          g_looks[52]);
-        field_1bc.elements[field_224] = label;
+        second_text_controls.elements[progress_place] = label;
     }
-    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46())) {
-        field_1d0.elements[field_224]->close();
+    if (has_third_text() && !(g_items_have_tips && has_third_tip_line())) {
+        third_text_controls.elements[progress_place]->close();
         RECT line = rect;
         line.left = (rect.right - rect.left) * 3 / 5 + rect.left;
         edge = (int)(g_screen_scale * 2.0f);
@@ -163,55 +164,55 @@ void ItemPage::FUN_004eccd0(int index, int whole, int left)
         line.bottom += (int)(g_screen_scale * -2.0f) - g_looks[17]->height;
         line.top = line.bottom - edge - size.cy;
         TextControl *label = new_label();
-        label->make_text(field_fc.elements[first_item + field_224].buffer->text, 0x90000002,
-                         &line, item_buttons.elements[field_224]->field_84, field_224 + 0x6380,
+        label->make_text(third_texts.elements[first_item + progress_place].buffer->text, 0x90000002,
+                         &line, item_buttons.elements[progress_place]->mesh_window, progress_place + 0x6380,
                          g_looks[52]);
-        field_1d0.elements[field_224] = label;
+        third_text_controls.elements[progress_place] = label;
     }
 }
 
 // The bar closed, and its texts as wide as the others'
-void ItemPage::FUN_004ed0d0()
+void ItemPage::hide_progress_bar()
 {
-    if (!field_220) {
-        field_14c = -1;
+    if (!progress_bar) {
+        progress_item = -1;
         return;
     }
-    field_220->close();
-    field_220 = 0;
+    progress_bar->close();
+    progress_bar = 0;
     RECT rect = { 0, 0, 0, 0 };
-    item_buttons.elements[field_224]->place_inside_frame(&rect);
-    SIZE size = LS_00678500(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
-    if (FUN_0071f1df_s42() && !(g_items_have_tips && FUN_0071f1df_s43())) {
-        field_1bc.elements[field_224]->close();
+    item_buttons.elements[progress_place]->place_inside_frame(&rect);
+    SIZE size = measure_byte_text(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
+    if (has_second_text() && !(g_items_have_tips && has_tip_line())) {
+        second_text_controls.elements[progress_place]->close();
         RECT line = rect;
         line.right = (rect.right - rect.left) * 3 / 5 + rect.left;
         line.left += (int)(g_screen_scale * 2.0f);
         line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
         TextControl *label = new_label();
-        label->make_text(field_e8.elements[first_item + field_224].buffer->text, 0x90000000,
-                         &line, item_buttons.elements[field_224]->field_84, field_224 + 0x6300,
+        label->make_text(second_texts.elements[first_item + progress_place].buffer->text, 0x90000000,
+                         &line, item_buttons.elements[progress_place]->mesh_window, progress_place + 0x6300,
                          g_looks[52]);
-        field_1bc.elements[field_224] = label;
+        second_text_controls.elements[progress_place] = label;
     }
-    if (FUN_0071f1df_s45() && !(g_items_have_tips && FUN_0071f1df_s46())) {
-        field_1d0.elements[field_224]->close();
+    if (has_third_text() && !(g_items_have_tips && has_third_tip_line())) {
+        third_text_controls.elements[progress_place]->close();
         RECT line = rect;
         line.left = (rect.right - rect.left) * 3 / 5 + rect.left;
         int edge = (int)(g_screen_scale * 2.0f);
         line.right -= edge;
         line.top = line.bottom - edge - size.cy;
         TextControl *label = new_label();
-        label->make_text(field_fc.elements[first_item + field_224].buffer->text, 0x90000002,
-                         &line, item_buttons.elements[field_224]->field_84, field_224 + 0x6380,
+        label->make_text(third_texts.elements[first_item + progress_place].buffer->text, 0x90000002,
+                         &line, item_buttons.elements[progress_place]->mesh_window, progress_place + 0x6380,
                          g_looks[52]);
-        field_1d0.elements[field_224] = label;
+        third_text_controls.elements[progress_place] = label;
     }
-    field_224 = -1;
-    field_14c = -1;
+    progress_place = -1;
+    progress_item = -1;
 }
 
-void ItemPage::LS_004ed8e0()
+void ItemPage::forget_meshes_called()
 {
     forget_meshes();
 }
@@ -219,7 +220,7 @@ void ItemPage::LS_004ed8e0()
 // Its messages (Windows' numbers): a button (0): the arrows (0x6010 back,
 // 0x6011 forward; with Shift by all it shows) and the items (from 0x6200);
 // a double click (0x203) and the right button let go (0x205) over an item
-int ItemPage::FUN_004e5c90(unsigned message, unsigned id, unsigned position)
+int ItemPage::page_message(unsigned message, unsigned id, unsigned position)
 {
     int i, count;
     switch (message) {
@@ -228,7 +229,7 @@ int ItemPage::FUN_004e5c90(unsigned message, unsigned id, unsigned position)
     case 0:
         switch (id) {
         case 0x6010: {
-            int page = (DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80);
+            int page = (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80);
             if (first_item) {
                 if (page) {
                     if (first_item > items_shown)
@@ -237,58 +238,58 @@ int ItemPage::FUN_004e5c90(unsigned message, unsigned id, unsigned position)
                         first_item = 0;
                 } else
                     first_item--;
-                FUN_004e6bb0();
+                show_from_first();
             }
-            FUN_004e6720();
+            refresh_arrows();
             return 1;
         }
         case 0x6011:
-            FUN_004e6a60((DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80));
+            scroll_forward((g_left_shift_key & 0x80) || (g_right_shift_key & 0x80));
             return 1;
         }
         if (id < 0x6200 || (short)id >= items_shown + 0x6200)
             return 0;
-        if (FUN_0071f1df_s49()) {
-            if (FUN_0071f1df_s50()) {
-                int &pressed = field_110.elements[first_item + id - 0x6200];
+        if (has_kept_buttons()) {
+            if (has_toggle_buttons()) {
+                int &pressed = pressed_marks.elements[first_item + id - 0x6200];
                 pressed = !pressed;
             } else if ((int)(id - 0x6200) < item_buttons.count)
                 item_buttons.elements[id - 0x6200]->set_checked(
-                    field_110.elements[first_item + id - 0x6200]);
+                    pressed_marks.elements[first_item + id - 0x6200]);
         }
-        FUN_0071f1df_s52(first_item + id - 0x6200, 0);
+        item_pressed(first_item + id - 0x6200, 0);
         return 1;
     case 0x203:
         count = item_buttons.count;
         for (i = 0; i < count; i++) {
             POINT point = { LOWORD(position), HIWORD(position) };
             if (PtInRect(&item_buttons.elements[i]->screen_place, point)) {
-                FUN_0071f1df_s52(first_item + i, 1);
+                item_pressed(first_item + i, 1);
                 return 1;
             }
         }
         return 0;
     case 0x205:
-        if (!field_250) {
+        if (!is_dragging) {
             count = item_buttons.count;
             for (i = 0; i < count; i++) {
                 POINT point = { LOWORD(position), HIWORD(position) };
                 if (PtInRect(&item_buttons.elements[i]->screen_place, point)) {
-                    if (FUN_0071f1df_s53(first_item + i))
+                    if (item_right_pressed(first_item + i))
                         return 1;
                     break;
                 }
             }
-            if (FUN_0071f1df_s51() && DAT_007465b4 && outermost()) {
+            if (right_button_switches_tab() && g_right_button_switches_tab && outermost()) {
                 POINT point = { LOWORD(position), HIWORD(position) };
                 if (PtInRect(TEMPORARY(outermost()->inner_place()), point)) {
-                    FUN_004e64d0();
+                    show_next_tab();
                     return 1;
                 }
             }
         } else {
-            field_24c = 0;
-            field_250 = 0;
+            right_button_down = 0;
+            is_dragging = 0;
         }
         return 0;
     }
@@ -301,7 +302,7 @@ static __forceinline void insert_before(ObjectArray *list, int index, CountedObj
     insert_at(list, index, object);
 }
 
-extern "C" void __stdcall FUN_004ef920(ObjectArray *buildings)
+extern "C" void __stdcall find_unit_makers(ObjectArray *buildings)
 {
     ObjectArray *&own = *g_interface->get_part()->buildings_slot();
     Building *held = 0;
@@ -335,102 +336,102 @@ extern "C" void __stdcall FUN_004ef920(ObjectArray *buildings)
 
 // --- the panel of what's made -----------------------------------------------
 
-extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall LS_00635430(Dialog *window, unsigned message, int id, int param);
 
 // The panel's messages (Windows' numbers): made (1), let go of (2), drawn
 // again as the options have changed (0x14), and its tabs' page chosen
 // (-0x228); the rest goes to the page shown
-extern "C" int __stdcall FUN_004f28d0(ProductionPanel *panel, unsigned message, int id, int param)
+extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsigned message, int id, int param)
 {
-    if (FUN_00654860(panel, message, id, param))
+    if (panel_message(panel, message, id, param))
         return 1;
     int i;
     ItemPage *page;
     switch (message) {
     case 1:
-        panel->field_90 = 0;
-        panel->FUN_004f3040();
-        panel->field_ac = DAT_0074657c;
+        panel->shown_kind = 0;
+        panel->show_selected();
+        panel->had_tab_tips = g_tab_tips_shown;
         return 1;
     case 2:
         if (panel->page_tabs)
             for (i = 0; (page = (ItemPage *)panel->page_tabs->page(i)) != 0; i++)
-                page->FUN_004e5c90(2, id, param);
+                page->page_message(2, id, param);
         clear(g_production_building, 0);
-        clear(DAT_00780ecc, 0);
+        clear(g_page_builder, 0);
         return 1;
     case 0x14:
-        if (!panel->field_90) {
+        if (!panel->shown_kind) {
             if (panel->page_tabs) {
                 panel->page_tabs->close();
                 panel->page_tabs = 0;
             }
-            panel->FUN_004f4af0();
+            panel->close_page_tips();
         } else if (panel->page_tabs) {
             for (i = 0; (page = (ItemPage *)panel->page_tabs->page(i)) != 0; i++) {
                 if (!g_items_have_tips)
                     continue;
                 int shown;
-                if (page->field_98)
+                if (page->is_in_game_panel)
                     shown = g_panels_shown & 0x10;
-                else if (page->field_9c)
+                else if (page->is_in_production_panel)
                     shown = g_panels_shown & 0x20;
                 else
                     continue;
                 if (shown)
-                    page->FUN_004ed490();
+                    page->make_tips();
                 else
-                    page->FUN_004ed3c0();
+                    page->close_tips();
             }
         }
         panel->make_page_tips();
-        if (!(g_panels_shown & 0x20) && DAT_00a3d2c4 == panel)
-            set_window(DAT_00a3d2c4, (Window *)0);
+        if (!(g_panels_shown & 0x20) && g_focus_window == panel)
+            set_window(g_focus_window, (Window *)0);
         return 1;
     case (unsigned)-0x228:
         if (panel->page_tabs)
             for (i = 0; (page = (ItemPage *)panel->page_tabs->page(i)) != 0; i++)
-                page->FUN_004e6260(panel->page_tabs->current() == page, i == param);
+                page->keep_tips_shown(panel->page_tabs->current() == page, i == param);
         return 1;
     }
     if (commands_are_blocked())
         return 1;
-    if (panel->page_tabs && panel->page_tabs->current() && panel->field_90 &&
-        ((ItemPage *)panel->page_tabs->current())->FUN_004e5c90(message, id, param))
+    if (panel->page_tabs && panel->page_tabs->current() && panel->shown_kind &&
+        ((ItemPage *)panel->page_tabs->current())->page_message(message, id, param))
         return 1;
     return LS_00635430(panel, message, id, param);
 }
 
 // Where the panel is for an object kept: the page shown, and the first item
 // each page shows
-extern "C" PageArray<Type_00780ee4, Class_00734390> DAT_00780ee0;
+extern "C" PageArray<PagePlace, PagePlaceArray> g_page_places;
 
 static __forceinline int place_of(CountedObject *object)
 {
-    for (int i = 0, count = DAT_00780ee0.count; i < count; i++)
-        if (DAT_00780ee0.elements[i].field_0 == object)
+    for (int i = 0, count = g_page_places.count; i < count; i++)
+        if (g_page_places.elements[i].object == object)
             return i;
     return -1;
 }
 
-static __forceinline void set_place(Type_00780ee4 &place, const Type_00780ee4 &from)
+static __forceinline void set_place(PagePlace &place, const PagePlace &from)
 {
-    CountedObject *old = place.field_0;
-    place.field_0 = from.field_0;
-    if (place.field_0)
-        place.field_0->references++;
+    CountedObject *old = place.object;
+    place.object = from.object;
+    if (place.object)
+        place.object->references++;
     if (old)
         old->give_up();
-    place.field_4 = from.field_4;
-    int count = from.field_8.count;
-    ((Words *)&place.field_8)->FUN_006c5cd0(count, -1, 1);
-    int *to = place.field_8.elements;
-    for (const int *item = from.field_8.elements; count; count--)
+    place.page = from.page;
+    int count = from.first_items.count;
+    ((Words *)&place.first_items)->set_size_called(count, -1, 1);
+    int *to = place.first_items.elements;
+    for (const int *item = from.first_items.elements; count; count--)
         *to++ = *item++;
 }
 
-void ProductionPanel::FUN_004f35f0(CountedObject *object)
+void ProductionPanel::keep_place(CountedObject *object)
 {
     if (!page_tabs)
         return;
@@ -439,48 +440,48 @@ void ProductionPanel::FUN_004f35f0(CountedObject *object)
         shown = 0;
     int place = place_of(object);
     if (place == -1) {
-        Type_00780ee4 kept;
-        kept.field_0 = 0;
-        kept.field_8.construct();
-        kept.field_4 = 0;
-        kept.field_0 = object;
+        PagePlace kept;
+        kept.object = 0;
+        kept.first_items.construct();
+        kept.page = 0;
+        kept.object = object;
         if (object)
             object->references++;
-        int index = DAT_00780ee0.count;
-        if (index >= DAT_00780ee0.count)
-            ((Class_00734390 *)&DAT_00780ee0)->FUN_00524d20(index + 1, -1, 1);
-        set_place(DAT_00780ee0.elements[index], kept);
-        place = DAT_00780ee0.count - 1;
+        int index = g_page_places.count;
+        if (index >= g_page_places.count)
+            ((PagePlaceArray *)&g_page_places)->set_size(index + 1, -1, 1);
+        set_place(g_page_places.elements[index], kept);
+        place = g_page_places.count - 1;
         kept.destroy();
     }
-    DAT_00780ee0.elements[place].field_4 = shown;
-    DAT_00780ee0.elements[place].field_8.clear();
+    g_page_places.elements[place].page = shown;
+    g_page_places.elements[place].first_items.clear();
     ItemPage *page;
     for (int i = 0; (page = (ItemPage *)page_tabs->page(i)) != 0; i++) {
         int first = page->first_item;
-        int index = DAT_00780ee0.elements[place].field_8.count;
-        DAT_00780ee0.elements[place].field_8.set_size(index + 1);
-        DAT_00780ee0.elements[place].field_8.elements[index] = first;
+        int index = g_page_places.elements[place].first_items.count;
+        g_page_places.elements[place].first_items.set_size(index + 1);
+        g_page_places.elements[place].first_items.elements[index] = first;
     }
 }
 
-static __forceinline Class_00734448 *new_page()
+static __forceinline ProductionPage *new_page()
 {
-    Class_00734448 *page = (Class_00734448 *)allocate_cleared(sizeof *page);
+    ProductionPage *page = (ProductionPage *)allocate_cleared(sizeof *page);
     return page ? page->construct() : 0;
 }
 
 // Shows what a building makes: its pages by what sort of building it is
-void ProductionPanel::FUN_004f3a70(CountedObject *object)
+void ProductionPanel::show_building(CountedObject *object)
 {
     if (page_tabs) {
         page_tabs->close();
         page_tabs = 0;
     }
-    FUN_004f4af0();
+    close_page_tips();
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     page_tabs = tabs ? tabs->construct() : 0;
-    page_tabs->FUN_00639560(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
+    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
     Building *old = g_production_building;
     g_production_building = (Building *)object;
     if (object)
@@ -489,28 +490,28 @@ void ProductionPanel::FUN_004f3a70(CountedObject *object)
         old->give_up();
     int kind = g_production_building->values()->kind;
     if (kind == 7) {
-        Class_00734448 *page = new_page();
-        page->FUN_004f4d60(page_tabs, 0, 2);
+        ProductionPage *page = new_page();
+        page->make_production_page(page_tabs, 0, 2);
         if (page)
             page->release_reference();
     } else {
-        Class_00734448 *first = new_page();
-        Class_00734448 *second;
+        ProductionPage *first = new_page();
+        ProductionPage *second;
         if (kind == 0x21) {
-            first->FUN_004f4d60(page_tabs, 0, 0x10);
+            first->make_production_page(page_tabs, 0, 0x10);
             second = new_page();
-            second->FUN_004f4d60(page_tabs, 1, 0x20);
+            second->make_production_page(page_tabs, 1, 0x20);
         } else {
-            first->FUN_004f4d60(page_tabs, 0, 1);
+            first->make_production_page(page_tabs, 0, 1);
             second = new_page();
-            second->FUN_004f4d60(page_tabs, 1, 4);
+            second->make_production_page(page_tabs, 1, 4);
         }
         if (second)
             second->release_reference();
         if (first)
             first->release_reference();
     }
-    FUN_004f3900(g_production_building);
+    show_kept_place(g_production_building);
     make_page_tips();
 }
 
@@ -518,21 +519,21 @@ void ProductionPanel::FUN_004f3a70(CountedObject *object)
 // wider than they're tall
 void ProductionPanel::make_page_tips()
 {
-    CLOSE_TIPS_CALLED(field_98)
-    if (!(g_panels_shown & 0x20) || !page_tabs || !DAT_0074657c)
+    CLOSE_TIPS_CALLED(tab_tips)
+    if (!(g_panels_shown & 0x20) || !page_tabs || !g_tab_tips_shown)
         return;
     RECT rect = inner_place();
     RECT again = inner_place();
     if (again.right - again.left >= rect.bottom - rect.top)
         return;
     rect.left = rect.top = rect.right = rect.bottom = 0;
-    START_STATIC(DAT_00780ec4, DAT_00780ec8, 1, FUN_004f4ac0)
+    START_STATIC(g_production_tab_tip_text, g_make_page_tips_statics, 1, destruct_production_tab_tip_text)
     Dialog *page;
     for (int i = 0; (page = page_tabs->page(i)) != 0; i++) {
         WideText text;
         const char *key;
         if (page->class_bits() == 8) {
-            switch (((Class_00734448 *)page)->field_25c) {
+            switch (((ProductionPage *)page)->record_kinds) {
             case 1:
                 key = "translateTabProductionLandTip";
                 break;
@@ -551,7 +552,7 @@ void ProductionPanel::make_page_tips()
                 break;
             }
         } else {
-            switch (((Class_00734550 *)page)->field_25c) {
+            switch (((BuilderPage *)page)->building_group) {
             case 0:
                 key = "translateTabBuildingsProductionTip";
                 break;
@@ -569,17 +570,17 @@ void ProductionPanel::make_page_tips()
         }
         text.init();
         look_up_once(text, key);
-        DAT_00780ec4.ref(&text);
+        g_production_tab_tip_text.ref(&text);
         text.release();
         {
             HeldWindow label((Window *)page_tabs->labels.elements[i]);
-            rect = label.field_0->screen_place;
+            rect = label.window->screen_place;
         }
         ControlTip *tip = new_tip();
-        tip->FUN_0063a850(DAT_00780ec4.buffer->text, &rect, 1, 0, 0, 0);
-        if (DAT_00781454)
-            tip->FUN_0063ac10(0);
-        ADD_TIP(field_98, tip)
+        tip->make_tip(g_production_tab_tip_text.buffer->text, &rect, 1, 0, 0, 0);
+        if (g_statistics_open)
+            tip->set_on(0);
+        ADD_TIP(tab_tips, tip)
     }
 }
 
@@ -595,7 +596,7 @@ void ProductionPanel::make_page_tips()
     name.ref(&long_);                                                          \
     name_short.ref(&short_);
 
-int Class_00734448::FUN_004f4d60(TabControl *tabs, int index, int sort)
+int ProductionPage::make_production_page(TabControl *tabs, int index, int sort)
 {
     WideText name;
     WideText name_short;
@@ -603,60 +604,78 @@ int Class_00734448::FUN_004f4d60(TabControl *tabs, int index, int sort)
     name_short.init();
     switch (sort) {
     case 1:
-        NAMES(DAT_00780ebc, 1, FUN_004f5440, "translateTabProductionLandLong",
-              DAT_00780eb8, 2, FUN_004f5410, "translateTabProductionLandShort", DAT_00780ec0)
+        NAMES(g_tab_production_land_long_in_itempages_text, 1,
+              destruct_tab_production_land_long_in_itempages_text, "translateTabProductionLandLong",
+              g_tab_production_land_short_in_itempages_text, 2,
+              destruct_tab_production_land_short_in_itempages_text, "translateTabProductionLandShort",
+              g_make_production_page_statics)
         break;
     case 2:
-        NAMES(DAT_00780eb4, 4, FUN_004f53e0, "translateTabProductionWaterLong",
-              DAT_00780eb0, 8, FUN_004f53b0, "translateTabProductionWaterShort", DAT_00780ec0)
+        NAMES(g_tab_production_water_long_in_itempages_text, 4,
+              destruct_tab_production_water_long_in_itempages_text, "translateTabProductionWaterLong",
+              g_tab_production_water_short_in_itempages_text, 8,
+              destruct_tab_production_water_short_in_itempages_text, "translateTabProductionWaterShort",
+              g_make_production_page_statics)
         break;
     case 4:
-        NAMES(DAT_00780eac, 0x10, FUN_004f5380, "translateTabProductionAirLong",
-              DAT_00780ea8, 0x20, FUN_004f5350, "translateTabProductionAirShort", DAT_00780ec0)
+        NAMES(g_tab_production_air_long_in_itempages_text, 0x10,
+              destruct_tab_production_air_long_in_itempages_text, "translateTabProductionAirLong",
+              g_tab_production_air_short_in_itempages_text, 0x20,
+              destruct_tab_production_air_short_in_itempages_text, "translateTabProductionAirShort",
+              g_make_production_page_statics)
         break;
     case 0x10:
-        NAMES(DAT_00780ea4, 0x40, FUN_004f5320, "translateTabProductionMilitaryLong",
-              DAT_00780ea0, 0x80, FUN_004f52f0, "translateTabProductionMilitaryShort", DAT_00780ec0)
+        NAMES(g_tab_production_military_long_in_itempages_text, 0x40,
+              destruct_tab_production_military_long_in_itempages_text, "translateTabProductionMilitaryLong",
+              g_tab_production_military_short_in_itempages_text, 0x80,
+              destruct_tab_production_military_short_in_itempages_text, "translateTabProductionMilitaryShort",
+              g_make_production_page_statics)
         break;
     case 0x20:
-        NAMES(DAT_00780e98, 1, FUN_004f52c0, "translateTabProductionCivilLong",
-              DAT_00780e94, 2, FUN_004f5290, "translateTabProductionCivilShort", DAT_00780e9c)
+        NAMES(g_tab_production_civil_long_in_itempages_text, 1,
+              destruct_tab_production_civil_long_in_itempages_text, "translateTabProductionCivilLong",
+              g_tab_production_civil_short_in_itempages_text, 2,
+              destruct_tab_production_civil_short_in_itempages_text, "translateTabProductionCivilShort",
+              DAT_00780e9c)
         break;
     }
-    int made = FUN_004e5550(tabs, index, &name, &name_short);
-    field_25c = sort;
-    FUN_004f58d0();
+    int made = make_item_page(tabs, index, &name, &name_short);
+    record_kinds = sort;
+    refill();
     name_short.release();
     name.release();
     return made;
 }
 
 // A record's name changed, with the number of the group it's for, or -1
-void Class_00734448::FUN_004f6300(int id, int index, int group)
+void ProductionPage::set_group_number(int id, int index, int group)
 {
     if (!g_production_building)
         return;
-    ProductionRecord *record = g_production_building->FUN_0042ec60(id);
+    ProductionRecord *record = g_production_building->record_in_production(id);
     if (!record)
         return;
-    START_STATIC(DAT_00780e64, DAT_00780e68, 1, FUN_004f6570)
-    DAT_00780e64.ref(&record->record_name);
+    START_STATIC(g_grouped_record_text, g_set_group_number_statics, 1, destruct_grouped_record_text)
+    g_grouped_record_text.ref(&record->record_name);
     if (group != -1) {
-        START_STATIC(DAT_00780e60, DAT_00780e68, 2, FUN_004f6540)
-        START_STATIC(DAT_00780e5c, DAT_00780e68, 4, FUN_004f6510)
-        look_up_once(DAT_00780e60, "translateNewUnitGroupFormat");
-        format_wide(&DAT_00780e5c, DAT_00780e60.buffer->text, group + 1);
-        DAT_00780e64.append(L'\n');
-        DAT_00780e64.append(DAT_00780e5c.buffer->text);
+        START_STATIC(g_new_unit_group_format_in_itempages_text, g_set_group_number_statics, 2,
+                     destruct_new_unit_group_format_in_itempages_text)
+        START_STATIC(g_grouped_record_group_text, g_set_group_number_statics, 4,
+                     destruct_grouped_record_group_text)
+        look_up_once(g_new_unit_group_format_in_itempages_text, "translateNewUnitGroupFormat");
+        format_wide(&g_grouped_record_group_text, g_new_unit_group_format_in_itempages_text.buffer->text,
+                    group + 1);
+        g_grouped_record_text.append(L'\n');
+        g_grouped_record_text.append(g_grouped_record_group_text.buffer->text);
     }
-    FUN_004eb8f0(index, &DAT_00780e64);
+    set_item_name(index, &g_grouped_record_text);
 }
 
 // --- the screen -------------------------------------------------------------
 
 // Where something of a size goes to be in the middle of what the panels
 // leave of the screen
-extern "C" void __stdcall FUN_004f7600(int width, int height, POINT *place)
+extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *place)
 {
     Type_0041dee0 screen;
     screen.FUN_0041dee0(0, 0, g_screen_width, g_screen_height);
@@ -712,29 +731,29 @@ extern "C" void __stdcall FUN_004f7600(int width, int height, POINT *place)
 
 // --- what an object can build -----------------------------------------------
 
-extern "C" WORD DAT_00746684[8];        // the eight commands after the buildings,
+extern "C" WORD g_later_commands[8];    // the eight commands after the buildings,
 extern "C" int DAT_00746694[8];         // and whether each has a price
 
 // A command's name, and what it costs the object, by its place among those
 // it has
-void Class_00734550::FUN_004f72a0(int index, WideText *name, WideText *cost)
+void BuilderPage::command_texts(int index, WideText *name, WideText *cost)
 {
     int item, n = -1;
     for (item = 0; item < 8; item++) {
-        if (field_278 & 1 << item)
+        if (extra_commands & 1 << item)
             n++;
         if (n == index)
             break;
     }
     if (item < 8) {
-        SelectionCommandArray *commands = g_interface->FUN_0048de70();
-        int command = commands->FUN_00477e00(DAT_00746684[item]);
+        SelectionCommandArray *commands = g_interface->get_commands();
+        int command = commands->index_of(g_later_commands[item]);
         if (command != -1)
             name->ref(&commands->elements[command].command_name);
         else
             empty_text(*name);
-        if (DAT_00746694[item] && DAT_00780ecc) {
-            int price = ((BuilderVehicle *)DAT_00780ecc)->FUN_004473e0(DAT_00746684[item]);
+        if (DAT_00746694[item] && g_page_builder) {
+            int price = ((BuilderVehicle *)g_page_builder)->FUN_004473e0(g_later_commands[item]);
             if (price > 0) {
                 format_wide(cost, L"%d", price);
                 return;

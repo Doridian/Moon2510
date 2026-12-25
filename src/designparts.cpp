@@ -20,18 +20,18 @@
 #pragma inline_depth(255)
 
 // What it changes, kept while it's open
-extern "C" MapObject *DAT_00780e0c;
+extern "C" MapObject *g_designed_object;
 
 // How a model is turned, but for an entry's own
-extern "C" float DAT_00746564;
-extern "C" float DAT_00781444;
-extern "C" float DAT_00781448;
+extern "C" float g_animbutton_speed_alpha;
+extern "C" float g_animbutton_speed_beta;
+extern "C" float g_animbutton_speed_phi;
 
 // The buildings of the player's that make units (src/itempages.cpp)
-extern "C" void __stdcall FUN_004ef920(ObjectArray *buildings);
+extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
 extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b);
-extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *record,
-                                                       Mesh **meshes, int page);
+extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
+                                                  Mesh **meshes, int page);
 
 // A function's own static text, let go of beside the others (src/design.cpp)
 #define TEXT_ELSEWHERE(text, destroyed)                                         \
@@ -52,18 +52,19 @@ static __forceinline void empty_objects(ObjectArray &array)
     if (array.count > 0) {
         CountedObject **element = array.elements;
         for (int count = array.count; count; count--, element++)
-            ((Type_00404820 *)element)->FUN_00404820(0);
+            ((ArrayElement *)element)->deleting_destructor(0);
         array.count = 0;
     }
 }
 
 // --- the models --------------------------------------------------------------------
 
-TEXT_ELSEWHERE(DAT_00780d68, FUN_00500cb0)
-extern "C" BYTE DAT_00780d6c;
+TEXT_ELSEWHERE(g_building_state_upgrading_in_designparts_1_text,
+               destruct_building_state_upgrading_in_designparts_1_text)
+extern "C" BYTE g_refresh_model_statics;
 
 // A model's picture and its state's text shown again
-void ConstructionDialog::FUN_00500970(MapObject *object)
+void ConstructionDialog::refresh_model(MapObject *object)
 {
     WideText state;
     state.init();
@@ -80,34 +81,35 @@ void ConstructionDialog::FUN_00500970(MapObject *object)
         state.release();
         return;
     }
-    if (model - first_model >= field_348.count) {
+    if (model - first_model >= model_button_list.count) {
         drop_meshes(&meshes[9]);
         state.release();
         return;
     }
-    MeshButton *button = (MeshButton *)field_348.elements[model - first_model];
-    const Type_004e4970 *look = FUN_004e4970(object, meshes, 1);
-    if (DAT_0078143c)
-        button->FUN_0062ec80(meshes, g_interface->get_part()->player->colour, DAT_0074655c,
-                             DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);
+    MeshButton *button = (MeshButton *)model_button_list.elements[model - first_model];
+    const MeshPose *look = object_meshes(object, meshes, 1);
+    if (g_animbutton_useconsole)
+        button->set_meshes(meshes, g_interface->get_part()->player->colour, g_animbutton_z,
+                           g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
     else {
         int colour = g_interface->get_part()->player->colour;
-        button->FUN_0062ec80(meshes, colour, look ? look->field_0[2] : 2.0f,
-                             look ? look->field_0[0] : 0.0f, look ? look->field_0[1] : 0.0f,
-                             look ? look->field_0[3] : 0.0f, look ? look->field_0[4] : 1.0f);
+        button->set_meshes(meshes, colour, look ? look->numbers[2] : 2.0f,
+                           look ? look->numbers[0] : 0.0f, look ? look->numbers[1] : 0.0f,
+                           look ? look->numbers[3] : 0.0f, look ? look->numbers[4] : 1.0f);
     }
-    if (DAT_0078143c)
-        button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    if (g_animbutton_useconsole)
+        button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        button->FUN_0062ed00(0.1f, 0.0f, 0.0f);
+        button->set_turning(0.1f, 0.0f, 0.0f);
     if (((CActive *)object)->FUN_00411370()) {
-        START_STATIC(DAT_00780d68, DAT_00780d6c, 1, FUN_00500cb0)
-        look_up(DAT_00780d68, "translateBuildingStateUpgrading");
-        state.ref(&DAT_00780d68);
+        START_STATIC(g_building_state_upgrading_in_designparts_1_text, g_refresh_model_statics, 1,
+                     destruct_building_state_upgrading_in_designparts_1_text)
+        look_up(g_building_state_upgrading_in_designparts_1_text, "translateBuildingStateUpgrading");
+        state.ref(&g_building_state_upgrading_in_designparts_1_text);
     } else
         empty_text(state);
-    if (model - first_model < field_3ac.count)
-        field_3ac.elements[model - first_model]->set_text(&state);
+    if (model - first_model < model_state_texts.count)
+        model_state_texts.elements[model - first_model]->set_text(&state);
     drop_meshes(&meshes[9]);
     state.release();
 }
@@ -116,10 +118,10 @@ void ConstructionDialog::FUN_00500970(MapObject *object)
 // vehicles of a race
 extern "C" void __stdcall FUN_00505480(ObjectArray *models)
 {
-    FUN_004ef920(models);
+    find_unit_makers(models);
     if (g_interface->get_part()->player->research->best_entries[6].count <= 0)
         return;
-    ObjectArray **list = g_interface->get_part()->FUN_004cb620();
+    ObjectArray **list = g_interface->get_part()->get_carried_buildings();
     int first = models->count;
     CountedObject *object = 0;
     int index = -1;
@@ -146,13 +148,13 @@ extern "C" void __stdcall FUN_00505480(ObjectArray *models)
     release(object);
 }
 
-void ConstructionDialog::FUN_00505000(int keep)
+void ConstructionDialog::list_models_again(int keep)
 {
     empty_objects(g_models_shown);
-    if (field_40c.count > 0)
-        field_40c.count = 0;
-    if (field_420.count > 0)
-        field_420.count = 0;
+    if (shown_hit_points.count > 0)
+        shown_hit_points.count = 0;
+    if (shown_shields.count > 0)
+        shown_shields.count = 0;
     FUN_00505480(&g_models_shown);
     int i, count = g_models_shown.count;
     for (i = 0; i < count;) {
@@ -163,21 +165,21 @@ void ConstructionDialog::FUN_00505000(int keep)
             count--;
         }
     }
-    field_40c.FUN_006c5cd0(count, -1, 1);
-    field_420.FUN_006c5cd0(count, -1, 1);
+    shown_hit_points.set_size_called(count, -1, 1);
+    shown_shields.set_size_called(count, -1, 1);
     for (i = 0; i < count; i++) {
         // Where each goes is worked out before the model is asked
-        int &hit_points = field_40c.elements[i];
+        int &hit_points = shown_hit_points.elements[i];
         hit_points = ((MapObject *)g_models_shown.elements[i])->GetHP();
-        int &shield = field_420.elements[i];
+        int &shield = shown_shields.elements[i];
         shield = ((MapObject *)g_models_shown.elements[i])->GetShield();
     }
-    FUN_005058d0(first_model);
+    show_models_from(first_model);
     if (g_dialog_objects.count > 0) {
-        if (!DAT_00780e0c)
+        if (!g_designed_object)
             empty_objects(g_dialog_objects);
         else if (!keep)
-            FUN_005036c0(DAT_00780e0c);
+            mark_same_make(g_designed_object);
         else {
             count = g_dialog_objects.count;
             for (i = 0; i < count;) {
@@ -192,7 +194,7 @@ void ConstructionDialog::FUN_00505000(int keep)
         }
     }
     press_same(1);
-    FUN_00509610();
+    refresh_models_scrolling();
 }
 
 // Every control of an array closed, and the array emptied
@@ -203,59 +205,59 @@ void ConstructionDialog::FUN_00505000(int keep)
     if (controls.count > 0)                                                     \
         controls.count = 0;
 
-void ConstructionDialog::FUN_005076a0()
+void ConstructionDialog::close_model_controls()
 {
     int i, count;
     CLOSE_CONTROLS(field_370)
     CLOSE_CONTROLS(field_384)
     CLOSE_CONTROLS(field_398)
-    CLOSE_CONTROLS(field_3ac)
-    CLOSE_CONTROLS(field_3c0)
+    CLOSE_CONTROLS(model_state_texts)
+    CLOSE_CONTROLS(model_hit_point_bars)
     CLOSE_CONTROLS(field_3d4)
-    CLOSE_CONTROLS(field_3e8)
-    CLOSE_TIPS(field_35c)
-    CLOSE_CONTROLS(field_348)
+    CLOSE_CONTROLS(model_shield_bars)
+    CLOSE_TIPS(model_tips)
+    CLOSE_CONTROLS(model_button_list)
     set_button(0x6039, 0);
     set_button(0x603a, 0);
 }
 
-TEXT_ELSEWHERE(DAT_00780d04, FUN_00505ca0)
-extern "C" BYTE DAT_00780d08;
+TEXT_ELSEWHERE(g_shown_model_name_text, destruct_shown_model_name_text)
+extern "C" BYTE g_show_models_from_statics;
 
-void ConstructionDialog::FUN_005058d0(int model)
+void ConstructionDialog::show_models_from(int model)
 {
-    START_STATIC(DAT_00780d04, DAT_00780d08, 1, FUN_00505ca0)
+    START_STATIC(g_shown_model_name_text, g_show_models_from_statics, 1, destruct_shown_model_name_text)
     Mesh *meshes[9];
     memset(meshes, 0, sizeof meshes);
     first_model = model;
-    FUN_005076a0();
+    close_model_controls();
     int last = g_models_shown.count - 1;
-    if (field_274 + first_model <= last) {
-        last = field_274 + first_model - 1;
+    if (models_across + first_model <= last) {
+        last = models_across + first_model - 1;
         if (last >= g_models_shown.count)
             last = g_models_shown.count - 1;
     }
     for (int i = first_model; i <= last; i++) {
-        name_of(((MapObject *)g_models_shown.elements[i])->entry_id, DAT_00780d04);
-        const Type_004e4970 *look = FUN_004e4970((MapObject *)g_models_shown.elements[i], meshes,
-                                                 1);
+        name_of(((MapObject *)g_models_shown.elements[i])->entry_id, g_shown_model_name_text);
+        const MeshPose *look = object_meshes((MapObject *)g_models_shown.elements[i], meshes,
+                                             1);
         Building *building = (Building *)g_models_shown.elements[i];
         int number = building->number;
         if (number == -1 && building->carrier)
             number = building->carrier->number;
-        int shield = building->FUN_005463b0_s51()
-                         ? field_420.elements[i] * 100
-                               / ((MapObject *)g_models_shown.elements[i])->FUN_005463b0_s51()
+        int shield = building->get_max_shield()
+                         ? shown_shields.elements[i] * 100
+                               / ((MapObject *)g_models_shown.elements[i])->get_max_shield()
                          : -1;
         building = (Building *)g_models_shown.elements[i];
         int unpowered = building->is_on == 0;
         int unmanned = building->is_to_be_on == 0;
         unsigned kept = building->flags & 8;
         int base = g_interface->get_part()->is_base == 1;
-        FUN_004ff840(i - first_model, &DAT_00780d04, number, base, unmanned, unpowered,
-                     kept, building->FUN_00411370(),
-                     field_40c.elements[i] * 100 / building->max_hp(), shield, meshes,
-                     look);
+        show_model(i - first_model, &g_shown_model_name_text, number, base, unmanned, unpowered,
+                   kept, building->FUN_00411370(),
+                   shown_hit_points.elements[i] * 100 / building->max_hp(), shield, meshes,
+                   look);
     }
     drop_meshes(&meshes[9]);
 }
@@ -297,24 +299,24 @@ static __forceinline TextControl *put_text(const WCHAR *text, unsigned flags, co
                                            MeshButton *button, int id)
 {
     TextControl *control = new_text();
-    control->make_text(text, flags, place, button->field_84, id, g_looks[LOOK_NAME]);
+    control->make_text(text, flags, place, button->mesh_window, id, g_looks[LOOK_NAME]);
     return control;
 }
 
 // A button's meshes as they're looked at, or as the player turned them
 static __forceinline void look_at(MeshButton *button, Mesh **meshes,
-                                  const Type_004e4970 *look)
+                                  const MeshPose *look)
 {
-    if (DAT_0078143c)
-        button->FUN_0062ec80(meshes, g_interface->get_part()->player->colour, DAT_0074655c,
-                             DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);
+    if (g_animbutton_useconsole)
+        button->set_meshes(meshes, g_interface->get_part()->player->colour, g_animbutton_z,
+                           g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
     else {
         Player *player = g_interface->get_part()->player;
         if (look)
-            button->FUN_0062ec80(meshes, player->colour, look->field_0[2], look->field_0[0],
-                                 look->field_0[1], look->field_0[3], look->field_0[4]);
+            button->set_meshes(meshes, player->colour, look->numbers[2], look->numbers[0],
+                               look->numbers[1], look->numbers[3], look->numbers[4]);
         else
-            button->FUN_0062ec80(meshes, player->colour, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+            button->set_meshes(meshes, player->colour, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
 }
 
@@ -324,283 +326,304 @@ static __forceinline const int *values_or_none(Look *look, int kind)
     HeldReference found;
     found.held = 0;
     if (!look->states.find(0, found) || !found.held) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    const int *values = found.held->values.FUN_0065bfe0(kind);
-    found.FUN_006cde90();
+    const int *values = found.held->values.of_kind(kind);
+    found.let_go_called();
     return values;
 }
 
-TEXT_ELSEWHERE(DAT_00780d5c, FUN_00501410)
-TEXT_ELSEWHERE(DAT_00780d60, FUN_00501440)
-extern "C" BYTE DAT_00780d64;
+TEXT_ELSEWHERE(g_part_name_text, destruct_part_name_text)
+TEXT_ELSEWHERE(g_part_tip_text, destruct_part_tip_text)
+extern "C" BYTE g_show_part_statics;
 
-void ConstructionDialog::FUN_00500ce0(int column, unsigned row, WideText *name,
-                                      WideText *cost, Mesh **meshes,
-                                      const Type_004e4970 *look)
+void ConstructionDialog::show_part(int column, unsigned row, WideText *name,
+                                   WideText *cost, Mesh **meshes,
+                                   const MeshPose *look)
 {
     RECT place;
-    place.left = (field_270 - scaled(-4.0f)) * column + field_28c.left;
-    place.right = field_270 + place.left;
-    place.top = (field_268 - scaled(-8.0f)) * row + field_28c.top;
-    place.bottom = field_268 + place.top;
+    place.left = (part_width - scaled(-4.0f)) * column + parts_place.left;
+    place.right = part_width + place.left;
+    place.top = (part_height - scaled(-8.0f)) * row + parts_place.top;
+    place.bottom = part_height + place.top;
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof(MeshButton));
     button = button ? button->construct() : 0;
-    button->FUN_0062e490(0x90001003, &place, this, field_278 * row + column + 0x6980, 0);
+    button->make_mesh_button(0x90001003, &place, this, part_columns * row + column + 0x6980, 0);
     look_at(button, meshes, look);
-    if (DAT_0078143c)
-        button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    if (g_animbutton_useconsole)
+        button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        button->FUN_0062ed00(0.125f, 0.0f, 0.0f);
-    add_control(field_2f8, (Button *)button);
+        button->set_turning(0.125f, 0.0f, 0.0f);
+    add_control(part_buttons, (Button *)button);
     RECT text = { 0, 0, 0, 0 };
     button->place_inside_frame(&text);
-    if (!field_254) {
+    if (!parts_have_tips) {
         int line = g_looks[LOOK_NAME]->found_font(0)->line();
         text.bottom = text.top + line * 3;
-        START_STATIC(DAT_00780d5c, DAT_00780d64, 2, FUN_00501410)
-        DAT_00780d5c.ref(name);
-        wrap_text(&DAT_00780d5c, text.right - text.left, g_looks[LOOK_NAME], -1, 0);
+        START_STATIC(g_part_name_text, g_show_part_statics, 2, destruct_part_name_text)
+        g_part_name_text.ref(name);
+        wrap_text(&g_part_name_text, text.right - text.left, g_looks[LOOK_NAME], -1, 0);
         TextControl *shown = new_text();
-        shown->make_text(DAT_00780d5c.chars(), 0x9000000c, &text, button->field_84,
-                         field_278 * row + 0x6a00 + column, g_looks[LOOK_NAME]);
+        shown->make_text(g_part_name_text.chars(), 0x9000000c, &text, button->mesh_window,
+                         part_columns * row + 0x6a00 + column, g_looks[LOOK_NAME]);
         add_control(field_320, (Control *)shown);
         RECT under = { 0, 0, 0, 0 };
         button->place_inside_frame(&under);
         under.top = under.bottom - line;
         TextControl *price = new_text();
-        price->make_text(cost->chars(), 0x9000000c, &under, button->field_84,
-                         field_278 * row + 0x6a80 + column, g_looks[LOOK_NAME]);
+        price->make_text(cost->chars(), 0x9000000c, &under, button->mesh_window,
+                         part_columns * row + 0x6a80 + column, g_looks[LOOK_NAME]);
         field_334.add((Control *)price);
         return;
     }
-    START_STATIC(DAT_00780d60, DAT_00780d64, 1, FUN_00501440)
-    DAT_00780d60.ref(name);
-    wrap_text(&DAT_00780d60, (text.right - text.left) * 2, g_looks[LOOK_TIP], -1, 0);
+    START_STATIC(g_part_tip_text, g_show_part_statics, 1, destruct_part_tip_text)
+    g_part_tip_text.ref(name);
+    wrap_text(&g_part_tip_text, (text.right - text.left) * 2, g_looks[LOOK_TIP], -1, 0);
     if (cost->buffer->length) {
-        DAT_00780d60.append(L'\n');
-        DAT_00780d60.append(cost->chars());
+        g_part_tip_text.append(L'\n');
+        g_part_tip_text.append(cost->chars());
     }
     ControlTip *tip = (ControlTip *)allocate_cleared(sizeof(ControlTip));
     tip = tip ? tip->construct() : 0;
-    tip->FUN_0063a7c0(DAT_00780d60.chars(), button, 0, 0, 0);
-    field_30c.add_window(tip);
+    tip->make_for_control(g_part_tip_text.chars(), button, 0, 0, 0);
+    part_tips.add_window(tip);
 }
 
-TEXT_ELSEWHERE(DAT_00780cfc, FUN_005063f0)
-TEXT_ELSEWHERE(DAT_00780cf8, FUN_005063c0)
-extern "C" BYTE DAT_00780d00;
+TEXT_ELSEWHERE(g_shown_part_name_text, destruct_shown_part_name_text)
+TEXT_ELSEWHERE(g_shown_part_count_text, destruct_shown_part_count_text)
+extern "C" BYTE g_show_parts_from_statics;
 
-void ConstructionDialog::FUN_00505db0(int column)
+void ConstructionDialog::show_parts_from(int column)
 {
-    START_STATIC(DAT_00780cfc, DAT_00780d00, 1, FUN_005063f0)
-    START_STATIC(DAT_00780cf8, DAT_00780d00, 2, FUN_005063c0)
+    START_STATIC(g_shown_part_name_text, g_show_parts_from_statics, 1, destruct_shown_part_name_text)
+    START_STATIC(g_shown_part_count_text, g_show_parts_from_statics, 2, destruct_shown_part_count_text)
     Mesh *meshes[9];
     memset(meshes, 0, sizeof meshes);
-    field_264 = column;
-    FUN_00507950();
-    int count = field_220.count;
-    int kind = field_19c.elements[chosen_part_kind];
+    first_part_column = column;
+    close_part_controls();
+    int count = parts.count;
+    int kind = part_kinds.elements[chosen_part_kind];
     for (int row = 0; row < 2; row++) {
         int i;
-        if (field_278 * 2 < count) {
+        if (part_columns * 2 < count) {
             if (!row)
-                i = field_264;
+                i = first_part_column;
             else {
                 i = count / 2;
                 if (count % 2)
                     i++;
-                i += field_264;
+                i += first_part_column;
             }
         } else
-            i = field_278 * row;
-        int last = field_278 - 1 + i;
+            i = part_columns * row;
+        int last = part_columns - 1 + i;
         if (last >= count)
             last = count - 1;
         for (int at = 0; i <= last; i++, at++) {
-            const Type_004e4970 *look;
+            const MeshPose *look;
             if (kind == -1) {
-                if (field_220.elements[i] == -1) {
-                    empty_text(DAT_00780cfc);
+                if (parts.elements[i] == -1) {
+                    empty_text(g_shown_part_name_text);
                     look = 0;
                 } else {
-                    name_of(field_220.elements[i], DAT_00780cfc);
-                    look = FUN_004e4e50(field_220.elements[i], meshes, 1);
+                    name_of(parts.elements[i], g_shown_part_name_text);
+                    look = icon_meshes(parts.elements[i], meshes, 1);
                 }
             } else {
-                name_of(field_220.elements[i], DAT_00780cfc);
-                look = FUN_004e4bd0(field_220.elements[i], meshes, 1);
+                name_of(parts.elements[i], g_shown_part_name_text);
+                look = entry_meshes(parts.elements[i], meshes, 1);
             }
             if (field_234.elements[i] >= 0)
-                format_wide(&DAT_00780cf8, L"%d", field_234.elements[i]);
+                format_wide(&g_shown_part_count_text, L"%d", field_234.elements[i]);
             else
-                empty_text(DAT_00780cf8);
-            FUN_00500ce0(at, row, &DAT_00780cfc, &DAT_00780cf8, meshes, look);
+                empty_text(g_shown_part_count_text);
+            show_part(at, row, &g_shown_part_name_text, &g_shown_part_count_text, meshes, look);
         }
     }
     drop_meshes(&meshes[9]);
 }
 
-void ConstructionDialog::FUN_00501470(int index, WideText *name, int kind)
+void ConstructionDialog::make_kind_button(int index, WideText *name, int kind)
 {
     RECT place = { 0, 0, 0, 0 };
     int height = g_looks[*values_or_none(g_looks[LOOK_BUTTON], 2)]->found_font_first(0)->line();
-    place.left = field_27c.left;
+    place.left = kinds_place.left;
     if (kind >= 4 && kind <= 7)
         place.left += scaled(10.0f);
     int width = g_looks[LOOK_KIND]->width;
-    place.right = field_27c.right - (width < 0 ? -width : width) / 2;
-    place.top = (height - scaled(-3.0f)) * index + field_27c.top;
+    place.right = kinds_place.right - (width < 0 ? -width : width) / 2;
+    place.top = (height - scaled(-3.0f)) * index + kinds_place.top;
     place.bottom = place.top + height;
     Button *button = (Button *)allocate_cleared(sizeof(Button));
     button = button ? button->construct() : 0;
-    button->LS_00639810(name->chars(), 0x90000c09, &place, this, index + 0x6900, 0);
-    add_control(field_2e4, button);
-    field_19c.add_sized(kind);
+    button->make_by_text(name->chars(), 0x90000c09, &place, this, index + 0x6900, 0);
+    add_control(kind_buttons, button);
+    part_kinds.add_sized(kind);
 }
 
-TEXT_ELSEWHERE(DAT_00780cd8, FUN_00507670)
-TEXT_ELSEWHERE(DAT_00780cd4, FUN_00507640)
-TEXT_ELSEWHERE(DAT_00780cd0, FUN_00507610)
-TEXT_ELSEWHERE(DAT_00780ccc, FUN_005075e0)
-TEXT_ELSEWHERE(DAT_00780cc8, FUN_005075b0)
-extern "C" BYTE DAT_00780cdc;
+TEXT_ELSEWHERE(g_part_kind_text, destruct_part_kind_text)
+TEXT_ELSEWHERE(g_constructor_radio_chassis_in_designparts_text,
+               destruct_constructor_radio_chassis_in_designparts_text)
+TEXT_ELSEWHERE(g_constructor_radio_shield_in_designparts_1_text,
+               destruct_constructor_radio_shield_in_designparts_1_text)
+TEXT_ELSEWHERE(g_constructor_empty_slot_in_designparts_1_text,
+               destruct_constructor_empty_slot_in_designparts_1_text)
+TEXT_ELSEWHERE(g_constructor_empty_sub_slot_in_designparts_1_text,
+               destruct_constructor_empty_sub_slot_in_designparts_1_text)
+extern "C" BYTE g_list_part_kinds_statics;
 
-void ConstructionDialog::FUN_00506b10(const VehicleDesign *design)
+void ConstructionDialog::list_part_kinds(const VehicleDesign *design)
 {
-    START_STATIC(DAT_00780cd8, DAT_00780cdc, 1, FUN_00507670)
+    START_STATIC(g_part_kind_text, g_list_part_kinds_statics, 1, destruct_part_kind_text)
     int shown = 0;
-    field_2e4.close_all();
-    if (field_19c.count > 0)
-        field_19c.count = 0;
-    if (field_94 == 2) {
-        if (design->field_0 != -1)
-            name_of(design->field_0, DAT_00780cd8);
+    kind_buttons.close_all();
+    if (part_kinds.count > 0)
+        part_kinds.count = 0;
+    if (shown_source == 2) {
+        if (design->chassis != -1)
+            name_of(design->chassis, g_part_kind_text);
         else {
-            START_STATIC(DAT_00780cd4, DAT_00780cdc, 2, FUN_00507640)
-            look_up(DAT_00780cd4, "translateConstructorRadioChassis");
-            DAT_00780cd8.ref(&DAT_00780cd4);
+            START_STATIC(g_constructor_radio_chassis_in_designparts_text, g_list_part_kinds_statics, 2,
+                         destruct_constructor_radio_chassis_in_designparts_text)
+            look_up(g_constructor_radio_chassis_in_designparts_text, "translateConstructorRadioChassis");
+            g_part_kind_text.ref(&g_constructor_radio_chassis_in_designparts_text);
         }
-        FUN_00501470(shown++, &DAT_00780cd8, -2);
+        make_kind_button(shown++, &g_part_kind_text, -2);
     }
-    if (design->field_0 == -1)
+    if (design->chassis == -1)
         return;
-    const ParameterValue *values = values_of(design->field_0);
+    const ParameterValue *values = values_of(design->chassis);
     if (values[0x64 / 4].word != -1
-        && (g_interface->get_part()->player->research->FUN_0052c060(values[0x64 / 4].word) != -1
+        && (g_interface->get_part()->player->research->best_shield(values[0x64 / 4].word) != -1
             || design->shield != -1)) {
         if (design->shield != -1)
-            name_of(values[0x64 / 4].word + design->shield, DAT_00780cd8);
+            name_of(values[0x64 / 4].word + design->shield, g_part_kind_text);
         else {
-            START_STATIC(DAT_00780cd0, DAT_00780cdc, 4, FUN_00507610)
-            look_up(DAT_00780cd0, "translateConstructorRadioShield");
-            DAT_00780cd8.ref(&DAT_00780cd0);
+            START_STATIC(g_constructor_radio_shield_in_designparts_1_text, g_list_part_kinds_statics, 4,
+                         destruct_constructor_radio_shield_in_designparts_1_text)
+            look_up(g_constructor_radio_shield_in_designparts_1_text, "translateConstructorRadioShield");
+            g_part_kind_text.ref(&g_constructor_radio_shield_in_designparts_1_text);
         }
-        FUN_00501470(shown++, &DAT_00780cd8, -1);
+        make_kind_button(shown++, &g_part_kind_text, -1);
     }
     for (int i = 0; i < 4; i++) {
         const VehicleDesign::Place *place = &design->places[i];
-        if (!(place->field_0 & 1) || place->field_4 & 0x40000000)
+        if (!(place->place_flags & 1) || place->fitting & 0x40000000)
             continue;
-        if (place->field_0 & 4)
-            name_of(place->field_8, DAT_00780cd8);
+        if (place->place_flags & 4)
+            name_of(place->equipment, g_part_kind_text);
         else {
-            START_STATIC(DAT_00780ccc, DAT_00780cdc, 8, FUN_005075e0)
-            look_up(DAT_00780ccc, "translateConstructorEmptySlot");
-            format_wide(&DAT_00780cd8, DAT_00780ccc.chars(), i + 1);
+            START_STATIC(g_constructor_empty_slot_in_designparts_1_text, g_list_part_kinds_statics, 8,
+                         destruct_constructor_empty_slot_in_designparts_1_text)
+            look_up(g_constructor_empty_slot_in_designparts_1_text, "translateConstructorEmptySlot");
+            format_wide(&g_part_kind_text, g_constructor_empty_slot_in_designparts_1_text.chars(), i + 1);
         }
-        FUN_00501470(shown++, &DAT_00780cd8, i);
-        if (place->field_0 & 2) {
-            if (place->field_0 & 8)
-                name_of(place->field_10, DAT_00780cd8);
+        make_kind_button(shown++, &g_part_kind_text, i);
+        if (place->place_flags & 2) {
+            if (place->place_flags & 8)
+                name_of(place->entry_in_equipment, g_part_kind_text);
             else {
-                START_STATIC(DAT_00780cc8, DAT_00780cdc, 0x10, FUN_005075b0)
-                look_up(DAT_00780cc8, "translateConstructorEmptySubSlot");
-                format_wide(&DAT_00780cd8, DAT_00780cc8.chars(), i + 1);
+                START_STATIC(g_constructor_empty_sub_slot_in_designparts_1_text, g_list_part_kinds_statics,
+                             0x10, destruct_constructor_empty_sub_slot_in_designparts_1_text)
+                look_up(g_constructor_empty_sub_slot_in_designparts_1_text,
+                        "translateConstructorEmptySubSlot");
+                format_wide(&g_part_kind_text, g_constructor_empty_sub_slot_in_designparts_1_text.chars(), i
+                            + 1);
             }
-            FUN_00501470(shown++, &DAT_00780cd8, i + 4);
+            make_kind_button(shown++, &g_part_kind_text, i + 4);
         }
     }
 }
 
-TEXT_ELSEWHERE(DAT_00780d54, FUN_00502d00)
-TEXT_ELSEWHERE(DAT_00780d50, FUN_00502cd0)
-TEXT_ELSEWHERE(DAT_00780d4c, FUN_00502ca0)
-TEXT_ELSEWHERE(DAT_00780d48, FUN_00502c70)
-TEXT_ELSEWHERE(DAT_00780d44, FUN_00502c40)
-TEXT_ELSEWHERE(DAT_00780d40, FUN_00502c10)
-TEXT_ELSEWHERE(DAT_00780d3c, FUN_00502be0)
-TEXT_ELSEWHERE(DAT_00780d38, FUN_00502bb0)
-extern "C" BYTE DAT_00780d58;
+TEXT_ELSEWHERE(g_changed_part_name_text, destruct_changed_part_name_text)
+TEXT_ELSEWHERE(g_constructor_radio_shield_in_designparts_2_text,
+               destruct_constructor_radio_shield_in_designparts_2_text)
+TEXT_ELSEWHERE(g_empty_slot_text, destruct_empty_slot_text)
+TEXT_ELSEWHERE(g_constructor_empty_slot_in_designparts_2_text,
+               destruct_constructor_empty_slot_in_designparts_2_text)
+TEXT_ELSEWHERE(g_second_sub_slot_text, destruct_second_sub_slot_text)
+TEXT_ELSEWHERE(g_constructor_empty_sub_slot_in_designparts_2_text,
+               destruct_constructor_empty_sub_slot_in_designparts_2_text)
+TEXT_ELSEWHERE(g_third_sub_slot_text, destruct_third_sub_slot_text)
+TEXT_ELSEWHERE(g_constructor_empty_sub_slot_in_designparts_3_text,
+               destruct_constructor_empty_sub_slot_in_designparts_3_text)
+extern "C" BYTE g_design_changed_statics;
 
 // Whether something is in every place a design has
 static __forceinline int whole(const VehicleDesign &design)
 {
-    if (design.field_0 == -1)
+    if (design.chassis == -1)
         return 0;
     for (int i = 0; i < 4; i++)
-        if (design.places[i].field_0 & 1 && !(design.places[i].field_0 & 4))
+        if (design.places[i].place_flags & 1 && !(design.places[i].place_flags & 4))
             return 0;
     return 1;
 }
 
 // places: the kinds of parts are others now; dropped: what was in the
 // equipment's own place is out
-void ConstructionDialog::FUN_00501c40(int kind, int places, int dropped)
+void ConstructionDialog::design_changed(int kind, int places, int dropped)
 {
-    START_STATIC(DAT_00780d54, DAT_00780d58, 1, FUN_00502d00)
+    START_STATIC(g_changed_part_name_text, g_design_changed_statics, 1, destruct_changed_part_name_text)
     if (places) {
-        FUN_00506b10(&shown_design);
-        chosen_part_kind = place_of(field_19c, kind);
-        if (chosen_part_kind >= 0 && chosen_part_kind <= field_2e4.count)
-            field_2e4.elements[chosen_part_kind]->set_checked(1);
+        list_part_kinds(&shown_design);
+        chosen_part_kind = place_of(part_kinds, kind);
+        if (chosen_part_kind >= 0 && chosen_part_kind <= kind_buttons.count)
+            kind_buttons.elements[chosen_part_kind]->set_checked(1);
     } else if (kind == -1) {
         if (shown_design.shield != -1) {
-            name_of((values_of(shown_design.field_0)[0x64 / 4].word & 0xffff0000) + shown_design.shield,
-                    DAT_00780d54);
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d54);
+            name_of((values_of(shown_design.chassis)[0x64 / 4].word & 0xffff0000) + shown_design.shield,
+                    g_changed_part_name_text);
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_changed_part_name_text);
         } else {
-            START_STATIC(DAT_00780d50, DAT_00780d58, 2, FUN_00502cd0)
-            look_up(DAT_00780d50, "translateConstructorRadioShield");
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d50);
+            START_STATIC(g_constructor_radio_shield_in_designparts_2_text, g_design_changed_statics, 2,
+                         destruct_constructor_radio_shield_in_designparts_2_text)
+            look_up(g_constructor_radio_shield_in_designparts_2_text, "translateConstructorRadioShield");
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_constructor_radio_shield_in_designparts_2_text);
         }
     } else if (kind >= 0 && kind <= 3) {
-        if (shown_design.places[kind].field_8 != -1) {
-            name_of(shown_design.places[kind].field_8, DAT_00780d54);
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d54);
+        if (shown_design.places[kind].equipment != -1) {
+            name_of(shown_design.places[kind].equipment, g_changed_part_name_text);
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_changed_part_name_text);
         } else {
-            START_STATIC(DAT_00780d4c, DAT_00780d58, 4, FUN_00502ca0)
-            START_STATIC(DAT_00780d48, DAT_00780d58, 8, FUN_00502c70)
-            look_up(DAT_00780d48, "translateConstructorEmptySlot");
-            format_wide(&DAT_00780d4c, DAT_00780d48.chars(), kind + 1);
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d4c);
+            START_STATIC(g_empty_slot_text, g_design_changed_statics, 4, destruct_empty_slot_text)
+            START_STATIC(g_constructor_empty_slot_in_designparts_2_text, g_design_changed_statics, 8,
+                         destruct_constructor_empty_slot_in_designparts_2_text)
+            look_up(g_constructor_empty_slot_in_designparts_2_text, "translateConstructorEmptySlot");
+            format_wide(&g_empty_slot_text, g_constructor_empty_slot_in_designparts_2_text.chars(), kind + 1);
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_empty_slot_text);
         }
         if (dropped) {
-            START_STATIC(DAT_00780d44, DAT_00780d58, 0x10, FUN_00502c40)
-            START_STATIC(DAT_00780d40, DAT_00780d58, 0x20, FUN_00502c10)
-            look_up(DAT_00780d40, "translateConstructorEmptySubSlot");
-            format_wide(&DAT_00780d44, DAT_00780d40.chars(), kind + 1);
-            field_2e4.elements[chosen_part_kind + 1]->set_text(&DAT_00780d44);
+            START_STATIC(g_second_sub_slot_text, g_design_changed_statics, 0x10,
+                         destruct_second_sub_slot_text)
+            START_STATIC(g_constructor_empty_sub_slot_in_designparts_2_text, g_design_changed_statics, 0x20,
+                         destruct_constructor_empty_sub_slot_in_designparts_2_text)
+            look_up(g_constructor_empty_sub_slot_in_designparts_2_text, "translateConstructorEmptySubSlot");
+            format_wide(&g_second_sub_slot_text, g_constructor_empty_sub_slot_in_designparts_2_text.chars(),
+                        kind + 1);
+            kind_buttons.elements[chosen_part_kind + 1]->set_text(&g_second_sub_slot_text);
         }
     } else {
-        if (shown_design.places[kind - 4].field_10 != -1) {
-            name_of(shown_design.places[kind - 4].field_10, DAT_00780d54);
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d54);
+        if (shown_design.places[kind - 4].entry_in_equipment != -1) {
+            name_of(shown_design.places[kind - 4].entry_in_equipment, g_changed_part_name_text);
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_changed_part_name_text);
         } else {
-            START_STATIC(DAT_00780d3c, DAT_00780d58, 0x40, FUN_00502be0)
-            START_STATIC(DAT_00780d38, DAT_00780d58, 0x80, FUN_00502bb0)
-            look_up(DAT_00780d38, "translateConstructorEmptySubSlot");
-            format_wide(&DAT_00780d3c, DAT_00780d38.chars(), kind - 3);
-            field_2e4.elements[chosen_part_kind]->set_text(&DAT_00780d3c);
+            START_STATIC(g_third_sub_slot_text, g_design_changed_statics, 0x40, destruct_third_sub_slot_text)
+            START_STATIC(g_constructor_empty_sub_slot_in_designparts_3_text, g_design_changed_statics, 0x80,
+                         destruct_constructor_empty_sub_slot_in_designparts_3_text)
+            look_up(g_constructor_empty_sub_slot_in_designparts_3_text, "translateConstructorEmptySubSlot");
+            format_wide(&g_third_sub_slot_text, g_constructor_empty_sub_slot_in_designparts_3_text.chars(),
+                        kind - 3);
+            kind_buttons.elements[chosen_part_kind]->set_text(&g_third_sub_slot_text);
         }
     }
     if (kind == -2) {
-        if (shown_design.field_0 != -1) {
-            name_of(shown_design.field_0, DAT_00780d54);
+        if (shown_design.chassis != -1) {
+            name_of(shown_design.chassis, g_changed_part_name_text);
             Control *name = (Control *)control(0x6029);
             if (name)
-                name->set_text(&DAT_00780d54);
+                name->set_text(&g_changed_part_name_text);
         } else {
             WideText none;
             none.init();
@@ -609,144 +632,146 @@ void ConstructionDialog::FUN_00501c40(int kind, int places, int dropped)
                 name->set_text(&none);
             none.release();
         }
-    } else if (!kind && !field_90) {
-        PlayerResearch::FUN_0052bf90(&shown_design);
+    } else if (!kind && !is_for_buildings) {
+        PlayerResearch::make_design_name(&shown_design);
         Control *name = (Control *)control(0x6029);
         if (name)
             name->set_text(&shown_design.design_name);
     }
-    FUN_00502d30(kind != -1);
-    field_248 = 0;
-    field_24c = 0;
+    show_design(kind != -1);
+    can_add = 0;
+    can_change = 0;
     int makes_unit = 0;
-    field_2b8->set_shown(0);
-    field_2bc->set_shown(0);
-    if (field_90) {
-        if (!makes(&field_114, shown_design)) {
-            field_24c = 1;
-            FUN_00509090();
+    add_button->set_shown(0);
+    change_button->set_shown(0);
+    if (is_for_buildings) {
+        if (!makes(&changed_object_record, shown_design)) {
+            can_change = 1;
+            refresh_change_buttons();
         }
-    } else if (field_94 == 2) {
+    } else if (shown_source == 2) {
         if (whole(shown_design)) {
             makes_unit = 1;
-            field_248 = 1;
-            FUN_00509090();
+            can_add = 1;
+            refresh_change_buttons();
         }
     } else if (whole(shown_design)) {
         makes_unit = 1;
         Control *name = (Control *)control(0x6029);
         if (name)
             name->get_text(&shown_design.design_name);
-        int script = ((ComboBox *)control(0x602a))->list->FUN_00409090();
+        int script = ((ComboBox *)control(0x602a))->list->chosen_line();
         if (script != -1)
-            shown_design.field_8 = field_16c.elements[script];
+            shown_design.script_id = scripts.elements[script];
         else
-            shown_design.field_8 = g_no_guid;
+            shown_design.script_id = g_no_guid;
         ProductionRecord *record =
-            g_interface->get_part()->player->research->FUN_0052d3a0(field_168);
+            g_interface->get_part()->player->research->record_by_id(chosen_record_id);
         if (record && !makes(record, shown_design)) {
-            field_248 = 1;
-            FUN_00509090();
-            field_24c = 1;
-            FUN_00509090();
+            can_add = 1;
+            refresh_change_buttons();
+            can_change = 1;
+            refresh_change_buttons();
         }
     }
-    if (field_90)
+    if (is_for_buildings)
         return;
     if (makes_unit) {
         ProductionRecord record;
-        record.FUN_004b9210(&shown_design);
+        record.construct_from_design(&shown_design);
         int weapon, b;
         int unit = FUN_00475710(&record, &weapon, &b);
-        if (unit != field_180 || weapon != field_184 || b != field_188) {
-            field_180 = unit;
-            field_184 = weapon;
-            field_188 = b;
-            FUN_00506420(g_no_guid);
+        if (unit != script_unit_kind || weapon != script_has_weapon || b != script_flies) {
+            script_unit_kind = unit;
+            script_has_weapon = weapon;
+            script_flies = b;
+            list_scripts(g_no_guid);
         }
-        record.FUN_004b9460();
+        record.destruct_called();
         return;
     }
-    field_184 = 13;
-    field_188 = 13;
-    field_180 = -1;
+    script_has_weapon = 13;
+    script_flies = 13;
+    script_unit_kind = -1;
     ComboBox *list = (ComboBox *)control(0x602a);
     if (list) {
         list->list->clear();
-        list->field_68->FUN_0062b8a0(g_empty_wide_text);
+        list->edit->set_text_called(g_empty_wide_text);
     }
-    if (field_16c.count > 0)
-        field_16c.count = 0;
+    if (scripts.count > 0)
+        scripts.count = 0;
 }
 
-TEXT_ELSEWHERE(DAT_00780d30, FUN_00503500)
-extern "C" BYTE DAT_00780d34;
+TEXT_ELSEWHERE(g_unit_design_name_text, destruct_unit_design_name_text)
+extern "C" BYTE g_show_unit_design_statics;
 
 // The unit to change shown: what it has, and its design
-void ConstructionDialog::FUN_00502ef0(MapObject *object)
+void ConstructionDialog::show_unit_design(MapObject *object)
 {
-    START_STATIC(DAT_00780d30, DAT_00780d34, 1, FUN_00503500)
+    START_STATIC(g_unit_design_name_text, g_show_unit_design_statics, 1, destruct_unit_design_name_text)
     if (!object)
         return;
-    field_94 = 1;
-    hold(DAT_00780e0c, object);
+    shown_source = 1;
+    hold(g_designed_object, object);
     {
         ProductionRecord record;
-        field_114 = *record.FUN_004b92c0((CActive *)object);
-        record.FUN_004b9460();
+        changed_object_record = *record.construct_from_unit((CActive *)object);
+        record.destruct_called();
     }
     {
         VehicleDesign design;
-        design.FUN_004b97c0(&field_114);
+        design.construct_from_record(&changed_object_record);
         shown_design = design;
         design.design_name.release();
     }
-    FUN_00506b10(&shown_design);
+    list_part_kinds(&shown_design);
     chosen_part_kind = -1;
-    FUN_00507b20(&shown_design);
+    show_design_picture(&shown_design);
     int cost, time, a, b, c, d;
-    FUN_00509770(&field_114, &cost, &time, &a, &b, &c, &d);
+    get_record_values(&changed_object_record, &cost, &time, &a, &b, &c, &d);
     int e, f, g, h, k;
-    g_interface->get_part()->player->research->FUN_0052b390(&field_114, &e, &f, &g, &h, &k);
-    FUN_00507c10(1, a, b, c, d);
-    FUN_00508300(1, e, f, g, h, k);
-    FUN_00508bb0(1, 0);
-    FUN_00508d70(0, -1);
-    name_of(DAT_00780e0c->entry_id, DAT_00780d30);
+    g_interface->get_part()->player->research->FUN_0052b390(&changed_object_record, &e, &f, &g, &h, &k);
+    show_protection_text(1, a, b, c, d);
+    show_weapon_text(1, e, f, g, h, k);
+    show_cost(1, 0);
+    show_time(0, -1);
+    name_of(g_designed_object->entry_id, g_unit_design_name_text);
     Control *name = (Control *)control(0x6028);
     if (name) {
         name->set_shown(5);
-        name->set_text(&DAT_00780d30);
+        name->set_text(&g_unit_design_name_text);
     }
-    field_248 = 0;
-    field_24c = 0;
-    field_2b8->set_shown(0);
-    field_2bc->set_shown(0);
-    FUN_00507950();
-    field_9c = 0;
-    field_a0 = -1;
+    can_add = 0;
+    can_change = 0;
+    add_button->set_shown(0);
+    change_button->set_shown(0);
+    close_part_controls();
+    changes_record = 0;
+    changed_record_id = -1;
     {
         VehicleDesign empty;
-        field_a4.FUN_00503460(empty.construct());
+        original_design.FUN_00503460(empty.construct());
         empty.design_name.release();
     }
-    if (field_19c.count > 0)
-        choose_kind(field_19c.elements[0]);
+    if (part_kinds.count > 0)
+        choose_kind(part_kinds.elements[0]);
 }
 
 // --- the models' buttons -----------------------------------------------------------------
 
 extern "C" int DAT_00746590;           // whether the models' numbers are shown
 
-TEXT_ELSEWHERE(DAT_00780d8c, FUN_00500940)
-TEXT_ELSEWHERE(DAT_00780d88, FUN_00500910)
-TEXT_ELSEWHERE(DAT_00780d84, FUN_005008e0)
-TEXT_ELSEWHERE(DAT_00780d80, FUN_005008b0)
-TEXT_ELSEWHERE(DAT_00780d7c, FUN_00500880)
-TEXT_ELSEWHERE(DAT_00780d78, FUN_00500850)
-TEXT_ELSEWHERE(DAT_00780d74, FUN_00500820)
-TEXT_ELSEWHERE(DAT_00780d70, FUN_005007f0)
-extern "C" BYTE DAT_00780d90;
+TEXT_ELSEWHERE(g_model_name_text, destruct_model_name_text)
+TEXT_ELSEWHERE(g_model_tip_text, destruct_model_tip_text)
+TEXT_ELSEWHERE(g_building_no_power_in_designparts_2_text, destruct_building_no_power_in_designparts_2_text)
+TEXT_ELSEWHERE(g_building_disabled_in_designparts_2_text, destruct_building_disabled_in_designparts_2_text)
+TEXT_ELSEWHERE(g_building_no_power_in_designparts_1_text, destruct_building_no_power_in_designparts_1_text)
+TEXT_ELSEWHERE(g_building_disabled_in_designparts_1_text, destruct_building_disabled_in_designparts_1_text)
+TEXT_ELSEWHERE(g_interface_our_base_prefix_in_designparts_text,
+               destruct_interface_our_base_prefix_in_designparts_text)
+TEXT_ELSEWHERE(g_building_state_upgrading_in_designparts_2_text,
+               destruct_building_state_upgrading_in_designparts_2_text)
+extern "C" BYTE g_show_model_statics;
 
 // How whole it is, as a bar: two of them, with a shield's bar over it, and alone
 static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, int hp,
@@ -757,32 +782,32 @@ static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, i
     bar = bar ? bar->construct() : 0;
     int inset = scaled(-2.0f);
     text.left = place.left - inset;
-    if (dialog->field_254)
+    if (dialog->parts_have_tips)
         text.top = place.top - inset;
     else
         text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
     text.right = (place.right - place.left) * 2 / 3 + text.left;
     text.bottom = g_looks[LOOK_BAR]->height + text.top;
-    bar->FUN_00630a10(shield >= 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
-                      index + 0x6d80, g_looks[LOOK_BAR]);
+    bar->make_progress_bar(shield >= 0 ? 0x80800000 : 0x90800000, &text, button->mesh_window,
+                           index + 0x6d80, g_looks[LOOK_BAR]);
     bar->set_range(0, 100);
     bar->set_value(hp);
-    add_control(dialog->field_3c0, bar);
+    add_control(dialog->model_hit_point_bars, bar);
 
     bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
     bar = bar ? bar->construct() : 0;
     inset = scaled(-2.0f);
     text.left = place.left - inset;
-    if (!dialog->field_254)
+    if (!dialog->parts_have_tips)
         text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
-    else if (dialog->field_25c)
+    else if (dialog->shows_shields)
         text.top = g_looks[LOOK_SHIELD_BAR]->height - inset * 2 + place.top;
     else
         text.top = place.top - inset;
     text.right = (place.right - place.left) * 2 / 3 + text.left;
     text.bottom = g_looks[LOOK_BAR]->height + text.top;
-    bar->FUN_00630a10(shield < 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
-                      dialog->field_274 + 0x6d80 + index, g_looks[LOOK_BAR]);
+    bar->make_progress_bar(shield < 0 ? 0x80800000 : 0x90800000, &text, button->mesh_window,
+                           dialog->models_across + 0x6d80 + index, g_looks[LOOK_BAR]);
     bar->set_range(0, 100);
     bar->set_value(hp);
     add_control(dialog->field_3d4, bar);
@@ -794,42 +819,44 @@ static __forceinline void add_number(ConstructionDialog *dialog, int index, int 
 {
     if (number != -1 && DAT_00746590) {
         if (base) {
-            START_STATIC(DAT_00780d74, DAT_00780d90, 0x40, FUN_00500820)
-            look_up(DAT_00780d74, "translateInterfaceOurBasePrefix");
-            format_wide(&DAT_00780d8c, L"%s%d", DAT_00780d74.chars(), number);
+            START_STATIC(g_interface_our_base_prefix_in_designparts_text, g_show_model_statics, 0x40,
+                         destruct_interface_our_base_prefix_in_designparts_text)
+            look_up(g_interface_our_base_prefix_in_designparts_text, "translateInterfaceOurBasePrefix");
+            format_wide(&g_model_name_text, L"%s%d", g_interface_our_base_prefix_in_designparts_text.chars(),
+                        number);
         } else
-            format_wide(&DAT_00780d8c, L"%d", number);
+            format_wide(&g_model_name_text, L"%d", number);
     } else
-        empty_text(DAT_00780d8c);
-    add_control(dialog->field_384, (Control *)put_text(DAT_00780d8c.chars(), 0x90000002, &text,
+        empty_text(g_model_name_text);
+    add_control(dialog->field_384, (Control *)put_text(g_model_name_text.chars(), 0x90000002, &text,
                                                button, index + 0x6c00));
 }
 
-void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int base, int a,
-                                      int b, unsigned kept, int changed, int hp, int shield,
-                                      Mesh **meshes, const Type_004e4970 *look)
+void ConstructionDialog::show_model(int index, WideText *name, int number, int base, int a,
+                                    int b, unsigned kept, int changed, int hp, int shield,
+                                    Mesh **meshes, const MeshPose *look)
 {
     RECT place;
-    place.left = (field_26c - scaled(-4.0f)) * index + field_29c.left;
-    place.top = field_29c.top;
-    place.right = field_26c + place.left;
-    place.bottom = field_29c.bottom;
+    place.left = (model_width - scaled(-4.0f)) * index + models_place.left;
+    place.top = models_place.top;
+    place.right = model_width + place.left;
+    place.bottom = models_place.bottom;
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof(MeshButton));
     button = button ? button->construct() : 0;
-    button->FUN_0062e490(0x90001003, &place, this, index + 0x6b00, 0);
+    button->make_mesh_button(0x90001003, &place, this, index + 0x6b00, 0);
     look_at(button, meshes, look);
-    if (DAT_0078143c)
-        button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    if (g_animbutton_useconsole)
+        button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        button->FUN_0062ed00(field_90 ? 0.1f : 0.125f, 0.0f, 0.0f);
-    add_control(field_348, (Button *)button);
+        button->set_turning(is_for_buildings ? 0.1f : 0.125f, 0.0f, 0.0f);
+    add_control(model_button_list, (Button *)button);
     button->place_inside_frame(&place);
     int line = g_looks[LOOK_NAME]->found_font_called(0)->line();
     RECT text = { 0, 0, 0, 0 };
-    START_STATIC(DAT_00780d8c, DAT_00780d90, 1, FUN_00500940)
-    if (!field_254) {
-        DAT_00780d8c.ref(name);
-        int lines = wrap_text(&DAT_00780d8c, text.right - text.left, g_looks[LOOK_NAME], -1,
+    START_STATIC(g_model_name_text, g_show_model_statics, 1, destruct_model_name_text)
+    if (!parts_have_tips) {
+        g_model_name_text.ref(name);
+        int lines = wrap_text(&g_model_name_text, text.right - text.left, g_looks[LOOK_NAME], -1,
                               0);
         if (lines > 2)
             lines = 3;
@@ -837,47 +864,51 @@ void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int
         text.right = place.right;
         text.top = place.top;
         text.bottom = place.top + lines * line;
-        add_control(field_370, (Control *)put_text(DAT_00780d8c.chars(), 0x9000000c, &text,
+        add_control(field_370, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
                                                    button, index + 0x6b80));
         text.left = place.left;
         text.right = place.right;
         text.top = place.top + lines * line;
         text.bottom = text.top + line;
         if (a || b) {
-            START_STATIC(DAT_00780d7c, DAT_00780d90, 0x10, FUN_00500880)
-            look_up(DAT_00780d7c, "translateBuildingNoPower");
-            DAT_00780d8c.ref(&DAT_00780d7c);
+            START_STATIC(g_building_no_power_in_designparts_1_text, g_show_model_statics, 0x10,
+                         destruct_building_no_power_in_designparts_1_text)
+            look_up(g_building_no_power_in_designparts_1_text, "translateBuildingNoPower");
+            g_model_name_text.ref(&g_building_no_power_in_designparts_1_text);
         } else if (kept) {
-            START_STATIC(DAT_00780d78, DAT_00780d90, 0x20, FUN_00500850)
-            look_up(DAT_00780d78, "translateBuildingDisabled");
-            DAT_00780d8c.ref(&DAT_00780d78);
+            START_STATIC(g_building_disabled_in_designparts_1_text, g_show_model_statics, 0x20,
+                         destruct_building_disabled_in_designparts_1_text)
+            look_up(g_building_disabled_in_designparts_1_text, "translateBuildingDisabled");
+            g_model_name_text.ref(&g_building_disabled_in_designparts_1_text);
         } else
-            empty_text(DAT_00780d8c);
-        add_control(field_398, (Control *)put_text(DAT_00780d8c.chars(), 0x9000000c, &text,
+            empty_text(g_model_name_text);
+        add_control(field_398, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
                                                    button, index + 0x6c80));
     } else {
-        START_STATIC(DAT_00780d88, DAT_00780d90, 2, FUN_00500910)
-        DAT_00780d88.ref(name);
-        wrap_text(&DAT_00780d88, (place.right - place.left) * 2, g_looks[LOOK_TIP], -1, 0);
+        START_STATIC(g_model_tip_text, g_show_model_statics, 2, destruct_model_tip_text)
+        g_model_tip_text.ref(name);
+        wrap_text(&g_model_tip_text, (place.right - place.left) * 2, g_looks[LOOK_TIP], -1, 0);
         WideText state;
         state.init();
         if (a || b) {
-            START_STATIC(DAT_00780d84, DAT_00780d90, 4, FUN_005008e0)
-            look_up(DAT_00780d84, "translateBuildingNoPower");
-            state.ref(&DAT_00780d84);
+            START_STATIC(g_building_no_power_in_designparts_2_text, g_show_model_statics, 4,
+                         destruct_building_no_power_in_designparts_2_text)
+            look_up(g_building_no_power_in_designparts_2_text, "translateBuildingNoPower");
+            state.ref(&g_building_no_power_in_designparts_2_text);
         } else if (kept) {
-            START_STATIC(DAT_00780d80, DAT_00780d90, 8, FUN_005008b0)
-            look_up(DAT_00780d80, "translateBuildingDisabled");
-            state.ref(&DAT_00780d80);
+            START_STATIC(g_building_disabled_in_designparts_2_text, g_show_model_statics, 8,
+                         destruct_building_disabled_in_designparts_2_text)
+            look_up(g_building_disabled_in_designparts_2_text, "translateBuildingDisabled");
+            state.ref(&g_building_disabled_in_designparts_2_text);
         }
         if (state.buffer->length) {
-            DAT_00780d88.append(L'\n');
-            DAT_00780d88.append(state.chars());
+            g_model_tip_text.append(L'\n');
+            g_model_tip_text.append(state.chars());
         }
         ControlTip *tip = (ControlTip *)allocate_cleared(sizeof(ControlTip));
         tip = tip ? tip->construct() : 0;
-        tip->FUN_0063a7c0(DAT_00780d88.chars(), button, 0, 0, 0);
-        field_35c.add_window(tip);
+        tip->make_for_control(g_model_tip_text.chars(), button, 0, 0, 0);
+        model_tips.add_window(tip);
         state.release();
     }
     text.right = place.right;
@@ -889,108 +920,109 @@ void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int
     text.top = place.top;
     text.right = (place.right - place.left) * 3 / 4 + place.left;
     text.bottom = place.bottom;
-    if (!field_254) {
-        if (field_258 && g_looks[LOOK_BAR])
+    if (!parts_have_tips) {
+        if (shows_hit_points && g_looks[LOOK_BAR])
             text.bottom += scaled(-2.0f) - g_looks[LOOK_BAR]->height;
-        if (field_25c && g_looks[LOOK_SHIELD_BAR] && shield >= 0)
+        if (shows_shields && g_looks[LOOK_SHIELD_BAR] && shield >= 0)
             text.bottom = text.bottom - g_looks[LOOK_SHIELD_BAR]->height + scaled(-2.0f);
     }
     text.top = text.bottom - line;
     if (changed) {
-        START_STATIC(DAT_00780d70, DAT_00780d90, 0x80, FUN_005007f0)
-        look_up(DAT_00780d70, "translateBuildingStateUpgrading");
-        DAT_00780d8c.ref(&DAT_00780d70);
+        START_STATIC(g_building_state_upgrading_in_designparts_2_text, g_show_model_statics, 0x80,
+                     destruct_building_state_upgrading_in_designparts_2_text)
+        look_up(g_building_state_upgrading_in_designparts_2_text, "translateBuildingStateUpgrading");
+        g_model_name_text.ref(&g_building_state_upgrading_in_designparts_2_text);
     } else
-        empty_text(DAT_00780d8c);
-    add_control(field_3ac, (Control *)put_text(DAT_00780d8c.chars(), 0x9000000c, &text,
-                                               button, index + 0x6d00));
+        empty_text(g_model_name_text);
+    add_control(model_state_texts, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
+                                                       button, index + 0x6d00));
     ProgressBar *bar;
-    if (field_258 && g_looks[LOOK_BAR]) {
+    if (shows_hit_points && g_looks[LOOK_BAR]) {
         add_life_bars(this, index, hp, shield, place, button, text, bar);
     }
-    if (field_25c && g_looks[LOOK_SHIELD_BAR]
-        && (!field_258 || g_looks[LOOK_BAR])) {
+    if (shows_shields && g_looks[LOOK_SHIELD_BAR]
+        && (!shows_hit_points || g_looks[LOOK_BAR])) {
         bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
         bar = bar ? bar->construct() : 0;
         int inset = scaled(-2.0f);
         text.left = place.left - inset;
-        if (field_254)
+        if (parts_have_tips)
             text.top = place.top - inset;
         else {
-            int under = field_258 ? g_looks[LOOK_BAR]->height - inset : 0;
+            int under = shows_hit_points ? g_looks[LOOK_BAR]->height - inset : 0;
             text.top = inset - g_looks[LOOK_SHIELD_BAR]->height - under + place.bottom;
         }
         text.right = (place.right - place.left) * 2 / 3 + text.left;
         text.bottom = g_looks[LOOK_SHIELD_BAR]->height + text.top;
-        bar->FUN_00630a10(shield < 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
-                          index + 0x6e00, g_looks[LOOK_SHIELD_BAR]);
+        bar->make_progress_bar(shield < 0 ? 0x80800000 : 0x90800000, &text, button->mesh_window,
+                               index + 0x6e00, g_looks[LOOK_SHIELD_BAR]);
         bar->set_range(0, 100);
         if (shield >= 0)
             bar->set_value(shield);
-        field_3e8.add(bar);
+        model_shield_bars.add(bar);
     }
 }
 
 // --- a record shown -------------------------------------------------------------------
 
-void ConstructionDialog::FUN_00503800(int id)
+void ConstructionDialog::show_record(int id)
 {
-    ProductionRecord *record = g_interface->get_part()->player->research->FUN_0052d3a0(id);
+    ProductionRecord *record = g_interface->get_part()->player->research->record_by_id(id);
     if (!record)
         return;
-    field_94 = 3;
-    field_168 = id;
+    shown_source = 3;
+    chosen_record_id = id;
     {
         VehicleDesign design;
-        design.FUN_004b97c0(record);
+        design.construct_from_record(record);
         shown_design = design;
         design.design_name.release();
     }
-    FUN_00506b10(&shown_design);
+    list_part_kinds(&shown_design);
     chosen_part_kind = -1;
-    FUN_00507b20(&shown_design);
+    show_design_picture(&shown_design);
     int cost, time, a, b, c, d;
-    FUN_00509770(record, &cost, &time, &a, &b, &c, &d);
+    get_record_values(record, &cost, &time, &a, &b, &c, &d);
     int e, f, g, h, k;
     g_interface->get_part()->player->research->FUN_0052b390(record, &e, &f, &g, &h, &k);
-    FUN_00507c10(1, a, b, c, d);
-    FUN_00508300(1, e, f, g, h, k);
-    FUN_00508bb0(1, cost);
-    FUN_00508d70(1, time);
+    show_protection_text(1, a, b, c, d);
+    show_weapon_text(1, e, f, g, h, k);
+    show_cost(1, cost);
+    show_time(1, time);
     Control *name = (Control *)control(0x6029);
     if (name)
         name->set_text(&shown_design.design_name);
-    field_248 = 0;
-    field_24c = 0;
-    field_2b8->set_shown(0);
-    field_2bc->set_shown(0);
-    field_180 = FUN_00475710(record, &field_184, &field_188);
-    FUN_00506420(shown_design.field_8);
-    FUN_00507950();
-    field_9c = 0;
-    field_a0 = -1;
+    can_add = 0;
+    can_change = 0;
+    add_button->set_shown(0);
+    change_button->set_shown(0);
+    script_unit_kind = FUN_00475710(record, &script_has_weapon, &script_flies);
+    list_scripts(shown_design.script_id);
+    close_part_controls();
+    changes_record = 0;
+    changed_record_id = -1;
     {
         VehicleDesign empty;
-        field_a4 = *empty.construct();
+        original_design = *empty.construct();
         empty.design_name.release();
     }
-    if (field_19c.count > 0)
-        choose_kind(field_19c.elements[0]);
+    if (part_kinds.count > 0)
+        choose_kind(part_kinds.elements[0]);
 }
 
 // --- the unit changed --------------------------------------------------------------------
 
-extern "C" CommandArray DAT_00780d10; // the orders to change
+extern "C" CommandArray g_design_commands; // the orders to change
 extern "C" void FUN_00504f80();
 extern "C" BYTE DAT_00780d24;
 
 static __forceinline void empty_orders()
 {
-    if (DAT_00780d10.count > 0) {
-        CountedObject **element = (CountedObject **)DAT_00780d10.elements;
-        for (int count = DAT_00780d10.count; count; count--, element++)
-            ((Type_00404820 *)element)->FUN_00404820(0);
-        DAT_00780d10.count = 0;
+    if (g_design_commands.count > 0) {
+        CountedObject **element = (CountedObject **)g_design_commands.elements;
+        for (int count = g_design_commands.count; count; count--, element++)
+            ((ArrayElement *)element)->deleting_destructor(0);
+        g_design_commands.count = 0;
     }
 }
 
@@ -1011,58 +1043,59 @@ static __forceinline UnitCommand *change_place(int bits, int place, const int &e
 
 // The unit, and those of the same make that are marked with it, ordered to
 // become what the design is
-void ConstructionDialog::FUN_005047f0()
+void ConstructionDialog::change_unit_to_design()
 {
     ProductionRecord record;
     record.construct();
     CountedObject *unit = 0;
     if (!(DAT_00780d24 & 1)) {
         DAT_00780d24 |= 1;
-        start_array(DAT_00780d10);
+        start_array(g_design_commands);
         atexit(FUN_00504f80);
     }
     empty_orders();
-    if (DAT_00780e0c) {
+    if (g_designed_object) {
         int count = g_dialog_objects.count + 1;
         for (int i = 0; i < count; i++) {
             if (i == 0) {
-                hold(unit, (CountedObject *)DAT_00780e0c);
-                record = field_114;
+                hold(unit, (CountedObject *)g_designed_object);
+                record = changed_object_record;
             } else {
                 hold(unit, g_dialog_objects.elements[i - 1]);
                 ProductionRecord made;
-                record = *made.FUN_004b92c0((CActive *)g_dialog_objects.elements[i - 1]);
-                made.FUN_004b9460();
+                record = *made.construct_from_unit((CActive *)g_dialog_objects.elements[i - 1]);
+                made.destruct_called();
             }
             if (shown_design.shield != record.shield) {
                 UnitCommand *command = make_command(0x158);
-                command->field_18 = shown_design.shield;
+                command->parameter = shown_design.shield;
                 hold(command->target_object, unit);
-                add(&DAT_00780d10, command);
+                add(&g_design_commands, command);
                 release(command);
             }
             for (int place = 0; place < 4; place++) {
                 const VehicleDesign::Place &wanted = shown_design.places[place];
                 UnitCommand *command;
-                if (wanted.field_8 == record.places[place].equipment) {
-                    if (wanted.field_10 == record.places[place].entry_in_equipment)
+                if (wanted.equipment == record.places[place].equipment) {
+                    if (wanted.entry_in_equipment == record.places[place].entry_in_equipment)
                         continue;
-                    command = change_place(2, place, wanted.field_10, -1, unit);
-                } else if (wanted.field_8 == -1)
+                    command = change_place(2, place, wanted.entry_in_equipment, -1, unit);
+                } else if (wanted.equipment == -1)
                     command = change_place(0, place, -1, -1, unit);
-                else if (wanted.field_10 != record.places[place].entry_in_equipment && wanted.field_10 != -1)
-                    command = change_place(3, place, wanted.field_8, wanted.field_10, unit);
+                else if (wanted.entry_in_equipment != record.places[place].entry_in_equipment
+                         && wanted.entry_in_equipment != -1)
+                    command = change_place(3, place, wanted.equipment, wanted.entry_in_equipment, unit);
                 else
-                    command = change_place(1, place, wanted.field_8, -1, unit);
-                add(&DAT_00780d10, command);
+                    command = change_place(1, place, wanted.equipment, -1, unit);
+                add(&g_design_commands, command);
                 release(command);
             }
         }
-        g_interface->FUN_00491810(&DAT_00780d10);
+        g_interface->give_commands(&g_design_commands);
         empty_orders();
         release(unit);
     }
-    record.FUN_004b9460();
+    record.destruct_called();
 }
 
 // What an entry costs in the place of another: half if they're of one group
@@ -1072,7 +1105,7 @@ static __forceinline unsigned price(int id, int instead)
     return (id ^ instead) & 0xffff0000 ? cost : cost >> 1;
 }
 
-int ConstructionDialog::FUN_00509890()
+int ConstructionDialog::change_cost()
 {
     int cost = 0;
     ProductionRecord record;
@@ -1080,16 +1113,16 @@ int ConstructionDialog::FUN_00509890()
     int count = g_dialog_objects.count + 1;
     for (int i = 0; i < count; i++) {
         if (i == 0)
-            record = field_114;
+            record = changed_object_record;
         else {
             // The others cost nothing if the first doesn't
             if (cost == 0) {
-                record.FUN_004b9460();
+                record.destruct_called();
                 return 0;
             }
             ProductionRecord made;
-            record = *made.FUN_004b92c0((CActive *)g_dialog_objects.elements[i - 1]);
-            made.FUN_004b9460();
+            record = *made.construct_from_unit((CActive *)g_dialog_objects.elements[i - 1]);
+            made.destruct_called();
         }
         if (record.shield != shown_design.shield && shown_design.shield != -1) {
             unsigned group = values_of(record.product)[0x64 / 4].word;
@@ -1098,15 +1131,15 @@ int ConstructionDialog::FUN_00509890()
             cost += values_of((group & 0xffff0000) + shown_design.shield)[0].word - had;
         }
         for (int place = 0; place < 4; place++) {
-            int id = shown_design.places[place].field_8;
+            int id = shown_design.places[place].equipment;
             if (record.places[place].equipment != id && id != -1)
                 cost += price(id, record.places[place].equipment);
-            id = shown_design.places[place].field_10;
+            id = shown_design.places[place].entry_in_equipment;
             if (record.places[place].entry_in_equipment != id && id != -1)
                 cost += price(id, record.places[place].entry_in_equipment);
         }
     }
-    record.FUN_004b9460();
+    record.destruct_called();
     return cost;
 }
 
@@ -1114,17 +1147,17 @@ int ConstructionDialog::FUN_00509890()
 static __forceinline void append_words(NumberArray &to, const SortedNumberArray &from)
 {
     int index = to.count;
-    to.FUN_006c5cd0(index + from.count, -1, 1);
+    to.set_size_called(index + from.count, -1, 1);
     int *word = &to.elements[index];
     const int *other = (const int *)from.elements;
     for (int count = from.count; count; count--)
         *word++ = *other++;
 }
 
-void ConstructionDialog::FUN_00509c50(int kind)
+void ConstructionDialog::list_parts_of_kind(int kind)
 {
     PlayerResearch *research = g_interface->get_part()->player->research;
-    NumberArray &parts = field_220;
+    NumberArray &parts = this->parts;
     if (parts.count > 0)
         parts.count = 0;
     NumberArray &costs = field_234;
@@ -1135,7 +1168,7 @@ void ConstructionDialog::FUN_00509c50(int kind)
         append_words(parts, research->best_entries[0]);
         append_words(parts, research->best_entries[2]);
         for (int level = 0; level < 4; level++) {
-            if (g_levels[level] && g_levels[level]->header.field_14 == 1) {
+            if (g_levels[level] && g_levels[level]->header.liquid == 1) {
                 append_words(parts, research->best_entries[1]);
                 break;
             }
@@ -1144,24 +1177,24 @@ void ConstructionDialog::FUN_00509c50(int kind)
         for (int i = 0; i < count; i++)
             costs.add_sized(values_of(parts.elements[i])[0x10 / 4].word);
     } else if (kind == -1) {
-        const ParameterValue *values = values_of(shown_design.field_0);
+        const ParameterValue *values = values_of(shown_design.chassis);
         unsigned shields = values[0x64 / 4].word;
-        int best = research->FUN_0052c060(shields);
+        int best = research->best_shield(shields);
         if (best != -1) {
             best &= 0xffff;
             if ((unsigned)best > (unsigned)values[0x68 / 4].word)
                 best = values[0x68 / 4].word;
         }
         int first;
-        if (field_90 == 1) {
-            if (best < field_114.shield)
-                best = field_114.shield;
-            first = field_114.shield != -1 ? field_114.shield : 0;
+        if (is_for_buildings == 1) {
+            if (best < changed_object_record.shield)
+                best = changed_object_record.shield;
+            first = changed_object_record.shield != -1 ? changed_object_record.shield : 0;
         } else
             first = 0;
         int had = 0;
-        if (field_90 == 1 && field_114.shield != -1)
-            had = values_of((shields & 0xffff0000) + field_114.shield)[0].word;
+        if (is_for_buildings == 1 && changed_object_record.shield != -1)
+            had = values_of((shields & 0xffff0000) + changed_object_record.shield)[0].word;
         for (int i = first; i <= best; i++) {
             int id = (shields & 0xffff0000) + i;
             parts.add_sized(id);
@@ -1174,15 +1207,15 @@ void ConstructionDialog::FUN_00509c50(int kind)
         int now = -1;
         unsigned fits;
         if (kind >= 0 && kind <= 3) {
-            fits = shown_design.places[kind].field_4;
-            if (field_90 == 1)
-                now = field_114.places[kind].equipment;
+            fits = shown_design.places[kind].fitting;
+            if (is_for_buildings == 1)
+                now = changed_object_record.places[kind].equipment;
         } else {
-            fits = shown_design.places[kind - 4].field_c;
-            if (field_90 == 1)
-                now = field_114.places[kind - 4].entry_in_equipment;
+            fits = shown_design.places[kind - 4].fitting_in_equipment;
+            if (is_for_buildings == 1)
+                now = changed_object_record.places[kind - 4].entry_in_equipment;
         }
-        research->FUN_0052d460(fits, &parts);
+        research->list_fitting_equipment(fits, &parts);
         int count = parts.count;
         for (int i = 0; i < count; i++) {
             int id = parts.elements[i];
@@ -1199,13 +1232,13 @@ void ConstructionDialog::FUN_00509c50(int kind)
 
 // --- its texts ------------------------------------------------------------------------
 
-TEXT_ELSEWHERE(DAT_00780cc0, FUN_005082d0)
-TEXT_ELSEWHERE(DAT_00780cbc, FUN_005082a0)
-TEXT_ELSEWHERE(DAT_00780cb8, FUN_00508270)
-TEXT_ELSEWHERE(DAT_00780cb4, FUN_00508240)
-TEXT_ELSEWHERE(DAT_00780cb0, FUN_00508210)
-TEXT_ELSEWHERE(DAT_00780cac, FUN_005081e0)
-extern "C" BYTE DAT_00780cc4;
+TEXT_ELSEWHERE(g_protection_text, destruct_protection_text)
+TEXT_ELSEWHERE(g_protection_line_text, destruct_protection_line_text)
+TEXT_ELSEWHERE(g_constructor_hp_text, destruct_constructor_hp_text)
+TEXT_ELSEWHERE(g_constructor_shield_text, destruct_constructor_shield_text)
+TEXT_ELSEWHERE(g_constructor_armour_text, destruct_constructor_armour_text)
+TEXT_ELSEWHERE(g_constructor_speed_text, destruct_constructor_speed_text)
+extern "C" BYTE g_show_protection_text_statics;
 
 // A line with a number added to a text, unless the number is -1
 #define ADD_LINE(whole, line, form, guard, bit, destroyed, key, value)          \
@@ -1219,90 +1252,101 @@ extern "C" BYTE DAT_00780cc4;
         whole.append(line.buffer->text);                                        \
     }
 
-void ConstructionDialog::FUN_00507c10(int shown, int a, int b, int c, int d)
+void ConstructionDialog::show_protection_text(int shown, int a, int b, int c, int d)
 {
     if (!shown) {
-        field_2c0->set_shown(0);
+        protection_text->set_shown(0);
         return;
     }
-    field_2c0->set_shown(5);
-    START_STATIC(DAT_00780cc0, DAT_00780cc4, 1, FUN_005082d0)
-    START_STATIC(DAT_00780cbc, DAT_00780cc4, 2, FUN_005082a0)
-    DAT_00780cc0.assign(g_empty_wide_text);
+    protection_text->set_shown(5);
+    START_STATIC(g_protection_text, g_show_protection_text_statics, 1, destruct_protection_text)
+    START_STATIC(g_protection_line_text, g_show_protection_text_statics, 2, destruct_protection_line_text)
+    g_protection_text.assign(g_empty_wide_text);
     int first = 1;
-    ADD_LINE(DAT_00780cc0, DAT_00780cbc, DAT_00780cb8, DAT_00780cc4, 4, FUN_00508270,
+    ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_hp_text, g_show_protection_text_statics,
+             4, destruct_constructor_hp_text,
              "translateConstructorHP", a)
-    ADD_LINE(DAT_00780cc0, DAT_00780cbc, DAT_00780cb4, DAT_00780cc4, 8, FUN_00508240,
+    ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_shield_text,
+             g_show_protection_text_statics, 8, destruct_constructor_shield_text,
              "translateConstructorShield", b)
-    ADD_LINE(DAT_00780cc0, DAT_00780cbc, DAT_00780cb0, DAT_00780cc4, 0x10, FUN_00508210,
+    ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_armour_text,
+             g_show_protection_text_statics, 0x10, destruct_constructor_armour_text,
              "translateConstructorArmour", c)
-    ADD_LINE(DAT_00780cc0, DAT_00780cbc, DAT_00780cac, DAT_00780cc4, 0x20, FUN_005081e0,
+    ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_speed_text,
+             g_show_protection_text_statics, 0x20, destruct_constructor_speed_text,
              "translateConstructorSpeed", d)
-    field_2c0->set_text(&DAT_00780cc0);
+    protection_text->set_text(&g_protection_text);
 }
 
-TEXT_ELSEWHERE(DAT_00780ca4, FUN_00508b80)
-TEXT_ELSEWHERE(DAT_00780ca0, FUN_00508b50)
-TEXT_ELSEWHERE(DAT_00780c9c, FUN_00508b20)
-TEXT_ELSEWHERE(DAT_00780c98, FUN_00508af0)
-TEXT_ELSEWHERE(DAT_00780c94, FUN_00508ac0)
-TEXT_ELSEWHERE(DAT_00780c90, FUN_00508a90)
-TEXT_ELSEWHERE(DAT_00780c8c, FUN_00508a60)
-TEXT_ELSEWHERE(DAT_00780c88, FUN_00508a30)
-TEXT_ELSEWHERE(DAT_00780c80, FUN_00508a00)
-STATIC_TEXT(LSDAT_007a1e24, LS_00509340)
-extern "C" BYTE DAT_00780ca8, DAT_00780c84;
+TEXT_ELSEWHERE(g_weapon_text, destruct_weapon_text)
+TEXT_ELSEWHERE(g_weapon_line_text, destruct_weapon_line_text)
+TEXT_ELSEWHERE(g_shoot_to_air_text, destruct_shoot_to_air_text)
+TEXT_ELSEWHERE(g_constructor_damage_text, destruct_constructor_damage_text)
+TEXT_ELSEWHERE(g_constructor_range_text, destruct_constructor_range_text)
+TEXT_ELSEWHERE(g_constructor_shoot_to_air_yes_text, destruct_constructor_shoot_to_air_yes_text)
+TEXT_ELSEWHERE(g_constructor_shoot_to_air_no_text, destruct_constructor_shoot_to_air_no_text)
+TEXT_ELSEWHERE(g_constructor_to_air_text, destruct_constructor_to_air_text)
+TEXT_ELSEWHERE(g_constructor_ammo_text, destruct_constructor_ammo_text)
+STATIC_TEXT(g_constructor_ammo_miner_text, destruct_constructor_ammo_miner_text)
+extern "C" BYTE g_show_weapon_text_statics, g_show_weapon_text_statics_2;
 
-void ConstructionDialog::FUN_00508300(int shown, int a, int b, int c, int d, int e)
+void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d, int e)
 {
     if (!shown) {
-        field_2c4->set_shown(0);
+        weapon_text->set_shown(0);
         return;
     }
-    field_2c4->set_shown(5);
-    START_STATIC(DAT_00780ca4, DAT_00780ca8, 1, FUN_00508b80)
-    START_STATIC(DAT_00780ca0, DAT_00780ca8, 2, FUN_00508b50)
-    START_STATIC(DAT_00780c9c, DAT_00780ca8, 4, FUN_00508b20)
-    DAT_00780ca4.assign(g_empty_wide_text);
+    weapon_text->set_shown(5);
+    START_STATIC(g_weapon_text, g_show_weapon_text_statics, 1, destruct_weapon_text)
+    START_STATIC(g_weapon_line_text, g_show_weapon_text_statics, 2, destruct_weapon_line_text)
+    START_STATIC(g_shoot_to_air_text, g_show_weapon_text_statics, 4, destruct_shoot_to_air_text)
+    g_weapon_text.assign(g_empty_wide_text);
     int first = 1;
-    ADD_LINE(DAT_00780ca4, DAT_00780ca0, DAT_00780c98, DAT_00780ca8, 8, FUN_00508af0,
+    ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_damage_text, g_show_weapon_text_statics, 8,
+             destruct_constructor_damage_text,
              "translateConstructorDamage", a)
-    ADD_LINE(DAT_00780ca4, DAT_00780ca0, DAT_00780c94, DAT_00780ca8, 0x10, FUN_00508ac0,
+    ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_range_text, g_show_weapon_text_statics, 0x10,
+             destruct_constructor_range_text,
              "translateConstructorRange", b)
     if (c != -1) {
         if (!first)
-            DAT_00780ca4.append(L'\n');
+            g_weapon_text.append(L'\n');
         first = 0;
         if (c) {
-            START_STATIC(DAT_00780c90, DAT_00780ca8, 0x20, FUN_00508a90)
-            look_up(DAT_00780c90, "translateConstructorShootToAirYes");
-            DAT_00780c9c.ref(&DAT_00780c90);
+            START_STATIC(g_constructor_shoot_to_air_yes_text, g_show_weapon_text_statics, 0x20,
+                         destruct_constructor_shoot_to_air_yes_text)
+            look_up(g_constructor_shoot_to_air_yes_text, "translateConstructorShootToAirYes");
+            g_shoot_to_air_text.ref(&g_constructor_shoot_to_air_yes_text);
         } else {
-            START_STATIC(DAT_00780c8c, DAT_00780ca8, 0x40, FUN_00508a60)
-            look_up(DAT_00780c8c, "translateConstructorShootToAirNo");
-            DAT_00780c9c.ref(&DAT_00780c8c);
+            START_STATIC(g_constructor_shoot_to_air_no_text, g_show_weapon_text_statics, 0x40,
+                         destruct_constructor_shoot_to_air_no_text)
+            look_up(g_constructor_shoot_to_air_no_text, "translateConstructorShootToAirNo");
+            g_shoot_to_air_text.ref(&g_constructor_shoot_to_air_no_text);
         }
-        START_STATIC(DAT_00780c88, DAT_00780ca8, 0x80, FUN_00508a30)
-        look_up(DAT_00780c88, "translateConstructorToAir");
-        format_wide(&DAT_00780ca0, DAT_00780c88.buffer->text, DAT_00780c9c.buffer->text);
-        DAT_00780ca4.append(DAT_00780ca0.buffer->text);
+        START_STATIC(g_constructor_to_air_text, g_show_weapon_text_statics, 0x80,
+                     destruct_constructor_to_air_text)
+        look_up(g_constructor_to_air_text, "translateConstructorToAir");
+        format_wide(&g_weapon_line_text, g_constructor_to_air_text.buffer->text,
+                    g_shoot_to_air_text.buffer->text);
+        g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
     if (d != -1 && e != -1) {
         if (!first)
-            DAT_00780ca4.append(L'\n');
-        START_STATIC(LSDAT_007a1e24, DAT_00780c84, 1, LS_00509340)
-        look_up(LSDAT_007a1e24, "translateConstructorAmmoMiner");
-        format_wide(&DAT_00780ca0, LSDAT_007a1e24.buffer->text, d, e);
-        DAT_00780ca4.append(DAT_00780ca0.buffer->text);
+            g_weapon_text.append(L'\n');
+        START_STATIC(g_constructor_ammo_miner_text, g_show_weapon_text_statics_2, 1,
+                     destruct_constructor_ammo_miner_text)
+        look_up(g_constructor_ammo_miner_text, "translateConstructorAmmoMiner");
+        format_wide(&g_weapon_line_text, g_constructor_ammo_miner_text.buffer->text, d, e);
+        g_weapon_text.append(g_weapon_line_text.buffer->text);
     } else if (d != -1 || e != -1) {
         if (!first)
-            DAT_00780ca4.append(L'\n');
-        START_STATIC(DAT_00780c80, DAT_00780c84, 2, FUN_00508a00)
-        look_up(DAT_00780c80, "translateConstructorAmmo");
-        format_wide(&DAT_00780ca0, DAT_00780c80.buffer->text, d != -1 ? d : e);
-        DAT_00780ca4.append(DAT_00780ca0.buffer->text);
+            g_weapon_text.append(L'\n');
+        START_STATIC(g_constructor_ammo_text, g_show_weapon_text_statics_2, 2, destruct_constructor_ammo_text)
+        look_up(g_constructor_ammo_text, "translateConstructorAmmo");
+        format_wide(&g_weapon_line_text, g_constructor_ammo_text.buffer->text, d != -1 ? d : e);
+        g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
-    field_2c4->set_text(&DAT_00780ca4);
+    weapon_text->set_text(&g_weapon_text);
 }
 
 // --- the panels' tips ------------------------------------------------------------------
@@ -1325,7 +1369,7 @@ extern "C" void __stdcall FUN_0050a480(int shown)
             if (shown)
                 other->make_page_tips();
             else
-                CLOSE_TIPS(other->field_98)
+                CLOSE_TIPS(other->tab_tips)
         }
         if (!tabs)
             continue;
@@ -1338,9 +1382,9 @@ extern "C" void __stdcall FUN_0050a480(int shown)
                 selected->turn_picture_tip(on);
                 selected->turn_bars_tips(on);
                 if (shown)
-                    selected->FUN_004e3fa0();
+                    selected->make_tab_tips();
                 else
-                    CLOSE_TIPS(selected->field_f0)
+                    CLOSE_TIPS(selected->tab_tips)
             } else
                 ((ItemPage *)page)->turn_tips(on);
         }
@@ -1349,16 +1393,26 @@ extern "C" void __stdcall FUN_0050a480(int shown)
 
 // --- the records' pages -------------------------------------------------------------------
 
-TEXT_ELSEWHERE(DAT_00780c44, FUN_0050ae90)
-TEXT_ELSEWHERE(DAT_00780c40, FUN_0050ae60)
-TEXT_ELSEWHERE(DAT_00780c3c, FUN_0050ae30)
-TEXT_ELSEWHERE(DAT_00780c38, FUN_0050ae00)
-TEXT_ELSEWHERE(DAT_00780c34, FUN_0050add0)
-TEXT_ELSEWHERE(DAT_00780c30, FUN_0050ada0)
-TEXT_ELSEWHERE(DAT_00780c2c, FUN_0050ad70)
-TEXT_ELSEWHERE(DAT_00780c28, FUN_0050ad40)
-TEXT_ELSEWHERE(DAT_00780c20, FUN_0050ad10)
-TEXT_ELSEWHERE(DAT_00780c1c, FUN_0050ace0)
+TEXT_ELSEWHERE(g_tab_production_land_long_in_designparts_text,
+               destruct_tab_production_land_long_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_land_short_in_designparts_text,
+               destruct_tab_production_land_short_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_water_long_in_designparts_text,
+               destruct_tab_production_water_long_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_water_short_in_designparts_text,
+               destruct_tab_production_water_short_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_air_long_in_designparts_text,
+               destruct_tab_production_air_long_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_air_short_in_designparts_text,
+               destruct_tab_production_air_short_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_military_long_in_designparts_text,
+               destruct_tab_production_military_long_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_military_short_in_designparts_text,
+               destruct_tab_production_military_short_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_civil_long_in_designparts_text,
+               destruct_tab_production_civil_long_in_designparts_text)
+TEXT_ELSEWHERE(g_tab_production_civil_short_in_designparts_text,
+               destruct_tab_production_civil_short_in_designparts_text)
 extern "C" BYTE DAT_00780c48, DAT_00780c24;
 
 // A kind's two names
@@ -1372,61 +1426,77 @@ extern "C" BYTE DAT_00780c48, DAT_00780c24;
     name.ref(&a);                                                               \
     name_short.ref(&b);
 
-int ProductionItemPage::FUN_0050a7b0(TabControl *tabs, int index, unsigned kinds)
+int ProductionItemPage::make_production_page(TabControl *tabs, int index, unsigned kinds)
 {
     WideText name, name_short;
     name.init();
     name_short.init();
     switch (kinds) {
     case 1:
-        NAMES(DAT_00780c44, 1, FUN_0050ae90, "translateTabProductionLandLong", DAT_00780c40, 2,
-              FUN_0050ae60, "translateTabProductionLandShort", DAT_00780c48)
+        NAMES(g_tab_production_land_long_in_designparts_text, 1,
+              destruct_tab_production_land_long_in_designparts_text, "translateTabProductionLandLong",
+              g_tab_production_land_short_in_designparts_text, 2,
+              destruct_tab_production_land_short_in_designparts_text, "translateTabProductionLandShort",
+              DAT_00780c48)
         break;
     case 2:
-        NAMES(DAT_00780c3c, 4, FUN_0050ae30, "translateTabProductionWaterLong", DAT_00780c38, 8,
-              FUN_0050ae00, "translateTabProductionWaterShort", DAT_00780c48)
+        NAMES(g_tab_production_water_long_in_designparts_text, 4,
+              destruct_tab_production_water_long_in_designparts_text, "translateTabProductionWaterLong",
+              g_tab_production_water_short_in_designparts_text, 8,
+              destruct_tab_production_water_short_in_designparts_text, "translateTabProductionWaterShort",
+              DAT_00780c48)
         break;
     case 4:
-        NAMES(DAT_00780c34, 0x10, FUN_0050add0, "translateTabProductionAirLong", DAT_00780c30, 0x20,
-              FUN_0050ada0, "translateTabProductionAirShort", DAT_00780c48)
+        NAMES(g_tab_production_air_long_in_designparts_text, 0x10,
+              destruct_tab_production_air_long_in_designparts_text, "translateTabProductionAirLong",
+              g_tab_production_air_short_in_designparts_text, 0x20,
+              destruct_tab_production_air_short_in_designparts_text, "translateTabProductionAirShort",
+              DAT_00780c48)
         break;
     case 0x10:
-        NAMES(DAT_00780c2c, 0x40, FUN_0050ad70, "translateTabProductionMilitaryLong", DAT_00780c28,
-              0x80, FUN_0050ad40, "translateTabProductionMilitaryShort", DAT_00780c48)
+        NAMES(g_tab_production_military_long_in_designparts_text, 0x40,
+              destruct_tab_production_military_long_in_designparts_text, "translateTabProductionMilitaryLong",
+              g_tab_production_military_short_in_designparts_text,
+              0x80, destruct_tab_production_military_short_in_designparts_text,
+              "translateTabProductionMilitaryShort", DAT_00780c48)
         break;
     case 0x20:
-        NAMES(DAT_00780c20, 1, FUN_0050ad10, "translateTabProductionCivilLong", DAT_00780c1c, 2,
-              FUN_0050ace0, "translateTabProductionCivilShort", DAT_00780c24)
+        NAMES(g_tab_production_civil_long_in_designparts_text, 1,
+              destruct_tab_production_civil_long_in_designparts_text, "translateTabProductionCivilLong",
+              g_tab_production_civil_short_in_designparts_text, 2,
+              destruct_tab_production_civil_short_in_designparts_text, "translateTabProductionCivilShort",
+              DAT_00780c24)
         break;
     }
-    int made = FUN_004e5550(tabs, index, &name, &name_short);
-    field_25c = kinds;
-    FUN_0050aed0();
+    int made = make_item_page(tabs, index, &name, &name_short);
+    record_kinds = kinds;
+    refill();
     name_short.release();
     name.release();
     return made;
 }
 
-STATIC_TEXT(DAT_00780c14, FUN_0050b2f0)
-STATIC_TEXT(DAT_00780c10, FUN_0050b2c0)
-extern "C" BYTE DAT_00780c18;
+STATIC_TEXT(g_production_record_text, destruct_production_record_text)
+STATIC_TEXT(g_constructor_predefined_sign_text, destruct_constructor_predefined_sign_text)
+extern "C" BYTE g_refill_statics;
 
-void ProductionItemPage::FUN_0050aed0()
+void ProductionItemPage::refill()
 {
-    START_STATIC(DAT_00780c14, DAT_00780c18, 1, FUN_0050b2f0)
-    START_STATIC(DAT_00780c10, DAT_00780c18, 2, FUN_0050b2c0)
-    field_23c = first_item;
-    FUN_004e86a0();
-    if (field_260.count > 0)
-        field_260.count = 0;
-    look_up(DAT_00780c10, "translateConstructorPredefinedSign");
-    Level *level = g_interface->FUN_0048e320();
+    START_STATIC(g_production_record_text, g_refill_statics, 1, destruct_production_record_text)
+    START_STATIC(g_constructor_predefined_sign_text, g_refill_statics, 2,
+                 destruct_constructor_predefined_sign_text)
+    first_after_filling = first_item;
+    begin_filling();
+    if (record_ids.count > 0)
+        record_ids.count = 0;
+    look_up(g_constructor_predefined_sign_text, "translateConstructorPredefinedSign");
+    Level *level = g_interface->get_shown_level();
     // The records by their kinds
-    ProductionRecordArray *military = field_25c & 0x10
+    ProductionRecordArray *military = record_kinds & 0x10
         ? &g_interface->get_part()->player->research->records[0] : 0;
-    ProductionRecordArray *civil = field_25c & 0x20
+    ProductionRecordArray *civil = record_kinds & 0x20
         ? &g_interface->get_part()->player->research->records[1] : 0;
-    ProductionRecordArray *ships = field_25c & 2
+    ProductionRecordArray *ships = record_kinds & 2
         ? &g_interface->get_part()->player->research->records[2] : 0;
     for (int list = 0; list < 3; list++) {
         ProductionRecordArray *records = list == 0 ? military : list == 1 ? civil : ships;
@@ -1434,16 +1504,17 @@ void ProductionItemPage::FUN_0050aed0()
             continue;
         int count = records->count;
         for (int i = 0; i < count; i++) {
-            if (!(field_25c & records->elements[i].field_c))
+            if (!(record_kinds & records->elements[i].kind_flags))
                 continue;
-            field_260.add(records->elements[i].record_id);
-            DAT_00780c14.ref(&records->elements[i].record_name);
+            record_ids.add(records->elements[i].record_id);
+            g_production_record_text.ref(&records->elements[i].record_name);
             if (level) {
                 if (g_interface->FUN_0048e330(&records->elements[i])) {
                     WideText tip, second;
                     tip.init();
                     second.init();
-                    FUN_004ea200(&DAT_00780c14, &second, &DAT_00780c10, &tip, -1, -1);
+                    add_item(&g_production_record_text, &second, &g_constructor_predefined_sign_text, &tip,
+                             -1, -1);
                     second.destroy();
                     tip.release();
                 } else {
@@ -1451,7 +1522,7 @@ void ProductionItemPage::FUN_0050aed0()
                     tip.init();
                     third.init();
                     second.init();
-                    FUN_004ea200(&DAT_00780c14, &second, &third, &tip, -1, -1);
+                    add_item(&g_production_record_text, &second, &third, &tip, -1, -1);
                     second.destroy();
                     third.destroy();
                     tip.release();
@@ -1461,28 +1532,28 @@ void ProductionItemPage::FUN_0050aed0()
                 tip.init();
                 third.init();
                 second.init();
-                FUN_004ea200(&DAT_00780c14, &second, &third, &tip, -1, -1);
+                add_item(&g_production_record_text, &second, &third, &tip, -1, -1);
                 second.destroy();
                 third.destroy();
                 tip.release();
             }
         }
     }
-    FUN_004e7800();
+    finish_filling();
 }
 
-int ProductionItemPage::FUN_0050b320()
+int ProductionItemPage::own_has_third_text()
 {
-    return g_interface->FUN_0048e320() != 0;
+    return g_interface->get_shown_level() != 0;
 }
 
-int ProductionItemPage::FUN_0050b340(int index, int twice)
+int ProductionItemPage::own_item_pressed(int index, int twice)
 {
-    ConstructionDialog *dialog = (ConstructionDialog *)(parent() ? parent()->FUN_00408000()
+    ConstructionDialog *dialog = (ConstructionDialog *)(parent() ? parent()->outermost_called()
                                                                 : this);
-    int id = field_260.elements[index];
+    int id = record_ids.elements[index];
     if (dialog->chosen_model != -1)
-        ((ProductionItemPage *)dialog->kind_tabs->page(dialog->field_194))
+        ((ProductionItemPage *)dialog->kind_tabs->page(dialog->record_page))
             ->press_item(dialog->chosen_model, 0);
     int page;
     Dialog *other;
@@ -1493,26 +1564,26 @@ int ProductionItemPage::FUN_0050b340(int index, int twice)
         page = -1;
     ((ProductionItemPage *)dialog->kind_tabs->page(page))->press_item(index, 1);
     dialog->chosen_model = index;
-    dialog->field_194 = page;
-    dialog->FUN_00503800(id);
+    dialog->record_page = page;
+    dialog->show_record(id);
     return 1;
 }
 
-float ProductionItemPage::FUN_0050b490(int index)
+float ProductionItemPage::own_turning_speed(int index)
 {
-    return DAT_00733cbc;
+    return g_production_turning_speed;
 }
 
-const Type_004e4970 *ProductionItemPage::FUN_0050b4a0(int index, Mesh **meshes)
+const MeshPose *ProductionItemPage::own_get_item_meshes(int index, Mesh **meshes)
 {
     PlayerPart *part = g_interface->get_part();
-    ProductionRecord *record = part->player->research->FUN_0052d3a0(field_260.elements[index]);
+    ProductionRecord *record = part->player->research->record_by_id(record_ids.elements[index]);
     if (record)
         return FUN_004e47c0(record, meshes, 1);
     return 0;
 }
 
-int ProductionItemPage::FUN_0050b4f0(int index)
+int ProductionItemPage::record_at(int index)
 {
-    return index < field_260.count ? field_260.elements[index] : -1;
+    return index < record_ids.count ? record_ids.elements[index] : -1;
 }

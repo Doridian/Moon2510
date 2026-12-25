@@ -17,10 +17,10 @@
 static __forceinline void destruct_elements(FoundUnit *elements, int count)
 {
     for (; count; count--, elements++)
-        FUN_00497010(&elements->field_0);
+        FUN_00497010(&elements->unit);
 }
 
-extern "C" int DAT_0075a158[32][64][2];       // a circle's rows, as in src/unitbase.cpp
+extern "C" int g_circle_columns[32][64][2];   // a circle's rows, as in src/unitbase.cpp
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
 // How long a way is, about: its longest side, half the next and a quarter
@@ -78,18 +78,18 @@ static __forceinline CActive *nearest_of(CActive *unit, unsigned kinds, int radi
     int top = y - radius < edges->top >> 2 ? edges->top >> 2 : y - radius;
     int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
+        const int *span = g_circle_columns[radius][radius - row + y];
         int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
         int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
         for (; column <= last; column++) {
             int cell = row * GRID_WIDTH + column;
-            if (!(DAT_008880a0[cell] & 0x8000))
+            if (!(g_player_stakes[cell] & 0x8000))
                 continue;
             int i = -1;
             while (List<Inline>::next_live(g_cells[cell], i)) {
                 CActive *object =
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
-                if (Kind::wanted(object, kinds) && object->FUN_0054b6c0(own)
+                if (Kind::wanted(object, kinds) && object->is_seen_by(own)
                     && object->position.layer() == layer) {
                     int length = far_apart(unit->position, object->position);
                     if (length < least) {
@@ -108,7 +108,7 @@ CountedObject *CActive::FUN_00414990(int radius)
     return nearest_of(this, 0, radius, (Mines *)0);
 }
 
-CActive *CActive::LS_00414f10(unsigned kinds, int radius)
+CActive *CActive::own_find_nearest_artefact(unsigned kinds, int radius)
 {
     return nearest_of(this, kinds, radius, (Artefacts *)0);
 }
@@ -130,17 +130,17 @@ static __forceinline int is_vehicle(CActive *object)
 // second those that fly too, while they're down)
 static __forceinline int left_alone(CActive *object, unsigned kinds)
 {
-    if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
+    if (object->is_wall() && !object->is_flier_down() && !(kinds & 2))
         return 1;
     if (is_vehicle(object)) {
         int move = object->entry_values[0x98 / 4] >> 3 & 7;
-        if ((move == 2 || (move == 1 && DAT_0073a894 & 1 << ground_of(object))) && !(kinds & 1))
+        if ((move == 2 || (move == 1 && g_water_kinds & 1 << ground_of(object))) && !(kinds & 1))
             return 1;
     }
     if (is_vehicle(object)) {
         int move = object->entry_values[0x98 / 4] >> 3 & 7;
-        if ((move == 0 || (move == 1 && (WORD)DAT_0073a890 & 1 << ground_of(object))
-             || (object->FUN_0049bd90_s45()
+        if ((move == 0 || (move == 1 && (WORD)g_ground_kinds_to_stand & 1 << ground_of(object))
+             || (object->is_wall()
                  && ((Vehicle *)object)->is_down()))
             && !(kinds & 4))
             return 1;
@@ -170,12 +170,12 @@ static __forceinline int passed_over(CActive *object, unsigned kinds)
 // What to fire at within so many cells: the nearest that its player sees of
 // its enemies' (and of what's nobody's: 0x10 and 0x20), a vehicle rather than
 // anything else and a building last
-CActive *CActive::LS_00414330(BYTE kinds, int radius)
+CActive *CActive::own_find_target(BYTE kinds, int radius)
 {
     Held<CActive> best(0, 0);
     int least = 0x7fffffff;
     WORD own = player_part()->player->player_bit;
-    WORD bits = player_part()->player->field_48;
+    WORD bits = player_part()->player->enemies;
     if (kinds & 0x30)
         bits |= 0x8000;
     else
@@ -189,12 +189,12 @@ CActive *CActive::LS_00414330(BYTE kinds, int radius)
     int top = y - radius < edges->top >> 2 ? edges->top >> 2 : y - radius;
     int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
+        const int *span = g_circle_columns[radius][radius - row + y];
         int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
         int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
         for (; column <= last; column++) {
             int cell = row * GRID_WIDTH + column;
-            if (!(DAT_008880a0[cell] & bits))
+            if (!(g_player_stakes[cell] & bits))
                 continue;
             int i = -1;
             while (List<ByDestructor>::next_live(g_cells[cell], i)) {
@@ -202,7 +202,7 @@ CActive *CActive::LS_00414330(BYTE kinds, int radius)
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
                 if (!is_aimed_at(object, kinds, bits))
                     continue;
-                if (!object->FUN_0054b6c0(own) || (object->entry_values[0x4c / 4] & 8)
+                if (!object->is_seen_by(own) || (object->entry_values[0x4c / 4] & 8)
                     || object->position.layer() != layer)
                     continue;
                 int length = length_of(size_of(position.x - object->position.x),
@@ -227,8 +227,8 @@ CActive *CActive::LS_00414330(BYTE kinds, int radius)
     return best.object;
 }
 
-CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int layers,
-                               int radius)
+CActive *CActive::own_find_unit_in_sight(int kinds, unsigned players, int measure, int layers,
+                                         int radius)
 {
     int nearest = 0x7fffffff;
     int least = 0x7fffffff;
@@ -238,11 +238,11 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
     WORD bits = 0;
     WORD own = player_part()->player->player_bit;
     if (players & 1)
-        bits = player_part()->player->field_48;
+        bits = player_part()->player->enemies;
     if (players & 2)
-        bits |= player_part()->player->field_3c;
+        bits |= player_part()->player->allies;
     if (players & 4)
-        bits |= player_part()->player->field_46;
+        bits |= player_part()->player->neutrals;
     if (players & 8)
         bits |= player_part()->player->player_bit;
     if (kinds & 0x30)
@@ -258,19 +258,19 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
     int top = y - radius < edges.top >> 2 ? edges.top >> 2 : y - radius;
     int bottom = y + radius < edges.bottom >> 2 ? y + radius : (edges.bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
+        const int *span = g_circle_columns[radius][radius - row + y];
         int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
         int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
         for (; column <= last; column++) {
             int cell = row * GRID_WIDTH + column;
-            if (!(DAT_008880a0[cell] & bits))
+            if (!(g_player_stakes[cell] & bits))
                 continue;
             int i = -1;
             while (List<Inline>::next_live(g_cells[cell], i)) {
                 CActive *object = ((MapObject *)g_cells[cell]->elements[i])->vehicle();
                 if (!is_aimed_at(object, kinds, bits))
                     continue;
-                if (!object->FUN_0054b6c0(own) || object == this
+                if (!object->is_seen_by(own) || object == this
                     || (object->entry_values[0x4c / 4] & 8))
                     continue;
                 Position at(object->position.x, object->position.y,
@@ -353,21 +353,21 @@ CActive *CActive::FUN_004127c0(int kinds, unsigned players, int measure, int lay
 // The units' array found again: all that its player sees within so many cells
 // of a position, of the kinds, the players (1 its enemies, 2 and 4 its
 // allies' sorts, 8 its own) and the layers asked for, each with how far it is
-void CActive::FUN_004136b0(int kinds, int players, int layers,
+void CActive::own_find_units_around(int kinds, int players, int layers,
                                  const Position *position, int radius)
 {
-    if (DAT_0075e160.count > 0) {
-        destruct_elements(DAT_0075e160.elements, DAT_0075e160.count);
-        DAT_0075e160.count = 0;
+    if (g_found_units.count > 0) {
+        destruct_elements(g_found_units.elements, g_found_units.count);
+        g_found_units.count = 0;
     }
     WORD own = player_part()->player->player_bit;
     WORD bits = 0;
     if (players & 1)
-        bits = player_part()->player->field_48;
+        bits = player_part()->player->enemies;
     if (players & 2)
-        bits |= player_part()->player->field_3c;
+        bits |= player_part()->player->allies;
     if (players & 4)
-        bits |= player_part()->player->field_46;
+        bits |= player_part()->player->neutrals;
     if (players & 8)
         bits |= player_part()->player->player_bit;
     if (kinds & 0x30)
@@ -383,18 +383,18 @@ void CActive::FUN_004136b0(int kinds, int players, int layers,
     int top = y - radius < edges->top >> 2 ? edges->top >> 2 : y - radius;
     int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
+        const int *span = g_circle_columns[radius][radius - row + y];
         int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
         int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
         for (; column <= last; column++) {
             int cell = row * GRID_WIDTH + column;
-            if (!(DAT_008880a0[cell] & bits))
+            if (!(g_player_stakes[cell] & bits))
                 continue;
             int i = -1;
             while (List<ByDestructor>::next_live(g_cells[cell], i)) {
                 CActive *object =
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
-                if (!is_aimed_at(object, kinds, bits) || !object->FUN_0054b6c0(own)
+                if (!is_aimed_at(object, kinds, bits) || !object->is_seen_by(own)
                     || object == this || (object->entry_values[0x4c / 4] & 8))
                     continue;
                 Position at(object->position.x, object->position.y,
@@ -413,21 +413,21 @@ void CActive::FUN_004136b0(int kinds, int players, int layers,
                     continue;
                 FoundUnit found;
                 found.set(object);
-                found.field_4 = length_of(size_of(position->x - at.x),
-                                          size_of(position->y - at.y),
-                                          size_of(position->z - at.z));
-                int index = DAT_0075e160.count;
-                array_set_size(&DAT_0075e160, index + 1);
-                DAT_0075e160.elements[index] = found;
+                found.distance = length_of(size_of(position->x - at.x),
+                                           size_of(position->y - at.y),
+                                           size_of(position->z - at.z));
+                int index = g_found_units.count;
+                array_set_size(&g_found_units, index + 1);
+                g_found_units.elements[index] = found;
             }
         }
     }
-    DAT_00740ff4 = 0x7fffffff;
+    g_next_found_unit = 0x7fffffff;
 }
 
-int CActive::LS_004136c0(int a, int b, int c, int d)
+int CActive::own_find_units_around_it(int a, int b, int c, int d)
 {
-    return LS_00479f80(a, b, c, &position, d);
+    return find_units_around(a, b, c, &position, d);
 }
 
 // --- what's seen ------------------------------------------------------------
@@ -475,16 +475,16 @@ void CActive::FUN_0040fd00(int x, int y, int a)
             any = 1;
             if (column == x * 4 && column > left && g_resources[row][column - 1]
                     && !(player_part()->player->player_bit
-                         & DAT_00767f70[0][row >> 2][(column - 1) >> 2])
+                         & g_unseen_cells[0][row >> 2][(column - 1) >> 2])
                 || column == x * 4 + 3 && column < right - 1 && g_resources[row][column + 1]
                     && !(player_part()->player->player_bit
-                         & DAT_00767f70[0][row >> 2][(column + 1) >> 2])
+                         & g_unseen_cells[0][row >> 2][(column + 1) >> 2])
                 || row == y * 4 && row > top && g_resources[row - 1][column]
                     && !(player_part()->player->player_bit
-                         & DAT_00767f70[0][(row - 1) >> 2][column >> 2])
+                         & g_unseen_cells[0][(row - 1) >> 2][column >> 2])
                 || row == y * 4 + 3 && row < bottom - 1 && g_resources[row + 1][column]
                     && !(player_part()->player->player_bit
-                         & DAT_00767f70[0][(row + 1) >> 2][column >> 2])) {
+                         & g_unseen_cells[0][(row + 1) >> 2][column >> 2])) {
                 further = 1;
                 break;
             }
@@ -493,19 +493,19 @@ void CActive::FUN_0040fd00(int x, int y, int a)
         FUN_00410890(x, y);
 }
 
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
+extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
 
 // A cell no longer hidden from the players: the map's picture of it drawn
 // again if it was from the player here, and its allies told of it if asked
 __forceinline void CActive::uncover(int x, int y, int layer, unsigned players, int told)
 {
     player_part();                          // asked for, and nothing done with it
-    WORD &cell = DAT_00767f70[layer][y][x];
+    WORD &cell = g_unseen_cells[layer][y][x];
     WORD hidden = cell;
     if (hidden & (WORD)players) {
         cell = hidden & ~(WORD)players;
-        if (hidden & DAT_0078b094 & (WORD)players)
-            FUN_0046fa20(x, y, layer);
+        if (hidden & g_sight_shown_bit & (WORD)players)
+            redraw_map_cell(x, y, layer);
         if (told)
             FUN_0040fd00(x, y, layer);
     }
@@ -516,7 +516,7 @@ __forceinline void CActive::meet(CActive *object, const Position *at)
 {
     PlayerPart *its = object->player_part();
     PlayerPart *own = player_part();
-    if (its && (own->player->field_48 & its->player->player_bit)
+    if (its && (own->player->enemies & its->player->player_bit)
         && !IS_A(object, OBJECT_BUILDING))
         FUN_00410720(4, at);
 }
@@ -524,7 +524,7 @@ __forceinline void CActive::meet(CActive *object, const Position *at)
 void CActive::LS_0040ed90()
 {
     PlayerPart *part = player_part();
-    WORD players = part->friends | part->field_22;
+    WORD players = part->friends | part->lent_view;
     WORD hidden = ~player_part()->player->player_bit;
     if ((position.z & 0xe000) == 0)
         uncover_around(players, hidden, 1);
@@ -539,7 +539,7 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
     int height = FUN_0054b700();
     int x = position.x >> 10;
     int y = position.y >> 10;
-    int radius = FUN_0049bd90();
+    int radius = sight_range();
     unsigned hour = g_world_tick >> 6 & 0xff;
     int night = hour < 0x51 || hour >= 0xc3;
     if (night && radius > 1)
@@ -553,13 +553,13 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
     int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
     int unlit = radius * 1024 / 2;          // how far a vehicle without its lights is seen
     for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
+        const int *span = g_circle_columns[radius][radius - row + y];
         int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
         int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
         for (; column <= last; column++) {
             int cell = row * GRID_WIDTH + column;
             uncover(column, row, 0, players, told);
-            if (!(DAT_008880a0[cell] & hidden))
+            if (!(g_player_stakes[cell] & hidden))
                 continue;
             int i = -1;
             while (List<Inline>::next_live(g_cells[cell], i)) {
@@ -574,15 +574,15 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
                                   at.x, at.y, object->FUN_0054b700() & 0x1fff))
                     continue;
                 if (!night) {
-                    if (!object->FUN_0054b6c0(players) && object->player_part())
+                    if (!object->is_seen_by(players) && object->player_part())
                         meet(object, &at);
                 } else if (IS_A(object, OBJECT_ACTIVE)) {
-                    if (object->field_c6 == 2 && far_apart(position, at) > unlit)
+                    if (object->light_mode == 2 && far_apart(position, at) > unlit)
                         continue;
-                    if (!object->FUN_0054b6c0(players))
+                    if (!object->is_seen_by(players))
                         meet(object, &at);
                 }
-                object->FUN_00547ac0_s309(players);
+                object->seen_by_more(players);
             }
         }
     }
@@ -603,7 +603,7 @@ void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
         for (int column = left; column <= right; column++) {
             int cell = row * GRID_WIDTH + column;
             uncover(column, row, 1, players, told);
-            if (!(DAT_008880a0[cell] & hidden))
+            if (!(g_player_stakes[cell] & hidden))
                 continue;
             int i = -1;
             while (List<Inline>::next_live(g_cells[cell], i)) {
@@ -616,9 +616,9 @@ void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
                     || !FUN_0040fc20(position.x, position.y, object->position.x,
                                      object->position.y))
                     continue;
-                if (!object->FUN_0054b6c0(players) && object->player_part())
+                if (!object->is_seen_by(players) && object->player_part())
                     meet(object, &at);
-                object->FUN_00547ac0_s309(players);
+                object->seen_by_more(players);
             }
         }
 }
@@ -640,14 +640,14 @@ static __forceinline int asked_by(unsigned type)
     return 3;
 }
 
-int CActive::FUN_0040df70(UnitCommand *command)
+int CActive::take_command(UnitCommand *command)
 {
     WORD type = command->type;
     if (type >= 0x11a && type <= 0x11f) {
         switch (type) {
         case 0x11a:                         // a record begun
             if (!(command_flags & 1)) {
-                commands.FUN_0056cee0(0, -1, 1);
+                commands.set_size(0, -1, 1);
                 command_index = -1;
                 command_flags = 1;
             }
@@ -671,7 +671,7 @@ int CActive::FUN_0040df70(UnitCommand *command)
                     command_index = -2;
                     command_flags = 2;
                 } else {
-                    commands.FUN_0056cee0(0, -1, 1);
+                    commands.set_size(0, -1, 1);
                     command_flags = 2;
                 }
             }
@@ -725,21 +725,21 @@ int CActive::FUN_0040df70(UnitCommand *command)
 #define IS_IN(target, level) ((target) && ((MapObject *)(target))->player_part() \
                               && ((MapObject *)(target))->player_part()->get_level() == (level))
 
-void CActive::FUN_0040c510(Level *level)
+void CActive::own_leave_level(Level *level)
 {
     int i;
     for (i = 0; i < 4; i++) {
         if (ammunition_objects[i]) {
             __try {
-                ammunition_objects[i]->FUN_00547ac0_s15(level);
+                ammunition_objects[i]->leave_level(level);
             } __except (1) {
             }
         }
     }
     if (command && IS_IN(command->target_object, level))
-        clear(command, DAT_0072b6d8);
-    if (IS_IN(field_cc, level))
-        clear(field_cc, DAT_0072b6d8);
+        clear(command, g_null_object_active);
+    if (IS_IN(held_target, level))
+        clear(held_target, g_null_object_active);
     int count = commands.count;
     for (i = 0; i < count;) {
         if (IS_IN(((UnitCommand *)commands.elements[i])->target_object, level)) {
@@ -758,7 +758,7 @@ void CActive::FUN_0040c510(Level *level)
 
 int CActive::LS_0040e020()
 {
-    return field_d0;
+    return last_hit_tick;
 }
 
 int CActive::LS_004104a0()
@@ -773,11 +773,11 @@ int CActive::LS_00415740()
         MapObject *weapon = child(i);
         if (weapon) {
             if (IS_A(weapon, OBJECT_WEAPON)
-                && ((Weapon *)weapon)->FUN_00455670() == 10)
+                && ((Weapon *)weapon)->firing_kind() == 10)
                 return 1;
             MapObject *second = weapon->child(0);
             if (second && IS_A(second, OBJECT_WEAPON)
-                && ((Weapon *)second)->FUN_00455670() == 10)
+                && ((Weapon *)second)->firing_kind() == 10)
                 return 1;
         }
     }
@@ -786,27 +786,27 @@ int CActive::LS_00415740()
 
 void CActive::LS_00415d10(BYTE a)
 {
-    field_c8 = a;
+    recycle_percent = a;
 }
 
-int CActive::LS_00415d20()
+int CActive::get_recycle_percent()
 {
-    return field_c8;
+    return recycle_percent;
 }
 
 // --- an artefact put on a tile ----------------------------------------------
 
-extern "C" int __stdcall FUN_00416680(int entry, int x, int y, int layer, int number, int message,
+extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer, int number, int message,
                                      int player)
 {
-    Class_0072bcf8 *artefact = (Class_0072bcf8 *)make_map_object(entry, 0, 1);
+    Artefact *artefact = (Artefact *)make_map_object(entry, 0, 1);
     if (!artefact)
         return 0;
-    artefact->field_70 = number;
-    artefact->field_74 = message;
-    artefact->field_78 = player;
+    artefact->script_number = number;
+    artefact->message_kind = message;
+    artefact->only_seen_by = player;
     if (player != -1 && (player >= 16 || !g_players[player]))
-        artefact->field_78 = -1;
+        artefact->only_seen_by = -1;
     WORD players = 0;
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int i = -1;
@@ -814,14 +814,14 @@ extern "C" int __stdcall FUN_00416680(int entry, int x, int y, int layer, int nu
         MapObject *object = (MapObject *)cell->elements[i];
         if ((object->class_bits() & 0x1020201) == 0x1020201 && object->position.tile_x() == x
             && object->position.tile_y() == y && object->position.layer() == layer) {
-            players = object->FUN_00477df0();
+            players = object->players_seeing();
             break;
         }
     }
     if (player != -1 && g_players[player])
-        players |= g_players[player]->field_3e | g_players[player]->field_42;
+        players |= g_players[player]->lent_views | g_players[player]->friends;
     artefact->set_seen_by(players);
-    artefact->FUN_0049bd80(x, y, layer, 0, 1);
+    artefact->put_at_tile(x, y, layer, 0, 1);
     artefact->give_up();
     return 1;
 }
@@ -834,13 +834,13 @@ extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer,
     int entry = g_parameters.find_entry(name);
     if (entry == -1)
         return 0;
-    return FUN_00416680(entry, x, y, layer, number, message, player);
+    return make_delayed_object(entry, x, y, layer, number, message, player);
 }
 
 // Out of line, where the game calls it: no point yet
 Position::Position() : x(0), y(0), z(0) {}
 
-Class_0072b6dc *CActive::FUN_00413fa0()
+SortedFoundUnitArray *CActive::FUN_00413fa0()
 {
-    return &DAT_0075e160;
+    return &g_found_units;
 }
