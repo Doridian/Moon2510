@@ -106,14 +106,17 @@ class MadeUpExe:
 
 
 class MadeUp(equivcheck.Original):
+    clock = False                       # its one import is GetSystemTime
+
     def __init__(self, function: bytes) -> None:
         self.exe = MadeUpExe(function)
-        self.imports, self.named, self.takes_of_import = {"LoadStringA": LOADS}, {}, {"LoadStringA": 16}
+        name = "GetSystemTime" if self.clock else "LoadStringA"
+        self.imports, self.named, self.takes_of_import = {name: LOADS}, {}, {name: 4 if self.clock else 16}
         self.takes_of_pointer: dict[int, int] = {}
         self.text = (TEXT, TEXT + 0x1000)
         self.starts = sorted(self.exe.sizes)
         data = (DATA, DATA + 0x100)
-        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: "LoadStringA"},
+        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: name},
                            equivcheck.variables(self.exe.read(TEXT, 0x1000), self.exe.read(DATA, 0x100), DATA,
                                                 TEXT, self.starts),
                            frozenset(self.starts))
@@ -729,6 +732,15 @@ def loaded_late(callee: int) -> str:
     return verdict([load + b"\x6A\x01", callee, POP + b"\x8B\xC3", RET], [b"\x6A\x01", callee, POP + load + b"\x8B\xC3", RET])[0]
 
 
+def windows_clock(at: int) -> str:
+    """The verdict on a field that ours loads after Windows was asked to put
+    the time at that offset of the same object, not before it."""
+    load = b"\x8B\x4C\x24\x04\x8B\x59\x04"             # mov ecx, [esp+4]; mov ebx, [ecx+4]
+    ask = b"\x8B\x4C\x24\x04\x83\xC1" + bytes([at]) + b"\x51\xFF\x15" + d(LOADS)       # f(arg0 + at)
+    with mock.patch.object(MadeUp, "clock", True):
+        return verdict([load + ask + b"\x8B\xC3", RET], [ask + load + b"\x8B\xC3", RET])[0]
+
+
 def kept_told(ours_late: bool) -> str:
     """What's told of a field that one of the two loads again after a call."""
     load = b"\x8B\x4C\x24\x04\x8B\x59\x04"
@@ -1000,6 +1012,8 @@ def main() -> int:
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
+            ("nor does the clock's change it",       # push [esp+4]; f(where it's put): a field, or another object
+             [windows_clock(k) for k in (0x40, 4)] == ["agrees", "agrees, but"]),
             ("who loads it late is told", "only ours loads [arg0+4] again after" in kept_told(True)),
             ("either way", "only the original loads [arg0+4] again after" in kept_told(False)),
             ("a call's result goes by its callee, whatever others are called before it",

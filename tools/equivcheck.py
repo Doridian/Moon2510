@@ -83,6 +83,14 @@ FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "Fi
          "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}, "WideCharToMultiByte": {7: 4}}
 CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
+# Windows' that change nothing else of the game's memory, and call nothing of the game's before they're back: no
+# other thread is waited for, no message sent
+ONLY_FILL = {"CloseHandle", "CreateFileA", "DeleteObject", "FileTimeToLocalFileTime", "FileTimeToSystemTime",
+             "FindFirstFileA", "FindNextFileA", "GetAsyncKeyState", "GetDC", "GetDeviceCaps", "GetFileSize", "GetFileTime",
+             "GetKeyState", "GetLocalTime", "GetModuleFileNameA", "GetSystemTime", "GetTextMetricsA", "GetTickCount",
+             "GetTimeZoneInformation", "OffsetRect", "QueryPerformanceCounter", "QueryPerformanceFrequency", "ResetEvent",
+             "SetEvent", "SystemTimeToFileTime", "SystemTimeToTzSpecificLocalTime", "timeGetTime"}
+
 
 # the C library's that change nothing of the game's (their own locks and locale besides)
 PURE = {"tolower", "toupper", "towlower", "towupper", "_stricmp", "_strnicmp", "_wcsicmp", "_wcsnicmp", "strcmp", "strncmp",
@@ -489,7 +497,8 @@ class Original:
         if target >= STUBS[0]:
             name = self.image.stub_names.get(target)
             if name:
-                c = Callee(name, self.takes_of_import.get(name), None, False, sizes={**FILLS, **CHANGES}.get(name, {}))
+                c = Callee(name, self.takes_of_import.get(name), None, False, sizes={**FILLS, **CHANGES}.get(name, {}),
+                           only_sizes=name in ONLY_FILL)
             else:
                 c = Callee(f"virtual {target:08x}", None, None, None)
         elif self.text[0] <= target < self.text[1]:

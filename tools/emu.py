@@ -491,6 +491,7 @@ class Callee:
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
     sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
     quiet: bool = False                 # it stores nothing outside its frame: no memory changes across it
+    only_sizes: bool = False            # nothing but what sizes says its arguments point at
 
 
 class Side:
@@ -638,6 +639,10 @@ class Side:
 
     def _steady(self, a: int, call: int) -> bool:
         """Whether that call isn't to change what's at a."""
+        if call <= len(self.trace.calls):
+            c = self.trace.calls[call - 1]
+            if (info := self.callee(c.target)).only_sizes:
+                return not any(j < len(c.args) and 0 <= a + 3 - c.args[j] < size + 3 for j, size in info.sizes.items())
         return bool(self.layout.steady) and call <= len(self.trace.calls) \
             and (self.layout.kind_of(a), self.trace.calls[call - 1].target) in self.layout.steady
 
