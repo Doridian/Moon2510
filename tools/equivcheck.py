@@ -20,8 +20,11 @@ import bisect
 import concurrent.futures
 import dataclasses
 import functools
+import hashlib
 import os
+import pickle
 import re
+import shutil
 import struct
 import sys
 import time
@@ -235,6 +238,9 @@ class Through:
 class Original:
     """The executable, the names and what's known of its functions, once a
     process."""
+
+    kept: Path | None = None        # where what's found of callees is kept for other processes and runs
+    _watching = 0
 
     def __init__(self) -> None:
         self.exe = fcompare.Exe()
@@ -510,13 +516,23 @@ class Original:
         """What target reads and writes through its argument number arg (-1:
         ecx), found by running it on a few inputs."""
         got = self._through.get(target)
+        if got is None and self.kept and (file := self.kept / f"{target:08x}").exists():
+            got = self._through[target] = pickle.loads(file.read_bytes())
         if got is None:
             got = self._through[target] = {}
+            self._watching += 1
             try:
                 self._watch(target, got, deep)
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
+            finally:
+                self._watching -= 1
+            # (one found on the way to another's may rest on what that one's isn't known to do yet)
+            if self.kept and not self._watching:
+                new = self.kept / f"{target:08x}.{os.getpid()}"
+                new.write_bytes(pickle.dumps(got))
+                new.replace(self.kept / f"{target:08x}")
             for answer in answers().get(target, ()):
                 into = got.setdefault(answer, Through())
                 into.full = into.known = True
@@ -3145,7 +3161,25 @@ def original() -> Original:
     global _orig
     if _orig is None:
         _orig = Original()
+        _orig.kept = callees_kept()
     return _orig
+
+
+def callees_kept() -> Path:
+    """The directory for what's found of callees, by all it rests on: the
+    executable, the tools, the configuration, our declarations and the sweep.
+    Those of anything older go."""
+    h = hashlib.sha1("".join(f"{k}={v};" for k, v in sorted(os.environ.items()) if k.startswith("E2150_EQUIV_")).encode())
+    for p in (fcompare.EXE, *(Path(__file__).parent / f"{n}.py" for n in ("emu", "equivcheck", "x86flow")),
+              *sorted(HINTS.parent.glob("*.tsv")), *sorted(SRC.glob("*.h")), *sorted(SRC.glob("*.cpp"))):
+        h.update(p.name.encode() + hashlib.sha1(p.read_bytes()).digest())
+    at = OUT / "callees" / h.hexdigest()
+    if not at.exists():
+        for old in (OUT / "callees").glob("*"):
+            if time.time() - old.stat().st_mtime > 86400:
+                shutil.rmtree(old, ignore_errors=True)
+        at.mkdir(parents=True, exist_ok=True)
+    return at
 
 
 def ready(tree: Path | None) -> None:

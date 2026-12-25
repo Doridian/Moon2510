@@ -775,6 +775,19 @@ def same_call(before: list[bytes | int], ours: list[bytes | int], change: int = 
         case.close()
 
 
+def kept_for_others() -> bool:
+    """What one process finds of a callee is what the next one takes, from the directory it's kept in."""
+    with tempfile.TemporaryDirectory() as at:
+        first, second, other = MadeUp(RET), MadeUp(RET), MadeUp(RET)
+        first.kept = second.kept = Path(at)
+        found = [first.through(c, 0) for c in (PASSES, HALF)]
+        with mock.patch.object(MadeUp, "_watch", side_effect=AssertionError):
+            again = [second.through(c, 0) for c in (PASSES, HALF)]
+        # (that PASSES calls TAKES was found on the way: not kept)
+        return found == again == [other.through(c, 0) for c in (PASSES, HALF)] \
+            and sorted(p.name for p in Path(at).iterdir()) == [f"{c:08x}" for c in sorted((PASSES, HALF))]
+
+
 def always(ours: int) -> str:
     """The verdict on arg0 == 7, where a hint says it's never another, and
     ours compares with something else."""
@@ -972,6 +985,7 @@ def main() -> int:
             ("what gives back the place it was told has made something there",
              (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
             ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees"),
+            ("what's found of a callee is kept for the next process", kept_for_others()),
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
