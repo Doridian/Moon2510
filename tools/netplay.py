@@ -6,7 +6,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
-             [--kinds] [--shot DIR] [--under N:COMMAND] [--hub]
+             [--kinds] [--garbage N] [--program PATH]
+             [--shot DIR] [--under N:COMMAND] [--hub]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -26,19 +27,25 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     have to go on, and stay the same, under a new host if it was
                     the first. --hub-goes: the hub goes with it, as one in the
                     host's program does: the others have to be told that the host
-                    has left. --kinds: instead of a game, an order of each kind
-                    there can be, given by each program: whether it arrives in all
-                    of them as it was given, and in the same order. --shot: the screens at the end. --under: one program
-                    run under a debugger, 1:'gdb -batch -x SCRIPT --args'. --hub:
-                    over the port's own hub in the first program (port/net/hub),
+                    has left. --garbage: program N gives orders that make no
+                    sense, which mustn't harm any program
+                    (port/harness/garbage.cpp). --program: another build than
+                    --bits' (link --sanitize). --kinds: instead of a game,
+                    an order of each kind there can be, given by each program:
+                    whether it arrives in all of them as it was given, and in the
+                    same order. --shot: the screens at the end. --under: one
+                    program run under a debugger, 1:'gdb -batch -x SCRIPT --args'.
+                    --hub: over the port's own hub in the first program (port/net/hub),
                     for programs linked with --net hub; --loss, --delay and
                     --jitter are then of UDP's packets, of the guests' connections,
                     and the hub always goes with the first program
 
 The traces are compared as they're written, and the game ends at the first
 difference: a long one would fill a disk. What's compared is all that's
-traced of the world (tools/trace.py). Not the hash, which has what a program's own interface shows, nor the second random
-state, which is for the marks and looks of a program's own.
+traced of the world (tools/trace.py). Not the hash, which has what a program's
+own interface shows, nor the second random state, which is for the marks and
+looks of a program's own. An order that's refused, which no program of these
+should give, fails too, but with --garbage.
 
 The program is tools/port.py link --window x11 --harness. It needs Xvfb and the
 OpenGL of Mesa.
@@ -411,6 +418,9 @@ class Failed(Exception):
     pass
 
 
+PROGRAM: str | None = None                    # --program
+
+
 def trace_of(index: int) -> Path:
     return OUT / f"{index}.trace"
 
@@ -438,7 +448,7 @@ class Program:
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
-        path = which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness")
         with open(self.directory / "log.txt", "wb") as log:
@@ -651,6 +661,8 @@ def play(args: argparse.Namespace) -> int:
                 for i, of_program in enumerate(own):
                     of_program |= {"MOON_NET_ORDERS": str(args.seed * 100 + i + 1),
                                    "MOON_NET_KINDS": str(which.THIS.build / f"run-net{i}" / "kinds")}
+            if args.garbage is not None:
+                own[args.garbage]["MOON_NET_GARBAGE"] = str(args.seed)
             if args.cheat is not None:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
             if args.leave:
@@ -717,7 +729,19 @@ def play(args: argparse.Namespace) -> int:
                 program.stop()
             if any(hub.counts.values()):
                 print("netplay: the hub: " + ", ".join(f"{v} {k}" for k, v in hub.counts.items()))
-    return failed | traces.tell(wanted)
+    return failed | refused(args) | traces.tell(wanted)
+
+
+def refused(args: argparse.Namespace) -> int:
+    """Whether a program refused what another one sent: what should have an effect has none then."""
+    lines = [f"program {i}: {line}" for i in range(args.players)
+             for line in (which.THIS.build / f"run-net{i}" / "log.txt").read_text(errors="replace").splitlines()
+             if "refused:" in line]
+    for line in lines[:10]:
+        print(f"netplay: {line}")
+    if lines:
+        print(f"netplay: {len(lines)} messages refused")
+    return int(bool(lines) and args.garbage is None)
 
 
 def main() -> int:
@@ -739,11 +763,15 @@ def main() -> int:
     ap.add_argument("--hub-goes", action="store_true")
     ap.add_argument("--kinds", action="store_true")
     ap.add_argument("--draw", action="store_true")
+    ap.add_argument("--garbage", type=int)
+    ap.add_argument("--program")
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--hub", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
+    global PROGRAM
+    PROGRAM = args.program
     return play(args)
 
 

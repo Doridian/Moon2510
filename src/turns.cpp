@@ -7,6 +7,11 @@
 #include "names.h"
 #include "state.h"
 #include "game.h"
+#ifdef PORT
+#include "../port/runtime/worldsum.h"
+extern "C" int g_turn_number;           // the next to carry out, of one that follows
+extern "C" int g_next_turn;             // and of the one that decides
+#endif
 
 extern "C" int g_turn_flags;            // the game running (src/turns.h)
 
@@ -146,7 +151,14 @@ extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
     }
     if (g_turn_flags & TURNS_FOLLOWS) {
         TurnOrders order;
+#ifdef PORT                                 // mend: numbers
+        // Its number, to be sent, for as long as it's there. The original
+        // gives it one as it's sent, and one to all of a message: a machine
+        // that decides from then on counts them, and is off by the rest
+        order.turn = -1 - g_next_order_number++;
+#else
         order.turn = 0x80000000;
+#endif
         order.size = size;
         order.bytes = (BYTE *)allocate_cleared(size);
         own_number(&order.machine);
@@ -178,10 +190,24 @@ extern "C" int __stdcall FUN_00699880(int pause)
     if (!(g_turn_flags & TURNS_FOLLOWS)) {
         g_turn_flags &= ~TURNS_PAUSED;
         int i;
+#ifdef PORT                                 // mend: behind
+        BYTE own;                           // which needn't wait for itself
+        own_number(&own);
+        for (i = g_turns.count - 1; i >= 0; i--)
+            if ((WORD)(g_turns.elements[i].reached | 1 << own) != 0xffff)
+                break;
+#else
         for (i = g_turns.count - 1; i >= 0; i--)
             if (g_turns.elements[i].reached != 0xffff)
                 break;
+#endif
+#ifdef PORT                                 // mend: alone
+        // Where the original waits for others though all have every turn, a
+        // message of theirs lets it go on: none comes when they've all left
+        if (i < 0) {
+#else
         if (!(g_turn_flags & TURNS_WAITING) && i < 0) {
+#endif
             g_turn_flags &= ~TURNS_WAITED_FOR;
             WaitForSingleObject(g_sender_end_event, g_ticks_allowed_late * 1000 / (unsigned)g_ticks_a_second);
             g_ticks_start_now = 1;
@@ -220,6 +246,9 @@ extern "C" int __stdcall FUN_00699a20(int a)
     if (--g_ticks_left_in_turn <= 0) {
         DAT_00a3e918();
         DAT_00a3e914();
+#ifdef PORT
+        moon_turn_carried_out(g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn);
+#endif
         g_ticks_left_in_turn = g_ticks_a_turn;
         if (!(g_turn_flags & TURNS_FOLLOWS))
             g_ticks_to_next_message = 0;

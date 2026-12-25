@@ -188,6 +188,15 @@ void design_changes(PlayerPart *part, const ProductionRecord *record)
     write_design("arrived", part, record);
 }
 
+// Whether an order makes sense is looked at before it's carried out: not what's asked here
+#define ORDER_LOOKED_AT "_Z18moon_order_is_goodPKhii"
+bool order_is_really_good(const BYTE *order, int size, int player) asm(REAL(ORDER_LOOKED_AT));
+bool order_is_good(const BYTE *order, int size, int player) asm(WRAPPED(ORDER_LOOKED_AT));
+bool order_is_good(const BYTE *order, int size, int player)
+{
+    return kinds_file() || order_is_really_good(order, size, player);
+}
+
 // All numbers the interface's commands have, but those that GameInterface::carry_out_command
 // does itself: the pause, the speed, how often there are messages, a player gone
 static const int LAST_ORDER = 0x167;

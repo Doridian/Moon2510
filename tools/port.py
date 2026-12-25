@@ -137,7 +137,7 @@ PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_0
 
 # Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
 ARRIVALS = ["_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot", "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord",
-            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord"]
+            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
 
 
 # What stands behind port/net/link.h (link --net): the hub's library, which the
