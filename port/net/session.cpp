@@ -731,6 +731,7 @@ enum { HOST_PAGE = 0x86, GUEST_PAGE = 0x87 };   // pages of the skirmish's menu,
 
 static std::string g_listen, g_joined, g_name;
 static bool g_asked;
+static bool g_page_due;                 // a guest's page, once there's something to show on it
 
 void moon_session_ask(const char *listen, const char *invite, const char *name)
 {
@@ -765,7 +766,22 @@ static void begin_asked()
     }
     if (host)
         platform::log_line("The invite for the others: %s", moon_session_invite());
-    show_menu_page((g_turn_flags & 0xf) == TURNS_NETWORK ? HOST_PAGE : GUEST_PAGE);
+    if ((g_turn_flags & 0xf) == TURNS_NETWORK)
+        show_menu_page(HOST_PAGE);
+    else
+        g_page_due = true;
+}
+
+// A guest's page takes the session for lost if there's no state of the host's to be
+// read. In DirectPlay whoever joined had the last one at once; here it's the
+// next that the host sends, which it does when somebody comes. And the host
+// may not have its own page yet, which is what opens the session
+static bool can_show_guest_page()
+{
+    std::lock_guard<std::mutex> lock(g_lock);
+    BYTE described[LINK_DESCRIPTION_MOST];
+    return !g_state.empty() && link_description(described, sizeof described) > 0
+        && (described[0] == '1' || described[0] == 'B' || described[0] == 'b');
 }
 
 void moon_net_frame()
@@ -774,16 +790,22 @@ void moon_net_frame()
         g_asked = false;
         begin_asked();
     }
+    if (g_page_due && can_show_guest_page()) {
+        g_page_due = false;
+        show_menu_page(GUEST_PAGE);
+    }
     int ended;
     {
         std::lock_guard<std::mutex> lock(g_lock);
         ended = g_told ? 0 : g_ended;
         g_told |= ended != 0;
     }
-    if (ended)
+    if (ended) {
+        g_page_due = false;
         tell(ended == 3 ? "The host has left, and the game is over with it."
              : ended == 2 ? "The host has put you out of the game."
              : "The connection to the others was lost.");
+    }
 }
 
 // A line said, put at the end of the page's list (0x6a3880)

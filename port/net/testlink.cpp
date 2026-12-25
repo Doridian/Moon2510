@@ -438,7 +438,9 @@ int link_next(LinkEvent *event, void *buffer, int size)
         Came &next = g_link->in.front();
         int player = next.event.player;
         if (next.description) {
-            g_description = next.bytes;
+            // The host's is what it said itself, whatever was on its way before
+            if (g_host != g_own)
+                g_description = next.bytes;
         } else if (next.event.kind != LINK_CAME && next.event.kind != LINK_SENT
                    && next.event.kind != LINK_LOST && next.event.kind != LINK_HOST_NOW
                    && !g_players.count(player)) {
