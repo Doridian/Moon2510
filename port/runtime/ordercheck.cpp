@@ -93,10 +93,8 @@ const char *wrong_in_player_command(const CommandMessage &command, int player)
     case 0x154:
         return command.field_14 >= 0 && command.field_14 < g_parameters.items.count ? 0 : "no such research";
     case 0x157:                         // a building's weapon, and what's on it
-        // (What's on it taken off alone is an order that the construction dialog can give, with NONE.
-        // The original makes an object of NONE and calls a function of it (WeaponChange::own_tick,
-        // src/effects.cpp): it's refused, and the weapon stays as it was)
-        return values[1] < WEAPONS && (!(values[0] & 3) || makes_equipment(command.field_18))
+        // (NONE for what's on it takes that off, WeaponChange::own_tick, src/effects.cpp)
+        return values[1] < WEAPONS && (!(values[0] & 1) || makes_equipment(command.field_18))
                && ((values[0] & 3) != 3 || makes_equipment(command.field_1c))
                && (command.field_18 == NONE || makes_equipment(command.field_18))
                && (command.field_1c == NONE || makes_equipment(command.field_1c)) ? 0 : "no such weapon";

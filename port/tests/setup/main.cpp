@@ -15,8 +15,13 @@
 #undef max
 #include "../turns/random.h"
 #include "../../runtime/received.h"
+#include "../../runtime/samegame.h"
 
 typedef std::string Bytes;
+
+BYTE moon_program_sum[20] = {'p', 'r', 'o', 'g', 'r', 'a', 'm'};
+static int g_other_programs;            // how often another version was told of
+void moon_tell_other_program(const BYTE *) { g_other_programs++; }
 
 static bool g_tells;
 void moon_refused(const char *format, ...)
@@ -48,6 +53,8 @@ static Bytes some_id(Random &random)
     return id;
 }
 static Bytes text(const char *characters) { return number((int)strlen(characters)) + characters; }
+
+static const int SUMS = sizeof(GameSums);
 
 // --- good ones --------------------------------------------------------------------
 
@@ -101,7 +108,11 @@ static State host_state(Random &random)
         places += number(who);
     int choices = random.one_of({0, 4, 500}), files = 3 + scripts + random.one_of({0, 2, 20});
     state.scripts = scripts;
-    state.bytes = some_id(random) + number(random.below(1000)) + number(kind) + places + races + number(choices)
+    state.bytes = Bytes((const char *)moon_program_sum, sizeof moon_program_sum);
+    while (state.bytes.size() < SUMS)
+        state.bytes += (char)random.below(256);
+    state.bytes += random.fraction() < .2 ? text("") + text("") : text("\"A map\" (Map)") + text("\"A game\"");
+    state.bytes += some_id(random) + number(random.below(1000)) + number(kind) + places + races + number(choices)
         + Bytes(choices, 'c') + number(scripts) + number(files);
     for (int i = 0; i < files; i++)
         state.bytes += some_id(random);
@@ -220,9 +231,20 @@ static const char *guest_harm(const Bytes &message)
     return in.wrong;
 }
 
+// The sums, and the names that are shown
+static void take_names(Reader *in)
+{
+    in->ask(!memcmp(in->take(sizeof moon_program_sum).data(), moon_program_sum, sizeof moon_program_sum), "another program's");
+    in->take(SUMS - sizeof moon_program_sum);
+    for (int i = 0; i < 2; i++)
+        for (char c : in->take_text())
+            in->ask((BYTE)c >= ' ' && c != '<' && c != '>', "a name that can't be shown");
+}
+
 static const char *host_harm(const Bytes &message, int scripts)
 {
     Reader in = {message};
+    take_names(&in);
     in.take(16);
     in.take_number();
     int state = in.take_number(), places[15];
@@ -320,6 +342,12 @@ int main(int count, char **arguments)
         g_tells = true;
         if (!asked_of(packed(state.bytes), host))
             fault(seed, "the host's", "a good one refused");
+        // Another version's: told as that, and nothing else of it read
+        g_other_programs = 0;
+        Bytes others = state.bytes.substr(0, 20 + random.below(200));
+        others[random.below(20)] ^= 1 + random.below(255);
+        if (asked_of(packed(others), host) || g_other_programs != 1)
+            fault(seed, "the host's", "another version's isn't told as that");
         g_tells = false;
         for (int i = 0; i < 20; i++) {
             Bytes other = changed(message, random);
@@ -331,7 +359,9 @@ int main(int count, char **arguments)
             other = changed(state.bytes, random);
             if (asked_of(packed(other), host)) {
                 let++;
-                Reader in = {other, 16 + 4 + 4 + 60 + 15};
+                Reader in = {other};
+                take_names(&in);
+                in.take(16 + 4 + 4 + 60 + 15);
                 int choices = in.take_number();
                 if (!in.wrong && choices >= 0 && (size_t)choices < other.size())
                     in.take(choices);

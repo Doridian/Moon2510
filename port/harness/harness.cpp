@@ -146,7 +146,9 @@ void net_game_frame();                  // netgame.cpp
 bool net_game_draws();
 void garbage_frame();                   // garbage.cpp
 void files_frame();                     // files.cpp
+extern "C" unsigned g_world_tick;
 void same_game_frame();                 // samegame.cpp
+void device_tick(unsigned tick);        // device.cpp
 void pages_frame();                     // pages.cpp
 
 // The interface, for a frame, on the main thread
@@ -219,6 +221,7 @@ extern "C" int __wrap_tick_world(unsigned flags)
     if (inside)
         return __real_tick_world(flags);
     inside = true;
+    device_tick(g_world_tick);
     static const bool is_timed = getenv("MOON_TIME_SUMS");
     double start = is_timed ? milliseconds() : 0;
     int result = probe_world_tick(flags);

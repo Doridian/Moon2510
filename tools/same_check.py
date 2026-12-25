@@ -49,10 +49,10 @@ MAP = "Made for a test"
 MAP_ID, GROUND_ID, SAVED_ID, OTHER_ID, SCRIPT_ID = (bytes([n]) * 16 for n in range(0x51, 0x56))
 SAVED = {"Players/Somebody/A game.sav": SAVED_ID, "Players/Somebody/Another.sav": OTHER_ID}
 WORDS = {
-    "missing": (f'The map "{MAP}" isn\'t on this computer.', "I haven't got it"),
-    "differs": (f'The map "{MAP}" on this computer isn\'t the same as the host\'s.', "mine is another one"),
-    "parameters": ("This game's files aren't the host's: the parameters differ.", "aren't the host's (the parameters)"),
-    "scripts": ("This game's files aren't the host's: the units' scripts differ.", "aren't the host's (the units' scripts)"),
+    "missing": (f"({MAP}) isn't on this computer.", "I haven't got the map"),
+    "differs": (f"({MAP}) on this computer isn't the host's.", "I have another file of the map"),
+    "parameters": ("This game's files aren't the host's: the parameters differ.", "my game's files aren't yours"),
+    "scripts": ("This game's files aren't the host's: the units' scripts differ.", "my game's files aren't yours"),
     "program": ("The host has another version of the program", "I have another version of the program"),
 }
 WORDS["late"] = WORDS["missing"]
@@ -108,6 +108,7 @@ class Session:
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
         i = len(self.programs)
+        there = len(self.hub.members)       # (some may have left)
         netplay.trace_of(i).unlink(missing_ok=True)
         extra = {"MOON_NET_LINES": "1", "E2150_TRACE": os.devnull, **extra}
         program = netplay.Program(i, self.bits[i % len(self.bits)], 1,
@@ -115,7 +116,7 @@ class Session:
                                   extra, [], True, files)
         self.programs.append(program)
         # One after the other, so that each has its number
-        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.hub.everybody(i + 1), 60)
+        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.hub.everybody(there + 1), 60)
         return program
 
     def log(self, i: int) -> str:
@@ -132,9 +133,10 @@ class Session:
         return "part in the session is 0xc" in self.log(i) or "part in the session is 0xd" in self.log(i)
 
     def stop(self, shots: Path | None) -> None:
-        for program in self.programs:
-            if shots:
+        if shots:
+            for program in self.programs:
                 program.picture(shots / f"{self.name}-{program.index}.png")
+        for program in self.programs:
             program.stop()
 
 
@@ -144,7 +146,7 @@ class Bad(Exception):
 
 def somebody_differs(it: Session, files: Files) -> None:
     """Three programs, of which the third has another game, or the same."""
-    late = {"MOON_NET_MAP_LATE": "1"} if it.name == "late" else {}
+    late = {"MOON_NET_MAP_LATE": "1", "MOON_NET_MAP": "6"} if it.name == "late" else {}
     players = 3 if it.name in ("same", "late") else 2
     it.add(files.map, {"MOON_NET_START": str(players), "MOON_NET_MAP_FILE": MAP, **late})
     others = {"missing": {}, "late": {}, "differs": files.other_map, "parameters": files.map | files.parameters,
@@ -160,6 +162,8 @@ def somebody_differs(it: Session, files: Files) -> None:
             raise Bad("a game has begun")
     it.add(files.map, {})
     it.wait("the game", lambda: it.plays(0) and it.plays(2), 90)
+    if "nothing is read of" in it.log(0) + it.log(1):
+        raise Bad("files were compared without being read")
     if it.name == "same":
         it.wait("the third in the game", lambda: it.plays(1), 30)
         return
@@ -171,7 +175,9 @@ def somebody_differs(it: Session, files: Files) -> None:
     if it.plays(1):
         raise Bad("the one that differs plays")
     if it.name in ("missing", "differs", "late"):
-        it.says(1, "The host has put you out. " + WORDS[it.name][0], 30)
+        it.wait("the first told why it's out",
+                lambda: any("The host has put you out." in line and WORDS[it.name][0] in line
+                            for line in it.log(1).splitlines()), 30)
 
 
 def files_are_asked_for(it: Session, files: Files) -> None:

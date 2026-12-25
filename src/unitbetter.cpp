@@ -141,10 +141,16 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
                 return;
             if (mount->child(0))
                 mount->remove_child(mount->child(0), -1);
+#ifdef PORT                                 // only taken off: the original faults here, and its caller goes on after it
+            if (entry != -1) {
+#endif
             MapObject *on_it = make_map_object(entry, 0, 0);
             mount->put_child(on_it, -1, 0);
             on_it->set_up(-1);
             on_it->give_up();
+#ifdef PORT
+            }
+#endif
         } else {
             MapObject *old = child(place);
             if (old)

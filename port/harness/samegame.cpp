@@ -65,7 +65,8 @@ void same_game_frame()
     static const bool lines = getenv("MOON_NET_LINES") != 0;
     (void)changed, (void)files;
     Dialog *page = g_game_setup.session_page;
-    if (!page || !(g_turn_flags & TURNS_NETWORK) || g_turn_flags & TURNS_RUNNING || !g_turns_mutex)
+    // (the page's gone with its buffer)
+    if (!page || !g_game_setup.message_buffer || !(g_turn_flags & TURNS_NETWORK) || g_turn_flags & TURNS_RUNNING || !g_turns_mutex)
         return;
     if (lines)
         say_lines(page);

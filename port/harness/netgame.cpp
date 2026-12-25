@@ -5,7 +5,7 @@
 //   MOON_NET_START=N   the host starts when N players are ready, itself counted
 //   MOON_NET_MAP=N     the map's line, from 0
 //   MOON_NET_MAP_FILE=NAME  or the map whose file's name has that in it;
-//   MOON_NET_MAP_LATE=1  it's chosen only as the host starts, just before
+//   MOON_NET_MAP_LATE=1  that one is chosen only as the host starts, just before
 //   MOON_NET_KIND=N    the kind of game, by its line, before the map; what the lines are
 //                      is written, too
 //   MOON_NET_BOXES=ID:LINE,...  lines chosen in the page's boxes, by their numbers
@@ -718,9 +718,9 @@ static void choose_boxes(Dialog *page)
     }
 }
 
-static void choose_map(Dialog *page, int line)
+static void choose_map(Dialog *page, int line, const char *wanted)
 {
-    if (const char *wanted = getenv("MOON_NET_MAP_FILE"))
+    if (wanted)
         for (int i = 0; i < g_game_setup.map_ids.count; i++) {
             ByteText name;
             name.init();
@@ -746,6 +746,7 @@ void net_game_frame()
     say_how_it_ends();
     static const int wanted = number("MOON_NET_START", 0);
     static const int map = number("MOON_NET_MAP", -1);
+    static const char *const map_file = getenv("MOON_NET_MAP_FILE");
     static const bool late = getenv("MOON_NET_MAP_LATE") != 0;
     static bool chosen, started;
     Dialog *page = g_game_setup.session_page;
@@ -764,8 +765,7 @@ void net_game_frame()
             page->message(5, KINDS_ID, kind);
             say_choices(page);
         }
-        if (!late)
-            choose_map(page, map);
+        choose_map(page, map, late ? 0 : map_file);
         choose_boxes(page);
         return;
     }
@@ -787,11 +787,17 @@ void net_game_frame()
         told = without_place;
         say((std::to_string(told) + " of the players have no place on this map\n").c_str());
     }
-    if (ready < wanted || without_place)
+    // With another map the guests have to look first: the button does nothing until two are ready
+    static bool waits;
+    static DWORD since;
+    if (waits ? ready < 2 || GetTickCount() - since < 2000 : ready < wanted || without_place)
         return;
-    started = true;
-    if (late)
-        choose_map(page, map);
+    started = waits || !late;
+    if (!started) {
+        waits = true;
+        since = GetTickCount();
+        choose_map(page, -1, map_file);
+    }
     say("the network game starts\n");
     page->message(0, 0x108, 0);
 }

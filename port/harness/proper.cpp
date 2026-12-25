@@ -193,6 +193,7 @@ static void check_each_kind()
         }
     }
     check_like(0x157, 3, -1, -1, 0, (const BYTE *)"\0\0\0\0\0");
+    check_like(0x157, 3, -1, -1, 0, (const BYTE *)"\2\0\0\0\0");
     // Whatever the mouse gives: its type, a place, and a building for a builder
     for (int type = COMMAND_STOP; type < COMMAND_CREATE_PLATOON; type++) {
         const CommandType *known = command_type_of(type);

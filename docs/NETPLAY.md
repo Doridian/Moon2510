@@ -389,7 +389,7 @@ armies weren't played):
 
 Counted for each of the others, the busiest second of a guest among 14 is 170 KB. For the
 most that's thinkable, a message of 0x200 bytes at each of 20 ticks to 15 others, it's
-170 KB as well. The files a game lacks come from the host, before the game.
+170 KB as well. No files are sent ("The same game").
 
 ### Browsers
 
@@ -628,8 +628,23 @@ One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
 machine ever sends anything else, as a player pauses the game by an order.
 
-The new host is the hub's to name. The programs' ids and the data's are
-compared as in the original.
+Two more lie outside the queue:
+
+- **What's on a building's weapon taken off alone.** The construction dialog gives
+  an order for it (0x157 with bit 2 and entry -1), and when the weapon has turned round,
+  `WeaponChange::own_tick` makes an object of entry -1. The original ends there, and all
+  machines of a network game with it, as each carries the order out: its own code run in the
+  emulator faults on reading that entry, or, if there's something to read there, on the
+  object that wasn't made. A building whose weapon doesn't turn has the same fault in
+  `CActive::FUN_00410d60`; there it's caught, and the device is off. The port only takes it off,
+  in both (`MOON_TAKE_OFF=TICK`, port/harness/device.cpp, has the harness do it with
+  every building of a game).
+- **Ready before it has looked.** The original's guest says that it lacks nothing before
+  it has compared the host's game with its own files, and one that was ready for
+  one map stays so when the host takes another. The port's guest says so only
+  once it has looked, at once then, and the host asks again after each change.
+
+The new host is the hub's to name.
 
 ## What's checked
 
@@ -647,7 +662,7 @@ whole if the game itself couldn't have sent it. The log says so, for the first 5
   one machine alone knows may count, or the check itself drives the worlds apart.
 - **The pages before a game** (`port/runtime/setupcheck.cpp`): what a guest gets
   from the host and the host from its guests, unpacked first, to 2 MB at most.
-- **Files** (`src/transfers.cpp`): the parts' sizes and sequence, 128 MB
+- **Files** (`src/transfers.cpp`), if they're sent at all ("The same game"): the parts' sizes and sequence, 128 MB
   at most, and a name that would leave its directory is refused. A file is in the
   player's `Unfinished` directory until all of it is there.
 
@@ -670,10 +685,52 @@ What isn't prevented:
   spent, a player told gone) is carried out, on all machines alike.
 - **A host that lies.** It decides, so what it says counts. A machine that lies at a
   takeover can put orders into a turn in another player's name.
-- **Files asked for.** The host can ask a guest for any file in the game's index.
-- **Maps and scripts** that are sent are read by the game's own readers, which
-  aren't hardened.
+- **Another program that says it's this one.** What "The same game" compares is what
+  the other side says of itself. It's there for mistakes, not for cheats.
 - **Floods.** Nothing limits how many good messages come.
+
+## The same game
+
+Machines stay in step only if they calculate the same from the same.
+
+**The original** compares ids (GUIDs), never what's in the files: its own executable's,
+a number built into it, and those of the kind of game's script, the map, its ground
+and the computer players' scripts. The host has other players' files as well, their
+units' scripts for one. What a guest lacks by id is sent to it. It doesn't look at the
+parameters, the models or the units' scripts it has. So two machines can start with a
+different balance, or with a map that was changed and kept its id, and part
+later without a word.
+
+**The port sends no files** (`moon_sends_files`, port/runtime/samegame.h: off, and only
+the test harness turns it on). A host could ask a guest for any file in its
+index, which has the player's saved games too, and maps and scripts from strangers would
+go through readers that nobody has hardened. A request isn't answered and a file isn't taken, whoever
+asks, and the log has a line for it. The page's box for downloads isn't shown.
+
+Instead the host's state begins with sums (SHA-1), and the guest compares them with
+its own (port/runtime/samegame.cpp):
+
+| what | of | when it differs |
+|---|---|---|
+| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so 32 and 64 bits, Windows and Linux count as the same | the guest leaves |
+| the parameters | the `.par` files loaded | the guest leaves |
+| the units' scripts | all in the index | the guest leaves |
+| the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |
+| the terrains | the tile sets' tables | the guest leaves |
+| the map, the kind of game, the computer players' scripts | the files with the host's ids | the guest stays and isn't ready |
+
+A guest that leaves is told why on the menu's page, and tells the others in the list where
+players talk. One that lacks the map, or has another under its id, reads there which
+map it is, by its title and its file, and that it has to be copied by hand; so does the host. The game's
+index is made when the program starts, so it has to be started again after that. If the
+host takes another map, the guest can be ready. If it starts, those who aren't are
+put out, as in the original, and they're told what they lacked. The program's sum comes first
+and is looked at before anything else is read: another version's messages may
+look otherwise.
+
+`tools/same_check.py` (`make same-check`) plays all of these with three programs, and asks for a saved
+game and sends one. With files allowed the same request brings the file, so the
+check can fail. The first time it did: the parameters' sum was of nothing, because the game keeps the file's name without its folder.
 
 ## That the worlds agree
 

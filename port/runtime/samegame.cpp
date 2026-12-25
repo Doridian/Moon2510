@@ -9,7 +9,6 @@
 #include "../net/pages.h"
 #include "../platform/error.h"
 #include "../../src/index.h"
-#include "../../src/names.h"
 #include "../../src/params.h"
 #include "../../src/gamesetup.h"
 #include "../../src/network.h"
@@ -23,7 +22,7 @@ extern "C" void __stdcall list_object_ids(IdArray *ids);        // the units' sc
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" ParameterDatabase g_parameters;
-
+extern "C" HINSTANCE g_instance;
 
 bool moon_sends_files = false;
 
@@ -79,6 +78,8 @@ std::string content_of(const char *name)
             file.buffer_position = file.buffer_end;
         }
     file.destruct_called();
+    if (all.empty() && *name)
+        platform::log_line("nothing is read of %s", name);
     return all;
 }
 
@@ -132,6 +133,18 @@ std::string content_of_ids(const GUID *ids, int count)
     return all;
 }
 
+// The game keeps the file's name alone, and opens it in this directory
+// (IndexedFile::construct_by_resource, src/index.cpp)
+std::string path_of_parameters(const ByteText &file)
+{
+    char directory[256] = "";
+    LoadStringA(g_instance, 0x1400, directory, 255);
+    ByteText name;
+    std::string path = join_path_called(&name, directory, file.buffer->text)->buffer->text;
+    name.release();
+    return path;
+}
+
 // What's the same for every map, looked at once: the program has read most of it by then.
 // The models count, as a shot starts where a model's muzzle is. Players' own scripts for
 // units do, too: with one that others haven't got, their units would do something else
@@ -145,7 +158,7 @@ const GameSums &of_the_files()
     memcpy(sums.program, moon_program_sum, sizeof sums.program);
     std::vector<std::string> names;
     for (int i = 0; i < g_parameters.loaded_files.count; i++)
-        names.push_back(g_parameters.loaded_files.elements[i].buffer->text);
+        names.push_back(path_of_parameters(g_parameters.loaded_files.elements[i]));
     put(sums.parameters, all_of(names));
     IdArray scripts;
     scripts.elements = 0;
@@ -251,7 +264,8 @@ std::string read_text(Stream *stream)
 enum { LINE_MOST = 56 };                // characters that the page's list has room for
 
 struct Said {
-    std::string here;                   // on this machine
+    std::string what;                   // on this machine,
+    std::string then;                   // and what to do
     std::vector<std::string> others;    // lines to the others, after this player's name
 };
 
@@ -260,15 +274,15 @@ Said said_of(int missing)
     const std::string by_hand = "It has to be copied to my computer by hand.";
     bool differs = missing & DIFFERS;
     if (missing & 1)
-        return {"The kind of game " + g_hosts_kind + (differs ? " on this computer isn't the host's." : " isn't on this computer.")
-                    + " Copy its script by hand, and start the program again.",
-                {(differs ? "I have another kind of game " : "I haven't got the kind of game ") + g_hosts_kind + ".", by_hand}};
+        return {"The kind of game " + g_hosts_kind + (differs ? " on this computer isn't the host's." : " isn't on this computer."),
+                "Copy its script by hand, and start the program again.",
+                {differs ? "I have another file of the kind of game" : "I haven't got the kind of game", g_hosts_kind + ".", by_hand}};
     if (missing & (2 | 4))
-        return {"The map " + g_hosts_map + (differs ? " on this computer isn't the host's." : " isn't on this computer.")
-                    + " Copy its .mis and .lnd into the folder Levels by hand, and start the program again.",
-                {(differs ? "I have another map " : "I haven't got the map ") + g_hosts_map + ".", by_hand}};
-    return {std::string("The scripts of the host's computer players ") + (differs ? "aren't the ones here." : "aren't on this computer.")
-                + " Copy them by hand, and start the program again.",
+        return {"The map " + g_hosts_map + (differs ? " on this computer isn't the host's." : " isn't on this computer."),
+                "Copy its .mis and .lnd into the folder Levels by hand, and start the program again.",
+                {differs ? "I have another file of the map" : "I haven't got the map", g_hosts_map + ".", by_hand}};
+    return {std::string("The scripts of the host's computer players ") + (differs ? "aren't the ones here." : "aren't on this computer."),
+            "Copy them by hand, and start the program again.",
             {std::string("I have ") + (differs ? "other" : "no") + " scripts for your computer players.",
              "They have to be copied to my computer by hand."}};
 }
@@ -286,9 +300,9 @@ struct Wide : WideText {
 
 void say(const Said &said)
 {
-    platform::log_line("the session: %s", said.here.c_str());
+    std::string left = said.what + (said.then.empty() ? "" : " " + said.then);
+    platform::log_line("the session: %s", left.c_str());
     // The list doesn't wrap its lines
-    std::string left = said.here;
     while (!left.empty()) {
         size_t end = left.size() <= LINE_MOST ? left.size() : left.rfind(' ', LINE_MOST);
         if (end == std::string::npos || !end)
@@ -346,7 +360,7 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
     if (!files.empty()) {
         std::string why = "This game's files aren't the host's: " + files + " differ.";
         g_lack.clear();
-        say({why, {"I can't join: my game's files aren't yours:", files + "."}});
+        say({why, "", {"I can't join: my game's files aren't yours:", files + "."}});
         moon_left_because((why + " All players need the same ones.").c_str());
         return DIFFERS | LEAVES;
     }
@@ -354,18 +368,23 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
         missing = memcmp(own.kind, g_hosts.kind, SUM) ? 1 | DIFFERS : memcmp(own.map, g_hosts.map, SUM) ? 2 | DIFFERS
             : memcmp(own.computers, g_hosts.computers, SUM) ? 8 | DIFFERS : 0;
     Said said = missing ? said_of(missing) : Said();
-    if (missing && said.here != g_lack)
+    if (missing && said.what != g_lack)
         say(said);
-    g_lack = said.here;
+    g_lack = said.what;
     return missing;
 }
 
-const char *moon_what_was_missing() { return g_lack.c_str(); }
+const char *moon_what_was_missing()
+{
+    static std::string words;
+    words = g_lack.empty() ? "" : g_lack + " It has to be copied by hand.";
+    return words.c_str();
+}
 
 void moon_tell_other_program(const BYTE *program)
 {
     std::string why = "The host has another version of the program: " + shown(program, 4) + ", and this one is "
         + shown(moon_program_sum, 4) + ".";
-    say({why, {"I can't join: I have another version of the program,", shown(moon_program_sum, 4) + "."}});
+    say({why, "", {"I can't join: I have another version of the program,", shown(moon_program_sum, 4) + "."}});
     moon_left_because((why + " All players need the same one.").c_str());
 }
