@@ -49,7 +49,7 @@ static __forceinline BYTE standing(int x, int y, int layer)
     if (CAN_STAND(cell, layer) && ground(cell, layer) != 6                                        \
         && ((steep) || FUN_00445300(column, row, layer))) {                                       \
         int taken = g_tiles[row][column] >> (layer * 3 + 12) & 7;                                 \
-        if (!taken || column == high_byte(position.x) && row == high_byte(position.y)) {                      \
+        if (!taken || column == high_byte(position.x) && row == high_byte(position.y)) {          \
             found = 1;                                                                            \
             int away_y = absolute(position.y - row * 0x100 - 0x80);                               \
             int away_x = absolute(position.x - column * 0x100 - 0x80);                            \
@@ -113,15 +113,15 @@ int BuilderVehicle::nearest_tunnel_beside(int index, Position *out)
     int found = 0;
 #define NEARER(to_x, to_y)                                                                        \
     if (g_tiles[to_y][to_x] & TUNNEL && !(g_tiles[to_y][to_x] & TAKEN_BELOW)) {                   \
-        int away_y = absolute((to_y) - own_y) * 10;                                                \
-        int away_x = absolute((to_x) - own_x) * 10;                                                \
-        int away = length(away_x, away_y);                                                              \
-        if (away < best) {                                                                         \
+        int away_y = absolute((to_y) - own_y) * 10;                                               \
+        int away_x = absolute((to_x) - own_x) * 10;                                               \
+        int away = length(away_x, away_y);                                                        \
+        if (away < best) {                                                                        \
             out->x = (WORD)(to_x);                                                                \
             out->y = (WORD)(to_y);                                                                \
             out->z = 1;                                                                           \
             found = 1;                                                                            \
-            best = away;                                                                           \
+            best = away;                                                                          \
         }                                                                                         \
     }
     NEARER(x - 1, y)
@@ -147,11 +147,11 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
     int layer = position.z >> 13;
 #define CAN_WORK(x_, y_, steep)                                                                   \
     (CAN_STAND(g_tiles[y_][x_], layer) && ground(g_tiles[y_][x_], layer) != 6                     \
-     && ((steep) || FUN_00445300(x_, y_, layer))                                                    \
+     && ((steep) || FUN_00445300(x_, y_, layer))                                                  \
      && (!standing(x_, y_, layer) || (x_) == high_byte(position.x) && (y_) == high_byte(position.y)))
     // Round the corner from the last two points, for one across from the one
     // before last
-    if (work == 3 && point_before_last.z) {
+    if (work == BUILDS_DITCH && point_before_last.z) {
         int x = points.elements[0].x;
         int y = points.elements[0].y;
         if (absolute(x - point_before_last.x) > 0 && absolute(y - point_before_last.y) > 0) {
@@ -170,7 +170,7 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
             }
         }
     }
-    if (work == 3 || work == 4) {
+    if (work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND) {
         if (!last_point.z) {
             // On the far side of the first point from the second
             if (points.count > 1) {
@@ -187,7 +187,7 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
                 Level *level = player_part()->get_level();
                 if (x >= level->edges.left && x < level->edges.right
                     && y >= level->edges.top && y < level->edges.bottom
-                    && CAN_WORK(x, y, work != 3)) {
+                    && CAN_WORK(x, y, work != BUILDS_DITCH)) {
                     out->x = (WORD)x;
                     out->y = (WORD)y;
                     CLEAR_CORNERS();
@@ -196,13 +196,14 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
             }
         } else {
             // On the last point, or the one before
-            if (CAN_WORK(last_point.x, last_point.y, work != 3)) {
+            if (CAN_WORK(last_point.x, last_point.y, work != BUILDS_DITCH)) {
                 out->x = last_point.x;
                 out->y = last_point.y;
                 CLEAR_CORNERS();
                 return 1;
             }
-            if (work == 3 && point_before_last.z && CAN_WORK(point_before_last.x, point_before_last.y, 0)) {
+            if (work == BUILDS_DITCH && point_before_last.z
+                && CAN_WORK(point_before_last.x, point_before_last.y, 0)) {
                 out->x = point_before_last.x;
                 out->y = point_before_last.y;
                 CLEAR_CORNERS();
@@ -230,19 +231,20 @@ int BuilderVehicle::find_work_place(int work, Position *out, int distance)
         for (int column = left; column <= right; column++) {
             if (column == x && row == y)
                 continue;
-            if (work == 2 && field_1b8 == 1 && last_wall
+            if (work == BUILDS_WALL && field_1b8 == 1 && last_wall
                 && !((Building *)last_wall)->FUN_0042d460(points.elements, column, row))
                 continue;
-            if ((work == 2 || work == 5 || work == 6 || work == 7 || work == 8)
+            if ((work == BUILDS_WALL || work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE
+                || work == BUILDS_WIDE_TUNNEL || work == BUILDS_NARROW_TUNNEL)
                 && !BESIDE(column, row, x, y))
                 continue;
-            CONSIDER(column, row, work != 3)
+            CONSIDER(column, row, work != BUILDS_DITCH)
         }
     if (found) {
         CLEAR_CORNERS();
         return 1;
     }
-    if (work == 3) {
+    if (work == BUILDS_DITCH) {
         // Then the edge of the tiles within two
         left = x - 2;
         if (left < area.left)

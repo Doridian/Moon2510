@@ -45,7 +45,7 @@ enum RepairerWork {
 // The part's values: what a repair gives each time, how many ticks each work
 // takes, and the frames of its animation, each with the one it ends at after it
 enum RepairPartValue {
-    REPAIR_AMOUNT = 0x50 / 4,           // 0x40ff20's first two
+    REPAIR_AMOUNT = 0x50 / 4,           // how many hit points it gives back at a time, and
     REPAIR_AMOUNT_2 = 0x54 / 4,
     REPAIR_TIME = 0x58 / 4,
     CAPTURE_TIME = 0x5c / 4,            // a vehicle; the next one is for a building
@@ -62,7 +62,7 @@ enum RepairPartValue {
     PAINT_FRAMES_IN = 0xb8 / 4
 };
 
-// The tile slot 217 found, which 218 and 219 return the rest of
+// The tile own_repair_place_x found: the two after it give the rest
 extern "C" Position g_repair_tile;
 
 // A frame of the mesh's third animation, unless it hasn't that many
@@ -188,7 +188,7 @@ void RepairPart::FUN_0052e490()
     animation_frames_left = entry_values[0x7c / 4] - entry_values[0x78 / 4];
     show_frame(this, entry_values[0x78 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e4d0()
@@ -196,7 +196,7 @@ void RepairPart::FUN_0052e4d0()
     animation_frames_left = entry_values[0x84 / 4] - entry_values[0x80 / 4];
     show_frame(this, entry_values[0x80 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::start_animation()
@@ -211,7 +211,7 @@ void RepairPart::start_animation()
         animation_step = -1;
         animation_frames_left = from - to;
     }
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e560()
@@ -219,7 +219,7 @@ void RepairPart::FUN_0052e560()
     animation_frames_left = entry_values[0x94 / 4] - entry_values[0x90 / 4];
     show_frame(this, entry_values[0x90 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e5b0()
@@ -227,7 +227,7 @@ void RepairPart::FUN_0052e5b0()
     animation_frames_left = entry_values[0x9c / 4] - entry_values[0x98 / 4];
     show_frame(this, entry_values[0x98 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e600()
@@ -242,7 +242,7 @@ void RepairPart::FUN_0052e600()
         animation_step = -1;
         animation_frames_left = from - to;
     }
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e660()
@@ -250,7 +250,7 @@ void RepairPart::FUN_0052e660()
     animation_frames_left = entry_values[0xac / 4] - entry_values[0xa8 / 4];
     show_frame(this, entry_values[0xa8 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e6b0()
@@ -258,7 +258,7 @@ void RepairPart::FUN_0052e6b0()
     animation_frames_left = entry_values[0xb4 / 4] - entry_values[0xb0 / 4];
     show_frame(this, entry_values[0xb0 / 4]);
     animation_step = 1;
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 void RepairPart::FUN_0052e700()
@@ -273,7 +273,7 @@ void RepairPart::FUN_0052e700()
         animation_step = -1;
         animation_frames_left = from - to;
     }
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
 }
 
 int RepairPart::show_next_frame()
@@ -283,7 +283,7 @@ int RepairPart::show_next_frame()
         show_frame(this, animation_frames[2] + animation_step);
         return 1;
     }
-    clear_flags(0x10);
+    clear_flags(SOUND_RUNS);
     return 0;
 }
 

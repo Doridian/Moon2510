@@ -16,6 +16,7 @@
 #include "commandnumbers.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const g_null_object_transport = 0;
@@ -65,7 +66,7 @@ static __forceinline PuffSource *new_trail()
     return trail ? trail->construct() : 0;
 }
 
-// --- 0x7387c8: their base ---------------------------------------------------
+// --- their base ------------------------------------------------------------
 
 FlyingTransport *FlyingTransport::construct()
 {
@@ -139,7 +140,7 @@ int FlyingTransport::own_make_from_entry(unsigned entry)
     if (!CActive::own_make_from_entry(entry))
         return 0;
     engine_flags = (BYTE)entry_values[0x80 / 4];
-    set_flags(0x10);
+    set_flags(SOUND_RUNS);
     return 1;
 }
 
@@ -282,7 +283,7 @@ void FlyingTransport::animate_landing(int way)
     }
 }
 
-// --- 0x73933c: between buildings --------------------------------------------
+// --- between buildings -----------------------------------------------------
 
 MoneyTransport *MoneyTransport::construct()
 {
@@ -554,7 +555,7 @@ void MoneyTransport::FUN_00556e60()
     state = 5;
 }
 
-// --- 0x738d7c: with a building ----------------------------------------------
+// --- with a building -------------------------------------------------------
 
 BuildingTransport *BuildingTransport::construct()
 {
@@ -662,7 +663,7 @@ void BuildingTransport::own_be_destroyed()
     player_part()->FUN_004ce260(this);
     if (has_order) {
         if (building_to_place) {
-            if (building_to_place->entry_values[0x7c / 4] != 0x1b)
+            if (building_to_place->entry_values[VALUE_BUILDING_KIND] != BUILDING_LASER_WALL)
                 told_ai();
             told(0);
         } else if (transported_building && order_kind == 2)
@@ -853,7 +854,7 @@ static __forceinline void do_work(BuildingTransport *transport)
 // One of the buildings or the helpers went on the way down: nothing comes of it
 static __forceinline void give_up_lowering(BuildingTransport *transport)
 {
-    if (transport->building_to_place && transport->building_to_place->entry_values[0x7c / 4] != 0x1b)
+    if (transport->building_to_place && transport->building_to_place->entry_values[VALUE_BUILDING_KIND] != BUILDING_LASER_WALL)
         transport->told_ai();
     if (transport->building_to_place)
         transport->told(0);
@@ -994,7 +995,7 @@ int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Buil
                 from->forget_building_to_carry(building_x, building_y);
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, from);
             } else if (building_to_place->building_kind != BUILDING_LASER_WALL
-                && building_to_place->entry_values[0x7c / 4] != 0x1b) {
+                && building_to_place->entry_values[VALUE_BUILDING_KIND] != BUILDING_LASER_WALL) {
                 player_part()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
             }
             return 0;
@@ -1084,7 +1085,7 @@ void BuildingTransport::FUN_005562e0(const Position *position, const BYTE *angle
         beam->FUN_004171a0();
 }
 
-// --- 0x7398f0: between the base and the mission -----------------------------
+// --- between the base and the mission --------------------------------------
 
 Transport *Transport::construct()
 {
@@ -1238,7 +1239,7 @@ void Transport::own_release_all()
 }
 
 // What it holds of the level let go of. The original guards each vehicle's
-// own slot 15: one that faults is passed over
+// leave_level: one that faults is passed over
 void Transport::own_leave_level(Level *level)
 {
     CActive::own_leave_level(level);
@@ -1502,7 +1503,8 @@ static __forceinline void take_vehicle(Transport *transport)
             vehicle->leave_map(2);
             transport->take_off();
             transport->carried_object->heading -= transport->heading;
-            transport->mount_object(transport->carried_object, transport->carried_object->entry_values[0x50 / 4] == 2);
+            transport->mount_object(transport->carried_object,
+                transport->carried_object->entry_values[VALUE_STANDS] == STANDS_FLYING);
             clear(transport->carried_object, g_null_object_unit_transport);
         }
     }
@@ -1589,7 +1591,7 @@ static __forceinline void begin_lowering(Transport *transport)
         MapObject *vehicle = static_cast<MapObject *>(
             transport->carried_vehicles.elements[transport->carried_vehicles.count - 1]);
         vehicle->heading = transport->mesh->mesh_slots[8].direction;
-        transport->mount_object(vehicle, vehicle->entry_values[0x50 / 4] == 2);
+        transport->mount_object(vehicle, vehicle->entry_values[VALUE_STANDS] == STANDS_FLYING);
     }
 }
 
@@ -2044,7 +2046,8 @@ static __forceinline int landed(Vehicle *vehicle)
 {
     return !vehicle->flies() ||
            (vehicle->is_down() &&
-            !((vehicle->entry_values[38] & 7) == 2 && vehicle->wheel_frame / 6 != 0));
+            !((vehicle->entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR
+                && vehicle->wheel_frame / 6 != 0));
 }
 
 int Transport::FUN_0055a4a0(CountedObject **object)

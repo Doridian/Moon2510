@@ -13,7 +13,7 @@
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_carrier = 0;
 
-// Where slot 225 (CarrierVehicle::own_load_place_x) found it would go, which slots 226 and 227 give
+// Where own_load_place_x found it would go: the two after it give the rest
 extern "C" Position g_place_to_go;
 
 // action_state. It turns to the place, waits until the building has a load for
@@ -73,10 +73,10 @@ static __forceinline int is_there(Building *building)
     return building && building->flags & FLAG_EXISTS;
 }
 
-// Whether a building loads or is loaded: its values' +0xf4
+// Whether a building has a place for carriers
 static __forceinline int has_dock(Building *building)
 {
-    return building->entry_values[0xf4 / 4] & 0x11;
+    return building->entry_values[VALUE_DOCKS] & 0x11;
 }
 
 __forceinline void CarrierVehicle::unreserve()

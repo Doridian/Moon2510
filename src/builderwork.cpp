@@ -9,6 +9,7 @@
 #include "player.h"
 #include "script.h"
 #include "buildingkind.h"
+#include "unitvalues.h"
 
 #pragma inline_depth(255)
 
@@ -28,12 +29,12 @@ extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 // The works by the points they take (src/builder.cpp's)
-#define ON_SURFACE (work == 2 || work == 3 || work == 4 || work == 9)
-#define ON_TILES (work == 5 || work == 6)
-#define IN_TUNNELS (work == 7 || work == 8)
+#define ON_SURFACE (work == BUILDS_WALL || work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND || work == BUILDS_GROUND_4)
+#define ON_TILES (work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE)
+#define IN_TUNNELS (work == BUILDS_WIDE_TUNNEL || work == BUILDS_NARROW_TUNNEL)
 // Whether it's a work that digs, or changes a tile at a time
-#define DIGS                                                                                  \
-    (work != 1 && work != 2 && (!ON_TILES || field_204 || field_208))
+#define DIGS                                                                                      \
+    (work != BUILDS_BUILDING && work != BUILDS_WALL && (!ON_TILES || field_204 || field_208))
 
 static __forceinline int kind(DWORD cell)
 {
@@ -76,7 +77,7 @@ BuilderVehicle *BuilderVehicle::construct()
     changed_area.bottom = 0;
     work_effects[0] = 0;
     work_effects[1] = 0;
-    work = 0;
+    work = BUILDS_NOTHING;
     set_vftable(this, &vftable);
     work_ticks = -1;
     return this;
@@ -113,49 +114,49 @@ GroundPointArray *GroundPointArray::deleting_destructor(unsigned flags)
 // --- a tick of its work ---------------------------------------------------------
 
 // A frame on, while its animation has any left
-#define STEP                                                                                  \
-    {                                                                                         \
-        --animation_frames_left;                                                              \
-        int frame = animation_frames[2] + animation_step;                                     \
-        if (frame < mesh->frames(2))                                                          \
-            animation_frames[2] = (BYTE)frame;                                                \
-        return 1;                                                                             \
+#define STEP                                                                                      \
+    {                                                                                             \
+        --animation_frames_left;                                                                  \
+        int frame = animation_frames[2] + animation_step;                                         \
+        if (frame < mesh->frames(2))                                                              \
+            animation_frames[2] = (BYTE)frame;                                                    \
+        return 1;                                                                                 \
     }
 
 // The end of its work begun, and the work over
-#define END                                                                                   \
-    {                                                                                         \
-        if (timed_flags & 0x20)                                                               \
-            clear_flags(0x20);                                                                \
-        if (DIGS)                                                                             \
-            set_timed_flags(1);                                                               \
-        end_work();                                                                           \
-        set_action_state(0x45);                                                               \
-        return 1;                                                                             \
+#define END                                                                                       \
+    {                                                                                             \
+        if (timed_flags & SOUND_WORKS)                                                            \
+            clear_flags(SOUND_WORKS);                                                             \
+        if (DIGS)                                                                                 \
+            set_timed_flags(1);                                                                   \
+        end_work();                                                                               \
+        set_action_state(BUILDER_ENDS);                                                           \
+        return 1;                                                                                 \
     }
 
-#define DONE                                                                                  \
-    {                                                                                         \
-        set_done(1);                                                                          \
-        set_action_state(0);                                                                  \
-        return 1;                                                                             \
+#define DONE                                                                                      \
+    {                                                                                             \
+        set_done(1);                                                                              \
+        set_action_state(VEHICLE_IDLE);                                                           \
+        return 1;                                                                                 \
     }
 
 // It begins to do it, by what its beginning said
-#define BEGIN                                                                                 \
-    switch (FUN_0043cbb0()) {                                                                 \
-    case 2:                                                                                   \
-        if (DIGS)                                                                             \
-            MapObject::set_flags(0x20);                                                       \
-        FUN_0043c0d0();                                                                       \
-        set_action_state(0x44);                                                               \
-        return 1;                                                                             \
-    case 0:                                                                                   \
-        END                                                                                   \
-    default:                                                                                  \
-        animation_frames_left = 0;                                                            \
-        set_action_state(0x43);                                                               \
-        return 1;                                                                             \
+#define BEGIN                                                                                     \
+    switch (FUN_0043cbb0()) {                                                                     \
+    case 2:                                                                                       \
+        if (DIGS)                                                                                 \
+            MapObject::set_flags(SOUND_WORKS);                                                    \
+        FUN_0043c0d0();                                                                           \
+        set_action_state(BUILDER_WORKS);                                                          \
+        return 1;                                                                                 \
+    case 0:                                                                                       \
+        END                                                                                       \
+    default:                                                                                      \
+        animation_frames_left = 0;                                                                \
+        set_action_state(BUILDER_WAITS);                                                          \
+        return 1;                                                                                 \
     }
 
 int BuilderVehicle::own_carry_out_action()
@@ -163,12 +164,12 @@ int BuilderVehicle::own_carry_out_action()
     if (Vehicle::own_carry_out_action())
         return 1;
     switch (action_state) {
-    case 0x3f: {
+    case BUILDER_LOOKS: {
         if (!start_action())
             DONE
         BYTE facing = 0;
         Position *at = 0;
-        if (work == 1) {
+        if (work == BUILDS_BUILDING) {
             if (building_or_site)
                 facing = ((PlacedObject *)building_or_site)
                              ->FUN_0054b2e0(building_x, building_y, building_layer, building_direction,
@@ -180,7 +181,7 @@ int BuilderVehicle::own_carry_out_action()
         } else if (ON_TILES) {
             if (field_204 || field_208) {
                 FUN_004a9070(work_heading);
-                set_action_state(0x40);
+                set_action_state(BUILDER_TURNS);
                 return 1;
             }
             if (points.count > 0 && point_index < points.count)
@@ -193,44 +194,44 @@ int BuilderVehicle::own_carry_out_action()
             facing = angle_of(at->x - tile_x(), at->y - tile_y());
         BYTE off;
         switch (work) {
-        case 1:
-        case 2:
-        case 5:
-        case 6:
+        case BUILDS_BUILDING:
+        case BUILDS_WALL:
+        case BUILDS_WIDE_BRIDGE:
+        case BUILDS_NARROW_BRIDGE:
             off = values()->field_e8;
             break;
-        case 3:
+        case BUILDS_DITCH:
             off = values()->field_f0;
             break;
-        case 4:
-        case 7:
-        case 8:
-        case 9:
+        case BUILDS_FLAT_GROUND:
+        case BUILDS_WIDE_TUNNEL:
+        case BUILDS_NARROW_TUNNEL:
+        case BUILDS_GROUND_4:
             off = values()->working_heading;
             break;
         default:
             off = 0;
         }
         FUN_004a9070((facing - off) & 0xe0);
-        set_action_state(0x40);
+        set_action_state(BUILDER_TURNS);
         return 1;
     }
-    case 0x40:
-    case 0x41:
+    case BUILDER_TURNS:
+    case BUILDER_TURNS_AND_STOPS:
         if (tick_move())
             return 1;
-        if (action_state != 0x40)
+        if (action_state != BUILDER_TURNS)
             DONE
         if (DIGS)
             set_timed_flags(1);
         FUN_0043bf80();
-        set_action_state(0x42);
+        set_action_state(BUILDER_BEGINS);
         return 1;
-    case 0x42:
+    case BUILDER_BEGINS:
         if (animation_frames_left > 0)
             STEP
         BEGIN
-    case 0x43:
+    case BUILDER_WAITS:
         if (animation_frames_left > 0) {
             --animation_frames_left;
             return 1;
@@ -238,34 +239,34 @@ int BuilderVehicle::own_carry_out_action()
         if (player_part()->money <= 0) {
             FUN_00410800();
             animation_frames_left = 0x14;
-            set_action_state(0x43);
+            set_action_state(BUILDER_WAITS);
             return 1;
         }
         BEGIN
-    case 0x44: {
+    case BUILDER_WORKS: {
         int more = FUN_0043e0b0();
         if (animation_frames_left > 0)
             STEP
         if (more) {
             FUN_0043c0d0();
-            set_action_state(0x44);
+            set_action_state(BUILDER_WORKS);
             return 1;
         }
         END
     }
-    case 0x45:
-    case 0x46:
+    case BUILDER_ENDS:
+    case BUILDER_ENDS_TO_GO_ON:
         if (animation_frames_left > 0)
             STEP
-        if (timed_flags & 0x20)
-            clear_flags(0x20);
-        if (action_state == 0x45)
+        if (timed_flags & SOUND_WORKS)
+            clear_flags(SOUND_WORKS);
+        if (action_state == BUILDER_ENDS)
             DONE
-        set_action_state(0x3f);
+        set_action_state(BUILDER_LOOKS);
         return 1;
-    case 0x47:
-        if (timed_flags & 0x20)
-            clear_flags(0x20);
+    case BUILDER_STOPS:
+        if (timed_flags & SOUND_WORKS)
+            clear_flags(SOUND_WORKS);
         DONE
     }
     return 0;
@@ -294,7 +295,7 @@ static __forceinline int ground_kind(DWORD cell, int layer)
 int BuilderVehicle::start_action()
 {
     switch (work) {
-    case 1:
+    case BUILDS_BUILDING:
         if (building_made) {
             Position place(building_x, building_y, building_layer);
             if (((Building *)building_made)->can_stand_at(&place, building_direction >> 6, 0))
@@ -306,7 +307,7 @@ int BuilderVehicle::start_action()
         clear(building_made, 0);
         clear(building_or_site, 0);
         return 0;
-    case 2:
+    case BUILDS_WALL:
         if (points.count > 0) {
             Level *level = player_part()->get_level();
             if (can_do_work_at((short)work, points.elements->x,
@@ -315,12 +316,12 @@ int BuilderVehicle::start_action()
                 return 1;
         }
         return 0;
-    case 3:
-    case 7:
-    case 8:
-    case 9:
+    case BUILDS_DITCH:
+    case BUILDS_WIDE_TUNNEL:
+    case BUILDS_NARROW_TUNNEL:
+    case BUILDS_GROUND_4:
         return 1;
-    case 4: {
+    case BUILDS_FLAT_GROUND: {
         if (points.count <= 0 || !values()->field_dc)
             return 0;
         int sum = 0;
@@ -430,7 +431,7 @@ int BuilderVehicle::find_place_for_point(int index, Position *out)
             }
         }
     }
-    if (index == 1 && work == 5)
+    if (index == 1 && work == BUILDS_WIDE_BRIDGE)
         return place_beside_tile(points.elements[1].x, points.elements[1].y, 0, out) != 0;
     return 0;
 }
@@ -451,7 +452,7 @@ int BuilderVehicle::has_point_left()
 
 int BuilderVehicle::FUN_00449f50()
 {
-    if (work == 1 && building_or_site)
+    if (work == BUILDS_BUILDING && building_or_site)
         return building_or_site->flags >> 2 & 1;
     return 1;
 }
@@ -483,11 +484,11 @@ int BuilderVehicle::copy_points_left(PositionArray *list)
     return 1;
 }
 
-// The tile it's to go to for its work, kept at +0x1a8: its x
+// The tile it's to go to for its work, kept in work_x: its x
 int BuilderVehicle::own_work_tile_x()
 {
     Position found(0, 0, 0);
-    if (work == 1 && building_or_site) {
+    if (work == BUILDS_BUILDING && building_or_site) {
         RECT edges;
         edges.left = 0;
         edges.top = 0;
@@ -515,7 +516,8 @@ int BuilderVehicle::own_work_tile_x()
             a = b = c = d = -1;
         if (((PlacedObject *)building_or_site)
                 ->FUN_0054ad70(building_x, building_y, building_layer, building_direction, &position,
-                               entry_values[0x98 / 4] >> 3 & 7, height, a, b, c, d, &found)) {
+                               entry_values[VALUE_MOVES] >> GOES_SHIFT & 7, height, a, b, c, d,
+                                   &found)) {
             work_x = found.x;
             work_y = found.y;
             work_layer = found.z;
