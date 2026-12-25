@@ -138,9 +138,9 @@ static __forceinline void label_and_slider(Dialog *page, RECT &place, int height
 
 __forceinline int MapEditor::make_kinds_page(const RECT &area, int is_wide, WideText &text)
 {
+    Place at(area, is_wide);
     if (!make_page(pages[0], 0, area, is_wide, text, "translateTabTextures"))
         return 0;
-    Place at(area, is_wide);
     add_label(pages[0], at, text, "translateTabTerrain");
     at.after(FUN_006b8bf0(pages[0], at.rest(), 8, CHOICE, 1, 7, 1, 7, 0, 0, 0, 0, -1));
     add_label(pages[0], at, text, "translateEditorHold");

@@ -37,6 +37,12 @@ static __forceinline Class_0073b690 *slider(Dialog *page, int id)
     return (Class_0073b690 *)page->control(id);
 }
 
+// A slider's value, looked up before the slider is
+static __forceinline void set_slider(Dialog *page, int id, int value)
+{
+    slider(page, id)->set_value(value);
+}
+
 static __forceinline TabControl *panel_tabs()
 {
     return (TabControl *)child(g_selection_panel, 0x210d);
@@ -69,15 +75,15 @@ void MapEditor::fill_panel()
     // The ground's kinds
     button(pages[0], kind_button + 0x4d8)->set_checked(1);
     set_range(pages[0], 0x420, 0, 4, 1);
-    slider(pages[0], 0x420)->set_value(g_brush_size);
+    set_slider(pages[0], 0x420, g_brush_size);
 
     // Its heights
     button(pages[1], height_shape + 0x430)->set_checked(1);
     set_range(pages[1], 0x449, 0, 4, 1);
-    slider(pages[1], 0x449)->set_value(g_brush_size);
+    set_slider(pages[1], 0x449, g_brush_size);
     slider(pages[1], 0x421)->set_value(5);
     set_range(pages[1], 0x421, 5, 30, 5);
-    slider(pages[1], 0x421)->set_value(noise_force);
+    set_slider(pages[1], 0x421, noise_force);
 
     // What's laid on it
     set_range(pages[3], 0x48e, 1, 4, 1);
@@ -102,7 +108,8 @@ void MapEditor::fill_panel()
         button(pages[2], 0x457)->set_checked(1);
         break;
     }
-    button(pages[2], 0x454)->set_checked(field_8e8);
+    int chosen = field_8e8;
+    button(pages[2], 0x454)->set_checked(chosen);
 
     if (g_editor_bits & 0x8000) {
         for (i = 0; i < 5; i++)

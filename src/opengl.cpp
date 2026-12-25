@@ -2519,8 +2519,10 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 DAT_009dcd94 = 0;
             }
             int less = (int)(__int64)(g_cell_looks.elements[at].distance / DAT_00751908);
-            if (terrains)
-                DAT_00a20388->use(FUN_0056c310(x, y, 0), 0x1000 - less - DAT_00a30880);
+            if (terrains) {
+                Texture *looks = DAT_00a20388;
+                looks->use(FUN_0056c310(x, y, 0), 0x1000 - less - DAT_00a30880);
+            }
             else
                 DAT_00a20398->use(image, 0x1000 - less - DAT_00a30880);
             SET_FOG(&corners[0], g_cell_looks.elements[at].fog);
