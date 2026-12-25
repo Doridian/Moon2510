@@ -2494,7 +2494,7 @@ int ComboBox::make_combo_box(unsigned flags, const RECT *rect, Window *window, i
     }
     screen_place = place;
     place.bottom = look->called_font_first(0)->line_height - look->height + place.top;
-    if (flags & 0x400)                  // CBS_OEMCONVERT, whose name gives other code here
+    if (flags & CBS_NOINTEGRALHEIGHT)
         own |= COMBO_MARKS;
     switch (flags & 3) {
     case CBS_DROPDOWNLIST:
