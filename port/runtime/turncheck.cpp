@@ -8,7 +8,6 @@
 #include <string.h>
 #include "received.h"
 #include "received_bytes.h"
-#include "../platform/error.h"
 #include "../../src/network.h"
 #include "../../src/turnflags.h"
 #include "../../src/turnlink.h"
@@ -190,6 +189,6 @@ bool moon_turn_message_is_good(const BYTE *message, DWORD size, DWORD from)
         return false;
     if (has_head && is_good(code, state, all, from))
         return true;
-    platform::note("the network: a message of player %u's makes no sense: %u bytes, %d", from, size, code);
+    moon_refused("a message of player %u's makes no sense: %u bytes, %d", from, size, code);
     return false;
 }

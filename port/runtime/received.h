@@ -5,6 +5,10 @@
 
 #include <windows.h>
 
+// Told for each one that's refused: a line in the log for the first ones, and
+// after them only in what's kept for a fault (refused.cpp)
+void moon_refused(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
 // Whether a message for the turns' queue is one that it can read
 // (turncheck.cpp). With the turns' mutex held
 bool moon_turn_message_is_good(const BYTE *message, DWORD size, DWORD from);

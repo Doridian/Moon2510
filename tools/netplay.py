@@ -5,7 +5,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--boxes ID:LINE,...]
-             [--orders] [--cheat N] [--shot DIR] [--under N:COMMAND] [--compare]
+             [--orders] [--cheat N] [--garbage N] [--program PATH] [--shot DIR] [--under N:COMMAND] [--compare]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -19,7 +19,9 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     (port/harness/netgame.cpp). --orders: each program gives its units
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
-                    whether this check can fail. --shot: the screens at the end. --under: one program run
+                    whether this check can fail. --garbage: program N gives orders that make no
+                    sense, which mustn't harm any program (port/harness/garbage.cpp).
+                    --program: another build than --bits' (link --sanitize). --shot: the screens at the end. --under: one program run
                     under a debugger, 1:'gdb -batch -x SCRIPT --args'. --compare: only the traces
                     there are, build/<game>/port/net/N.trace
 
@@ -296,6 +298,9 @@ class Failed(Exception):
     pass
 
 
+PROGRAM: str | None = None                    # --program
+
+
 class Program:
     """A native program in the game."""
 
@@ -319,7 +324,7 @@ class Program:
              "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "1",
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **extra}
-        path = which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness")
         with open(self.directory / "log.txt", "wb") as log:
@@ -405,6 +410,8 @@ def play(args: argparse.Namespace) -> int:
                 extra["MOON_NET_BOXES"] = args.boxes
             own = [{"MOON_NET_ORDERS": str(args.seed * 100 + i + 1)} if args.orders else {}
                    for i in range(args.players)]
+            if args.garbage is not None:
+                own[args.garbage]["MOON_NET_GARBAGE"] = str(args.seed)
             if args.cheat is not None:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
             extra.update(own[0])
@@ -463,11 +470,15 @@ def main() -> int:
     ap.add_argument("--boxes")
     ap.add_argument("--orders", action="store_true")
     ap.add_argument("--cheat", type=int)
+    ap.add_argument("--garbage", type=int)
+    ap.add_argument("--program")
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--compare", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
+    global PROGRAM
+    PROGRAM = args.program
     if args.compare:
         return compare([OUT / f"{i}.trace" for i in range(args.players)], 1)
     return play(args)

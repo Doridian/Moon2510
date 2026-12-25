@@ -3,15 +3,42 @@
 // as many players, ids and characters as a message says it has, and puts a file
 // wherever its name says.
 #include <string.h>
+#include <vector>
 #include <windows.h>
+#include <zlib.h>
 #include "received.h"
 #include "received_bytes.h"
-#include "../platform/error.h"
 
 namespace {
 
 enum { PLACES = 15, PLAYERS = 15, SCRIPTS_MOST = 0xfd, FILES_MOST = 0x1000, NAME_MOST = 255 };
 enum { CHOICES_MOST = 0x100000 };       // the variables of a kind of game's script
+enum { UNPACKED_MOST = 0x200000 };      // a whole message
+
+// Both are sent packed by zlib, as the game's files are (MemoryStream, src/setupnetwork.cpp).
+// All of it unpacked, or nothing if it isn't whole or grows too large
+std::vector<BYTE> unpacked(const BYTE *bytes, int size)
+{
+    std::vector<BYTE> out;
+    z_stream stream = {};
+    if (size <= 0 || inflateInit(&stream) != Z_OK)
+        return out;
+    stream.next_in = const_cast<BYTE *>(bytes);
+    stream.avail_in = size;
+    int result = Z_OK;
+    while (result == Z_OK && out.size() < UNPACKED_MOST) {
+        size_t before = out.size();
+        out.resize(before + 0x1000);
+        stream.next_out = &out[before];
+        stream.avail_out = 0x1000;
+        result = inflate(&stream, Z_NO_FLUSH);
+        out.resize(out.size() - stream.avail_out);
+    }
+    inflateEnd(&stream);
+    if (result != Z_STREAM_END || stream.avail_in)
+        out.clear();
+    return out;
+}
 
 // What a guest says
 enum { SAYS_CHOICE = 1, SAYS_TRANSFER = 2, SAYS_NUMBER = 4, SAYS_STOP = 8, SAYS_NUMBER_10 = 0x10, SAYS_ALIVE = 0x20,
@@ -164,17 +191,19 @@ bool host_state_is_good(Bytes state, int first_scripts)
 
 bool moon_guest_message_is_good(const BYTE *message, int size, int player)
 {
-    if (guest_message_is_good(Bytes(message, size), player))
+    std::vector<BYTE> said = unpacked(message, size);
+    if (guest_message_is_good(Bytes(said.data(), (int)said.size()), player))
         return true;
-    platform::note("the network: what player %d says in the setup makes no sense: %d bytes", player, size);
+    moon_refused("what player %d says in the setup makes no sense: %d bytes", player, size);
     return false;
 }
 
 bool moon_host_state_is_good(const BYTE *state, int size, int scripts)
 {
-    if (host_state_is_good(Bytes(state, size), scripts))
+    std::vector<BYTE> said = unpacked(state, size);
+    if (host_state_is_good(Bytes(said.data(), (int)said.size()), scripts))
         return true;
-    platform::note("the network: the host's state makes no sense: %d bytes", size);
+    moon_refused("the host's state makes no sense: %d bytes", size);
     return false;
 }
 

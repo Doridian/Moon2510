@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../platform/error.h"
+#include "../../runtime/received.h"
 #include "../../runtime/worldsum.h"
 #include "../../../src/turns.h"
 #include "../../../src/array.h"
@@ -330,8 +330,7 @@ private:
 extern "C" int __stdcall FUN_00699880(int pause);
 
 // What's told of a message that's refused (port/runtime/turncheck.cpp)
-namespace platform {
-void note(const char *format, ...)
+void moon_refused(const char *format, ...)
 {
     g_machine->refused++;
     if (g_machine->network->tells()) {
@@ -342,7 +341,6 @@ void note(const char *format, ...)
         fprintf(stderr, "\n");
         va_end(arguments);
     }
-}
 }
 
 // The world, as far as there's one: the orders carried out, and what's put wrong by the test

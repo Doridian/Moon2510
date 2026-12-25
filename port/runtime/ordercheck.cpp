@@ -8,7 +8,6 @@
 #include <string.h>
 #include <windows.h>
 #include "received.h"
-#include "../platform/error.h"
 #include "../../src/command.h"
 #include "../../src/commandnumbers.h"
 #include "../../src/interface.h"
@@ -167,7 +166,7 @@ bool moon_order_is_good(const BYTE *order, int size, int player)
     int type = 0;
     if (size > (int)offsetof(CommandMessage, parameters) && *order == ORDER_COMMAND)
         memcpy(&type, order + offsetof(CommandMessage, command_type), 2);
-    platform::note("the network: an order of player %d's makes no sense: kind %d, type %#x, %d bytes", player,
-                   size ? *order : -1, type, size);
+    moon_refused("an order of player %d's makes no sense: kind %d, type %#x, %d bytes", player,
+                 size ? *order : -1, type, size);
     return false;
 }
