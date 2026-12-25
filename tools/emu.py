@@ -606,7 +606,7 @@ class Side:
             return own & mask | base & ~mask & M32
         at = self.when.get(a, -1)
         call = 0
-        if self.inp.change:
+        if self.inp.change and not OURS[0] <= a < STACK[0]:     # our code's own tables stay as they are
             for i in range(ncalls, max(at, 0), -1):
                 if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(self.trace.calls[i - 1].target).quiet:
@@ -786,7 +786,7 @@ class Side:
                 own = (s, t.stores[s][a])
                 break
         first = own[0] if own else 0
-        if self.inp.change and (self.image.real(a) is None):
+        if self.inp.change and self.image.real(a) is None and not OURS[0] <= a < STACK[0]:
             for i in range(segment, first, -1):
                 if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(t.calls[i - 1].target).quiet:

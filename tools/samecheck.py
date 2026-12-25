@@ -933,7 +933,7 @@ def compare(orig: Original, addr: int, name: str, was: Path, now: Path, runs: in
             out.notes.append(f"{what}, in {len(some)} runs: {', '.join(w for w, _ in places.most_common(3))}")
     kept = []
     for (kind, target), n in sorted(case.kept.items(), key=lambda k: -k[1]):
-        if may := case.may_change(kind, target):
+        if may := case.orig.may_change(kind, target):
             kept.append(f"{case.layout.path(kind)} over {case.target(target)} ({may})")
         else:
             out.kept += 1

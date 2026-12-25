@@ -398,6 +398,46 @@ class Original:
                     if side.flow.read_after(i.end, reg) and self.leaves(t, reg):
                         setattr(side.sites[i.end], name, True)
 
+    def may_change(self, kind: Kind, target: int) -> str:
+        """Whether a callee, or what it calls, has a store that may be to
+        such a cell: by the address, or by the offset in an object. Empty if
+        it has none. (One through a pointer to the cell, or by rep movs, isn't seen.)"""
+        o = self
+        if not o.text[0] <= target < o.text[1]:
+            return "Windows or a virtual function"
+        shape, off = kind
+        seen: set[int] = set()
+        work = [target]
+        unseen = 0
+        while work:
+            a = work.pop()
+            if a in seen:
+                continue
+            seen.add(a)
+            if len(seen) > 400:
+                return "it calls too much to tell"
+            for i in o.flow(a).ins.values():
+                t = i.target()
+                if i.name in ("call", "jmp"):
+                    if t is not None and o.text[0] <= t < o.text[1] and (i.name == "call" or t not in o.flow(a).ins):
+                        work.append(t)
+                    elif t is None and i.name == "call" and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base:
+                        unseen += 1
+                    continue
+                for n, op in enumerate(i.ops):
+                    if op.type == x86.X86_OP_IMM and shape == GLOBAL and 0 <= off - (op.imm & M32) < 0x1000 \
+                            and op.imm & M32 >= o.image.fixed[1]:
+                        return f"{a:08x} has its address"
+                    if op.type != x86.X86_OP_MEM or n or i.name in ("cmp", "test", "push") or i.name.startswith(("fld", "fcom", "fild")):
+                        continue
+                    d = op.mem.disp & M32
+                    if shape == GLOBAL:
+                        if d & ~3 == off or op.mem.index | op.mem.base and d >= IMAGE[0] and 0 <= off - d < 0x40000:
+                            return f"{a:08x} stores there"
+                    elif d < 0x10000 and d & ~3 == off and op.mem.base not in (x86.X86_REG_ESP, x86.X86_REG_EBP):
+                        return f"{a:08x} stores at +{off:x}"
+        return f"{unseen} virtual calls below it" if unseen else ""
+
     @functools.cache
     def quiet(self, target: int, deep: int = 0) -> bool:
         """Whether target stores nothing but in its own frame, nor what it
@@ -1600,46 +1640,6 @@ class Case(Runner):
                     parts += [part[:len(part) // 2], part[len(part) // 2:]]
         return sorted(self.layout.steady - had)
 
-    def may_change(self, kind: Kind, target: int) -> str:
-        """Whether a callee, or what it calls, has a store that may be to
-        such a cell: by the address, or by the offset in an object. Empty if
-        it has none. (One through a pointer to the cell, or by rep movs, isn't seen.)"""
-        o = self.orig
-        if not o.text[0] <= target < o.text[1]:
-            return "Windows or a virtual function"
-        shape, off = kind
-        seen: set[int] = set()
-        work = [target]
-        unseen = 0
-        while work:
-            a = work.pop()
-            if a in seen:
-                continue
-            seen.add(a)
-            if len(seen) > 400:
-                return "it calls too much to tell"
-            for i in o.flow(a).ins.values():
-                t = i.target()
-                if i.name in ("call", "jmp"):
-                    if t is not None and o.text[0] <= t < o.text[1] and (i.name == "call" or t not in o.flow(a).ins):
-                        work.append(t)
-                    elif t is None and i.name == "call" and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base:
-                        unseen += 1
-                    continue
-                for n, op in enumerate(i.ops):
-                    if op.type == x86.X86_OP_IMM and shape == GLOBAL and 0 <= off - (op.imm & M32) < 0x1000 \
-                            and op.imm & M32 >= o.image.fixed[1]:
-                        return f"{a:08x} has its address"
-                    if op.type != x86.X86_OP_MEM or n or i.name in ("cmp", "test", "push") or i.name.startswith(("fld", "fcom", "fild")):
-                        continue
-                    d = op.mem.disp & M32
-                    if shape == GLOBAL:
-                        if d & ~3 == off or op.mem.index | op.mem.base and d >= IMAGE[0] and 0 <= off - d < 0x40000:
-                            return f"{a:08x} stores there"
-                    elif d < 0x10000 and d & ~3 == off and op.mem.base not in (x86.X86_REG_ESP, x86.X86_REG_EBP):
-                        return f"{a:08x} stores at +{off:x}"
-        return f"{unseen} virtual calls below it" if unseen else ""
-
     def told_kept(self, o: Trace, u: Trace, kind: Kind, target: int) -> str:
         """Which of the two loads such a cell again after such a call, and whether the call may change it."""
         after = [{k[2] for k in t.reads if k[0] == CELL and 0 < k[2] <= len(t.calls)
@@ -1648,10 +1648,10 @@ class Case(Runner):
         who = f"only the original loads {cell} again after {call}, ours keeps it" if after[0] and not after[1] else \
             f"only ours loads {cell} again after {call}, the original keeps it" if after[1] and not after[0] else \
             f"{cell} is loaded before {call} in one and after it in the other"
-        may = self.may_change(kind, target)
+        may = self.orig.may_change(kind, target)
         if target >= CODES:     # a virtual one: the methods that there are at the slot
             there = self.orig.at_slot(self.layout.code_kinds[(target - CODES) // 16][1])
-            does = [f"{a:08x}: {m}" for a in there[:200] if (m := self.may_change(kind, a))]
+            does = [f"{a:08x}: {m}" for a in there[:200] if (m := self.orig.may_change(kind, a))]
             may = f"{len(does)} of the {len(there)} methods at that slot may: {'; '.join(does[:3])}" if does else ""
         return f"{who} ({may or 'no store to it found in it'})"
 

@@ -2304,6 +2304,22 @@ function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
 dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
 in line, so an empty list doesn't replace reading what no run reached.
 
+## Read before or after a call
+
+`array[i] = call()` works out the place after the call in VC6's code when it's
+written so, and before it when the place is a reference; an argument of an
+inline function is worked out before what the function does, and a `const &`
+one where it's used. The original has all of these, and where the callee
+changes the field in between, the two aren't the same. `make late-check`
+(`tools/latecheck.py`, Lost Souls) lists the candidates without running
+anything: beside each call that both versions make, the fields that one loads
+before it and the other only after it, if the callee may store at that offset.
+It follows straight code only, to the next call or the next way in or out, and
+tells fields by their offset alone. So a listed function is read (`FN=` shows
+both codes at the call), and some are nothing: two writes of a stream in
+another order, a value of a local's. None of the exact matches is listed.
+`equivcheck --change N` finds the same by running, where an input gets there.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
