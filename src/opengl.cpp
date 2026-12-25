@@ -995,6 +995,14 @@ extern "C" void __stdcall FUN_005f50c0(int on)
     g_glDisable(GL_FOG);
 }
 
+// Up to which row they're swapped with the ones below. The original stops short
+// of the last two of an even number, which stay the wrong way round
+#ifdef PORT
+#define MIDDLE_ROW(top, bottom) ((top + bottom + 1) / 2)
+#else
+#define MIDDLE_ROW(top, bottom) ((top + bottom) / 2)
+#endif
+
 extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom, DWORD *pixels)
 {
     g_glFinish();
@@ -1002,7 +1010,7 @@ extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom,
     int height = bottom - top;
     g_glReadPixels(left, g_device_height - bottom - (1 + ROWS_LOWER), width, height + 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     // OpenGL reads from the bottom up: swap the rows
-    for (int y = top; y < (top + bottom) / 2; y++) {
+    for (int y = top; y < MIDDLE_ROW(top, bottom); y++) {
         for (int x = left; x <= right; x++) {
             DWORD *a = pixels + (y - top) * width + (x - left);
             DWORD *b = pixels + (height - (y - top)) * (right - left + 1) + (x - left);

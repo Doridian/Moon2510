@@ -288,22 +288,27 @@ int __stdcall end_frame(int shown)
     return good;
 }
 
-// The top line first. (The original turns OpenGL's, which has the lowest
-// first, by exchanging lines from both ends, and stops short of the last two of
-// an even count. The game gets the same here.)
+// The top line first. What's asked for beyond the picture's edge is black: the
+// pointer's magnifier goes a column too far there (src/screendraw.cpp)
 void __stdcall read_screen(int left, int top, int right, int bottom, DWORD *pixels)
 {
     int width = right - left + 1, height = bottom - top + 1;
+    std::fill_n(pixels, (size_t)width * height, 0xff000000);
+    int from_x = std::max(left, 0), to_x = std::min(right + 1, (int)g_device_width);
+    int from_y = std::max(top, 0), to_y = std::min(bottom + 1, (int)g_device_height);
     draw_pass();
-    if (lost || !device->read(left, top, {width, height}, (uint32_t *)pixels)) {
+    if (lost || from_x >= to_x || from_y >= to_y)
+        return;
+    int inside_width = to_x - from_x;
+    std::vector<uint32_t> found((size_t)inside_width * (to_y - from_y));
+    if (!device->read(from_x, from_y, {inside_width, to_y - from_y}, found.data())) {
         lost = true;
-        memset(pixels, 0, (size_t)width * height * sizeof *pixels);
+        return;
     }
-    for (int i = 0; i < width * height; i++)
-        pixels[i] |= 0xff000000;
-    for (int y = (top + bottom) / 2 - top; y < height / 2; y++)
-        for (int x = 0; x < width; x++)
-            std::swap(pixels[y * width + x], pixels[(height - 1 - y) * width + x]);
+    const uint32_t *from = found.data();
+    for (int y = from_y; y < to_y; y++)
+        for (int x = from_x; x < to_x; x++)
+            pixels[(y - top) * width + (x - left)] = *from++ | 0xff000000;
 }
 
 // --- triangles --------------------------------------------------------------------------------------
