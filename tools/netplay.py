@@ -345,6 +345,7 @@ class OwnHub:
         self.file, self.random = file, random.Random(seed)
         self.loss, self.delay, self.jitter = loss / 100, delay / 1000, jitter / 1000
         self.counts = {"packets": 0, "lost": 0, "bytes": 0}
+        self.seconds: dict[tuple[str, tuple[str, int]], dict[int, int]] = {}    # bytes by second
         self.left: list[int] = []       # (nor who has left)
         self.text = ""
         self.late: list[tuple[float, int, socket.socket, bytes, tuple[str, int]]] = []
@@ -379,7 +380,9 @@ class OwnHub:
 
         def answers(back: socket.socket, guest: tuple[str, int]) -> None:
             while True:
-                self.hold(front, back.recv(65536), guest)
+                packet = back.recv(65536)
+                self.count("to a guest", guest, packet)
+                self.hold(front, packet, guest)
 
         def asks() -> None:
             while True:
@@ -388,11 +391,30 @@ class OwnHub:
                     backs[guest] = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                     backs[guest].bind(("127.0.0.1", 0))
                     threading.Thread(target=answers, args=(backs[guest], guest), daemon=True).start()
+                self.count("from a guest", guest, packet)
                 self.hold(backs[guest], packet, hub)
 
         threading.Thread(target=asks, daemon=True).start()
         threading.Thread(target=self.pass_on, daemon=True).start()
         return f"127.0.0.1:{front.getsockname()[1]}"
+
+    def count(self, way: str, guest: tuple[str, int], packet: bytes) -> None:
+        with self.changed:
+            seconds = self.seconds.setdefault((way, guest), {})
+            now = int(time.monotonic())
+            seconds[now] = seconds.get(now, 0) + len(packet)
+
+    def rates(self) -> list[str]:
+        """The bytes a second each way, of the guest with the most: on average, and in the busiest."""
+        found = []
+        with self.changed:
+            for way in ("from a guest", "to a guest"):
+                of_way = [seconds for (this, _), seconds in self.seconds.items() if this == way]
+                if of_way:
+                    mean = max(sum(s.values()) / len(s) for s in of_way)
+                    most = max(max(s.values()) for s in of_way)
+                    found.append(f"{way} {mean:.0f} bytes a second, {most} in the busiest")
+        return found
 
     def hold(self, by: socket.socket, packet: bytes, to: tuple[str, int]) -> None:
         with self.changed:
@@ -729,6 +751,9 @@ def play(args: argparse.Namespace) -> int:
                 program.stop()
             if any(hub.counts.values()):
                 print("netplay: the hub: " + ", ".join(f"{v} {k}" for k, v in hub.counts.items()))
+            if isinstance(hub, OwnHub):
+                for line in hub.rates():
+                    print(f"netplay: {line}")
     return failed | refused(args) | traces.tell(wanted)
 
 

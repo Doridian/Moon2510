@@ -9,6 +9,7 @@ import (
 type outgoing struct {
 	bytes   []byte
 	expires time.Time // when it isn't worth sending any more; zero: never
+	since   time.Time // when it was put in the queue
 	// told once, with no lock held: true when it was written, false when it was
 	// dropped. May be nil
 	finished func(written bool)
@@ -30,9 +31,9 @@ type queue struct {
 	changed  sync.Cond
 	items    []*outgoing
 	bytes    int
-	loose    int  // the bytes of those that can expire
-	inHand   bool // the writer has one that isn't written yet
-	ending   bool // nothing more comes
+	loose    int       // the bytes of those that can expire
+	inHand   *outgoing // the one that the writer has, which isn't written yet
+	ending   bool      // nothing more comes
 	finished chan struct{}
 }
 
@@ -55,6 +56,7 @@ func (q *queue) push(o *outgoing) bool {
 }
 
 func (q *queue) add(o *outgoing) {
+	o.since = time.Now()
 	q.items = append(q.items, o)
 	q.count(o, 1)
 	q.changed.Signal()
@@ -124,7 +126,7 @@ func (q *queue) remove(o *outgoing) bool {
 func (q *queue) next() *outgoing {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	q.inHand = false
+	q.inHand = nil
 	for len(q.items) == 0 {
 		if q.ending {
 			return nil
@@ -135,7 +137,7 @@ func (q *queue) next() *outgoing {
 	q.items[0] = nil
 	q.items = q.items[1:]
 	q.count(o, -1)
-	q.inHand = true
+	q.inHand = o
 	return o
 }
 
@@ -152,7 +154,7 @@ func (q *queue) write(send func(*outgoing) error) {
 			o.finish(false)
 			q.close()
 			q.mu.Lock()
-			q.inHand = false
+			q.inHand = nil
 			q.mu.Unlock()
 			return
 		}
@@ -196,8 +198,21 @@ func (q *queue) waiting() (items, bytes int) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	items = len(q.items)
-	if q.inHand {
+	if q.inHand != nil {
 		items++
 	}
 	return items, q.bytes
+}
+
+// oldest is since when the one at the front waits to be written; false: none does.
+func (q *queue) oldest() (time.Time, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.inHand != nil {
+		return q.inHand.since, true
+	}
+	if len(q.items) > 0 {
+		return q.items[0].since, true
+	}
+	return time.Time{}, false
 }

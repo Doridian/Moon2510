@@ -271,8 +271,11 @@ int main(int, char **arguments)
         return 0;
     if (!strcmp(what, "refused")) {
         CHECK(!KEPT(link_host("127.0.0.1:0", "x", invite, sizeof invite)));
-        puts(link_error());
-        CHECK(!KEPT(link_join("x", "x")) && *link_error());
+        char why[256];
+        snprintf(why, sizeof why, "%s", link_error());
+        puts(why);
+        CHECK(strstr(why, "Playing over a network"));   // (words for a player)
+        CHECK(!KEPT(link_join("x", "x")) && !strcmp(link_error(), why));
         LinkEvent event;
         CHECK(!KEPT(link_next(&event, room, sizeof room)));
         return 0;

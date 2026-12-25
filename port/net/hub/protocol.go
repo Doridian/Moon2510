@@ -5,7 +5,8 @@
 // Everything that has to arrive goes over one stream that the client opens, in
 // frames: a kind (a byte), the size of what follows (4 bytes, little-endian as
 // all numbers here), and that. Messages that may be lost are datagrams, and
-// frames where they are too large for one.
+// frames where they are too large for one. A second stream has what the host says of the
+// session while the first is held up: players put out, the description.
 package hub
 
 import (
@@ -17,7 +18,7 @@ import (
 )
 
 // Version is the protocol's: programs of different ones don't play together.
-const Version = 1
+const Version = 2
 
 // The most of each, as port/net/link.h has them.
 const (
@@ -71,6 +72,7 @@ const (
 	tellsDone        = 8  // a message's number (4), 1 written, 0 its player is gone (1)
 	tellsDescription = 9  // the session's description
 	tellsOut         = 10 // why (1): the last there is
+	tellsInvite      = 11 // to the host: the invite that's good from now on
 )
 
 // A datagram: who it's for (to the hub) or from (from it) (4), the message.
@@ -94,6 +96,7 @@ const (
 	refusedVersion = 1
 	refusedKey     = 2
 	refusedFull    = 3
+	refusedAddress = 4
 )
 
 var errNonsense = errors.New("what came makes no sense")
@@ -180,6 +183,17 @@ func mostOfHubs(kind byte) int {
 		return 5
 	case tellsDescription:
 		return DescriptionMost
+	case tellsInvite:
+		return InviteMost - 1
+	}
+	return -1
+}
+
+// mostOfControl is for the second stream, which is only read for what the host says of
+// the session.
+func mostOfControl(kind byte) int {
+	if kind == saysPutOut || kind == saysDescription {
+		return mostOfClients(kind)
 	}
 	return -1
 }
