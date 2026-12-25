@@ -7,8 +7,8 @@
 #include "globals.h"
 #include "index.h"
 #include "names.h"
+#include "controlflags.h"
 
-extern "C" float g_screen_scale;        // the interface's scale, across
 extern "C" HINSTANCE g_instance;        // the program's texts
 
 extern "C" void __stdcall name_by_race(WideText *name, int race);
@@ -17,13 +17,14 @@ extern "C" int __stdcall FUN_00494330(ByteText *out);
 extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directory,
                                               const char *name, ...);
 // A text cut into lines of a width: how many
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
+extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int most,
                                    int b);
 
 #pragma inline_depth(255)
 
 // The larger of two, as the library's max has it
-static __forceinline const int &larger_of(const int &a, const int &b) { return a < b ? b : a; }
+static __forceinline const int &larger_of(const int &first,
+                                          const int &second) { return first < second ? second : first; }
 
 // --- the players' names ---------------------------------------------------------
 
@@ -63,7 +64,8 @@ void StatisticsDialog::show_player_names()
         TextControl *name = (TextControl *)allocate_cleared(sizeof(TextControl));
         name = name ? name->construct() : 0;
         name->make_text(g_player_name_text.chars(), 0x9000000c, &where, this, 0x6042, look);
-        name->control_flags = (statistics.elements[i].field_134 + 1) << 8 | name->control_flags & ~0x3f00;
+        name->control_flags = (statistics.elements[i].field_134 + 1) << 8
+                              | name->control_flags & ~CONTROL_VARIANT;
         name->update();
     }
 }
@@ -182,14 +184,14 @@ static __forceinline int width_of(const WideText &text, Look *look)
 }
 
 // The bar of a player's number, or none
-static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int i, int control, int j)
+static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int line, int control, int player)
 {
-    if (page->graph_lines.elements[i].line_bits & 1) {
+    if (page->graph_lines.elements[line].line_bits & 1) {
         ProgressBar *made = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
         made = made ? made->construct() : 0;
         made->make_progress_bar(0x90800000, &bar, page, control + 0x6e80, 0);
         made->set_range(0, 100);
-        made->set_value(page->graph_lines.elements[i].grown_shares.elements[j]);
+        made->set_value(page->graph_lines.elements[line].grown_shares.elements[player]);
         page->bars.set_at_grow(page->bars.count, made);
     } else {
         int index = page->bars.count;
@@ -199,20 +201,22 @@ static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int i, int co
 }
 
 // The number itself, in the player's colour
-static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int i,
-                                     int control, int j)
+static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int line,
+                                     int control, int player)
 {
     TextControl *number = (TextControl *)allocate_cleared(sizeof(TextControl));
     number = number ? number->construct() : 0;
     // The number of units of a kind the player never had is a dash
-    if (page->graph_lines.elements[i].line_bits & 0x20
-        && !page->graph_lines.elements[i].numbers.elements[j])
+    if (page->graph_lines.elements[line].line_bits & 0x20
+        && !page->graph_lines.elements[line].numbers.elements[player])
         g_widest_number_text.assign(L'-');
     else
-        format_wide(&g_widest_number_text, L"%d", page->graph_lines.elements[i].grown_numbers.elements[j]);
+        format_wide(&g_widest_number_text, L"%d",
+                    page->graph_lines.elements[line].grown_numbers.elements[player]);
     number->make_text(g_widest_number_text.chars(), 0x90000001, &place, page, control + 0x6f00,
                       number_look);
-    number->control_flags = (page->statistics->elements[j].field_134 + 1) << 8 | number->control_flags & ~0x3f00;
+    number->control_flags = (page->statistics->elements[player].field_134 + 1) << 8
+                            | number->control_flags & ~CONTROL_VARIANT;
     number->update();
     int index = page->texts.count;
     page->texts.set_size(index + 1);
@@ -233,13 +237,13 @@ static __forceinline void place_picture(RECT &title, int line_height, int width,
 
 // The place of a column's name, on two lines where it's too wide
 static __forceinline void place_name(StatisticsPage *page, RECT &title, Look *look,
-                                     int line_height, int i, int width, int y, int middle,
+                                     int line_height, int line, int width, int y, int middle,
                                      int &column)
 {
     if (wrap_text(&g_widest_number_text, width, look, 2, 0) > 1) {
         title.top = y - scaled(0.0f) / 2;
         title.bottom = title.top + line_height * 2;
-        if (page->graph_lines.elements[i].line_bits & 0x40) {
+        if (page->graph_lines.elements[line].line_bits & 0x40) {
             SIZE size = measure_text(g_widest_number_text.chars(), 0, look->found_font_first(0),
                                      -1, 0);
             if (size.cx > width) {

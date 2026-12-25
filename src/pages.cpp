@@ -16,6 +16,8 @@
 #include "buildingkind.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "windowmessages.h"
+#include "constructionids.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const g_null_object_pages = 0;
@@ -24,7 +26,6 @@ extern "C" CountedObject *g_selected_object;
 // Which panels are shown: bit 4 the game's pages, 5 the labs' and factories'
 extern "C" unsigned g_panels_shown;
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
-extern "C" float g_screen_scale;        // the interface's scale
 class CommandType;
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
@@ -203,15 +204,15 @@ SelectionPage *SelectionPage::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-void SelectionPage::set_bars(int a, int most, int b, int most_b)
+void SelectionPage::set_bars(int hit_points, int most_hit_points, int shield, int most_shield)
 {
-    if (hit_point_bar && most > 0)
-        hit_point_bar->set_value(a * 100 / most);
-    if (short_hit_point_bar && most > 0)
-        short_hit_point_bar->set_value(a * 100 / most);
+    if (hit_point_bar && most_hit_points > 0)
+        hit_point_bar->set_value(hit_points * 100 / most_hit_points);
+    if (short_hit_point_bar && most_hit_points > 0)
+        short_hit_point_bar->set_value(hit_points * 100 / most_hit_points);
     // The first bar alone, or its other one beside the second
     if (shield_bar) {
-        if (most_b > 0) {
+        if (most_shield > 0) {
             if (!shield_bar->visible()) {
                 shield_bar->set_shown(5);
                 if (hit_point_bar)
@@ -219,7 +220,7 @@ void SelectionPage::set_bars(int a, int most, int b, int most_b)
                 if (short_hit_point_bar)
                     short_hit_point_bar->set_shown(5);
             }
-            shield_bar->set_value(b * 100 / most_b);
+            shield_bar->set_value(shield * 100 / most_shield);
         } else if (shield_bar->visible()) {
             shield_bar->set_shown(0);
             if (hit_point_bar)
@@ -1216,7 +1217,7 @@ int BuildingsPage::make_buildings_page(TabControl *tabs, int index)
 int BuildingsPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         empty_objects(g_page_buildings);
         shown_hit_points.clear();
         shown_shields.clear();
@@ -1664,7 +1665,7 @@ int VehiclesPage::make_vehicles_page(TabControl *tabs, int index)
 int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 0x11: {
+    case TOLD_LINE_CHOSEN: {
         int line = sort_list->selection();
         int old = chosen_sort;
         if (line != -1 && line < listed_sorts.count) {
@@ -1680,7 +1681,7 @@ int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned posit
             refill();
         return 1;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_interface)
             g_interface->vehicles_sort = chosen_sort;
         for (int i = 0; i < 14; i++) {
@@ -1845,7 +1846,7 @@ void VehiclesPage::make_sort_list()
     }
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
     sort_list = list ? list->construct() : 0;
-    sort_list->make_list(0x90000400, &rect, this, 0x6013, 0);
+    sort_list->make_list(0x90000400, &rect, this, ITEMS_SORTS, 0);
     refill_sorts();
 }
 
@@ -2552,7 +2553,7 @@ void ProductionPanel::show_builder(CountedObject *object)
     close_page_tips();
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     page_tabs = tabs ? tabs->construct() : 0;
-    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
+    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, CONSTRUCTION_KINDS, 0);
     set_vehicle(g_page_builder, object);
     for (int i = 0, tab = 0; i < 4; i++) {
         if (!LS_004f40d0((CActive *)g_page_builder, i))

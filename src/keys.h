@@ -22,7 +22,7 @@ extern "C" int g_command_places[0x196];  // the places by number, or -1
 
 // The keys given now, by the commands' places
 struct Type_0075eb70 {
-    int command_number;                 // 0: 0x459320 finds none
+    int command_number;                 // 0: none
     int key;                            // the key, or 0
     int held_key;                       // the one held with it, or 0
 };
@@ -70,7 +70,7 @@ struct Options {
     Type_0075eb70 keys[210];            // the keys, by the commands' places
 };
 
-extern "C" unsigned g_forbidden_commands;  // what the scripts keep the player from (0x574c50):
+extern "C" unsigned g_forbidden_commands;  // what the scripts keep the player from:
                                         // bits 0 to 2 the commands 153, 152 and 154
 
 extern "C" BYTE g_keyboard[256];          // the keyboard's state (DirectInput's: 0x80 down)

@@ -6,6 +6,7 @@
 #include "game.h"
 #include "view.h"
 #include "views.h"
+#include "dialogflags.h"
 
 extern "C" int g_game_state;            // the game's state: 3 and up: no game is shown
 extern "C" int g_ticks_a_second;        // ticks a second
@@ -34,7 +35,7 @@ extern "C" int make_map_window();
 extern "C" int make_selection_panel();
 extern "C" int make_message_window();
 extern "C" int __stdcall close_screen_windows(int keep);
-extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
+extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
 
 // The level's map
 extern "C" int __stdcall FUN_00569ab0(MapScroller *map);        // it's gone
@@ -82,14 +83,16 @@ static __forceinline int make_screen()
     return 1;
 }
 
-extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b)
+extern "C" void __stdcall FUN_0064f0f0(int bar_is_below, DWORD bits, int map_at_far_end)
 {
     if (g_game_state < GAME_NONE) {
-        g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
+        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
+                                ^ g_panels_shown.bits) & 0xf;
         close_screen_windows(1);
         make_screen();
     } else
-        g_panels_shown.bits ^= (((a ? 8 : 0) | (b ? 4 : 0) | bits) ^ g_panels_shown.bits) & 0xf;
+        g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
+                                ^ g_panels_shown.bits) & 0xf;
 }
 
 extern "C" int __stdcall FUN_0064f220(DWORD bits)
@@ -128,13 +131,13 @@ extern "C" void __stdcall show_production_panel(int show)
         return;
     if (!(g_panels_shown.bits & 0x20) && !show)
         return;
-    if (g_production_panel->style & 0x20 && !(g_selection_panel->dialog_flags & 0xff000000)) {
+    if (g_production_panel->style & 0x20 && !(g_selection_panel->dialog_flags & DIALOG_SLIDING)) {
         // The panels placed for the one that takes the width, if it has changed
-        if (!(g_production_panel->dialog_flags & 0xff000000) && !(g_production_panel->style & 0x10000000)) {
-            if ((g_selection_panel->style & 0x10000000 && !(g_panels_shown.bits & 0x20000))
-                || (!(g_selection_panel->style & 0x10000000) && g_panels_shown.bits & 0x20000)) {
+        if (!(g_production_panel->dialog_flags & DIALOG_SLIDING) && !(g_production_panel->style & WS_VISIBLE)) {
+            if ((g_selection_panel->style & WS_VISIBLE && !(g_panels_shown.bits & 0x20000))
+                || (!(g_selection_panel->style & WS_VISIBLE) && g_panels_shown.bits & 0x20000)) {
                 DWORD bits;
-                if (g_selection_panel->style & 0x10000000)
+                if (g_selection_panel->style & WS_VISIBLE)
                     bits = g_panels_shown.bits | 0x20000;
                 else
                     bits = g_panels_shown.bits & ~0x20000;

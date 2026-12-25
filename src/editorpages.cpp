@@ -9,7 +9,6 @@
 #include "editorwidgets.h"
 #include "editorwater.h"
 
-extern "C" const char g_empty_text[];
 extern "C" const char DAT_00754610[];       // ?
 extern "C" const WCHAR g_wide_integer_format[];  // %d
 

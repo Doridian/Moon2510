@@ -75,8 +75,8 @@ __forceinline void remove_numbers(A &array, int index)
 class __declspec(novtable) WordLineArrayBase {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual WordLineArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline WordLineArrayBase()
@@ -125,8 +125,8 @@ inline void destruct_elements(TabCharacters *elements, int count)
 class __declspec(novtable) TabCharactersArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual TabCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline TabCharactersArray()
@@ -168,8 +168,8 @@ struct TextTab {
 class __declspec(novtable) TextTabArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual TextTabArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
     __forceinline TextTabArray()
@@ -206,8 +206,8 @@ public:
     };
 
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual BrokenLineTable *deleting_destructor(unsigned flags);   // the deleting destructor
 
     BrokenLineTable *construct(int block);      // the constructor

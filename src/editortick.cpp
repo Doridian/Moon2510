@@ -1,4 +1,4 @@
-// The map editor's tick (0x6a3c20): the marks at the mouse brought to its
+// The map editor's tick: the marks at the mouse brought to its
 // tile, and one of the commands waiting done.
 #include <windows.h>
 #include <stdio.h>
@@ -21,7 +21,6 @@ extern "C" BYTE g_left_shift_key;           // shift's state
 extern "C" float g_basic_colours[3];        // a light's colour: red, green, blue
 extern "C" int DAT_00a308b4;                // the terrain's light is to be made again
 extern "C" const char DAT_00754418[];       // teren%d
-extern "C" const char g_empty_text[];
 
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
 extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
@@ -323,7 +322,7 @@ static __forceinline void next_command()
     clear(g_editor_commands[i], 0);
 }
 
-int MapEditor::tick(int a)
+int MapEditor::tick(int unused)
 {
     int x = g_tile_under_mouse_x, y = g_tile_under_mouse_y;
     int pressed;                            // as in mouse_over_tile

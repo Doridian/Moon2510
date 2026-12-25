@@ -31,11 +31,11 @@ extern "C" int g_frame_count;           // the tick
 extern "C" unsigned g_panels_shown;     // bits: the panels shown
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int a);  // the console's text shown
+extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);  // the console's text shown
 extern "C" int __stdcall show_message(const WCHAR *text);
 extern "C" void __stdcall colour_text_called(WideText *text, int colour);     // in a colour,
 extern "C" void __stdcall name_by_race(WideText *text, int race);             // or a race's
-extern "C" Dialog *__stdcall open_statistics(int a);        // a dialog made
+extern "C" Dialog *__stdcall open_statistics(int paused);   // a dialog made
 extern "C" void __stdcall switch_later_record(int index, const ProductionRecord *record);
 
 static inline int player_number(const PlayerPart *part)
@@ -289,15 +289,15 @@ void GameInterface::object_removed(CountedObject *object)
         ((ConstructionDialog *)dialog)->object_removed(object);
 }
 
-void GameInterface::FUN_00489510(Building *building, int a)
+void GameInterface::FUN_00489510(Building *building, int by_change)
 {
     if (building->building_kind == BUILDING_POWER_PLANT
         || building->building_kind == BUILDING_ENERGY_TRANSMITTER) {
         if (reach_ticks_left >= 0) {
-            if (!a)
+            if (!by_change)
                 changed_reaches = 0;
         } else {
-            changed_reaches = a;
+            changed_reaches = by_change;
             reach_ticks_left = 0;
         }
     }
@@ -344,7 +344,7 @@ extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, cons
 extern "C" int __stdcall FUN_00553de0(const ByteText *name);
 class Type_00789d50;
 extern "C" Type_00789d50 g_film_names;
-extern "C" void __stdcall show_films(Type_00789d50 *queue, int a);
+extern "C" void __stdcall show_films(Type_00789d50 *queue, int film);
 
 static __forceinline void tell(const ByteText &name)
 {
@@ -352,13 +352,13 @@ static __forceinline void tell(const ByteText &name)
         show_films(&g_film_names, FUN_00553de0(&name));
 }
 
-void GameInterface::research_item_done(int item, int a)
+void GameInterface::research_item_done(int item, int silent)
 {
     if (build_page)
         build_page->refill();
     if (g_production_panel)
         g_production_panel->research_done(item);
-    if (!a) {
+    if (!silent) {
         const char *text = g_parameters.items.elements[item].field_20;
         if (text) {
             ByteText name;
@@ -398,16 +398,16 @@ void GameInterface::record_added(int id)
 }
 
 // Something of an object changed: 1 and 2 a building's
-void GameInterface::object_changed(CActive *unit, int a)
+void GameInterface::object_changed(CActive *unit, int change)
 {
     if (selection_page)
-        selection_page->object_changed(unit, a);
+        selection_page->object_changed(unit, change);
     if (buildings_page && IS_A(unit, OBJECT_BUILDING)
-        && ((BYTE)a == 1 || (BYTE)a == 2))
+        && ((BYTE)change == 1 || (BYTE)change == 2))
         buildings_page->refill();
     if (OPEN() && DIALOG(10) && ((ConstructionDialog *)dialog)->changes_buildings()
         && IS_A(unit, OBJECT_BUILDING))
-        ((ConstructionDialog *)dialog)->object_changed(unit, a);
+        ((ConstructionDialog *)dialog)->object_changed(unit, change);
 }
 
 void GameInterface::labs_changed()
@@ -589,7 +589,7 @@ void GameInterface::resume_or_refresh(int resumed)
     }
 }
 
-void GameInterface::show_pause(int paused, int a)
+void GameInterface::show_pause(int paused, int always_marked)
 {
     if (!child(g_text_panel, 0x2112))
         return;
@@ -602,7 +602,7 @@ void GameInterface::show_pause(int paused, int a)
         text.buffer = g_pause_mode_in_interface_1_text.buffer;
         text.buffer->references++;
         int bits = g_turn_flags;
-        if (bits & 4 && (~bits & 1 || paused_by_own || a)) {
+        if (bits & 4 && (~bits & 1 || paused_by_own || always_marked)) {
             text.assign(L"<l4>");
             text.append(g_pause_mode_in_interface_1_text.buffer->text);
         }
@@ -614,10 +614,10 @@ void GameInterface::show_pause(int paused, int a)
     }
 }
 
-void GameInterface::show_pause_if_paused(int a)
+void GameInterface::show_pause_if_paused(int always_marked)
 {
     if (is_paused())
-        show_pause(1, a);
+        show_pause(1, always_marked);
 }
 
 // --- what's selected --------------------------------------------------------
@@ -643,12 +643,12 @@ int GameInterface::select_too(CountedObject *object)
     return selected;
 }
 
-int GameInterface::select_only(CountedObject *object, int a)
+int GameInterface::select_only(CountedObject *object, int told)
 {
     unselect(0);
     if (!object)
         return 1;
-    return select((CActive *)object, a, level_index);
+    return select((CActive *)object, told, level_index);
 }
 
 // --- the panel's tabs -------------------------------------------------------
@@ -1010,18 +1010,18 @@ int GameInterface::mouse_moved_over_map(const Position *position, BYTE keys)
     return 1;
 }
 
-int GameInterface::right_pressed_on_map(const Position *position, int b)
+int GameInterface::right_pressed_on_map(const Position *position, int keys)
 {
     right_button_down = 1;
     return 1;
 }
 
-int GameInterface::FUN_00488420(const Position *position, int b)
+int GameInterface::FUN_00488420(const Position *position, int keys)
 {
     return 1;
 }
 
-int GameInterface::right_released_on_map(const Position *position, int b)
+int GameInterface::right_released_on_map(const Position *position, int keys)
 {
     if (right_button_down) {
         right_button_down = 0;
@@ -1056,12 +1056,7 @@ void GameInterface::choose_order_cursor(int keys)
     }
 }
 
-// The rectangle the mouse drags, by its corners
-extern "C" int g_drawn_left;            // x,
-extern "C" int g_drawn_right;
-extern "C" int g_drawn_top;             // and y
-extern "C" int g_drawn_bottom;
-
+// The tiles in sight
 void GameInterface::get_shown_tiles(RECT *out)
 {
     int x1 = g_drawn_left;

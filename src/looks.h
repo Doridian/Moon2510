@@ -10,12 +10,10 @@
 #include "building.h"
 #include "widgets.h"
 
-// The room for a rectangle's 0x34 bytes, given back to where 0x461250 has it
-// from
+// The room for a rectangle's 0x34 bytes, given back to its pool (src/pool.cpp)
 extern "C" void __stdcall FUN_00461390(void *block);
 
-// A rectangle of a texture on the screen (0x5c bytes; vtable 0x73c8ac, one
-// slot). Its moments are ticks (g_frame_count).
+// A rectangle of a texture on the screen (0x5c bytes). Its moments are ticks (g_frame_count).
 class ScreenPicture {
 public:
     virtual ScreenPicture *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -135,8 +133,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// What the game reads once and keeps for each file with fonts, by its name
-// (0x65d500): an array of its fonts, and one of their textures. MFC's CMap
+// What the game reads once and keeps for each file with fonts, by its name:
+// an array of its fonts, and one of their textures. MFC's CMap
 // by a text
 template <class T, class V>
 class NameMap {
@@ -272,8 +270,8 @@ public:
     }
 
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual LineCharacters *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void FUN_00496090(int size, int grow, int release);     // WordArray's
@@ -297,8 +295,8 @@ public:
     }
 
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual LineCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -313,8 +311,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// What a window is drawn as in one state (0x98 bytes; vtable 0x73c8bc, one
-// slot)
+// What a window is drawn as in one state (0x98 bytes)
 class WindowLook : public Counted {
 public:
     WindowLook *construct();            // the constructor

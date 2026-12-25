@@ -23,8 +23,9 @@ extern "C" const char DAT_00750e1c[];   // a made-up name's form
 extern "C" const char DAT_00750e24[];   // the texture for the ones that aren't there
 extern "C" const char g_teren_name[];   // the terrain's names start so
 extern "C" const char DAT_00750b30[];   // the banner's name
-extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides, int *b,
-                                      int *c);
+extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides,
+                                      int *second_count,
+                                      int *first_count);
 
 class Class_0073ae30 { public: static const Vftable vftable; };     // the sorted array's base
 
@@ -304,36 +305,36 @@ void Texture::find_flags()
     }
 }
 
-void Texture::set_image_counts(unsigned a, unsigned b, unsigned c)
+void Texture::set_image_counts(unsigned third_count, unsigned second_count, unsigned first_count)
 {
     BYTE shift = 0;
     unsigned bit = 1;
     third_mask = second_mask = first_mask = 0;
     first_shift = 0;
     field_1b = 4;
-    while (c > 1) {
+    while (first_count > 1) {
         first_mask |= bit;
         bit += bit;
-        c >>= 1;
+        first_count >>= 1;
         shift++;
         field_1b--;
     }
     third_shift = shift;
     bit = 1;
-    while (a > 1) {
+    while (third_count > 1) {
         third_mask |= bit;
-        if (a > 2 && a & 1)
-            a++;
-        a >>= 1;
+        if (third_count > 2 && third_count & 1)
+            third_count++;
+        third_count >>= 1;
         bit += bit;
         shift++;
     }
     second_shift = shift;
     bit = 1;
-    while (b > 1) {
+    while (second_count > 1) {
         second_mask |= bit;
         bit += bit;
-        b >>= 1;
+        second_count >>= 1;
     }
 }
 

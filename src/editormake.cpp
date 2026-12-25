@@ -12,7 +12,6 @@
 #include "mission.h"
 
 extern "C" HINSTANCE g_instance;            // the texts' module
-extern "C" const char g_empty_text[];
 
 extern "C" Level *__stdcall FUN_00469370(int width, int height);
 extern "C" int __stdcall FUN_00478740(const char *text);

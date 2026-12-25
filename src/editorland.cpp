@@ -1,4 +1,4 @@
-// What the map editor does to the ground (0x6ab5f0 to 0x6c4b20): the kinds of
+// What the map editor does to the ground: the kinds of
 // its corners, its heights, its water, its resources and its tunnels. Three
 // of these the game uses too: whether a building's place is flat enough
 // (can_be_levelled, is_flat_enough), and a field's resources counted (resources_of_field).
@@ -55,8 +55,8 @@ extern "C" int g_bridge_height_tolerance;  // how much a building's edge may ris
 extern "C" int g_most_tile_bend;        // how much a tile may bend,
 extern "C" int g_most_tile_rise;        // and how much it may rise
 
-static __forceinline int lower(int a, int b) { return a < b ? a : b; }
-static __forceinline int higher(int a, int b) { return a >= b ? a : b; }
+static __forceinline int lower(int first, int second) { return first < second ? first : second; }
+static __forceinline int higher(int first, int second) { return first >= second ? first : second; }
 
 // Whether a tile of these four corners' heights is flat enough: the slope
 // too, along the diagonal its lowest and highest corners say
@@ -171,8 +171,6 @@ extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *hei
 
 // --- the resources ----------------------------------------------------------
 
-extern "C" int g_resource_load;
-extern "C" int g_money_per_load;
 extern "C" const WCHAR g_wide_number_format[];  // %d
 
 // A number shown in the resources' window, as the money it's worth
@@ -187,7 +185,7 @@ static __forceinline void show_worth(Dialog *const &window, int id, int resource
 
 void MapEditor::change_resources(int left, int top, int right, int bottom, int keys)
 {
-    if (keys & 1) {
+    if (keys & MK_LBUTTON) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
                 int now = g_resources[y][x] + resource_step;
@@ -197,7 +195,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
                 g_resources[y][x] = now;
                 tell_map(4, x, y, 0);
             }
-    } else if (keys & 2) {
+    } else if (keys & MK_RBUTTON) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
                 int now = g_resources[y][x] - resource_step;
@@ -585,7 +583,7 @@ extern "C" RECT __stdcall FUN_006b0cd0(int x, int y, int height)    // or lowere
 RECT MapEditor::change_water(int x, int y, int keys)
 {
     Level *level = g_current_level;
-    int raised = keys & 1;
+    int raised = keys & MK_LBUTTON;
     if (raised && !(buttons & 1)) {
         for (int row = level->edges.top; row < level->edges.bottom; row++)
             for (int column = level->edges.left; column < level->edges.right; column++)
@@ -597,7 +595,7 @@ RECT MapEditor::change_water(int x, int y, int keys)
     int water = g_water_height[y][x] & 0x1fff;
     if (raised)
         return raise_water(x, y, max(water, ground) + 5);
-    if (keys & 2) {
+    if (keys & MK_RBUTTON) {
         if (water - ground > -5)
             water -= 5;
         return FUN_006b0cd0(x, y, water);
@@ -652,7 +650,7 @@ extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom)
 
 // --- the objects and the tunnels --------------------------------------------
 
-// The first object of the kind 0x1020201 or 0x201 on a tile: its slot 16
+// The first artefact or piece of scenery on a tile, taken off the map
 extern "C" void __stdcall FUN_006b1500(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];

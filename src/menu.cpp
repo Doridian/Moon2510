@@ -7,8 +7,6 @@
 // The null item the slots are cleared with
 static MenuItem *const g_null_menu_item = 0;
 
-extern "C" float g_dialog_unit_scale;   // the height a dialog's units are scaled by
-extern "C" float g_screen_scale;        // and the width
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
 extern "C" void __stdcall give_keys_to(Window *window, int mouse);
@@ -117,7 +115,7 @@ int MenuItem::own_state()
     return item_flags & 0x3fff;
 }
 
-void MenuItem::own_draw_window(int a)
+void MenuItem::own_draw_window(int how)
 {
     Window::draw_window(0);
 }

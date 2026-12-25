@@ -1,4 +1,4 @@
-// Where a mission is chosen (0x66b6f0 to 0x66e430): the button over the base's
+// Where a mission is chosen: the button over the base's
 // view that opens it, or ends the mission from its view, and the window: a
 // globe that turns, with a mark for each mission, its list and what's said of
 // each.
@@ -17,6 +17,7 @@
 #include "views.h"
 #include "widgets.h"
 #include "port.h"
+#include "windowmessages.h"
 
 // g_mission_window_state's bits
 enum {
@@ -67,7 +68,6 @@ extern "C" int g_screen_width, g_screen_height;  // the screen's size
 extern "C" RECT g_compass_place;        // the compass' place
 extern "C" ScreenState g_panels_shown;
 extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
-extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" int g_controls_have_tips;    // whether the controls have tips
 extern "C" int g_campaign_mesh_index;   // the meshes the campaign shows, by number: 8 and up the
                                         // others
@@ -104,7 +104,6 @@ extern "C" void __stdcall pause_game(int paused);
 extern "C" int __stdcall FUN_00465980(int mission);
 extern "C" void __stdcall start_chosen_mission(int mission);  // the mission chosen started
 extern "C" void FUN_00572310();
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
 extern "C" const char g_end_mission_key[];  // translateEndMission
 extern "C" const char g_choose_mission_key[];  // translateChooseMission
@@ -271,7 +270,7 @@ extern "C" int FUN_0066b870()
 extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 1: {
+    case TOLD_OPENED: {
         RECT rect = { 0, 0, 0, 0 };
         Text text;
         rect = window->shown_place_called();
@@ -312,7 +311,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
         }
         break;
     }
-    case 0:
+    case TOLD_USED:
         if (id == BUTTON) {
             if (g_mission_window_state & MISSION_CHOOSE) {
                 window->close(-1);
@@ -324,7 +323,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
             }
         }
         break;
-    case 2: {
+    case TOLD_CLOSED: {
         if (g_mission_window_state & MISSION_CHOOSE) {
             g_mission_window_state = g_mission_window_state & ~MISSION_CHOOSE | MISSION_OPEN;
         } else if (g_mission_window_state & MISSION_END) {
@@ -356,7 +355,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
 extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         g_mission_window_state &= ~(MISSION_WINDOW | MISSION_OPEN);
         if (g_chosen_mission >= 0) {
             start_chosen_mission(g_chosen_mission);
@@ -368,7 +367,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
         }
         g_chosen_mission = -1;
         break;
-    case 1:
+    case TOLD_OPENED:
         FUN_0066cc90(window);
         if (!is_paused()) {
             g_mission_window_state |= MISSION_PAUSED;
@@ -376,7 +375,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
         }
         g_mission_window_state |= MISSION_OPEN;
         break;
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case PICKED: {
             MeshButton *globe = (MeshButton *)window->control(GLOBE);
@@ -415,7 +414,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
             break;
         }
         break;
-    case 0x11:                          // a line of a list chosen
+    case TOLD_LINE_CHOSEN:              // a line of a list chosen
         if (id == MISSIONS)
             choose_mission(window, param);
         break;
@@ -729,9 +728,6 @@ extern "C" const char DAT_00752570[];   // NEXSPACE2
 extern "C" const char DAT_00752558[];   // NEXMISSION3
 extern "C" const char DAT_0075254c[];   // NEXMISSION4
 extern "C" const char DAT_00752540[];   // NEXMISSION5
-extern "C" const char g_empty_text[];   // ""
-extern "C" const WCHAR g_empty_wide_text[];  // ""
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 
 // Widths and heights of the screen's, by those they have at 640 by 480
 #define ACROSS(width) ((int)(g_screen_width * (width) * (1.0f / 640)))

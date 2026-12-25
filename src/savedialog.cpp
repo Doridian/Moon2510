@@ -7,6 +7,16 @@
 #include "playerdir.h"
 #include "stream.h"
 #include "gamestate.h"
+#include "windowmessages.h"
+
+// The dialog's controls
+enum {
+    TITLE_ID = 0x499,                   // the saved game's title, to edit
+    GAMES_ID = 0x559,                   // the list of the saved games
+    LOAD_ID = 0x55a,
+    SAVE_ID = 0x9d84,
+    DELETE_ID = 0x9d95,
+};
 
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
@@ -21,8 +31,8 @@ extern "C" int g_save_numbers_seen[20001];  // the numbers seen
 // what's wrong with one (0 nothing, 1 the land has changed, its name in
 // land; 2 another version, 3 and 4 a file missing); a title for a new one;
 // the number in a file's name, or -1
-extern "C" int __stdcall load_game_called(const char *file, int a);
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a);
+extern "C" int __stdcall load_game_called(const char *file, int takes_copy);
+extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy);
 extern "C" int __stdcall FUN_004672a0(const char *file);
 extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *out);
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *land);
@@ -135,7 +145,7 @@ FileNameArray *FileNameArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param);
 
 extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog *over)
 {
@@ -174,14 +184,14 @@ int FilesDialog::own_class_bits()
     return 22;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param)
 {
     FilesDialog *dialog = (FilesDialog *)window;
     switch (message) {
-    case 1:
+    case TOLD_OPENED:
         dialog->fill_list();
         return 1;
-    case 2:
+    case TOLD_CLOSED:
         if (dialog->paused_game && is_paused()) {
             dialog->paused_game = 0;
             pause_game(0);
@@ -201,19 +211,19 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
             }
         }
         return 1;
-    case 0:
-        switch ((unsigned)a) {
+    case TOLD_USED:
+        switch ((unsigned)id) {
         case 2:
             dialog->is_new_file = 1;
             dialog->close(-1);
             return 1;
-        case 0x55a:
+        case LOAD_ID:
             dialog->load_chosen();
             return 1;
-        case 0x9d84:
+        case SAVE_ID:
             dialog->save_chosen();
             return 1;
-        case 0x9d95: {
+        case DELETE_ID: {
             int index = dialog->file_list->selection();
             if (index != -1) {
                 dialog->asked_entry = index;
@@ -224,20 +234,20 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
         }
         }
         return 1;
-    case 0x203:
-        if (a == 0x559 && dialog->file_list->selection() != -1) {
+    case WM_LBUTTONDBLCLK:
+        if (id == GAMES_ID && dialog->file_list->selection() != -1) {
             if (!dialog->is_loading)
                 dialog->save_chosen();
             else
                 dialog->load_chosen();
         }
         return 1;
-    case 0x113:
+    case WM_TIMER:
         if (!dialog->do_answered())
-            default_dialog_procedure(dialog, 0x113, a, b);
+            default_dialog_procedure(dialog, WM_TIMER, id, param);
         return 1;
-    case 0x101: {
-        unsigned key = b & 0xff;
+    case WM_KEYUP: {
+        unsigned key = param & 0xff;
         if (key == 8) {
             int index = dialog->file_list->selection();
             int focus;
@@ -256,20 +266,20 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int a, i
             if (!dialog->is_loading)
                 dialog->save_chosen();
         } else
-            default_dialog_procedure(dialog, 0x101, a, b);
+            default_dialog_procedure(dialog, WM_KEYUP, id, param);
         return 1;
     }
-    case 0x11:
-        if (a == 0x559 && !dialog->is_loading) {
+    case TOLD_LINE_CHOSEN:
+        if (id == GAMES_ID && !dialog->is_loading) {
             int index = dialog->file_list->selection();
             if (index != -1) {
-                Control *title = (Control *)dialog->control(0x499);
+                Control *title = (Control *)dialog->control(TITLE_ID);
                 if (title)
                     title->set_text(&dialog->file_titles.at(index));
             }
         }
     default:
-        default_dialog_procedure(window, message, a, b);
+        default_dialog_procedure(window, message, id, param);
         return 1;
     }
 }
@@ -306,7 +316,7 @@ int FilesDialog::do_answered()
         if (index == asked_entry) {
             if (question == 1) {
                 START_STATIC(g_new_save_title_text, g_do_answered_statics, 1, destruct_new_save_title_text)
-                Control *title = (Control *)control(0x499);
+                Control *title = (Control *)control(TITLE_ID);
                 title->get_text(&g_new_save_title_text);
                 if (save_game_called(file_names.at(index).buffer->text,
                                      g_new_save_title_text.buffer->text, 1)) {
@@ -318,7 +328,7 @@ int FilesDialog::do_answered()
             } else if (question == 2) {
                 if (FUN_004672a0(file_names.at(index).buffer->text)) {
                     if (!is_loading) {
-                        Control *title = (Control *)control(0x499);
+                        Control *title = (Control *)control(TITLE_ID);
                         if (title) {
                             START_STATIC(g_changed_save_title_text, g_do_answered_statics, 4,
                                          destruct_changed_save_title_text)
@@ -606,7 +616,7 @@ void FilesDialog::fill_list()
     if (g_save_numbers.count > 0)
         g_save_numbers.count = 0;
     memset(g_save_numbers_seen, 0, sizeof g_save_numbers_seen);
-    file_list = (ListControl *)control(0x559);
+    file_list = (ListControl *)control(GAMES_ID);
     list_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
     sort_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
     // The last saved is the one chosen to load
@@ -630,7 +640,7 @@ void FilesDialog::fill_list()
     }
     if (!is_loading) {
         FUN_004674a0(&first_title);
-        EditControl *title = (EditControl *)control(0x499);
+        EditControl *title = (EditControl *)control(TITLE_ID);
         if (title) {
             title->set_wrapped(1);
             title->field_88 = 40;
@@ -662,7 +672,7 @@ void FilesDialog::save_chosen()
         return;
     START_STATIC(g_typed_save_title, g_save_chosen_statics, 1, destruct_typed_save_title)
     int index = file_list->selection();
-    Control *title = (Control *)control(0x499);
+    Control *title = (Control *)control(TITLE_ID);
     title->get_text(&g_typed_save_title);
     if (!g_typed_save_title.buffer->length)
         return;

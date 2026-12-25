@@ -12,20 +12,20 @@
 #include "port.h"
 #include "turnflags.h"
 #include "objectkind.h"
+#include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
-extern "C" float g_screen_scale;        // the screen's width in 640ths
 extern "C" int g_screen_width;          // the screen's width, where the dialogs go
 extern "C" int g_screen_height;         // and its height
 extern "C" unsigned g_turn_flags;
-extern "C" int g_statistics_open;
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int FUN_004913a0();
 extern "C" int FUN_004913e0();
 extern "C" void __stdcall pause_game(int paused);
 extern "C" void __stdcall FUN_0050a480(int shown);
-extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int control_id,
+                                                     int param);
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
@@ -109,7 +109,7 @@ int ConstructionDialog::own_mouse_moved(int x, int y, unsigned keys)
 
 int ConstructionDialog::drag_scroll(int x, int y, unsigned keys, int parts)
 {
-    if (keys & 2) {
+    if (keys & MK_RBUTTON) {
         if (!right_button_down) {
             right_button_down = 1;
             press_x = x;
@@ -173,26 +173,26 @@ void ConstructionDialog::object_changed(MapObject *object, int what)
     }
 }
 
-int ConstructionDialog::is_same_make(MapObject *a, MapObject *b)
+int ConstructionDialog::is_same_make(MapObject *first, MapObject *second)
 {
-    if (!a || !b || a->entry_id != b->entry_id)
+    if (!first || !second || first->entry_id != second->entry_id)
         return 0;
     for (int i = 0; i < 4; i++) {
-        if (a->child(i) && !b->child(i))
+        if (first->child(i) && !second->child(i))
             return 0;
-        if (!a->child(i) && b->child(i))
+        if (!first->child(i) && second->child(i))
             return 0;
-        if (a->child(i) && b->child(i)) {
-            unsigned kind = a->child(i)->entry_id;
-            if ((kind ^ b->child(i)->entry_id) & 0xffff0000)
+        if (first->child(i) && second->child(i)) {
+            unsigned kind = first->child(i)->entry_id;
+            if ((kind ^ second->child(i)->entry_id) & 0xffff0000)
                 return 0;
-            if (a->child(i)->child(0) && !b->child(i)->child(0))
+            if (first->child(i)->child(0) && !second->child(i)->child(0))
                 return 0;
-            if (!a->child(i)->child(0) && b->child(i)->child(0))
+            if (!first->child(i)->child(0) && second->child(i)->child(0))
                 return 0;
-            if (a->child(i)->child(0) && b->child(i)->child(0)) {
-                kind = a->child(i)->child(0)->entry_id;
-                if ((kind ^ b->child(i)->child(0)->entry_id) & 0xffff0000)
+            if (first->child(i)->child(0) && second->child(i)->child(0)) {
+                kind = first->child(i)->child(0)->entry_id;
+                if ((kind ^ second->child(i)->child(0)->entry_id) & 0xffff0000)
                     return 0;
             }
         }
@@ -469,8 +469,8 @@ void ConstructionDialog::close_part_controls()
         part_buttons.elements[i]->close();
     if (part_buttons.count > 0)
         part_buttons.count = 0;
-    set_button(0x6025, 0);
-    set_button(0x6026, 0);
+    set_button(CONSTRUCTION_PARTS_BACK, 0);
+    set_button(CONSTRUCTION_PARTS_FORWARD, 0);
 }
 
 // --- the cost --------------------------------------------------------------------
@@ -499,58 +499,58 @@ void ConstructionDialog::show_cost(int shown, int cost)
 
 void ConstructionDialog::enable_parts_back(int on)
 {
-    set_button(0x6025, on);
+    set_button(CONSTRUCTION_PARTS_BACK, on);
 }
 
 void ConstructionDialog::enable_parts_forward(int on)
 {
-    set_button(0x6026, on);
+    set_button(CONSTRUCTION_PARTS_FORWARD, on);
 }
 
 void ConstructionDialog::refresh_parts_scrolling()
 {
     int parts = this->parts.count;
     if (parts <= part_columns * 2) {
-        set_button(0x6025, 0);
+        set_button(CONSTRUCTION_PARTS_BACK, 0);
         enable_parts_forward(0);
         return;
     }
     if (first_part_column > 0)
-        set_button(0x6025, 1);
+        set_button(CONSTRUCTION_PARTS_BACK, 1);
     else
-        set_button(0x6025, 0);
+        set_button(CONSTRUCTION_PARTS_BACK, 0);
     int count = parts / 2;
     if (parts % 2)
         count++;
     if (count - first_part_column <= part_columns)
-        set_button(0x6026, 0);
+        set_button(CONSTRUCTION_PARTS_FORWARD, 0);
     else
-        set_button(0x6026, 1);
+        set_button(CONSTRUCTION_PARTS_FORWARD, 1);
 }
 
 void ConstructionDialog::enable_models_back(int on)
 {
-    set_button(0x6039, on);
+    set_button(CONSTRUCTION_MODELS_BACK, on);
 }
 
 void ConstructionDialog::enable_models_forward(int on)
 {
-    set_button(0x603a, on);
+    set_button(CONSTRUCTION_MODELS_FORWARD, on);
 }
 
 void ConstructionDialog::refresh_models_scrolling()
 {
     if (g_models_shown.count <= models_across) {
-        set_button(0x6039, 0);
+        set_button(CONSTRUCTION_MODELS_BACK, 0);
         enable_models_forward(0);
         return;
     }
     if (first_model > 0)
-        set_button(0x6039, 1);
+        set_button(CONSTRUCTION_MODELS_BACK, 1);
     else
-        set_button(0x6039, 0);
+        set_button(CONSTRUCTION_MODELS_BACK, 0);
     if (g_models_shown.count - first_model <= models_across)
-        set_button(0x603a, 0);
+        set_button(CONSTRUCTION_MODELS_FORWARD, 0);
     else
-        set_button(0x603a, 1);
+        set_button(CONSTRUCTION_MODELS_FORWARD, 1);
 }

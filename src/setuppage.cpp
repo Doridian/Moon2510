@@ -11,6 +11,8 @@
 #include "names.h"
 #include "progress.h"
 #include "turnflags.h"
+#include "controlflags.h"
+#include "windowmessages.h"
 
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
@@ -185,7 +187,7 @@ void GameSetup::choose_kind(Dialog *page, int kind)
         box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
     }
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0)
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0)
         show_races(page);
 }
 
@@ -193,7 +195,7 @@ void GameSetup::choose_option(Dialog *page, int which, int state)
 {
     FUN_006ce280(game_script, which + FIRST_CHOICE, state);
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0) {
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0) {
         show_races(page);
         Text text;
         show_resources(page, &text);
@@ -239,7 +241,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
 {
     GameSetup &setup = g_game_setup;
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case 0xa1:
             setup.leave_script();
@@ -259,7 +261,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
         }
         }
         break;
-    case 1:
+    case TOLD_OPENED:
         setup.flags = 0;
         if (!setup.fill_setup_page(page, 0)) {
             setup.flags = 0x200;
@@ -268,7 +270,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
             setup.choose_map_alone(page, 0);
         }
         break;
-    case 2:
+    case TOLD_CLOSED:
         if (setup.flags) {
             setup.flags = 0;
             setup.game_script = 0;
@@ -276,7 +278,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
         }
         setup.empty();
         break;
-    case 5: {
+    case TOLD_COMBO_CHOSEN: {
         int line = box(page, id)->list->selection();
         if (id >= GameSetup::PLAYERS_ID
             && id < GameSetup::PLAYERS_ID + GameSetup::PLACES)
@@ -287,13 +289,13 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
             setup.choose_kind(page, line);
         break;
     }
-    case 0x11:
+    case TOLD_LINE_CHOSEN:
         if (id == MAPS_ID)
             setup.choose_map_alone(page, param);
         break;
-    case 0x113:
+    case WM_TIMER:
         if (setup.flags & 0x200) {
-            page->message(0, 0xa1, 0);
+            page->message(TOLD_USED, 0xa1, 0);
             setup.flags = 0;
         }
         break;
@@ -307,7 +309,6 @@ extern "C" int g_turn_flags;            // bits: 0-3 the machine is 4 the host o
                                         // 20 the player's name is of bytes
 extern "C" ByteText g_player_name_bytes;  // that name, of bytes
 extern "C" WideText g_default_computer_name;  // and of UTF-16
-extern "C" const char g_empty_text[];   // an empty text
 extern "C" const WCHAR DAT_007454d0[];  // between who says it and what's said
 // A line said to the players given by their bits, or to one
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
@@ -378,15 +379,15 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
 {
     GameSetup &setup = g_game_setup;
 #ifdef PORT
-    if (message == 0 && moon_host_page_chosen(id))
+    if (message == TOLD_USED && moon_host_page_chosen(id))
         return 0;
     if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
-        page->message(0, 0x85, 0);      // back, as its button does
+        page->message(TOLD_USED, 0x85, 0);  // back, as its button does
         return 0;
     }
 #endif
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case 0x85:
             if (!setup.leave_session(page))
@@ -409,7 +410,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             break;
         }
         break;
-    case 1:
+    case TOLD_OPENED:
         setup.end_reason = 7;
         setup.message_buffer = (BYTE *)allocate_cleared(0x104);
         if (!setup.message_buffer) {
@@ -427,10 +428,10 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         else if ((g_turn_flags & MACHINE) == MACHINE_GUEST)
             setup.show_joined_session(page);
         break;
-    case 2:
+    case TOLD_CLOSED:
         setup.leave_page(page);
         break;
-    case 5: {
+    case TOLD_COMBO_CHOSEN: {
         if (setup.flags & 0x100)
             break;
         int line = box(page, id)->list->selection();
@@ -464,15 +465,15 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         }
         break;
     }
-    case 0x11:
+    case TOLD_LINE_CHOSEN:
         if (id == MAPS_ID)
             setup.host_map_changed(page, param);
         break;
-    case 0x14:
+    case TOLD_SLID:
         FUN_00680bb0();
         setup.tell_session_opened(page);
         break;
-    case 0x113:
+    case WM_TIMER:
         if (!setup.show_received_lines(page))
             break;
         if ((g_turn_flags & MACHINE) == MACHINE_GUEST) {
@@ -482,7 +483,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             setup.host_tick(page);
         }
         break;
-    case 0x210:
+    case TOLD_PRESSED_ANYWHERE:
         if (setup.flags & 0x100)
             break;
         if ((g_turn_flags & MACHINE) != MACHINE_GUEST)
@@ -493,7 +494,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         if (!setup.ask_for_place(page, id - GameSetup::PLAYERS_ID))
             return 0;
         break;
-    case 0x501:
+    case EN_MAXTEXT:
         if (!(setup.flags & 0x100) && id == LINE_ID && param == 1)
             say(page);
         break;

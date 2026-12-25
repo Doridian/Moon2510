@@ -8,7 +8,7 @@
 #include "string.h"
 #include "port.h"
 
-// A camera (0x10 bytes; vtable 0x73c824, one slot; 0x658a79 makes them and
+// A camera (0x10 bytes; set_up_views makes them and
 // set_up sets one up, with a record of its own)
 class Camera : public Counted {
 public:
@@ -26,12 +26,12 @@ public:
     ByteText name;                      // its name
 };
 
-// The cameras (vtable 0x73c748; the array at g_cameras)
+// The cameras (the array at g_cameras)
 class CameraArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual CameraArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;
@@ -45,7 +45,7 @@ public:
 };
 extern "C" CameraArray g_cameras;
 
-// A view (0x30 bytes; vtable 0x73c828, one slot; constructor 0x65b080)
+// A view (0x30 bytes)
 class View {
 public:
     virtual View *deleting_destructor(unsigned flags);     // the deleting destructor
@@ -147,7 +147,7 @@ struct CameraRecord {
     int height_at_once;                 // the ground's height is to be taken at once
 };
 
-// The cameras' records (vtable 0x73aec8; the array at g_camera_records, which
+// The cameras' records (the array at g_camera_records, which
 // set_size resizes)
 class CameraRecordArray {
 public:
@@ -219,8 +219,8 @@ inline Level *current_view_level()
 extern "C" View *__stdcall get_view(int index);
 
 // The view brought to the level (bring_view_to); 0 if it wasn't
-extern "C" int __stdcall bring_view_to(Level *level, View *view, int a);
-extern "C" int __stdcall show_surface_or_tunnels(int a, View *view, int b);  // 0x5725c0's
+extern "C" int __stdcall bring_view_to(Level *level, View *view, int again);
+extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int unused);
 
 // The camera (take_ground_height_at_once, put_camera: the current view's record)
 extern "C" void __stdcall take_ground_height_at_once(int view);

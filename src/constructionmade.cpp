@@ -1,6 +1,8 @@
 // The dialog that builds, changes and makes units (src/dialog.h's
 // ConstructionDialog) made and destroyed, laid out, and kept up with the
 // buildings, the units and the records
+#include <windows.h>
+#include <commctrl.h>
 #include "dialog.h"
 #include "dialogtext.h"
 #include "game.h"
@@ -10,9 +12,11 @@
 #include "unitbase.h"
 #include "pagetools.h"
 #include "port.h"
+#include "controlflags.h"
+#include "windowmessages.h"
+#include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
-extern "C" float g_screen_scale;        // the interface's scale
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
@@ -142,9 +146,9 @@ void ConstructionDialog::destruct()
 
 // --- laid out ----------------------------------------------------------------
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int number)
 {
-    return a < 0 ? -a : a;
+    return number < 0 ? -number : number;
 }
 
 // What a look says of a kind, or 0 if it has no such state
@@ -500,11 +504,11 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
         part = dialog->parts.elements[dialog->chosen_part];
     VehicleDesign old;
     keep_design(old, dialog->shown_design);
-    Control *name = (Control *)dialog->control(0x6029);
+    Control *name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->get_text(&old.design_name);
     int script = -1;
-    ComboBox *scripts = (ComboBox *)dialog->control(0x602a);
+    ComboBox *scripts = (ComboBox *)dialog->control(CONSTRUCTION_SCRIPT);
     if (scripts)
         script = scripts->list->selection();
     dialog->show_record(dialog->chosen_record_id);
@@ -544,7 +548,7 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
         scripts->select_line(script);
     if (choose_again(dialog, chosen, kind, part))
         changed = 0;
-    name = (Control *)dialog->control(0x6029);
+    name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->set_text(&old.design_name);
     if (changed)
@@ -566,11 +570,11 @@ static __forceinline void remake_new_design(ConstructionDialog *dialog)
         part = dialog->parts.elements[dialog->chosen_part];
     VehicleDesign old;
     keep_design(old, dialog->shown_design);
-    Control *name = (Control *)dialog->control(0x6029);
+    Control *name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->get_text(&old.design_name);
     int script = -1;
-    ComboBox *scripts = (ComboBox *)dialog->control(0x602a);
+    ComboBox *scripts = (ComboBox *)dialog->control(CONSTRUCTION_SCRIPT);
     if (scripts)
         script = scripts->list->selection();
     dialog->start_empty_design();
@@ -606,7 +610,7 @@ static __forceinline void remake_new_design(ConstructionDialog *dialog)
     if (chosen != -1) {
         if (choose_again(dialog, chosen, kind, part))
             changed = 0;
-        name = (Control *)dialog->control(0x6029);
+        name = (Control *)dialog->control(CONSTRUCTION_NAME);
         if (name)
             name->set_text(&old.design_name);
         if (scripts && script != -1 && script < scripts->list->texts.count)
@@ -694,7 +698,6 @@ extern "C" int LSDAT_007a263c;          // the button that stops the production 
 extern "C" int LSDAT_007650b0;          // there's a button for all the buildings' shields
 extern "C" int LSDAT_007a2640;          // with a look, not a text
 extern "C" BYTE g_refresh_statics_2;
-extern "C" const char g_empty_text[];   // an empty text
 
 STATIC_TEXT(g_construction_count_text, destruct_construction_count_text)
 STATIC_TEXT(g_upgrade_all_shields_in_buildings_in_constructionmade_text,
@@ -756,7 +759,7 @@ void ConstructionDialog::refresh()
                         if (model_shown(i) && i - first_model < model_shield_bars.count) {
                             if (((MapObject *)g_models_shown.elements[i])->get_max_shield()) {
                                 ProgressBar *bar = model_shield_bars.elements[i - first_model];
-                                if (bar->control_flags & 0x4000) {
+                                if (bar->control_flags & CONTROL_HIDDEN) {
                                     bar->set_shown(5);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(0);
                                     MODEL_CONTROL(field_3d4, i)->set_shown(5);
@@ -770,7 +773,7 @@ void ConstructionDialog::refresh()
                                     / ((MapObject *)g_models_shown.elements[i])->get_max_shield());
                             } else {
                                 ProgressBar *bar = model_shield_bars.elements[i - first_model];
-                                if (!(bar->control_flags & 0x4000)) {
+                                if (!(bar->control_flags & CONTROL_HIDDEN)) {
                                     bar->set_shown(0);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(5);
                                     MODEL_CONTROL(field_3d4, i)->set_shown(0);
@@ -784,7 +787,7 @@ void ConstructionDialog::refresh()
                 }
             }
         }
-        if (LSDAT_007650b0 && !control(0x603f)
+        if (LSDAT_007650b0 && !control(CONSTRUCTION_SHIELDS)
             && g_interface->get_part()->player->research->best_entries[6].count > 0) {
             if (is_for_buildings == 1)
                 building_changed(0, 1);
@@ -796,7 +799,7 @@ void ConstructionDialog::refresh()
                 place.right -= g_looks[45]->width;
                 place.left = place.right - width;
                 place.bottom = g_looks[37]->height + place.top;
-                new_button()->make_button(g_empty_text, 0x90000000, &place, this, 0x603f,
+                new_button()->make_button(g_empty_text, 0x90000000, &place, this, CONSTRUCTION_SHIELDS,
                                           g_looks[production_waits ? 39 : 37]);
             } else {
                 FORMAT(g_upgrade_all_shields_in_buildings_in_constructionmade_text, g_refresh_statics_2, 2,
@@ -810,17 +813,17 @@ void ConstructionDialog::refresh()
                 place.left = place.right - width;
                 place.bottom = g_looks[3]->height + place.top;
                 new_button()->make_by_text(g_upgrade_all_shields_in_buildings_in_constructionmade_text.buffer->text, 0x90000000, &place, this,
-                                           0x603f, g_looks[3]);
+                                           CONSTRUCTION_SHIELDS, g_looks[3]);
                 width += scaled(2.0f);
             }
             // The texts beside it make room
-            Window *control = this->control(0x603b);
+            Window *control = this->control(CONSTRUCTION_MONEY_LABEL);
             if (control)
                 control->move_by(-width, 0);
-            control = this->control(0x603c);
+            control = this->control(CONSTRUCTION_MONEY);
             if (control)
                 control->move_by(-width, 0);
-            control = this->control(0x603d);
+            control = this->control(CONSTRUCTION_PAUSED);
             if (control)
                 control->move_by(-width, 0);
         }
@@ -829,13 +832,13 @@ void ConstructionDialog::refresh()
     if (production_waits == g_interface->get_part()->player->is_production_paused)
         return;
     production_waits = g_interface->get_part()->player->is_production_paused;
-    Control *button = (Control *)control(0x603e);
+    Control *button = (Control *)control(CONSTRUCTION_PAUSE);
     if (!button)
         return;
     if (LSDAT_007a263c) {
         RECT place = button->screen_place;
         button->close();
-        new_button()->make_button(g_empty_text, 0x90000000, &place, this, 0x603e,
+        new_button()->make_button(g_empty_text, 0x90000000, &place, this, CONSTRUCTION_PAUSE,
                                   g_looks[production_waits ? 39 : 37]);
         return;
     }
@@ -866,7 +869,6 @@ extern "C" BYTE DAT_00a3d4bd;           // the right one
 extern "C" BYTE g_window_key;           // the key pressed or released, by its place
 extern "C" int DAT_0075e718;            // the keys that scroll it back
 extern "C" int DAT_0075e71c;            // and on
-extern "C" int g_statistics_open;       // 1 while it's open
 extern "C" int __stdcall key_gives_command(int place, int key);
 extern "C" void __stdcall pause_game(int paused);
 extern "C" void __stdcall FUN_0050a480(int shown);
@@ -977,13 +979,13 @@ static __forceinline void change_with_one_before(ConstructionDialog *dialog)
     game->FUN_0048e240(page->record_at(line - 1), id);
 }
 
-static __forceinline void closed(ConstructionDialog *dialog, int a, int b)
+static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
 {
     int i;
     if (dialog->kind_tabs) {
         ItemPage *page;
         for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-            page->page_message(2, a, b);
+            page->page_message(TOLD_CLOSED, id, param);
     }
     empty_calling(g_models_shown);
     dialog->shown_hit_points.clear();
@@ -997,15 +999,15 @@ static __forceinline void closed(ConstructionDialog *dialog, int a, int b)
 }
 
 // A double click: a part, and the next kind
-static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
+static __forceinline void choose_part_at(ConstructionDialog *dialog, int position)
 {
     int i;
     if (commands_are_blocked())
         return;
     int count = dialog->part_buttons.count;
     for (i = 0; i < count; i++) {
-        Window *control = dialog->control(i + 0x6980);
-        if (control && is_at(&control->screen_place, b)) {
+        Window *control = dialog->control(i + CONSTRUCTION_PART_BUTTONS);
+        if (control && is_at(&control->screen_place, position)) {
             dialog->press_part(i, 1);
             return;
         }
@@ -1013,7 +1015,7 @@ static __forceinline void choose_part_at(ConstructionDialog *dialog, int b)
 }
 
 // The right button released, not after a drag
-static __forceinline void release_right(ConstructionDialog *dialog, int a, int b)
+static __forceinline void release_right(ConstructionDialog *dialog, int id, int position)
 {
     if (commands_are_blocked())
         return;
@@ -1022,21 +1024,21 @@ static __forceinline void release_right(ConstructionDialog *dialog, int a, int b
         dialog->is_dragging = 0;
         return;
     }
-    if (is_at(&dialog->parts_place, b)) {   // the last part taken out
+    if (is_at(&dialog->parts_place, position)) {  // the last part taken out
         if (!dialog->shown_source)
             return;
         take_last_part_out(dialog);
         return;
     }
     if (dialog->kind_tabs && dialog->kind_tabs->current()
-        && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), b))
-        ((ItemPage *)dialog->kind_tabs->current())->page_message(0x205, a, b);
+        && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), position))
+        ((ItemPage *)dialog->kind_tabs->current())->page_message(WM_RBUTTONUP, id, position);
 }
 
 // A key pressed
-static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
+static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
 {
-    if ((BYTE)b == 0x1b) {
+    if ((BYTE)key == 0x1b) {
         dialog->close(-1);
         return;
     }
@@ -1046,7 +1048,7 @@ static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
     if (g_interface->dialog_key_pressed(g_window_key, &paused)) {
         if (!paused)
             return;
-        Control *control = (Control *)dialog->control(0x603d);
+        Control *control = (Control *)dialog->control(CONSTRUCTION_PAUSED);
         if (control) {
             show_whether_paused(control);
         }
@@ -1063,103 +1065,109 @@ static __forceinline void press_key(ConstructionDialog *dialog, int a, int b)
             ((ItemPage *)dialog->kind_tabs->current())->scroll_forward(0);
         return;
     }
-    default_dialog_procedure(dialog, 0x101, a, b);
+    default_dialog_procedure(dialog, WM_KEYUP, id, key);
 }
 
-extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int control_id,
+                                                     int param)
 {
     ConstructionDialog *dialog = (ConstructionDialog *)window;
     int i;
     switch (message) {
-    case 0:                             // a control
-        if (commands_are_blocked() && a != 0x602d)
+    case TOLD_USED:                     // a control
+        if (commands_are_blocked() && control_id != CONSTRUCTION_CLOSE)
             return 1;
-        switch (a) {
-        case 0x602e:
+        switch (control_id) {
+        case CONSTRUCTION_PICTURE:
             dialog->press_change();
             return 1;
-        case 0x602b:
+        case CONSTRUCTION_ADD:
             if (dialog->can_add && dialog->can_change)
                 dialog->add_design_to_records();
             return 1;
-        case 0x602c:
+        case CONSTRUCTION_CHANGE:
             change_model(dialog);
             return 1;
-        case 0x6033:
+        case CONSTRUCTION_NEW:
             dialog->start_empty_design();
             return 1;
-        case 0x6035:
+        case CONSTRUCTION_NEXT:
             change_with_next(dialog);
             return 1;
-        case 0x6036:
+        case CONSTRUCTION_PREVIOUS:
             change_with_one_before(dialog);
             return 1;
-        case 0x6037:
+        case CONSTRUCTION_REMOVE:
             if (dialog->chosen_model == -1)
                 return 1;
             g_interface->FUN_0048e2c0(dialog->chosen_record_id);
             dialog->clear_design_shown();
             return 1;
-        case 0x6038:
+        case CONSTRUCTION_SAVE:
             dialog->press_add();
             return 1;
-        case 0x6025:
+        case CONSTRUCTION_PARTS_BACK:
             dialog->scroll_parts_back(shift());
             return 1;
-        case 0x6026:
+        case CONSTRUCTION_PARTS_FORWARD:
             dialog->scroll_parts_forward(shift());
             return 1;
-        case 0x6039:
+        case CONSTRUCTION_MODELS_BACK:
             dialog->scroll_models_back(shift());
             return 1;
-        case 0x603a:
+        case CONSTRUCTION_MODELS_FORWARD:
             dialog->scroll_models_forward(shift());
             return 1;
-        case 0x603e:
+        case CONSTRUCTION_PAUSE:
             g_interface->LS_004901b0(!g_interface->get_part()->player->is_production_paused);
             return 1;
-        case 0x603f:
+        case CONSTRUCTION_SHIELDS:
             g_interface->LS_00490220();
             return 1;
-        case 0x602d:
+        case CONSTRUCTION_CLOSE:
             dialog->close(-1);
             return 1;
         default: {
-            unsigned id = a;
-            if (dialog->kind_tabs && (id == 0x6010 || id == 0x6011 || (id >= 0x6200 && id < 0x6280)))
-                ((ItemPage *)dialog->kind_tabs->current())->page_message(0, id, b);
-            else if (id >= 0x6900 && a < dialog->kind_buttons.count + 0x6900) {
-                dialog->chosen_part_kind = a - 0x6900;
+            unsigned id = control_id;
+            if (dialog->kind_tabs && (id == ITEMS_BACK || id == ITEMS_FORWARD
+                                      || (id >= ITEMS_BUTTONS && id < ITEMS_NAMES)))
+                ((ItemPage *)dialog->kind_tabs->current())->page_message(TOLD_USED, id, param);
+            else if (id >= CONSTRUCTION_KIND_BUTTONS
+                     && control_id < dialog->kind_buttons.count + CONSTRUCTION_KIND_BUTTONS) {
+                dialog->chosen_part_kind = control_id - CONSTRUCTION_KIND_BUTTONS;
                 dialog->show_parts();
-            } else if (id >= 0x6980 && a < dialog->part_buttons.count + 0x6980)
-                dialog->press_part(a - 0x6980, 0);
-            else if (id >= 0x6b00 && a < dialog->model_button_list.count + 0x6b00)
-                dialog->press_model(a - 0x6b00, (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
+            } else if (id >= CONSTRUCTION_PART_BUTTONS
+                       && control_id < dialog->part_buttons.count + CONSTRUCTION_PART_BUTTONS)
+                dialog->press_part(control_id - CONSTRUCTION_PART_BUTTONS, 0);
+            else if (id >= CONSTRUCTION_MODEL_BUTTONS
+                     && control_id < dialog->model_button_list.count + CONSTRUCTION_MODEL_BUTTONS)
+                dialog->press_model(control_id - CONSTRUCTION_MODEL_BUTTONS,
+                                    (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
             return 1;
         }
         }
-    case 2:
-        closed(dialog, a, b);
+    case TOLD_CLOSED:
+        closed(dialog, control_id, param);
         return 1;
-    case 0x101:
-        press_key(dialog, a, b);
+    case WM_KEYUP:
+        press_key(dialog, control_id, param);
         return 1;
-    case 0x203:
-        choose_part_at(dialog, b);
+    case WM_LBUTTONDBLCLK:
+        choose_part_at(dialog, param);
         return 1;
-    case 5:
-    case 0x300:                         // the name edited
+    case TOLD_COMBO_CHOSEN:
+    case EN_CHANGE:                     // the name edited
         if (!commands_are_blocked())
             dialog->check_design_changed();
         return 1;
-    case 0x205:
-        release_right(dialog, a, b);
+    case WM_RBUTTONUP:
+        release_right(dialog, control_id, param);
         return 1;
-    case (unsigned)-0x228: {            // another tab
+    case TCN_SELCHANGING: {             // another tab
         if (dialog->kind_tabs) {
             ItemPage *page;
             for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-                page->keep_tips_shown(dialog->kind_tabs->current() == page, i == b);
+                page->keep_tips_shown(dialog->kind_tabs->current() == page, i == param);
         }
         return 1;
     }

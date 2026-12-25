@@ -29,8 +29,8 @@ __forceinline void keep_vftable(void *object, const Vftable *table)
     *(const Vftable *volatile *)object = table;
 }
 
-// How a window or a control looks (0x2c bytes; vtable 0x73c898), read by
-// Look::read from the file 0x667dc0 names, 0x65c660 making them: its size and
+// How a window or a control looks (0x2c bytes), read by
+// Look::read from the file FUN_00667dc0 names (FUN_0065c660 makes them): its size and
 // its states, each by a number
 class LookValues {
 public:
@@ -50,7 +50,7 @@ public:
                                         // half and how many in the low, and the values
 };
 
-// A state (0xc4 bytes; vtable 0x73c894)
+// A state (0xc4 bytes)
 class LookState : public Counted {
 public:
     LookState *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
@@ -71,7 +71,7 @@ __forceinline void HeldReference::let_go()
         held->deleting_destructor(1);
 }
 
-// The states by their number: an MFC CMap (vtable 0x73c89c)
+// The states by their number: an MFC CMap
 class LookStateTable {
 public:
     struct Entry {
@@ -252,7 +252,7 @@ public:
     LookStateTable states;              // its states
 };
 
-// The looks, by their number (0x65c660): 4 the dialogs' units, 6 a list's,
+// The looks, by their number (FUN_0065c660): 4 the dialogs' units, 6 a list's,
 // 8 the tabs', 10 and 13 a scroll bar's, upright and across, 15 a slider's,
 // 17 a progress bar's, 19 a tip's, 21 a window's in another
 extern "C" Look **g_looks;
@@ -261,7 +261,7 @@ extern "C" Look **g_looks;
 extern "C" Sound **g_look_sound_elements;
 extern "C" int __stdcall play_sound(Sound *sound);      // played
 
-// The images a window is drawn as (0x70 bytes; constructor 0x65ee00)
+// The images a window is drawn as (0x70 bytes)
 class WindowLook;
 
 class Window;
@@ -416,7 +416,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// A window's images (vtable 0x73c954)
+// A window's images
 class WindowLookArray : public WindowArray<WindowLook> {
 public:
     virtual WindowLookArray *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -443,7 +443,7 @@ struct ClearedRect : public RECT {
     void clear();                       // cleared
 };
 
-// The root (0x34 bytes; constructor 0x65efc0). Its slot 0 is
+// The root (0x34 bytes). Its slot 0 is
 // Counted's, the deleting destructor. A window is told of the mouse
 // and the keys by slots; x and y are on the screen, in pixels.
 class Window : public Counted {
@@ -454,7 +454,7 @@ public:
     virtual int is_window_open();       // whether it's open: a window's bit 15 at +0x48
                                         // (Dialog::own_is_window_open)
     virtual void update();              // its images made again, after a change
-    virtual void draw_window(int a);    // drawn, and its children
+    virtual void draw_window(int how);  // drawn, and its children
     virtual Window *parent();                   // the window it's in, or 0
     virtual Window *child_window(int index);            // a child of its, or 0 after the last
     virtual int layer();
@@ -486,8 +486,8 @@ public:
     virtual int right_double_clicked(int x, int y, int keys);  // and its double click
     virtual int middle_pressed_anywhere(int x, int y, int keys);  // the middle one's (0x212)
     virtual int middle_double_clicked(int x, int y, int keys);  // and its double click
-    virtual int key_pressed(int key, int b);        // a key pressed
-    virtual int key_released(int key, int b);       // and released
+    virtual int key_pressed(int key, int keys);     // a key pressed
+    virtual int key_released(int key, int keys);    // and released
     virtual int was_moved(int x, int y);            // moved by this much
     virtual int set_focus(int focus);               // the focus given to it or taken
     virtual int frame_passed(DWORD ticks);          // every frame
@@ -506,7 +506,7 @@ public:
     static const Vftable vftable;
 
     int character_at(int x, int y);     // the character of its text at a point, or -1
-    void FUN_0062eb90(int how);         // its images' rectangles drawn (0x65dcc0's how)
+    void FUN_0062eb90(int how);         // its images' rectangles drawn; nothing calls it here
     // One rectangle, or as many as it takes, added to an image's: a part of a
     // texture's image by its number (src/windowstack.cpp)
     int add_piece(class ScreenPictureArray *out, const RECT *rect, const RECT *piece,
@@ -519,7 +519,7 @@ public:
     int move_by(int x, int y);          // it and its children moved by this much
     Window *outermost_called();         // the outermost window it's in
     int place_bare(const RECT *place); // put there, without a look or images
-    void draw_images(int how);          // its image drawn (0x66ee90's how)
+    void draw_images(int how);          // its image drawn
     void draw_children(int how);        // its children, not by bit 1 of it
     void find_shown_lines();            // the lines that show found (first_shown_line, end_shown_line), the
                                         // first and the last cut to its place
@@ -539,7 +539,7 @@ public:
     void advance_scrolling(DWORD now, int from);  // or on, as long as it does
     // Its images made of a texture's (ImageControl)
     int set_tiled_image(Texture *texture, const ShownPart *part, const ImageParts *parts,
-                        int a, int b);
+                        int filtered, int by_alpha);
 
     __forceinline RECT rect() const { return screen_place; }
     __forceinline int holds(int x, int y) const
@@ -575,7 +575,7 @@ public:
     int first_shown_line;             // the first line drawn, and the one after the last; -1 at
     int end_shown_line;               // first
     int text_scroll;                  // how far its text has scrolled (scroll_past_end, scroll_before_start)
-    int scroll_start;                   // from where it starts to (0x67db50): 0 and 1 the window's
+    int scroll_start;                   // from where it starts to: 0 and 1 the window's
                                         // top, 2 and 3 its bottom; even ones out of its sight
     DWORD scroll_start_moment;          // the moment it did
     void (__stdcall *scroll_step)(int ticks, int *scrolled);  // what moves it
@@ -642,8 +642,8 @@ struct HeldWindow {
     Window *window;
 };
 
-// What a window has for the texts written with an input method (0x24 bytes;
-// constructor 0x66bea0): its place on the screen, its candidates
+// What a window has for the texts written with an input method (0x24 bytes):
+// its place on the screen, its candidates
 class InputMethodText {
 public:
     virtual InputMethodText *deleting_destructor(unsigned flags);   // the deleting destructor
@@ -743,8 +743,7 @@ __forceinline int Window::place(RECT &rect, Look *look, unsigned char where)
     return 1;
 }
 
-// A window with children (0x90 bytes; constructors 0x626d60, construct_from_resource,
-// construct_made): the dialogs and the panels
+// A window with children (0x90 bytes): the dialogs and the panels
 class Dialog : public Window {
 public:
     virtual int press_key_control(int id);  // a control pressed by its key, the letter after its
@@ -782,7 +781,7 @@ public:
     same:
         return ~dialog_flags >> 14 & 1;
     }
-    int close(int a);                   // closed
+    int close(int value);               // closed
 
     // Where it is once it has slid in (shown_place_called inline)
     __forceinline RECT shown_place() const
@@ -815,8 +814,9 @@ public:
     Dialog *construct_made(unsigned style, const RECT *rect, Look *look);
     void destruct();                    // the destructor
     int set_procedure(int (__stdcall *procedure)(Dialog *dialog, unsigned message,
-                                                 int a, int b), int a, int modal, int b);
-                                        // its procedure set, and called with message 1
+                                                 int id, int param),
+                      int opened_with, int modal, int hides_views);
+                                        // its procedure set, and told that it's opened
     void move_to(int left, int top, int upright);       // moved; how it slides in: upright, across
                                         // or, with -1, from the nearest edge
     // From where to where it slides: whether upright, and the ends. The same
@@ -871,8 +871,8 @@ public:
     int own_middle_pressed_anywhere(int x, int y, int keys);  // its slot 32
     int own_middle_double_clicked(int x, int y, int keys);  // its slot 33
     int own_wheel_turned(int x, int y, int turned, int keys);  // its slot 21: the wheel
-    int own_key_pressed(int key, int b);            // slot 23
-    int own_key_released(int key, int b);           // slot 24
+    int own_key_pressed(int key, int keys);         // slot 23
+    int own_key_released(int key, int keys);        // slot 24
     int own_set_focus(int focus);                   // slot 26
     int own_frame_passed(DWORD ticks);              // slot 27: WM_TIMER told
     Window *own_focus_child(int *captured);         // slot 28
@@ -883,11 +883,10 @@ public:
     WideText title;                       // its title
     unsigned style;                     // its style, as a dialog's resource has it; 0 until
                                         // it's made
-    int (__stdcall *procedure)(Dialog *dialog, unsigned message, int a, int b);
+    int (__stdcall *procedure)(Dialog *dialog, unsigned message, int id, int param);
     int slide_end;                      // its left once it has slid in, or its top
     int slide_start;                    // nearest_edge's: from which side
-    DWORD dialog_flags;                 // bits; 14: it's hidden, 15: it's open, 18: it slides in,
-                                        // 19: upright, 22: field_74 keeps the mouse
+    DWORD dialog_flags;                 // its bits (src/dialogflags.h)
     union {
         int *result_place;              // where a message's answer goes (show_message_box), or 0
         int result;                     // what it's closed with, while it slides out
@@ -900,9 +899,6 @@ public:
 
 class ControlTip;
 
-// A control: a button, a text, and what derives from it (0x68 bytes;
-// constructor 0x62b010). What happens to it goes to its window's slot 37 as
-// Windows' message.
 // A string of bytes handed over by value
 struct LSNarrow : public ByteText {
     __forceinline LSNarrow(const char *text) { make(text); }
@@ -910,6 +906,8 @@ struct LSNarrow : public ByteText {
     __forceinline ~LSNarrow() { destroy(); }
 };
 
+// A control: a button, a text, and what derives from it (0x68 bytes). What
+// happens to it goes to its window's message() as Windows' message
 class Control : public Window {
 public:
     virtual void close();               // closed
@@ -920,15 +918,15 @@ public:
     virtual unsigned set_shown(int show);       // shown or hidden: whether it was shown
     virtual int is_grouped();
     virtual unsigned enable(int enable);        // whether it was disabled
-    virtual int FUN_0062b7e0(int a);    // the focus taken
+    virtual int FUN_0062b7e0(int captured);  // the focus taken
 
     Window *construct();                // the constructor
-    // Made, by the bits field_64 keeps, a place in the window, its look, the
+    // Made, by the bits control_flags keeps, a place in the window, its look, the
     // window, its id, and where the look is in the place (cut_to_look_size's bits;
     // 0x10: the place is in pixels, not in the dialog's units)
     int make(unsigned flags, const RECT *rect, Look *look, Window *window,
              int id, unsigned where);
-    void change_flags(unsigned bits, int set);  // field_64's bits set or cleared
+    void change_flags(unsigned bits, int set);  // control_flags' bits set or cleared
     void set_text(const WideText *text);              // its text set
     void set_byte_text(LSNarrow text);  // the same, of bytes
     void set_text_called(const WCHAR *text);
@@ -955,8 +953,8 @@ public:
     int own_right_double_clicked(int x, int y, int keys);  // its slot 31: WM_RBUTTONDBLCLK
     int own_middle_pressed_anywhere(int x, int y, int keys);  // its slot 32: 0x212
     int own_middle_double_clicked(int x, int y, int keys);  // its slot 33: WM_MBUTTONDBLCLK
-    int own_key_pressed(int key, int b);        // slot 23: WM_KEYDOWN
-    int own_key_released(int key, int b);       // slot 24: WM_KEYUP
+    int own_key_pressed(int key, int keys);     // slot 23: WM_KEYDOWN
+    int own_key_released(int key, int keys);    // slot 24: WM_KEYUP
 
     // A message to the outermost window
     __forceinline int send(int message, int param);
@@ -994,12 +992,12 @@ public:
     Window *window;                     // the window it's in
     ControlTip *tip;                    // its tip, or 0
     int id;                             // its id, or -1
-    DWORD control_flags;                // bits; 0: disabled, 1: focused, 14: hidden, 15: open;
-                                        // the others by the class
+    DWORD control_flags;                // its bits (src/controlflags.h): disabled, hidden, ...; most
+                                        // by the class
 };
 
 // A control's tip: a text shown by the mouse once it stays on the control
-// (0x80 bytes; constructor 0x63a730)
+// (0x80 bytes)
 class ControlTip : public Window {
 public:
     virtual int close_tip();            // closed: hidden, and taken out of the windows shown
@@ -1046,8 +1044,7 @@ public:
     DWORD show_tick;                    // when it's shown, in ticks, or -1
 };
 
-// The tip of a building the mouse stays on (0x8c bytes; vtable 0x7310a8, made
-// by the game's slot 10): the interface has one at +0x334
+// The tip of a building the mouse stays on (0x8c bytes): the interface has one
 class BuildingTip : public ControlTip {
 public:
     virtual int make_building_tip(const WCHAR *text, int wide);  // made, by the mouse; wide:
@@ -1105,7 +1102,7 @@ public:
     static const Vftable vftable;
 };
 
-// Tabs, of whose pages one is shown (0x98 bytes; constructor 0x639410)
+// Tabs, of whose pages one is shown (0x98 bytes)
 class TabControl : public Control {
 public:
     TabControl *construct();            // the constructor
@@ -1134,8 +1131,8 @@ public:
     int own_right_double_clicked(int x, int y, int keys);
     int own_middle_pressed_anywhere(int x, int y, int keys);
     int own_middle_double_clicked(int x, int y, int keys);
-    int own_key_pressed(int key, int b);                // slot 23
-    int own_key_released(int key, int b);               // slot 24
+    int own_key_pressed(int key, int keys);             // slot 23
+    int own_key_released(int key, int keys);            // slot 24
     void own_set_focus_child(Window *child, int capture);   // slot 29
     Window *FUN_0063a380(int id);                       // slot 34: it or a page's control
     int own_press_by_key(int id);                       // slot 35: a control pressed by its id

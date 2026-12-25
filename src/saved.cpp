@@ -1,4 +1,4 @@
-// The saved games (0x464da0 to 0x4679b0): a game written to a file and read
+// The saved games: a game written to a file and read
 // back, the header the load dialog reads too, and the files' names and
 // titles. The game's classes write and read themselves; this is the order.
 #include <windows.h>
@@ -23,7 +23,6 @@
 #include "gamestate.h"
 
 extern "C" HINSTANCE g_instance;        // the game's module
-extern "C" const char g_empty_text[];   // ""
 
 // What a saved game is written by: 0x47, 0x53, then the version, 80.0 (the
 // first game's was 0.17, and neither reads the other's)
@@ -515,7 +514,7 @@ static __forceinline CountedObject *counted(T *object)
     return (CountedObject *)object;
 }
 
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a)
+extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy)
 {
     if (!title || !file)
         return 0;
@@ -552,7 +551,7 @@ extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, 
     FUN_005695a0(&stream);
     FUN_0064e960(&stream);
     stream.own_finish();
-    if (a) {
+    if (keeps_copy) {
         int number = saved_game_number(file);
         if (number != -1) {
             ByteText kept;
@@ -574,13 +573,11 @@ extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, 
 
 // --- loading ----------------------------------------------------------------
 
-extern "C" void __stdcall draw_screen(int a);
+extern "C" void __stdcall draw_screen(int still);
 
 extern "C" int __stdcall FUN_00571140(Stream *stream);          // what save_game_called's
 extern "C" int __stdcall FUN_00569510(Stream *stream);          // three write, read
 extern "C" int __stdcall FUN_0064e860(Stream *stream);
-extern "C" int __stdcall redraw_map_area(int a, int b, int c, int d, int e, int f);
-extern "C" int __stdcall bring_view_to(Level *level, View *view, int a);
 
 // The value the index has for a file, or 0
 static __forceinline int value_of(const char *file)
@@ -626,7 +623,7 @@ static __forceinline int cells_high(RECT level)
 }
 
 // The shares made of the parts' weights, and none for a terrain that's there
-// already (0x55bf50 does the same with its own weights)
+// already (FUN_0055bf50 does the same with its own weights)
 extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
                                          const Class_007309b0 *edges, int players)
 {
@@ -760,9 +757,8 @@ extern "C" void __stdcall FUN_00469bf0(const WCHAR *title)
     title_progress(title);
 }
 
-extern "C" const WCHAR g_empty_wide_text[];     // ""
 
-extern "C" int __stdcall load_game_called(const char *file, int a)
+extern "C" int __stdcall load_game_called(const char *file, int takes_copy)
 {
     make_once(DAT_007679b0, DAT_007679c4, 1, FUN_00465550);
     ByteText missing;
@@ -845,7 +841,7 @@ extern "C" int __stdcall load_game_called(const char *file, int a)
                 if (g_interface)
                     g_interface->interface_shown();
                 set_tick_rate(g_ticks_a_second);
-                if (a) {
+                if (takes_copy) {
                     int number = saved_game_number(file);
                     if (number != -1) {
                         ByteText kept;
@@ -881,9 +877,6 @@ extern "C" int __stdcall load_game_called(const char *file, int a)
 
 // A string whose format is a key of the language table
 extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
-
-// A file deleted, and its name taken out of the index: 1 if there was one
-extern "C" int __stdcall delete_file_called(const char *name);
 
 extern "C" const char g_number_format[];  // "%d"
 extern "C" const char DAT_00745528[];   // a saved game's path: the directory, its number and the

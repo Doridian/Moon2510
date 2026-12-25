@@ -1,5 +1,5 @@
 // What the windows look like, read from the game's files: a file with looks
-// (0x65c660) names textures and sounds, says which of Windows' fonts are used
+// (FUN_0065c660) names textures and sounds, says which of Windows' fonts are used
 // and how the looks' states are cut out of the textures. The fonts are drawn
 // by Windows into textures (GameFont::load, not here yet).
 #include <windows.h>
@@ -17,10 +17,6 @@
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
-// How big a look and a font are to be, across and down: the file's scale, by
-// how the screen's size is to the one the file is for
-extern "C" float g_screen_scale;
-extern "C" float g_dialog_unit_scale;
 
 // A text of the program's resources, while it's used
 class ResourceText : public ByteText {

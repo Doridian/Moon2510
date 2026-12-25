@@ -10,6 +10,7 @@
 #include "misheader.h"
 #include "names.h"
 #include "entryname.h"
+#include "windowmessages.h"
 
 extern "C" HINSTANCE g_instance;
 extern "C" UnitCommand *g_open_map_command;  // the command the dialog gives as it's closed
@@ -152,27 +153,27 @@ static __forceinline void show_texts(ListControl *list, WideTextArray *texts)
     list->add_lines((ListTextArray *)texts);
 }
 
-static __forceinline int is_before(const ByteText &a, const ByteText &b)
+static __forceinline int is_before(const ByteText &first, const ByteText &second)
 {
-    return strcmp(a.buffer->text, b.buffer->text) < 0;
+    return strcmp(first.buffer->text, second.buffer->text) < 0;
 }
 
-static __forceinline int is_before(const WideText &a, const WideText &b)
+static __forceinline int is_before(const WideText &first, const WideText &second)
 {
-    return wcscmp(a.buffer->text, b.buffer->text) < 0;
+    return wcscmp(first.buffer->text, second.buffer->text) < 0;
 }
 
 // Two lines of the list exchanged: in the texts it's sorted by, and in the
 // others, held as the first kind meanwhile
 template <class TEXTS, class OTHERS, class TEXT>
-static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int a, int b)
+static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int one, int other)
 {
-    held.ref(&texts.elements[a]);
-    texts.elements[a].ref(&texts.elements[b]);
-    texts.elements[b].ref(&held);
-    convert(held, others.elements[a]);
-    others.elements[a].ref(&others.elements[b]);
-    convert(others.elements[b], held);
+    held.ref(&texts.elements[one]);
+    texts.elements[one].ref(&texts.elements[other]);
+    texts.elements[other].ref(&held);
+    convert(held, others.elements[one]);
+    others.elements[one].ref(&others.elements[other]);
+    convert(others.elements[other], held);
 }
 
 // The maps sorted by one of the two arrays, which the list then shows; the
@@ -241,13 +242,13 @@ extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int i
     other_key.init();
     int result = 1;
     switch (message) {
-    case 1: {
+    case TOLD_OPENED: {
         FullMissionHeader header;
         header.construct();
         g_open_map_command = 0;
         int listed = list_maps(path, pattern, title, header, key, other_key);
         if (listed == MAPS_LISTED) {
-            dialog->message(0, BUTTON_BY_FILE, 0);
+            dialog->message(TOLD_USED, BUTTON_BY_FILE, 0);
             ((Button *)dialog->control(BUTTON_BY_FILE))->set_checked(1);
             dialog->set_shown(5);
         }
@@ -258,13 +259,13 @@ extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int i
         }
         break;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_open_map_command)
             queue_command(g_open_map_command);
         g_map_titles.set_size(0, -1, 1);
         g_map_files.set_size(0, -1, 1);
         break;
-    case 0:
+    case TOLD_USED:
     case WM_LBUTTONDBLCLK:
         switch (id) {
         case BUTTON_OPEN:

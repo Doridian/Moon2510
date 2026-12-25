@@ -40,7 +40,7 @@ struct Triangle {
     BYTE corner;                        // the one to be moved: 0 to 2
 };
 
-// Triangles to look at (0x14 bytes, the class of 0x73ceac)
+// Triangles to look at (0x14 bytes)
 class Class_0073ceac {
 public:
     static const Vftable vftable;

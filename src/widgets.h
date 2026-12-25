@@ -18,8 +18,8 @@ template <class T>
 class OwnedArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
 
     typedef T Element;
 
@@ -152,7 +152,7 @@ public:
 };
 
 // The base of sliders and scroll bars (0x7c bytes; its constructor only
-// inline). field_64's bit 16: upright; 17: its end isn't at its start
+// inline). Its flags are RANGE_ in src/controlflags.h
 class RangeControl : public Control {
 public:
     RangeControl *LS_0063ca50();        // the constructor
@@ -293,7 +293,7 @@ public:
     class ScrollControl *scroll_control;  // the control
 };
 
-// A slider (0x9c bytes; constructor 0x6305e0)
+// A slider (0x9c bytes)
 class Slider : public ScrollBar {
 public:
     Slider *construct();                // the constructor
@@ -313,7 +313,7 @@ public:
     int slider_value;                   // its value
 };
 
-// A progress bar (0x80 bytes; constructor 0x630960)
+// A progress bar (0x80 bytes)
 class ProgressBar : public Control {
 public:
     ProgressBar *construct();           // the constructor
@@ -346,7 +346,7 @@ public:
     int bar_length;                     // its length in pixels
 };
 
-// A control with scroll bars (0x78 bytes; constructor 0x630e60)
+// A control with scroll bars (0x78 bytes)
 class ScrollControl : public Control {
 public:
     virtual void bar_moved(ScrollBar *bar, int value, int last);            // a bar moved
@@ -453,10 +453,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// A list (0xe8 bytes; constructor 0x6321b0). field_64's bits 20 and 21: how
-// it's selected from: 0 one line, 1 none, 2 any, each turned by a click, 3
-// any, with Shift and Ctrl; 23 and 24: scrolled by the mouse with its right
-// button, pressed and moved; 25: it can't have the focus
+// A list (0xe8 bytes), of whose lines one, none or several can be selected.
+// Its flags are SCROLL_ and LIST_ in src/controlflags.h
 class ListControl : public ScrollControl {
 public:
     virtual void tell_parent(int message, int param);   // the window told
@@ -466,7 +464,7 @@ public:
     ListControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int make_list(unsigned flags, const RECT *rect, Window *window, int id,
                   Look *look);                  // made, by the flags' bits
-    void FUN_006324d0(int on);          // field_64's bit 27
+    void FUN_006324d0(int on);          // whether its lines end at its right edge
     unsigned own_enable(int enable);                // slot 40
     void own_set_focus_child(Window *child, int capture);   // slot 29
     Window *own_child_window(int index);            // slot 7: the lines, then the bars
@@ -571,7 +569,8 @@ class ComboList : public ListControl {
 public:
     ComboList *construct();             // the constructor
     int make_combo_list(const RECT *rect, Window *window, ComboBox *box, int shown,
-                        int disabled, int a, int b, int c, Look *look);         // made
+                        int disabled, int takes_marks, int scrolls_down, int scrolls_across,
+                        Look *look);    // made
     Window *own_parent();                           // slot 6: the combo box
     int own_left_pressed(int x, int y, int keys);   // slot 17
     int own_key_pressed(int key, int keys);         // slot 23
@@ -582,8 +581,8 @@ public:
     ComboBox *combo_box;                // the combo box
 };
 
-// A text to edit (0x90 bytes; constructor 0x6356c0). field_64's bit 25: it
-// can only be read, 26: it's a password, 20 and 21: how it's set
+// A text to edit (0x90 bytes). Its flags are SCROLL_ and EDIT_ in
+// src/controlflags.h
 class EditControl : public ScrollControl {
 public:
     virtual int tell_window(int message, int param);    // the window told
@@ -593,7 +592,7 @@ public:
                   Look *look);                  // made
     EditControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     void destruct();                    // the destructor
-    void set_wrapped(int on);           // field_64's bit 19: no bar across
+    void set_wrapped(int on);           // SCROLL_NO_BAR_ACROSS: no bar across
     const WCHAR *own_shown_text();                   // slot 11: the text, or asterisks
     unsigned own_text_flags();                      // slot 12
     unsigned own_caret_and_selection();             // slot 13
@@ -613,7 +612,7 @@ public:
     void paste();                       // the clipboard's text put in
     int character_at(int x, int y);     // the character at a point, or -1
     SIZE caret_offset();                // how far the caret is from the text's start
-    // A text to read (field_64's bit 27) is dragged with the right or the
+    // A text to read (EDIT_LINES) is dragged with the right or the
     // middle button, and turned by the wheel; Lost Souls' slots
     int LS_00644bf0();                              // 18: the bar moved to where its text scrolled
     int own_mouse_moved(int x, int y, int keys);    // 20: the mouse moved
@@ -635,7 +634,7 @@ public:
     short field_86;
     int field_88;
     WideText text;                        // the text
-    int edit_flags;                   // bits; 18: a button that drags it's pressed, 19: it's dragged
+    int edit_flags;                   // bits: DRAG_PRESSED and DRAG_MOVED (src/editing.cpp)
     WORD press_x;                     // where it was pressed
     WORD press_y;
 };
@@ -653,8 +652,8 @@ public:
     ComboBox *combo_box;                // the combo box
 };
 
-// A combo box (0x7c bytes; constructor 0x637f70). field_64's bits 16 and 17:
-// 2 or 3 when its list drops down, 18: focus_part keeps the mouse
+// A combo box (0x7c bytes): a text, a button and the list it drops. Its
+// flags are COMBO_ in src/controlflags.h
 class ComboBox : public Control {
 public:
     virtual int list_told(int message, int param);      // told by its list
@@ -674,8 +673,8 @@ public:
     int own_left_released(int x, int y, int keys);  // slot 18
     int own_pressed_anywhere(int x, int y, int keys);  // slot 21
     int own_mouse_moved(int x, int y, int keys);    // slot 16
-    int own_key_pressed(int key, int b);            // slot 23
-    int own_key_released(int key, int b);           // slot 24
+    int own_key_pressed(int key, int keys);         // slot 23
+    int own_key_released(int key, int keys);        // slot 24
     int own_set_focus(int focus);                   // slot 26
     Window *own_child_window(int index);            // slot 7
     Window *own_window_at(int x, int y);            // slot 15
@@ -728,7 +727,7 @@ public:
     WideText label;                       // its text
 };
 
-// A text (0x48 bytes; constructor 0x62bab0)
+// A text (0x48 bytes)
 class TextControl : public LabelledControl {
 public:
     TextControl *construct();           // the constructor
@@ -800,9 +799,9 @@ public:
 
     ImageControl *construct();          // the constructor
     // The same, by the file's name in bytes
-    int make_image_by_byte_name(const ByteText *file, unsigned flags, int a, const RECT *rect,
+    int make_image_by_byte_name(const ByteText *file, unsigned flags, int colour, const RECT *rect,
                                 Window *window, int id);
-    int make_image_by_name(const WCHAR *file, unsigned flags, int a, const RECT *rect,
+    int make_image_by_name(const WCHAR *file, unsigned flags, int colour, const RECT *rect,
                            Window *window, int id);     // made of a file
     int make_image(HeldTexture texture, unsigned flags, unsigned colour, const RECT *rect,
                    Window *window, int id);             // or of a texture
@@ -837,23 +836,22 @@ struct MoviePlayer {
     BYTE unknown_14[0x14];
 };
 
-// A movie (0xb0 bytes). field_64's bit 17: it starts again at its end
+// A movie (0xb0 bytes)
 class MovieControl : public ImageControl {
 public:
     MovieControl *construct();          // the constructor
     MovieControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int make_movie(const char *file, unsigned flags, unsigned colour, const RECT *rect,
                    Window *window, int id);             // made
-    void own_draw_window(int a);        // slot 5: drawn; the window's told once it's over
+    void own_draw_window(int how);      // slot 5: drawn; the window's told once it's over
 
     static const Vftable vftable;
 
     MoviePlayer movie_player;
 };
 
-// A button (0x84 bytes; constructor 0x62c570). field_64's bit 2: it's
-// pressed by the mouse, 3: it's on, 16 to 18: what it is, 4 one of a group of
-// which one is on, 19: it turns itself on and off
+// A button (0x84 bytes), a check box, one of a group of which one is on, or a
+// frame around others. Its flags are BUTTON_ in src/controlflags.h
 class Button : public LabelledControl {
 public:
     virtual int send_called(int message, int param);    // the window told
@@ -892,8 +890,8 @@ public:
     int own_mouse_moved(int x, int y, int keys);    // slot 16
     int own_left_pressed(int x, int y, int keys);   // slot 17
     int own_left_released(int x, int y, int keys);  // slot 18
-    int own_key_pressed(int key, int b);            // slot 23
-    int own_key_released(int key, int b);           // slot 24
+    int own_key_pressed(int key, int keys);         // slot 23
+    int own_key_released(int key, int keys);        // slot 24
     int own_press_by_key(int key);                  // slot 35
     unsigned own_enable(int enable);                // slot 40
 
@@ -930,7 +928,7 @@ struct HeldButtonMesh {
     ButtonMesh *mesh;
 };
 
-// Those by their number: an MFC CMap (vtable 0x73be04)
+// Those by their number: an MFC CMap
 class ControlTable {
 public:
     struct Entry {
@@ -965,7 +963,7 @@ public:
     int block_size;                     // how many a block has: 10
 };
 
-// A button with a mesh in it (0xf0 bytes; constructor 0x62e270)
+// A button with a mesh in it (0xf0 bytes)
 class MeshButton : public Button {
 public:
     MeshButton *construct();            // the constructor
@@ -1038,7 +1036,7 @@ public:
 // keeps it at +0x60); only two of its slots are here
 class MeshWindow : public Dialog {
 public:
-    void own_draw_window(int a);        // slot 5: its children drawn
+    void own_draw_window(int how);      // slot 5: its children drawn
     int FUN_0062f510(int show);         // slot 35: InnerDialog's, the same code
 
     static const Vftable vftable;
@@ -1046,11 +1044,11 @@ public:
     MeshButton *button;               // the button
 };
 
-// A window in another (0x94 bytes; constructors 0x63a450, construct_made)
+// A window in another (0x94 bytes)
 class InnerDialog : public Dialog {
 public:
     InnerDialog *construct_called();                // the constructor
-    InnerDialog *construct_made(int a, Look *look);             // the same, and made
+    InnerDialog *construct_made(int resource_number, Look *look);  // the same, and made
     __forceinline void construct();
     int make_inner_dialog(unsigned style, const RECT *rect, Look *look);       // made
     Window *own_parent();                           // slot 6

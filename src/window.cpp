@@ -42,14 +42,14 @@ const UINT WM_HOST_FIRST = WM_USER + 1;
 const UINT WM_HOST_SECOND = WM_USER + 2;
 const UINT WM_SOCKET = WM_USER + 3;
 
-LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
+LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     switch (message) {
     case WM_ACTIVATE:
-        if (LOWORD(a) == WA_INACTIVE && SetForegroundWindow(window))
+        if (LOWORD(wparam) == WA_INACTIVE && SetForegroundWindow(window))
             return 0;
-        take_input(LOWORD(a) != WA_INACTIVE);
-        switch ((int)a) {
+        take_input(LOWORD(wparam) != WA_INACTIVE);
+        switch ((int)wparam) {
         case WA_ACTIVE:
             if (g_window_activated)
                 g_window_activated();
@@ -67,7 +67,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
     case WM_CLOSE:
         return 0;
     case WM_SYSCOMMAND:
-        if (a == SC_SCREENSAVE)
+        if (wparam == SC_SCREENSAVE)
             return 1;
         break;
     case WM_MOUSEMOVE:
@@ -84,21 +84,21 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
             return 0;
         break;
     case WM_POWERBROADCAST:
-        if (a == PBT_APMQUERYSUSPEND)
+        if (wparam == PBT_APMQUERYSUSPEND)
             return BROADCAST_QUERY_DENY;
         break;
     case WM_DEVICECHANGE:
-        g_index.device_changed(a, b);
+        g_index.device_changed(wparam, lparam);
         break;
     case WM_HOST_FIRST:
     case WM_HOST_SECOND:
-        FUN_00681360(a, HIWORD(b) == 0, message == WM_HOST_FIRST);
+        FUN_00681360(wparam, HIWORD(lparam) == 0, message == WM_HOST_FIRST);
         break;
     case WM_SOCKET:
-        FUN_006816e0(a, b, HIWORD(b) == 0);
+        FUN_006816e0(wparam, lparam, HIWORD(lparam) == 0);
         break;
     }
-    return DefWindowProcA(window, message, a, b);
+    return DefWindowProcA(window, message, wparam, lparam);
 }
 
 extern "C" int g_greatest_frame_rate;   // frames a second

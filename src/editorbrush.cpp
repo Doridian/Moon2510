@@ -1,5 +1,5 @@
 // The map editor's modes and its brush (MapEditor::change_brush_size, MapEditor::set_mode,
-// MapEditor::choose_height_shape to 0x6a8180): what the mouse does, how large the brush is, and its shape.
+// MapEditor::choose_height_shape): what the mouse does, how large the brush is, and its shape.
 // And the console's command that makes the ground from a picture (editor_load_bmp_command).
 #include <windows.h>
 #include <math.h>
@@ -13,13 +13,11 @@
 #include "marks.h"
 #include "objectkind.h"
 
-extern "C" int g_resource_load;
-extern "C" int g_money_per_load;
 extern "C" const WCHAR g_wide_number_format[];  // %u
 extern "C" const char DAT_00740c9c[];    // %s %d
 extern "C" const char DAT_00754470[];    // .bmp
 extern "C" const char DAT_00754468[];    // %s.bmp
-extern "C" int __stdcall redraw_level(Level *level, int a);
+extern "C" int __stdcall redraw_level(Level *level, int what);
 extern "C" void __stdcall show_tunnels(int shown);
 
 static __forceinline void set_mode(unsigned mode)

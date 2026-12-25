@@ -1,7 +1,6 @@
 // A window's text made into its image: its lines (src/text.cpp breaks them),
 // and in each its characters, the pictures and the marks between '<' and '>'
-// (src/textlayout.h). Only in Lost Souls: the first game has less of it at
-// 0x662b90.
+// (src/textlayout.h). Only in Lost Souls: the first game has less of it.
 //
 // The marks here, besides src/text.cpp's: "<r", "<g" and "<b", a number and
 // ">" a part of the colour, "<0x" and eight digits the whole of it, "<*>" the
@@ -26,7 +25,6 @@ extern "C" float g_texture_edge_far;
 
 extern "C" int g_frame_count;           // the moment, in ticks
 
-extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
 
 // A text's lines, added to an array, and its size; and one line's size
 extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,

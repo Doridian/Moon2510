@@ -13,8 +13,6 @@ extern "C" FileValueArray g_campaign_values; // the values of the campaigns foun
 extern "C" BYTE DAT_007679ec;           // bit 0: it's made
 extern "C" void FUN_004644b0();
 
-extern "C" void __stdcall construct_strings(ByteText *elements, int count); // strings made
-extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size); // memmove
 
 // A text of the language's, by its key: whether there is one
 extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);

@@ -1,7 +1,7 @@
 // The game object WinMain makes on its stack (Type_00463280::construct, Type_00463280::destruct): what is
 // set up before a game and let go of after the last, and the pieces around
 // it: the saved games' version, saving under a name, and the static objects
-// of 0x463000 to 0x468000.
+// made before WinMain that are the game's own.
 #include <stdlib.h>
 #include <windows.h>
 #include <stdio.h>
@@ -165,7 +165,6 @@ void OwnedHandle::FUN_004639c0(int set)
 
 // --- the times --------------------------------------------------------------
 
-extern "C" int g_clock_rate;            // the clock's rate in kHz, 0 until it's measured
 extern "C" void measure_clock_rate();   // measures it (src/clock.cpp)
 
 __forceinline unsigned __int64 counts(unsigned milliseconds)
@@ -317,7 +316,6 @@ extern "C" void FUN_0040b660()
 
 // The empty strings that every other one starts from
 extern "C" BYTE g_empty_strings_made;
-extern "C" const WCHAR g_empty_wide_text[];
 
 extern "C" void FUN_0040b870()
 {
@@ -474,8 +472,6 @@ extern "C" void FUN_00463200()
 
 // Whether the version a game was saved by (the high word of g_loaded_game_version: the
 // major in its low byte, the minor in its high) is this one or later
-extern "C" DWORD g_loaded_game_version;
-
 extern "C" int __stdcall save_is_at_least(int major, int minor)
 {
     DWORD version = g_loaded_game_version;
@@ -554,7 +550,7 @@ extern "C" int FUN_00465870()
 }
 
 extern "C" int is_paused();
-extern "C" void __stdcall pause_game(int a);
+extern "C" void __stdcall pause_game(int pause);
 
 extern "C" int FUN_00465910()
 {
@@ -578,10 +574,6 @@ extern "C" void FUN_00456050();         // the commands' types (src/command.cpp)
 extern "C" void FUN_0040cf20();
 extern "C" void FUN_0040d030();
 
-extern "C" void write_player_file();
-extern "C" void FUN_0054bf50();
-extern "C" int FUN_00571090();
-extern "C" void FUN_00414210();
 extern "C" int FUN_006171b0();
 extern "C" void FUN_006ed750();
 

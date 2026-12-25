@@ -13,10 +13,8 @@
 
 // What tile_debug_image looks up, by tile
 extern "C" int g_private_info_type;
-extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE g_searched_tiles[256][256][2];
-extern "C" WORD g_heights_taken[256][256];
 extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
 static CountedObject *const g_null_object_map_view = 0;  // 0, in .rdata
 extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out);
@@ -201,12 +199,12 @@ extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int 
 }
 
 // The game told of the middle of the tiles at a point
-extern "C" int __stdcall FUN_0056c0a0(int x, int y, int b)
+extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys)
 {
     int last_x, last_y;
     if (map_tiles_at_point(&x, &y, &last_x, &last_y)) {
         Position position(((x + last_x) / 2 << 8) + 0x7f, ((y + last_y) / 2 << 8) + 0x7f, 0);
-        g_interface->right_clicked_on_map(&position, b);
+        g_interface->right_clicked_on_map(&position, keys);
     }
     return 1;
 }
@@ -220,7 +218,7 @@ static __forceinline unsigned bits_set(unsigned value)
 }
 
 // What's shown of a tile for testing, by the console's choice
-// (g_private_info_type, 0x55b550): its bits, its player's sight, the weather, ...
+// (g_private_info_type): its bits, its player's sight, the weather, ...
 extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
 {
     unsigned result = 0;

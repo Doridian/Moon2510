@@ -1,4 +1,4 @@
-// The map editor's state and its small functions (0x6a12d0 to 0x6c5c90): its
+// The map editor's state and its small functions: its
 // console commands, its slots and its brushes. What it does to the ground is
 // in src/editorland.cpp.
 #include <windows.h>
@@ -13,8 +13,9 @@
 #include "mission.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "windowmessages.h"
 
-extern "C" int __stdcall redraw_level(Level *level, int a);             // a level drawn again
+extern "C" int __stdcall redraw_level(Level *level, int what);          // a level drawn again
 extern "C" int __stdcall editor_load_bmp_command(const char *text);
 extern "C" int __stdcall editor_update_command();
 extern "C" void __stdcall editor_clear_tunnels_command();
@@ -378,12 +379,12 @@ void MapEditor::drop_chosen_and_marks()
     }
 }
 
-int MapEditor::FUN_006b2760(int a, int b, int c)
+int MapEditor::FUN_006b2760(int x, int y, int keys)
 {
     return 1;
 }
 
-int MapEditor::FUN_006b2770(const Position *position, int b)
+int MapEditor::FUN_006b2770(const Position *position, int keys)
 {
     if (right_button_down) {
         right_button_down = 0;
@@ -460,7 +461,6 @@ void MapEditor::step_ground_kind(int key)
     }
 }
 
-extern "C" int g_mark_pictures[63];
 
 void MapEditor::choose_ground_kind(int kind)
 {
@@ -513,37 +513,35 @@ void GameInterface::screen_size_changed()
         show_mode(editor);
 }
 
-void MapEditor::FUN_006c5970(int a)
+void MapEditor::FUN_006c5970(int show)
 {
     if (page == 2 || page == 3 && g_editor_bits & 0x1a800) {
         if (g_editor_preview)
-            g_editor_preview->set_shown(a ? 5 : 0);
-        else if (a)
+            g_editor_preview->set_shown(show ? 5 : 0);
+        else if (show)
             show_mode(this);
     }
 }
 
 // --- its dialogs ------------------------------------------------------------
 
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int a);
+extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
 extern "C" const WCHAR DAT_007544e0[];   // "!%s"
 extern "C" const char g_editor_invalid_name_key[];  // "translateEditorInvalidName"
-extern "C" const GUID g_no_guid;        // no id
 
 // The procedure of the dialog a level is saved with, by the name in its
 // child 0x46c: its .lnd and its .mis. A name that begins with '!' (the
 // game's own levels') isn't taken, unless the console's variable allows it
 extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
-    if (message == 0) {
+    if (message == TOLD_USED) {
         if (id == 2) {
             dialog->close(-1);
             return default_dialog_procedure(dialog, message, id, param);
         }
         if (id != 1)
             return default_dialog_procedure(dialog, message, id, param);
-    } else if (message != 0x501 || id != 0x46c || param != 1)
+    } else if (message != EN_MAXTEXT || id != 0x46c || param != 1)
         return default_dialog_procedure(dialog, message, id, param);
     WideText name;
     name.init();
@@ -633,7 +631,7 @@ void MapEditor::refresh_buildings(PlayerPart *part)
 }
 
 // What's held, the part shown and the players let go of, as a level goes
-void MapEditor::level_left(Level *level, int a)
+void MapEditor::level_left(Level *level, int how)
 {
     if (object_line >= 0 && race > 0 && chosen
         && IS_A(chosen, OBJECT_BUILDING))

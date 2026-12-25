@@ -1,5 +1,4 @@
-// The map editor's panel: its pages made, and what they show (MapEditor::fill_panel to
-// 0x6c33d0).
+// The map editor's panel: its pages made, and what they show (MapEditor::fill_panel).
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,7 +17,6 @@
 
 extern "C" const WCHAR g_wide_number_format[];  // %u
 extern "C" const WCHAR g_wide_integer_format[];  // %d
-extern "C" const WCHAR g_empty_wide_text[];  // no text
 extern "C" const char g_editor_units_key[];  // "translateEditorUnits"
 extern "C" const char g_editor_buildings_key[];  // "translateEditorBuildings"
 extern "C" const char g_editor_player_key[];  // "translateEditorPlayer"

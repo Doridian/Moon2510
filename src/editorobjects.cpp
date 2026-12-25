@@ -1,4 +1,4 @@
-// The map editor's objects (MapEditor::object_clicked, 0x6bfc50 to 0x6c0430, MapEditor::show_points): the
+// The map editor's objects (MapEditor::object_clicked, MapEditor::show_points): the
 // one clicked on taken away or picked up, a player gone with all it has, a
 // building with those it carries.
 #include <windows.h>

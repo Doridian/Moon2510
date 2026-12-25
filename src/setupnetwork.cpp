@@ -13,6 +13,8 @@
 #include "views.h"
 #include "game.h"
 #include "turnflags.h"
+#include "controlflags.h"
+#include "windowmessages.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
@@ -27,7 +29,6 @@ extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the 
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int DAT_00a3d158;            // how often the host told the others of the state
 extern "C" ByteText g_shared_empty_text;  // the empty one
-extern "C" Look **g_looks;                  // the looks
 extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
 extern "C" WideText g_default_computer_name;  // and of UTF-16
 extern "C" int g_names_blink;           // on and off each half second, for names that blink,
@@ -37,12 +38,11 @@ extern "C" GUID g_program_id;           // the host's program's id
 extern "C" int g_ticks_a_second;        // the ticks a second,
 extern "C" int g_ticks_between_messages;  // and what the commands 0xad
 extern "C" int g_ticks_a_turn;          // and 0xac set
-extern "C" void __stdcall set_ticks_a_turn(int a);  // the latter's
+extern "C" void __stdcall set_ticks_a_turn(int ticks);  // the latter's
 extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host);         // the game started
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
-extern "C" const WCHAR g_empty_wide_text[];  // empty
 extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
 extern "C" const WCHAR LSDAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR DAT_00751f04[];  // and one of that
@@ -62,7 +62,7 @@ extern "C" const char DAT_0075201c[];   // what a file's name gets if there's on
 extern "C" GUID DAT_00a3e938;           // the session's id,
 extern "C" ByteText g_session_player_name;  // its name
 extern "C" ByteText g_session_room_name;  // and the room's
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int a);
+extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int what);
                                         // a text as the matchmaker's lines have it
 extern "C" int g_frame_count;           // the time
 extern "C" SessionsArray g_sessions;    // the sessions found
@@ -91,7 +91,6 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids);     // the ids of th
 extern "C" void __stdcall take_other_lines(WideTextArray *out);  // the lines come from others
 extern "C" int __stdcall FUN_0068e270(ListControl *list, const WCHAR *text, int colour);
 
-extern "C" Sound *__stdcall load_sound(const char *name);       // a reference held
 
 enum {
     MAPS_ID = 0x511,                    // the page's: the maps' list,
@@ -246,7 +245,7 @@ BYTE GameSetup::show_received_lines(Dialog *page)
         lines.destruct();
         return 1;
     }
-    page->message(0, 0x85, 0);
+    page->message(TOLD_USED, 0x85, 0);
     return 0;
 }
 
@@ -258,7 +257,7 @@ BYTE GameSetup::guest_tick(Dialog *page)
         now();
         lose(6);
         now();
-        page->message(0, 0x85, 0);
+        page->message(TOLD_USED, 0x85, 0);
         return 0;
     }
     if (now() - last_sent >= 30000000) {            // 3 seconds
@@ -318,7 +317,7 @@ static void ask_again_who_is_ready()
 }
 #endif
 
-BYTE GameSetup::host_map_changed(Dialog *page, int a)
+BYTE GameSetup::host_map_changed(Dialog *page, int line)
 {
     int races[PLACES + 1];
     int i;
@@ -329,7 +328,7 @@ BYTE GameSetup::host_map_changed(Dialog *page, int a)
         races[i] = place < PLACES && place_owners[place] == 0x100
                        ? box(page, RACES_ID + place)->list->selection() : 0;
     }
-    choose_map(page, a);
+    choose_map(page, line);
     give_up(this, 6);
 #ifdef PORT
     ask_again_who_is_ready();
@@ -344,9 +343,9 @@ BYTE GameSetup::host_map_changed(Dialog *page, int a)
     return 1;
 }
 
-BYTE GameSetup::host_script_changed(Dialog *page, int a)
+BYTE GameSetup::host_script_changed(Dialog *page, int line)
 {
-    choose_kind(page, a);
+    choose_kind(page, line);
     give_up(this, 1);
 #ifdef PORT
     ask_again_who_is_ready();
@@ -354,10 +353,10 @@ BYTE GameSetup::host_script_changed(Dialog *page, int a)
     return 1;
 }
 
-BYTE GameSetup::change_races(Dialog *page, int a, int b)
+BYTE GameSetup::change_races(Dialog *page, int id, int line)
 {
     int i;
-    choose_option(page, a, b);
+    choose_option(page, id, line);
     if (call_script_event(game_script, 9)) {
         for (i = 0; i < PLACES; i++)
             if (place_owners[i] >= 0x100
@@ -552,7 +551,7 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
         if (!::send_to_others(bytes, size)) {
             deallocate(bytes);
             lose(6);
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             if (transfer_window) {
                 transfer_window->close(-1);
                 transfer_window = 0;
@@ -822,7 +821,7 @@ void GameSetup::show_file_coming(Dialog *page)
         if (g_blink_count % 5 == 0) {
             g_blink_count = 0;
             Control *line = (Control *)page->control(MISSING_ID);
-            box(page, MISSING_ID)->set_shown(~line->control_flags & 0x4000 ? 0 : 5);
+            box(page, MISSING_ID)->set_shown(~line->control_flags & CONTROL_HIDDEN ? 0 : 5);
         }
     }
     text.release();
@@ -991,7 +990,7 @@ int GameSetup::show_host_places(Dialog *page, int now)
     for (int i = 0; i < PLACES; i++) {
         ComboBox *who = box(page, PLAYERS_ID + i);
         ComboBox *race = box(page, RACES_ID + i);
-        if (~who->list->control_flags & 0x4000)
+        if (~who->list->control_flags & CONTROL_HIDDEN)
             continue;
         if (place_owners[i] == -1) {
             who->set_shown(0);
@@ -1489,6 +1488,24 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 
 // --- what the host reads --------------------------------------------------------
 
+// A player marked as ready or not: it lacks nothing, nor does the host of what it has
+static __forceinline void mark_ready(GameSetup *setup, int i, int missing)
+{
+    int player = g_session_players.elements[i].number;
+    int ready = missing == 0;
+    if (ready) {
+        for (int j = 0; j < setup->player_files.count; j++) {
+            if (setup->player_files.elements[j].player == player) {
+                ready = setup->player_files.elements[j].field_4;
+                break;
+            }
+        }
+    }
+    g_session_players.elements[i].player_flags &= ~2;
+    if (ready)
+        g_session_players.elements[i].player_flags |= 2;
+}
+
 int GameSetup::read_host_messages(Dialog *page)
 {
     BYTE message[260];
@@ -1576,20 +1593,7 @@ int GameSetup::read_host_messages(Dialog *page)
                     if (transfers.elements[j].other_player == sender
                         && (transfers.elements[j].transfer_flags & TRANSFER_SENT))
                         stop_sending_to(sender);
-            // Ready: it lacks nothing, nor does the host of what it has
-            int player = g_session_players.elements[i].number;
-            int ready = missing == 0;
-            if (ready) {
-                for (int j = 0; j < player_files.count; j++) {
-                    if (player_files.elements[j].player == player) {
-                        ready = player_files.elements[j].field_4;
-                        break;
-                    }
-                }
-            }
-            g_session_players.elements[i].player_flags &= ~2;
-            if (ready)
-                g_session_players.elements[i].player_flags |= 2;
+            mark_ready(this, i, missing);
             break;
         }
         case SETUP_FILES: {
@@ -1757,7 +1761,7 @@ int GameSetup::read_guest_messages(Dialog *page)
         size = receive();
         if (!size) {
             lose(6);
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             return 0;
         }
         bytes = message_buffer;
@@ -1800,7 +1804,7 @@ int GameSetup::read_guest_messages(Dialog *page)
 #ifdef PORT
             moon_host_has_left();
 #endif
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             close_transfer();
             return 0;
         case STATE_WAITS:
@@ -1889,7 +1893,7 @@ int GameSetup::FUN_00649500(Dialog *page, const SessionSettings *game, int *miss
     *missing = missing_kind = moon_what_is_missing(game, missing_kind);
     if (missing_kind & LEAVES) {
         lose(6);
-        page->message(0, 0x85, 0);
+        page->message(TOLD_USED, 0x85, 0);
         return 0;
     }
 #endif
@@ -1952,7 +1956,7 @@ int GameSetup::ask_for_missing_file(Dialog *page)
             flags = 0x200;
             close_transfer();
             end_reason = 6;
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             return 0;
         }
         bytes = message_buffer;
@@ -2019,7 +2023,8 @@ void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
     ((ListControl *)page->control(LINES_ID))->clear();
 }
 
-int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int a, int b,
+int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int ticks_between_messages,
+                                  int ticks_a_turn,
                                  int rate)
 {
     int i;
@@ -2053,8 +2058,8 @@ int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int
             flags = 0x200;
         } else {
             flags = 0x40;
-            g_ticks_between_messages = a;
-            set_ticks_a_turn(b);
+            g_ticks_between_messages = ticks_between_messages;
+            set_ticks_a_turn(ticks_a_turn);
             set_tick_rate(rate);
         }
         names.destruct();
@@ -2069,7 +2074,7 @@ int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int
         flags = 0x200;
     }
     end_reason = 6;
-    page->message(0, 0x85, 0);
+    page->message(TOLD_USED, 0x85, 0);
     close_transfer();
     return 0;
 }
@@ -2605,7 +2610,7 @@ BYTE GameSetup::leave_session(Dialog *page)
                      coded_text(&room, g_session_room_name.buffer->text, 4)->buffer->text);
         room.release();
         FUN_00685330(line.buffer->text);
-        page->message(0, 0xc, 0);
+        page->message(TOLD_USED, 0xc, 0);
         line.release();
     }
     if (g_turn_flags & 0x400000)
@@ -2660,10 +2665,10 @@ static __forceinline void add_session(ListControl *list, const char *text)
 }
 
 // Whether that's what the one in the list says
-static __forceinline int renamed(int i, const SessionEntry::Session *its)
+static __forceinline int renamed(int index, const SessionEntry::Session *its)
 {
     SessionText said(its);
-    return !same(g_sessions.elements[i].field_50, said.text.buffer->text);
+    return !same(g_sessions.elements[index].field_50, said.text.buffer->text);
 }
 
 // A session the connection found, put in the list, or what it says of itself
