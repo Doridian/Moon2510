@@ -134,9 +134,10 @@ static bool filled(const unsigned char *bytes, int size)
     return true;
 }
 
+static char invite[LINK_INVITE_MOST];       // the host's
+
 static void host_session(const char *listen, bool first)
 {
-    static char invite[LINK_INVITE_MOST];
     char small[20];
     CHECK(!KEPT(link_host(listen, "host", small, sizeof small)));
     CHECK(KEPT(link_host(listen, "host", invite, sizeof invite)));
@@ -213,7 +214,11 @@ static void guest()
     kept([] { link_close(); return 0; }, "a signal's handler", __LINE__);
     CHECK(!KEPT(link_own_player()) && !KEPT(link_send(1, room, 1, 1)));
 
-    // The host closes, and in the third one its program just ends
+    guest_session();
+    EXPECT(LINK_LOST, 0, 2, 0);
+    kept([] { link_close(); return 0; }, "a signal's handler", __LINE__);
+
+    // The host closes, and in the last one its program just ends
     for (int i = 0; i < 2; i++) {
         guest_session();
         EXPECT(LINK_MESSAGE, 1, 1, 8);
@@ -227,6 +232,14 @@ static void guest()
 static void host()
 {
     host_session("127.0.0.1:0", true);
+    kept([] { link_close(); return 0; }, "a signal's handler", __LINE__);
+    // One that's put out had the invite: there's another then
+    host_session("127.0.0.1:0", false);
+    CHECK(KEPT(link_put_out(2)));
+    EXPECT(LINK_GONE, 2, 2, 0);
+    LinkEvent event = EXPECT(LINK_INVITE, 0, 0, (int)strlen(invite));
+    const char *key = strrchr(invite, '.');
+    CHECK(key && !memcmp(room, invite, key - invite) && memcmp(room, invite, event.size) != 0);
     kept([] { link_close(); return 0; }, "a signal's handler", __LINE__);
     host_session("[::1]:0", false);
     CHECK(KEPT(link_send(2, "farewell", 8, 1)));

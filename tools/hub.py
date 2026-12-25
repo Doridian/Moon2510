@@ -186,7 +186,7 @@ def session(host: Path, guest: Path) -> bool:
         for one in (first, second):
             one.kill()
             one.wait()
-    print(f"  {'two programs, three sessions':44} {'good' if ends == (0, 0) else f'BAD: guest {ends[0]}, host {ends[1]}'}")
+    print(f"  {'two programs, four sessions':44} {'good' if ends == (0, 0) else f'BAD: guest {ends[0]}, host {ends[1]}'}")
     return ends == (0, 0)
 
 
