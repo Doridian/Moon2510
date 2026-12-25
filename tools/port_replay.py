@@ -72,6 +72,34 @@ GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", 
 RUN = os.environ.get("E2150_RUN", "native")
 
 
+def on_the_card(wide: str, high: str) -> list[str]:
+    """What runs a program on the graphics card, with a display that no screen shows."""
+    return ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
+            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY"]
+
+
+def display_of(session: int, program: Path) -> str | None:
+    """The display gamescope made: the one the game has, a process of the session we started."""
+    for process in Path("/proc").iterdir():
+        try:
+            if (process.name.isdigit() and os.getsid(int(process.name)) == session
+                    and os.path.samefile(process / "exe", program)):
+                words = (process / "environ").read_bytes().split(b"\0")
+                return next(v[8:].decode() for v in words if v.startswith(b"DISPLAY="))
+        except (OSError, StopIteration):
+            continue
+    return None
+
+
+def window_picture(display: str, path: str) -> bool:
+    """The picture of the game's window alone, on a display of gamescope's: whether there was one."""
+    e = {**os.environ, "DISPLAY": display}
+    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
+                           capture_output=True, text=True, check=False).stdout.split()
+    return bool(found) and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
+                                              stderr=subprocess.DEVNULL).returncode
+
+
 class Native:
     """What run.py does for the original, for the commands replay.py gives."""
     program: subprocess.Popen[bytes] | None = None
@@ -116,8 +144,7 @@ class Native:
             self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
-             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1",
-             "MOON_ORIGINAL_MENUS": "1"}     # not the port's word that something isn't there yet
+             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         if not self.card:
             e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa"}
         if self.renderer == "vulkan":
@@ -153,8 +180,7 @@ class Native:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
             wide, high = self.size.split("x")
-            command = ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
-                       "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", *command]
+            command = [*on_the_card(wide, high), *command]
         with open(directory / "log.txt", "wb") as log:
             self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
         if self.card:
@@ -172,18 +198,10 @@ class Native:
             raise replay.ReplayError("Xvfb didn't start")
 
     def display_made(self) -> str:
-        """The display gamescope made: the one the game has, a process of the
-        session we started."""
         for _ in range(100):
             self.alive()
-            for process in Path("/proc").iterdir():
-                try:
-                    if (process.name.isdigit() and self.program and os.getsid(int(process.name)) == self.program.pid
-                            and os.path.samefile(process / "exe", self.path)):
-                        words = (process / "environ").read_bytes().split(b"\0")
-                        return next(v[8:].decode() for v in words if v.startswith(b"DISPLAY="))
-                except (OSError, StopIteration):
-                    continue
+            if self.program and (display := display_of(self.program.pid, self.path)):
+                return display
             time.sleep(0.2)
         raise replay.ReplayError("gamescope made no display")
 
@@ -230,10 +248,7 @@ class Native:
             return
         for _ in range(100):            # gamescope keeps each window's picture to itself, and there may be none yet
             self.alive()
-            found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
-                                   capture_output=True, text=True, check=False).stdout.split()
-            if found and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
-                                            stderr=subprocess.DEVNULL).returncode:
+            if window_picture(self.display, path):
                 return
             time.sleep(0.2)
         raise replay.ReplayError("the game has no window")

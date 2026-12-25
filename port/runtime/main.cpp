@@ -5,6 +5,8 @@
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
+#include "../net/link.h"
+#include "../net/session.h"
 #include <unistd.h>
 #include <windows.h>
 #include "runtime.h"
@@ -127,6 +129,9 @@ static const char usage[] =
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
     "These are kept for the next time.\n"
+    "  --host        a network game made, listening at ADDRESS[:PORT], port 2510 if none is given\n"
+    "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
+    "  --name        the player's name for it\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
@@ -137,6 +142,7 @@ struct Asked {
     std::string size;                   // "": as it was
     int whole;                          // -1: as it was
     int frames;                         // 0: as it was
+    const char *host, *join, *name;     // a network game, or null
     std::string renderer;               // "": as it was
 };
 
@@ -163,9 +169,17 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->renderer = *++at;
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
+        else if (!strcmp(*at, "--host") && at[1])
+            asked->host = *++at;
+        else if (!strcmp(*at, "--join") && at[1])
+            asked->join = *++at;
+        else if (!strcmp(*at, "--name") && at[1])
+            asked->name = *++at;
         else
             return false;
     }
+    if (asked->host && asked->join)
+        return false;
     *count -= (int)(at - 1 - *arguments);
     *arguments = at - 1;
     return true;
@@ -237,9 +251,42 @@ static void set_frames()
     moon_frames = there ? value.number : 60;
 }
 
+// An invite is as good as a key, and anybody on the machine can read a program's
+// arguments: so it's a file with it, or "-", the standard input. The harness's
+// programs take it as it is, for tools/netplay.py
+static bool read_invite(const char *given, char *invite, int size)
+{
+    if (moon_harness_start) {
+        snprintf(invite, size, "%s", given);
+        return true;
+    }
+    if (!strcmp(given, "-") && isatty(STDIN_FILENO))
+        fputs("The invite: ", stderr);
+    FILE *file = strcmp(given, "-") ? fopen(given, "r") : stdin;
+    if (!file || !fgets(invite, size, file)) {
+        fputs("moon2510: --join takes a file with the invite in it, or - to read it from the standard input\n", stderr);
+        return false;
+    }
+    invite[strcspn(invite, "\r\n")] = 0;
+    if (file != stdin)
+        fclose(file);
+    return true;
+}
+
+// Where --host listens: an address, with the usual port if none is given
+static std::string with_port(const std::string &address)
+{
+    size_t colon = address.rfind(':'), bracket = address.rfind(']');
+    bool is_bare_ipv6 = bracket == std::string::npos && address.find(':') != colon;
+    if (is_bare_ipv6)
+        return "[" + address + "]:2510";
+    bool has_port = colon != std::string::npos && (bracket == std::string::npos || colon > bracket);
+    return has_port ? address : address + ":2510";
+}
+
 int main(int count, char **arguments)
 {
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, ""};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, ""};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -265,10 +312,19 @@ int main(int count, char **arguments)
     write_first_settings();
     write_size(asked);
     write_renderer(asked);
+    static char invite[LINK_INVITE_MOST + 2];
+    if (asked.join && !read_invite(asked.join, invite, sizeof invite))
+        return 2;
+    if (asked.join)
+        asked.join = invite;
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))
         fclose(stdin);
+    static std::string listens;
+    if (asked.host && !moon_harness_start)          // (the tests' connection has a socket's path there)
+        asked.host = (listens = with_port(asked.host)).c_str();
+    moon_session_ask(asked.host, asked.join, asked.name);
     moon_start_fpu();
     moon_run_starts();
     if (moon_harness_start)
