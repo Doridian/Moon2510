@@ -100,7 +100,7 @@ def build(container: Container, again: bool, *more: str) -> Path:
     temporary = MADE / "tmp"                    # Go's, where the container sees it
     temporary.mkdir(exist_ok=True)
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
-           "GOTMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
+           "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
     done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
                            "--window", "x11", *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:

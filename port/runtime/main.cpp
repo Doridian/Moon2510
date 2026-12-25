@@ -327,6 +327,14 @@ static std::string shipped_fonts()
     return program.substr(0, program.rfind('/') + 1) + "../share/moon2510/fonts";
 }
 
+static int cannot_use(const std::string &user)
+{
+    std::string text = "Moon2510 cannot use the folder for its settings and saved games:\n" + user
+        + "\n\nMake sure that you are allowed to write to it, then start Moon2510 again.";
+    platform::ask("Moon2510", text.c_str());
+    return 2;
+}
+
 int main(int count, char **arguments)
 {
     if (count == 2 && !strcmp(arguments[1], "--version")) {
@@ -342,10 +350,8 @@ int main(int count, char **arguments)
     platform::add_font_directory(shipped_fonts());
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
-    if (!platform::settings_start(user + "/moon2510.ini")) {
-        fprintf(stderr, "moon2510: can't read %s/moon2510.ini\n", user.c_str());
-        return 2;
-    }
+    if (!platform::settings_start(user + "/moon2510.ini"))
+        return cannot_use(user);
     platform::Setting kept;
     platform::read_setting(platform::Root::Player, "Moon2510", "Install", &kept);
     FoundGame game;
@@ -353,10 +359,8 @@ int main(int count, char **arguments)
         return 2;
     static std::string install = game.executable.substr(0, game.executable.rfind('/'));
     moon_install = install.c_str();
-    if (!platform::files_start(moon_install, user)) {
-        fprintf(stderr, "moon2510: can't use %s and %s\n", moon_install, user.c_str());
-        return 2;
-    }
+    if (!platform::files_start(moon_install, user))
+        return cannot_use(user);
     if (!game.chosen.empty())
         platform::write_text(platform::Root::Player, "Moon2510", "Install", game.chosen);
     platform::log_start((user + "/moon2510.log").c_str());

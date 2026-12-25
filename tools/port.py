@@ -77,6 +77,8 @@ def flags(cxx: str, bits: int) -> list[str]:
         found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
+    if bits == 64:                      # what most distributions' compilers do unasked: the tables' linking counts on it
+        found.append("-fPIE")
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
             continue
